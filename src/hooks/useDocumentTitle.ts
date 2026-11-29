@@ -7,7 +7,7 @@ import { useEffect } from 'react';
  */
 export function useDocumentTitle(title?: string): void {
   useEffect(() => {
-    const base = 'Asistente H&S';
+    const base = 'Asistente HYS';
     document.title = title ? `${title} | ${base}` : base;
     return () => {
       document.title = base;

@@ -1412,6 +1412,7 @@ export default function Home(): React.ReactElement {
                       <button
                         type="button"
                         data-fav-btn="true"
+                        aria-label={favorites.includes(link.to) ? 'Quitar de favoritos' : 'Añadir a favoritos'}
                         onClick={(e) => {
                           e.preventDefault();
                           e.stopPropagation();
@@ -1420,31 +1421,50 @@ export default function Home(): React.ReactElement {
                         title={favorites.includes(link.to) ? 'Quitar de favoritos' : 'Añadir a favoritos'}
                         className="transition-all cursor-pointer flex items-center justify-center hover:scale-110 active:scale-95"
                         style={{
-                          width: isMobile ? '24px' : '26px',
-                          height: isMobile ? '24px' : '26px',
-                          minHeight: 'unset',
-                          minWidth: 'unset',
+                          width: isMobile ? '28px' : '28px',
+                          height: isMobile ? '28px' : '28px',
+                          minHeight: '28px',
+                          minWidth: '28px',
                           padding: 0,
+                          flexShrink: 0,
                           borderRadius: '50%',
                           border: favorites.includes(link.to)
-                            ? '1px solid rgba(245, 158, 11, 0.5)'
-                            : '1px solid rgba(148, 163, 184, 0.3)',
+                            ? '1.5px solid #f59e0b'
+                            : '1.5px solid rgba(245, 158, 11, 0.55)',
                           background: favorites.includes(link.to)
-                            ? 'rgba(245, 158, 11, 0.2)'
-                            : 'rgba(255, 255, 255, 0.85)',
-                          color: favorites.includes(link.to) ? '#f59e0b' : '#64748b',
+                            ? 'rgba(245, 158, 11, 0.22)'
+                            : 'var(--color-surface)',
+                          color: '#f59e0b',
                           boxShadow: favorites.includes(link.to)
-                            ? '0 2px 6px rgba(245, 158, 11, 0.25)'
-                            : '0 1px 3px rgba(0, 0, 0, 0.08)',
+                            ? '0 2px 8px rgba(245, 158, 11, 0.35)'
+                            : '0 1px 4px rgba(15, 23, 42, 0.12)',
                           opacity: 1,
+                          lineHeight: 1,
+                          overflow: 'visible',
                           cursor: 'pointer'
                         }}
                       >
-                        <Star
-                          size={isMobile ? 12 : 13}
-                          weight={favorites.includes(link.to) ? 'fill' : 'bold'}
-                          color={favorites.includes(link.to) ? '#f59e0b' : '#64748b'}
-                        />
+                        <svg
+                          viewBox="0 0 24 24"
+                          width={16}
+                          height={16}
+                          style={{
+                            width: '16px',
+                            height: '16px',
+                            minWidth: '16px',
+                            minHeight: '16px',
+                            display: 'block',
+                            flexShrink: 0
+                          }}
+                          fill={favorites.includes(link.to) ? '#f59e0b' : 'none'}
+                          stroke="#f59e0b"
+                          strokeWidth={2.2}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                        </svg>
                       </button>
 
                       {moduleCounts[link.to] > 0 &&

@@ -748,7 +748,8 @@ export default function ChecklistManager(): React.ReactElement | null {
     sgcCode: 'HHPG-01-01',
     sgcProcedure: 'Procedimiento de Gestión 01',
     sgcRevision: '00',
-    sgcValidityDate: new Date().toISOString().split('T')[0]
+    sgcValidityDate: new Date().toISOString().split('T')[0],
+    includeSgcCoding: true
   });
 
   const [activeSections, setActiveSections] = useState([]);
@@ -825,7 +826,8 @@ export default function ChecklistManager(): React.ReactElement | null {
       sgcCode: 'HHPG-01-01',
       sgcProcedure: 'Procedimiento de Gestión 01',
       sgcRevision: '00',
-      sgcValidityDate: new Date().toISOString().split('T')[0]
+      sgcValidityDate: new Date().toISOString().split('T')[0],
+      includeSgcCoding: true
     });
     setOperatorSignature('');
     setSignature('');
@@ -930,7 +932,8 @@ export default function ChecklistManager(): React.ReactElement | null {
             sgcCode: parsed.inspectionInfo.sgcCode || 'HHPG-01-01',
             sgcProcedure: parsed.inspectionInfo.sgcProcedure || 'Procedimiento de Gestión 01',
             sgcRevision: parsed.inspectionInfo.sgcRevision ?? '00',
-            sgcValidityDate: parsed.inspectionInfo.sgcValidityDate || parsed.inspectionInfo.date || new Date().toISOString().split('T')[0]
+            sgcValidityDate: parsed.inspectionInfo.sgcValidityDate || parsed.inspectionInfo.date || new Date().toISOString().split('T')[0],
+            includeSgcCoding: parsed.inspectionInfo.includeSgcCoding !== false
           });
         } else {
           setInspectionInfo({
@@ -947,7 +950,8 @@ export default function ChecklistManager(): React.ReactElement | null {
             sgcCode: parsed.sgcCode || 'HHPG-01-01',
             sgcProcedure: parsed.sgcProcedure || 'Procedimiento de Gestión 01',
             sgcRevision: parsed.sgcRevision ?? '00',
-            sgcValidityDate: parsed.fecha ? parsed.fecha.split('T')[0] : new Date().toISOString().split('T')[0]
+            sgcValidityDate: parsed.fecha ? parsed.fecha.split('T')[0] : new Date().toISOString().split('T')[0],
+            includeSgcCoding: parsed.includeSgcCoding !== false
           });
         }
 
@@ -985,7 +989,77 @@ export default function ChecklistManager(): React.ReactElement | null {
     }
   }, [searchParams]);
 
+  const handleDuplicateChecklist = (item: any) => {
+    const saved = safeGetLocalStorage(`checklist_data_${item.id}`, '');
+    const parsed = saved ? safeJsonParse(saved, null) : item;
+    if (!parsed) {
+      toast.error('No se pudo duplicar este checklist.');
+      return;
+    }
+    const today = new Date().toISOString().split('T')[0];
+    setChecklistTitle(parsed.checklistTitle || item.title || 'CHECKLIST');
+    setCompanyInfo({
+      name: parsed.companyInfo?.name || parsed.empresa || '',
+      inspector: parsed.companyInfo?.inspector || parsed.inspector || '',
+      address: parsed.companyInfo?.address || parsed.ubicacion || '',
+      responsable: parsed.companyInfo?.responsable || parsed.responsable || ''
+    });
+    setInspectionInfo({
+      item: parsed.inspectionInfo?.item || parsed.equipo || '',
+      serial: parsed.inspectionInfo?.serial || parsed.serial || '',
+      date: today,
+      expirationDate: parsed.inspectionInfo?.expirationDate || '',
+      extinguisherObs: parsed.inspectionInfo?.extinguisherObs || '',
+      marca: parsed.inspectionInfo?.marca || parsed.marca || '',
+      patente: parsed.inspectionInfo?.patente || parsed.patente || '',
+      horometro: parsed.inspectionInfo?.horometro || parsed.horometro || '',
+      pt: '',
+      responsableArea: parsed.inspectionInfo?.responsableArea || '',
+      sgcCode: parsed.inspectionInfo?.sgcCode || parsed.sgcCode || 'HHPG-01-01',
+      sgcProcedure: parsed.inspectionInfo?.sgcProcedure || parsed.sgcProcedure || 'Procedimiento de Gestión 01',
+      sgcRevision: parsed.inspectionInfo?.sgcRevision ?? parsed.sgcRevision ?? '00',
+      sgcValidityDate: parsed.inspectionInfo?.sgcValidityDate || today,
+      includeSgcCoding: parsed.inspectionInfo?.includeSgcCoding !== false && parsed.includeSgcCoding !== false
+    });
+    const clonedSections = (parsed.activeSections || []).map((sec: any) => ({
+      ...sec,
+      items: (sec.items || []).map((it: any) => ({
+        ...it,
+        status: '',
+        obs: ''
+      }))
+    }));
+    setActiveSections(clonedSections);
+    setObservations('');
+    setActionPlan([]);
+    setNextReview('');
+    setSelectedNorms(Array.isArray(parsed.selectedNorms) ? parsed.selectedNorms : []);
+    setEpps(Array.isArray(parsed.epps) ? parsed.epps : []);
+    setFotos([]);
+    setOperatorSignature('');
+    setSignature('');
+    setSupervisorSignature('');
+    isCreatingNewRef.current = true;
+    setSearchParams({});
+    setShowForm(true);
+    setCurrentStep(1);
+    toast.success('Checklist duplicado con fecha de hoy (estados reiniciados para nueva inspección).');
+  };
+
   const handleSave = async () => {
+    const pendingItems = activeSections.reduce((acc: number, sec: any) => {
+      const pendingInSec = (sec.items || []).filter(
+        (it: any) => !it.status || !['OK', 'CUMPLE', 'FAIL', 'NC', 'NA'].includes(String(it.status).toUpperCase())
+      ).length;
+      return acc + pendingInSec;
+    }, 0);
+    if (pendingItems > 0) {
+      toast(`⚠️ Quedaron ${pendingItems} punto${pendingItems > 1 ? 's' : ''} sin responder en el checklist.`, {
+        icon: '📋',
+        duration: 4500
+      });
+    }
+
     const id = searchParams.get('id') || Date.now().toString();
 
     const data = {
@@ -1491,6 +1565,13 @@ export default function ChecklistManager(): React.ReactElement | null {
         </button>
 
         <button
+          onClick={() => handleDuplicateChecklist(item)}
+          title="Duplicar checklist para nueva inspección"
+          style={{ backgroundColor: '#7c3aed', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+          <Layers size={12} /> Duplicar
+        </button>
+
+        <button
           onClick={() => requirePro(() => { const url = `${window.location.origin}/v/${currentUser?.uid}/checklist/${item.id}?print=true`; setQrTarget({ text: url, title: `Checklist — ${item.equipo}`, details: <><p className="m-[0_0_0.3rem]"><strong>Empresa:</strong> {item.empresa}</p><p className="m-[0_0_0.3rem]"><strong>Equipo:</strong> {item.equipo}</p><p className="m-[0]"><strong>Fecha:</strong> {new Date(item.fecha).toLocaleDateString('es-AR')}</p></> } as any); })}
           title="Ver Código QR"
           style={{ backgroundColor: '#2563eb', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
@@ -1789,8 +1870,8 @@ export default function ChecklistManager(): React.ReactElement | null {
           open={showShare}
           onClose={() => setShowShare(false)}
           title={`Checklist – ${companyInfo?.name || ''}`}
-          text={`📋 Checklist de Inspección\n🏗️ Empresa: ${companyInfo?.name || '-'}\n📍 Ubicación: ${companyInfo?.address || '-'}\n👷 Responsable: ${companyInfo?.responsable || '-'}\n\nGenerado con Asistente H&S`}
-          rawMessage={`📋 Checklist de Inspección\n🏗️ Empresa: ${companyInfo?.name || '-'}\n📍 Ubicación: ${companyInfo?.address || '-'}\n👷 Responsable: ${companyInfo?.responsable || '-'}\n\nGenerado con Asistente H&S`}
+          text={`📋 Checklist de Inspección\n🏗️ Empresa: ${companyInfo?.name || '-'}\n📍 Ubicación: ${companyInfo?.address || '-'}\n👷 Responsable: ${companyInfo?.responsable || '-'}\n\nGenerado con Asistente HYS`}
+          rawMessage={`📋 Checklist de Inspección\n🏗️ Empresa: ${companyInfo?.name || '-'}\n📍 Ubicación: ${companyInfo?.address || '-'}\n👷 Responsable: ${companyInfo?.responsable || '-'}\n\nGenerado con Asistente HYS`}
           elementIdToPrint="pdf-content-editor"
           fileName={`Checklist_${companyInfo?.name || 'Reporte'}.pdf`} />
         
@@ -1970,37 +2051,65 @@ export default function ChecklistManager(): React.ReactElement | null {
 
                 {/* ── MARGEN SUPERIOR DE CODIFICACIÓN DOCUMENTAL SGC (ISO 9001 / ISO 45001) ── */}
                 <div className="mb-4 p-4 rounded-2xl bg-blue-50/70 dark:bg-slate-800/80 border-2 border-blue-200 dark:border-slate-700">
-                  <div className="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
-                    <span className="text-[11px] font-black uppercase tracking-wider text-blue-700 dark:text-blue-400">
-                      📋 Codificación del Registro — Sistema de Gestión de Calidad (SGC / ISO 9001 / ISO 45001)
-                    </span>
-                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                      Sale impreso en el margen superior del PDF oficial
-                    </span>
+                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                    <div className="flex flex-col gap-0.5">
+                      <span className="text-[11px] font-black uppercase tracking-wider text-blue-700 dark:text-blue-400">
+                        📋 Codificación del Registro — Sistema de Gestión de Calidad (SGC / ISO 9001 / ISO 45001)
+                      </span>
+                      <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                        {inspectionInfo.includeSgcCoding !== false
+                          ? 'Activada: sale impresa en el margen superior y en cada punto del PDF oficial.'
+                          : 'Desactivada: NO saldrá en el PDF ni en los ítems.'}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setInspectionInfo({
+                          ...inspectionInfo,
+                          includeSgcCoding: inspectionInfo.includeSgcCoding === false
+                        })
+                      }
+                      className={`px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-2 cursor-pointer transition-all border shrink-0 ${
+                        inspectionInfo.includeSgcCoding !== false
+                          ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                          : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-600'
+                      }`}
+                      title="Activar o desactivar la codificación SGC en el PDF"
+                    >
+                      <span
+                        className={`inline-block w-2.5 h-2.5 rounded-full ${
+                          inspectionInfo.includeSgcCoding !== false ? 'bg-emerald-300' : 'bg-slate-400'
+                        }`}
+                      />
+                      {inspectionInfo.includeSgcCoding !== false ? 'Incluir en PDF: SÍ' : 'Incluir en PDF: NO'}
+                    </button>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                    <DocBox
-                      label="CÓDIGO DE REGISTRO (EJ: HHPG-01-01)"
-                      value={inspectionInfo.sgcCode ?? 'HHPG-01-01'}
-                      onChange={(v) => setInspectionInfo({ ...inspectionInfo, sgcCode: v.toUpperCase() })}
-                    />
-                    <DocBox
-                      label="PROCEDIMIENTO ASOCIADO"
-                      value={inspectionInfo.sgcProcedure ?? 'Procedimiento de Gestión 01'}
-                      onChange={(v) => setInspectionInfo({ ...inspectionInfo, sgcProcedure: v })}
-                    />
-                    <DocBox
-                      label="REVISIÓN / VERSIÓN (REV.)"
-                      value={inspectionInfo.sgcRevision ?? '00'}
-                      onChange={(v) => setInspectionInfo({ ...inspectionInfo, sgcRevision: v })}
-                    />
-                    <DocBox
-                      label="FECHA DE VIGENCIA SGC"
-                      value={inspectionInfo.sgcValidityDate || inspectionInfo.date}
-                      onChange={(v) => setInspectionInfo({ ...inspectionInfo, sgcValidityDate: v })}
-                      type="date"
-                    />
-                  </div>
+                  {inspectionInfo.includeSgcCoding !== false && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-3">
+                      <DocBox
+                        label="CÓDIGO DE REGISTRO (EJ: HHPG-01-01)"
+                        value={inspectionInfo.sgcCode ?? 'HHPG-01-01'}
+                        onChange={(v) => setInspectionInfo({ ...inspectionInfo, sgcCode: v.toUpperCase() })}
+                      />
+                      <DocBox
+                        label="PROCEDIMIENTO ASOCIADO"
+                        value={inspectionInfo.sgcProcedure ?? 'Procedimiento de Gestión 01'}
+                        onChange={(v) => setInspectionInfo({ ...inspectionInfo, sgcProcedure: v })}
+                      />
+                      <DocBox
+                        label="REVISIÓN / VERSIÓN (REV.)"
+                        value={inspectionInfo.sgcRevision ?? '00'}
+                        onChange={(v) => setInspectionInfo({ ...inspectionInfo, sgcRevision: v })}
+                      />
+                      <DocBox
+                        label="FECHA DE VIGENCIA SGC"
+                        value={inspectionInfo.sgcValidityDate || inspectionInfo.date}
+                        onChange={(v) => setInspectionInfo({ ...inspectionInfo, sgcValidityDate: v })}
+                        type="date"
+                      />
+                    </div>
+                  )}
                 </div>
 
                 {/* Título Editable del Protocolo */}
@@ -2278,14 +2387,16 @@ export default function ChecklistManager(): React.ReactElement | null {
                           <span className="w-7 h-7 rounded-lg bg-blue-600 text-white font-black text-xs flex items-center justify-center shrink-0">
                             {secIndex + 1}
                           </span>
-                          <input
-                            type="text"
-                            value={section.code ?? `${inspectionInfo.sgcCode || 'HHPG-01'}-S${String(secIndex + 1).padStart(2, '0')}`}
-                            onChange={(e) => updateSectionCode(section.id, e.target.value.toUpperCase())}
-                            title="Código SGC editable de la sección (ej: HHPG-01-S01)"
-                            placeholder="CÓD. SECCIÓN"
-                            className="w-28 sm:w-32 shrink-0 font-mono font-black text-xs uppercase bg-blue-600/30 hover:bg-blue-600/40 focus:bg-blue-600/50 border border-blue-400/40 outline-none rounded-xl px-2.5 py-1.5 text-blue-200 text-center"
-                          />
+                          {inspectionInfo.includeSgcCoding !== false && (
+                            <input
+                              type="text"
+                              value={section.code ?? `${inspectionInfo.sgcCode || 'HHPG-01'}-S${String(secIndex + 1).padStart(2, '0')}`}
+                              onChange={(e) => updateSectionCode(section.id, e.target.value.toUpperCase())}
+                              title="Código SGC editable de la sección (ej: HHPG-01-S01)"
+                              placeholder="CÓD. SECCIÓN"
+                              className="w-28 sm:w-32 shrink-0 font-mono font-black text-xs uppercase bg-blue-600/30 hover:bg-blue-600/40 focus:bg-blue-600/50 border border-blue-400/40 outline-none rounded-xl px-2.5 py-1.5 text-blue-200 text-center"
+                            />
+                          )}
                           <input
                             className="font-black text-sm sm:text-base uppercase tracking-tight bg-white/10 hover:bg-white/15 focus:bg-white/20 border border-white/20 outline-none w-full rounded-xl px-3 py-1.5 text-white placeholder:text-slate-400"
                             value={section.title}
@@ -2352,14 +2463,16 @@ export default function ChecklistManager(): React.ReactElement | null {
                                   >
                                     {idx + 1}
                                   </div>
-                                  <input
-                                    type="text"
-                                    value={item.code ?? `${inspectionInfo.sgcCode || 'HHPG-01'}-${String(idx + 1).padStart(2, '0')}`}
-                                    onChange={(e) => updateItem(section.id, idx, 'code', e.target.value.toUpperCase())}
-                                    title="Código SGC editable del punto (ej: HHPG-01-01)"
-                                    placeholder="CÓDIGO"
-                                    className="w-24 sm:w-28 shrink-0 px-2 py-1.5 mt-0.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 font-mono font-black text-xs text-blue-700 dark:text-blue-300 uppercase outline-none focus:border-blue-500 text-center"
-                                  />
+                                  {inspectionInfo.includeSgcCoding !== false && (
+                                    <input
+                                      type="text"
+                                      value={item.code ?? `${inspectionInfo.sgcCode || 'HHPG-01'}-${String(idx + 1).padStart(2, '0')}`}
+                                      onChange={(e) => updateItem(section.id, idx, 'code', e.target.value.toUpperCase())}
+                                      title="Código SGC editable del punto (ej: HHPG-01-01)"
+                                      placeholder="CÓDIGO"
+                                      className="w-24 sm:w-28 shrink-0 px-2 py-1.5 mt-0.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 font-mono font-black text-xs text-blue-700 dark:text-blue-300 uppercase outline-none focus:border-blue-500 text-center"
+                                    />
+                                  )}
                                   <textarea
                                     rows={1}
                                     value={item.text}

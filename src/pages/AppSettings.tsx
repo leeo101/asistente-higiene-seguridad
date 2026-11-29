@@ -110,14 +110,14 @@ export default function AppSettings(): React.ReactElement | null {
   const handleTestNotification = async () => {
     if (typeof window !== 'undefined' && 'Notification' in window) {
       if (Notification.permission === 'granted') {
-        new Notification('Asistente H&S', {
+        new Notification('Asistente HYS', {
           body: 'Las alertas preventivas y recordatorios de vencimientos están activos.',
           icon: '/logo.png'
         });
       } else if (Notification.permission !== 'denied') {
         const perm = await Notification.requestPermission();
         if (perm === 'granted') {
-          new Notification('Asistente H&S', {
+          new Notification('Asistente HYS', {
             body: 'Notificaciones activadas correctamente.',
             icon: '/logo.png'
           });
@@ -251,7 +251,7 @@ export default function AppSettings(): React.ReactElement | null {
         setStorageVersion((v) => v + 1);
         toast.success(`Backup restaurado (${imported} módulos actualizados)`);
       } catch {
-        toast.error('El archivo seleccionado no es un backup válido de Asistente H&S.');
+        toast.error('El archivo seleccionado no es un backup válido de Asistente HYS.');
       }
     };
     reader.readAsText(file);
@@ -1060,7 +1060,7 @@ export default function AppSettings(): React.ReactElement | null {
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
               <div className="flex items-center justify-center sm:justify-start gap-1.5 text-xs font-semibold" style={{ color: 'var(--color-text-muted)' }}>
                 <Info className="w-3.5 h-3.5 shrink-0" />
-                <span>Asistente H&S • Suite v2.4 Enterprise</span>
+                <span>Asistente HYS • Suite v2.4 Enterprise</span>
               </div>
               <button
                 type="button"

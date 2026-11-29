@@ -181,8 +181,8 @@ export default async function handler(req, res) {
                         body: JSON.stringify(payload)
                     });
 
-                    // 4. Update Custom Claims in Firebase Auth
-                    await setFirebaseCustomClaims(userId, { isPro: true });
+                    // 4. Update Custom Claims in Firebase Auth (incluyendo proExpiry para corte exacto al finalizar el mes)
+                    await setFirebaseCustomClaims(userId, { isPro: true, proExpiry: Number(newExpiry) });
 
                     console.log(`User ${userId} updated to PRO until ${new Date(parseInt(newExpiry, 10)).toLocaleDateString()}`);
                 }
@@ -215,13 +215,13 @@ export default async function handler(req, res) {
             const amountArs = Math.round(usdAmount * exchangeRate);
 
             let planTitle = isCyberMonday
-                ? `Asistente H&S – Plan Profesional (USD $${usdAmount} / $${amountArs.toLocaleString('es-AR')} ARS)`
-                : `Asistente H&S – Plan Profesional PRO (USD $${usdAmount.toFixed(2)} — Débito Mensual)`;
+                ? `Asistente HYS – Plan Profesional (USD $${usdAmount} / $${amountArs.toLocaleString('es-AR')} ARS)`
+                : `Asistente HYS – Plan Profesional PRO (USD $${usdAmount.toFixed(2)} — Débito Mensual)`;
 
             if (planId === 'student') {
-                planTitle = isCyberMonday ? 'Asistente H&S – Plan Estudiante (Oferta)' : 'Asistente H&S – Plan Estudiante (Débito Mensual)';
+                planTitle = isCyberMonday ? 'Asistente HYS – Plan Estudiante (Oferta)' : 'Asistente HYS – Plan Estudiante (Débito Mensual)';
             } else if (planId === 'enterprise' || planId === 'consultora') {
-                planTitle = isCyberMonday ? 'Asistente H&S – Plan Consultora (Oferta)' : 'Asistente H&S – Plan Consultora (Débito Mensual)';
+                planTitle = isCyberMonday ? 'Asistente HYS – Plan Consultora (Oferta)' : 'Asistente HYS – Plan Consultora (Débito Mensual)';
             }
 
             const requestOrigin = req.headers.origin;
@@ -289,7 +289,7 @@ export default async function handler(req, res) {
                         external_reference: userId || 'guest',
                         notification_url: `${baseUrl}/api/mercadopago-webhook`,
                         auto_return: 'approved',
-                        statement_descriptor: 'ASISTENTE HY&S',
+                        statement_descriptor: 'ASISTENTE HYS',
                     }
                 });
                 initPoint = result.init_point;
@@ -300,12 +300,12 @@ export default async function handler(req, res) {
                 try {
                     await sendAppMail({
                         to: email,
-                        subject: '¡Casi eres PRO! - Asistente H&S',
+                        subject: '¡Casi eres PRO! - Asistente HYS',
                         html: `
                             <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; padding: 0; border-radius: 16px; overflow: hidden; background-color: #f8fafc; border: 1px solid #e2e8f0;">
                                 <div style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%); padding: 40px 20px; text-align: center;">
                                     <img src="https://asistentehs.com/logo.png" alt="Asistente HYS" style="width: 80px; height: auto; margin-bottom: 20px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));">
-                                    <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.5px;">Asistente H&S PRO</h1>
+                                    <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.5px;">Asistente HYS PRO</h1>
                                 </div>
                                 <div style="padding: 40px 30px; background-color: #ffffff;">
                                     <h2 style="color: #0f172a; margin-top: 0; font-size: 20px; font-weight: 700;">¡Hola!</h2>

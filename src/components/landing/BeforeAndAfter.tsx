@@ -231,7 +231,7 @@ export default function BeforeAndAfter() {
                 gap: '0.5rem',
               }}
             >
-              <span style={{ fontSize: '1.2rem' }}>🚀</span> Con Asistente H&S{' '}
+              <span style={{ fontSize: '1.2rem' }}>🚀</span> Con Asistente HYS{' '}
               <ShieldCheck color="#60a5fa" weight="bold" size={18} />
             </h3>
 
@@ -304,7 +304,7 @@ export default function BeforeAndAfter() {
             </div>
             <div />
             <div style={{ color: '#60a5fa', fontWeight: 800, fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '1px', textAlign: 'right' }}>
-              Con Asistente H&S
+              Con Asistente HYS
             </div>
           </div>
 

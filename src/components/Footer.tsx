@@ -13,7 +13,7 @@ export default function Footer(): React.ReactElement {
         {/* Brand & Mission */}
         <div className="flex flex-col gap-3 md:col-span-1">
           <div className="flex items-center gap-2.5">
-            <img src="/logo.png?v=3" alt="Logo Asistente H&S" className="h-9 w-auto object-contain shrink-0 drop-shadow-md" />
+            <img src="/logo.png?v=3" alt="Logo Asistente HYS" className="h-9 w-auto object-contain shrink-0 drop-shadow-md" />
             <span className="font-black text-base text-white tracking-tight">{t('app.short_name')}</span>
           </div>
           <p className="text-xs text-slate-400 leading-relaxed">

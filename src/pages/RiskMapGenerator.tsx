@@ -90,6 +90,8 @@ export default function RiskMapGenerator(): React.ReactElement | null {
   const [showDimensions, setShowDimensions] = useState(true);
   const [layers, setLayers] = useState({ structure: true, signage: true, annotations: true });
   const [activeLeftTab, setActiveLeftTab] = useState('icons'); // 'icons' | 'layers' | 'help'
+  const [iconCatFilter, setIconCatFilter] = useState<string>('Escape (Verdes)');
+  const [showEmergencyPhones, setShowEmergencyPhones] = useState(true);
 
   // ─── Categories ─────────────────────────────────────────────────────────
   const categories = {
@@ -1431,616 +1433,901 @@ export default function RiskMapGenerator(): React.ReactElement | null {
     return `${(dist / 40).toFixed(2)}m`;
   };
 
-  // ─── Toolbar buttons ──────────────────────────────────────────────────────
-  const toolBtnStyle = (active: boolean, color = '#3b82f6') => ({
-    padding: '7px 11px',
-    borderRadius: 10,
-    border: active ? `1.5px solid ${color}` : '1.5px solid var(--color-border)',
+  // ─── Toolbar buttons & CAD helpers ────────────────────────────────────────
+  const toolBtnStyle = (active: boolean, color = '#3b82f6'): React.CSSProperties => ({
+    padding: '6px 10px',
+    borderRadius: 8,
+    border: active ? `1.5px solid ${color}` : '1px solid var(--color-border)',
     background: active
-      ? `linear-gradient(135deg, ${color} 0%, ${color}cc 100%)`
+      ? `linear-gradient(135deg, ${color} 0%, ${color}dd 100%)`
       : 'var(--color-surface)',
     color: active ? '#fff' : 'var(--color-text)',
     cursor: 'pointer',
     fontSize: '0.72rem',
     fontWeight: 700,
-    display: 'flex',
+    display: 'inline-flex',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 5,
-    transition: 'all 0.18s',
+    transition: 'all 0.16s',
     boxShadow: active ? `0 2px 8px ${color}44` : 'none',
-    transform: 'scale(1)',
+    whiteSpace: 'nowrap',
+    boxSizing: 'border-box',
   });
 
+  const cadTileStyle = (active: boolean, color = '#3b82f6'): React.CSSProperties => ({
+    padding: '7px 4px',
+    borderRadius: 9,
+    border: active ? `1.5px solid ${color}` : '1px solid var(--color-border)',
+    background: active
+      ? `linear-gradient(135deg, ${color} 0%, ${color}dd 100%)`
+      : 'var(--color-surface)',
+    color: active ? '#fff' : 'var(--color-text)',
+    cursor: 'pointer',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 3,
+    minHeight: 54,
+    width: '100%',
+    minWidth: 0,
+    overflow: 'hidden',
+    textAlign: 'center',
+    transition: 'all 0.15s',
+    boxShadow: active ? `0 3px 10px ${color}40` : 'none',
+    boxSizing: 'border-box',
+  });
+
+  const TOOL_LABELS: Record<string, string> = {
+    select: 'Seleccionar (S)',
+    pan: 'Paneo / Mover vista (H)',
+    LINE: 'Pared / Línea',
+    RECTANGLE: 'Ambiente / Rectángulo',
+    CIRCLE: 'Círculo / Zona',
+    POLYLINE: 'Polilínea CAD',
+    DOOR_SINGLE: 'Puerta Simple',
+    DOOR_EMERGENCY: 'Puerta de Emergencia',
+    WINDOW: 'Ventana / Vano',
+    STAIRS_STRAIGHT: 'Escalera',
+    COLUMN_SQUARE: 'Columna Estructural',
+    FURNITURE_SINK: 'Bacha / Lavamanos',
+    FURNITURE_CABINET: 'Archivador',
+    FURNITURE_CHAIR: 'Silla',
+    FURNITURE_TABLE_RECT: 'Mesa Rectangular',
+    FURNITURE_TABLE_ROUND: 'Mesa Redonda',
+    DIMENSION: 'Cota de Medida (m)',
+    ARROW_LINE: 'Ruta de Evacuación (→)',
+    TEXT_LABEL: 'Texto / Etiqueta',
+  };
+
+  const activeToolLabel =
+    TOOL_LABELS[selectedTool] ||
+    SAFETY_ICONS[selectedTool]?.label ||
+    selectedTool;
+
+  const QUICK_EVAC_IDS = [
+    { id: 'EXIT', short: 'Salida Emerg.' },
+    { id: 'MEETING_POINT', short: 'Pto. Encuentro' },
+    { id: 'EXTINGUISHER', short: 'Matafuego' },
+    { id: 'YOU_ARE_HERE', short: 'Usted Aquí' },
+    { id: 'FIRST_AID', short: 'Botiquín' },
+    { id: 'ALARM', short: 'Alarma Fuego' },
+  ];
+
   const gridBg = isBlueprintMode
-    ? 'linear-gradient(to right,#334155 1px,transparent 1px),linear-gradient(to bottom,#334155 1px,transparent 1px)'
+    ? 'linear-gradient(to right,#1e3a5f 1px,transparent 1px),linear-gradient(to bottom,#1e3a5f 1px,transparent 1px)'
     : 'linear-gradient(to right,#e2e8f0 1px,transparent 1px),linear-gradient(to bottom,#e2e8f0 1px,transparent 1px)';
 
   // ─── Render ───────────────────────────────────────────────────────────────
   return (
-    <div className="container pb-20 min-h-screen flex flex-col">
-            <ShareModal
+    <div
+      className="w-full max-w-[1720px] mx-auto px-3 sm:px-5 pb-16 min-h-screen flex flex-col"
+      style={{ paddingTop: '5.75rem' }}
+    >
+      <ShareModal
         isOpen={showShareModal}
         open={showShareModal}
         onClose={() => setShowShareModal(false)}
-        title="Compartir Mapa de Riesgos"
-        text={`🗺️ Mapa: ${meta.empresa}\n📍 Sector: ${meta.sector}\n⚠️ Elementos: ${elements.length}\n\nAsistente HYS`}
-        rawMessage={`🗺️ Mapa: ${meta.empresa}\n📍 Sector: ${meta.sector}\n⚠️ Elementos: ${elements.length}\n\nAsistente HYS`}
+        title="Compartir Plano de Evacuación / Mapa de Riesgos"
+        text={`🗺️ Plano: ${meta.empresa}\n📍 Sector: ${meta.sector}\n⚠️ Elementos: ${elements.length}\n\nAsistente HYS`}
+        rawMessage={`🗺️ Plano: ${meta.empresa}\n📍 Sector: ${meta.sector}\n⚠️ Elementos: ${elements.length}\n\nAsistente HYS`}
         elementIdToPrint="pdf-content"
-        fileName={`Mapa_${meta.empresa}.pdf`} />
-      
+        fileName={`Plano_${meta.empresa || 'Evacuacion'}.pdf`}
+      />
 
-            <ConfirmModal
+      <ConfirmModal
         isOpen={showClearConfirm}
         onClose={() => setShowClearConfirm(false)}
         onConfirm={confirmClearCanvas}
-        title="¿Borrar todo el mapa?"
+        title="¿Borrar todo el plano?"
         message="Esta acción eliminará todos los elementos y el plano base. No se puede deshacer."
-        iconEmoji="🗑️" />
-      
+        iconEmoji="🗑️"
+      />
 
-
-
-            <div className="no-print flex flex-col gap-6">
-                <PremiumHeader
-          title={editData ? 'Editar Mapa' : 'Nuevo Mapa'}
-          subtitle="Editor de Mapa de Riesgos"
-          icon={<MapIcon size={32} color="#ffffff" />}
-          color="linear-gradient(135deg, #10b981 0%, #059669 100%)" />
-        
-
-                <div className="flex justify-between items-center flex-wrap gap-4">
-                    <button 
-                      onClick={() => setShowTemplateModal(true)} 
-                      style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none' }}
-                      className="px-4 py-2.5 rounded-xl font-extrabold text-xs shadow-md flex items-center gap-2 cursor-pointer transition-transform hover:-translate-y-0.5"
-                    >
-                        <Sparkles size={16} /> Cargar Plantilla de Sector
-                    </button>
-                    
-                    <button onClick={clearCanvas} className="btn-outline hover-lift flex items-center gap-2 m-0 px-4 py-2 border border-red-500/30 text-red-500 rounded-xl font-bold">
-                        <Trash2 size={16} /> Borrar Todo
-                    </button>
+      <div className="no-print flex flex-col gap-3">
+        {/* ─── Compact AutoCAD Studio Header + Metadata Ribbon ─── */}
+        <div
+          className="rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3"
+          style={{
+            background: 'var(--color-surface)',
+            border: '1px solid var(--color-border)',
+            boxShadow: '0 4px 20px rgba(15, 23, 42, 0.05)',
+          }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div
+                className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', boxShadow: '0 4px 12px rgba(16,185,129,0.3)' }}
+              >
+                <MapIcon size={21} color="#ffffff" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h1 className="text-base sm:text-lg font-black tracking-tight m-0 leading-tight" style={{ color: 'var(--color-text)' }}>
+                    {editData ? 'Editar Plano de Evacuación' : 'Estudio CAD · Planos de Evacuación y Riesgos'}
+                  </h1>
+                  <span
+                    className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full"
+                    style={{ background: 'rgba(16,185,129,0.12)', color: '#059669', border: '1px solid rgba(16,185,129,0.25)' }}
+                  >
+                    IRAM 10005 / ISO 7010
+                  </span>
                 </div>
+                <p className="text-xs m-0 mt-0.5" style={{ color: 'var(--color-text-muted)' }}>
+                  Dibujá paredes, rutas de escape, matafuegos y señalética reglamentaria con precisión CAD.
+                </p>
+              </div>
+            </div>
 
-                {/* Metadata bar */}
-                <div className="glass-card animate-fade-in p-[1.25rem_1.5rem] flex gap-[1.5rem] flex-wrap items-end border-[1px_solid_var(--glass-border)] rounded-[16px]">
-                    <div className="flex-auto min-w-[200px]">
-                        <label className="text-xs font-extrabold text-slate-500 uppercase tracking-wider mb-2 block">Empresa / Cliente *</label>
-                        <input type="text" value={meta.empresa} onChange={(e) => setMeta({ ...meta, empresa: e.target.value })} placeholder="Ej. Planta Modelo" className="p-3 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-900/50 text-slate-900 dark:text-slate-100 text-base outline-none transition-all box-border focus:border-indigo-500" />
-                    </div>
-                    <div className="flex-auto min-w-[200px]">
-                        <label className="text-xs font-extrabold text-slate-500 uppercase tracking-wider mb-2 block">Sector / Planta *</label>
-                        <input type="text" value={meta.sector} onChange={(e) => setMeta({ ...meta, sector: e.target.value })} placeholder="Ej. Nave 1 - Producción" className="p-3 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white/50 dark:bg-slate-900/50 text-slate-900 dark:text-slate-100 text-base outline-none transition-all box-border focus:border-indigo-500" />
-                    </div>
-                    <div className="flex gap-[0.75rem] items-center flex-wrap">
-                        <button
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.5rem',
-                            padding: '0.85rem 1.25rem',
-                            background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
-                            color: '#ffffff',
-                            fontWeight: 800,
-                            borderRadius: '12px',
-                            border: 'none',
-                            cursor: 'pointer',
-                            boxShadow: '0 4px 15px rgba(59,130,246,0.3)',
-                            transition: 'all 0.3s'
-                          }}
-                          onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-2px)'}
-                          onMouseLeave={(e) => e.currentTarget.style.transform = 'translateY(0)'}
-                          className="hover-lift m-[0]"
-                          onClick={() => document.getElementById('bg-upload').click()}
-                        >
-                            <ImageIcon size={18} /> Subir Plano Base
-                        </button>
-                        <input type="file" id="bg-upload" accept="image/*" onChange={handleImageUpload} className="none" />
-                        {backgroundImage && (
-                          <button
-                            style={{
-                              padding: '0.75rem 1.25rem',
-                              background: '#fef2f2',
-                              color: '#ef4444',
-                              border: '1px solid #fee2e2',
-                              fontWeight: 700,
-                              borderRadius: '12px',
-                              cursor: 'pointer',
-                              transition: 'all 0.3s'
-                            }}
-                            onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-2px)'}
-                            onMouseLeave={(e) => e.currentTarget.style.transform = 'translateY(0)'}
-                            onClick={() => setBackgroundImage(null)}
-                          >
-                            ✕ Quitar plano
-                          </button>
-                        )}
-                    </div>
-                </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => setShowTemplateModal(true)}
+                style={{ background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)', color: '#ffffff', border: 'none' }}
+                className="px-3.5 py-2 rounded-xl font-extrabold text-xs shadow-sm flex items-center gap-1.5 cursor-pointer transition-transform hover:-translate-y-0.5"
+              >
+                <Sparkles size={15} /> Plantillas de Planos
+              </button>
 
-                {/* ─── Main 3-column layout ─── */}
-                <div className="flex gap-3 min-h-[720px] flex-wrap md:flex-nowrap w-full">
+              <button
+                onClick={() => document.getElementById('bg-upload')?.click()}
+                style={{ background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)', color: '#ffffff', border: 'none' }}
+                className="px-3.5 py-2 rounded-xl font-extrabold text-xs shadow-sm flex items-center gap-1.5 cursor-pointer transition-transform hover:-translate-y-0.5"
+              >
+                <ImageIcon size={15} /> Subir Plano Base
+              </button>
+              <input type="file" id="bg-upload" accept="image/*" onChange={handleImageUpload} className="hidden" />
 
-                    {/* ── LEFT SIDEBAR (Ultra Compact 210px) ── */}
-                    <div className="card flex-none w-full md:w-[210px] md:min-w-[210px] md:max-w-[210px] p-0 flex flex-col overflow-hidden m-0" style={{ background: 'var(--color-surface)' }}>
-                        {/* Tab bar — modern pill style */}
-                        <div className="flex p-2 gap-1" style={{ background: 'var(--color-background)', borderBottom: '1px solid var(--color-border)' }}>
-                            {([['icons', '🎨 Íconos'], ['layers', '☰ Capas'], ['help', '❓ Ayuda']] as [string, string][]).map(([id, label]) =>
-              <button key={id} onClick={() => setActiveLeftTab(id)}
-              style={{
-                flex: 1,
-                padding: '6px 4px',
-                fontSize: '0.67rem',
-                fontWeight: 800,
-                borderRadius: 8,
-                border: 'none',
-                cursor: 'pointer',
-                transition: 'all 0.18s',
-                background: activeLeftTab === id
-                  ? 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)'
-                  : 'transparent',
-                color: activeLeftTab === id ? '#fff' : 'var(--color-text-muted)',
-                boxShadow: activeLeftTab === id ? '0 2px 8px rgba(59,130,246,0.35)' : 'none',
-              }}>
-                                    {label}
-                                </button>
+              {backgroundImage && (
+                <button
+                  onClick={() => setBackgroundImage(null)}
+                  className="px-3 py-2 rounded-xl font-bold text-xs cursor-pointer"
+                  style={{ background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca' }}
+                >
+                  ✕ Quitar Base
+                </button>
               )}
-                        </div>
 
-                        <div className="flex-1 overflow-y-auto max-h-[300px] md:max-h-none">
-                            {/* ── ICONS TAB ── */}
-                            {activeLeftTab === 'icons' &&
-              <div className="p-3 flex flex-col gap-3">
+              <button
+                onClick={clearCanvas}
+                className="px-3 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+                style={{ background: 'transparent', color: '#ef4444', border: '1px solid rgba(239,68,68,0.35)' }}
+                title="Limpiar todo el lienzo"
+              >
+                <Trash2 size={14} /> Limpiar
+              </button>
+            </div>
+          </div>
 
-                                    {/* Pro Settings — glassmorphism card */}
-                                    <div style={{
-                                      background: 'linear-gradient(135deg, rgba(99,102,241,0.08) 0%, rgba(59,130,246,0.05) 100%)',
-                                      border: '1.5px solid rgba(99,102,241,0.2)',
-                                      borderRadius: 12,
-                                      padding: '10px 12px',
-                                    }}>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10 }}>
-                                          <div style={{
-                                            background: 'linear-gradient(135deg, #6366f1, #3b82f6)',
-                                            borderRadius: 6,
-                                            width: 20, height: 20,
-                                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                            fontSize: 11
-                                          }}>⚙️</div>
-                                          <span style={{ fontSize: '0.67rem', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#6366f1' }}>Ajustes PRO</span>
-                                        </div>
-                                        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                                            {/* Estilo de línea — pill toggle */}
-                                            <div>
-                                                <div style={{ fontSize: '0.65rem', fontWeight: 700, marginBottom: 6, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Estilo de Línea</div>
-                                                <div style={{ display: 'flex', gap: 4, background: 'var(--color-background)', borderRadius: 10, padding: 3 }}>
-                                                    {[['solid', 'Sólida', '─'], ['dashed', 'Punteada', '╌']].map(([val, lbl, sym]) => (
-                                                      <button key={val} onClick={() => handleLineStyleChange(val)}
-                                                        style={{
-                                                          flex: 1, padding: '5px 6px',
-                                                          borderRadius: 8, border: 'none', cursor: 'pointer',
-                                                          fontSize: '0.7rem', fontWeight: 700,
-                                                          transition: 'all 0.18s',
-                                                          background: lineStyle === val ? 'linear-gradient(135deg, #3b82f6, #2563eb)' : 'transparent',
-                                                          color: lineStyle === val ? '#fff' : 'var(--color-text-muted)',
-                                                          boxShadow: lineStyle === val ? '0 2px 6px rgba(59,130,246,0.3)' : 'none',
-                                                        }}>{sym} {lbl}</button>
-                                                    ))}
-                                                </div>
-                                            </div>
+          {/* Inline Metadata & Quick Export Row */}
+          <div
+            className="flex flex-wrap items-center gap-2.5 pt-2.5"
+            style={{ borderTop: '1px solid var(--color-border)' }}
+          >
+            <div className="flex-1 min-w-[180px]">
+              <input
+                type="text"
+                value={meta.empresa}
+                onChange={(e) => setMeta({ ...meta, empresa: e.target.value })}
+                placeholder="Empresa / Cliente * (Ej. Planta Industrial Sur)"
+                className="px-3 py-2 w-full rounded-xl text-xs font-semibold outline-none box-border"
+                style={{
+                  background: 'var(--color-background)',
+                  color: 'var(--color-text)',
+                  border: '1px solid var(--color-border)',
+                }}
+              />
+            </div>
+            <div className="flex-1 min-w-[180px]">
+              <input
+                type="text"
+                value={meta.sector}
+                onChange={(e) => setMeta({ ...meta, sector: e.target.value })}
+                placeholder="Sector / Planta * (Ej. Planta Baja - Evacuación)"
+                className="px-3 py-2 w-full rounded-xl text-xs font-semibold outline-none box-border"
+                style={{
+                  background: 'var(--color-background)',
+                  color: 'var(--color-text)',
+                  border: '1px solid var(--color-border)',
+                }}
+              />
+            </div>
 
-                                            {/* Toggle switches modernos */}
-                                            {[
-                                              { label: '🗺 Modo Blueprint', value: isBlueprintMode, onChange: (v: boolean) => setIsBlueprintMode(v) },
-                                              { label: '📐 Dimensiones en vivo', value: showDimensions, onChange: (v: boolean) => setShowDimensions(v) },
-                                            ].map(({ label, value, onChange }) => (
-                                              <div key={label} onClick={() => onChange(!value)}
-                                                style={{
-                                                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                                                  cursor: 'pointer', padding: '6px 8px',
-                                                  borderRadius: 8,
-                                                  background: value ? 'rgba(59,130,246,0.08)' : 'transparent',
-                                                  border: value ? '1px solid rgba(59,130,246,0.25)' : '1px solid transparent',
-                                                  transition: 'all 0.2s',
-                                                }}>
-                                                  <span style={{ fontSize: '0.7rem', fontWeight: 700, color: value ? 'var(--color-text)' : 'var(--color-text-muted)' }}>{label}</span>
-                                                  {/* Toggle pill */}
-                                                  <div style={{
-                                                    width: 34, height: 18, borderRadius: 999,
-                                                    background: value ? 'linear-gradient(135deg, #3b82f6, #2563eb)' : 'var(--color-border)',
-                                                    position: 'relative', transition: 'all 0.22s',
-                                                    flexShrink: 0,
-                                                    boxShadow: value ? '0 2px 6px rgba(59,130,246,0.4)' : 'none',
-                                                  }}>
-                                                    <div style={{
-                                                      position: 'absolute', top: 2, left: value ? 18 : 2,
-                                                      width: 14, height: 14, borderRadius: '50%',
-                                                      background: '#fff',
-                                                      transition: 'all 0.22s',
-                                                      boxShadow: '0 1px 4px rgba(0,0,0,0.25)',
-                                                    }} />
-                                                  </div>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                onClick={(e) => { e.preventDefault(); requirePro(() => handleSave()); }}
+                style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', color: '#fff', border: 'none' }}
+                className="px-3.5 py-2 rounded-xl font-extrabold text-xs flex items-center gap-1.5 cursor-pointer shadow-sm"
+              >
+                <Save size={14} /> Guardar
+              </button>
+              <button
+                onClick={() => requirePro(() => window.print())}
+                style={{ background: 'linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)', color: '#fff', border: 'none' }}
+                className="px-3 py-2 rounded-xl font-extrabold text-xs flex items-center gap-1.5 cursor-pointer shadow-sm"
+              >
+                <Printer size={14} /> PDF
+              </button>
+              <button
+                onClick={handleExportPNG}
+                style={{ background: 'var(--color-background)', color: 'var(--color-text)', border: '1px solid var(--color-border)' }}
+                className="px-3 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+              >
+                <Download size={14} /> PNG
+              </button>
+              <button
+                onClick={() => requirePro(() => setShowShareModal(true))}
+                style={{ background: 'var(--color-background)', color: 'var(--color-text)', border: '1px solid var(--color-border)' }}
+                className="px-3 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+              >
+                <Share2 size={14} /> Compartir
+              </button>
+            </div>
+          </div>
+        </div>
 
-                                    {/* Tools — improved grid */}
-                                    <div style={{
-                                      background: 'var(--color-background)',
-                                      border: '1.5px solid var(--color-border)',
-                                      borderRadius: 12,
-                                      padding: '10px 12px',
-                                    }}>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
-                                          <div style={{
-                                            background: 'linear-gradient(135deg, #374151, #1f2937)',
-                                            borderRadius: 6, width: 20, height: 20,
-                                            display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11
-                                          }}>🛠</div>
-                                          <span style={{ fontSize: '0.67rem', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--color-text-muted)' }}>Herramientas</span>
-                                        </div>
-                                        <div className="grid grid-cols-2 gap-1.5">
-                                            <button onClick={() => setSelectedTool('select')} style={toolBtnStyle(selectedTool === 'select', '#3b82f6')} title="Selección (S)"><MousePointer2 size={13} /> Selec.</button>
-                                            <button onClick={() => setSelectedTool('pan')} style={toolBtnStyle(selectedTool === 'pan', '#0284c7')} title="Paneo (H)"><Move size={13} /> Paneo</button>
-                                            <button onClick={() => setSelectedTool('LINE')} style={toolBtnStyle(selectedTool === 'LINE', '#475569')} title="Línea/Pared/División de baños">╱ Línea</button>
-                                            <button onClick={() => setSelectedTool('RECTANGLE')} style={toolBtnStyle(selectedTool === 'RECTANGLE', '#475569')} title="Rectángulo (Ambientes/Salas)">▭ Rect.</button>
-                                            <button onClick={() => setSelectedTool('CIRCLE')} style={toolBtnStyle(selectedTool === 'CIRCLE', '#475569')} title="Círculo/Elipse">○ Círculo</button>
-                                            <button onClick={() => {setSelectedTool('POLYLINE');setPolylinePoints([]);}} style={toolBtnStyle(selectedTool === 'POLYLINE', '#475569')} title="Polilínea">⟍ Polilínea</button>
-                                            <button onClick={() => setSelectedTool('DOOR_SINGLE')} style={toolBtnStyle(selectedTool === 'DOOR_SINGLE', '#0284c7')} title="Puerta Simple / Batiente">🚪 Puerta</button>
-                                            <button onClick={() => setSelectedTool('WINDOW')} style={toolBtnStyle(selectedTool === 'WINDOW', '#0284c7')} title="Ventana / Vano">🪟 Ventana</button>
-                                            <button onClick={() => setSelectedTool('FURNITURE_SINK')} style={toolBtnStyle(selectedTool === 'FURNITURE_SINK', '#0284c7')} title="Bacha / Lavamanos / Pileta">🚰 Bacha</button>
-                                             <button onClick={() => setSelectedTool('FURNITURE_CABINET')} style={toolBtnStyle(selectedTool === 'FURNITURE_CABINET', '#64748b')} title="Archivador / Mueble de papeles">🗄️ Archivador</button>
-                                             <button onClick={() => setSelectedTool('FURNITURE_CHAIR')} style={toolBtnStyle(selectedTool === 'FURNITURE_CHAIR', '#64748b')} title="Silla (Puesto de trabajo / Reunión)">🪑 Silla</button>
-                                            <button onClick={() => setSelectedTool('FURNITURE_TABLE_RECT')} style={toolBtnStyle(selectedTool === 'FURNITURE_TABLE_RECT', '#64748b')} title="Mesa Rectangular">🪵 Mesa Rect.</button>
-                                            <button onClick={() => setSelectedTool('FURNITURE_TABLE_ROUND')} style={toolBtnStyle(selectedTool === 'FURNITURE_TABLE_ROUND', '#64748b')} title="Mesa Redonda">⭕ Mesa Red.</button>
-                                            <button onClick={() => setSelectedTool('MEETING_POINT')} style={toolBtnStyle(selectedTool === 'MEETING_POINT', '#16a34a')} title="Punto de Encuentro (ISO 7010)">📍 Pto. Encuentro</button>
-                                            <button onClick={() => setSelectedTool('STAIRS_STRAIGHT')} style={toolBtnStyle(selectedTool === 'STAIRS_STRAIGHT', '#0284c7')} title="Escalera (Sube/Baja)">🪜 Escalera</button>
-                                            <button onClick={() => setSelectedTool('COLUMN_SQUARE')} style={toolBtnStyle(selectedTool === 'COLUMN_SQUARE', '#0284c7')} title="Columna Estructural">🏛 Columna</button>
-                                            <button onClick={() => setSelectedTool('DIMENSION')} style={toolBtnStyle(selectedTool === 'DIMENSION', '#6366f1')} title="Cota de Medida (m)">📏 Cota</button>
-                                            <button onClick={() => setSelectedTool('ARROW_LINE')} style={toolBtnStyle(selectedTool === 'ARROW_LINE', '#2563eb')} title="Ruta de Escape">→ Flecha</button>
-                                            <button onClick={() => setSelectedTool('TEXT_LABEL')} style={toolBtnStyle(selectedTool === 'TEXT_LABEL', '#7c3aed')} title="Texto">T Texto</button>
-                                        </div>
-                                        {selectedTool === 'POLYLINE' && polylinePoints.length > 0 &&
-                  <div style={{ marginTop: 8, fontSize: '0.7rem', color: '#3b82f6', background: 'rgba(59,130,246,0.08)', padding: '6px 8px', borderRadius: 8, border: '1px solid rgba(59,130,246,0.2)' }}>
-                                                ✏️ {polylinePoints.length} nodo(s) — doble clic o Esc para terminar
-                                            </div>
-                  }
-                                    </div>
+        {/* ─── Main 3-Column AutoCAD Workspace ─── */}
+        <div className="flex gap-3 min-h-[720px] flex-col lg:flex-row w-full items-stretch">
 
-                                    {/* Icon Library — compact 6-column grid */}
-                                    {Object.entries(categories).map(([cat, icons]) => {
-                                      const catColors: Record<string, string> = {
-                                        'Arquitectura': '#0284c7',
-                                        'Estructura': '#475569',
-                                        'Rutas': '#2563eb',
-                                        'Fuego (Rojos)': '#dc2626',
-                                        'Riesgos (Amarillos)': '#d97706',
-                                        'Escape (Verdes)': '#16a34a',
-                                      };
-                                      const catColor = catColors[cat] || '#64748b';
-                                      return (
-                <div key={cat} style={{ marginBottom: 4 }}>
-                                            <div style={{
-                                              fontSize: '0.58rem', fontWeight: 900, textTransform: 'uppercase',
-                                              letterSpacing: '0.06em', marginBottom: 4,
-                                              display: 'flex', alignItems: 'center', gap: 4,
-                                            }}>
-                                              <div style={{ width: 6, height: 6, borderRadius: '50%', background: catColor, flexShrink: 0 }} />
-                                              <span style={{ color: catColor }}>{cat}</span>
-                                            </div>
-                                            <div className="grid grid-cols-6 gap-1">
-                                                {icons.map((icon) =>
-                    <button key={icon.id} onClick={() => setSelectedTool(icon.id)} title={icon.label}
-                    style={{
-                      border: selectedTool === icon.id ? `2px solid ${icon.color}` : '1px solid var(--color-border)',
-                      background: selectedTool === icon.id ? `${icon.color}22` : 'var(--color-background)',
-                      borderRadius: 6,
-                      padding: '2px',
-                      width: 28,
-                      height: 28,
-                      cursor: 'pointer',
-                      transition: 'all 0.15s',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      boxShadow: selectedTool === icon.id ? `0 2px 6px ${icon.color}44` : 'none',
-                      transform: selectedTool === icon.id ? 'scale(1.08)' : 'scale(1)',
-                    }}>
-                                                        <div style={{ color: icon.color, width: 16, height: 16, display: 'flex', alignItems: 'center', justifyContent: 'center' }} className="[&>svg]:w-full [&>svg]:h-full [&>svg]:block" dangerouslySetInnerHTML={{ __html: icon.svg }} />
-                                                    </button>
+          {/* ── LEFT SIDEBAR (CAD Tools & ISO 7010 Library — 300px, zero overflow) ── */}
+          <div
+            className="flex-none w-full lg:w-[300px] lg:min-w-[300px] lg:max-w-[300px] rounded-2xl flex flex-col overflow-hidden"
+            style={{
+              background: 'var(--color-surface)',
+              border: '1px solid var(--color-border)',
+              maxHeight: 'calc(100vh - 140px)',
+            }}
+          >
+            {/* Tab bar */}
+            <div className="flex p-2 gap-1.5 shrink-0" style={{ background: 'var(--color-background)', borderBottom: '1px solid var(--color-border)' }}>
+              {([['icons', '🛠️ Dibujo'], ['layers', '☰ Capas'], ['help', '❓ Ayuda']] as [string, string][]).map(([id, label]) => (
+                <button
+                  key={id}
+                  onClick={() => setActiveLeftTab(id)}
+                  style={{
+                    flex: 1,
+                    padding: '7px 6px',
+                    fontSize: '0.72rem',
+                    fontWeight: 800,
+                    borderRadius: 9,
+                    border: 'none',
+                    cursor: 'pointer',
+                    transition: 'all 0.16s',
+                    background: activeLeftTab === id
+                      ? 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)'
+                      : 'transparent',
+                    color: activeLeftTab === id ? '#fff' : 'var(--color-text-muted)',
+                    boxShadow: activeLeftTab === id ? '0 2px 8px rgba(37,99,235,0.35)' : 'none',
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-3.5">
+              {/* ── TOOLS & ICONS TAB ── */}
+              {activeLeftTab === 'icons' && (
+                <>
+                  {/* 1. Navegación & Dibujo CAD */}
+                  <div
+                    className="rounded-xl p-2.5"
+                    style={{ background: 'var(--color-background)', border: '1px solid var(--color-border)' }}
+                  >
+                    <div className="flex items-center justify-between mb-2 px-0.5">
+                      <span className="text-[11px] font-black uppercase tracking-wider" style={{ color: 'var(--color-text-muted)' }}>
+                        📐 Dibujo CAD
+                      </span>
+                      <span className="text-[10px] font-semibold" style={{ color: 'var(--color-text-muted)' }}>
+                        Precisión
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      <button onClick={() => setSelectedTool('select')} style={cadTileStyle(selectedTool === 'select', '#2563eb')} title="Seleccionar y mover objetos (Tecla S)">
+                        <MousePointer2 size={16} />
+                        <span className="text-[10px] font-bold leading-tight truncate w-full">Selec. (S)</span>
+                      </button>
+                      <button onClick={() => setSelectedTool('pan')} style={cadTileStyle(selectedTool === 'pan', '#0284c7')} title="Mover la vista del plano (Tecla H)">
+                        <Move size={16} />
+                        <span className="text-[10px] font-bold leading-tight truncate w-full">Paneo (H)</span>
+                      </button>
+                      <button onClick={() => setSelectedTool('ARROW_LINE')} style={cadTileStyle(selectedTool === 'ARROW_LINE', '#16a34a')} title="Dibujar flecha de Ruta de Escape">
+                        <span className="text-base leading-none font-black">➔</span>
+                        <span className="text-[10px] font-bold leading-tight truncate w-full">Ruta Escape</span>
+                      </button>
+                      <button onClick={() => setSelectedTool('LINE')} style={cadTileStyle(selectedTool === 'LINE', '#334155')} title="Dibujar Pared / Muro">
+                        <span className="text-base leading-none">╱</span>
+                        <span className="text-[10px] font-bold leading-tight truncate w-full">Pared</span>
+                      </button>
+                      <button onClick={() => setSelectedTool('RECTANGLE')} style={cadTileStyle(selectedTool === 'RECTANGLE', '#334155')} title="Dibujar Ambiente / Sala rectangular">
+                        <span className="text-base leading-none">▭</span>
+                        <span className="text-[10px] font-bold leading-tight truncate w-full">Ambiente</span>
+                      </button>
+                      <button onClick={() => setSelectedTool('CIRCLE')} style={cadTileStyle(selectedTool === 'CIRCLE', '#334155')} title="Dibujar Círculo / Zona">
+                        <span className="text-base leading-none">○</span>
+                        <span className="text-[10px] font-bold leading-tight truncate w-full">Círculo</span>
+                      </button>
+                      <button onClick={() => { setSelectedTool('POLYLINE'); setPolylinePoints([]); }} style={cadTileStyle(selectedTool === 'POLYLINE', '#334155')} title="Dibujar Polilínea continua">
+                        <span className="text-base leading-none">⟍</span>
+                        <span className="text-[10px] font-bold leading-tight truncate w-full">Polilínea</span>
+                      </button>
+                      <button onClick={() => setSelectedTool('DIMENSION')} style={cadTileStyle(selectedTool === 'DIMENSION', '#6366f1')} title="Medir y acotar distancia en metros">
+                        <span className="text-sm leading-none">📏</span>
+                        <span className="text-[10px] font-bold leading-tight truncate w-full">Cota (m)</span>
+                      </button>
+                      <button onClick={() => setSelectedTool('TEXT_LABEL')} style={cadTileStyle(selectedTool === 'TEXT_LABEL', '#7c3aed')} title="Insertar etiqueta de texto">
+                        <span className="text-sm leading-none font-black">T</span>
+                        <span className="text-[10px] font-bold leading-tight truncate w-full">Texto</span>
+                      </button>
+                    </div>
+                    {selectedTool === 'POLYLINE' && polylinePoints.length > 0 && (
+                      <div
+                        className="mt-2 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg"
+                        style={{ color: '#2563eb', background: 'rgba(37,99,235,0.08)', border: '1px solid rgba(37,99,235,0.2)' }}
+                      >
+                        ✏️ {polylinePoints.length} nodo(s) — doble clic o Esc para cerrar
+                      </div>
                     )}
-                                            </div>
-                                        </div>
-                      );
-                    })}
+                  </div>
 
-                                    {/* Keyboard hints */}
-                                    <div style={{
-                                      background: 'var(--color-background)',
-                                      border: '1.5px solid var(--color-border)',
-                                      borderRadius: 10,
-                                      padding: '8px 10px',
-                                      fontSize: '0.67rem',
-                                      color: 'var(--color-text-muted)',
-                                      lineHeight: 1.75,
-                                    }}>
-                                        <div style={{ fontWeight: 800, marginBottom: 3, color: 'var(--color-text)' }}>⌨️ Atajos de teclado</div>
-                                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>S — Seleccionar | H — Paneo</span><br />
-                                        Ctrl+Z / Ctrl+Y — Deshacer/Rehacer<br />
-                                        Shift — Líneas rectas (Ortho)<br />
-                                        R — Rotar | Supr — Borrar | Rueda — Zoom
-                                    </div>
-                                </div>
-              }
+                  {/* 2. Evacuación Rápida (1 Clic) */}
+                  <div
+                    className="rounded-xl p-2.5"
+                    style={{
+                      background: 'linear-gradient(135deg, rgba(22,163,74,0.06) 0%, rgba(16,185,129,0.03) 100%)',
+                      border: '1px solid rgba(22,163,74,0.25)',
+                    }}
+                  >
+                    <div className="flex items-center justify-between mb-2 px-0.5">
+                      <span className="text-[11px] font-black uppercase tracking-wider" style={{ color: '#15803d' }}>
+                        🏃 Evacuación Rápida
+                      </span>
+                      <span className="text-[10px] font-bold" style={{ color: '#16a34a' }}>
+                        1 clic
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {QUICK_EVAC_IDS.map(({ id, short }) => {
+                        const icon = SAFETY_ICONS[id];
+                        if (!icon) return null;
+                        const active = selectedTool === id;
+                        return (
+                          <button
+                            key={id}
+                            onClick={() => setSelectedTool(id)}
+                            title={icon.label}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 7,
+                              padding: '6px 8px',
+                              borderRadius: 9,
+                              border: active ? `1.5px solid ${icon.color}` : '1px solid var(--color-border)',
+                              background: active ? `${icon.color}1a` : 'var(--color-surface)',
+                              color: 'var(--color-text)',
+                              cursor: 'pointer',
+                              width: '100%',
+                              minWidth: 0,
+                              overflow: 'hidden',
+                              textAlign: 'left',
+                              boxSizing: 'border-box',
+                              boxShadow: active ? `0 2px 8px ${icon.color}33` : 'none',
+                            }}
+                          >
+                            <div
+                              style={{ width: 20, height: 20, flexShrink: 0, color: icon.color }}
+                              className="[&>svg]:w-full [&>svg]:h-full [&>svg]:block"
+                              dangerouslySetInnerHTML={{ __html: icon.svg }}
+                            />
+                            <span className="text-[11px] font-bold truncate flex-1">{short}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
 
-                            {/* ── LAYERS TAB ── */}
-                            {activeLeftTab === 'layers' &&
-              <div className="p-[0.75rem] flex flex-col gap-[0.6rem]">
-                                    <div className="text-[0.65rem] font-[800] uppercase text-[var(--color-primary)] mb-[0.25rem]">Visibilidad de Capas</div>
-                                    {[
-                { id: 'structure', label: '🏗️ Estructura', desc: 'Líneas, rectángulos, círculos, polilíneas, flechas' },
-                { id: 'signage', label: '⚠️ Señalética', desc: 'Íconos ISO: extintor, salida, riesgo eléctrico, etc.' },
-                { id: 'annotations', label: '✏️ Anotaciones', desc: 'Etiquetas de texto, indicadores de posición' }].
-                map((layer) =>
-                <div key={layer.id} className="p-[0.75rem] bg-[var(--color-background)] rounded-[10] border-[1px_solid_var(--color-border)]">
-                                            <div className="flex items-center justify-space-between mb-[0.25rem]">
-                                                <strong className="text-[0.75rem]">{layer.label}</strong>
-                                                <button onClick={() => setLayers((l) => ({ ...l, [layer.id]: !l[layer.id] }))}
-                    style={{ color: layers[layer.id] ? 'var(--color-primary)' : 'var(--color-text-muted)' }} className="bg-[none] border-none cursor-pointer p-[2px_4px]">
-                                                    {layers[layer.id] ? <Eye size={16} /> : <EyeOff size={16} />}
-                                                </button>
-                                            </div>
-                                            <div className="text-[0.68rem] text-[var(--color-text-muted)]">{layer.desc}</div>
-                                            <div style={{ color: layers[layer.id] ? '#16a34a' : '#6b7280' }} className="mt-[0.3rem] text-[0.68rem] font-[700]">
-                                                {layers[layer.id] ? '👁 Visible' : '🚫 Oculta'}
-                                            </div>
-                                        </div>
-                )}
-                                    <div className="p-[0.75rem] bg-[rgba(59,130,246,0.06)] rounded-[8] border-[1px_solid_rgba(59,130,246,0.15)] text-[0.7rem] text-[var(--color-text-muted)]">
-                                        💡 Las capas ocultas <strong>no se borran</strong>. Solo están invisibles en el canvas. Se guardan normalmente.
-                                    </div>
-                                </div>
-              }
+                  {/* 3. Arquitectura & Mobiliario */}
+                  <div
+                    className="rounded-xl p-2.5"
+                    style={{ background: 'var(--color-background)', border: '1px solid var(--color-border)' }}
+                  >
+                    <div className="text-[11px] font-black uppercase tracking-wider mb-2 px-0.5" style={{ color: 'var(--color-text-muted)' }}>
+                      🏗️ Arquitectura & Mobiliario
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      <button onClick={() => setSelectedTool('DOOR_SINGLE')} style={cadTileStyle(selectedTool === 'DOOR_SINGLE', '#0284c7')} title="Puerta Simple / Batiente">
+                        <span className="text-sm leading-none">🚪</span>
+                        <span className="text-[10px] font-bold leading-tight truncate w-full">Puerta</span>
+                      </button>
+                      <button onClick={() => setSelectedTool('DOOR_EMERGENCY')} style={cadTileStyle(selectedTool === 'DOOR_EMERGENCY', '#16a34a')} title="Puerta de Emergencia antipánico">
+                        <span className="text-sm leading-none">🟩</span>
+                        <span className="text-[10px] font-bold leading-tight truncate w-full">Pta. Emerg.</span>
+                      </button>
+                      <button onClick={() => setSelectedTool('WINDOW')} style={cadTileStyle(selectedTool === 'WINDOW', '#0284c7')} title="Ventana / Vano">
+                        <span className="text-sm leading-none">🪟</span>
+                        <span className="text-[10px] font-bold leading-tight truncate w-full">Ventana</span>
+                      </button>
+                      <button onClick={() => setSelectedTool('STAIRS_STRAIGHT')} style={cadTileStyle(selectedTool === 'STAIRS_STRAIGHT', '#0284c7')} title="Escalera (Sube/Baja)">
+                        <span className="text-sm leading-none">🪜</span>
+                        <span className="text-[10px] font-bold leading-tight truncate w-full">Escalera</span>
+                      </button>
+                      <button onClick={() => setSelectedTool('COLUMN_SQUARE')} style={cadTileStyle(selectedTool === 'COLUMN_SQUARE', '#0284c7')} title="Columna Estructural">
+                        <span className="text-sm leading-none">🏛</span>
+                        <span className="text-[10px] font-bold leading-tight truncate w-full">Columna</span>
+                      </button>
+                      <button onClick={() => setSelectedTool('FURNITURE_TABLE_RECT')} style={cadTileStyle(selectedTool === 'FURNITURE_TABLE_RECT', '#64748b')} title="Mesa Rectangular / Escritorio">
+                        <span className="text-sm leading-none">🪵</span>
+                        <span className="text-[10px] font-bold leading-tight truncate w-full">Mesa Rect.</span>
+                      </button>
+                      <button onClick={() => setSelectedTool('FURNITURE_TABLE_ROUND')} style={cadTileStyle(selectedTool === 'FURNITURE_TABLE_ROUND', '#64748b')} title="Mesa Redonda">
+                        <span className="text-sm leading-none">⭕</span>
+                        <span className="text-[10px] font-bold leading-tight truncate w-full">Mesa Red.</span>
+                      </button>
+                      <button onClick={() => setSelectedTool('FURNITURE_CHAIR')} style={cadTileStyle(selectedTool === 'FURNITURE_CHAIR', '#64748b')} title="Silla / Puesto de trabajo">
+                        <span className="text-sm leading-none">🪑</span>
+                        <span className="text-[10px] font-bold leading-tight truncate w-full">Silla</span>
+                      </button>
+                      <button onClick={() => setSelectedTool('FURNITURE_SINK')} style={cadTileStyle(selectedTool === 'FURNITURE_SINK', '#0284c7')} title="Bacha / Lavamanos">
+                        <span className="text-sm leading-none">🚰</span>
+                        <span className="text-[10px] font-bold leading-tight truncate w-full">Bacha</span>
+                      </button>
+                      <button onClick={() => setSelectedTool('FURNITURE_CABINET')} style={cadTileStyle(selectedTool === 'FURNITURE_CABINET', '#64748b')} title="Archivador / Estantería">
+                        <span className="text-sm leading-none">🗄️</span>
+                        <span className="text-[10px] font-bold leading-tight truncate w-full">Archivador</span>
+                      </button>
+                    </div>
+                  </div>
 
-                            {/* ── HELP TAB ── */}
-                            {activeLeftTab === 'help' && <MapHelpPanel />}
-                        </div>
+                  {/* 4. Biblioteca ISO 7010 / IRAM 10005 con filtro y etiquetas legibles */}
+                  <div
+                    className="rounded-xl p-2.5"
+                    style={{ background: 'var(--color-background)', border: '1px solid var(--color-border)' }}
+                  >
+                    <div className="text-[11px] font-black uppercase tracking-wider mb-2 px-0.5" style={{ color: 'var(--color-text-muted)' }}>
+                      🛡️ Señalética IRAM / ISO
+                    </div>
+                    <div className="flex flex-wrap gap-1 mb-2.5">
+                      {[
+                        { key: 'Escape (Verdes)', short: 'Escape', color: '#16a34a' },
+                        { key: 'Fuego (Rojos)', short: 'Fuego', color: '#dc2626' },
+                        { key: 'Riesgos (Amarillos)', short: 'Riesgos', color: '#d97706' },
+                        { key: 'Arquitectura', short: 'Arq.', color: '#0284c7' },
+                      ].map((tab) => {
+                        const isActive = iconCatFilter === tab.key;
+                        return (
+                          <button
+                            key={tab.key}
+                            onClick={() => setIconCatFilter(tab.key)}
+                            style={{
+                              padding: '4px 8px',
+                              borderRadius: 7,
+                              fontSize: '0.68rem',
+                              fontWeight: 800,
+                              cursor: 'pointer',
+                              border: isActive ? `1.5px solid ${tab.color}` : '1px solid var(--color-border)',
+                              background: isActive ? `${tab.color}18` : 'var(--color-surface)',
+                              color: isActive ? tab.color : 'var(--color-text-muted)',
+                            }}
+                          >
+                            {tab.short}
+                          </button>
+                        );
+                      })}
                     </div>
 
-                    {/* ── CANVAS AREA (MAXIMIZED FOR DRAWING) ── */}
-                    <div className="flex-1 flex flex-col gap-2 min-w-0 w-full overflow-hidden">
-                        {/* Canvas toolbar */}
-                        <div className="flex justify-between items-center flex-wrap gap-2">
-                            <div className="flex gap-1">
-                                <button onClick={undo} title="Deshacer (Ctrl+Z)" disabled={historyIndex <= 0}
-                style={{ ...toolBtnStyle(false), opacity: historyIndex <= 0 ? 0.4 : 1 }}>
-                                    ↩ Desha.
-                                </button>
-                                <button onClick={redo} title="Rehacer (Ctrl+Y)" disabled={historyIndex >= history.length - 1}
-                style={{ ...toolBtnStyle(false), opacity: historyIndex >= history.length - 1 ? 0.4 : 1 }}>
-                                    ↪ Reha.
-                                </button>
-                            </div>
-                            <div className="flex gap-1 items-center">
-                                <button onClick={() => setIsOsnap(!isOsnap)} style={toolBtnStyle(isOsnap, '#06b6d4')} title="AutoCAD OSNAP: Magnetismo inteligente en esquinas, extremos y puntos medios">
-                                    🎯 OSNAP
-                                </button>
-                                <button onClick={() => setIsSnapToGrid(!isSnapToGrid)} style={toolBtnStyle(isSnapToGrid, '#0284c7')} title="Imán de cuadrícula">
-                                    🧲 Imán
-                                </button>
-                                <button onClick={() => setIsOrthoMode(!isOrthoMode)} style={toolBtnStyle(isOrthoMode)} title="Modo ortogonal (también tecla Shift)">
-                                    📐 Ortho
-                                </button>
-                                <button onClick={fitToScreen} style={toolBtnStyle(false)} title="Ajustar a pantalla">
-                                    <Maximize2 size={13} /> Ajustar
-                                </button>
-                                <div className="flex items-center gap-1 ml-1">
-                                    <button onClick={() => setZoom((z) => Math.max(0.2, z - 0.1))} style={{ ...toolBtnStyle(false) }} className="px-2 py-1"><ZoomOut size={14} /></button>
-                                    <span className="text-xs font-extrabold min-w-[36px] text-center">{Math.round(zoom * 100)}%</span>
-                                    <button onClick={() => setZoom((z) => Math.min(3, z + 0.1))} style={{ ...toolBtnStyle(false) }} className="px-2 py-1"><ZoomIn size={14} /></button>
-                                </div>
-                            </div>
-                        </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {(categories[iconCatFilter] || []).map((icon) => {
+                        const isSel = selectedTool === icon.id;
+                        return (
+                          <button
+                            key={icon.id}
+                            onClick={() => setSelectedTool(icon.id)}
+                            title={icon.label}
+                            style={{
+                              border: isSel ? `1.5px solid ${icon.color}` : '1px solid var(--color-border)',
+                              background: isSel ? `${icon.color}1c` : 'var(--color-surface)',
+                              borderRadius: 8,
+                              padding: '6px 7px',
+                              cursor: 'pointer',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 6,
+                              width: '100%',
+                              minWidth: 0,
+                              overflow: 'hidden',
+                              textAlign: 'left',
+                              boxSizing: 'border-box',
+                              boxShadow: isSel ? `0 2px 6px ${icon.color}33` : 'none',
+                            }}
+                          >
+                            <div
+                              style={{ color: icon.color, width: 20, height: 20, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                              className="[&>svg]:w-full [&>svg]:h-full [&>svg]:block"
+                              dangerouslySetInnerHTML={{ __html: icon.svg }}
+                            />
+                            <span className="text-[10.5px] font-bold leading-tight truncate flex-1" style={{ color: 'var(--color-text)' }}>
+                              {icon.label.split('(')[0].trim()}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
 
-                        {/* Canvas ampliado para dibujar */}
-                        <div className="card flex-1 overflow-hidden relative p-0 min-h-[480px] sm:min-h-[600px] md:min-h-[720px] touch-action-none"
-            ref={containerRef}
-            style={{
-              background: isBlueprintMode ? '#0f172a' : '#f1f5f9',
-              cursor: selectedTool === 'pan' ? 'grab' : selectedTool === 'select' ? 'default' : 'crosshair',
-              boxShadow: 'inset 0 2px 8px rgba(0,0,0,0.08)',
-              touchAction: 'none',
-            }}
-            onPointerMove={handleCanvasMouseMove}
-            onPointerUp={handleCanvasMouseUp}
-            onPointerLeave={handleCanvasMouseUp}
-            onPointerDown={handleCanvasMouseDown}
-            onClick={handleCanvasClick}
-            onDoubleClick={handleCanvasDoubleClick}>
+                  {/* Keyboard shortcuts card */}
+                  <div
+                    className="rounded-xl p-2.5 text-[11px] leading-relaxed"
+                    style={{
+                      background: 'var(--color-background)',
+                      border: '1px solid var(--color-border)',
+                      color: 'var(--color-text-muted)',
+                    }}
+                  >
+                    <div className="font-extrabold mb-1" style={{ color: 'var(--color-text)' }}>⌨️ Atajos CAD</div>
+                    <div><strong>S</strong> Selec. · <strong>H</strong> Paneo · <strong>Shift</strong> Recto (Ortho)</div>
+                    <div><strong>Ctrl+Z/Y</strong> Deshacer · <strong>R</strong> Rotar · <strong>Supr</strong> Borrar</div>
+                  </div>
+                </>
+              )}
 
-                            {/* Infinite canvas */}
-                            <div data-canvas-area
+              {/* ── LAYERS TAB ── */}
+              {activeLeftTab === 'layers' && (
+                <div className="flex flex-col gap-2.5">
+                  <div className="text-[11px] font-black uppercase tracking-wider" style={{ color: 'var(--color-primary)' }}>
+                    Visibilidad de Capas
+                  </div>
+                  {[
+                    { id: 'structure', label: '🏗️ Estructura', desc: 'Paredes, ambientes, puertas, escaleras y rutas' },
+                    { id: 'signage', label: '⚠️ Señalética ISO', desc: 'Extintores, salidas de emergencia, riesgos' },
+                    { id: 'annotations', label: '✏️ Anotaciones', desc: 'Textos, nombres de sectores y referencias' },
+                  ].map((layer) => (
+                    <div
+                      key={layer.id}
+                      className="p-3 rounded-xl"
+                      style={{ background: 'var(--color-background)', border: '1px solid var(--color-border)' }}
+                    >
+                      <div className="flex items-center justify-between mb-1">
+                        <strong className="text-xs" style={{ color: 'var(--color-text)' }}>{layer.label}</strong>
+                        <button
+                          onClick={() => setLayers((l) => ({ ...l, [layer.id]: !l[layer.id] }))}
+                          style={{ color: layers[layer.id] ? 'var(--color-primary)' : 'var(--color-text-muted)', background: 'none', border: 'none', cursor: 'pointer' }}
+                        >
+                          {layers[layer.id] ? <Eye size={16} /> : <EyeOff size={16} />}
+                        </button>
+                      </div>
+                      <div className="text-[11px]" style={{ color: 'var(--color-text-muted)' }}>{layer.desc}</div>
+                      <div className="mt-1.5 text-[11px] font-bold" style={{ color: layers[layer.id] ? '#16a34a' : '#6b7280' }}>
+                        {layers[layer.id] ? '👁 Visible' : '🚫 Oculta'}
+                      </div>
+                    </div>
+                  ))}
+                  <div
+                    className="p-3 rounded-xl text-[11px]"
+                    style={{ background: 'rgba(59,130,246,0.06)', border: '1px solid rgba(59,130,246,0.18)', color: 'var(--color-text-muted)' }}
+                  >
+                    💡 Las capas ocultas <strong>no se borran</strong>. Solo se ocultan temporalmente en el lienzo.
+                  </div>
+                </div>
+              )}
+
+              {/* ── HELP TAB ── */}
+              {activeLeftTab === 'help' && <MapHelpPanel />}
+            </div>
+          </div>
+
+          {/* ── CENTER CANVAS AREA (MAXIMIZED AutoCAD VIEWPORT) ── */}
+          <div className="flex-1 flex flex-col gap-2 min-w-0 w-full overflow-hidden">
+            {/* AutoCAD Command & Precision Ribbon */}
+            <div
+              className="rounded-xl px-2.5 py-2 flex justify-between items-center flex-wrap gap-2"
+              style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+            >
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <button
+                  onClick={undo}
+                  title="Deshacer (Ctrl+Z)"
+                  disabled={historyIndex <= 0}
+                  style={{ ...toolBtnStyle(false), opacity: historyIndex <= 0 ? 0.4 : 1 }}
+                >
+                  ↩ Deshacer
+                </button>
+                <button
+                  onClick={redo}
+                  title="Rehacer (Ctrl+Y)"
+                  disabled={historyIndex >= history.length - 1}
+                  style={{ ...toolBtnStyle(false), opacity: historyIndex >= history.length - 1 ? 0.4 : 1 }}
+                >
+                  ↪ Rehacer
+                </button>
+
+                <div className="h-5 w-[1px] mx-0.5 hidden sm:block" style={{ background: 'var(--color-border)' }} />
+
+                {/* Line style toggle inline */}
+                <button
+                  onClick={() => handleLineStyleChange(lineStyle === 'solid' ? 'dashed' : 'solid')}
+                  style={toolBtnStyle(lineStyle === 'dashed', '#475569')}
+                  title="Alternar línea sólida o punteada"
+                >
+                  {lineStyle === 'solid' ? '─ Sólida' : '╌ Punteada'}
+                </button>
+                <button
+                  onClick={() => setIsBlueprintMode(!isBlueprintMode)}
+                  style={toolBtnStyle(isBlueprintMode, '#1d4ed8')}
+                  title="Alternar Modo Blueprint estilo AutoCAD oscuro"
+                >
+                  🗺️ {isBlueprintMode ? 'Blueprint ON' : 'AutoCAD Oscuro'}
+                </button>
+                <button
+                  onClick={() => setShowEmergencyPhones(!showEmergencyPhones)}
+                  style={toolBtnStyle(showEmergencyPhones, '#dc2626')}
+                  title="Mostrar u ocultar el recuadro de Teléfonos de Emergencia en el PDF (esquina inferior derecha)"
+                >
+                  ☎️ {showEmergencyPhones ? 'Teléfonos PDF: SÍ' : 'Teléfonos PDF: NO'}
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <button onClick={() => setIsOsnap(!isOsnap)} style={toolBtnStyle(isOsnap, '#0891b2')} title="AutoCAD OSNAP: imán inteligente a esquinas y extremos">
+                  🎯 OSNAP
+                </button>
+                <button onClick={() => setIsSnapToGrid(!isSnapToGrid)} style={toolBtnStyle(isSnapToGrid, '#0284c7')} title="Imán de cuadrícula">
+                  🧲 Grilla
+                </button>
+                <button onClick={() => setIsOrthoMode(!isOrthoMode)} style={toolBtnStyle(isOrthoMode, '#2563eb')} title="Modo ortogonal 90° (también tecla Shift)">
+                  📐 Ortho
+                </button>
+                <button onClick={() => setShowDimensions(!showDimensions)} style={toolBtnStyle(showDimensions, '#6366f1')} title="Mostrar medidas en vivo al dibujar">
+                  📏 Cotas
+                </button>
+                <button onClick={fitToScreen} style={toolBtnStyle(false)} title="Centrar y ajustar el plano a pantalla">
+                  <Maximize2 size={13} /> Ajustar
+                </button>
+                <div className="flex items-center gap-1 ml-0.5">
+                  <button onClick={() => setZoom((z) => Math.max(0.2, z - 0.1))} style={{ ...toolBtnStyle(false), padding: '6px 7px' }} title="Alejar"><ZoomOut size={14} /></button>
+                  <span className="text-xs font-extrabold min-w-[38px] text-center" style={{ color: 'var(--color-text)' }}>{Math.round(zoom * 100)}%</span>
+                  <button onClick={() => setZoom((z) => Math.min(3, z + 0.1))} style={{ ...toolBtnStyle(false), padding: '6px 7px' }} title="Acercar"><ZoomIn size={14} /></button>
+                </div>
+              </div>
+            </div>
+
+            {/* Canvas Viewport */}
+            <div
+              className="rounded-2xl flex-1 overflow-hidden relative p-0 min-h-[500px] sm:min-h-[620px] lg:min-h-[700px] touch-action-none"
+              ref={containerRef}
               style={{
-                transform: `translate(${panOffset.x}px, ${panOffset.y}px) scale(${zoom})`,
-                transformOrigin: '0 0',
-                backgroundColor: isBlueprintMode ? '#0f172a' : '#f1f5f9',
-                backgroundImage: gridBg,
-                backgroundSize: '20px 20px',
-              }} className="w-[4000px] h-[4000px] absolute">
+                background: isBlueprintMode ? '#0b1528' : '#f8fafc',
+                border: isBlueprintMode ? '1.5px solid #1e3a5f' : '1.5px solid var(--color-border)',
+                cursor: selectedTool === 'pan' ? 'grab' : selectedTool === 'select' ? 'default' : 'crosshair',
+                boxShadow: 'inset 0 2px 10px rgba(0,0,0,0.06)',
+                touchAction: 'none',
+              }}
+              onPointerMove={handleCanvasMouseMove}
+              onPointerUp={handleCanvasMouseUp}
+              onPointerLeave={handleCanvasMouseUp}
+              onPointerDown={handleCanvasMouseDown}
+              onClick={handleCanvasClick}
+              onDoubleClick={handleCanvasDoubleClick}
+            >
+              {/* Infinite CAD canvas */}
+              <div
+                data-canvas-area
+                style={{
+                  transform: `translate(${panOffset.x}px, ${panOffset.y}px) scale(${zoom})`,
+                  transformOrigin: '0 0',
+                  backgroundColor: isBlueprintMode ? '#0b1528' : '#f8fafc',
+                  backgroundImage: gridBg,
+                  backgroundSize: '20px 20px',
+                }}
+                className="w-[4000px] h-[4000px] absolute"
+              >
+                {backgroundImage && (
+                  <img
+                    src={backgroundImage}
+                    alt="Fondo"
+                    style={{
+                      opacity: isBlueprintMode ? 0.3 : 0.6,
+                      filter: isBlueprintMode ? 'invert(1) grayscale(1)' : 'none',
+                    }}
+                    className="absolute top-[100px] left-[100px] max-w-[2000px] pointer-events-none"
+                  />
+                )}
 
-                                {backgroundImage &&
-                <img src={backgroundImage} alt="Fondo" style={{
-
-                  opacity: isBlueprintMode ? 0.3 : 0.6,
-                  filter: isBlueprintMode ? 'invert(1) grayscale(1)' : 'none'
-                }} className="absolute top-[100px] left-[100px] max-w-[2000px] pointer-events-none" />
-                }
-
-                                {/* Icons and Text (HTML layer) */}
-                                {visibleElements.map((el) => {
+                {/* Icons and Text (HTML layer) */}
+                {visibleElements.map((el) => {
                   if (el.type === 'icon') {
                     const iconDef = SAFETY_ICONS[el.iconId];
                     if (!iconDef) return null;
                     const isSel = el.id === selectedElementId;
                     const sz = el.width || el.size || 22;
                     return (
-                      <div key={el.id}
-                      onMouseDown={(e) => handleElementMouseDown(e, el.id, el.x, el.y)}
-                      style={{
-                        left: el.x, top: el.y,
-                        width: `${sz}px`,
-                        height: `${sz}px`,
-                        transform: `translate(-50%,-50%) rotate(${el.rotation || 0}deg)`,
-                        background: isBlueprintMode ? '#1e293b' : '#fff',
-                        border: isSel ? '2px dashed #3b82f6' : `1.5px solid ${iconDef.color}`,
-                        color: el.color || iconDef.color,
-                        cursor: el.locked ? 'not-allowed' : 'move',
-                        opacity: el.opacity ?? 1,
-                        zIndex: isSel ? 100 : 60,
-                        padding: sz < 20 ? '0px' : '1px',
-                        boxSizing: 'border-box'
-                      }}
-                      dangerouslySetInnerHTML={{ __html: iconDef.svg }} 
-                      className="absolute rounded-[4px] flex items-center justify-center shadow-xs [&>svg]:w-full [&>svg]:h-full [&>svg]:block overflow-hidden" 
-                    />);
+                      <div
+                        key={el.id}
+                        onMouseDown={(e) => handleElementMouseDown(e, el.id, el.x, el.y)}
+                        style={{
+                          left: el.x, top: el.y,
+                          width: `${sz}px`,
+                          height: `${sz}px`,
+                          transform: `translate(-50%,-50%) rotate(${el.rotation || 0}deg)`,
+                          background: isBlueprintMode ? '#1e293b' : '#fff',
+                          border: isSel ? '2px dashed #3b82f6' : `1.5px solid ${iconDef.color}`,
+                          color: el.color || iconDef.color,
+                          cursor: el.locked ? 'not-allowed' : 'move',
+                          opacity: el.opacity ?? 1,
+                          zIndex: isSel ? 100 : 60,
+                          padding: sz < 20 ? '0px' : '1px',
+                          boxSizing: 'border-box',
+                        }}
+                        dangerouslySetInnerHTML={{ __html: iconDef.svg }}
+                        className="absolute rounded-[4px] flex items-center justify-center shadow-xs [&>svg]:w-full [&>svg]:h-full [&>svg]:block overflow-hidden"
+                      />
+                    );
                   }
                   if (el.type === 'text') {
                     const isSel = el.id === selectedElementId;
                     const isEd = editingTextId === el.id;
                     return (
-                      <div key={el.id}
-                      onMouseDown={(e) => !isEd && handleElementMouseDown(e, el.id, el.x, el.y)}
-                      onDoubleClick={() => handleTextDoubleClick(el.id, el.text)}
-                      style={{
-                        left: el.x, top: el.y, transform: `translate(-50%,-50%) rotate(${el.rotation || 0}deg)`,
-                        color: el.color || '#0f172a',
-                        opacity: el.opacity ?? 1,
-                        border: isSel ? '1px dashed #3b82f6' : '1px solid transparent',
-                        cursor: el.locked ? 'not-allowed' : 'move', zIndex: isSel ? 100 : 60,
-                        background: isSel ? 'rgba(59,130,246,0.05)' : 'transparent'
-                      }} className="absolute p-[3px_7px] text-[15px] font-extrabold whitespace-nowrap">
-                                                {isEd ?
-                        <input autoFocus value={textInputValue} onChange={(e) => setTextInputValue(e.target.value)}
-                        onBlur={handleTextSave} onKeyDown={(e) => e.key === 'Enter' && handleTextSave()} className="bg-white border border-blue-500 text-black font-extrabold text-[15px]" /> :
-
-                        el.text}
-                                            </div>);
-
+                      <div
+                        key={el.id}
+                        onMouseDown={(e) => !isEd && handleElementMouseDown(e, el.id, el.x, el.y)}
+                        onDoubleClick={() => handleTextDoubleClick(el.id, el.text)}
+                        style={{
+                          left: el.x, top: el.y, transform: `translate(-50%,-50%) rotate(${el.rotation || 0}deg)`,
+                          color: el.color || (isBlueprintMode ? '#e2e8f0' : '#0f172a'),
+                          opacity: el.opacity ?? 1,
+                          border: isSel ? '1px dashed #3b82f6' : '1px solid transparent',
+                          cursor: el.locked ? 'not-allowed' : 'move', zIndex: isSel ? 100 : 60,
+                          background: isSel ? 'rgba(59,130,246,0.08)' : 'transparent',
+                        }}
+                        className="absolute p-[3px_7px] text-[15px] font-extrabold whitespace-nowrap"
+                      >
+                        {isEd ? (
+                          <input
+                            autoFocus
+                            value={textInputValue}
+                            onChange={(e) => setTextInputValue(e.target.value)}
+                            onBlur={handleTextSave}
+                            onKeyDown={(e) => e.key === 'Enter' && handleTextSave()}
+                            className="bg-white border border-blue-500 text-black font-extrabold text-[15px]"
+                          />
+                        ) : (
+                          el.text
+                        )}
+                      </div>
+                    );
                   }
                   return null;
                 })}
 
-                                {/* SVG vector layer */}
-                                <svg className="absolute top-0 left-0 w-full h-full z-[50] pointer-events-none">
-                                    <defs>
-                                        <marker id="arrowhead" markerWidth="5" markerHeight="3.5" refX="4.2" refY="1.75" orient="auto">
-                                            <polygon points="0 0.4, 4.2 1.75, 0 3.1" fill="context-stroke" />
-                                        </marker>
-                                    </defs>
-                                    <g className={selectedTool === 'select' ? "pointer-events-auto" : "pointer-events-none"}>
-                                        {visibleElements.filter((el) => ['line', 'rect', 'circle', 'arrow', 'polyline', 'door', 'stairs', 'window', 'column', 'dimension', 'chair', 'table', 'sink', 'cabinet'].includes(el.type)).map(renderSvgElement)}
-                                        {renderCadGrips()}
-                                        {renderOsnapMarker()}
-                                    </g>
+                {/* SVG vector layer */}
+                <svg className="absolute top-0 left-0 w-full h-full z-[50] pointer-events-none">
+                  <defs>
+                    <marker id="arrowhead" markerWidth="5" markerHeight="3.5" refX="4.2" refY="1.75" orient="auto">
+                      <polygon points="0 0.4, 4.2 1.75, 0 3.1" fill="context-stroke" />
+                    </marker>
+                  </defs>
+                  <g className={selectedTool === 'select' ? 'pointer-events-auto' : 'pointer-events-none'}>
+                    {visibleElements
+                      .filter((el) =>
+                        ['line', 'rect', 'circle', 'arrow', 'polyline', 'door', 'stairs', 'window', 'column', 'dimension', 'chair', 'table', 'sink', 'cabinet'].includes(el.type)
+                      )
+                      .map(renderSvgElement)}
+                    {renderCadGrips()}
+                    {renderOsnapMarker()}
+                  </g>
 
-                                    {/* Drawing preview */}
-                                    {drawingShape && (() => {
-                    const c = 'var(--color-primary)',da = '8,4';
+                  {/* Drawing preview */}
+                  {drawingShape && (() => {
+                    const c = 'var(--color-primary)', da = '8,4';
                     if (drawingShape.type === 'RECTANGLE') {
-                      const rx = Math.min(drawingShape.startX, drawingShape.endX),ry = Math.min(drawingShape.startY, drawingShape.endY);
+                      const rx = Math.min(drawingShape.startX, drawingShape.endX), ry = Math.min(drawingShape.startY, drawingShape.endY);
                       return <rect x={rx} y={ry} width={Math.abs(drawingShape.endX - drawingShape.startX)} height={Math.abs(drawingShape.endY - drawingShape.startY)} stroke={c} strokeWidth="2" fill="transparent" strokeDasharray={da} />;
                     }
                     if (drawingShape.type === 'CIRCLE') {
-                      const cx = (drawingShape.startX + drawingShape.endX) / 2,cy = (drawingShape.startY + drawingShape.endY) / 2;
-                      const rx = Math.abs(drawingShape.endX - drawingShape.startX) / 2,ry = Math.abs(drawingShape.endY - drawingShape.startY) / 2;
+                      const cx = (drawingShape.startX + drawingShape.endX) / 2, cy = (drawingShape.startY + drawingShape.endY) / 2;
+                      const rx = Math.abs(drawingShape.endX - drawingShape.startX) / 2, ry = Math.abs(drawingShape.endY - drawingShape.startY) / 2;
                       return <ellipse cx={cx} cy={cy} rx={rx || 1} ry={ry || 1} stroke={c} strokeWidth="2" fill="transparent" strokeDasharray={da} />;
                     }
                     return <line x1={drawingShape.startX} y1={drawingShape.startY} x2={drawingShape.endX} y2={drawingShape.endY} stroke={c} strokeWidth="2" strokeDasharray={da} markerEnd={drawingShape.type === 'ARROW_LINE' ? 'url(#arrowhead)' : ''} />;
                   })()}
 
-                                    {/* Polyline in progress */}
-                                    {polylinePoints.length > 0 && (() => {
+                  {/* Polyline in progress */}
+                  {polylinePoints.length > 0 && (() => {
                     const pts = polylinePoints.map((p) => `${p.x},${p.y}`).join(' ');
-                    const preview = polylinePreview ? `${polylinePoints[polylinePoints.length - 1].x},${polylinePoints[polylinePoints.length - 1].y} ${polylinePreview.x},${polylinePreview.y}` : '';
                     return (
                       <g>
-                                                <polyline points={pts} stroke="var(--color-primary)" strokeWidth="2" strokeDasharray="none" fill="none" />
-                                                {polylinePreview && <line x1={polylinePoints[polylinePoints.length - 1].x} y1={polylinePoints[polylinePoints.length - 1].y} x2={polylinePreview.x} y2={polylinePreview.y} stroke="var(--color-primary)" strokeWidth="2" strokeDasharray="6,4" />}
-                                                {polylinePoints.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="4" fill="var(--color-primary)" />)}
-                                            </g>);
-
+                        <polyline points={pts} stroke="var(--color-primary)" strokeWidth="2" strokeDasharray="none" fill="none" />
+                        {polylinePreview && <line x1={polylinePoints[polylinePoints.length - 1].x} y1={polylinePoints[polylinePoints.length - 1].y} x2={polylinePreview.x} y2={polylinePreview.y} stroke="var(--color-primary)" strokeWidth="2" strokeDasharray="6,4" />}
+                        {polylinePoints.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="4" fill="var(--color-primary)" />)}
+                      </g>
+                    );
                   })()}
-                                </svg>
+                </svg>
 
-                                {/* Live dimension tooltip */}
-                                {drawingShape && showDimensions &&
-                <div style={{
-                  left: drawingShape.endX + 12, top: drawingShape.endY - 28
-
-
-                }} className="absolute bg-slate-900/90 text-white px-2.5 py-1 rounded-md text-xs font-bold z-[1000] pointer-events-none backdrop-blur-sm">
-                                        {getDimLabel()}
-                                    </div>
-                }
-                            </div>
-                        </div>
-
-                        {/* Status bar */}
-                        <div style={{
-
-              background: isBlueprintMode ? '#0f172a' : 'var(--color-surface)',
-              color: isBlueprintMode ? '#94a3b8' : 'var(--color-text-muted)'
-            }} className="flex items-center justify-between px-3 py-1.5 rounded-lg text-xs border border-slate-200 dark:border-slate-800 flex-wrap gap-1">
-                            <span>X: <strong>{cursorPos.x}</strong> &nbsp;Y: <strong>{cursorPos.y}</strong> &nbsp;(px @ {Math.round(zoom * 100)}%)</span>
-                            <span>{elements.length} elemento{elements.length !== 1 ? 's' : ''} en el mapa</span>
-                            <span>Herramienta: <strong>{selectedTool}</strong></span>
-                        </div>
-                    </div>
-
-                    {/* ── RIGHT PROPERTIES PANEL (Compact 190px) ── */}
-                    <div className="card flex-none w-full md:w-[190px] md:min-w-[190px] md:max-w-[190px] p-0 overflow-y-auto m-0">
-                        <div className="p-2 border-b border-slate-200 dark:border-slate-800 text-[0.65rem] font-extrabold uppercase text-slate-500">
-                            Panel de Objeto
-                        </div>
-                        <MapPropertiesPanel
-              element={selectedElement}
-              onUpdate={handleUpdateSelected}
-              onDelete={handleDeleteSelected}
-              onDuplicate={handleDuplicateSelected} />
-                    </div>
-                </div>
-
-                {/* Botonera de acciones inline — sin sobreponerse al lienzo de dibujo */}
-                <div className="flex flex-wrap gap-3 justify-center mt-6 py-4 border-t border-slate-200 dark:border-slate-800 w-full">
-                    <button
-                      onClick={(e) => {e.preventDefault();requirePro(() => handleSave());}}
-                      style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', boxShadow: '0 4px 12px rgba(16,185,129,0.2)', minWidth: '120px' }}
-                      className="glow-button hover-lift px-6 py-3 border-none rounded-xl text-white flex items-center justify-center gap-2 font-bold text-sm cursor-pointer hover:shadow-lg hover:-translate-y-0.5 transition-all"
-                    >
-                        <Save size={16} /> GUARDAR
-                    </button>
-                    <button
-                      onClick={() => requirePro(() => setShowShareModal(true))}
-                      style={{ background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)', boxShadow: '0 4px 12px rgba(59,130,246,0.2)', minWidth: '120px' }}
-                      className="glow-button hover-lift px-6 py-3 border-none rounded-xl text-white flex items-center justify-center gap-2 font-bold text-sm cursor-pointer hover:shadow-lg hover:-translate-y-0.5 transition-all"
-                    >
-                        <Share2 size={16} /> COMPARTIR
-                    </button>
-                    <button
-                      onClick={() => requirePro(() => window.print())}
-                      style={{ background: 'linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)', boxShadow: '0 4px 12px rgba(139,92,246,0.2)', minWidth: '120px' }}
-                      className="glow-button hover-lift px-6 py-3 border-none rounded-xl text-white flex items-center justify-center gap-2 font-bold text-sm cursor-pointer hover:shadow-lg hover:-translate-y-0.5 transition-all"
-                    >
-                        <Printer size={16} /> IMPRIMIR
-                    </button>
-                    <button
-                      onClick={handleExportPNG}
-                      style={{ background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)', boxShadow: '0 4px 12px rgba(245,158,11,0.2)', minWidth: '120px' }}
-                      className="glow-button hover-lift px-6 py-3 border-none rounded-xl text-white flex items-center justify-center gap-2 font-bold text-sm cursor-pointer hover:shadow-lg hover:-translate-y-0.5 transition-all"
-                    >
-                        <Download size={16} /> PNG
-                    </button>
-                </div>
+                {/* Live dimension tooltip */}
+                {drawingShape && showDimensions && (
+                  <div
+                    style={{ left: drawingShape.endX + 12, top: drawingShape.endY - 28 }}
+                    className="absolute bg-slate-900/90 text-white px-2.5 py-1 rounded-md text-xs font-bold z-[1000] pointer-events-none backdrop-blur-sm"
+                  >
+                    {getDimLabel()}
+                  </div>
+                )}
+              </div>
             </div>
+
+            {/* CAD Status Bar */}
+            <div
+              style={{
+                background: isBlueprintMode ? '#0f172a' : 'var(--color-surface)',
+                color: isBlueprintMode ? '#94a3b8' : 'var(--color-text-muted)',
+                border: '1px solid var(--color-border)',
+              }}
+              className="flex items-center justify-between px-3.5 py-2 rounded-xl text-xs flex-wrap gap-2"
+            >
+              <span>
+                X: <strong>{(cursorPos.x / 40).toFixed(2)}m</strong> &nbsp;Y: <strong>{(cursorPos.y / 40).toFixed(2)}m</strong>{' '}
+                <span className="opacity-70">({cursorPos.x}, {cursorPos.y} px · {Math.round(zoom * 100)}%)</span>
+              </span>
+              <span>
+                <strong>{elements.length}</strong> elemento{elements.length !== 1 ? 's' : ''} en el plano
+              </span>
+              <span>
+                Activa: <strong style={{ color: isBlueprintMode ? '#38bdf8' : 'var(--color-primary)' }}>{activeToolLabel}</strong>
+              </span>
+            </div>
+          </div>
+
+          {/* ── RIGHT PROPERTIES PANEL (250px — roomy & clean) ── */}
+          <div
+            className="flex-none w-full lg:w-[250px] lg:min-w-[250px] lg:max-w-[250px] rounded-2xl overflow-y-auto flex flex-col"
+            style={{
+              background: 'var(--color-surface)',
+              border: '1px solid var(--color-border)',
+              maxHeight: 'calc(100vh - 140px)',
+            }}
+          >
+            <div
+              className="px-3.5 py-2.5 text-[11px] font-black uppercase tracking-wider shrink-0"
+              style={{
+                borderBottom: '1px solid var(--color-border)',
+                background: 'var(--color-background)',
+                color: 'var(--color-text-muted)',
+              }}
+            >
+              🎛️ Propiedades del Objeto
+            </div>
+            <div className="p-1 flex-1">
+              <MapPropertiesPanel
+                element={selectedElement}
+                onUpdate={handleUpdateSelected}
+                onDelete={handleDeleteSelected}
+                onDuplicate={handleDuplicateSelected}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
 
             <AdBanner />
 
@@ -2051,15 +2338,20 @@ export default function RiskMapGenerator(): React.ReactElement | null {
                 position: 'fixed',
                 left: '-99999px',
                 top: 0,
-                width: '289mm',
-                height: '202mm',
+                width: '285mm',
+                height: '184mm',
                 zIndex: -9999,
                 pointerEvents: 'none',
                 overflow: 'hidden'
               }}
             >
               <ErrorBoundary fallback={null}>
-                <RiskMapPdfGenerator data={{ ...meta, elements, backgroundImage }} onBack={() => {}} onShare={() => setShowShareModal(true)} />
+                <RiskMapPdfGenerator
+                  data={{ ...meta, elements, backgroundImage }}
+                  showEmergencyPhones={showEmergencyPhones}
+                  onBack={() => {}}
+                  onShare={() => setShowShareModal(true)}
+                />
               </ErrorBoundary>
             </div>
 

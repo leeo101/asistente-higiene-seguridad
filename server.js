@@ -393,13 +393,13 @@ app.post('/api/create-subscription', adminLimiter, verifyFirebaseToken, async (r
         const amountArs = Math.round(usdAmount * exchangeRate);
 
         let planTitle = isCyberMonday
-            ? `Asistente H&S – Plan Profesional (USD $${usdAmount} / $${amountArs.toLocaleString('es-AR')} ARS)`
-            : `Asistente H&S – Plan Profesional PRO (USD $${usdAmount.toFixed(2)} — Débito Mensual)`;
+            ? `Asistente HYS – Plan Profesional (USD $${usdAmount} / $${amountArs.toLocaleString('es-AR')} ARS)`
+            : `Asistente HYS – Plan Profesional PRO (USD $${usdAmount.toFixed(2)} — Débito Mensual)`;
 
         if (planId === 'student') {
-            planTitle = isCyberMonday ? 'Asistente H&S – Plan Estudiante (Oferta)' : 'Asistente H&S – Plan Estudiante (Débito Mensual)';
+            planTitle = isCyberMonday ? 'Asistente HYS – Plan Estudiante (Oferta)' : 'Asistente HYS – Plan Estudiante (Débito Mensual)';
         } else if (planId === 'enterprise' || planId === 'consultora') {
-            planTitle = isCyberMonday ? 'Asistente H&S – Plan Consultora (Oferta)' : 'Asistente H&S – Plan Consultora (Débito Mensual)';
+            planTitle = isCyberMonday ? 'Asistente HYS – Plan Consultora (Oferta)' : 'Asistente HYS – Plan Consultora (Débito Mensual)';
         }
 
         const requestOrigin = req.headers.origin;
@@ -580,13 +580,13 @@ app.post('/api/create-paypal-subscription', adminLimiter, verifyFirebaseToken, a
 
         const usdAmount = isCyberMonday ? 0.99 : 2.00;
         let planName = isCyberMonday
-            ? 'Asistente H&S - Plan Profesional PRO (Oferta)'
-            : 'Asistente H&S - Plan Profesional PRO (Acceso Total)';
+            ? 'Asistente HYS - Plan Profesional PRO (Oferta)'
+            : 'Asistente HYS - Plan Profesional PRO (Acceso Total)';
 
         if (planId === 'student') {
-            planName = 'Asistente H&S - Plan Estudiante';
+            planName = 'Asistente HYS - Plan Estudiante';
         } else if (planId === 'enterprise' || planId === 'consultora') {
-            planName = 'Asistente H&S - Plan Consultora';
+            planName = 'Asistente HYS - Plan Consultora';
         }
 
         const requestOrigin = req.headers.origin;
@@ -649,7 +649,7 @@ app.post('/api/create-stripe-subscription', adminLimiter, verifyFirebaseToken, a
                             currency: 'usd',
                             product_data: {
                                 name: planTitle,
-                                description: 'Acceso completo a la plataforma Asistente H&S'
+                                description: 'Acceso completo a la plataforma Asistente HYS'
                             },
                             unit_amount: unitAmount,
                             recurring: { interval: 'month' }
@@ -2334,7 +2334,7 @@ app.post('/api/forgot-password', authLimiter, validateEmail, async (req, res) =>
                 <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; padding: 0; border-radius: 16px; overflow: hidden; background-color: #f8fafc; border: 1px solid #e2e8f0;">
                     <div style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%); padding: 40px 20px; text-align: center;">
                         <img src="https://asistentehs.com/logo.png" alt="Asistente HYS" style="width: 80px; height: auto; margin-bottom: 20px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));">
-                        <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.5px;">Asistente H&S</h1>
+                        <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.5px;">Asistente HYS</h1>
                     </div>
                     
                     <div style="padding: 40px 30px; background-color: #ffffff;">
@@ -2368,7 +2368,7 @@ app.post('/api/forgot-password', authLimiter, validateEmail, async (req, res) =>
         try {
             await sendAppMail({
                 to: email,
-                subject: 'Restablecer Contraseña - Asistente H&S',
+                subject: 'Restablecer Contraseña - Asistente HYS',
                 html: mailOptions.html
             });
 
@@ -2475,7 +2475,7 @@ app.post('/api/send-password-changed-email', emailLimiter, validateEmail, async 
     try {
         await sendAppMail({
             to: email,
-            subject: 'Tu contraseña ha sido actualizada - Asistente H&S',
+            subject: 'Tu contraseña ha sido actualizada - Asistente HYS',
             html: `
                 <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; padding: 0; border-radius: 16px; overflow: hidden; background-color: #f8fafc; border: 1px solid #e2e8f0;">
                     <div style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); padding: 40px 20px; text-align: center;">
@@ -2536,7 +2536,7 @@ app.post('/api/welcome-email', emailLimiter, validateEmail, validateStringInput(
             <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; padding: 0; border-radius: 16px; overflow: hidden; background-color: #f8fafc; border: 1px solid #e2e8f0;">
                 <div style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%); padding: 40px 20px; text-align: center;">
                     <img src="https://asistentehs.com/logo.png" alt="Asistente HYS" style="width: 80px; height: auto; margin-bottom: 20px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));">
-                    <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.5px;">Asistente H&S</h1>
+                    <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.5px;">Asistente HYS</h1>
                 </div>
                 
                 <div style="padding: 40px 30px; background-color: #ffffff;">
@@ -2572,7 +2572,7 @@ app.post('/api/welcome-email', emailLimiter, validateEmail, validateStringInput(
     try {
         await sendAppMail({
             to: email,
-            subject: '¡Bienvenido al Asistente H&S!',
+            subject: '¡Bienvenido al Asistente HYS!',
             html: mailOptions.html
         });
 

@@ -221,7 +221,7 @@ export default function EvacuationPdfGenerator({ data }: { data: any }): React.R
           <PdfBrandingFooter />
 
           <div className="text-center mt-2 text-[0.6rem] text-slate-400 border-t border-slate-200 pt-1.5 font-medium">
-            Documento elaborado por Asistente H&S | Simulador teórico de evacuación basado en la Guía NFPA 101 y normas técnicas de higiene y seguridad.
+            Documento elaborado por Asistente HYS | Simulador teórico de evacuación basado en la Guía NFPA 101 y normas técnicas de higiene y seguridad.
           </div>
         </div>
       </div>

@@ -86,7 +86,7 @@ async function getOrCreatePaypalBillingPlan(token, baseUrl, usdAmount, planName)
         },
         body: JSON.stringify({
             name: 'Asistente de Higiene y Seguridad PRO',
-            description: 'Suscripción mensual a la plataforma Asistente H&S',
+            description: 'Suscripción mensual a la plataforma Asistente HYS',
             type: 'SERVICE',
             category: 'SOFTWARE'
         })
@@ -165,7 +165,7 @@ export async function createPaypalCheckout({ userId, email, usdAmount, planName,
                     custom_id: userId,
                     subscriber: email ? { email_address: email } : undefined,
                     application_context: {
-                        brand_name: 'Asistente H&S',
+                        brand_name: 'Asistente HYS',
                         locale: 'es-AR',
                         shipping_preference: 'NO_SHIPPING',
                         user_action: 'SUBSCRIBE_NOW',
@@ -213,7 +213,7 @@ export async function createPaypalCheckout({ userId, email, usdAmount, planName,
                 }
             ],
             application_context: {
-                brand_name: 'Asistente H&S',
+                brand_name: 'Asistente HYS',
                 locale: 'es-AR',
                 shipping_preference: 'NO_SHIPPING',
                 user_action: 'PAY_NOW',
@@ -316,6 +316,6 @@ export async function cancelPaypalSubscription(subscriptionId) {
             'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ reason: 'Cancelado por el usuario desde Asistente H&S' })
+        body: JSON.stringify({ reason: 'Cancelado por el usuario desde Asistente HYS' })
     });
 }

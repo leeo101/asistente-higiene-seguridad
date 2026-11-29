@@ -209,7 +209,7 @@ export default function PdfBrandingFooter({
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
           <img src={`${baseUrl}/logo.png?v=3`} alt="Asistente HYS" />
           <span>
-            Auditado vía <a href="https://asistentehs.com">Asistente H&amp;S</a>
+            Auditado vía <a href="https://asistentehs.com">Asistente HYS</a>
           </span>
         </div>
         <div className="pdf-doc-meta">

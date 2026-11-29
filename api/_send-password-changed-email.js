@@ -33,7 +33,7 @@ export default async function handler(req, res) {
 
         await sendAppMail({
             to: email,
-            subject: 'Tu contraseña ha sido actualizada - Asistente H&S',
+            subject: 'Tu contraseña ha sido actualizada - Asistente HYS',
             html: `
                 <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; padding: 0; border-radius: 16px; overflow: hidden; background-color: #f8fafc; border: 1px solid #e2e8f0;">
                     <div style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); padding: 40px 20px; text-align: center;">

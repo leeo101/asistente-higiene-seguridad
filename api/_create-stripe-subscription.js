@@ -62,7 +62,7 @@ export default async function handler(req, res) {
                     price_data: {
                         currency: 'usd',
                         product_data: {
-                            name: `Asistente H&S - ${planName}`,
+                            name: `Asistente HYS - ${planName}`,
                             description: 'Suscripción mensual a la plataforma de Higiene y Seguridad.',
                         },
                         unit_amount: amount,

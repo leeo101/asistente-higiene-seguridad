@@ -68,11 +68,11 @@ export default function MarketingLanding({ onStart, onLogin }: MarketingLandingP
             href="#top"
             onClick={(e) => { e.preventDefault(); setMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
             className="flex items-center gap-2 sm:gap-3 shrink-0 no-underline min-w-0"
-            aria-label="Asistente H&S - Ir al inicio"
+            aria-label="Asistente HYS - Ir al inicio"
           >
             <img
               src="/logo-nav.png"
-              alt="Asistente H&S"
+              alt="Asistente HYS"
               width={101}
               height={36}
               className="h-7 sm:h-9 w-auto max-w-[82px] sm:max-w-[110px] object-contain drop-shadow-md"
@@ -81,7 +81,7 @@ export default function MarketingLanding({ onStart, onLogin }: MarketingLandingP
               }}
             />
             <span className="hidden sm:inline font-black text-base sm:text-lg tracking-tight text-white whitespace-nowrap">
-              Asistente H&S
+              Asistente HYS
             </span>
           </a>
 
@@ -283,7 +283,7 @@ export default function MarketingLanding({ onStart, onLogin }: MarketingLandingP
             Solución Todo en Uno
           </span>
           <h2 className="text-3xl sm:text-4xl font-black tracking-tight" style={{ color: '#ffffff' }}>
-            ¿Para qué sirve el Asistente H&S?
+            ¿Para qué sirve el Asistente HYS?
           </h2>
           <p className="text-sm sm:text-base" style={{ color: '#94a3b8' }}>
             Diseñado por y para profesionales de terreno. Resolvemos las tres grandes cargas de trabajo que quitan tiempo todos los días.

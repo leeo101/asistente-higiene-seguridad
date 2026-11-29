@@ -35,13 +35,13 @@ export default async function handler(req, res) {
 
         const usdAmount = isCyberMonday ? 0.99 : 2.00;
         let planName = isCyberMonday
-            ? 'Asistente H&S - Plan Profesional PRO (Oferta)'
-            : 'Asistente H&S - Plan Profesional PRO (Acceso Total)';
+            ? 'Asistente HYS - Plan Profesional PRO (Oferta)'
+            : 'Asistente HYS - Plan Profesional PRO (Acceso Total)';
 
         if (planId === 'student') {
-            planName = 'Asistente H&S - Plan Estudiante';
+            planName = 'Asistente HYS - Plan Estudiante';
         } else if (planId === 'enterprise' || planId === 'consultora') {
-            planName = 'Asistente H&S - Plan Consultora';
+            planName = 'Asistente HYS - Plan Consultora';
         }
 
         const requestOrigin = req.headers.origin;

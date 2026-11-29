@@ -414,7 +414,7 @@ export default function MedicalAptitudes() {
 • ${machineryText} | ${electricalText}
 
 ${item.preexistencias ? `⚠️ *Preexistencias Registradas:* ${item.preexistencias}\n` : ''}${item.restricciones ? `⚠️ *Restricciones Operativas:* ${item.restricciones}\n` : ''}${item.notes ? `📝 *Observaciones:* ${item.notes}\n` : ''}
-_Generado con Asistente H&S - Conforme Res. SRT 37/2010 y Ley 19.587_`;
+_Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Ley 19.587_`;
   };
 
   const exportToCsv = () => {

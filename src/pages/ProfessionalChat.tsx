@@ -590,10 +590,10 @@ export default function ProfessionalChat(): React.ReactElement {
       return;
     }
     const subject = encodeURIComponent(
-      `Asistente H&S — Consulta de ${currentUser?.displayName || 'Profesional HyS'}`
+      `Asistente HYS — Consulta de ${currentUser?.displayName || 'Profesional HyS'}`
     );
     const body = encodeURIComponent(
-      `Hola ${selectedColleague.name},\n\nTe contacto desde la Red Profesional Asistente H&S para coordinar tareas técnicas de prevención e higiene laboral.\n\nSaludos cordiales.`
+      `Hola ${selectedColleague.name},\n\nTe contacto desde la Red Profesional Asistente HYS para coordinar tareas técnicas de prevención e higiene laboral.\n\nSaludos cordiales.`
     );
     window.open(`mailto:${selectedColleague.email}?subject=${subject}&body=${body}`, '_blank');
   };
@@ -680,11 +680,11 @@ export default function ProfessionalChat(): React.ReactElement {
               </span>
             </button>
 
-            {/* Logo Oficial de Asistente H&S Destacado */}
+            {/* Logo Oficial de Asistente HYS Destacado */}
             <div className="flex items-center gap-3 bg-[#111b21]/90 border border-[#00a884]/50 px-3 py-1.5 rounded-2xl shadow-lg shrink-0">
               <img
                 src="/logo.png"
-                alt="Logo Asistente H&S"
+                alt="Logo Asistente HYS"
                 className="w-9 h-9 sm:w-10 sm:h-10 object-contain drop-shadow-md"
               />
               <div className="hidden sm:flex flex-col leading-none">
@@ -717,7 +717,7 @@ export default function ProfessionalChat(): React.ReactElement {
               <button
                 onClick={() => navigate('/')}
                 className="px-3 py-2 rounded-xl bg-black/25 hover:bg-black/40 border border-white/15 text-emerald-100 font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-all"
-                title="Salir al menú principal de Asistente H&S"
+                title="Salir al menú principal de Asistente HYS"
               >
                 <Home size={14} />
                 <span className="hidden sm:inline">Salir al Inicio</span>
@@ -988,12 +988,12 @@ export default function ProfessionalChat(): React.ReactElement {
                 <div className="w-24 h-24 rounded-3xl bg-[#111b21] border-2 border-[#00a884]/50 p-3 flex items-center justify-center shadow-2xl mb-4">
                   <img
                     src="/logo.png"
-                    alt="Logo Asistente H&S"
+                    alt="Logo Asistente HYS"
                     className="w-full h-full object-contain"
                   />
                 </div>
                 <h2 className="text-2xl font-black text-[#e9edef] m-0">
-                  Mensajería PRO • Asistente H&amp;S
+                  Mensajería PRO • Asistente HYS
                 </h2>
                 <p className="text-sm text-[#8696a0] max-w-md mt-2 mb-6 leading-relaxed">
                   Seleccioná un colega de la lista izquierda para chatear en vivo o compartir informes técnicos en PDF (Programas de Seguridad, ATS, Carga de Fuego y Checklists).
@@ -1118,7 +1118,7 @@ export default function ProfessionalChat(): React.ReactElement {
                     {/* Sello con el Logo de la página en la esquina superior derecha del chat */}
                     <div
                       className="hidden sm:flex items-center gap-1.5 pl-2 border-l border-[#2a3942]"
-                      title="Asistente H&S Oficial"
+                      title="Asistente HYS Oficial"
                     >
                       <img
                         src="/logo.png"
@@ -1157,7 +1157,7 @@ export default function ProfessionalChat(): React.ReactElement {
                       <Lock size={12} className="shrink-0 text-[#ffd279]" />
                       <span>
                         Los mensajes e informes técnicos PDF compartidos en este chat están verificados por{' '}
-                        <strong>Asistente H&amp;S</strong>.
+                        <strong>Asistente HYS</strong>.
                       </span>
                     </div>
 
@@ -1185,7 +1185,7 @@ export default function ProfessionalChat(): React.ReactElement {
                     >
                       <img
                         src="/logo.png"
-                        alt="Asistente H&S"
+                        alt="Asistente HYS"
                         className="w-14 h-14 object-contain mx-auto mb-2"
                       />
                       <h4 className="font-bold text-sm text-[#e9edef] m-0">
@@ -1416,7 +1416,7 @@ export default function ProfessionalChat(): React.ReactElement {
               <AlertCircle size={18} className="shrink-0 mt-0.5 text-[#00a884]" />
               <span>
                 Podés iniciar conversación con cualquier profesional registrado en{' '}
-                <strong>Asistente H&amp;S</strong> o cargado en tu nómina de legajos.
+                <strong>Asistente HYS</strong> o cargado en tu nómina de legajos.
               </span>
             </div>
 

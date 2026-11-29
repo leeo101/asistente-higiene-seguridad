@@ -11,7 +11,7 @@ const sections: { title: string; body: React.ReactNode }[] = [
     title: '1. Objeto',
     body: (
       <p>
-        Asistente H&amp;S (en adelante, “la Plataforma”) es un software de gestión que asiste a profesionales de
+        Asistente HYS (en adelante, “la Plataforma”) es un software de gestión que asiste a profesionales de
         Higiene, Seguridad y Medio Ambiente en la confección de documentos técnicos, registros y cálculos. Al crear una
         cuenta o usar la Plataforma aceptás estos Términos y la{' '}
         <Link to="/privacy" className="text-blue-400 hover:underline">Política de Privacidad</Link>.
@@ -79,7 +79,7 @@ const sections: { title: string; body: React.ReactNode }[] = [
     title: '6. Propiedad intelectual y datos',
     body: (
       <p>
-        El software, su diseño y sus contenidos son propiedad de Asistente H&amp;S. Los datos, fotos, logos y documentos
+        El software, su diseño y sus contenidos son propiedad de Asistente HYS. Los datos, fotos, logos y documentos
         que cargues siguen siendo tuyos: solo los tratamos para prestarte el servicio, de acuerdo con la Ley 25.326 de
         Protección de Datos Personales y nuestra Política de Privacidad. Podés exportarlos o solicitar su eliminación
         en cualquier momento.
@@ -92,7 +92,7 @@ const sections: { title: string; body: React.ReactNode }[] = [
       <p>
         Trabajamos para que el servicio esté disponible de forma continua, pero puede haber interrupciones por
         mantenimiento, fallas de terceros (hosting, pagos, proveedores de IA) o causas de fuerza mayor. En la medida
-        permitida por la ley, Asistente H&amp;S no será responsable por daños indirectos, lucro cesante ni por
+        permitida por la ley, Asistente HYS no será responsable por daños indirectos, lucro cesante ni por
         decisiones tomadas en base a la información generada por la Plataforma.
       </p>
     ),

@@ -948,7 +948,7 @@ export default function Profile(): React.ReactElement | null {
                   Recomendar a un Colega H&S
                 </h3>
                 <p className="text-xs sm:text-sm m-0" style={{ color: 'var(--color-text-light)' }}>
-                  Compartí Asistente H&S con otros prevencionistas o integrantes de tu equipo.
+                  Compartí Asistente HYS con otros prevencionistas o integrantes de tu equipo.
                 </p>
               </div>
             </div>
@@ -956,7 +956,7 @@ export default function Profile(): React.ReactElement | null {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-3">
               <a
                 href={`https://wa.me/?text=${encodeURIComponent(
-                  `🛡️ ¡Hola! Te comparto esta plataforma para profesionales de Higiene y Seguridad.\n\n*Asistente H&S* permite:\n🔥 Carga de Fuego (${countryNorms.fire})\n💡 Estudios de Iluminación y Ruido\n📋 Matrices IPER, ATS y Checklists con QR\n🤖 Consultar IA legal\n\n🔗 https://asistentehs.com`
+                  `🛡️ ¡Hola! Te comparto esta plataforma para profesionales de Higiene y Seguridad.\n\n*Asistente HYS* permite:\n🔥 Carga de Fuego (${countryNorms.fire})\n💡 Estudios de Iluminación y Ruido\n📋 Matrices IPER, ATS y Checklists con QR\n🤖 Consultar IA legal\n\n🔗 https://asistentehs.com`
                 )}`}
                 target="_blank"
                 rel="noreferrer"

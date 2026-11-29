@@ -110,7 +110,7 @@ export default function InstallBanner() {
 
         <div className="flex-1 min-w-0">
           <div className="font-extrabold text-[0.95rem] text-white flex items-center gap-1.5">
-            Instalar Asistente H&S
+            Instalar Asistente HYS
             <span className="bg-emerald-500/20 text-emerald-400 text-[0.65rem] px-2 py-0.5 rounded-full border border-emerald-500/30 font-bold">PWA</span>
           </div>
           <div className="text-[0.78rem] text-slate-300 leading-snug">

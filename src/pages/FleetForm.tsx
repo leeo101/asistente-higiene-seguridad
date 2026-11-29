@@ -713,63 +713,85 @@ export default function FleetForm(): React.ReactElement | null {
             <ModuleFormDocument>
               {/* ── 1. MARGEN SUPERIOR: CODIFICACIÓN SGC (ISO 9001 / ISO 45001) ── */}
               <div className="mb-6 p-4 sm:p-5 rounded-2xl bg-blue-50/70 dark:bg-slate-800/90 border-2 border-blue-200 dark:border-slate-700">
-                <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
-                  <span className="text-xs font-black uppercase tracking-wider text-blue-800 dark:text-blue-400">
-                    📋 1. Encabezado de Codificación Documental (Sistema de Gestión de Calidad / SGC)
-                  </span>
-                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                    Sale impreso en el cuadro superior del PDF oficial
-                  </span>
+                <div className="flex items-center justify-between gap-3 flex-wrap">
+                  <div className="flex flex-col gap-0.5">
+                    <span className="text-xs font-black uppercase tracking-wider text-blue-800 dark:text-blue-400">
+                      📋 1. Encabezado de Codificación Documental (Sistema de Gestión de Calidad / SGC)
+                    </span>
+                    <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                      {form.includeSgcCoding !== false
+                        ? 'Activada: sale impreso en el cuadro superior del PDF oficial.'
+                        : 'Desactivada: NO saldrá en el PDF.'}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, includeSgcCoding: form.includeSgcCoding === false })}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-2 cursor-pointer transition-all border shrink-0 ${
+                      form.includeSgcCoding !== false
+                        ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                        : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-600'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block w-2.5 h-2.5 rounded-full ${
+                        form.includeSgcCoding !== false ? 'bg-emerald-300' : 'bg-slate-400'
+                      }`}
+                    />
+                    {form.includeSgcCoding !== false ? 'Incluir en PDF: SÍ' : 'Incluir en PDF: NO'}
+                  </button>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                  <div>
-                    <label className="block mb-1 text-[11px] font-black uppercase text-slate-700 dark:text-slate-300">
-                      Código de Registro *
-                    </label>
-                    <input
-                      type="text"
-                      value={form.sgcCode ?? 'HHPG-01-01'}
-                      onChange={(e) => setForm({ ...form, sgcCode: e.target.value.toUpperCase() })}
-                      placeholder="Ej: HHPG-01-01"
-                      className="w-full py-2.5 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono font-black text-sm"
-                    />
+                {form.includeSgcCoding !== false && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-3">
+                    <div>
+                      <label className="block mb-1 text-[11px] font-black uppercase text-slate-700 dark:text-slate-300">
+                        Código de Registro *
+                      </label>
+                      <input
+                        type="text"
+                        value={form.sgcCode ?? 'HHPG-01-01'}
+                        onChange={(e) => setForm({ ...form, sgcCode: e.target.value.toUpperCase() })}
+                        placeholder="Ej: HHPG-01-01"
+                        className="w-full py-2.5 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono font-black text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block mb-1 text-[11px] font-black uppercase text-slate-700 dark:text-slate-300">
+                        Procedimiento Asociado
+                      </label>
+                      <input
+                        type="text"
+                        value={form.sgcProcedure ?? 'Procedimiento de Gestión 01'}
+                        onChange={(e) => setForm({ ...form, sgcProcedure: e.target.value })}
+                        placeholder="Ej: Procedimiento de Gestión 01"
+                        className="w-full py-2.5 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-bold text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block mb-1 text-[11px] font-black uppercase text-slate-700 dark:text-slate-300">
+                        Revisión / Versión (Rev.)
+                      </label>
+                      <input
+                        type="text"
+                        value={form.sgcRevision ?? '00'}
+                        onChange={(e) => setForm({ ...form, sgcRevision: e.target.value })}
+                        placeholder="Ej: 00 o 01"
+                        className="w-full py-2.5 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono font-black text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block mb-1 text-[11px] font-black uppercase text-slate-700 dark:text-slate-300">
+                        Fecha de Vigencia SGC
+                      </label>
+                      <input
+                        type="date"
+                        value={form.sgcValidityDate || form.date}
+                        onChange={(e) => setForm({ ...form, sgcValidityDate: e.target.value })}
+                        className="w-full py-2.5 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-bold text-sm"
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <label className="block mb-1 text-[11px] font-black uppercase text-slate-700 dark:text-slate-300">
-                      Procedimiento Asociado
-                    </label>
-                    <input
-                      type="text"
-                      value={form.sgcProcedure ?? 'Procedimiento de Gestión 01'}
-                      onChange={(e) => setForm({ ...form, sgcProcedure: e.target.value })}
-                      placeholder="Ej: Procedimiento de Gestión 01"
-                      className="w-full py-2.5 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-bold text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block mb-1 text-[11px] font-black uppercase text-slate-700 dark:text-slate-300">
-                      Revisión / Versión (Rev.)
-                    </label>
-                    <input
-                      type="text"
-                      value={form.sgcRevision ?? '00'}
-                      onChange={(e) => setForm({ ...form, sgcRevision: e.target.value })}
-                      placeholder="Ej: 00 o 01"
-                      className="w-full py-2.5 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono font-black text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block mb-1 text-[11px] font-black uppercase text-slate-700 dark:text-slate-300">
-                      Fecha de Vigencia SGC
-                    </label>
-                    <input
-                      type="date"
-                      value={form.sgcValidityDate || form.date}
-                      onChange={(e) => setForm({ ...form, sgcValidityDate: e.target.value })}
-                      className="w-full py-2.5 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-bold text-sm"
-                    />
-                  </div>
-                </div>
+                )}
               </div>
 
               {/* ── 2. MODALIDAD DE TRANSPORTE Y DATOS DEL VEHÍCULO ── */}

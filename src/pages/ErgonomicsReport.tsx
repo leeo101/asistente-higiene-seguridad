@@ -74,8 +74,8 @@ export default function ErgonomicsReport(): React.ReactElement | null {
         open={showShare}
         onClose={() => setShowShare(false)}
         title={`Protocolo Ergonómico Res. SRT 886/15 – ${data.empresa}`}
-        text={`📋 Protocolo de Ergonomía Laboral (Res. SRT 886/15)\n🏢 Empresa: ${data.empresa}\n📍 Sector: ${data.sector}\n🪑 Puesto: ${data.puesto}\n⚠️ Nivel de Riesgo: ${data.nivelRiesgoGlobal || data.riesgo || 'N/A'}\n\nGenerado con Asistente H&S`}
-        rawMessage={`📋 Protocolo de Ergonomía Laboral (Res. SRT 886/15)\n🏢 Empresa: ${data.empresa}\n📍 Sector: ${data.sector}\n🪑 Puesto: ${data.puesto}\n⚠️ Nivel de Riesgo: ${data.nivelRiesgoGlobal || data.riesgo || 'N/A'}\n\nGenerado con Asistente H&S`}
+        text={`📋 Protocolo de Ergonomía Laboral (Res. SRT 886/15)\n🏢 Empresa: ${data.empresa}\n📍 Sector: ${data.sector}\n🪑 Puesto: ${data.puesto}\n⚠️ Nivel de Riesgo: ${data.nivelRiesgoGlobal || data.riesgo || 'N/A'}\n\nGenerado con Asistente HYS`}
+        rawMessage={`📋 Protocolo de Ergonomía Laboral (Res. SRT 886/15)\n🏢 Empresa: ${data.empresa}\n📍 Sector: ${data.sector}\n🪑 Puesto: ${data.puesto}\n⚠️ Nivel de Riesgo: ${data.nivelRiesgoGlobal || data.riesgo || 'N/A'}\n\nGenerado con Asistente HYS`}
         elementIdToPrint="pdf-content"
         fileName={`Protocolo_Ergonomia_Res_SRT_886_15_${(data.empresa || 'empresa').replace(/\s+/g, '_')}.pdf`}
       />

@@ -1,7 +1,7 @@
 export interface IndustryChecklistTemplate {
   id: string;
   title: string;
-  industry: 'construccion' | 'metalmecanica' | 'mineria' | 'logistica' | 'agro' | 'oficinas' | 'quimica';
+  industry: 'construccion' | 'metalmecanica' | 'mineria' | 'logistica' | 'agro' | 'oficinas' | 'quimica' | 'gastronomia' | 'salud' | 'energia';
   industryLabel: string;
   normative: string;
   description: string;
@@ -16,10 +16,13 @@ export const INDUSTRY_CATEGORIES = [
   { id: 'construccion', label: 'Construcción (Dec. 911/96)', icon: 'HardHat' },
   { id: 'metalmecanica', label: 'Industria & Planta (Dec. 351/79)', icon: 'Wrench' },
   { id: 'mineria', label: 'Minería (Dec. 249/07)', icon: 'Pickaxe' },
-  { id: 'logistica', label: 'Logística & Racks', icon: 'Package' },
+  { id: 'logistica', label: 'Logística & Flota', icon: 'Package' },
   { id: 'agro', label: 'Agropecuario (Dec. 617/97)', icon: 'Tractor' },
   { id: 'oficinas', label: 'Oficinas & Servicios', icon: 'Building2' },
-  { id: 'quimica', label: 'Sustancias Químicas (SGA / Res. 295/03)', icon: 'FlaskConical' },
+  { id: 'quimica', label: 'Química & Residuos (SGA / Ley 24.051)', icon: 'FlaskConical' },
+  { id: 'gastronomia', label: 'Gastronomía & Cocinas', icon: 'Flame' },
+  { id: 'salud', label: 'Salud & Laboratorios', icon: 'HeartPulse' },
+  { id: 'energia', label: 'Petróleo, Gas & Estaciones', icon: 'Fuel' },
 ] as const;
 
 export const INDUSTRY_CHECKLISTS: IndustryChecklistTemplate[] = [
@@ -608,6 +611,211 @@ export const INDUSTRY_CHECKLISTS: IndustryChecklistTemplate[] = [
       'Estaciones de emergencia de neutralización de cianuro / reactivos químicos con duchas y lavaojos probados semanalmente.',
       'Canaletas y tuberías de conducción de pulpa y relaves sin fugas ni erosión severa que comprometa su estanqueidad.',
       'Nivel de revancha libre (freeboard) del dique de colas conforme al diseño hidrológico y piezómetros de presa registrados.'
+    ]
+  },
+
+  // ==========================================
+  // GASTRONOMÍA & COCINAS INDUSTRIALES
+  // ==========================================
+  {
+    id: 'gastro_cocinas',
+    title: 'Gastronomía y Cocinas Industriales',
+    industry: 'gastronomia',
+    industryLabel: 'Gastronomía & Cocinas',
+    normative: 'Decreto 351/79 - NFPA 96 - IRAM 3517 (Extintores Clase K)',
+    description: 'Verificación integral de campanas de extracción, instalaciones de gas, freidoras, cámaras frigoríficas, pisos antideslizantes y protección contra incendios en cocinas.',
+    frequency: 'Semanal',
+    suggestedEpp: ['calzado', 'guantes', 'ropa_ignifuga'],
+    criticalItems: [0, 1, 3, 5],
+    items: [
+      'Matafuego portátil Clase K (acetato de potasio) instalado, accesible, presurizado y con oblea vigente a menos de 9 m de freidoras.',
+      'Llave de corte general de gas natural/envasado identificada con cartelería visible y de rápido accionamiento manual.',
+      'Campanas de extracción, filtros atrapagrasas y conductos limpios sin acumulación excesiva de grasa combustible.',
+      'Freidoras y equipos térmicos con termostatos operativos, sin pérdidas de aceite y con mangueras/conexiones de gas certificadas.',
+      'Pisos de cocina limpios, con drenajes destapados, rejillas fijas y superficie antideslizante libre de grasa o agua.',
+      'Cámaras frigoríficas y de congelado con sistema de apertura interior antipánico operativo y alarma de persona encerrada.',
+      'Protecciones y empujadores en cortadoras de fiambre, picadoras de carne y amasadoras industriales.',
+      'Cuchillos y utensilios cortantes almacenados en soportes magnéticos o fundas rígidas, nunca sueltos en piletas.',
+      'Tablero eléctrico protegido contra humedad/salpicaduras (IP adecuado) con disyuntor diferencial probado.',
+      'Botiquín de primeros auxilios equipado con insumos específicos para quemaduras leves y cortes menores.'
+    ]
+  },
+
+  // ==========================================
+  // SALUD, CLÍNICAS Y LABORATORIOS
+  // ==========================================
+  {
+    id: 'salud_bioseguridad',
+    title: 'Salud, Clínicas y Laboratorios (Bioseguridad)',
+    industry: 'salud',
+    industryLabel: 'Salud & Laboratorios',
+    normative: 'Ley 24.051 (Residuos Patogénicos) - Decreto 351/79 - Bioseguridad Hospitalaria',
+    description: 'Control de bioseguridad, descartadores de cortopunzantes, segregación de residuos patogénicos, gases medicinales y protección del personal de salud.',
+    frequency: 'Semanal',
+    suggestedEpp: ['guantes', 'anteojos', 'respiratoria'],
+    criticalItems: [0, 1, 4, 6],
+    items: [
+      'Descartadores rígidos de elementos cortopunzantes (agujas, bisturíes) habilitados y sin superar el 75% de su capacidad.',
+      'Segregación correcta de residuos en bolsas reglamentarias (rojas patogénicos, negras comunes, amarillas especiales) en cestos con tapa y pedal.',
+      'Prohibición estricta de reencapuchar agujas cumplida y cartelería de bioseguridad visible en áreas de extracción/enfermería.',
+      'Estaciones de lavado de manos con agua, jabón antiséptico, toallas descartables y alcohol en gel abastecidas.',
+      'Tubos de oxígeno y gases medicinales encadenados en posición vertical, identificados por color y alejados de fuentes de calor/grasas.',
+      'Cabinas de seguridad biológica / campanas de extracción de laboratorio con verificación de flujo y mantenimiento al día.',
+      'Ducha de seguridad y lavaojos de emergencia en laboratorios químicos/biológicos despejados y probados semanalmente.',
+      'Depósito transitorio de residuos patogénicos cerrado con llave, ventilado, lavable y con registros de retiro (manifiestos).',
+      'Disponibilidad permanente de EPP (guantes nitrilo/látex, barbijos N95/quirúrgicos, antiparras y camisolines) en el puesto.'
+    ]
+  },
+
+  // ==========================================
+  // PETRÓLEO, GAS Y ESTACIONES DE SERVICIO
+  // ==========================================
+  {
+    id: 'energia_estaciones_servicio',
+    title: 'Estaciones de Servicio y Playas de Combustible',
+    industry: 'energia',
+    industryLabel: 'Petróleo, Gas & Estaciones',
+    normative: 'Res. SE 1102/04 - Decreto 2407/83 - NFPA 30A - Res. SRT 900/15',
+    description: 'Inspección de seguridad en playas de despacho de combustibles líquidos y GNC, puestas a tierra de descarga, paradas de emergencia y control de derrames.',
+    frequency: 'Diario',
+    suggestedEpp: ['calzado_dielectrico', 'chaleco', 'guantes', 'anteojos'],
+    criticalItems: [0, 1, 2, 4, 6],
+    items: [
+      'Pulsadores de parada de emergencia ("Golpe de Puño") en playa de líquidos e islas de GNC visibles, despejados y señalizados.',
+      'Extintores rodantes y portátiles (ABC 10 kg y CO2 / espuma según sector) con carga vigente, precinto y acceso sin obstáculos.',
+      'Sistema de puesta a tierra (jabalina y pinza) para descarga de camiones cisterna operativo y con medición Res. SRT 900/15 vigente.',
+      'Surtidores, mangueras y picos de despacho sin pérdidas, grietas ni goteos, con válvulas break-away (acople de corte rápido) intactas.',
+      'Cartelería reglamentaria visible: "Prohibido Fumar", "Detener el Motor", "Prohibido Uso de Celular" y "Descienda del Vehículo" (GNC).',
+      'Rejillas perimetrales de captación y cámara decantadora/separadora de hidrocarburos limpias y sin obstrucciones.',
+      'Kit antiderrames completo en playa (baldes de arena seca, material absorbente oleofílico, pala antichispa y bolsas de descarte).',
+      'Bocas de descarga de tanques subterráneos herméticas, identificadas por color de producto y con balde antiderrame limpio.',
+      'Instalación eléctrica en zonas clasificadas (ATEX / Clase I Div. 1 y 2) antiexplosiva sin cables expuestos ni empalmes precarios.'
+    ]
+  },
+
+  // ==========================================
+  // ESCALERAS PORTÁTILES Y PLATAFORMAS ELEVADORAS (PTA)
+  // ==========================================
+  {
+    id: 'const_escaleras_pta',
+    title: 'Escaleras Portátiles y Plataformas Elevadoras (PTA / Tijera / Brazo)',
+    industry: 'construccion',
+    industryLabel: 'Construcción (Dec. 911/96)',
+    normative: 'Decreto 911/96 - Res. SRT 61/23 - IRAM 3622',
+    description: 'Inspección pre-uso de escaleras de mano, extensibles y plataformas elevadoras móviles de personal (tijera y brazo articulado).',
+    frequency: 'Previo al uso',
+    suggestedEpp: ['casco', 'arnes', 'calzado', 'guantes'],
+    criticalItems: [0, 2, 4, 6],
+    items: [
+      'Escaleras portátiles: largueros y peldaños íntegros sin fisuras, golpes ni reparaciones improvisadas; zapatas antideslizantes en buen estado.',
+      'Escaleras dieléctricas (fibra de vidrio) utilizadas obligatoriamente para trabajos eléctricos o cercanos a tableros.',
+      'Escaleras extensibles: trabas de seguridad, cuerda de izaje y relación de apoyo 4:1 respetadas, sobrepasando 1 m el punto de desembarco.',
+      'PTA (Tijera / Brazo): barandas perimetrales completas, puerta de acceso con cierre automático y puntos de anclaje certificados dentro de la cesta.',
+      'PTA: controles de mando en cesta y en base operativos, botón de parada de emergencia y válvula de descenso manual de emergencia funcionales.',
+      'PTA: neumáticos, cilindros hidráulicos y mangueras sin pérdidas de fluido; alarmas sonoras de traslación e inclinación operativas.',
+      'Operador capacitado/habilitado, arnés de cuerpo entero con cabo corto de retención anclado al punto certificado de la cesta.',
+      'Superficie de apoyo firme, nivelada y libre de pozos, desniveles o interferencias con líneas eléctricas aéreas.'
+    ]
+  },
+
+  // ==========================================
+  // VEHÍCULOS LIVIANOS, CAMIONETAS Y FLOTA EN RUTA
+  // ==========================================
+  {
+    id: 'log_vehiculos_livianos',
+    title: 'Vehículos Livianos, Camionetas y Flota en Ruta',
+    industry: 'logistica',
+    industryLabel: 'Logística & Flota',
+    normative: 'Ley Nacional de Tránsito 24.449 - ISO 39001 (Seguridad Vial)',
+    description: 'Control pre-viaje y mensual de camionetas, utilitarios y autos corporativos para prevención de siniestros viales in itinere y en misión.',
+    frequency: 'Semanal',
+    suggestedEpp: ['chaleco', 'calzado'],
+    criticalItems: [0, 1, 3, 5],
+    items: [
+      'Neumáticos en buen estado con dibujo superior a 1,6 mm, presión correcta y rueda de auxilio inflada con crique y llave cruz.',
+      'Sistema de frenos (servicio y estacionamiento) y dirección sin juegos excesivos, ruidos anormales ni testigos de falla en tablero.',
+      'Luces reglamentarias completas operativas (bajas, altas, posición, freno, giro, balizas y marcha atrás).',
+      'Cinturones de seguridad inerciales de 3 puntos y apoyacabezas operativos en todas las plazas ocupadas.',
+      'Parabrisas sin rajaduras que impidan visibilidad, escobillas limpiaparabrisas operativas y espejos retrovisores intactos.',
+      'Matafuego ABC de 1 kg (autos) o 2,5 kg (camionetas) con carga vigente, manómetro en verde y soporte fijo al alcance del conductor.',
+      'Elementos obligatorios a bordo: balizas portátiles triangulares reflectivas (x2), chaleco reflectivo, botiquín y cuarta/eslinga de remolque.',
+      'Documentación vigente: licencia de conducir habilitante, cédula, seguro obligatorio y VTV / RTO al día.',
+      'Carga en caja de camioneta o furgón correctamente estibada, sujeta con fajas/redes y sin objetos sueltos en cabina.'
+    ]
+  },
+
+  // ==========================================
+  // CALDERAS Y APARATOS SOMETIDOS A PRESIÓN (ASP)
+  // ==========================================
+  {
+    id: 'ind_calderas_asp',
+    title: 'Calderas y Aparatos Sometidos a Presión (ASP)',
+    industry: 'metalmecanica',
+    industryLabel: 'Industria & Planta (Dec. 351/79)',
+    normative: 'Decreto 351/79 Cap. 16 Arts. 138 a 144 - ASME Sec. I y VIII',
+    description: 'Verificación de válvulas de seguridad, manómetros calibrados, controles de nivel, purgas y habilitación vigente de calderas y recipientes a presión.',
+    frequency: 'Semanal',
+    suggestedEpp: ['casco', 'calzado', 'auditiva', 'anteojos', 'guantes'],
+    criticalItems: [0, 1, 2, 4, 6],
+    items: [
+      'Habilitación oficial del ASP/caldera y ensayos no destructivos (ultrasonido / prueba hidráulica) vigentes y documentados.',
+      'Válvulas de seguridad calibradas, precintadas, sin bloqueos en la descarga y con escape conducido hacia zona segura.',
+      'Manómetros calibrados con escala adecuada y línea roja demarcando claramente la presión máxima admisible de trabajo (PMAT).',
+      'Indicadores de nivel de agua (en calderas) limpios, iluminados, con purga de verificación y corte automático por bajo nivel probado.',
+      'Presostatos de operación y de corte por sobrepresión operativos y registrados en libro de novedades del foguista.',
+      'Cañerías de vapor/fluido caliente con aislación térmica íntegra para evitar quemaduras por contacto y señalización de sentido de flujo.',
+      'Operador / Foguista con carnet habilitante vigente y registro diario de parámetros (presión, purgas, tratamiento de agua).',
+      'Sala de calderas ventilada, limpia, sin almacenamiento de materiales combustibles, con extintor y corte de combustible exterior.'
+    ]
+  },
+
+  // ==========================================
+  // BOTIQUINES Y ESTACIONES DE EMERGENCIA
+  // ==========================================
+  {
+    id: 'ofic_botiquines_emergencia',
+    title: 'Botiquines de Primeros Auxilios y Estaciones de Emergencia',
+    industry: 'oficinas',
+    industryLabel: 'Oficinas & Servicios',
+    normative: 'Ley 19.587 - Decreto 351/79 - Primeros Auxilios Laborales',
+    description: 'Control mensual de insumos reglamentarios, fechas de vencimiento, señalización y accesibilidad de botiquines, camillas y DEA.',
+    frequency: 'Mensual',
+    suggestedEpp: ['guantes'],
+    criticalItems: [0, 2, 5],
+    items: [
+      'Botiquín ubicado en lugar visible, de libre acceso, señalizado con cruz verde ISO 7010 y protegido contra humedad y polvo.',
+      'Listado de contenido pegado en la tapa interior junto con los teléfonos de emergencia (ART, 107, 100, 911) actualizados.',
+      'Insumos básicos completos y sin vencer: gasas estériles, vendas tipo cambric, tela adhesiva hipoalergénica, apósitos y curitas.',
+      'Antisépticos y soluciones vigentes: solución fisiológica estéril para lavado ocular/heridas, alcohol en gel y clorhexidina/yodopovidona.',
+      'Elementos de bioseguridad y maniobra: guantes descartables de látex/nitrilo (varios pares), tijera punta roma y pinza.',
+      'Ausencia estricta de medicamentos de venta libre o bajo receta (analgésicos, antibióticos) dentro del botiquín laboral.',
+      'Si dispone de DEA (Desfibrilador Externo Automático): indicador de batería en verde y parches adultos/pediátricos con fecha vigente.',
+      'Tabla rígida de inmovilización con correas, collar cervical y frazada térmica limpios y disponibles (si aplica al establecimiento).'
+    ]
+  },
+
+  // ==========================================
+  // DEPÓSITO DE RESIDUOS PELIGROSOS (LEY 24.051)
+  // ==========================================
+  {
+    id: 'quim_residuos_peligrosos',
+    title: 'Depósito de Residuos Peligrosos (Ley 24.051)',
+    industry: 'quimica',
+    industryLabel: 'Química & Residuos (SGA / Ley 24.051)',
+    normative: 'Ley Nacional 24.051 - Decreto 831/93 - Res. SRT 801/15 (SGA)',
+    description: 'Inspección de almacenamiento transitorio de residuos especiales/peligrosos, contención secundaria, compatibilidad, rotulado y documentación ambiental.',
+    frequency: 'Semanal',
+    suggestedEpp: ['guantes', 'anteojos', 'respiratoria', 'calzado'],
+    criticalItems: [0, 1, 3, 5],
+    items: [
+      'Recinto exclusivo, techado, ventilado, con piso impermeable, acceso restringido bajo llave y cartelería de "Residuos Peligrosos".',
+      'Bateas o zócalo de contención secundaria estanco capaz de contener el 110% del recipiente de mayor volumen (o 25% del total).',
+      'Todos los tambores y envases cerrados herméticamente, sin abolladuras severas, filtraciones ni corrosión externa.',
+      'Rotulado completo en cada envase: corriente de desecho (Y), pictogramas SGA, fecha de ingreso y nombre del residuo.',
+      'Separación física por incompatibilidad química (inflamables separados de corrosivos/oxidantes) con pasillos de inspección libres.',
+      'Extintor adecuado al tipo de carga de fuego (ABC / Espuma / CO2) y kit antiderrames completo en el acceso al depósito.',
+      'Ducha de emergencia y lavaojos operativos a menos de 10 segundos de recorrido sin obstáculos.',
+      'Registro de movimientos y manifiestos de transporte/disposición final con operadores habilitados actualizados y dentro del plazo legal.'
     ]
   }
 ];

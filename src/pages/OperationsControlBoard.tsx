@@ -363,7 +363,7 @@ export default function OperationsControlBoard(): React.ReactElement {
   const handleExportExcel = async () => {
     try {
       const wb = new ExcelJS.Workbook();
-      wb.creator = 'Asistente H&S';
+      wb.creator = 'Asistente HYS';
 
       const ws1 = wb.addWorksheet('Tanques_e_Hidrogruas');
       ws1.columns = [

@@ -179,8 +179,10 @@ export default function Subscription(): React.ReactElement | null {
               setExpiryDate(new Date(newExpiry));
               setShowPricing(false);
               toast.success(isAuto ? '¡Tarjeta adherida y suscripción PRO activada!' : '¡Suscripción activada con éxito!');
-              window.dispatchEvent(new Event('storage'));
-              return currentUser.getIdToken(true);
+              return currentUser.getIdToken(true).then(() => {
+                window.dispatchEvent(new Event('storage'));
+                window.dispatchEvent(new Event('subscription-updated'));
+              });
             } else {
               toast.error('Hubo un error verificando la adhesión de tarjeta. Contacta soporte.');
             }

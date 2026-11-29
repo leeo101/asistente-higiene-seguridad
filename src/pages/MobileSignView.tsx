@@ -143,7 +143,7 @@ export default function MobileSignView(): React.ReactElement | null {
                 FIRMA TÁCTIL EN VIVO
               </div>
               <h1 className="text-base font-black text-white m-0">
-                Asistente H&amp;S
+                Asistente HYS
               </h1>
             </div>
           </div>

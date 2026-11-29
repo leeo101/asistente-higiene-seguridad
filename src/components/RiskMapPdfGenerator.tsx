@@ -9,13 +9,9 @@ export default function RiskMapPdfGenerator({
   data,
   onBack = () => window.history.back(),
   onShare = () => {},
-  showProfSignature = true
-
-
-
-
-
-}: {data: any;onBack?: () => void;onShare?: () => void;showProfSignature?: boolean;}): React.ReactElement | null {
+  showProfSignature = true,
+  showEmergencyPhones = true
+}: {data: any;onBack?: () => void;onShare?: () => void;showProfSignature?: boolean;showEmergencyPhones?: boolean;}): React.ReactElement | null {
   const mapData = data;
   // logo code removed
 
@@ -530,9 +526,9 @@ export default function RiskMapPdfGenerator({
                   id="pdf-content"
                   className="pdf-container card print-area"
                   style={{
-                    width: '289mm',
-                    height: '202mm',
-                    maxHeight: '202mm',
+                    width: '285mm',
+                    height: '184mm',
+                    maxHeight: '184mm',
                     boxSizing: 'border-box',
                     padding: '4mm 6mm',
                     border: '2px solid #0f172a',
@@ -550,28 +546,52 @@ export default function RiskMapPdfGenerator({
                     {`
                       @page { 
                         size: A4 landscape; 
-                        margin: 0mm; 
+                        margin: 6mm; 
                       }
                       html, body { 
                         -webkit-print-color-adjust: exact !important; 
                         print-color-adjust: exact !important; 
                         margin: 0 !important; 
                         padding: 0 !important;
-                        width: 297mm !important;
-                        height: 210mm !important;
+                        width: 100% !important;
+                        height: 184mm !important;
+                        max-height: 184mm !important;
                         overflow: hidden !important;
                       }
                       .no-print { display: none !important; }
+                      #risk-map-pdf-wrapper {
+                        position: fixed !important;
+                        left: 0 !important;
+                        top: 0 !important;
+                        right: 0 !important;
+                        width: 100% !important;
+                        height: 184mm !important;
+                        max-height: 184mm !important;
+                        margin: 0 !important;
+                        padding: 0 !important;
+                        z-index: 99999 !important;
+                        background: #ffffff !important;
+                        overflow: hidden !important;
+                      }
+                      #risk-map-pdf-wrapper > .container {
+                        max-width: 100% !important;
+                        width: 100% !important;
+                        min-height: 0 !important;
+                        height: 184mm !important;
+                        max-height: 184mm !important;
+                        margin: 0 !important;
+                        padding: 0 !important;
+                      }
                       .print-area { 
                           box-shadow: none !important; 
                           margin: 0 !important; 
-                          padding: 5mm 6mm !important; 
-                          width: 297mm !important; 
-                          max-width: 297mm !important; 
-                          height: 210mm !important;
-                          max-height: 210mm !important;
-                          min-height: 210mm !important;
-                          border: none !important;
+                          padding: 3mm 4mm !important; 
+                          width: 100% !important; 
+                          max-width: 100% !important; 
+                          height: 184mm !important;
+                          max-height: 184mm !important;
+                          min-height: 184mm !important;
+                          border: 1.5px solid #0f172a !important;
                           border-radius: 0 !important; 
                           display: flex !important;
                           flex-direction: column !important;
@@ -628,7 +648,7 @@ export default function RiskMapPdfGenerator({
                       width="100%"
                       height="100%"
                       viewBox={`${viewBox.minX} ${viewBox.minY} ${viewBox.width} ${viewBox.height}`}
-                      preserveAspectRatio="xMinYMin meet"
+                      preserveAspectRatio="xMidYMid meet"
                       style={{ display: 'block', width: '100%', height: '100%' }}
                     >
                       <defs>
@@ -711,43 +731,66 @@ export default function RiskMapPdfGenerator({
                           </text>
                         </g>
                       ))}
-                      {/* Emergency Phone Box — top-right corner of the map, in SVG coordinates */}
-                      {(() => {
-                        const phones = [
-                          { label: 'Policía', num: '911' },
-                          { label: 'Bomberos', num: '100' },
-                          { label: 'Emerg. Médicas', num: '107' },
-                          { label: 'Defensa Civil', num: '103' },
-                          { label: 'Emerg. Eléctrica', num: '0800-333-3787' },
-                          { label: 'Emerg. Gas', num: '0800-333-4444' },
-                        ];
-                        const boxW = 148;
-                        const rowH = 11;
-                        const boxH = 16 + phones.length * rowH + 4;
-                        // Position in top-right of the viewBox
-                        const bx = viewBox.minX + viewBox.width - boxW - 4;
-                        const by = viewBox.minY + 4;
-                        return (
-                          <g key="emergency-box">
-                            {/* Background */}
-                            <rect x={bx} y={by} width={boxW} height={boxH} rx={3} fill="#fff7f7" stroke="#dc2626" strokeWidth={1.2} />
-                            {/* Red header */}
-                            <rect x={bx} y={by} width={boxW} height={15} rx={3} fill="#dc2626" />
-                            <rect x={bx} y={by + 12} width={boxW} height={4} fill="#dc2626" />
-                            <text x={bx + boxW / 2} y={by + 10} textAnchor="middle" fill="white" fontSize={7} fontWeight="bold" fontFamily="Arial,sans-serif">
-                              ☎ TELÉFONOS DE EMERGENCIA
-                            </text>
-                            {/* Phone rows */}
-                            {phones.map((p, i) => (
-                              <g key={p.num} transform={`translate(${bx + 5}, ${by + 16 + i * rowH})`}>
-                                <text x={0} y={8} fill="#334155" fontSize={6.5} fontFamily="Arial,sans-serif">{p.label}:</text>
-                                <text x={boxW - 10} y={8} textAnchor="end" fill="#dc2626" fontSize={7} fontWeight="bold" fontFamily="monospace">{p.num}</text>
-                              </g>
-                            ))}
-                          </g>
-                        );
-                      })()}
                     </svg>
+
+                    {/* Cartel de Teléfonos de Emergencia — tamaño fijo compacto en esquina inferior derecha (fuera del escalado SVG) */}
+                    {showEmergencyPhones && (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          right: '8px',
+                          bottom: '8px',
+                          width: '176px',
+                          background: '#fffafa',
+                          border: '1.5px solid #dc2626',
+                          borderRadius: '6px',
+                          overflow: 'hidden',
+                          boxShadow: '0 2px 6px rgba(15, 23, 42, 0.12)',
+                          zIndex: 10,
+                          fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif",
+                        }}
+                      >
+                        <div
+                          style={{
+                            background: '#dc2626',
+                            color: '#ffffff',
+                            textAlign: 'center',
+                            fontSize: '6.8pt',
+                            fontWeight: 900,
+                            letterSpacing: '0.03em',
+                            padding: '3px 6px',
+                          }}
+                        >
+                          ☎ TELÉFONOS DE EMERGENCIA
+                        </div>
+                        <div style={{ padding: '4px 7px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                          {[
+                            { label: 'Policía', num: '911' },
+                            { label: 'Bomberos', num: '100' },
+                            { label: 'Emerg. Médicas', num: '107' },
+                            { label: 'Defensa Civil', num: '103' },
+                            { label: 'Emerg. Eléctrica', num: '0800-333-3787' },
+                            { label: 'Emerg. Gas', num: '0800-333-4444' },
+                          ].map((p) => (
+                            <div
+                              key={p.num}
+                              style={{
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                fontSize: '6.5pt',
+                                lineHeight: 1.25,
+                                borderBottom: '1px dotted #fecaca',
+                                paddingBottom: '1px',
+                              }}
+                            >
+                              <span style={{ color: '#334155', fontWeight: 600 }}>{p.label}:</span>
+                              <span style={{ color: '#dc2626', fontWeight: 900, fontFamily: 'monospace' }}>{p.num}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   {/* Footer: Referencias + Rótulo Oficial + Tarjeta Profesional H&S */}
@@ -1017,7 +1060,7 @@ export default function RiskMapPdfGenerator({
                             </span>
                           )}
                           <span style={{ fontSize: '5.5pt', color: '#166534', fontWeight: 800 }}>
-                            🔒 FIRMA DIGITAL H&amp;S
+                            🔒 FIRMA DIGITAL HYS
                           </span>
                         </div>
                       </div>

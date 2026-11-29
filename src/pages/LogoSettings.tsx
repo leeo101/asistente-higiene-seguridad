@@ -42,7 +42,7 @@ const DEFAULT_BRANDING_META: CorporateBrandingMeta = {
   headerTitle: 'Departamento de Higiene y Seguridad',
   headerSubtitle: 'Gestión Preventiva y Cumplimiento Normativo',
   taxId: '30-71458920-4',
-  footerText: 'Documento Técnico Oficial — Generado por Asistente H&S Profesional',
+  footerText: 'Documento Técnico Oficial — Generado por Asistente HYS Profesional',
   logoScale: 'standard',
   logoAlign: 'left',
   showHeaderAccentBar: true,

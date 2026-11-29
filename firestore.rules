@@ -24,7 +24,9 @@ service cloud.firestore {
       // Lectura puntual (get) habilitada (excepto subscriptionData) para permitir visualización vía QR público (/v/:uid/:cat/:id) sin login.
       // Listado (list) de toda la subcolección restringido exclusivamente al propietario.
       match /data/{key} {
-        allow get: if key != 'subscriptionData' || isOwner(uid);
+        // Bloquear lectura pública de documentos sensibles (suscripción, datos personales, firma/sello y aptitudes médicas)
+        allow get: if isOwner(uid)
+                   || !(key in ['subscriptionData', 'personalData', 'signatureStampData', 'ehs_medical_db']);
         allow list: if isOwner(uid);
         // CRÍTICO: subscriptionData SOLO puede ser escrito por el backend / Admin SDK
         allow write: if isOwner(uid)

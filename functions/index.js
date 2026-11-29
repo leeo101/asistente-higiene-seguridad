@@ -493,7 +493,7 @@ exports.forgotPassword = onRequest((req, res) => {
                     <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; padding: 0; border-radius: 16px; overflow: hidden; background-color: #f8fafc; border: 1px solid #e2e8f0;">
                         <div style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%); padding: 40px 20px; text-align: center;">
                             <img src="https://asistentehs.com/logo.png" alt="Asistente HYS" style="width: 80px; height: auto; margin-bottom: 20px;">
-                            <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: 800;">Asistente H&amp;S</h1>
+                            <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: 800;">Asistente HYS</h1>
                         </div>
                         <div style="padding: 40px 30px; background-color: #ffffff;">
                             <h2 style="color: #0f172a; margin-top: 0;">Hola,</h2>

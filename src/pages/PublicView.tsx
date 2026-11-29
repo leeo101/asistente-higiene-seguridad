@@ -193,7 +193,7 @@ export default function PublicView(): React.ReactElement | null {
           </span>
           <h1 className="text-xl font-bold text-white mt-3">Autenticidad Digital H&S</h1>
           <p className="text-slate-400 text-xs mt-1">
-            Este documento fue generado y firmado digitalmente mediante la plataforma Asistente H&S.
+            Este documento fue generado y firmado digitalmente mediante la plataforma Asistente HYS.
           </p>
 
           <div className="bg-slate-900/80 border border-slate-700/80 rounded-xl p-4 mt-5 text-left space-y-2 text-xs font-mono">
@@ -215,7 +215,7 @@ export default function PublicView(): React.ReactElement | null {
             onClick={() => window.location.href = '/'}
             className="w-full mt-6 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold rounded-xl text-sm transition-all shadow-lg"
           >
-            Ir a Asistente H&S
+            Ir a Asistente HYS
           </button>
         </div>
       </div>
@@ -365,7 +365,7 @@ export default function PublicView(): React.ReactElement | null {
   const handleShare = async () => {
     const cleanUrl = window.location.href.replace(/[?&]print=true/g, '');
     const shareData = {
-      title: `Asistente H&S - ${docTitle}`,
+      title: `Asistente HYS - ${docTitle}`,
       text: `Visualizá este documento verificado de Higiene y Seguridad: ${docTitle}`,
       url: cleanUrl
     };
@@ -427,7 +427,7 @@ export default function PublicView(): React.ReactElement | null {
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
             <span style={{ fontWeight: 900, fontSize: '0.9rem', color: '#ffffff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              Asistente H&amp;S
+              Asistente HYS
             </span>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
               <div style={{ width: '6px', height: '6px', background: '#10b981', borderRadius: '50%' }} />
@@ -551,7 +551,7 @@ export default function PublicView(): React.ReactElement | null {
 
       <div className="no-print text-center mt-8 px-6">
         <p style={{ fontSize: '0.78rem', color: '#94a3b8', fontWeight: 500, maxWidth: '440px', margin: '0 auto', lineHeight: 1.5 }}>
-          Este documento es una copia auténtica verificada mediante <strong>Asistente H&amp;S</strong>.<br />
+          Este documento es una copia auténtica verificada mediante <strong>Asistente HYS</strong>.<br />
           Podés visualizarlo en pantalla o tocar <strong>Descargar PDF</strong> arriba para guardarlo en tu teléfono.
         </p>
         <div style={{ marginTop: '1rem', display: 'flex', justifyContent: 'center', gap: '1.5rem', opacity: 0.45, color: '#94a3b8' }}>

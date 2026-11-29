@@ -52,32 +52,51 @@ export const initCronJobs = () => {
             }
 
             for (const userDoc of usersSnapshot.docs) {
-                // Actualizar monto en ARS del débito automático si el usuario tiene tarjeta adherida en Mercado Pago
-                if (mpPreApproval && dailyArsAmount) {
-                    try {
-                        const subSnap = await db.collection('users').doc(userDoc.id).collection('data').doc('subscriptionData').get();
-                        if (subSnap.exists) {
-                            const subData = subSnap.data();
-                            if (
-                                subData?.status === 'active' &&
-                                subData?.provider === 'mercadopago' &&
-                                (subData?.autoRenew === 'true' || subData?.autoRenew === true) &&
-                                subData?.subscriptionId
-                            ) {
-                                await mpPreApproval.update({
-                                    id: String(subData.subscriptionId),
-                                    body: {
-                                        auto_recurring: {
-                                            transaction_amount: dailyArsAmount,
-                                            currency_id: 'ARS'
-                                        }
-                                    }
-                                });
-                            }
+                // ── Corte automático de suscripciones vencidas + actualización diaria de monto MP PreApproval ──
+                try {
+                    const subRef = db.collection('users').doc(userDoc.id).collection('data').doc('subscriptionData');
+                    const subSnap = await subRef.get();
+                    if (subSnap.exists) {
+                        const subData = subSnap.data();
+                        const expiryMs = parseInt(String(subData?.expiry || '0'), 10);
+                        const isAutoRenew = subData?.autoRenew === 'true' || subData?.autoRenew === true;
+
+                        // 1. Si venció el mes (con 1 día de gracia si tiene débito automático), finalizar PRO en Firestore y revocar claim
+                        const graceMs = isAutoRenew ? 24 * 60 * 60 * 1000 : 0;
+                        if (subData?.status === 'active' && expiryMs > 0 && expiryMs + graceMs < Date.now() && subData?.provider !== 'admin') {
+                            await subRef.set({ status: 'expired', updatedAt: Date.now() }, { merge: true });
+                            try {
+                                const authUser = await admin.auth().getUser(userDoc.id);
+                                const existingClaims = authUser.customClaims || {};
+                                if (!existingClaims.isAdmin && existingClaims.isPro) {
+                                    await admin.auth().setCustomUserClaims(userDoc.id, { ...existingClaims, isPro: false, proExpiry: 0 });
+                                }
+                            } catch {}
+                            console.log(`[CRON] Suscripción PRO vencida y desactivada automáticamente para uid=${userDoc.id}`);
                         }
-                    } catch (mpUpdErr) {
-                        // No bloquear el cron si un preapproval puntual ya fue cancelado en MP
+
+                        // 2. Actualizar monto en ARS del débito automático si tiene tarjeta adherida en Mercado Pago
+                        if (
+                            mpPreApproval &&
+                            dailyArsAmount &&
+                            subData?.status === 'active' &&
+                            subData?.provider === 'mercadopago' &&
+                            isAutoRenew &&
+                            subData?.subscriptionId
+                        ) {
+                            await mpPreApproval.update({
+                                id: String(subData.subscriptionId),
+                                body: {
+                                    auto_recurring: {
+                                        transaction_amount: dailyArsAmount,
+                                        currency_id: 'ARS'
+                                    }
+                                }
+                            });
+                        }
                     }
+                } catch (mpUpdErr) {
+                    // No bloquear el cron si un preapproval puntual ya fue cancelado en MP
                 }
                 // 🛡️ Límite de seguridad: nunca enviar más de MAX_EMAILS_PER_RUN en un ciclo
                 if (notificationsSent >= MAX_EMAILS_PER_RUN) {
@@ -244,8 +263,8 @@ export const initCronJobs = () => {
                             await admin.messaging().sendEachForMulticast({
                                 notification: {
                                     title: expiredCount > 0
-                                        ? `🔴 ${expiredCount} vencido(s) y ${soonCount} por vencer — Asistente H&S`
-                                        : `🟡 ${soonCount} vencimiento(s) próximo(s) — Asistente H&S`,
+                                        ? `🔴 ${expiredCount} vencido(s) y ${soonCount} por vencer — Asistente HYS`
+                                        : `🟡 ${soonCount} vencimiento(s) próximo(s) — Asistente HYS`,
                                     body: topLabels
                                 },
                                 data: {

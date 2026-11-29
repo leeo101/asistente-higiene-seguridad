@@ -1324,7 +1324,7 @@ export default function ATS(): React.ReactElement | null {
       item.obra || '-'
     }\n📅 *Fecha:* ${item.fecha || '-'}\n👷 *Capataz/Resp:* ${item.capatazNombre || '-'}\n📋 *Tarea:* ${
       item.tarea || '-'
-    }\n\n📊 *Nivel de Riesgo:* ${riskLabel}${ptText}${eppsList}${eqEmergencia}${trabajadoresText}\n\n_Generado con Asistente H&S_`;
+    }\n\n📊 *Nivel de Riesgo:* ${riskLabel}${ptText}${eppsList}${eqEmergencia}${trabajadoresText}\n\n_Generado con Asistente HYS_`;
   };
 
   return (

@@ -326,10 +326,31 @@ export default function Login(): React.ReactElement {
       setStatus({ type: 'error', message: 'Ingresá tu correo electrónico para enviarte el enlace de recuperación.' });
       return;
     }
-    setStatus({ type: 'loading', message: 'Enviando enlace...' });
+    setStatus({ type: 'loading', message: 'Enviando enlace de recuperación...' });
 
     try {
-      await sendPasswordResetEmail(auth, email);
+      // 1. Priorizar nuestro endpoint propio (/api/forgot-password) que envía email con logo Asistente HYS
+      //    y enlace directo a https://asistentehs.com/reset-password?oobCode=...
+      const apiRes = await fetch(`${API_BASE_URL}/api/forgot-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim() })
+      });
+
+      if (apiRes.ok) {
+        setStatus({
+          type: 'success',
+          message: '¡Enlace enviado! Revisá tu correo (y spam) para crear tu nueva contraseña en asistentehs.com.'
+        });
+        return;
+      }
+
+      // 2. Fallback a Firebase Auth en español si el endpoint propio no responde
+      auth.languageCode = 'es';
+      await sendPasswordResetEmail(auth, email.trim(), {
+        url: 'https://asistentehs.com/login',
+        handleCodeInApp: false
+      });
       setStatus({
         type: 'success',
         message: '¡Enlace enviado! Te enviamos un correo para restablecer tu contraseña. Revisá tu casilla (y la carpeta de spam).'
@@ -368,12 +389,12 @@ export default function Login(): React.ReactElement {
           >
             <img
               src="/logo.png?v=3"
-              alt="Logo Asistente H&S"
+              alt="Logo Asistente HYS"
               className="h-9 sm:h-10 w-auto object-contain drop-shadow-md group-hover:scale-105 transition-transform"
               onError={(e) => { e.currentTarget.style.display = 'none'; }}
             />
             <span className="font-black text-lg sm:text-xl tracking-tight text-white flex items-center gap-1.5">
-              Asistente H&S
+              Asistente HYS
               <span className="text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded bg-blue-500/20 text-blue-400 border border-blue-500/30">PRO</span>
             </span>
           </div>

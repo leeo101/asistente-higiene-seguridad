@@ -142,7 +142,7 @@ export function generateHydroDriverCredentialPdf(
   doc.setFont('helvetica', 'italic');
   doc.setFontSize(4);
   doc.setTextColor(148, 163, 184);
-  doc.text(`Asistente H&S · CUIT: ${companyCuit}`, 42.8, 51.5, { align: 'center' });
+  doc.text(`Asistente HYS · CUIT: ${companyCuit}`, 42.8, 51.5, { align: 'center' });
 
   doc.save(`Carnet_Hidrogrua_${driver.dni.replace(/[^0-9]/g, '')}.pdf`);
 }

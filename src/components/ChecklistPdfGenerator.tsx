@@ -239,11 +239,12 @@ export default function ChecklistPdfGenerator({
       };
 
   const docTitle = (checklistData.checklistTitle || 'PROTOCOLO DE INSPECCIÓN Y VERIFICACIÓN TÉCNICA').toUpperCase();
+  const showSgcCoding = inspInfo.includeSgcCoding !== false && fullData.includeSgcCoding !== false;
   const sgcCode = inspInfo.sgcCode || fullData.sgcCode || 'HHPG-01-01';
   const sgcProcedure = inspInfo.sgcProcedure || fullData.sgcProcedure || 'Procedimiento de Gestión 01';
   const sgcRevision = inspInfo.sgcRevision ?? fullData.sgcRevision ?? '00';
   const sgcValidityDate = inspInfo.sgcValidityDate || fullData.sgcValidityDate || inspInfo.date || fullData.fecha;
-  const docCode = sgcCode || inspInfo.serial || (fullData.id ? `CHK-${String(fullData.id).slice(-6)}` : 'CHK-001');
+  const docCode = (showSgcCoding ? sgcCode : '') || inspInfo.serial || (fullData.id ? `CHK-${String(fullData.id).slice(-6)}` : 'CHK-001');
 
   return (
     <div
@@ -290,6 +291,7 @@ export default function ChecklistPdfGenerator({
       </style>
 
       {/* MARGEN SUPERIOR DE CONTROL DOCUMENTAL SGC (ISO 9001 / ISO 45001) */}
+      {showSgcCoding && (
       <table
         style={{
           width: '100%',
@@ -368,6 +370,7 @@ export default function ChecklistPdfGenerator({
           </tr>
         </tbody>
       </table>
+      )}
 
       {/* Franja Institucional Superior */}
       <div
@@ -410,7 +413,7 @@ export default function ChecklistPdfGenerator({
                 textTransform: 'uppercase'
               }}
             >
-              SISTEMA DE GESTIÓN H&amp;S
+              SISTEMA DE GESTIÓN HYS
             </span>
             <span
               style={{
@@ -791,7 +794,7 @@ export default function ChecklistPdfGenerator({
               }}
             >
               <div style={{ fontSize: '7.5pt', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                {sectionIdx + 1}. {section.code ? `[${section.code}] ` : ''}{section.title || 'PUNTOS DE VERIFICACIÓN'}
+                {sectionIdx + 1}. {showSgcCoding && section.code ? `[${section.code}] ` : ''}{section.title || 'PUNTOS DE VERIFICACIÓN'}
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <span style={{ fontSize: '6pt', fontWeight: 800, color: '#cbd5e1' }}>
@@ -879,7 +882,7 @@ export default function ChecklistPdfGenerator({
                             lineHeight: 1.3
                           }}
                         >
-                          {item.code && (
+                          {showSgcCoding && item.code && (
                             <span
                               style={{
                                 fontFamily: 'monospace',

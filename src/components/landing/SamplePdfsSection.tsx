@@ -109,7 +109,7 @@ export default function SamplePdfsSection({ onStart }: SamplePdfsSectionProps): 
           Informes Técnicos y PDFs de Muestra
         </h2>
         <p className="text-sm sm:text-base text-slate-300">
-          Comprobá la calidad visual, foliado, doble membrete y rigor normativo de los documentos generados con el Asistente H&S antes de registrarte.
+          Comprobá la calidad visual, foliado, doble membrete y rigor normativo de los documentos generados con el Asistente HYS antes de registrarte.
         </p>
       </div>
 

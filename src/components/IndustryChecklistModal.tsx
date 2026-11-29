@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import {
   X, Search, HardHat, Wrench, Package, Tractor, Building2,
   CheckCircle2, AlertTriangle, ShieldCheck, ArrowRight, BookOpen,
-  Calendar, Check, Filter, Pickaxe
+  Calendar, Check, Filter, Pickaxe, Flame, HeartPulse, Fuel, FlaskConical
 } from 'lucide-react';
 import {
   INDUSTRY_CHECKLISTS,
@@ -65,6 +65,14 @@ export default function IndustryChecklistModal({
         return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800';
       case 'oficinas':
         return 'bg-violet-100 text-violet-800 dark:bg-violet-900/40 dark:text-violet-300 border-violet-300 dark:border-violet-800';
+      case 'quimica':
+        return 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/40 dark:text-cyan-300 border-cyan-300 dark:border-cyan-800';
+      case 'gastronomia':
+        return 'bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-300 border-orange-300 dark:border-orange-800';
+      case 'salud':
+        return 'bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300 border-rose-300 dark:border-rose-800';
+      case 'energia':
+        return 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300 border-red-300 dark:border-red-800';
       default:
         return 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-300 border-slate-300 dark:border-slate-700';
     }
@@ -78,6 +86,10 @@ export default function IndustryChecklistModal({
       case 'logistica': return <Package size={15} />;
       case 'agro': return <Tractor size={15} />;
       case 'oficinas': return <Building2 size={15} />;
+      case 'quimica': return <FlaskConical size={15} />;
+      case 'gastronomia': return <Flame size={15} />;
+      case 'salud': return <HeartPulse size={15} />;
+      case 'energia': return <Fuel size={15} />;
       default: return <Filter size={15} />;
     }
   };

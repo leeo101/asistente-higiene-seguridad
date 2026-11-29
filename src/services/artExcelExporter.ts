@@ -27,7 +27,7 @@ async function downloadWorkbook(workbook: ExcelJS.Workbook, filename: string): P
  */
 export async function exportRGRLToOfficialExcel(survey: RGRLSurvey): Promise<void> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'Asistente H&S - Sistema de Gestión EHS';
+  workbook.creator = 'Asistente HYS - Sistema de Gestión EHS';
   workbook.created = new Date();
 
   const sheet = workbook.addWorksheet('RGRL Oficial SRT');
@@ -173,7 +173,7 @@ export async function exportRGRLToOfficialExcel(survey: RGRLSurvey): Promise<voi
  */
 export async function exportRARToOfficialExcel(survey: RARSurvey): Promise<void> {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'Asistente H&S - Sistema de Gestión EHS';
+  workbook.creator = 'Asistente HYS - Sistema de Gestión EHS';
   workbook.created = new Date();
 
   const sheet = workbook.addWorksheet('Nómina RAR Oficial SRT');

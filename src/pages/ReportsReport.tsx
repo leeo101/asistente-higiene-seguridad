@@ -70,8 +70,8 @@ export default function ReportsReport(): React.ReactElement | null {
         open={showShare}
         onClose={() => setShowShare(false)}
         title={`Informe – ${report.company || ''}`}
-        text={`📋 Informe de Higiene y Seguridad\n🏗️ Empresa: ${report.company}\n📍 Ubicación: ${report.location || '-'}\n📅 Fecha: ${new Date(report.date).toLocaleDateString('es-AR')}\n\nGenerado con Asistente H&S`}
-        rawMessage={`📋 Informe de Higiene y Seguridad\n🏗️ Empresa: ${report.company}\n📍 Ubicación: ${report.location || '-'}\n📅 Fecha: ${new Date(report.date).toLocaleDateString('es-AR')}\n\nGenerado con Asistente H&S`}
+        text={`📋 Informe de Higiene y Seguridad\n🏗️ Empresa: ${report.company}\n📍 Ubicación: ${report.location || '-'}\n📅 Fecha: ${new Date(report.date).toLocaleDateString('es-AR')}\n\nGenerado con Asistente HYS`}
+        rawMessage={`📋 Informe de Higiene y Seguridad\n🏗️ Empresa: ${report.company}\n📍 Ubicación: ${report.location || '-'}\n📅 Fecha: ${new Date(report.date).toLocaleDateString('es-AR')}\n\nGenerado con Asistente HYS`}
         elementIdToPrint="pdf-content"
         fileName={`Informe_${report.company}.pdf`} />
       

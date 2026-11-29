@@ -49,8 +49,8 @@ export default async function handler(req, res) {
 
             if (ppResult.approved) {
                 const isOwner =
-                    (!ppResult.customId || ppResult.customId === 'guest' || ppResult.customId === uid) ||
-                    (userEmail && ppResult.payerEmail && userEmail === ppResult.payerEmail);
+                    (ppResult.customId && ppResult.customId !== 'guest' && ppResult.customId === uid) ||
+                    (userEmail && ppResult.payerEmail && userEmail === ppResult.payerEmail.toLowerCase().trim());
 
                 if (!isOwner) {
                     console.warn(`[SECURITY] Intento de reclamar pago PayPal ajeno (${ppResult.referenceId}) por uid=${uid}`);
@@ -95,7 +95,7 @@ export default async function handler(req, res) {
                             })
                         });
 
-                        await setFirebaseCustomClaims(uid, { isPro: true });
+                        await setFirebaseCustomClaims(uid, { isPro: true, proExpiry: Number(newExpiry) });
                     } catch (fsErr) {
                         console.error('Error updating firestore for PayPal via REST:', fsErr);
                     }
@@ -160,7 +160,7 @@ export default async function handler(req, res) {
                         });
 
                         // Set custom claims
-                        await setFirebaseCustomClaims(uid, { isPro: true });
+                        await setFirebaseCustomClaims(uid, { isPro: true, proExpiry: Number(newExpiry) });
                     } catch (fsErr) {
                         console.error('Error updating firestore via REST:', fsErr);
                     }
@@ -223,7 +223,7 @@ export default async function handler(req, res) {
                             })
                         });
 
-                        await setFirebaseCustomClaims(uid, { isPro: true });
+                        await setFirebaseCustomClaims(uid, { isPro: true, proExpiry: Number(newExpiry) });
                     } catch (fsErr) {
                         console.error('Error updating firestore for preapproval via REST:', fsErr);
                     }
@@ -285,7 +285,7 @@ export default async function handler(req, res) {
                         });
 
                         // Set custom claims
-                        await setFirebaseCustomClaims(uid, { isPro: true });
+                        await setFirebaseCustomClaims(uid, { isPro: true, proExpiry: Number(newExpiry) });
                     } catch (fsErr) {
                         console.error('Error updating firestore via REST:', fsErr);
                     }

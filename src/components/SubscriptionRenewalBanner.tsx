@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Sparkles, ArrowRight, Clock, ShieldAlert } from 'lucide-react';
+import { Crown, ArrowRight, Clock, ShieldAlert, Sparkles, X } from 'lucide-react';
 import { usePaywall } from '../hooks/usePaywall';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -20,8 +20,7 @@ export default function SubscriptionRenewalBanner() {
     return null;
   }
 
-  const shouldShow = isExpiringSoon || (isExpired && !isPro);
-
+  const shouldShow = isExpiringSoon || isExpired;
   if (!shouldShow) return null;
 
   const handleDismiss = (e?: React.MouseEvent) => {
@@ -37,6 +36,11 @@ export default function SubscriptionRenewalBanner() {
     ? expiryDate.toLocaleDateString('es-AR', { day: '2-digit', month: 'short', year: 'numeric' })
     : 'próximamente';
 
+  // Porcentaje visual de la barra de tiempo restante (sobre ventana de 7 días)
+  const progressPct = isExpiringSoon
+    ? Math.max(8, Math.min(100, Math.round((daysRemaining / 7) * 100)))
+    : 0;
+
   return (
     <div
       className="no-print w-full z-[9990] px-3 sm:px-6"
@@ -50,73 +54,147 @@ export default function SubscriptionRenewalBanner() {
       <div
         style={{
           width: '100%',
-          maxWidth: '980px',
+          maxWidth: '960px',
           margin: '0 auto',
-          background: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%)',
+          background: isExpiringSoon
+            ? 'linear-gradient(135deg, #0b1120 0%, #172554 55%, #1e1b4b 100%)'
+            : 'linear-gradient(135deg, #1a0b12 0%, #450a0a 55%, #1e1b4b 100%)',
           color: '#ffffff',
-          border: '1.5px solid rgba(245, 158, 11, 0.7)',
-          borderRadius: '18px',
-          padding: '14px 18px',
-          boxShadow: '0 16px 32px -8px rgba(0,0,0,0.45)'
+          border: isExpiringSoon
+            ? '1.5px solid rgba(251, 191, 36, 0.55)'
+            : '1.5px solid rgba(248, 113, 113, 0.65)',
+          borderRadius: '20px',
+          padding: '16px 20px',
+          boxShadow: isExpiringSoon
+            ? '0 18px 40px -10px rgba(245, 158, 11, 0.25), 0 8px 20px rgba(0,0,0,0.45)'
+            : '0 18px 40px -10px rgba(239, 68, 68, 0.3), 0 8px 20px rgba(0,0,0,0.5)',
+          position: 'relative',
+          overflow: 'hidden'
         }}
-        className="flex flex-col sm:flex-row items-center justify-between gap-3.5"
+        className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
       >
-        {/* Icono y Texto */}
-        <div className="flex items-center gap-3 w-full sm:w-auto text-left">
+        {/* Brillo ambiental sutil */}
+        <div
+          style={{
+            position: 'absolute',
+            top: '-40px',
+            right: '-20px',
+            width: '180px',
+            height: '180px',
+            background: isExpiringSoon
+              ? 'radial-gradient(circle, rgba(251,191,36,0.18) 0%, transparent 70%)'
+              : 'radial-gradient(circle, rgba(248,113,113,0.2) 0%, transparent 70%)',
+            pointerEvents: 'none'
+          }}
+        />
+
+        {/* Icono y Contenido */}
+        <div className="flex items-start sm:items-center gap-3.5 w-full sm:w-auto text-left relative z-10 flex-1 min-w-0">
           <div
             style={{
-              backgroundColor: 'rgba(245, 158, 11, 0.2)',
-              border: '1px solid rgba(245, 158, 11, 0.45)',
-              color: '#fbbf24',
-              borderRadius: '12px',
-              width: '42px',
-              height: '42px',
+              background: isExpiringSoon
+                ? 'linear-gradient(135deg, rgba(251, 191, 36, 0.25), rgba(245, 158, 11, 0.12))'
+                : 'linear-gradient(135deg, rgba(248, 113, 113, 0.28), rgba(220, 38, 38, 0.14))',
+              border: isExpiringSoon
+                ? '1px solid rgba(251, 191, 36, 0.5)'
+                : '1px solid rgba(248, 113, 113, 0.55)',
+              borderRadius: '14px',
+              width: '46px',
+              height: '46px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              flexShrink: 0
+              flexShrink: 0,
+              boxShadow: '0 6px 14px rgba(0,0,0,0.25)'
             }}
           >
-            {isExpiringSoon ? <Clock size={22} color="#fbbf24" /> : <ShieldAlert size={22} color="#f87171" />}
+            {isExpiringSoon ? <Crown size={23} color="#fbbf24" /> : <ShieldAlert size={23} color="#f87171" />}
           </div>
 
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap mb-0.5">
-              <span style={{ color: '#fbbf24', fontSize: '0.9rem', fontWeight: 900 }}>
-                {isExpiringSoon ? '⚠️ ¡Tu Suscripción PRO vence pronto!' : '🚨 Suscripción PRO Inactiva / Vencida'}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 flex-wrap mb-1">
+              <span
+                style={{
+                  color: isExpiringSoon ? '#fde68a' : '#fecaca',
+                  fontSize: '0.95rem',
+                  fontWeight: 900,
+                  letterSpacing: '-0.01em'
+                }}
+              >
+                {isExpiringSoon
+                  ? 'Tu versión PRO está por finalizar'
+                  : 'Tu mes de versión PRO ha finalizado'}
               </span>
               <span
                 style={{
-                  backgroundColor: 'rgba(245, 158, 11, 0.22)',
-                  color: '#fef3c7',
+                  backgroundColor: isExpiringSoon ? 'rgba(251, 191, 36, 0.2)' : 'rgba(239, 68, 68, 0.25)',
+                  border: isExpiringSoon
+                    ? '1px solid rgba(251, 191, 36, 0.45)'
+                    : '1px solid rgba(248, 113, 113, 0.5)',
+                  color: isExpiringSoon ? '#fef3c7' : '#fee2e2',
                   fontSize: '0.68rem',
                   fontWeight: 900,
-                  padding: '2px 8px',
+                  padding: '2px 9px',
                   borderRadius: '9999px',
-                  textTransform: 'uppercase'
+                  textTransform: 'uppercase',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px'
                 }}
               >
-                {isExpiringSoon ? `${daysRemaining} días restantes` : 'Renovación requerida'}
+                <Clock size={11} />
+                {isExpiringSoon
+                  ? daysRemaining === 1
+                    ? 'Último día'
+                    : `Quedan ${daysRemaining} días`
+                  : 'Plan vencido'}
               </span>
             </div>
 
-            <p style={{ color: '#e2e8f0', fontSize: '0.78rem', fontWeight: 600, margin: 0, lineHeight: 1.4 }}>
+            <p style={{ color: '#cbd5e1', fontSize: '0.79rem', fontWeight: 500, margin: 0, lineHeight: 1.45 }}>
               {isExpiringSoon ? (
                 <>
-                  Vence el <strong style={{ color: '#fbbf24' }}>{formattedExpiry}</strong>. Adherí tu tarjeta de débito o crédito por{' '}
-                  <strong style={{ color: '#fbbf24' }}>$2 USD/mes (en Pesos al cambio del día)</strong> para renovación automática.
+                  Vence el <strong style={{ color: '#fbbf24' }}>{formattedExpiry}</strong>. Renová tu plan por{' '}
+                  <strong style={{ color: '#ffffff' }}>$2 USD/mes (en Pesos al cambio del día)</strong> para seguir exportando PDFs con tu logo, QR y herramientas IA sin interrupciones.
                 </>
               ) : (
                 <>
-                  Adherí tu tarjeta de débito o crédito por solo <strong style={{ color: '#fbbf24' }}>$2 USD/mes (en Pesos al cambio del día)</strong> para exportar PDFs con tu logo y usar IA ilimitada.
+                  Tu suscripción venció el <strong style={{ color: '#fca5a5' }}>{formattedExpiry}</strong>. Tus archivos siguen guardados de forma segura; reactivá tu plan PRO para volver a exportar PDFs oficiales y usar la IA.
                 </>
               )}
             </p>
+
+            {/* Barra de progreso visual cuando está por vencer */}
+            {isExpiringSoon && (
+              <div
+                style={{
+                  marginTop: '8px',
+                  height: '5px',
+                  width: '100%',
+                  maxWidth: '320px',
+                  borderRadius: '999px',
+                  backgroundColor: 'rgba(255,255,255,0.12)',
+                  overflow: 'hidden'
+                }}
+              >
+                <div
+                  style={{
+                    height: '100%',
+                    width: `${progressPct}%`,
+                    borderRadius: '999px',
+                    background: daysRemaining <= 2
+                      ? 'linear-gradient(90deg, #ef4444, #f97316)'
+                      : 'linear-gradient(90deg, #f59e0b, #fde047)',
+                    transition: 'width 0.4s ease'
+                  }}
+                />
+              </div>
+            )}
           </div>
         </div>
 
         {/* Botones de Acción */}
-        <div className="flex items-center gap-2.5 w-full sm:w-auto shrink-0 justify-center sm:justify-end">
+        <div className="flex items-center gap-2.5 w-full sm:w-auto shrink-0 justify-end relative z-10">
           <button
             type="button"
             onClick={(e) => {
@@ -125,45 +203,54 @@ export default function SubscriptionRenewalBanner() {
             }}
             style={{
               marginBottom: 0,
-              background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
-              color: '#0f172a',
+              background: isExpiringSoon
+                ? 'linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%)'
+                : 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
+              color: isExpiringSoon ? '#0f172a' : '#ffffff',
               fontWeight: 900,
               fontSize: '0.8rem',
-              padding: '0.6rem 1rem',
-              borderRadius: '11px',
+              padding: '0.65rem 1.15rem',
+              borderRadius: '12px',
               border: 'none',
               cursor: 'pointer',
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '0.4rem',
-              boxShadow: '0 4px 12px rgba(245, 158, 11, 0.35)'
+              justifyContent: 'center',
+              gap: '0.45rem',
+              boxShadow: isExpiringSoon
+                ? '0 6px 18px rgba(245, 158, 11, 0.35)'
+                : '0 6px 18px rgba(239, 68, 68, 0.35)',
+              whiteSpace: 'nowrap'
             }}
+            className="flex-1 sm:flex-initial hover:brightness-110 transition-all"
           >
-            <Sparkles size={15} /> Adherir Tarjeta <ArrowRight size={14} />
+            <Sparkles size={15} />
+            <span>{isExpiringSoon ? 'Renovar PRO ahora' : 'Reactivar PRO'}</span>
+            <ArrowRight size={14} />
           </button>
 
           <button
             type="button"
             onClick={handleDismiss}
-            title="Cerrar aviso por esta sesión"
+            title="Ocultar aviso por esta sesión"
+            aria-label="Cerrar aviso"
             style={{
               marginBottom: 0,
-              backgroundColor: '#334155',
-              color: '#ffffff',
-              border: '1px solid #64748b',
-              borderRadius: '9999px',
-              width: '36px',
-              height: '36px',
+              backgroundColor: 'rgba(255,255,255,0.08)',
+              color: '#cbd5e1',
+              border: '1px solid rgba(255,255,255,0.16)',
+              borderRadius: '12px',
+              width: '38px',
+              height: '38px',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
               cursor: 'pointer',
-              fontSize: '0.95rem',
-              fontWeight: 900,
               flexShrink: 0
             }}
+            className="hover:bg-white/15 hover:text-white transition-colors"
           >
-            ✕
+            <X size={16} />
           </button>
         </div>
       </div>

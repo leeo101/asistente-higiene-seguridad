@@ -1,6 +1,6 @@
 {
-  "short_name": "Asistente H&S",
-  "name": "Asistente H&S - Higiene y Seguridad",
+  "short_name": "Asistente HYS",
+  "name": "Asistente HYS - Higiene y Seguridad",
   "description": "Herramientas inteligentes para profesionales de Higiene y Seguridad en Argentina. Cálculos normativos, ATS, Carga de Fuego, Iluminación, Matrices de Riesgo y asesoría por IA.",
   "id": "/",
   "start_url": "/",

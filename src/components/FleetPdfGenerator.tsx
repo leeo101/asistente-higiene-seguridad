@@ -70,6 +70,7 @@ export default function FleetPdfGenerator({
         `}</style>
 
         {/* ── 0. MARGEN SUPERIOR DE CONTROL DOCUMENTAL SGC (ISO 9001 / ISO 45001) ── */}
+        {data.includeSgcCoding !== false && (
         <table
           style={{
             width: '100%',
@@ -154,6 +155,7 @@ export default function FleetPdfGenerator({
             </tr>
           </tbody>
         </table>
+        )}
 
         {/* ── 1. ENCABEZADO EJECUTIVO INSTITUCIONAL ── */}
         <div

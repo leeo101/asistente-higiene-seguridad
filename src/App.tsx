@@ -589,6 +589,7 @@ function App() {
               <Routes location={location}>
                   <Route path="/login" element={<Login />} />
                   <Route path="/reset-password" element={<ResetPassword />} />
+                  <Route path="/__/auth/action" element={<ResetPassword />} />
                   <Route path="/subscribe" element={<ProtectedRoute><Subscription /></ProtectedRoute>} />
                   <Route path="/privacy" element={<PrivacyPolicy />} />
                   <Route path="/privacy-policy" element={<Navigate to="/privacy" replace />} />

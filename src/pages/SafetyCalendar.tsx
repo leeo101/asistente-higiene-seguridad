@@ -565,7 +565,7 @@ export default function SafetyCalendar(): React.ReactElement | null {
     const end = endObj.toISOString().replace(/-|:|\.\d\d\d/g, '');
     const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(
       ev.title
-    )}&dates=${start}/${end}&details=${encodeURIComponent(ev.description || 'Agendado desde Asistente H&S')}`;
+    )}&dates=${start}/${end}&details=${encodeURIComponent(ev.description || 'Agendado desde Asistente HYS')}`;
     window.open(url, '_blank');
   };
 
