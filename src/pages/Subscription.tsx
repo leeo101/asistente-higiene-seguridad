@@ -23,6 +23,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import PremiumHeader from '../components/PremiumHeader';
+import { trackMetaInitiateCheckout, trackMetaPurchase } from '../utils/metaPixel';
 import toast from 'react-hot-toast';
 
 export default function Subscription(): React.ReactElement | null {
@@ -179,6 +180,7 @@ export default function Subscription(): React.ReactElement | null {
               setExpiryDate(new Date(newExpiry));
               setShowPricing(false);
               toast.success(isAuto ? '¡Tarjeta adherida y suscripción PRO activada!' : '¡Suscripción activada con éxito!');
+              trackMetaPurchase(data.plan === 'annual' ? 99 : 12, 'USD', `Plan Pro (${data.plan || 'monthly'})`);
               return currentUser.getIdToken(true).then(() => {
                 window.dispatchEvent(new Event('storage'));
                 window.dispatchEvent(new Event('subscription-updated'));
@@ -207,6 +209,7 @@ export default function Subscription(): React.ReactElement | null {
     }
 
     setLoading(true);
+    trackMetaInitiateCheckout(`Checkout - ${selectedPlan}`, selectedPlan === 'enterprise' ? 29 : selectedPlan === 'student' ? 6 : 12, 'USD');
     try {
       const idToken = await currentUser.getIdToken();
       const response = await fetch(`${API_BASE_URL}/api/create-paypal-subscription`, {
@@ -254,6 +257,7 @@ export default function Subscription(): React.ReactElement | null {
     }
 
     setLoading(true);
+    trackMetaInitiateCheckout(`Checkout - ${selectedPlan}`, selectedPlan === 'enterprise' ? 29 : selectedPlan === 'student' ? 6 : 12, 'USD');
     try {
       const idToken = await currentUser.getIdToken();
       const response = await fetch(`${API_BASE_URL}/api/create-subscription`, {

@@ -13,6 +13,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { API_BASE_URL } from '../config';
 import { countryList } from '../data/legislationData';
 import { PROFESSION_GROUPS, DEFAULT_PROFESSION } from '../data/professionOptions';
+import { trackMetaRegistration } from '../utils/metaPixel';
 import toast from 'react-hot-toast';
 
 // Tipos
@@ -279,6 +280,7 @@ export default function Login(): React.ReactElement {
     setStatus({ type: 'loading', message: 'Creando cuenta...' });
     try {
       await signup(email, password, name);
+      trackMetaRegistration('email');
 
       // Send Welcome Email
       try {

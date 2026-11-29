@@ -191,7 +191,7 @@ export default function PublicView(): React.ReactElement | null {
           <span className="px-3 py-1 bg-emerald-500/20 text-emerald-300 rounded-full text-xs font-bold uppercase tracking-wider">
             ✓ Documento Verificado
           </span>
-          <h1 className="text-xl font-bold text-white mt-3">Autenticidad Digital H&S</h1>
+          <h1 className="text-xl font-bold text-white mt-3">Autenticidad Digital HYS</h1>
           <p className="text-slate-400 text-xs mt-1">
             Este documento fue generado y firmado digitalmente mediante la plataforma Asistente HYS.
           </p>
@@ -299,7 +299,14 @@ export default function PublicView(): React.ReactElement | null {
           <div
             id="pdf-content"
             className="pdf-container print-area w-full max-w-[210mm] bg-white text-slate-900 p-4 sm:p-6 mx-auto box-border"
-            dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(docData?.htmlSnapshot || '') }}
+            dangerouslySetInnerHTML={{
+              __html: DOMPurify.sanitize(docData?.htmlSnapshot || '', {
+                ADD_TAGS: ['style', 'svg', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'g', 'text', 'defs', 'marker', 'image'],
+                ADD_ATTR: ['style', 'class', 'viewBox', 'preserveAspectRatio', 'xmlns', 'd', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'rx', 'ry', 'width', 'height', 'fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'transform', 'marker-end', 'text-anchor', 'dominant-baseline', 'font-size', 'font-weight', 'opacity', 'href'],
+                ALLOW_DATA_ATTR: true,
+                FORCE_BODY: true
+              })
+            }}
           />
         );
       default:
@@ -308,7 +315,14 @@ export default function PublicView(): React.ReactElement | null {
             <div
               id="pdf-content"
               className="pdf-container print-area w-full max-w-[210mm] bg-white text-slate-900 p-4 sm:p-6 mx-auto box-border"
-              dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(docData.htmlSnapshot) }}
+              dangerouslySetInnerHTML={{
+                __html: DOMPurify.sanitize(docData.htmlSnapshot, {
+                  ADD_TAGS: ['style', 'svg', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'g', 'text', 'defs', 'marker', 'image'],
+                  ADD_ATTR: ['style', 'class', 'viewBox', 'preserveAspectRatio', 'xmlns', 'd', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'rx', 'ry', 'width', 'height', 'fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'transform', 'marker-end', 'text-anchor', 'dominant-baseline', 'font-size', 'font-weight', 'opacity', 'href'],
+                  ALLOW_DATA_ATTR: true,
+                  FORCE_BODY: true
+                })
+              }}
             />
           );
         }
@@ -329,9 +343,14 @@ export default function PublicView(): React.ReactElement | null {
     if (isDownloading) return;
     setIsDownloading(true);
     const toastId = toast.loading('Generando archivo PDF...');
+    const prevTransform = sheetRef.current?.style.transform || '';
     try {
+      // Quitar temporalmente el escalado móvil para que html2canvas capture el documento completo sin recortes ni hojas en blanco
+      if (sheetRef.current) {
+        sheetRef.current.style.transform = 'none';
+      }
       const targetElId = document.getElementById('pdf-content') ? 'pdf-content' : 'public-pdf-sheet';
-      const isLandscape = Boolean(docData?.isLandscape || effectiveCat === 'matrix');
+      const isLandscape = Boolean(docData?.isLandscape || effectiveCat === 'matrix' || effectiveCat === 'riskmap');
       const blob = await generatePdfBlob(targetElId, isLandscape);
       const safeName = `${String(docTitle).replace(/[^a-z0-9]/gi, '_').toLowerCase() || 'documento_hys'}.pdf`;
       const url = window.URL.createObjectURL(blob);
@@ -348,13 +367,16 @@ export default function PublicView(): React.ReactElement | null {
       toast.dismiss(toastId);
       handlePrintPdf();
     } finally {
+      if (sheetRef.current) {
+        sheetRef.current.style.transform = prevTransform;
+      }
       setIsDownloading(false);
     }
   };
 
   const handlePrintPdf = async () => {
     const targetElId = document.getElementById('pdf-content') ? 'pdf-content' : 'public-pdf-sheet';
-    const isLandscape = Boolean(docData?.isLandscape || effectiveCat === 'matrix');
+    const isLandscape = Boolean(docData?.isLandscape || effectiveCat === 'matrix' || effectiveCat === 'riskmap');
     try {
       await printElementAsDocument(targetElId, String(docTitle), isLandscape);
     } catch {
@@ -390,6 +412,24 @@ export default function PublicView(): React.ReactElement | null {
 
   return (
     <div style={{ background: '#0f172a', minHeight: '100vh', paddingBottom: '4rem' }}>
+      <style>{`
+        /* Garantizar que ningún documento dentro del visor QR público quede oculto por clases .print-only o fuera de pantalla */
+        #public-pdf-sheet .print-only,
+        #public-pdf-sheet .print-only-strict,
+        #public-pdf-sheet .ats-pdf-offscreen,
+        #public-pdf-sheet #pdf-content {
+          display: block !important;
+          visibility: visible !important;
+          opacity: 1 !important;
+          position: static !important;
+          left: auto !important;
+          top: auto !important;
+          pointer-events: auto !important;
+        }
+        #public-pdf-sheet .no-print {
+          display: none !important;
+        }
+      `}</style>
       {/* Barra superior pública fija (sin necesidad de login) */}
       <div
         className="no-print"

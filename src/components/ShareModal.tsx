@@ -351,14 +351,31 @@ export default function ShareModal({
     const toastId = toast.loading('Preparando vista pública para QR...');
     try {
       const clone = el.cloneNode(true) as HTMLElement;
-      clone.classList.remove('ats-pdf-offscreen');
+      clone.classList.remove('ats-pdf-offscreen', 'print-only', 'print-only-strict', 'hidden');
       clone.removeAttribute('data-pdf-offscreen');
+      clone.style.display = 'block';
       clone.style.position = 'static';
       clone.style.left = 'auto';
       clone.style.top = 'auto';
       clone.style.zIndex = 'auto';
       clone.style.opacity = '1';
       clone.style.visibility = 'visible';
+      clone.style.pointerEvents = 'auto';
+
+      // Asegurar que ningún hijo oculto por clases de impresión quede invisible en el visor QR
+      clone.querySelectorAll('.print-only, .print-only-strict').forEach((node) => {
+        const htmlNode = node as HTMLElement;
+        htmlNode.classList.remove('print-only', 'print-only-strict');
+        htmlNode.style.display = 'block';
+        htmlNode.style.visibility = 'visible';
+        htmlNode.style.opacity = '1';
+        if (htmlNode.style.position === 'fixed' || htmlNode.style.left?.includes('-999')) {
+          htmlNode.style.position = 'static';
+          htmlNode.style.left = 'auto';
+          htmlNode.style.top = 'auto';
+        }
+      });
+      clone.querySelectorAll('.no-print').forEach((node) => node.remove());
 
       // Convertir cualquier <canvas> (como firmas o QR internos) a <img> dataURL
       const origCanvases = el.querySelectorAll('canvas');
@@ -381,7 +398,7 @@ export default function ShareModal({
 
       const uid = auth.currentUser?.uid || 'guest';
       const snapshotId = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
-      const ok = await publishPublicHtmlSnapshot(uid, snapshotId, title || 'Reporte H&S', clone.outerHTML, isLandscape);
+      const ok = await publishPublicHtmlSnapshot(uid, snapshotId, title || 'Reporte HYS', clone.outerHTML, isLandscape);
       toast.dismiss(toastId);
 
       if (ok) {

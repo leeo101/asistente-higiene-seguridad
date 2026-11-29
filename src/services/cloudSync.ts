@@ -396,6 +396,21 @@ export async function publishPublicVerification(
   let foundItem: Record<string, unknown> | null = explicitData ? { ...explicitData } : null;
 
   if (!foundItem && typeof window !== 'undefined') {
+    // Caso especial Checklists: los ítems completos (activeSections, observaciones, firmas) viven en checklist_data_{docId}
+    if (category === 'checklist') {
+      try {
+        const fullRaw = localStorage.getItem(`checklist_data_${docId}`);
+        if (fullRaw) {
+          const fullParsed = JSON.parse(fullRaw);
+          if (fullParsed && typeof fullParsed === 'object') {
+            foundItem = { ...fullParsed, id: fullParsed.id || String(docId) };
+          }
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+
     const candidateKeys = CATEGORY_KEYS_MAP[category] || [category];
     for (const key of candidateKeys) {
       try {
@@ -410,7 +425,7 @@ export async function publishPublicVerification(
               String(i.dni) === String(docId)
           );
           if (match) {
-            foundItem = { ...match };
+            foundItem = foundItem ? { ...match, ...foundItem } : { ...match };
             // Intentar también sincronizar la colección del usuario en segundo plano
             if (uid && uid !== 'guest' && uid !== 'pub') {
               saveCollection(uid, key, parsed).catch(() => {});
@@ -439,9 +454,24 @@ export async function publishPublicVerification(
     const primaryDocId = `${safeUid}_${category}_${docId}`.replace(/[/\\?#]/g, '_');
     const fallbackDocId = `${category}_${docId}`.replace(/[/\\?#]/g, '_');
 
-    await setDoc(doc(db, 'public_verifications', primaryDocId), payload, { merge: true });
-    await setDoc(doc(db, 'public_verifications', fallbackDocId), payload, { merge: true });
-    return true;
+    try {
+      await setDoc(doc(db, 'public_verifications', primaryDocId), payload, { merge: true });
+      await setDoc(doc(db, 'public_verifications', fallbackDocId), payload, { merge: true });
+      return true;
+    } catch (sizeErr) {
+      // Si falla por exceder el límite de 1 MB de Firestore (ej: fotos pesadas), reintentar recortando fotos pesadas
+      const litePayload: Record<string, unknown> = { ...payload };
+      if (Array.isArray(litePayload.fotos)) {
+        litePayload.fotos = (litePayload.fotos as any[]).slice(0, 2);
+      }
+      if (typeof litePayload.backgroundImage === 'string' && (litePayload.backgroundImage as string).length > 350000) {
+        delete litePayload.backgroundImage;
+      }
+      await setDoc(doc(db, 'public_verifications', primaryDocId), litePayload, { merge: true });
+      await setDoc(doc(db, 'public_verifications', fallbackDocId), litePayload, { merge: true });
+      console.warn('[cloudSync] Publicado en modo liviano por tamaño:', (sizeErr as Error).message);
+      return true;
+    }
   } catch (err) {
     console.warn('[cloudSync] No se pudo publicar en public_verifications:', (err as Error).message);
     return false;

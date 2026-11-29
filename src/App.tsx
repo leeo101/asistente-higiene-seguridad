@@ -192,6 +192,10 @@ const RGRLManager = lazyWithRetry(() => import('./pages/RGRLManager'));
 const RGRLForm = lazyWithRetry(() => import('./pages/RGRLForm'));
 const RARManager = lazyWithRetry(() => import('./pages/RARManager'));
 const RARForm = lazyWithRetry(() => import('./pages/RARForm'));
+const ClientPortalManager = lazyWithRetry(() => import('./pages/ClientPortalManager'));
+const ClientPortalPublic = lazyWithRetry(() => import('./pages/ClientPortalPublic'));
+
+import { initMetaPixel, trackMetaPageView } from './utils/metaPixel';
 
 function GlobalPrintGuard() {
   const { isPro } = usePaywall();
@@ -201,7 +205,13 @@ function GlobalPrintGuard() {
     location.pathname.startsWith('/v/') ||
     location.pathname.startsWith('/verify') ||
     location.pathname.startsWith('/worker-portal') ||
+    location.pathname.startsWith('/portal/') ||
     location.pathname.startsWith('/sign');
+
+  useEffect(() => {
+    initMetaPixel();
+    trackMetaPageView();
+  }, [location.pathname]);
 
   useEffect(() => {
     // Aplicar clase al body para el bloqueo por CSS (@media print), excepto en vistas públicas QR
@@ -598,6 +608,8 @@ function App() {
                   <Route path="/v/:uid/:cat/:id" element={<PublicView />} />
                   <Route path="/v/:cat/:id" element={<PublicView />} />
                   <Route path="/v/:id" element={<PublicView />} />
+                  <Route path="/portal/:portalId" element={<ClientPortalPublic />} />
+                  <Route path="/client-portals" element={<ProtectedRoute><ClientPortalManager /></ProtectedRoute>} />
                   <Route path="/chat" element={<ProtectedRoute><ProfessionalChat /></ProtectedRoute>} />
                   <Route path="/mensajes" element={<ProtectedRoute><ProfessionalChat /></ProtectedRoute>} />
 
