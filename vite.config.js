@@ -19,8 +19,6 @@ export default defineConfig({
       registerType: 'prompt',
       workbox: {
         cleanupOutdatedCaches: true,
-        clientsClaim: true,
-        skipWaiting: true,
         navigateFallback: '/index.html',
         maximumFileSizeToCacheInBytes: 5000000,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
@@ -72,45 +70,8 @@ export default defineConfig({
           }
         ]
       },
-      includeAssets: ['favicon.ico', 'favicon-16.png', 'favicon-32.png', 'logo.png', 'pwa-192x192.png', 'pwa-512x512.png', 'apple-touch-icon.png'],
-      manifest: {
-        id: '/',
-        name: 'Asistente de Higiene y Seguridad',
-        short_name: 'Asistente HYS',
-        description: 'Herramientas inteligentes para profesionales de Higiene y Seguridad',
-        theme_color: '#ffffff',
-        background_color: '#ffffff',
-        display: 'standalone',
-        display_override: ['standalone', 'minimal-ui'],
-        start_url: '/',
-        scope: '/',
-        icons: [
-          {
-            src: '/pwa-192x192.png',
-            sizes: '192x192',
-            type: 'image/png',
-            purpose: 'any'
-          },
-          {
-            src: '/pwa-512x512.png',
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'any maskable'
-          },
-          {
-            src: '/pwa-512x512.png',
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'any'
-          },
-          {
-            src: '/apple-touch-icon.png',
-            sizes: '180x180',
-            type: 'image/png',
-            purpose: 'any'
-          }
-        ]
-      }
+      includeAssets: ['favicon.ico', 'favicon-16.png', 'favicon-32.png', 'logo.png', 'logo-nav.png', 'pwa-192x192.png', 'pwa-512x512.png', 'apple-touch-icon.png'],
+      manifest: false
     })
   ],
   server: {

@@ -52,7 +52,7 @@ export default function ThermalStressPdfGenerator({
   const instMarca = report.instrumento?.marca || 'Quest Technologies / 3M';
   const instModelo = report.instrumento?.modelo || 'QUESTemp° 34';
   const instSerie = report.instrumento?.numeroSerie || 'QT-34-8841';
-  const instCalib = report.instrumento?.fechaCalibracionLaboratorio || report.fechaCalibracion || '2025-06-15';
+  const instCalib = report.instrumento?.fechaCalibracionLaboratorio || report.fechaCalibracion || new Date(Date.now() - 120 * 86400000).toISOString().slice(0, 10);
   const verifPre = report.instrumento?.verificacionInSituPre ?? 25.0;
   const verifPost = report.instrumento?.verificacionInSituPost ?? 25.1;
   const derivaInst = Math.abs(Number(verifPost) - Number(verifPre)).toFixed(1);

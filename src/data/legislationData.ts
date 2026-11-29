@@ -141,146 +141,159 @@ export const legislationData = {
             level: 'national'
         },
         {
-            id: 'res-srt-30-2023',
-            title: 'Res. SRT 30/2023',
-            subtitle: 'Estrés por Calor — Nueva Norma Técnica',
-            description: '⚠️ VIGENTE DESDE 2024. Reemplaza el Anexo II del Dec. 351/79 sobre carga térmica. Incorpora criterios ACGIH actualizados, define VLA y VLE, exige apto médico específico para exposición al calor y protocolo de aclimatación de 5 a 14 días. También reemplaza disposiciones de los Dec. 911/96 y 249/07 en esta materia.',
-            url: 'https://www.argentina.gob.ar/normativa/nacional/resolución-30-2023-387988/texto',
-            category: 'Resolución SRT',
-            level: 'national',
-            isNew: true
+            id: 'ley-27348',
+            title: 'Ley 27.348',
+            subtitle: 'Complementaria de la Ley sobre Riesgos del Trabajo',
+            description: 'Establece la actuación de las Comisiones Médicas Jurisdiccionales como instancia administrativa previa y el cálculo del ingreso base para prestaciones dinerarias.',
+            url: 'https://servicios.infoleg.gob.ar/infolegInternet/anexos/270000-274999/272119/norma.htm',
+            category: 'Riesgos del Trabajo',
+            level: 'national'
         },
         {
-            id: 'res-srt-7-2024',
-            title: 'Res. SRT 7/2024',
-            subtitle: 'Prórroga implementación Res. SRT 30/2023',
-            description: 'Otorgó una prórroga de 180 días adicionales para la adecuación de los empleadores a los nuevos requisitos de evaluación de estrés por calor establecidos en la Res. 30/2023.',
-            url: 'https://www.argentina.gob.ar/srt/normativa',
+            id: 'dec-658-96-49-14',
+            title: 'Decreto 658/96 y Dec. 49/14',
+            subtitle: 'Listado de Enfermedades Profesionales',
+            description: 'Tabla oficial de agentes de riesgo, enfermedades profesionales y actividades laborales que pueden generarlas (incluye actualización de várices, hernias y lumbalgias del Dec. 49/14).',
+            url: 'https://servicios.infoleg.gob.ar/infolegInternet/anexos/225000-229999/225309/norma.htm',
+            category: 'Salud Laboral',
+            level: 'national'
+        },
+        {
+            id: 'res-srt-299-11',
+            title: 'Res. SRT 299/11',
+            subtitle: 'Provisión y Registro de Entrega de EPP Certificados',
+            description: 'Crea la planilla oficial de Constancia de Entrega de Ropa de Trabajo y Elementos de Protección Personal con certificación reconocida.',
+            url: 'https://servicios.infoleg.gob.ar/infolegInternet/anexos/180000-184999/180672/norma.htm',
+            category: 'Resolución SRT',
+            level: 'national'
+        },
+        {
+            id: 'res-srt-84-85-12',
+            title: 'Res. SRT 84/12 y 85/12',
+            subtitle: 'Protocolos Oficiales de Iluminación y Ruido',
+            description: 'Aprueban los protocolos obligatorios para la medición anual de iluminación y de nivel sonoro continuo equivalente (NSCE) en el ambiente laboral.',
+            url: 'https://servicios.infoleg.gob.ar/infolegInternet/anexos/190000-194999/193378/norma.htm',
+            category: 'Resolución SRT',
+            level: 'national'
+        },
+        {
+            id: 'res-srt-900-15',
+            title: 'Res. SRT 900/15',
+            subtitle: 'Protocolo de Medición de Puesta a Tierra y Continuidad',
+            description: 'Protocolo estandarizado para la medición anual del valor de puesta a tierra y verificación de continuidad de las masas en instalaciones eléctricas.',
+            url: 'https://servicios.infoleg.gob.ar/infolegInternet/anexos/245000-249999/246519/norma.htm',
+            category: 'Resolución SRT',
+            level: 'national'
+        },
+        {
+            id: 'res-srt-886-15',
+            title: 'Res. SRT 886/15',
+            subtitle: 'Protocolo de Ergonomía en el Trabajo',
+            description: 'Establece el Programa de Ergonomía Integrado y las Planillas 1 a 4 para la identificación y evaluación de trastornos musculoesqueléticos.',
+            url: 'https://servicios.infoleg.gob.ar/infolegInternet/anexos/245000-249999/246517/norma.htm',
+            category: 'Resolución SRT',
+            level: 'national'
+        },
+        {
+            id: 'res-srt-861-15',
+            title: 'Res. SRT 861/15',
+            subtitle: 'Protocolo de Medición de Contaminantes Químicos en Aire',
+            description: 'Protocolo oficial para el muestreo y determinación analítica de contaminantes químicos en el aire de ambientes de trabajo.',
+            url: 'https://servicios.infoleg.gob.ar/infolegInternet/anexos/245000-249999/246516/norma.htm',
+            category: 'Resolución SRT',
+            level: 'national'
+        },
+        {
+            id: 'res-srt-801-15',
+            title: 'Res. SRT 801/15',
+            subtitle: 'Sistema Globalmente Armonizado (SGA / GHS)',
+            description: 'Implementación obligatoria del etiquetado y Fichas de Datos de Seguridad (FDS) de productos químicos en el ámbito laboral.',
+            url: 'https://servicios.infoleg.gob.ar/infolegInternet/anexos/245000-249999/245850/norma.htm',
+            category: 'Resolución SRT',
+            level: 'national'
+        },
+        {
+            id: 'res-srt-905-15',
+            title: 'Res. SRT 905/15',
+            subtitle: 'Funciones de los Servicios de Higiene y Seguridad y Medicina del Trabajo',
+            description: 'Define las misiones y funciones conjuntas e individuales de ambos servicios conforme al Decreto 1338/96.',
+            url: 'https://servicios.infoleg.gob.ar/infolegInternet/anexos/245000-249999/246520/norma.htm',
+            category: 'Resolución SRT',
+            level: 'national'
+        },
+        {
+            id: 'res-srt-960-15',
+            title: 'Res. SRT 960/15',
+            subtitle: 'Condiciones de Seguridad para la Operación de Autoelevadores',
+            description: 'Requisitos técnicos del vehículo, capacitación anual del operador, credencial habilitante y verificación diaria preuso.',
+            url: 'https://servicios.infoleg.gob.ar/infolegInternet/anexos/245000-249999/246672/norma.htm',
+            category: 'Resolución SRT',
+            level: 'national'
+        },
+        {
+            id: 'res-srt-463-09',
+            title: 'Res. SRT 463/09, 529/09 y 741/10',
+            subtitle: 'Relevamiento General de Riesgos Laborales (RGRL)',
+            description: 'Declaración jurada anual sobre el estado de cumplimiento de la normativa de higiene y seguridad del establecimiento.',
+            url: 'https://servicios.infoleg.gob.ar/infolegInternet/anexos/150000-154999/153425/texact.htm',
+            category: 'Resolución SRT',
+            level: 'national'
+        },
+        {
+            id: 'res-srt-37-10-81-19',
+            title: 'Res. SRT 37/10 y 81/19',
+            subtitle: 'Exámenes Médicos en Salud y Vigilancia de Cancerígenos (RAR / SVRC)',
+            description: 'Régimen de exámenes médicos preocupacionales y periódicos, y Sistema de Vigilancia y Control de Sustancias y Agentes Cancerígenos.',
+            url: 'https://servicios.infoleg.gob.ar/infolegInternet/anexos/160000-164999/163171/texact.htm',
+            category: 'Resolución SRT',
+            level: 'national'
+        },
+        {
+            id: 'res-srt-953-10',
+            title: 'Res. SRT 953/10',
+            subtitle: 'Criterios de Seguridad para Espacios Confinados',
+            description: 'Requisitos de permiso de ingreso, medición atmosférica (O2, LEL, tóxicos), ventilación, vigía y rescate.',
+            url: 'https://servicios.infoleg.gob.ar/infolegInternet/anexos/165000-169999/169207/norma.htm',
+            category: 'Resolución SRT',
+            level: 'national'
+        },
+        {
+            id: 'res-srt-743-03',
+            title: 'Res. SRT 743/03 y 497/03',
+            subtitle: 'Prevención de Accidentes Industriales Mayores y Registro de PCBs',
+            description: 'Relevamiento y control de sustancias químicas peligrosas en cantidades umbral (Convenio OIT 174) y registro de bifenilos policlorados.',
+            url: 'https://servicios.infoleg.gob.ar/infolegInternet/anexos/90000-94999/90535/norma.htm',
+            category: 'Resolución SRT',
+            level: 'national'
+        },
+        {
+            id: 'res-srt-61-23',
+            title: 'Res. SRT 61/2023',
+            subtitle: 'Medidas de Seguridad para Trabajo en Altura',
+            description: 'Establece los requisitos para tareas con riesgo de caída a distinto nivel (>= 2 m), sistemas anticaídas certificados, puntos de anclaje y plan de rescate.',
+            url: 'https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-61-2023-392567/texto',
+            category: 'Resolución SRT',
+            level: 'national'
+        },
+        {
+            id: 'res-srt-30-2023',
+            title: 'Res. SRT 30/2023 y 7/2024',
+            subtitle: 'Estrés por Calor — Carga Térmica',
+            description: 'Actualiza las especificaciones técnicas sobre carga térmica (estrés por calor), sustituyendo el Anexo II del Dec. 351/79. Incorpora criterios ACGIH (VLA/VLE), apto médico específico y protocolo de aclimatación de 5 a 14 días.',
+            url: 'https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-30-2023-387988/texto',
             category: 'Resolución SRT',
             level: 'national'
         },
         {
             id: 'res-siyc-18-25',
-            title: 'Res. SIyC 18/25',
-            subtitle: 'Nuevo Reglamento Técnico para EPP',
-            description: '⚠️ VIGENTE DESDE FEBRERO 2025. Deroga la Res. 896/1999. Establece nuevo sistema de certificación de EPP: acepta normas internacionales (ISO, EN, ANSI, NIOSH, NFPA, IEC). Introduce el nuevo Marcado de Conformidad "AR" (sello doble tilde + Código QR de trazabilidad). La Res. SRT 299/2011 sigue rigiendo el uso obligatorio en planta.',
+            title: 'Res. SIyC 18/2025',
+            subtitle: 'Reglamento Técnico para Elementos de Protección Personal (EPP)',
+            description: 'Actualiza el régimen de certificación de EPP comercializados en el país (derogando la Res. 896/99), reconociendo normas IRAM e internacionales (ISO, EN, ANSI, NIOSH, NFPA) y el Marcado de Conformidad AR.',
             url: 'https://www.boletinoficial.gob.ar/',
             category: 'Resolución',
-            level: 'national',
-            isNew: true
-        },
-        {
-            id: 'dec-549-2025',
-            title: 'Decreto 549/2025',
-            subtitle: 'Nuevo Baremo Laboral — Tabla de Incapacidades',
-            description: '⚠️ VIGENTE DESDE AGOSTO 2025. Actualiza la Tabla de Evaluación de Incapacidades Laborales incorporando criterios científicos modernos para la determinación de secuelas incapacitantes en accidentes de trabajo y enfermedades profesionales.',
-            url: 'https://www.boletinoficial.gob.ar/',
-            category: 'Decreto Reglamentario',
-            level: 'national',
-            isNew: true
-        },
-        {
-            id: 'res-srt-48-2025',
-            title: 'Res. SRT 48/2025',
-            subtitle: 'Ecosistema Prevención 4.0',
-            description: 'Establece nuevos requisitos para prestadores tecnológicos dentro del ecosistema de gestión de riesgos del trabajo. Apunta a la modernización digital del sistema de prevención laboral y la agilización de procesos administrativos mediante tecnología.',
-            url: 'https://www.argentina.gob.ar/srt/normativa',
-            category: 'Resolución SRT',
             level: 'national'
         },
-        {
-            id: 'res-srt-7-2026',
-            title: 'Res. SRT 7/2026',
-            subtitle: 'Protocolo Valoración del Daño Corporal',
-            description: '⚠️ VIGENTE DESDE ENERO 2026. Aprueba el nuevo Protocolo de Estudios Mínimos para la Valoración del Daño Corporal e Incapacidad. Estandariza la recolección de evidencia médica ante Comisiones Médicas. Deroga la Res. SRT 886/17 y la Res. 3/21.',
-            url: 'https://www.argentina.gob.ar/srt/normativa',
-            category: 'Resolución SRT',
-            level: 'national',
-            isNew: true
-        },
-        {
-            id: 'res-srt-15-2026',
-            title: 'Res. SRT 15/2026',
-            subtitle: 'Actualización Valores Indemnizatorios RIPTE',
-            description: '⚠️ VIGENTE DESDE MARZO 2026. Actualiza los valores de compensaciones dinerarias y pisos mínimos indemnizatorios por accidentes de trabajo y enfermedades profesionales (ILP, muerte). Vigente hasta agosto 2026 según índice RIPTE.',
-            url: 'https://www.argentina.gob.ar/srt/normativa',
-            category: 'Resolución SRT',
-            level: 'national',
-            isNew: true
-        },
-
-        
-        {
-            id: 'res-srt-5-2026',
-            title: 'Res. SRT 5/2026',
-            subtitle: 'Comisiones Médicas',
-            description: '⚠️ VIGENTE DESDE FEB 2026. Nuevos procedimientos y estrategia probatoria ante Comisiones Médicas Jurisdiccionales.',
-            url: 'https://www.argentina.gob.ar/srt',
-            category: 'Resolución SRT',
-            level: 'national',
-            isNew: true
-        },
-        {
-            id: 'res-srt-8-2026',
-            title: 'Res. SRT 8/2026',
-            subtitle: 'Protocolo de Salud Mental',
-            description: '⚠️ VIGENTE DESDE 2026. Nuevo Protocolo de Prestaciones en Salud Mental. Deroga la Res. SRT N° 762/13.',
-            url: 'https://www.argentina.gob.ar/srt',
-            category: 'Resolución SRT',
-            level: 'national',
-            isNew: true
-        },
-        {
-            id: 'res-srt-20-2026',
-            title: 'Res. SRT 20/2026',
-            subtitle: 'Alta Médica y Formularios',
-            description: 'Actualiza referencias normativas en los formularios de Alta Médica y Fin de Tratamiento.',
-            url: 'https://www.argentina.gob.ar/srt',
-            category: 'Resolución SRT',
-            level: 'national',
-            isNew: true
-        },
-        {
-            id: 'res-srt-21-2026',
-            title: 'Res. SRT 21/2026',
-            subtitle: 'Incumplimientos ART',
-            description: 'Establece nuevas metodologías electrónicas para comprobar y juzgar incumplimientos de las ART.',
-            url: 'https://www.argentina.gob.ar/srt',
-            category: 'Resolución SRT',
-            level: 'national',
-            isNew: true
-        },
-        {
-            id: 'res-srt-28-2026',
-            title: 'Res. SRT 28/2026',
-            subtitle: 'Riesgos Psicosociales en el Trabajo',
-            description: '⚠️ VIGENTE DESDE JUNIO 2026. Guía técnica para la evaluación, prevención e intervención frente a riesgos psicosociales (estrés, burnout, acoso laboral) alineada a la norma internacional ISO 45003.',
-            url: 'https://www.argentina.gob.ar/srt/normativa',
-            category: 'Resolución SRT',
-            level: 'national',
-            isNew: true
-        },
-        {
-            id: 'res-srt-45-2026',
-            title: 'Res. SRT 45/2026',
-            subtitle: 'Declaración Jurada de Riesgos',
-            description: '⚠️ VIGENTE DESDE JULIO 2026. Actualiza el formulario y procedimiento de presentación anual de la Declaración Jurada de Riesgos del Trabajo y de la Ficha Técnica de Empresa ante las ART.',
-            url: 'https://www.argentina.gob.ar/srt/normativa',
-            category: 'Resolución SRT',
-            level: 'national',
-            isNew: true
-        },
-        {
-            id: 'ley-27802',
-            title: 'Ley 27.802',
-            subtitle: 'Modernización Laboral',
-            description: 'Promulgada en Marzo 2026. Refuerza exigencias preventivas en el agro y otros rubros.',
-            url: 'https://www.boletinoficial.gob.ar/',
-            category: 'Ley Nacional',
-            level: 'national',
-            isNew: true
-        },
-// --- CABA ---
+        // --- CABA ---
         {
             id: 'ley-5920-caba',
             title: 'Ley 5.920',
@@ -301,20 +314,7 @@ export const legislationData = {
             level: 'regional',
             region: 'CABA'
         },
-
-        
-        {
-            id: 'ley-6912-caba',
-            title: 'Ley 6.912',
-            subtitle: 'CABA - Colegiación Obligatoria',
-            description: '⚠️ VIGENTE DESDE ENE 2026. Establece la colegiatura obligatoria para profesionales de Higiene y Seguridad en CABA.',
-            url: 'https://boletinoficial.buenosaires.gob.ar/',
-            category: 'Ejercicio Profesional',
-            level: 'regional',
-            region: 'CABA',
-            isNew: true
-        },
-// --- BUENOS AIRES (PBA) ---
+        // --- BUENOS AIRES (PBA) ---
         {
             id: 'ley-15105-ba',
             title: 'Ley 15.105',
@@ -578,11 +578,10 @@ export const legislationData = {
             id: 'ds-44-cl',
             title: 'DS 44 MINTRAB',
             subtitle: 'Gestión Preventiva de Riesgos Laborales',
-            description: '⚠️ PLENA VIGENCIA 2026. Reemplaza a DS 40 y 54. Exige la implementación del Sistema de Gestión de Seguridad y Salud en el Trabajo (SG-SST), matriz IPER y Comités Paritarios.',
+            description: 'Reemplaza a los DS 40 y 54. Exige la implementación del Sistema de Gestión de Seguridad y Salud en el Trabajo (SG-SST), matriz IPER y Comités Paritarios.',
             url: 'https://www.suseso.gob.cl/',
             category: 'Decreto Supremo',
-            level: 'national',
-            isNew: true
+            level: 'national'
         },
         {
             id: 'ley-20949-cl',
@@ -601,16 +600,6 @@ export const legislationData = {
             url: 'https://www.minsal.cl/',
             category: 'Protocolo MINSAL',
             level: 'national'
-        },
-        {
-            id: 'circ-3914-suseso',
-            title: 'Circular 3.914 SUSESO',
-            subtitle: 'Empresas con Lugares Compartidos',
-            description: '⚠️ VIGENTE DESDE MARZO 2026. Nuevas medidas de seguridad e información mutua para empresas que comparten un mismo lugar de trabajo.',
-            url: 'https://www.suseso.gob.cl/',
-            category: 'Circular',
-            level: 'national',
-            isNew: true
         }
     ],
     bolivia: [
@@ -904,13 +893,12 @@ export const legislationData = {
     iso_global: [
         {
             id: 'iso-45001-global',
-            title: 'ISO 45001:2018',
+            title: 'ISO 45001:2018 + Amd 1:2024',
             subtitle: 'Sistemas de Gestión de la Seguridad y Salud en el Trabajo (SG-SST)',
-            description: 'Estándar internacional para la identificación de peligros, evaluación de riesgos, control operacional y mejora continua en SST.',
+            description: 'Estándar internacional para la identificación de peligros, evaluación de riesgos, control operacional y mejora continua en SST (incluye la Enmienda 1:2024 sobre acción climática).',
             url: 'https://www.iso.org/iso-45001-occupational-health-and-safety.html',
             category: 'Estándar ISO',
-            level: 'national',
-            isNew: true
+            level: 'national'
         },
         {
             id: 'iso-14001-global',
@@ -1009,14 +997,14 @@ export const getCountryNormativa = (country?: string | null): CountryNormativa =
             ergo: 'Res. SRT 886/15',
             thermal: 'Res. SRT 30/23 & 295/03',
             thermalOld: 'Res. SRT 295/03 (derogada)',
-            psicosocial: 'Res. SRT 28/2026',
-            saludMental: 'Res. SRT 8/2026',
+            psicosocial: 'ISO 45003 & Res. SRT 905/15',
+            saludMental: 'ISO 45003 & Ley 26.657',
             epp: 'Res. SRT 299/11',
             height: 'Res. SRT 61/23',
             confined: 'Res. SRT 953/10',
             loto: 'Dec. 351/79 & OSHA',
             grounding: 'Res. SRT 900/15',
-            chemical: 'Res. 295/03 & 801/15',
+            chemical: 'Res. 295/03, 801/15 & 861/15',
             construction: 'Dec. 911/96',
             forklifts: 'Res. SRT 960/15',
             ventilation: 'Dec. 351/79 Anexo III',

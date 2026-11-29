@@ -11,6 +11,7 @@ import Stripe from 'stripe';
 import { sendAppMail } from './api/_mailer.js';
 import { getLiveUsdToArsRate } from './api/_subscription-handler.js';
 import { createPaypalCheckout, verifyPaypalPayment, cancelPaypalSubscription } from './api/_paypal.js';
+import { GEMINI_FLASH_MODELS } from './api/_geminiModels.js';
 
 dotenv.config();
 
@@ -963,11 +964,7 @@ REGLAS ESTRICTAS:
         };
 
         let result;
-        const models = [
-            "gemini-2.5-flash",
-            "gemini-2.0-flash",
-            "gemini-flash-latest"
-        ];
+        const models = GEMINI_FLASH_MODELS;
         const safetySettings = [
             { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_NONE" },
             { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_NONE" },
@@ -1069,11 +1066,7 @@ app.post('/api/analyze-contractor-doc', aiLimiter, verifyFirebaseToken, requireP
             },
         };
 
-        const models = [
-            "gemini-2.5-flash",
-            "gemini-2.0-flash",
-            "gemini-flash-latest"
-        ];
+        const models = GEMINI_FLASH_MODELS;
 
         let result;
         let lastError;
@@ -1191,11 +1184,7 @@ app.post('/api/daily-insight', aiLimiter, verifyFirebaseToken, requirePro, async
             required: ["title", "content", "category"]
         };
 
-        const models = [
-            "gemini-2.5-flash",
-            "gemini-2.0-flash",
-            "gemini-flash-latest"
-        ];
+        const models = GEMINI_FLASH_MODELS;
 
         let result;
         for (const modelName of models) {
@@ -1237,11 +1226,7 @@ app.post('/api/ai-advisor', aiLimiter, verifyFirebaseToken, requirePro, validate
         if (!apiKey) return res.status(500).json({ error: 'Falta la API Key de Gemini' });
 
         const genAI = new GoogleGenerativeAI(apiKey);
-        const models = [
-            "gemini-2.5-flash",
-            "gemini-2.0-flash",
-            "gemini-flash-latest"
-        ];
+        const models = GEMINI_FLASH_MODELS;
 
         const responseSchema = {
             type: SchemaType.OBJECT,
@@ -1441,11 +1426,7 @@ REGLAS:
 
         const imagePart = { inlineData: { data: base64Data, mimeType } };
 
-        const models = [
-            "gemini-2.5-flash",
-            "gemini-2.0-flash",
-            "gemini-flash-latest"
-        ];
+        const models = GEMINI_FLASH_MODELS;
 
         let result;
         let lastError;
@@ -1583,11 +1564,7 @@ REGLAS ESTRICTAS:
 
         const imagePart = { inlineData: { data: base64Data, mimeType } };
 
-        const models = [
-            "gemini-2.5-flash",
-            "gemini-2.0-flash",
-            "gemini-flash-latest"
-        ];
+        const models = GEMINI_FLASH_MODELS;
 
         let result;
         let lastError;
@@ -1640,11 +1617,7 @@ app.post('/api/ai-ats-generator', aiLimiter, verifyFirebaseToken, requirePro, va
         if (!apiKey) return res.status(500).json({ error: 'Falta la API Key de Gemini' });
 
         const genAI = new GoogleGenerativeAI(apiKey);
-        const models = [
-            "gemini-2.5-flash",
-            "gemini-2.0-flash",
-            "gemini-flash-latest"
-        ];
+        const models = GEMINI_FLASH_MODELS;
 
         const responseSchema = {
             type: SchemaType.ARRAY,
@@ -1733,11 +1706,7 @@ app.post('/api/ai-report-conclusion', aiLimiter, verifyFirebaseToken, requirePro
         if (!apiKey) return res.status(500).json({ error: 'Falta la API Key de Gemini' });
 
         const genAI = new GoogleGenerativeAI(apiKey);
-        const models = [
-            "gemini-2.5-flash",
-            "gemini-2.0-flash",
-            "gemini-flash-latest"
-        ];
+        const models = GEMINI_FLASH_MODELS;
 
         const responseSchema = {
             type: SchemaType.OBJECT,
@@ -1795,11 +1764,7 @@ app.post('/api/ai-legal-summary', aiLimiter, verifyFirebaseToken, requirePro, as
         if (!apiKey) return res.status(500).json({ error: 'Falta API Key' });
 
         const genAI = new GoogleGenerativeAI(apiKey);
-        const models = [
-            "gemini-2.5-flash",
-            "gemini-2.0-flash",
-            "gemini-flash-latest"
-        ];
+        const models = GEMINI_FLASH_MODELS;
 
         const responseSchema = {
             type: SchemaType.OBJECT,
@@ -1855,11 +1820,7 @@ app.post('/api/ai-stopcard', aiLimiter, verifyFirebaseToken, requirePro, validat
         if (!apiKey) return res.status(500).json({ error: 'Falta API Key' });
 
         const genAI = new GoogleGenerativeAI(apiKey);
-        const models = [
-            "gemini-2.5-flash",
-            "gemini-2.0-flash",
-            "gemini-flash-latest"
-        ];
+        const models = GEMINI_FLASH_MODELS;
 
         const responseSchema = {
             type: SchemaType.OBJECT,
@@ -1956,11 +1917,7 @@ REGLAS ESTRICTAS:
 
         const imagePart = { inlineData: { data: base64Data, mimeType } };
 
-        const models = [
-            "gemini-2.5-flash",
-            "gemini-2.0-flash",
-            "gemini-flash-latest"
-        ];
+        const models = GEMINI_FLASH_MODELS;
 
         let result;
         let lastError;
@@ -2023,7 +1980,7 @@ app.post('/api/ai-chat', aiLimiter, verifyFirebaseToken, async (req, res) => {
         if (!apiKey) return res.status(500).json({ error: 'Falta la API Key de Gemini' });
 
         const genAI = new GoogleGenerativeAI(apiKey);
-        const models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"];
+        const models = GEMINI_FLASH_MODELS;
 
         let result;
         let lastError;
@@ -2093,7 +2050,7 @@ app.post('/api/predict-accidents', aiLimiter, verifyFirebaseToken, requirePro, a
         if (!apiKey) return res.status(500).json({ error: 'Falta la API Key de Gemini' });
 
         const genAI = new GoogleGenerativeAI(apiKey);
-        const models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"];
+        const models = GEMINI_FLASH_MODELS;
 
         const responseSchema = {
             type: SchemaType.OBJECT,
@@ -2174,7 +2131,7 @@ app.post('/api/emergency-chat', aiLimiter, verifyFirebaseToken, async (req, res)
         if (!apiKey) return res.status(500).json({ error: 'Falta la API Key de Gemini' });
 
         const genAI = new GoogleGenerativeAI(apiKey);
-        const models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"];
+        const models = GEMINI_FLASH_MODELS;
 
         const prompt = `Emergencia reportada por el usuario: "${message}".
 Tipo/Contexto: "${context}".
@@ -2259,7 +2216,7 @@ Devuelve ÚNICAMENTE un array JSON válido con la siguiente estructura:
             }
         };
 
-        const models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"];
+        const models = GEMINI_FLASH_MODELS;
 
         let result;
         let lastError;

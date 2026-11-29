@@ -51,13 +51,12 @@ export function useNotificationScheduler() {
                 }
 
                 const sent = await scheduleExpiryNotifications(all);
-                hasRun.current = true;
-                markCheckedToday();
-
                 if (sent > 0) {
+                    hasRun.current = true;
+                    markCheckedToday();
                     console.info(`[HYS Notifs] ${sent} notificación(es) enviadas.`);
                 } else {
-                    console.info('[HYS Notifs] Sin vencimientos pendientes hoy.');
+                    console.info('[HYS Notifs] Sin vencimientos nuevos para enviar en este ciclo.');
                 }
             } catch (e) {
                 console.warn('[HYS Notifs] Error al enviar notificaciones:', e);

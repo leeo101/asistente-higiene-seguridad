@@ -235,17 +235,15 @@ export function drawJsPdfSignatures(
   const rawBoxes = [box1, box2, box3].filter((b): b is JsPdfSignatureBox => Boolean(b));
   const boxes = rawBoxes.map((b) => {
     if (!b.isProfessional) return b;
+    const isGenericSub =
+      !b.subtitle ||
+      /^(FIRMA|FIRMA\s*\/?\s*ACLARACI[OÓ]N|FIRMA\s*Y\s*SELLO(\s*H&?S)?|FIRMA\s*Y\s*SELLO\s*PROFESIONAL|FIRMA\s*DE\s*ESPECIALISTA(\s*H&?S)?|ESPECIALISTA(\s*H&?S)?|PROFESIONAL(\s*H&?S)?)$/i.test(
+        b.subtitle.trim()
+      );
     return {
       ...b,
       title: (proData.profession || DEFAULT_PROFESSION).toUpperCase(),
-      subtitle: (
-        (b.subtitle &&
-        b.subtitle !== 'Firma / Aclaración' &&
-        b.subtitle !== 'FIRMA Y SELLO' &&
-        b.subtitle !== 'FIRMA Y SELLO PROFESIONAL'
-          ? b.subtitle
-          : proData.name) || 'FIRMA Y SELLO PROFESIONAL'
-      ).toUpperCase(),
+      subtitle: ((!isGenericSub ? b.subtitle : proData.name) || 'PROFESIONAL').toUpperCase(),
       signatureUrl: isValidImageDataUrl(b.signatureUrl)
         ? b.signatureUrl
         : proData.signature,
@@ -387,20 +385,7 @@ export function drawJsPdfSignatures(
     }
 
     if (!renderedImage) {
-      const lineY = sigAreaY + 11.5;
-      doc.setDrawColor(148, 163, 184);
-      doc.setLineWidth(0.25);
-      doc.line(x + 6, lineY, x + boxWidth - 6, lineY);
-
-      doc.setFontSize(5.5);
-      doc.setFont('helvetica', 'normal');
-      doc.setTextColor(148, 163, 184);
-      doc.text(
-        isPro ? 'FIRMA / SELLO' : 'FIRMA Y ACLARACIÓN',
-        x + boxWidth / 2,
-        lineY + 3.2,
-        { align: 'center' }
-      );
+      // Dejar el espacio en blanco limpio para firma manuscrita y sello en papel al imprimir
     }
 
     const dividerY = sigAreaY + sigAreaHeight;

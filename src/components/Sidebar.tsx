@@ -41,7 +41,6 @@ const navItems: NavItem[] = [
 { to: '/', icon: <House weight="duotone" size={20} />, label: 'Inicio', always: true },
 { to: '/admin/users', icon: <Crown weight="duotone" size={20} color="#f59e0b" />, label: 'Panel Usuarios & PRO', adminOnly: true },
 { to: '/security-trust', icon: <ShieldCheck weight="duotone" size={20} color="#10b981" />, label: 'Seguridad & Trust Enterprise', always: true },
-{ to: '/asset-scanner', icon: <DeviceMobile weight="duotone" size={20} color="#0ea5e9" />, label: 'Escáner QR Activos', always: true },
 { to: '/calendar', icon: <CalendarBlank weight="duotone" size={20} />, label: 'Calendario', always: true },
 { to: '/settings', icon: <GearSix weight="duotone" size={20} />, label: 'Configuración', auth: true },
 { to: '/dashboard', icon: <ChartPieSlice weight="duotone" size={20} color="#10b981" />, label: 'Dashboard', auth: true },

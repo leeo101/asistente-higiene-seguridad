@@ -474,7 +474,7 @@ export default function EvacuationSimulatorForm(): React.ReactElement | null {
               <div className="flex gap-2.5 flex-wrap pt-1">
                 {[
                   { id: 'operator', label: 'Evaluador Técnico', color: '#2563eb', icon: '👤' },
-                  { id: 'professional', label: 'Especialista H&S', color: '#9333ea', icon: '🛡️' },
+                  { id: 'professional', label: 'Profesional', color: '#9333ea', icon: '🛡️' },
                   { id: 'supervisor', label: 'Responsable Sector', color: '#059669', icon: '📋' }
                 ].map((sig) => {
                   const isChecked = !!showSignatures[sig.id as keyof typeof showSignatures];
@@ -526,7 +526,7 @@ export default function EvacuationSimulatorForm(): React.ReactElement | null {
               {showSignatures.professional && (
                 <div className="bg-slate-50 dark:bg-slate-900/40 rounded-xl p-3 border border-slate-200 dark:border-slate-700 space-y-1">
                   <div className="text-[11px] font-black text-slate-700 dark:text-slate-300 uppercase">
-                    Firma Especialista H&S
+                    Firma del Profesional
                   </div>
                   <SignatureCanvas
                     onSave={(sig) => setForm((prev: any) => ({ ...prev, professionalSignature: sig || '' }))}

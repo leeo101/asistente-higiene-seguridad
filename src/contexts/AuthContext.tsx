@@ -120,6 +120,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     await updateProfile(userCredential.user, {
       displayName: name
     });
+    // Conversión de Google Ads: solo en registros reales (definida en index.html)
+    try {
+      (window as unknown as { trackSignupConversion?: () => void }).trackSignupConversion?.();
+    } catch { /* ignore */ }
   };
 
   useEffect(() => {

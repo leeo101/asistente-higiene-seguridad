@@ -15,7 +15,7 @@ import AnimatedPage from '../components/AnimatedPage';
 import { DataTable } from '../components/DataTable';
 import LightingPdfGenerator from '../components/LightingPdfGenerator';
 import { printElementAsDocument } from '../utils/pdfHelper';
-import { formatLocalDate } from '../utils/dateUtils';
+import { formatLocalDate } from '../utils/dateHelper';
 import { downloadCSV } from '../services/exportCsv';
 import toast from 'react-hot-toast';
 import { safeGetLocalStorage } from '../utils/storageHelper';

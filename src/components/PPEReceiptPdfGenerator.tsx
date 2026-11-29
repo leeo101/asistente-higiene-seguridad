@@ -220,7 +220,7 @@ export default function PPEReceiptPdfGenerator({ items = [], receiptData, custom
             }}
             box2={{
               title: 'TÉCNICO UNIVERSITARIO EN HIGIENE Y SEGURIDAD LABORAL',
-              subtitle: (actName || 'Firma y Sello Profesional').toUpperCase(),
+              subtitle: (actName || 'Profesional').toUpperCase(),
               signatureUrl: actSignature,
               isProfessional: true,
               license: actLic

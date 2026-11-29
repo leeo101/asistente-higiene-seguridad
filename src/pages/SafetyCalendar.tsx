@@ -290,6 +290,67 @@ function loadAutoSyncEvents(): CalendarEvent[] {
         });
       }
     });
+    // 7. Tablero Hidrogrúas, Tanques, Izaje y Calibraciones
+    const opsTanks = safeJsonParse<any[]>(localStorage.getItem('ops_tanks_hydros_db'), []);
+    opsTanks.forEach((t: any) => {
+      if (t.expiryDate) {
+        auto.push({
+          id: `ops-th-${t.id}`,
+          title: `Vto. Cert. ${t.assetCategory === 'hidrogrua' ? 'Hidrogrúa' : 'Tanque'} ${t.internalCode} (${t.plateOrSerial})`,
+          date: String(t.expiryDate).slice(0, 10),
+          time: '08:30',
+          type: 'Legal',
+          description: `${t.brandModel} • Ente: ${t.certifyingEntity || '-'}`,
+          isAuto: true,
+          modulePath: '/operations-control'
+        });
+      }
+    });
+    const opsRigging = safeJsonParse<any[]>(localStorage.getItem('ops_rigging_gear_db'), []);
+    opsRigging.forEach((r: any) => {
+      if (r.expiryDate) {
+        auto.push({
+          id: `ops-rig-${r.id}`,
+          title: `Vto. Izaje ${r.tagCode} (WLL ${r.wllTons} Tn)`,
+          date: String(r.expiryDate).slice(0, 10),
+          time: '09:00',
+          type: 'Inspection',
+          description: `Asignado: ${r.assignedUnit || '-'} • Serie: ${r.serialNumber || '-'}`,
+          isAuto: true,
+          modulePath: '/operations-control'
+        });
+      }
+    });
+    const opsDrivers = safeJsonParse<any[]>(localStorage.getItem('ops_hydro_drivers_db'), []);
+    opsDrivers.forEach((d: any) => {
+      if (d.hydroExpiryDate) {
+        auto.push({
+          id: `ops-drv-${d.id}`,
+          title: `Vto. Carnet Hidrogrúa: ${d.fullName}`,
+          date: String(d.hydroExpiryDate).slice(0, 10),
+          time: '08:30',
+          type: 'Legal',
+          description: `Credencial ${d.credentialNumber || '-'} • Unidad: ${d.assignedVehiclePlate || '-'}`,
+          isAuto: true,
+          modulePath: '/operations-control'
+        });
+      }
+    });
+    const opsInst = safeJsonParse<any[]>(localStorage.getItem('ops_calibration_eq_db'), []);
+    opsInst.forEach((ins: any) => {
+      if (ins.expiryDate) {
+        auto.push({
+          id: `ops-cal-${ins.id}`,
+          title: `Vto. Calibración ${ins.internalCode} (${ins.brandModel})`,
+          date: String(ins.expiryDate).slice(0, 10),
+          time: '09:00',
+          type: 'Inspection',
+          description: `Lab: ${ins.calibrationLab || '-'} • Cert: ${ins.certificateNumber || '-'}`,
+          isAuto: true,
+          modulePath: '/operations-control'
+        });
+      }
+    });
   } catch (e) {
     console.error('Failed to sync auto events', e);
   }

@@ -68,7 +68,7 @@ export default function RARPdf({ data }: Props): React.ReactElement | null {
               RELEVAMIENTO DE AGENTES DE RIESGO (R.A.R.)
             </h1>
             <p className="m-0 text-[8pt] text-slate-600 font-bold uppercase tracking-wide">
-              Nómina de Trabajadores Expuestos a Exámenes Médicos Periódicos (Decreto 658/96 y Res. S.R.T. N° 81/19)
+              Nómina de Trabajadores Expuestos a Exámenes Médicos Periódicos (Decretos 658/96 y 49/14 · Res. S.R.T. N° 81/19)
             </p>
           </div>
           <div className="text-right flex flex-col items-end">
@@ -292,7 +292,7 @@ export default function RARPdf({ data }: Props): React.ReactElement | null {
             }}
             box2={{
               title: 'TÉCNICO UNIVERSITARIO EN HIGIENE Y SEGURIDAD LABORAL',
-              subtitle: (actName || data.profesionalNombre || 'Firma y Sello Profesional').toUpperCase(),
+              subtitle: (actName || data.profesionalNombre || 'Profesional').toUpperCase(),
               signatureUrl: actSignature,
               stampUrl: actStamp,
               isProfessional: true,

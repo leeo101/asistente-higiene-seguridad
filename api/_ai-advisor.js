@@ -1,3 +1,4 @@
+import { GEMINI_FLASH_MODELS } from './_geminiModels.js';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { verifyToken, setCorsHeaders } from './_verifyToken.js';
 
@@ -47,11 +48,7 @@ export default async function handler(req, res) {
         if (!apiKey) return res.status(500).json({ error: 'Falta la API Key de Gemini (Serverless)' });
 
         const genAI = new GoogleGenerativeAI(apiKey);
-        const models = [
-            "gemini-2.5-flash",
-            "gemini-2.0-flash",
-            "gemini-flash-latest"
-        ];
+        const models = GEMINI_FLASH_MODELS;
 
         let prompt = `Eres un Consultor Senior Especialista en Higiene, Seguridad y Medio Ambiente (HSE) de ${country} y normativas internacionales (ej. en Argentina: Ley 19.587, Dec. 351/79, Dec. 911/96, Ley 24.449 de Tránsito, Res. SRT, Normas IRAM, NFPA).
 Analiza la siguiente tarea, situación o consulta: "${taskDescription}".`;

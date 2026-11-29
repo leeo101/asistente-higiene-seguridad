@@ -408,7 +408,7 @@ export default function ErgonomicsPdfGenerator({
           showSignatures.professional
             ? {
                 title: 'TÉCNICO UNIVERSITARIO EN HIGIENE Y SEGURIDAD LABORAL',
-                subtitle: (profile?.name || data.profesionalNombre || 'Firma y Sello Profesional').toUpperCase(),
+                subtitle: (profile?.name || data.profesionalNombre || 'Profesional').toUpperCase(),
                 signatureUrl: signature?.signature || data.professionalSignature || null,
                 stampUrl: signature?.stamp || data.professionalStamp || null,
                 isProfessional: true,

@@ -1,3 +1,4 @@
+import { GEMINI_FLASH_MODELS } from './_geminiModels.js';
 import { GoogleGenerativeAI, SchemaType } from '@google/generative-ai';
 import { verifyToken, setCorsHeaders } from './_verifyToken.js';
 
@@ -66,11 +67,7 @@ Devuelve ÚNICAMENTE un array JSON válido con la siguiente estructura:
             }
         };
 
-        const models = [
-            "gemini-2.5-flash",
-            "gemini-2.0-flash",
-            "gemini-flash-latest"
-        ];
+        const models = GEMINI_FLASH_MODELS;
 
         let result;
         let lastError;

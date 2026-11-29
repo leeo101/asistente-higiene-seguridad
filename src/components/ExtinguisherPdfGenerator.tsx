@@ -436,7 +436,7 @@ export default function ExtinguisherPdfGenerator({ extinguishers, showSignatures
                                         } : null}
                                         box2={showSignatures?.professional !== false ? {
                                             title: 'PROFESIONAL DE HIGIENE Y SEGURIDAD',
-                                            subtitle: (actName || 'Firma y Sello H&S').toUpperCase(),
+                                            subtitle: (actName || 'Profesional').toUpperCase(),
                                             signatureUrl: actSignature,
                                             stampUrl: actStamp,
                                             isProfessional: true,

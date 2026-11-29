@@ -1912,7 +1912,7 @@ export default function AccidentInvestigation(): React.ReactElement | null {
               } : null}
               box2={showSignatures.professional ? {
                 title: 'PROFESIONAL H&S',
-                subtitle: (professional.name || 'Firma de Especialista').toUpperCase(),
+                subtitle: (professional.name || 'Profesional').toUpperCase(),
                 signatureUrl: formData.professionalSignature || professional.signature || null,
                 stampUrl: formData.professionalStamp || professional.stamp || null,
                 isProfessional: true,

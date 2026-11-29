@@ -1,16 +1,26 @@
-# React + Vite
+# Asistente H&S
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Plataforma web y móvil (PWA + Android via Capacitor) para profesionales de Higiene, Seguridad y Medio Ambiente en Argentina.
 
-Currently, two official plugins are available:
+## Funcionalidades principales
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- **Protocolos SRT:** Puesta a Tierra (Res. 900/15), Iluminación (Res. 84/12), Ruido (Res. 85/12), RGRL (Res. 463/09), RAR (Res. 37/10), Entrega de EPP (Res. 299/11), Ergonomía (Res. 886/15), Autoelevadores (Res. 960/15).
+- **Tareas de alto riesgo:** ATS, Trabajo en Altura (Res. 61/23), Espacios Confinados (Res. 953/10), Trabajo en Caliente, LOTO, Excavaciones, Izaje.
+- **Ingeniería e incendios:** Carga de Fuego (Dec. 351/79 Anexo VII), control de extintores con QR, ventilación industrial, estrés térmico, planos de evacuación CAD.
+- **Gestión y auditoría:** Matriz legal ISO 45001, investigación de accidentes, capacitaciones, legajos, firma remota por QR/WhatsApp y exportación de Dossier ZIP.
+- **Inteligencia Artificial:** Asesor normativo e inspección visual de EPP y riesgos en campo.
 
-## React Compiler
+## Requisitos
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- Node.js >= 20
 
-## Expanding the ESLint configuration
+## Comandos
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```bash
+npm install        # Instalar dependencias
+npm run dev        # Servidor Express + Vite en paralelo
+npm run typecheck  # Verificación de tipos TypeScript
+npm run lint       # Linter ESLint
+npm run test:run   # Tests unitarios con Vitest
+npm run build      # Build de producción en dist/
+```

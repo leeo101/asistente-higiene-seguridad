@@ -697,7 +697,11 @@ export const SYNC_COLLECTIONS: string[] = [
   'legislation_favorites',
   'legislation_notes',
   'extinguisher_checks',
-  'extinguisher_ai_history'
+  'extinguisher_ai_history',
+  'ops_tanks_hydros_db',
+  'ops_rigging_gear_db',
+  'ops_hydro_drivers_db',
+  'ops_calibration_eq_db'
 ];
 
 

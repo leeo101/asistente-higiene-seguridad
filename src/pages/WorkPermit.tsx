@@ -1269,7 +1269,7 @@ export default function WorkPermit(): React.ReactElement | null {
                         } : null}
                         box2={showSignatures?.professional !== false ? {
                             title: 'GERENCIA EHS / EMISOR',
-                            subtitle: (professional?.name || formData.professionalName || 'Firma y Sello H&S').toUpperCase(),
+                            subtitle: (professional?.name || formData.professionalName || 'Profesional').toUpperCase(),
                             signatureUrl: formData.professionalSignature || professional.signature || formData.firmas?.ehs?.sign || null,
                             stampUrl: formData.professionalStamp || professional.stamp || null,
                             isProfessional: true,

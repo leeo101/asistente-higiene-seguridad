@@ -1633,7 +1633,7 @@ export default function GroundingProtocolForm(): React.ReactElement | null {
                 }}
                 box2={{
                   title: (protocol.profesionalTitulo || 'PROFESIONAL ACTUANTE HYS / MATRICULADO').toUpperCase(),
-                  subtitle: (protocol.profesionalNombre || 'Firma y Sello Profesional').toUpperCase(),
+                  subtitle: (protocol.profesionalNombre || 'Profesional').toUpperCase(),
                   signatureUrl: protocol.professionalSignature || protocol.firmaProfesionalUrl || null,
                   stampUrl: protocol.professionalStamp || null,
                   isProfessional: true,

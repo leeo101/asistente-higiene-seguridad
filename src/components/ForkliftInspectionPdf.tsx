@@ -85,6 +85,36 @@ export default function ForkliftInspectionPdf({
           `}
         </style>
 
+        {/* Margen Superior SGC (Código / Procedimiento / Revisión) */}
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            backgroundColor: '#f1f5f9',
+            border: '1px solid #cbd5e1',
+            borderRadius: '6px',
+            padding: '3px 10px',
+            marginBottom: '6px',
+            fontSize: '7pt'
+          }}
+        >
+          <span>
+            <strong>CÓDIGO SGC:</strong>{' '}
+            <span style={{ fontFamily: 'monospace', fontWeight: 900 }}>{data.sgcCode || 'HHPG-01-02'}</span>
+          </span>
+          <span>
+            <strong>PROCEDIMIENTO:</strong> {data.sgcProcedure || 'Procedimiento de Gestión 01'}
+          </span>
+          <span>
+            <strong>REVISIÓN:</strong> Rev. {data.sgcRevision ?? '00'}
+          </span>
+          <span>
+            <strong>VIGENCIA:</strong>{' '}
+            {data.date ? new Date(data.date).toLocaleDateString('es-AR') : new Date().toLocaleDateString('es-AR')}
+          </span>
+        </div>
+
         {/* Encabezado Oficial */}
         <DualPdfHeader
           title="PLANILLA OFICIAL DE CONTROL PRE-OPERACIONAL"
@@ -92,7 +122,7 @@ export default function ForkliftInspectionPdf({
           normBadge="RES. S.R.T. 960/15 · ART. 6"
           normBadgeColor="amber"
           normBadgeIcon={<Truck size={12} />}
-          documentId={data.id || `CHK-${Date.now()}`}
+          documentId={`${data.sgcCode || 'HHPG-01-02'} Rev.${data.sgcRevision ?? '00'}`}
           establishmentName={data.companyName || vehicle?.sectorLocation || 'Establecimiento Operativo'}
           date={data.date ? new Date(data.date).toLocaleDateString('es-AR') : new Date().toLocaleDateString('es-AR')}
           className="mb-3"
@@ -145,7 +175,7 @@ export default function ForkliftInspectionPdf({
                 {data.vehicleCode || vehicle?.internalCode || 'AE-01'}
               </div>
               <div className="text-[6.5pt] text-slate-500 mt-0.5 truncate">
-                {vehicle?.brand || 'Autoelevador'} {vehicle?.model || ''} ({vehicle?.year || '2024'})
+                {vehicle?.brand || 'Autoelevador'} {vehicle?.model || ''} ({vehicle?.year || new Date().getFullYear()})
               </div>
               <div className="text-[6pt] text-slate-400 font-mono">
                 Cap.: {vehicle?.capacityKg || 2500} kg | Serie: {vehicle?.serialNumber || 'S/N'}
@@ -292,7 +322,7 @@ export default function ForkliftInspectionPdf({
             } : null}
             box2={!data.showSignatures || data.showSignatures.professional ? {
               title: finalRoleTitle,
-              subtitle: (data.professionalName || 'Firma y Sello').toUpperCase(),
+              subtitle: (data.professionalName || 'Profesional').toUpperCase(),
               signatureUrl: data.professionalSignature || null,
               stampUrl: data.professionalStamp || null,
               isProfessional: true,

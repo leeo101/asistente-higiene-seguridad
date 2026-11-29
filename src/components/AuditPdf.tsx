@@ -1434,7 +1434,7 @@ export default function AuditPdf({
               !data.showSignatures || data.showSignatures.professional
                 ? {
                     title: finalRoleTitle,
-                    subtitle: (actName || 'Firma y Sello').toUpperCase(),
+                    subtitle: (actName || 'Profesional').toUpperCase(),
                     signatureUrl: actSignature,
                     stampUrl: actStamp,
                     isProfessional: true,

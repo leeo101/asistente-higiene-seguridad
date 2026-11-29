@@ -4,8 +4,8 @@ import { useNavigate } from 'react-router-dom';
 
 const items = [
   {
-    q: '¿Los informes y protocolos tienen validez legal formal ante la ART y el Ministerio?',
-    a: 'Totalmente. Cada módulo fue diseñado respetando taxativamente las resoluciones vigentes de la SRT (Res. 900/15 de Puesta a Tierra, Res. 84/12 de Iluminación, Res. 85/12 de Ruido, Res. 463/09 de RGRL, Res. 960/15 de Autoelevadores, Dec. 351/79 y Dec. 911/96). Los PDFs emitidos incluyen tu membrete, matrícula profesional, sello digital y código QR de validación pública de autenticidad.',
+    q: '¿Los informes y protocolos sirven para presentar ante la ART y el Ministerio?',
+    a: 'Sí. Cada módulo sigue los formatos y contenidos que exigen las resoluciones de la SRT (Res. 900/15 de Puesta a Tierra, Res. 84/12 de Iluminación, Res. 85/12 de Ruido, Res. 463/09 de RGRL, Res. 960/15 de Autoelevadores, Dec. 351/79 y Dec. 911/96). Los PDFs incluyen tu membrete, matrícula profesional, firma y un código QR de verificación pública. Como en cualquier documento técnico, la validez la otorga la firma del profesional matriculado responsable de las mediciones.',
   },
   {
     q: '¿Los trabajadores o contratistas necesitan crearse una cuenta para firmar?',
@@ -13,7 +13,7 @@ const items = [
   },
   {
     q: '¿Cómo puedo pagar la suscripción PRO desde Argentina?',
-    a: 'Podés pagar de forma muy sencilla en pesos argentinos a través de Mercado Pago (tarjeta de débito, crédito o dinero en cuenta) o en USD a través de Stripe si estás en el exterior. La suscripción cuesta solo $2 USD (o su equivalente oficial) y se activa de manera 100% automática en tu cuenta.',
+    a: 'Podés pagar de forma muy sencilla en pesos argentinos a través de Mercado Pago (tarjeta de débito, crédito o dinero en cuenta) o en USD a través de PayPal si estás en el exterior. La suscripción cuesta USD 2 por mes (se cobra en pesos al cambio del día) y se activa de manera automática en tu cuenta.',
   },
   {
     q: '¿Es realmente gratis la prueba?',

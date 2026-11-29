@@ -238,7 +238,7 @@ export default function LiftingPdfGenerator({ data }: { data: any }): React.Reac
           } : null}
           box2={data.showSignatures?.professional !== false ? {
             title: 'PROFESIONAL H&S',
-            subtitle: (data.professionalName || 'Firma de Especialista').toUpperCase(),
+            subtitle: (data.professionalName || 'Profesional').toUpperCase(),
             signatureUrl: data.professionalSignature || null,
             stampUrl: data.professionalStamp || null,
             isProfessional: true,

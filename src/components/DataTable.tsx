@@ -193,7 +193,7 @@ export function DataTable<T extends Record<string, any>>({
           )}
         </div>
       ) : (
-        <div style={{ overflowX: 'auto', width: '100%' }} className="overflow-x-auto w-full touch-pan-x scrollbar-thin">
+        <div style={{ overflowX: 'auto', width: '100%', WebkitOverflowScrolling: 'touch' }} className="overflow-x-auto w-full scrollbar-thin">
 
           <table className="w-[100%] border-collapse-[collapse] text-left">
             <thead>

@@ -168,6 +168,98 @@ export const initCronJobs = () => {
                     }
                 });
 
+                const tanksHydros = await fetchItems('ops_tanks_hydros_db');
+                tanksHydros.forEach(t => {
+                    if (t.operationalState === 'fuera_de_servicio') return;
+                    const exp = t.expiryDate || t.hydraulicOrThicknessExpiry;
+                    const daysLeft = getDaysLeft(exp);
+                    if (daysLeft !== null && daysLeft <= 30) {
+                        alerts.push({
+                            type: t.assetCategory === 'hidrogrua' ? 'Hidrogrúa (Cert.)' : 'Tanque Cisterna (Cert.)',
+                            label: `${t.internalCode} (${t.plateOrSerial})`,
+                            daysLeft,
+                            isExpired: daysLeft < 0
+                        });
+                    }
+                });
+
+                const rigging = await fetchItems('ops_rigging_gear_db');
+                rigging.forEach(r => {
+                    if (r.condition === 'baja_descarte') return;
+                    const daysLeft = getDaysLeft(r.expiryDate);
+                    if (daysLeft !== null && daysLeft <= 30) {
+                        alerts.push({
+                            type: 'Elemento de Izaje',
+                            label: `Tag ${r.tagCode} (${r.wllTons} Tn)`,
+                            daysLeft,
+                            isExpired: daysLeft < 0
+                        });
+                    }
+                });
+
+                const drivers = await fetchItems('ops_hydro_drivers_db');
+                drivers.forEach(d => {
+                    if (d.suspended) return;
+                    [
+                        { label: 'Carnet Hidrogrúa', dt: d.hydroExpiryDate },
+                        { label: 'LINTI Cargas', dt: d.lintiExpiryDate },
+                        { label: 'Manejo Defensivo', dt: d.defensiveDrivingExpiry },
+                        { label: 'Apto Médico', dt: d.medicalFitExpiry }
+                    ].forEach(c => {
+                        const daysLeft = getDaysLeft(c.dt);
+                        if (daysLeft !== null && daysLeft <= 30) {
+                            alerts.push({
+                                type: 'Chofer Hidrogrúa',
+                                label: `${d.fullName} (${c.label})`,
+                                daysLeft,
+                                isExpired: daysLeft < 0
+                            });
+                        }
+                    });
+                });
+
+                const instruments = await fetchItems('ops_calibration_eq_db');
+                instruments.forEach(ins => {
+                    if (ins.outOfService) return;
+                    const daysLeft = getDaysLeft(ins.expiryDate);
+                    if (daysLeft !== null && daysLeft <= 30) {
+                        alerts.push({
+                            type: 'Equipo de Medición',
+                            label: `${ins.internalCode} (${ins.brandModel})`,
+                            daysLeft,
+                            isExpired: daysLeft < 0
+                        });
+                    }
+                });
+
+                // ── Envío de Push Notifications FCM al celular (con app cerrada) ──
+                if (alerts.length > 0) {
+                    try {
+                        const tokensSnap = await db.collection('users').doc(userDoc.id).collection('fcmTokens').get();
+                        const tokens = tokensSnap.docs.map(d => d.data().token).filter(Boolean);
+                        if (tokens.length > 0) {
+                            const expiredCount = alerts.filter(a => a.isExpired || a.daysLeft <= 0).length;
+                            const soonCount = alerts.length - expiredCount;
+                            const topLabels = alerts.slice(0, 3).map(a => `${a.type}: ${a.label}`).join(' · ');
+                            await admin.messaging().sendEachForMulticast({
+                                notification: {
+                                    title: expiredCount > 0
+                                        ? `🔴 ${expiredCount} vencido(s) y ${soonCount} por vencer — Asistente H&S`
+                                        : `🟡 ${soonCount} vencimiento(s) próximo(s) — Asistente H&S`,
+                                    body: topLabels
+                                },
+                                data: {
+                                    url: '/operations-control',
+                                    tag: 'hys-daily-expiry'
+                                },
+                                tokens
+                            });
+                        }
+                    } catch (fcmErr) {
+                        console.warn(`[CRON] No se pudo enviar push FCM a [uid:${userDoc.id}]:`, fcmErr.message);
+                    }
+                }
+
                 if (alerts.length > 0) {
                     let html = `
                         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">

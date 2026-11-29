@@ -231,7 +231,7 @@ export const DEFAULT_FORKLIFT_VEHICLES: ForkliftVehicle[] = [
     lastServiceHours: 1250,
     nextServiceHours: 1500,
     fireExtinguisherNumber: 'EXT-AE01-ABC',
-    fireExtinguisherExpiry: '2026-11-30',
+    fireExtinguisherExpiry: new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10),
     sectorLocation: 'Depósito Central - Bahía 3',
     hasRopsFops: true,
     hasSeatbelt: true,
@@ -240,7 +240,7 @@ export const DEFAULT_FORKLIFT_VEHICLES: ForkliftVehicle[] = [
     hasBlueSpotlight: true,
     hasLoadChart: true,
     notes: 'Equipo principal de estiba en racks pesados. Horquillas ensayadas en julio.',
-    createdAt: '2026-01-15'
+    createdAt: new Date(Date.now() - 180 * 86400000).toISOString().slice(0, 10)
   },
   {
     id: 'forklift-v-02',
@@ -259,7 +259,7 @@ export const DEFAULT_FORKLIFT_VEHICLES: ForkliftVehicle[] = [
     lastServiceHours: 750,
     nextServiceHours: 1000,
     fireExtinguisherNumber: 'EXT-AE02-CO2',
-    fireExtinguisherExpiry: '2027-02-15',
+    fireExtinguisherExpiry: new Date(Date.now() + 180 * 86400000).toISOString().slice(0, 10),
     sectorLocation: 'Cámara Frigorífica y Racks Selectivos',
     hasRopsFops: true,
     hasSeatbelt: true,
@@ -268,7 +268,7 @@ export const DEFAULT_FORKLIFT_VEHICLES: ForkliftVehicle[] = [
     hasBlueSpotlight: true,
     hasLoadChart: true,
     notes: 'Retráctil eléctrico para pasillos angostos de 2.80 m.',
-    createdAt: '2026-02-10'
+    createdAt: new Date(Date.now() - 150 * 86400000).toISOString().slice(0, 10)
   },
   {
     id: 'forklift-v-03',
@@ -287,7 +287,7 @@ export const DEFAULT_FORKLIFT_VEHICLES: ForkliftVehicle[] = [
     lastServiceHours: 3000,
     nextServiceHours: 3250,
     fireExtinguisherNumber: 'EXT-AE03-ABC',
-    fireExtinguisherExpiry: '2026-10-20',
+    fireExtinguisherExpiry: new Date(Date.now() + 60 * 86400000).toISOString().slice(0, 10),
     sectorLocation: 'Patio de Maniobras / Carga de Camiones',
     hasRopsFops: true,
     hasSeatbelt: true,
@@ -296,7 +296,7 @@ export const DEFAULT_FORKLIFT_VEHICLES: ForkliftVehicle[] = [
     hasBlueSpotlight: false,
     hasLoadChart: true,
     notes: 'En taller por reemplazo de manguera de desplazamiento lateral.',
-    createdAt: '2026-03-01'
+    createdAt: new Date(Date.now() - 120 * 86400000).toISOString().slice(0, 10)
   }
 ];
 
@@ -306,14 +306,14 @@ export const DEFAULT_FORKLIFT_DRIVERS: ForkliftDriver[] = [
     fullName: 'González Martín Alejandro',
     cuil: '20-33458921-3',
     dni: '33.458.921',
-    licenseNumber: 'SRT960-2026-014',
-    issueDate: '2026-04-10',
-    expiryDate: '2027-04-10',
+    licenseNumber: `SRT960-${new Date().getFullYear()}-014`,
+    issueDate: new Date(Date.now() - 120 * 86400000).toISOString().slice(0, 10),
+    expiryDate: new Date(Date.now() + 245 * 86400000).toISOString().slice(0, 10),
     courseHours: 10,
     courseEntity: 'Instituto Argentino de Seguridad (IAS)',
     courseCertificateNumber: 'CERT-IAS-960-8812',
-    medicalFitDate: '2026-03-15',
-    medicalFitExpiry: '2027-03-15',
+    medicalFitDate: new Date(Date.now() - 140 * 86400000).toISOString().slice(0, 10),
+    medicalFitExpiry: new Date(Date.now() + 225 * 86400000).toISOString().slice(0, 10),
     medicalFitStatus: 'apto',
     authorizedVehicleTypes: ['Autoelevador Frontal (GLP/Diésel)', 'Retráctil Reach Truck', 'Apilador Eléctrico'],
     status: 'habilitado',
@@ -326,14 +326,14 @@ export const DEFAULT_FORKLIFT_DRIVERS: ForkliftDriver[] = [
     fullName: 'Benítez Juan Carlos',
     cuil: '20-29841235-8',
     dni: '29.841.235',
-    licenseNumber: 'SRT960-2025-089',
-    issueDate: '2025-10-20',
-    expiryDate: '2026-10-20',
+    licenseNumber: `SRT960-${new Date().getFullYear()}-089`,
+    issueDate: new Date(Date.now() - 210 * 86400000).toISOString().slice(0, 10),
+    expiryDate: new Date(Date.now() + 155 * 86400000).toISOString().slice(0, 10),
     courseHours: 12,
     courseEntity: 'Fundación IRAM - Seguridad en Logística',
     courseCertificateNumber: 'IRAM-OP-960-4410',
-    medicalFitDate: '2025-10-10',
-    medicalFitExpiry: '2026-10-10',
+    medicalFitDate: new Date(Date.now() - 220 * 86400000).toISOString().slice(0, 10),
+    medicalFitExpiry: new Date(Date.now() + 145 * 86400000).toISOString().slice(0, 10),
     medicalFitStatus: 'apto_con_restriccion',
     authorizedVehicleTypes: ['Autoelevador Frontal (GLP)'],
     status: 'habilitado',
@@ -351,7 +351,7 @@ export const DEFAULT_FORKLIFT_CHECKS: ForkliftDailyCheck[] = [
     driverId: 'forklift-d-01',
     driverName: 'González Martín Alejandro',
     driverCuil: '20-33458921-3',
-    date: '2026-10-05',
+    date: new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10),
     shift: 'manana',
     startHours: 1420,
     responses: {
@@ -377,6 +377,6 @@ export const DEFAULT_FORKLIFT_CHECKS: ForkliftDailyCheck[] = [
     driverSignatureName: 'Martín A. González',
     supervisorSignatureName: 'Ing. Carlos Mendoza (HyS)',
     resolved: true,
-    createdAt: '2026-10-05T06:45:00'
+    createdAt: `${new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10)}T06:45:00`
   }
 ];

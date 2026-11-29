@@ -102,6 +102,7 @@ export const SyncProvider: React.FC<SyncProviderProps> = ({ children }) => {
           await pullAllFromCloud(currentUser.uid);
           setLastSync(new Date());
           setSyncPulse(p => p + 1);
+          window.dispatchEvent(new Event('storage'));
         }
       } catch (e) {
         console.warn('[SyncContext] sync error:', (e as Error).message);
@@ -139,6 +140,7 @@ export const SyncProvider: React.FC<SyncProviderProps> = ({ children }) => {
             console.warn(`[SyncContext] Fallo setItem listener en ${key}:`, e);
           }
           setSyncPulse(p => p + 1);
+          window.dispatchEvent(new Event('storage'));
         }
       });
       unsubscribes.push(unsub);
@@ -244,6 +246,7 @@ export const SyncProvider: React.FC<SyncProviderProps> = ({ children }) => {
   const syncCollection = async (key: string, items: unknown[]): Promise<void> => {
     try {
       localStorage.setItem(key, JSON.stringify(items));
+      window.dispatchEvent(new Event('storage'));
     } catch (e) {
       console.warn(`[SyncContext] Cuota excedida al guardar localmente ${key}:`, e);
     }

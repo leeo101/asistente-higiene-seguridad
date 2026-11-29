@@ -11,8 +11,8 @@ export default function AccidentPdfGenerator({ report, onBack, isHeadless = fals
   const getSeverityStyle = (sev: any) => {
     if (sev === 'Leve') return { color: '#1d4ed8', bg: '#eff6ff', border: '#bfdbfe', borderTop: '#3b82f6', label: 'LEVE — Sin Baja' };
     if (sev === 'Moderado') return { color: '#b45309', bg: '#fffbeb', border: '#fde68a', borderTop: '#f59e0b', label: 'MODERADO — Con Baja' };
-    if (sev === 'Grave') return { color: '#c2410c', bg: '#fff7ed', border: '#fed7aa', borderTop: '#f97316', label: 'GRAVE — Res. SRT 475/06' };
-    if (sev === 'Mortal') return { color: '#991b1b', bg: '#fef2f2', border: '#fca5a5', borderTop: '#dc2626', label: 'MORTAL — Res. SRT 475/06' };
+    if (sev === 'Grave') return { color: '#c2410c', bg: '#fff7ed', border: '#fed7aa', borderTop: '#f97316', label: 'GRAVE — Denuncia ART / SRT' };
+    if (sev === 'Mortal') return { color: '#991b1b', bg: '#fef2f2', border: '#fca5a5', borderTop: '#dc2626', label: 'MORTAL — Denuncia ART / SRT' };
     return { color: '#475569', bg: '#f8fafc', border: '#e2e8f0', borderTop: '#64748b', label: sev || 'Siniestro Laboral' };
   };
 
@@ -112,7 +112,7 @@ export default function AccidentPdfGenerator({ report, onBack, isHeadless = fals
                   INFORME DE INVESTIGACIÓN DE ACCIDENTES E INCIDENTES LABORALES
                 </h1>
                 <span className="text-[0.58rem] text-slate-600 font-bold block mt-0.5">
-                  Res. S.R.T. N° 475/2006 · Ley N° 24.557 (L.R.T.) · Res. S.R.T. N° 503/2014 · Método del Árbol de Causas
+                  Ley N° 24.557 (L.R.T.) · Res. S.R.T. N° 905/15 · Res. S.R.T. N° 503/14 · Método del Árbol de Causas
                 </span>
               </div>
             </div>
@@ -442,7 +442,7 @@ export default function AccidentPdfGenerator({ report, onBack, isHeadless = fals
               } : null}
               box2={report.showSignatures?.professional ? {
                 title: 'PROFESIONAL H&S',
-                subtitle: (actName || 'Firma de Especialista').toUpperCase(),
+                subtitle: (actName || 'Profesional').toUpperCase(),
                 signatureUrl: actSignature || null,
                 stampUrl: report.professionalStamp || actStamp || null,
                 isProfessional: true,

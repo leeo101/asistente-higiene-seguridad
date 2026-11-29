@@ -273,6 +273,7 @@ export const uiPhraseMap: Record<string, { en: string; pt: string }> = {
   'Guardar Cambios': { en: 'Save Changes', pt: 'Salvar Alterações' },
   '¡Guardado!': { en: 'Saved!', pt: 'Salvo!' },
   'Firma y Sello': { en: 'Signature & Stamp', pt: 'Assinatura e Carimbo' },
+  'Profesional': { en: 'Professional', pt: 'Profissional' },
   'Suscripción': { en: 'Subscription', pt: 'Assinatura' },
   'Configuración': { en: 'Settings', pt: 'Configurações' },
   'Seguridad': { en: 'Security', pt: 'Segurança' },

@@ -68,7 +68,7 @@ export const DEFAULT_LEGAL_REQUIREMENTS: LegalRequirement[] = [
     requiredEvidence: 'Protocolo oficial Res. 900/15 firmado con encomienda del colegio profesional y certificado de calibración del telurímetro.',
     periodicity: 'anual',
     status: 'conforme',
-    evidenceNotes: 'Medición realizada conforme a Res. 900/15. Protocolo N° PAT-2026-01 con jabalinas conformes (<5 Ω).',
+    evidenceNotes: `Medición realizada conforme a Res. SRT 900/15. Protocolo N° PAT-${new Date().getFullYear()}-01 con jabalinas conformes (<5 Ω).`,
     responsiblePerson: 'Servicio de Higiene y Seguridad'
   },
   {
@@ -100,7 +100,7 @@ export const DEFAULT_LEGAL_REQUIREMENTS: LegalRequirement[] = [
     requiredEvidence: 'Marbetes de recarga vigentes, planilla de inventario con número de fabricación y sello IRAM de empresa recargadora habilitada.',
     periodicity: 'anual',
     status: 'conforme',
-    evidenceNotes: '100% de la dotación recargada con marbete vigente. Vencimiento lote principal en noviembre 2026.',
+    evidenceNotes: '100% de la dotación recargada con marbete vigente y control trimestral al día.',
     responsiblePerson: 'Responsable HyS'
   },
   {
@@ -261,8 +261,8 @@ export const DEFAULT_LEGAL_REQUIREMENTS: LegalRequirement[] = [
     periodicity: 'anual',
     status: 'en_proceso',
     evidenceNotes: 'Coordinando con la ART la fecha del operativo médico en planta para los 25 operarios expuestos.',
-    actionPlan: 'Confirmar con la ART la visita del móvil sanitario antes del 30 de noviembre.',
-    deadlineDate: '2026-11-30',
+    actionPlan: 'Confirmar con la ART la visita del móvil sanitario dentro de los próximos 30 días.',
+    deadlineDate: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
     responsiblePerson: 'Recursos Humanos / Médico Laboral'
   },
 
@@ -279,7 +279,7 @@ export const DEFAULT_LEGAL_REQUIREMENTS: LegalRequirement[] = [
     requiredEvidence: 'Programa anual aprobado, actas de asistencia con temario, fecha, duración, evaluación y firma de los participantes.',
     periodicity: 'mensual',
     status: 'conforme',
-    evidenceNotes: 'Cronograma anual 2026 en ejecución al 82% de cumplimiento acumulado.',
+    evidenceNotes: `Cronograma anual ${new Date().getFullYear()} en ejecución al 82% de cumplimiento acumulado.`,
     responsiblePerson: 'Capacitador HyS'
   },
 
@@ -288,7 +288,7 @@ export const DEFAULT_LEGAL_REQUIREMENTS: LegalRequirement[] = [
     id: 'req-srt-01',
     category: 'relevamientos_srt',
     categoryLabel: 'Relevamientos Oficiales SRT',
-    normative: 'Resolución S.R.T. N° 463/09, 529/09 y 74/10',
+    normative: 'Resolución S.R.T. N° 463/09, 529/09 y 741/10',
     articles: 'Anexo I RGRL',
     jurisdiction: 'nacional',
     title: 'Relevamiento General de Riesgos Laborales (RGRL Anual)',

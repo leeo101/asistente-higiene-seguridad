@@ -2,26 +2,28 @@ User-agent: *
 Allow: /
 
 # Páginas públicas indexables
-Allow: /
-Allow: /ats
-Allow: /fire-load
-Allow: /risk-matrix
-Allow: /ergonomics
-Allow: /reports
 Allow: /legislation
-Allow: /lighting
-Allow: /ai-camera
-Allow: /ai-advisor
 Allow: /checklists
+Allow: /lighting
+Allow: /ergonomics
+Allow: /risk-matrix
+Allow: /reports
+Allow: /ai-camera-manager
+Allow: /security-trust
 Allow: /privacy
+Allow: /terms
 
-# No indexar rutas privadas
+# No indexar rutas privadas o de cuenta
 Disallow: /profile
 Disallow: /personal-data
 Disallow: /signature-stamp
-Disallow: /security
+Disallow: /security$
 Disallow: /settings
 Disallow: /history
 Disallow: /admin
+Disallow: /dashboard
+Disallow: /subscribe
+Disallow: /chat
+Disallow: /mensajes
 
 Sitemap: https://asistentehs.com/sitemap.xml

@@ -38,18 +38,20 @@ export default function PublicWorkerPassView({ data }: PublicWorkerPassViewProps
     else if (medicalDays <= 30) medicalStatus = 'warning';
   }
 
+  const defaultRecentDate = new Date(Date.now() - 45 * 86400000).toISOString().slice(0, 10);
+
   // EPPs
   const ppeList = data.ppeList || data.epps || [
-    { type: 'Casco de Seguridad AR', date: '2026-01-10', status: 'Vigente' },
-    { type: 'Calzado de Seguridad S3', date: '2026-01-10', status: 'Vigente' },
-    { type: 'Protección Auditiva IRAM', date: '2026-02-01', status: 'Vigente' }
+    { type: 'Casco de Seguridad AR', date: defaultRecentDate, status: 'Vigente' },
+    { type: 'Calzado de Seguridad S3', date: defaultRecentDate, status: 'Vigente' },
+    { type: 'Protección Auditiva IRAM', date: defaultRecentDate, status: 'Vigente' }
   ];
 
   // Capacitaciones
   const trainings = data.trainings || data.capacitaciones || [
-    { title: 'Inducción de Seguridad y Medio Ambiente', date: '2026-01-05' },
-    { title: 'Uso de EPP y Protocolo Res. SRT 299/11', date: '2026-01-15' },
-    { title: 'Prevención de Caídas en Altura', date: '2026-02-10' }
+    { title: 'Inducción de Seguridad y Medio Ambiente', date: defaultRecentDate },
+    { title: 'Uso de EPP y Protocolo Res. SRT 299/11', date: defaultRecentDate },
+    { title: 'Prevención de Caídas en Altura', date: defaultRecentDate }
   ];
 
   // Permisos autorizados
@@ -153,7 +155,7 @@ export default function PublicWorkerPassView({ data }: PublicWorkerPassViewProps
           {ppeList.map((epp: any, idx: number) => (
             <div key={idx} className="p-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700/50 flex items-center justify-between gap-3 text-xs font-semibold">
               <span className="font-extrabold text-slate-800 dark:text-slate-200">🛡️ {epp.type || epp.nombre || epp}</span>
-              <span className="text-slate-500 font-bold">Entrega: {epp.date ? new Date(epp.date).toLocaleDateString('es-AR') : '2026-01-10'}</span>
+              <span className="text-slate-500 font-bold">Entrega: {new Date(epp.date || defaultRecentDate).toLocaleDateString('es-AR')}</span>
             </div>
           ))}
         </div>
@@ -168,7 +170,7 @@ export default function PublicWorkerPassView({ data }: PublicWorkerPassViewProps
           {trainings.map((tr: any, idx: number) => (
             <div key={idx} className="p-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700/50 flex items-center justify-between gap-3 text-xs font-semibold">
               <span className="font-extrabold text-slate-800 dark:text-slate-200">🎓 {tr.title || tr.tema || tr}</span>
-              <span className="text-slate-500 font-bold">{tr.date ? new Date(tr.date).toLocaleDateString('es-AR') : '2026-01-15'}</span>
+              <span className="text-slate-500 font-bold">{new Date(tr.date || defaultRecentDate).toLocaleDateString('es-AR')}</span>
             </div>
           ))}
         </div>

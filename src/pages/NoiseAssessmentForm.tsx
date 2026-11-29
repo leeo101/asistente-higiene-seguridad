@@ -769,7 +769,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
             <div className="flex gap-2.5 flex-wrap pt-1">
               {[
                 { id: 'operator', label: 'Trabajador Evaluado', color: '#2563eb', icon: '👤' },
-                { id: 'professional', label: 'Especialista H&S', color: '#9333ea', icon: '🛡️' },
+                { id: 'professional', label: 'Profesional', color: '#9333ea', icon: '🛡️' },
                 { id: 'supervisor', label: 'Responsable de la Empresa', color: '#059669', icon: '📋' }
               ].map((sig) => {
                 const isChecked = !!showSignatures[sig.id as keyof typeof showSignatures];
@@ -808,7 +808,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
                 <SignatureCanvas
                   onSave={(sig) => setMeasurement((prev: any) => ({ ...prev, professionalSignature: sig || '' }))}
                   initialImage={measurement.professionalSignature || professional.signature}
-                  title="Firma de Especialista H&S"
+                  title="Firma del Profesional"
                 />
               </div>
             )}

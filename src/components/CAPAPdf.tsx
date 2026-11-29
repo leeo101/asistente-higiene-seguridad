@@ -338,7 +338,7 @@ export default function CAPAPdf({ data, customId }: CAPAPdfProps): React.ReactEl
             } : null}
             box2={data.showSignatures?.professional !== false ? {
               title: 'PROFESIONAL ACTUANTE',
-              subtitle: (actName || 'Firma de Especialista').toUpperCase(),
+              subtitle: (actName || 'Profesional').toUpperCase(),
               signatureUrl: data.signature || actSignature || null,
               stampUrl: data.professionalStamp || actStamp || null,
               isProfessional: true,

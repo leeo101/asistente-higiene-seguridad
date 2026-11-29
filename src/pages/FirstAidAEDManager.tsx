@@ -1956,7 +1956,7 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
               }}
               box2={{
                 title: (professionalTitle || 'SERVICIO DE HIGIENE Y SEGURIDAD / MEDICINA').toUpperCase(),
-                subtitle: (professionalName || 'Firma y Sello Profesional').toUpperCase(),
+                subtitle: (professionalName || 'Profesional').toUpperCase(),
                 signatureUrl: professionalSignature || null,
                 stampUrl: professionalStamp || null,
                 isProfessional: true,

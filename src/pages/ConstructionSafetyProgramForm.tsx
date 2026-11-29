@@ -1210,7 +1210,7 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                     }}
                     box2={{
                       title: 'PROFESIONAL DE HIGIENE Y SEGURIDAD',
-                      subtitle: (professionalName || 'Firma y Sello Profesional').toUpperCase(),
+                      subtitle: (professionalName || 'Profesional').toUpperCase(),
                       signatureUrl: professionalSignature || null,
                       stampUrl: professionalStamp || null,
                       isProfessional: true,

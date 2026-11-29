@@ -74,7 +74,7 @@ export const OfflineSyncStatusWidget: React.FC<OfflineSyncStatusWidgetProps> = (
     return (
       <div 
         onClick={performSync}
-        title={isOnline ? 'En Línea - Haz clic para sincronizar' : 'Sin Conexión - Cambios encolados'}
+        title={isOnline ? 'En Línea - Hacé clic para sincronizar' : 'Sin Conexión - Cambios encolados'}
         className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black border cursor-pointer transition-all shadow-sm ${
           !isOnline 
             ? 'bg-amber-950/70 text-amber-300 border-amber-500/60 animate-pulse'

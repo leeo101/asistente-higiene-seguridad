@@ -28,8 +28,9 @@ const plansData = [
   {
     id: 'free',
     name: 'Plan 1: Gratuito',
-    price: 'USD $0',
+    price: 'USD 0',
     period: '/ siempre',
+    priceNote: 'Sin tarjeta de crédito.',
     desc: 'Para explorar la herramienta y hacer inspecciones iniciales sin costo.',
     icon: <Shield size={20} color="#94a3b8" weight="duotone" />,
     badge: null,
@@ -44,23 +45,24 @@ const plansData = [
       { label: 'Uso Base Ilimitado', desc: 'ATS, Carga de Fuego y Checklists' },
       { label: 'Asesor IA Inicial', desc: 'Consultas normativas rápidas' },
       { label: 'Guardado Local', desc: 'Registro seguro en tu equipo' },
-      { label: 'Normativas Locales', desc: 'Arg, Chile, Uruguay y LatAm' },
+      { label: 'Normativa argentina', desc: 'Ley 19.587, Dec. 351/79, 911/96 y Res. SRT' },
     ],
   },
   {
     id: 'pro',
     name: 'Plan 2: Profesional PRO',
-    price: 'USD $2',
+    price: 'USD 2',
     period: '/ mes',
+    priceNote: 'En Argentina se cobra en pesos por Mercado Pago, al cambio del día.',
     desc: 'Acceso TOTAL para Licenciados, Técnicos e Ingenieros que asesoran activamente.',
     icon: <Crown size={20} color="#fbbf24" weight="fill" />,
-    badge: { label: '✦ Acceso Total ($2)', bg: 'rgba(251,191,36,0.18)', border: 'rgba(251,191,36,0.4)', color: '#fbbf24' },
+    badge: { label: '✦ Más elegido', bg: 'rgba(251,191,36,0.18)', border: 'rgba(251,191,36,0.4)', color: '#fbbf24' },
     border: 'rgba(99,102,241,0.5)',
     bg: 'linear-gradient(145deg, rgba(30,64,175,0.35) 0%, rgba(124,58,237,0.25) 100%)',
     buttonBg: '#ffffff',
     buttonText: '#1e3a8a',
     buttonHoverBg: '#f8fafc',
-    btnLabel: 'Activar Profesional ($2 USD)',
+    btnLabel: 'Empezar y pasar a PRO',
     popular: true,
     features: [
       { label: 'PDFs A4 Vectoriales con TU LOGO e Identidad', desc: 'Presentación profesional con tu marca de agua, membrete y matrícula en todos los informes' },
@@ -239,6 +241,11 @@ export default function PricingDark({ onStart }: PricingDarkProps) {
                   </span>
                   <span style={{ color: 'rgba(255,255,255,0.45)', fontSize: '0.85rem' }}>{plan.period}</span>
                 </div>
+                {plan.priceNote && (
+                  <p style={{ color: plan.popular ? '#93c5fd' : 'rgba(255,255,255,0.45)', fontSize: '0.74rem', margin: '0 0 0.6rem', fontWeight: 600 }}>
+                    {plan.priceNote}
+                  </p>
+                )}
                 <p style={{ color: 'rgba(255,255,255,0.5)', fontSize: '0.82rem', lineHeight: 1.4, margin: 0 }}>
                   {plan.desc}
                 </p>
@@ -296,7 +303,7 @@ export default function PricingDark({ onStart }: PricingDarkProps) {
           </span>
           <span style={{ color: 'rgba(255,255,255,0.2)', fontSize: '0.82rem' }}>•</span>
           <span style={{ color: '#34d399', fontSize: '0.82rem', fontWeight: 700 }}>
-            ✓ Validez Oficial ante ART y Ministerio
+            ✓ Formatos según normativa SRT
           </span>
           <span style={{ color: 'rgba(255,255,255,0.2)', fontSize: '0.82rem' }}>•</span>
           <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: '0.82rem', fontWeight: 600 }}>

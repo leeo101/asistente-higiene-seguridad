@@ -643,7 +643,7 @@ export default function LiftingForm(): React.ReactElement | null {
                             <div className="flex gap-[1rem] flex-wrap">
                                 {[
                 { id: 'operator', label: 'Operador', checked: showSignatures.operator },
-                { id: 'professional', label: 'Especialista H&S', checked: showSignatures.professional },
+                { id: 'professional', label: 'Profesional', checked: showSignatures.professional },
                 { id: 'supervisor', label: 'Supervisor de Izaje', checked: showSignatures.supervisor }].
                 map((sig) =>
                 <label key={sig.id} style={{
@@ -688,7 +688,7 @@ export default function LiftingForm(): React.ReactElement | null {
                 } : null}
                 box2={showSignatures.professional ? {
                   title: 'PROFESIONAL H&S',
-                  subtitle: (professional.name || 'Firma de Especialista').toUpperCase(),
+                  subtitle: (professional.name || 'Profesional').toUpperCase(),
                   signatureUrl: plan.professionalSignature || professional.signature || null,
                   stampUrl: plan.professionalStamp || professional.stamp || null,
                   isProfessional: true,
@@ -722,7 +722,7 @@ export default function LiftingForm(): React.ReactElement | null {
                             {showSignatures.professional &&
               <div className="animate-fade-in bg-[rgba(var(--color-surface-rgb),_0.3)] backdrop-filter-[blur(10px)] rounded-[16px] p-[1.5rem] border-[1px_solid_var(--glass-border)]">
                                     <div className="text-[0.85rem] font-[800] text-[var(--color-text-secondary)] mb-[1rem] uppercase tracking-[]">
-                                        Firma de Especialista H&S
+                                        Firma del Profesional
                                     </div>
                                     <SignatureCanvas
                   onSave={(sig) => setPlan((prev: any) => ({ ...prev, professionalSignature: sig || '' }))}

@@ -1,3 +1,4 @@
+import { GEMINI_FLASH_MODELS } from './_geminiModels.js';
 import { GoogleGenerativeAI, SchemaType } from '@google/generative-ai';
 import { verifyToken, setCorsHeaders } from './_verifyToken.js';
 
@@ -86,11 +87,7 @@ Evalúa personDetected, helmetUsed, shoesUsed, glovesUsed, clothingUsed, ppeComp
             },
         };
 
-        const models = [
-            "gemini-2.5-flash",
-            "gemini-2.0-flash",
-            "gemini-flash-latest"
-        ];
+        const models = GEMINI_FLASH_MODELS;
 
         const safetySettings = [
             { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_NONE" },

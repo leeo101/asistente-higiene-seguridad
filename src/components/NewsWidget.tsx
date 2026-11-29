@@ -7,105 +7,105 @@ const NEWS_BY_COUNTRY: Record<string, Array<{ id: number; title: string; descrip
   argentina: [
   {
     id: 1,
-    title: "Nuevo Protocolo de Valoración del Daño (Res. 7/2026)",
-    description: "La SRT oficializó el protocolo para estandarizar la evidencia médica ante Comisiones Médicas, derogando la Res. 886/17.",
-    date: "Urgente",
-    tag: "SRT 2026",
-    link: "https://www.argentina.gob.ar/srt"
+    title: "Res. SRT 30/2023 y 7/2024: Evaluación de Estrés por Calor",
+    description: "Vigencia del protocolo de carga térmica con criterios ACGIH, apto médico específico y plan de aclimatación de 5 a 14 días.",
+    date: "Vigente",
+    tag: "Res. SRT 30/23",
+    link: "https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-30-2023-387988/texto"
   },
   {
     id: 2,
-    title: "Ley 6.912: Colegiatura CABA",
-    description: "Es oficial la matriculación obligatoria para ejercer Higiene y Seguridad en la Ciudad Autónoma de Buenos Aires.",
-    date: "Nuevo",
-    tag: "Normativa",
-    link: "https://boletinoficial.buenosaires.gob.ar"
+    title: "Res. SRT 61/2023: Medidas de Seguridad para Trabajo en Altura",
+    description: "Requisitos obligatorios de sistemas anticaídas certificados, puntos de anclaje, cálculo de distancia libre de caída y plan de rescate.",
+    date: "Vigente",
+    tag: "Res. SRT 61/23",
+    link: "https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-61-2023-392567/texto"
   },
   {
     id: 3,
-    title: "Reformas en Comisiones Médicas (Res. 5/2026)",
-    description: "Cambios en los plazos y estrategia probatoria, que ahora debe presentarse íntegramente en la primera audiencia.",
-    date: "Actualidad",
-    tag: "Laboral",
+    title: "Res. SIyC 18/2025: Reglamento Técnico de Certificación de EPP",
+    description: "Actualiza el régimen de certificación de Elementos de Protección Personal reconociendo normas IRAM e internacionales y el Marcado AR.",
+    date: "Normativa",
+    tag: "EPP / Res. 299/11",
     link: "https://www.argentina.gob.ar/srt"
   }],
 
   chile: [
   {
     id: 1,
-    title: "Plena entrada en vigor del D.S. N° 44",
-    description: "A un año de su inicio, la Dirección del Trabajo intensifica la fiscalización del Sistema de Gestión (SG-SST) en empresas.",
-    date: "Urgente",
-    tag: "Fiscalización",
+    title: "D.S. N° 44 MINTRAB: Gestión Preventiva de Riesgos Laborales",
+    description: "Reglamento que exige implementar el Sistema de Gestión de Seguridad y Salud en el Trabajo (SG-SST), matriz IPER y Comités Paritarios.",
+    date: "Vigente",
+    tag: "DS 44 / SUSESO",
     link: "https://www.suseso.gob.cl/"
   },
   {
     id: 2,
-    title: "Circular 3.914 SUSESO: Lugares Compartidos",
-    description: "Nuevas directivas obligatorias para coordinar matrices de riesgos entre contratistas y principales que compartan recinto.",
-    date: "Nuevo",
-    tag: "SUSESO 2026",
+    title: "Protocolo CEAL-SM / SUSESO de Riesgos Psicosociales",
+    description: "Evaluación y vigilancia obligatoria de factores de riesgo psicosocial laboral en todos los centros de trabajo.",
+    date: "Protocolo",
+    tag: "SUSESO",
     link: "https://www.suseso.gob.cl/"
   },
   {
     id: 3,
-    title: "Actualización Compendio de Normas",
-    description: "La SUSESO publicó la versión 111 de su compendio del Seguro de Accidentes incorporando las últimas directrices.",
+    title: "Compendio de Normas del Seguro Social Ley 16.744",
+    description: "Directrices actualizadas de la SUSESO sobre calificación de accidentes, enfermedades profesionales y prevención.",
     date: "Actualidad",
-    tag: "Seguro",
+    tag: "Ley 16.744",
     link: "https://www.suseso.gob.cl/"
   }],
 
   bolivia: [
   {
     id: 1,
-    title: "Campaña Nacional de Seguridad",
-    description: "El Ministerio de Trabajo lanza campaña para reducir accidentes en el sector construcción.",
-    date: "Hace 2 días",
+    title: "Normas Técnicas de Seguridad (NTS 001 a 009)",
+    description: "Cumplimiento obligatorio en iluminación, ruido, trabajo en altura, andamios, manipulación de escaleras y trabajos en caliente.",
+    date: "Vigente",
     tag: "MIN TRABAJO",
     link: "https://www.mintrabajo.gob.bo/"
   },
   {
     id: 2,
-    title: "Inspecciones en Santa Cruz",
-    description: "Autoridades intensifican controles preventivos en establecimientos industriales de la región.",
-    date: "Hace 1 semana",
-    tag: "Prevención",
+    title: "Programas de Seguridad y Salud en el Trabajo (PSST)",
+    description: "Exigencia de presentación y aprobación de programas preventivos conforme al D.L. 16.998.",
+    date: "Prevención",
+    tag: "DL 16.998",
     link: "https://www.mintrabajo.gob.bo/"
   }],
 
   paraguay: [
   {
     id: 1,
-    title: "Avances en Salud Laboral",
-    description: "MTESS presenta avances en la protección de la salud y seguridad de los trabajadores paraguayos.",
-    date: "Hace 4 días",
+    title: "Reglamento General Técnico Dec. 14.390/92",
+    description: "Disposiciones vigentes del MTESS sobre seguridad, higiene y medicina del trabajo en establecimientos industriales y comerciales.",
+    date: "Vigente",
     tag: "MTESS",
     link: "https://www.mtess.gov.py/"
   },
   {
     id: 2,
-    title: "Capacitación de Seguridad",
-    description: "Jornadas técnicas para empresas del sector servicios sobre prevención de incendios.",
-    date: "Hace 1 semana",
-    tag: "Técnico",
+    title: "Ley 5.804 del Sistema Nacional de Prevención de Riesgos Laborales",
+    description: "Lineamientos para la gestión preventiva, comités internos y formación continua en seguridad laboral.",
+    date: "Técnico",
+    tag: "Ley 5.804",
     link: "https://www.mtess.gov.py/"
   }],
 
   uruguay: [
   {
     id: 1,
-    title: "Nuevos lineamientos en Altura",
-    description: "La IGTSS actualiza criterios de seguridad para el uso de andamios y plataformas elevadoras.",
-    date: "Hace 3 días",
+    title: "Decreto 125/014: Seguridad e Higiene en la Construcción",
+    description: "Criterios de la IGTSS sobre andamios, trabajo en altura, excavaciones, instalaciones eléctricas y servicios preventivos.",
+    date: "Vigente",
     tag: "IGTSS",
     link: "https://www.gub.uy/ministerio-trabajo-seguridad-social/"
   },
   {
     id: 2,
-    title: "Semana de la Seguridad",
-    description: "Actividades de sensibilización nacional bajo el marco del Decreto 406/88.",
-    date: "Hace 1 semana",
+    title: "Decreto 406/88 y Decreto 291/007",
+    description: "Reglamentación general de seguridad laboral e instancias de cooperación bipartita en salud y seguridad.",
+    date: "Normativa",
     tag: "MTSS",
     link: "https://www.gub.uy/ministerio-trabajo-seguridad-social/"
   }],
@@ -204,18 +204,18 @@ const NEWS_BY_COUNTRY: Record<string, Array<{ id: number; title: string; descrip
   {
     id: 1,
     title: "Tendencias Globales en Seguridad 4.0",
-    description: "Cómo la IA y el IoT están transformando la gestión de riesgos en la industria moderna.",
-    date: "Hace 2 días",
+    description: "Cómo la IA y la digitalización en campo transforman la gestión preventiva y la trazabilidad documental.",
+    date: "Tendencia",
     tag: "Innovación",
-    link: "#"
+    link: "https://www.iso.org/standard/63787.html"
   },
   {
     id: 2,
-    title: "Importancia de la Salud Mental en el Trabajo",
-    description: "Nuevos estudios destacan el impacto de la prevención de riesgos psicosociales en la productividad.",
-    date: "Hace 1 semana",
-    tag: "Salud",
-    link: "#"
+    title: "Gestión de Riesgos Psicosociales (ISO 45003)",
+    description: "Directrices internacionales para integrar la salud psicológica y el bienestar dentro del sistema de gestión de SST.",
+    date: "Estándar",
+    tag: "ISO 45003",
+    link: "https://www.iso.org/standard/64283.html"
   }]
 
 };

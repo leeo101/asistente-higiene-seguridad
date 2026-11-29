@@ -9,7 +9,7 @@ import {
   ArrowRight, X, SignOut, CalendarBlank,
   ChatText, Sun, Moon, Star, ChartPieSlice,
   CreditCard, Crown, Image as ImageIconPh, UploadSimple,
-  CheckCircle, Info, Bell, Pulse as Activity,
+  CheckCircle, Info, Bell, Pulse as Activity, CaretDown, CaretUp,
   Tent, Drop as Droplets, SpeakerHigh, Flask, MagnifyingGlass, TrendUp as TrendingUp, Truck, Crane, Timer, Sparkle, Lightning, Wind, Package, Archive } from
 '@phosphor-icons/react';
 import { User as FirebaseUser } from 'firebase/auth';
@@ -128,7 +128,7 @@ const quickLinks: QuickLink[] = [
 { to: '/stop-cards', icon: <Warning weight="duotone" size={26} />, label: 'Tarjetas STOP', sub: 'Observaciones Preventivas en Campo', color: '#ef4444', bg: 'rgba(239,68,68,0.1)', premium: true, category: 'management', norm: 'ISO 45001' },
 { to: '/working-at-height', icon: <HardHat weight="duotone" size={26} />, label: 'Trabajo en Altura', sub: 'Permiso Oficial PTSA Res. SRT 61/23, Cálculo DLC y Anclaje 22 kN', color: '#f59e0b', bg: 'rgba(245,158,11,0.1)', premium: true, category: 'critical', featured: true, badge: 'Res. SRT 61/23', norm: 'Res. SRT 61/23' },
 { to: '/lifting-form', icon: <Crane weight="duotone" size={26} />, label: 'Izaje y Grúas', sub: 'Plan de Izaje, Riggers y Pre-check de Grúas', color: '#f59e0b', bg: 'rgba(245,158,11,0.1)', premium: true, category: 'critical', norm: 'ASME B30' },
-{ to: '/fleet-form', icon: <Truck weight="duotone" size={26} />, label: 'Flota y Vehículos', sub: 'Check Pre-operacional — ISO 39001', color: '#0ea5e9', bg: 'rgba(14,165,233,0.1)', premium: true, category: 'management', norm: 'ISO 39001' },
+{ to: '/fleet-form', icon: <Truck weight="duotone" size={26} />, label: 'Flota y Cargas (Líquidas / Tubulares)', sub: 'Checklist Cisternas (Petróleo, Gasolina, Agua) y Material Tubular — Ley 24.449', color: '#0ea5e9', bg: 'rgba(14,165,233,0.1)', premium: true, category: 'management', norm: 'Ley 24.449 / ISO 39001' },
 { to: '/evacuation-history', icon: <Timer weight="duotone" size={26} />, label: 'Simulador de Evacuación', sub: 'Simulación de Tiempos de Evacuación', color: '#ec4899', bg: 'rgba(236,72,153,0.1)', premium: true, category: 'specific', norm: 'NFPA 101' },
 { to: '/legajos', icon: <FileText weight="duotone" size={26} />, label: 'Legajos Técnicos', sub: 'Legajos Profesionales — Dec. 351/79', color: '#eab308', bg: 'rgba(234,179,8,0.1)', premium: true, category: 'management', featured: true, badge: 'Nuevo', norm: 'Dec. 351' },
 { to: '/medical', icon: <Activity weight="duotone" size={26} />, label: 'Aptitudes Médicas', sub: 'Preocupacionales, Periódicos y Egreso', color: '#10b981', bg: 'rgba(16,185,129,0.1)', premium: true, category: 'management', featured: true, badge: 'Nuevo', norm: 'Res. 37/10' },
@@ -149,6 +149,7 @@ const quickLinks: QuickLink[] = [
 { to: '/arc-flash', icon: <Lightning weight="duotone" size={26} />, label: 'Arco Eléctrico (Arc Flash)', sub: 'Cálculo de Energía Incidente (cal/cm²), EPP y Tensión — NFPA 70E & Res. SRT 3068/14', color: '#eab308', bg: 'rgba(234,179,8,0.1)', premium: true, category: 'critical', featured: true, badge: 'NFPA 70E', norm: 'NFPA 70E' },
 { to: '/industrial-environment', icon: <Droplets weight="duotone" size={26} />, label: 'Efluentes y Emisiones', sub: 'Monitoreo Ambiental en Chimeneas y Vertidos — Ley 25.675 & Dec. 351/79', color: '#0d9488', bg: 'rgba(13,148,136,0.1)', premium: true, category: 'specific', featured: true, badge: 'Ley 25.675', norm: 'Ley 25.675' },
 { to: '/forklifts', icon: <Truck weight="duotone" size={26} />, label: 'Autoelevadores (SRT 960)', sub: 'Carnet Anexo I, Check Pre-op y Mantenimiento — Res. SRT 960/15', color: '#d97706', bg: 'rgba(217,119,6,0.1)', premium: true, category: 'critical', featured: true, badge: 'Res. 960/15', norm: 'Res. SRT 960/15' },
+{ to: '/operations-control', icon: <Truck weight="duotone" size={26} />, label: 'Hidrogrúas, Tanques, Izaje y Calibración', sub: 'Tablero de Vencimientos: Tanques Cisterna, Hidrogrúas, Eslingas/Grilletes, Carnets Chofer e Instrumental', color: '#0284c7', bg: 'rgba(2,132,199,0.1)', premium: true, category: 'critical', featured: true, badge: 'Nuevo', norm: 'ASME B30 / Ley 24.449' },
 { to: '/legal-matrix', icon: <Gavel weight="duotone" size={26} />, label: 'Matriz Legal (ISO 45001)', sub: 'Evaluación de Conformidad Legal — ISO 45001 Cl. 9.1.2 & Ley 19.587', color: '#2563eb', bg: 'rgba(37,99,235,0.1)', premium: true, category: 'management', featured: true, badge: 'ISO 45001', norm: 'ISO 45001' },
 { to: '/ventilation', icon: <Wind weight="duotone" size={26} />, label: 'Ventilación (Dec. 351)', sub: 'Cálculo de Caudales y Renovaciones — Dec. 351/79 Cap. 11 y Anexo III', color: '#0d9488', bg: 'rgba(13,148,136,0.1)', premium: true, category: 'specific', featured: true, badge: 'Dec. 351/79', norm: 'Dec. 351/79' },
 { to: '/pts', icon: <FileText weight="duotone" size={26} />, label: 'Procedimientos (PTS)', sub: 'Biblioteca y Generador de POETS/SOP — ISO 45001 y Ley 19.587', color: '#6366f1', bg: 'rgba(99,102,241,0.1)', premium: true, category: 'docs', featured: true, badge: 'ISO 45001', norm: 'ISO 45001' },
@@ -282,6 +283,7 @@ export default function Home(): React.ReactElement {
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [isMobile, setIsMobile] = useState(false);
+  const [isHeroExpanded, setIsHeroExpanded] = useState(false);
   const [recentModulePaths, setRecentModulePaths] = useState<Set<string>>(new Set());
   const [moduleCounts, setModuleCounts] = useState<Record<string, number>>({});
   const [favorites, setFavorites] = useState<string[]>(() => {
@@ -305,6 +307,14 @@ export default function Home(): React.ReactElement {
       }
       return updated;
     });
+  };
+
+  const handleOpenModule = (e: React.MouseEvent, path: string) => {
+    // Si hicieron clic en el botón de favorito (estrella), no navegar
+    if ((e.target as HTMLElement)?.closest('[data-fav-btn="true"]')) {
+      return;
+    }
+    navigate(path);
   };
 
   const categories = useMemo(() => {
@@ -597,11 +607,14 @@ export default function Home(): React.ReactElement {
     }
 
     if (location.state?.scrollTo) {
+      const targetId = `module-${location.state.scrollTo}`;
       setTimeout(() => {
-        const el = document.getElementById(`module-${location.state.scrollTo}`);
+        const el = document.getElementById(targetId);
         if (el) {
           el.scrollIntoView({ behavior: 'auto', block: 'center' });
         }
+        // Limpiar location.state.scrollTo para que no vuelva a hacer scroll al actualizarse syncPulse
+        navigate(location.pathname, { replace: true, state: {} });
       }, 100);
     }
   }, [syncPulse, currentUser, location]);
@@ -889,7 +902,31 @@ export default function Home(): React.ReactElement {
                 </div>
               </div>
 
+              {/* BOTÓN DESPLEGABLE EN CELULAR PARA EXPANDIR / CONTRAER EL RESTO DEL PANEL OPERATIVO */}
+              {isMobile && (
+                <div className="col-span-full mt-1">
+                  <button
+                    type="button"
+                    onClick={() => setIsHeroExpanded((prev) => !prev)}
+                    className="w-full py-2.5 px-4 rounded-2xl bg-[rgba(15,23,42,0.75)] hover:bg-[rgba(30,41,59,0.9)] border border-blue-400/35 text-blue-200 font-extrabold text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer shadow-md transition-all"
+                  >
+                    <span>
+                      {isHeroExpanded
+                        ? 'Ocultar detalles del panel (Score, KPIs y Favoritos)'
+                        : 'Ver Score H&S, KPIs, Actividad y Favoritos'}
+                    </span>
+                    {isHeroExpanded ? (
+                      <CaretUp size={16} weight="bold" className="text-blue-300" />
+                    ) : (
+                      <CaretDown size={16} weight="bold" className="text-blue-300 animate-bounce" />
+                    )}
+                  </button>
+                </div>
+              )}
+
               {/* TARJETA 2: SCORE H&S + DESGLOSE DE CUMPLIMIENTO */}
+              {(!isMobile || isHeroExpanded) && (
+              <>
               <div className="bento-item bento-score">
                 <div style={{ filter: isMobile ? 'none' : 'blur(25px)' }} className="absolute bottom-[-20%] left-[50%] transform-[translateX(-50%)] w-[180px] h-[180px] bg-[radial-gradient(circle,_rgba(16,185,129,0.22)_0%,_transparent_70%)] pointer-events-none" />
 
@@ -1203,6 +1240,8 @@ export default function Home(): React.ReactElement {
                   })}
                 </div>
               </div>
+              </>
+              )}
             </div>
           </div>
         </div>
@@ -1281,7 +1320,7 @@ export default function Home(): React.ReactElement {
                   if (activeCategory === 'fav') return favorites.includes(link.to);
                   if (activeCategory === 'new') {
                     return (
-                      ['/forklifts', '/grounding', '/noise-assessment', '/lighting', '/legal-matrix', '/ventilation', '/pts', '/racks', '/dossier', '/toolbox-talk', '/rgrl', '/rar', '/working-at-height', '/ppe-tracker', '/arc-flash', '/atex'].includes(link.to) ||
+                      ['/forklifts', '/operations-control', '/grounding', '/noise-assessment', '/lighting', '/legal-matrix', '/ventilation', '/pts', '/racks', '/dossier', '/toolbox-talk', '/rgrl', '/rar', '/working-at-height', '/ppe-tracker', '/arc-flash', '/atex'].includes(link.to) ||
                       link.badge === 'Nuevo'
                     );
                   }
@@ -1300,7 +1339,7 @@ export default function Home(): React.ReactElement {
                     if (activeCategory === 'fav') return favorites.includes(link.to);
                     if (activeCategory === 'new') {
                       return (
-                        ['/forklifts', '/grounding', '/noise-assessment', '/lighting', '/legal-matrix', '/ventilation', '/pts', '/racks', '/dossier', '/toolbox-talk', '/rgrl', '/rar', '/working-at-height', '/ppe-tracker', '/arc-flash', '/atex'].includes(link.to) ||
+                        ['/forklifts', '/operations-control', '/grounding', '/noise-assessment', '/lighting', '/legal-matrix', '/ventilation', '/pts', '/racks', '/dossier', '/toolbox-talk', '/rgrl', '/rar', '/working-at-height', '/ppe-tracker', '/arc-flash', '/atex'].includes(link.to) ||
                         link.badge === 'Nuevo'
                       );
                     }
@@ -1328,6 +1367,10 @@ export default function Home(): React.ReactElement {
                   <Link
                     key={link.to}
                     to={link.to}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      handleOpenModule(e, link.to);
+                    }}
                     id={`module-${link.to.replace('/', '')}`}
                     className="module-card module-card-animate"
                     style={{
@@ -1368,6 +1411,7 @@ export default function Home(): React.ReactElement {
                     }} className="absolute flex items-center gap-[4px] z-[3]">
                       <button
                         type="button"
+                        data-fav-btn="true"
                         onClick={(e) => {
                           e.preventDefault();
                           e.stopPropagation();

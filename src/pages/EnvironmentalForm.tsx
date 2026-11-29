@@ -324,7 +324,7 @@ export default function EnvironmentalForm(): React.ReactElement | null {
                             <div className="flex gap-[1rem] flex-wrap justify-center">
                                 {[
                 { id: 'operator', label: 'Técnico de Campo' },
-                { id: 'professional', label: 'Especialista H&S' },
+                { id: 'professional', label: 'Profesional' },
                 { id: 'supervisor', label: 'Responsable / Auditor' }].
                 map((sig) => {
                   const isChecked = showSignatures[sig.id as keyof typeof showSignatures];
@@ -388,7 +388,7 @@ export default function EnvironmentalForm(): React.ReactElement | null {
                 } : null}
                 box2={showSignatures.professional ? {
                   title: 'ESPECIALISTA H&S',
-                  subtitle: (professional.name || 'Firma de Especialista').toUpperCase(),
+                  subtitle: (professional.name || 'Profesional').toUpperCase(),
                   signatureUrl: measurement.professionalSignature || professional.signature || null,
                   stampUrl: measurement.professionalStamp || professional.stamp || null,
                   isProfessional: true,
@@ -421,7 +421,7 @@ export default function EnvironmentalForm(): React.ReactElement | null {
                                     <SignatureCanvas
                   onSave={(sig) => setMeasurement((prev: any) => ({ ...prev, professionalSignature: sig || '' }))}
                   initialImage={measurement.professionalSignature || professional.signature}
-                  title="Firma de Especialista H&S" />
+                  title="Firma del Profesional" />
                 
                                 </div>
               }

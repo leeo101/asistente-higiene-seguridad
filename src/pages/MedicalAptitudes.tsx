@@ -1338,7 +1338,7 @@ _Generado con Asistente H&S - Conforme Res. SRT 37/2010 y Ley 19.587_`;
                   } : null}
                   box3={showSignatures.professional ? {
                     title: (formData.professionalTitle || professional.title || 'PROFESIONAL HIGIENE Y SEGURIDAD').toUpperCase(),
-                    subtitle: (formData.professionalName || professional.name || 'FIRMA Y SELLO PROFESIONAL').toUpperCase(),
+                    subtitle: (formData.professionalName || professional.name || 'PROFESIONAL').toUpperCase(),
                     signatureUrl: formData.professionalSignature || professional.signature || null,
                     stampUrl: formData.professionalStamp || professional.stamp || null,
                     isProfessional: true,

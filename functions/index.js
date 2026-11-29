@@ -13,6 +13,7 @@ const cors = require("cors")({
 });
 const { MercadoPagoConfig, Preference } = require("mercadopago");
 const { GoogleGenerativeAI } = require("@google/generative-ai");
+const GEMINI_FLASH_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-latest"];
 const nodemailer = require("nodemailer");
 const admin = require("firebase-admin");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
@@ -175,7 +176,7 @@ Devuelve ÚNICAMENTE un objeto JSON estricto, sin texto adicional, con el siguie
 Importante: Las coordenadas [ymin, xmin, ymax, xmax] deben estar normalizadas de 0 a 1000.`;
 
             const imagePart = { inlineData: { data: base64Data, mimeType } };
-            const models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"];
+            const models = GEMINI_FLASH_MODELS;
 
             let result;
             let lastError;
@@ -255,7 +256,7 @@ Devolvé tu análisis en formato JSON estricto con la siguiente estructura:
   "recomendaciones": ["Rec 1", "Rec 2"]
 }`;
 
-            const models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"];
+            const models = GEMINI_FLASH_MODELS;
             let result;
             let lastError;
             for (const modelName of models) {
@@ -335,7 +336,7 @@ ${companyContext}`;
             
 Mensaje del usuario: ${message}`;
 
-            const models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"];
+            const models = GEMINI_FLASH_MODELS;
             let result;
             let lastError;
             for (const modelName of models) {
@@ -405,7 +406,7 @@ Devolvé UNICAMENTE un JSON array válido con los pasos a seguir, donde cada obj
                 }
             };
 
-            const models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"];
+            const models = GEMINI_FLASH_MODELS;
             let result;
             let lastError;
             for (const modelName of models) {
@@ -546,21 +547,37 @@ exports.checkExpirationsJob = onSchedule("every day 08:00", async (event) => {
     }
 
     try {
+        const isDueForPush = (daysLeft) =>
+            daysLeft !== null && (daysLeft <= 0 || daysLeft === 1 || daysLeft === 3 || daysLeft === 7 || daysLeft === 15 || daysLeft === 30);
+        const formatDueText = (daysLeft) =>
+            daysLeft < 0
+                ? `está VENCIDO hace ${Math.abs(daysLeft)} día(s)`
+                : daysLeft === 0
+                ? 'vence HOY'
+                : `vence en ${daysLeft} día(s)`;
+
+        // Obtener todos los UIDs que tengan tokens FCM registrados (collectionGroup evita depender de que exista el doc padre users/{uid})
+        const allTokenDocs = await admin.firestore().collectionGroup("fcmTokens").get();
+        const uidSet = new Set();
+        allTokenDocs.docs.forEach((tDoc) => {
+            const parentUser = tDoc.ref.parent && tDoc.ref.parent.parent;
+            if (parentUser && parentUser.id) uidSet.add(parentUser.id);
+        });
         const usersSnapshot = await admin.firestore().collection("users").get();
-        if (usersSnapshot.empty) {
-            logger.info("No hay usuarios registrados.");
+        usersSnapshot.docs.forEach((uDoc) => uidSet.add(uDoc.id));
+
+        if (uidSet.size === 0) {
+            logger.info("No hay usuarios con dispositivos registrados.");
             return;
         }
 
         let totalMessages = 0;
 
-        for (const userDoc of usersSnapshot.docs) {
-            const uid = userDoc.id;
-            
+        for (const uid of uidSet) {
             // Buscar tokens del usuario
             const tokensSnapshot = await admin.firestore().collection("users").doc(uid).collection("fcmTokens").get();
             if (tokensSnapshot.empty) continue; // No tiene dispositivos registrados para push
-            
+
             const tokens = tokensSnapshot.docs.map(doc => doc.data().token).filter(t => t);
             if (tokens.length === 0) continue;
 
@@ -574,10 +591,10 @@ exports.checkExpirationsJob = onSchedule("every day 08:00", async (event) => {
                     const recargaRaw = ext.vencimientoRecarga || ext.ultimaCarga;
                     if (recargaRaw) {
                         const daysLeft = getDaysLeft(recargaRaw, 12);
-                        if (daysLeft === 0 || daysLeft === 7) {
+                        if (isDueForPush(daysLeft)) {
                             notificationsToSend.push({
-                                title: daysLeft === 0 ? "¡Extintor Vencido!" : "Extintor próximo a vencer",
-                                body: `El extintor #${ext.numero || ext.chapa || ext.id} (${ext.ubicacion || 'sin ubicación'}) ${daysLeft === 0 ? 'venció HOY' : 'vence en 7 días'} (Recarga).`,
+                                title: daysLeft <= 0 ? "🧯 ¡Extintor Vencido!" : "🧯 Extintor próximo a vencer",
+                                body: `Extintor #${ext.numero || ext.chapa || ext.id} (${ext.ubicacion || 'sin ubicación'}) ${formatDueText(daysLeft)} (Recarga).`,
                                 url: "/extintores"
                             });
                         }
@@ -585,10 +602,10 @@ exports.checkExpirationsJob = onSchedule("every day 08:00", async (event) => {
                     const phRaw = ext.vencimientoPH || ext.ultimaPH;
                     if (phRaw) {
                         const daysLeft = getDaysLeft(phRaw, 60);
-                        if (daysLeft === 0 || daysLeft === 7) {
+                        if (isDueForPush(daysLeft)) {
                             notificationsToSend.push({
-                                title: daysLeft === 0 ? "¡Extintor Vencido!" : "Extintor próximo a vencer",
-                                body: `El extintor #${ext.numero || ext.chapa || ext.id} (${ext.ubicacion || 'sin ubicación'}) ${daysLeft === 0 ? 'venció HOY' : 'vence en 7 días'} (P. Hidráulica).`,
+                                title: daysLeft <= 0 ? "🧯 ¡Prueba Hidráulica Vencida!" : "🧯 PH de Extintor por vencer",
+                                body: `Extintor #${ext.numero || ext.chapa || ext.id} (${ext.ubicacion || 'sin ubicación'}) ${formatDueText(daysLeft)} (P. Hidráulica).`,
                                 url: "/extintores"
                             });
                         }
@@ -596,19 +613,18 @@ exports.checkExpirationsJob = onSchedule("every day 08:00", async (event) => {
                 }
             }
 
-            // (Se podrían agregar más chequeos para contratistas, EPP, etc. aquí usando el mismo patrón)
-            
             // 2. CONTRATISTAS
             const contractorsDoc = await admin.firestore().collection("users").doc(uid).collection("data").doc("contractors_data").get();
             if (contractorsDoc.exists) {
                 const items = contractorsDoc.data().items || [];
                 for (const c of items) {
-                    if (c.documentExpiresAt) {
-                        const daysLeft = getDaysLeft(c.documentExpiresAt, 0);
-                        if (daysLeft === 0 || daysLeft === 7) {
+                    const exp = c.documentExpiresAt || c.vencimiento;
+                    if (exp) {
+                        const daysLeft = getDaysLeft(exp, 0);
+                        if (isDueForPush(daysLeft)) {
                             notificationsToSend.push({
-                                title: daysLeft === 0 ? "¡Documentación Vencida!" : "Documentación próxima a vencer",
-                                body: `La documentación principal del contratista ${c.name} ${daysLeft === 0 ? 'venció HOY' : 'vence en 7 días'}.`,
+                                title: daysLeft <= 0 ? "🏢 ¡Documentación Contratista Vencida!" : "🏢 Contratista próximo a vencer",
+                                body: `Documentación de ${c.name || c.empresa} ${formatDueText(daysLeft)}.`,
                                 url: "/contractors"
                             });
                         }
@@ -623,20 +639,20 @@ exports.checkExpirationsJob = onSchedule("every day 08:00", async (event) => {
                 for (const w of items) {
                     if (w.artExpiresAt) {
                         const daysLeft = getDaysLeft(w.artExpiresAt, 0);
-                        if (daysLeft === 0 || daysLeft === 7) {
+                        if (isDueForPush(daysLeft)) {
                             notificationsToSend.push({
-                                title: daysLeft === 0 ? "¡ART Vencida!" : "ART próxima a vencer",
-                                body: `La ART de ${w.name} ${daysLeft === 0 ? 'venció HOY' : 'vence en 7 días'}.`,
+                                title: daysLeft <= 0 ? "👷 ¡ART Vencida!" : "👷 ART próxima a vencer",
+                                body: `La ART de ${w.name} ${formatDueText(daysLeft)}.`,
                                 url: "/contractors"
                             });
                         }
                     }
                     if (w.lifeInsuranceExpiresAt) {
                         const daysLeft = getDaysLeft(w.lifeInsuranceExpiresAt, 0);
-                        if (daysLeft === 0 || daysLeft === 7) {
+                        if (isDueForPush(daysLeft)) {
                             notificationsToSend.push({
-                                title: daysLeft === 0 ? "¡Seguro Vencido!" : "Seguro próximo a vencer",
-                                body: `El Seguro de Vida de ${w.name} ${daysLeft === 0 ? 'venció HOY' : 'vence en 7 días'}.`,
+                                title: daysLeft <= 0 ? "👷 ¡Seguro de Vida Vencido!" : "👷 Seguro próximo a vencer",
+                                body: `El Seguro de Vida de ${w.name} ${formatDueText(daysLeft)}.`,
                                 url: "/contractors"
                             });
                         }
@@ -649,69 +665,140 @@ exports.checkExpirationsJob = onSchedule("every day 08:00", async (event) => {
             if (ppeDoc.exists) {
                 const items = ppeDoc.data().items || [];
                 for (const ppe of items) {
-                    if (ppe.purchaseDate && ppe.lifeMonths) {
-                        const daysLeft = getDaysLeft(ppe.purchaseDate, ppe.lifeMonths);
-                        if (daysLeft === 0 || daysLeft === 7) {
-                            notificationsToSend.push({
-                                title: daysLeft === 0 ? "¡EPP Vencido!" : "EPP próximo a vencer",
-                                body: `El equipo ${ppe.type || ppe.name} entregado a ${ppe.assignedTo || 'alguien'} ${daysLeft === 0 ? 'venció HOY' : 'vence en 7 días'} y requiere recambio.`,
-                                url: "/ppe-tracker"
-                            });
-                        }
+                    const expDate = ppe.vencimiento || ppe.expirationDate;
+                    const daysLeft = expDate ? getDaysLeft(expDate, 0) : (ppe.purchaseDate ? getDaysLeft(ppe.purchaseDate, ppe.lifeMonths || 12) : null);
+                    if (isDueForPush(daysLeft)) {
+                        notificationsToSend.push({
+                            title: daysLeft <= 0 ? "🦺 ¡EPP Vencido!" : "🦺 EPP próximo a vencer",
+                            body: `EPP ${ppe.type || ppe.name || 'Elemento'} (${ppe.responsible || ppe.assignedTo || 'Personal'}) ${formatDueText(daysLeft)}.`,
+                            url: "/ppe-tracker"
+                        });
                     }
                 }
             }
 
-            // 5. CAPACITACIONES (Vencen al año)
+            // 5. CAPACITACIONES
             const trainDoc = await admin.firestore().collection("users").doc(uid).collection("data").doc("training_history").get();
             if (trainDoc.exists) {
                 const items = trainDoc.data().items || [];
                 for (const t of items) {
-                    if (t.fecha) {
-                        const daysLeft = getDaysLeft(t.fecha, 12);
-                        if (daysLeft === 0 || daysLeft === 7) {
-                            notificationsToSend.push({
-                                title: daysLeft === 0 ? "¡Capacitación Vencida!" : "Renovación de Capacitación",
-                                body: `La capacitación "${t.tema}" dictada el ${t.fecha} cumple 1 año ${daysLeft === 0 ? 'HOY' : 'en 7 días'}. Considerar renovación.`,
-                                url: "/training"
-                            });
-                        }
+                    const exp = t.nextTrainingDate || t.vencimiento;
+                    const daysLeft = exp ? getDaysLeft(exp, 0) : (t.fecha ? getDaysLeft(t.fecha, 12) : null);
+                    if (isDueForPush(daysLeft)) {
+                        notificationsToSend.push({
+                            title: daysLeft <= 0 ? "🎓 ¡Capacitación Vencida!" : "🎓 Renovación de Capacitación",
+                            body: `Capacitación "${t.topic || t.tema || 'Programada'}" ${formatDueText(daysLeft)}.`,
+                            url: "/training-management"
+                        });
                     }
                 }
             }
 
-            // 6. SIMULACROS (Vencen al año)
+            // 6. SIMULACROS
             const drillDoc = await admin.firestore().collection("users").doc(uid).collection("data").doc("drills_history").get();
             if (drillDoc.exists) {
                 const items = drillDoc.data().items || [];
                 for (const d of items) {
-                    if (d.fecha) {
-                        const daysLeft = getDaysLeft(d.fecha, 12);
-                        if (daysLeft === 0 || daysLeft === 7) {
-                            notificationsToSend.push({
-                                title: daysLeft === 0 ? "¡Simulacro Vencido!" : "Simulacro Anual Próximo",
-                                body: `El simulacro en ${d.empresa || 'la empresa'} realizado el ${d.fecha} cumple 1 año ${daysLeft === 0 ? 'HOY' : 'en 7 días'}.`,
-                                url: "/drills"
-                            });
-                        }
+                    const daysLeft = d.vencimiento ? getDaysLeft(d.vencimiento, 0) : (d.fecha ? getDaysLeft(d.fecha, 12) : null);
+                    if (isDueForPush(daysLeft)) {
+                        notificationsToSend.push({
+                            title: daysLeft <= 0 ? "🚨 ¡Simulacro Anual Vencido!" : "🚨 Simulacro Anual Próximo",
+                            body: `Simulacro en ${d.empresa || d.sector || 'establecimiento'} ${formatDueText(daysLeft)}.`,
+                            url: "/drills"
+                        });
                     }
                 }
             }
 
-            // 7. CALENDARIO DE SEGURIDAD (Eventos)
+            // 7. CALENDARIO DE SEGURIDAD
             const calendarDoc = await admin.firestore().collection("users").doc(uid).collection("data").doc("safety_calendar_events").get();
             if (calendarDoc.exists) {
                 const items = calendarDoc.data().items || [];
                 for (const ev of items) {
                     if (ev.date) {
                         const daysLeft = getDaysLeft(ev.date, 0);
-                        if (daysLeft === 0 || daysLeft === 1) { // 1 día antes y el mismo día
+                        if (daysLeft === 0 || daysLeft === 1) {
                             notificationsToSend.push({
-                                title: daysLeft === 0 ? "¡Evento de Hoy!" : "Evento Mañana",
-                                body: `${ev.title}. ${daysLeft === 0 ? 'Hoy' : 'Mañana'}.`,
+                                title: daysLeft === 0 ? "📅 ¡Evento de Hoy!" : "📅 Evento Mañana",
+                                body: `${ev.title} (${daysLeft === 0 ? 'Hoy' : 'Mañana'}).`,
                                 url: "/calendar"
                             });
                         }
+                    }
+                }
+            }
+
+            // 8. TABLERO DE CONTROL: TANQUES, HIDROGRÚAS, IZAJE, CHOFERES Y CALIBRACIONES
+            const tanksDoc = await admin.firestore().collection("users").doc(uid).collection("data").doc("ops_tanks_hydros_db").get();
+            if (tanksDoc.exists) {
+                const items = tanksDoc.data().items || [];
+                for (const t of items) {
+                    if (t.operationalState === 'fuera_de_servicio') continue;
+                    const exp = t.expiryDate || t.hydraulicOrThicknessExpiry;
+                    const daysLeft = getDaysLeft(exp, 0);
+                    if (isDueForPush(daysLeft)) {
+                        const kind = t.assetCategory === 'hidrogrua' ? 'Hidrogrúa' : 'Tanque Cisterna';
+                        notificationsToSend.push({
+                            title: daysLeft <= 0 ? `🏗️ ¡Certificación de ${kind} Vencida!` : `🏗️ ${kind} próximo a vencer`,
+                            body: `${kind} ${t.internalCode} (${t.plateOrSerial}) ${formatDueText(daysLeft)}.`,
+                            url: "/operations-control"
+                        });
+                    }
+                }
+            }
+
+            const riggingDoc = await admin.firestore().collection("users").doc(uid).collection("data").doc("ops_rigging_gear_db").get();
+            if (riggingDoc.exists) {
+                const items = riggingDoc.data().items || [];
+                for (const r of items) {
+                    if (r.condition === 'baja_descarte') continue;
+                    const daysLeft = getDaysLeft(r.expiryDate, 0);
+                    if (isDueForPush(daysLeft)) {
+                        notificationsToSend.push({
+                            title: daysLeft <= 0 ? "⛓️ ¡Elemento de Izaje Vencido!" : "⛓️ Elemento de Izaje por vencer",
+                            body: `Elemento de izaje Tag ${r.tagCode} (${r.wllTons} Tn · ${r.assignedUnit || ''}) ${formatDueText(daysLeft)}.`,
+                            url: "/operations-control"
+                        });
+                    }
+                }
+            }
+
+            const driversDoc = await admin.firestore().collection("users").doc(uid).collection("data").doc("ops_hydro_drivers_db").get();
+            if (driversDoc.exists) {
+                const items = driversDoc.data().items || [];
+                for (const d of items) {
+                    if (d.suspended) continue;
+                    const checks = [
+                        { label: 'Carnet de Hidrogrúa', dt: d.hydroExpiryDate },
+                        { label: 'LINTI Cargas', dt: d.lintiExpiryDate },
+                        { label: 'Manejo Defensivo', dt: d.defensiveDrivingExpiry },
+                        { label: 'Apto Médico', dt: d.medicalFitExpiry }
+                    ];
+                    for (const c of checks) {
+                        const daysLeft = getDaysLeft(c.dt, 0);
+                        if (isDueForPush(daysLeft)) {
+                            notificationsToSend.push({
+                                title: daysLeft <= 0 ? "🪪 ¡Credencial de Chofer Vencida!" : "🪪 Habilitación de Chofer por vencer",
+                                body: `${c.label} de ${d.fullName} ${formatDueText(daysLeft)}.`,
+                                url: "/operations-control"
+                            });
+                        }
+                    }
+                }
+            }
+
+            const calDoc = await admin.firestore().collection("users").doc(uid).collection("data").doc("ops_calibration_eq_db").get();
+            if (calDoc.exists) {
+                const items = calDoc.data().items || [];
+                for (const ins of items) {
+                    if (ins.outOfService) continue;
+                    const daysLeft = getDaysLeft(ins.expiryDate, 0);
+                    if (isDueForPush(daysLeft)) {
+                        notificationsToSend.push({
+                            title: daysLeft <= 0 ? "📟 ¡Calibración Vencida!" : "📟 Equipo de Medición por vencer",
+                            body: `Calibración de ${ins.internalCode} (${ins.brandModel}) ${formatDueText(daysLeft)}.`,
+                            url: "/operations-control"
+                        });
                     }
                 }
             }
@@ -817,7 +904,7 @@ exports.analyzeGeneralRisks = onRequest({ timeoutSeconds: 300, memory: "1GiB" },
 
             const apiKey = process.env.GEMINI_API_KEY || "dummy_key_for_build";
             const genAI = new GoogleGenerativeAI(apiKey);
-            const models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"];
+            const models = GEMINI_FLASH_MODELS;
             
             const prompt = `Actúa como experto en higiene y seguridad. Analiza esta imagen y detecta riesgos laborales.
 Devuelve ÚNICAMENTE un objeto JSON estricto con esta estructura:
@@ -891,7 +978,7 @@ exports.analyzeExtinguisher = onRequest({ timeoutSeconds: 300, memory: "1GiB" },
 
             const apiKey = process.env.GEMINI_API_KEY || "dummy_key_for_build";
             const genAI = new GoogleGenerativeAI(apiKey);
-            const models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"];
+            const models = GEMINI_FLASH_MODELS;
             
             const prompt = `Actúa como un inspector estricto y certificado de extintores y protección contra incendios. Analiza detalladamente la imagen de este extintor (matafuegos) e inspecciona sus componentes críticos.
 Devuelve ÚNICAMENTE un JSON estricto con esta estructura:

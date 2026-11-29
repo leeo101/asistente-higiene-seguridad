@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 
 export interface ExpiryNotification {
   id: string;
-  type: 'ppe' | 'extinguisher' | 'contractor' | 'worker' | 'capa' | 'training' | 'audit' | 'medical' | 'drill' | 'permit';
+  type: 'ppe' | 'extinguisher' | 'contractor' | 'worker' | 'capa' | 'training' | 'audit' | 'medical' | 'drill' | 'permit' | 'operations';
   label: string;
   responsible?: string;
   daysLeft: number;
@@ -320,13 +320,97 @@ export function useExpiryNotifications() {
       });
     } catch { /* ignore */ }
 
+    // ─── Tablero Hidrogrúas, Tanques, Izaje y Calibraciones ─────────────
+    try {
+      const tanks = JSON.parse(localStorage.getItem('ops_tanks_hydros_db') || '[]');
+      tanks.forEach((t: any) => {
+        const exp = t.expiryDate || t.hydraulicOrThicknessExpiry;
+        if (exp) {
+          const daysLeft = getDaysLeft(exp);
+          if (daysLeft !== null && daysLeft <= 30) {
+            items.push({
+              id: `ops-th-${t.id}`,
+              type: 'operations',
+              label: `${t.assetCategory === 'hidrogrua' ? 'Hidrogrúa' : 'Tanque Cisterna'} ${t.internalCode} (${t.plateOrSerial}) — Certificación`,
+              daysLeft,
+              isExpired: daysLeft <= 0,
+              itemId: t.id,
+            });
+          }
+        }
+      });
+
+      const rigging = JSON.parse(localStorage.getItem('ops_rigging_gear_db') || '[]');
+      rigging.forEach((r: any) => {
+        if (r.expiryDate && r.condition !== 'baja_descarte') {
+          const daysLeft = getDaysLeft(r.expiryDate);
+          if (daysLeft !== null && daysLeft <= 30) {
+            items.push({
+              id: `ops-rig-${r.id}`,
+              type: 'operations',
+              label: `Izaje Tag ${r.tagCode} (${r.wllTons} Tn) — Certificación`,
+              daysLeft,
+              isExpired: daysLeft <= 0,
+              itemId: r.id,
+            });
+          }
+        }
+      });
+
+      const drv = JSON.parse(localStorage.getItem('ops_hydro_drivers_db') || '[]');
+      drv.forEach((d: any) => {
+        const checks = [
+          { key: 'hydro', label: 'Carnet Hidrogrúa', dt: d.hydroExpiryDate },
+          { key: 'linti', label: 'LINTI Cargas', dt: d.lintiExpiryDate },
+          { key: 'def', label: 'Manejo Defensivo', dt: d.defensiveDrivingExpiry },
+          { key: 'med', label: 'Apto Médico', dt: d.medicalFitExpiry },
+        ];
+        checks.forEach((c) => {
+          if (c.dt) {
+            const daysLeft = getDaysLeft(c.dt);
+            if (daysLeft !== null && daysLeft <= 30) {
+              items.push({
+                id: `ops-drv-${d.id}-${c.key}`,
+                type: 'operations',
+                label: `Chofer ${d.fullName} — Vto. ${c.label}`,
+                daysLeft,
+                isExpired: daysLeft <= 0,
+                itemId: d.id,
+              });
+            }
+          }
+        });
+      });
+
+      const inst = JSON.parse(localStorage.getItem('ops_calibration_eq_db') || '[]');
+      inst.forEach((ins: any) => {
+        if (ins.expiryDate && !ins.outOfService) {
+          const daysLeft = getDaysLeft(ins.expiryDate);
+          if (daysLeft !== null && daysLeft <= 30) {
+            items.push({
+              id: `ops-cal-${ins.id}`,
+              type: 'operations',
+              label: `Calibración ${ins.internalCode} (${ins.brandModel})`,
+              daysLeft,
+              isExpired: daysLeft <= 0,
+              itemId: ins.id,
+            });
+          }
+        }
+      });
+    } catch { /* ignore */ }
+
     setNotifications(items.sort((a, b) => a.daysLeft - b.daysLeft));
   }, []);
 
   useEffect(() => {
     refresh();
     const interval = setInterval(refresh, 5 * 60 * 1000);
-    return () => clearInterval(interval);
+    window.addEventListener('storage', refresh);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('storage', refresh);
+    };
   }, [refresh]);
 
   const dismiss = useCallback((id: string) => {

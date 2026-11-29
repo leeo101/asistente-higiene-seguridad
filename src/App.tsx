@@ -99,6 +99,7 @@ const LightingReport = lazyWithRetry(() => import('./pages/LightingReport'));
 const WorkPermit = lazyWithRetry(() => import('./pages/WorkPermit'));
 const RiskAssessmentHistory = lazyWithRetry(() => import('./pages/RiskAssessmentHistory'));
 const NotFound = lazyWithRetry(() => import('./pages/NotFound'));
+const Terms = lazyWithRetry(() => import('./pages/Terms'));
 const PPETracker = lazyWithRetry(() => import('./pages/PPETracker'));
 const Dashboard = lazyWithRetry(() => import('./pages/Dashboard'));
 const ChecklistManager = lazyWithRetry(() => import('./pages/ChecklistManager'));
@@ -163,6 +164,7 @@ const ArcFlashPermitForm = lazyWithRetry(() => import('./pages/ArcFlashPermitFor
 const IndustrialEnvironmentManager = lazyWithRetry(() => import('./pages/IndustrialEnvironmentManager'));
 const IndustrialEnvironmentForm = lazyWithRetry(() => import('./pages/IndustrialEnvironmentForm'));
 const ForkliftSrt960Manager = lazyWithRetry(() => import('./pages/ForkliftSrt960Manager'));
+const OperationsControlBoard = lazyWithRetry(() => import('./pages/OperationsControlBoard'));
 const ForkliftDailyCheckForm = lazyWithRetry(() => import('./pages/ForkliftDailyCheckForm'));
 const LegalComplianceMatrix = lazyWithRetry(() => import('./pages/LegalComplianceMatrix'));
 const VentilationStudyManager = lazyWithRetry(() => import('./pages/VentilationStudyManager'));
@@ -365,6 +367,17 @@ function ScrollToTop() {
   return null;
 }
 
+/** Mantiene canonical y og:url sincronizados con la ruta actual (SEO). */
+function CanonicalUpdater() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const url = `https://asistentehs.com${pathname === '/' ? '/' : pathname.replace(/\/+$/, '')}`;
+    document.querySelector('link[rel="canonical"]')?.setAttribute('href', url);
+    document.querySelector('meta[property="og:url"]')?.setAttribute('content', url);
+  }, [pathname]);
+  return null;
+}
+
 function TopHeader({ setIsSidebarOpen, setIsSearchOpen }: { setIsSidebarOpen: (v: boolean) => void, setIsSearchOpen: (v: boolean) => void }) {
   const { currentUser } = useAuth();
   const { activeCompany } = useCompany();
@@ -535,12 +548,11 @@ function App() {
           <NativePermissionRequester />
           <SyncProvider>
             <ScrollToTop />
+            <CanonicalUpdater />
             <GlobalPrintGuard />
             <PushNotificationEnabler />
             <ThemeApplier />
             <OnboardingTour />
-            <NetworkBadge />
-            <OfflineIndicator />
             <OfflineStatusBar />
         <Toaster
           position="top-center"
@@ -574,12 +586,14 @@ function App() {
           <Suspense fallback={<LoadingScreen />}>
             <div className="main-content flex-1 flex flex-col page-transition">
               <SubscriptionRenewalBanner />
-              <AnimatePresence mode="wait">
-                <Routes location={location} key={location.pathname}>
+              <Routes location={location}>
                   <Route path="/login" element={<Login />} />
                   <Route path="/reset-password" element={<ResetPassword />} />
                   <Route path="/subscribe" element={<ProtectedRoute><Subscription /></ProtectedRoute>} />
                   <Route path="/privacy" element={<PrivacyPolicy />} />
+                  <Route path="/privacy-policy" element={<Navigate to="/privacy" replace />} />
+                  <Route path="/terms" element={<Terms />} />
+                  <Route path="/terminos" element={<Navigate to="/terms" replace />} />
                   <Route path="/v/:uid/:cat/:id" element={<PublicView />} />
                   <Route path="/v/:cat/:id" element={<PublicView />} />
                   <Route path="/v/:id" element={<PublicView />} />
@@ -678,6 +692,8 @@ function App() {
                   <Route path="/forklifts" element={<ProtectedRoute><ForkliftSrt960Manager /></ProtectedRoute>} />
                   <Route path="/forklifts/check" element={<ProtectedRoute><ForkliftDailyCheckForm /></ProtectedRoute>} />
                   <Route path="/autoelevadores" element={<ProtectedRoute><ForkliftSrt960Manager /></ProtectedRoute>} />
+                  <Route path="/operations-control" element={<ProtectedRoute><OperationsControlBoard /></ProtectedRoute>} />
+                  <Route path="/hidrogruas-tanques" element={<ProtectedRoute><OperationsControlBoard /></ProtectedRoute>} />
                   <Route path="/autoelevadores/check" element={<ProtectedRoute><ForkliftDailyCheckForm /></ProtectedRoute>} />
 
                   <Route path="/legal-matrix" element={<ProtectedRoute><LegalComplianceMatrix /></ProtectedRoute>} />
@@ -766,8 +782,7 @@ function App() {
                   <Route path="/risk-matrix-history" element={<ProtectedRoute><History view="matrices" /></ProtectedRoute>} />
                   <Route path="/matrices" element={<Navigate to="/risk-matrix" replace />} />
                   <Route path="*" element={<NotFound />} />
-                </Routes>
-              </AnimatePresence>
+              </Routes>
             </div>
           </Suspense>
           <div className="no-print w-full">

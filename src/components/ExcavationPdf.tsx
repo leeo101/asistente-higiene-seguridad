@@ -267,7 +267,7 @@ export default function ExcavationPdf({
             } : null}
             box2={!data.showSignatures || data.showSignatures.professional ? {
               title: finalRoleTitle,
-              subtitle: (data.competentPersonName || data.professionalName || 'Firma y Sello').toUpperCase(),
+              subtitle: (data.competentPersonName || data.professionalName || 'Profesional').toUpperCase(),
               signatureUrl: data.competentPersonSignature || data.professionalSignature || null,
               stampUrl: data.professionalStamp || null,
               isProfessional: true,

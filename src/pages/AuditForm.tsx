@@ -2475,7 +2475,7 @@ export default function AuditForm(): React.ReactElement | null {
                           subtitle: (
                             audit.auditor ||
                             professional.name ||
-                            'Firma y Sello'
+                            'Profesional'
                           ).toUpperCase(),
                           signatureUrl: audit.signature || professional.signature || null,
                           stampUrl: professional.stamp || null,

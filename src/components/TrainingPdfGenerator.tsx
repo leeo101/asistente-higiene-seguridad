@@ -256,7 +256,7 @@ export default function TrainingPdfGenerator({ data, onBack = () => window.histo
                             } : null}
                             box2={training.showSignatures?.professional ? {
                             title: 'INSTRUCTOR / EXPOSITOR',
-                            subtitle: (actName || 'Firma de Especialista').toUpperCase(),
+                            subtitle: (actName || 'Profesional').toUpperCase(),
                             signatureUrl: training.signature || actSignature || null,
                             stampUrl: training.professionalStamp || actStamp || null,
                             isProfessional: true,

@@ -940,11 +940,7 @@ export default function RiskMapPdfGenerator({
                             style={{ maxHeight: '30px', maxWidth: '85px', objectFit: 'contain' }}
                           />
                         )}
-                        {!actSignature && !actStamp && (
-                          <div style={{ fontSize: '6.5pt', color: '#94a3b8', fontWeight: 800, textTransform: 'uppercase' }}>
-                            Firma / Sello Digital
-                          </div>
-                        )}
+                        {!actSignature && !actStamp && <div style={{ height: '28px', width: '100%' }} />}
                       </div>
 
                       {/* Datos y Matrícula del Profesional */}
@@ -973,7 +969,7 @@ export default function RiskMapPdfGenerator({
                             lineHeight: 1.1
                           }}
                         >
-                          {actName || 'Firma y Sello H&S'}
+                          {actName || 'PROFESIONAL'}
                         </div>
                         <div
                           style={{

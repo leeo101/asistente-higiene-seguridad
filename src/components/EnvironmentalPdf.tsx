@@ -350,7 +350,7 @@ export default function EnvironmentalPdf({ data, id = "pdf-content" }: { data: a
               data.showSignatures?.professional !== false
                 ? {
                     title: 'ESPECIALISTA H&S',
-                    subtitle: (actName || 'Firma de Especialista').toUpperCase(),
+                    subtitle: (actName || 'Profesional').toUpperCase(),
                     signatureUrl: actSignature || null,
                     stampUrl: data.professionalStamp || actStamp || null,
                     isProfessional: true,

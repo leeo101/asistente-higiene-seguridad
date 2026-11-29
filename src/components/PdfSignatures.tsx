@@ -222,7 +222,7 @@ export default function PdfSignatures({
   const actTitle = formatProfessionTitle(savedPro.profession || dataTitle || DEFAULT_PROFESSION);
 
   const professionalDisplayTitle = (actTitle || DEFAULT_PROFESSION).toUpperCase();
-  const professionalDisplayName = (actName || 'FIRMA Y SELLO PROFESIONAL').toUpperCase();
+  const professionalDisplayName = (actName || 'PROFESIONAL').toUpperCase();
 
   // Detección inteligente de cajas pasadas por props
   let customOpBox: SignatureBoxProps | null = null;
@@ -320,7 +320,7 @@ export default function PdfSignatures({
     const cleanSub = (pBox.subtitle || '').trim();
     const isGenericSub =
       !cleanSub ||
-      /^(FIRMA|FIRMA\s*\/?\s*ACLARACI[OÓ]N|FIRMA\s*Y\s*SELLO|FIRMA\s*Y\s*SELLO\s*PROFESIONAL|ESPECIALISTA\s*H&?S|PROFESIONAL\s*H&?S)$/i.test(
+      /^(FIRMA|FIRMA\s*\/?\s*ACLARACI[OÓ]N|FIRMA\s*Y\s*SELLO(\s*H&?S)?|FIRMA\s*Y\s*SELLO\s*PROFESIONAL|FIRMA\s*DE\s*ESPECIALISTA(\s*H&?S)?|ESPECIALISTA(\s*H&?S)?|PROFESIONAL(\s*H&?S)?)$/i.test(
         cleanSub
       );
 
@@ -430,17 +430,10 @@ export default function PdfSignatures({
                 {!hasSig && !hasStamp && (
                   <div
                     style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
                       height: compact ? '42px' : '48px',
                       width: '100%'
                     }}
-                  >
-                    <span className="text-[10px] text-slate-400 font-extrabold uppercase tracking-widest leading-none text-center">
-                      {isPro ? 'Firma y Sello Profesional' : 'Firma / Sello'}
-                    </span>
-                  </div>
+                  />
                 )}
               </div>
 

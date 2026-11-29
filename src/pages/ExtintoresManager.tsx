@@ -1248,7 +1248,10 @@ export default function ExtintoresManager() {
   ];
 
   return (
-    <div className="container max-w-[1250px] mx-auto px-4 pb-32 pt-4">
+    <div
+      className="container max-w-[1250px] mx-auto px-3 sm:px-4 pb-32"
+      style={{ paddingTop: '6.5rem' }}
+    >
       <PremiumHeader
         onBack={
           showForm
@@ -2564,8 +2567,8 @@ export default function ExtintoresManager() {
             </button>
           </div>
 
-          {/* Tabla de Datos en Tarjeta Moderna */}
-          <div className="glass-card p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
+          {/* Tabla de Datos en Tarjeta Moderna (Con Tarjetas Adaptadas para Celular) */}
+          <div className="glass-card p-3 sm:p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
             <DataTable
               data={filtered}
               columns={columns}
@@ -2573,6 +2576,164 @@ export default function ExtintoresManager() {
               emptyMessage="No hay extintores registrados."
               emptyIcon={<Flame size={48} />}
               hideHeader={true}
+              renderMobileCard={(item: any, idx: number) => {
+                const cat = getExtStatusCategory(item);
+                const isExpired = cat === 'vencidos';
+                const stCarga = getRecargaExpirationStatus(item.vencimientoRecarga);
+                const stPH = getPHExpirationStatus(item.vencimientoPH);
+                const stVida = getLifespanStatus(item.fechaFabricacion);
+                const lastInspection =
+                  item.inspections && item.inspections.length > 0
+                    ? item.inspections[item.inspections.length - 1]
+                    : null;
+
+                return (
+                  <div
+                    className={`p-3.5 rounded-2xl border transition-all flex flex-col gap-2.5 ${
+                      isExpired
+                        ? 'bg-red-50/40 dark:bg-red-950/20 border-red-300 dark:border-red-800/70'
+                        : cat === 'porVencer'
+                        ? 'bg-amber-50/40 dark:bg-amber-950/20 border-amber-300 dark:border-amber-800/70'
+                        : 'bg-slate-50/70 dark:bg-slate-900/60 border-slate-200 dark:border-slate-700'
+                    }`}
+                  >
+                    {/* Fila superior: Número, Chapa, Tipo y Estado */}
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="font-black text-white text-xs bg-slate-800 dark:bg-slate-700 px-2 py-1 rounded-lg shrink-0">
+                          #{idx + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-black text-base text-slate-900 dark:text-white leading-tight">
+                              Chapa #{item.numero}
+                            </span>
+                            <span className="py-0.5 px-2 bg-slate-200/80 dark:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-md text-[11px] font-extrabold">
+                              {formatType(item.tipo)}
+                            </span>
+                          </div>
+                          {(item.marca || item.numeroSerie || item.selloIRAM) && (
+                            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block truncate">
+                              {item.marca || ''}
+                              {item.numeroSerie ? ` · S/N: ${item.numeroSerie}` : ''}
+                              {item.selloIRAM ? ` · IRAM: ${item.selloIRAM}` : ''}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <span
+                        style={{
+                          backgroundColor: stCarga.bg,
+                          color: stCarga.color,
+                          border: `1px solid ${stCarga.border}`
+                        }}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-extrabold text-[11px] shrink-0"
+                      >
+                        {stCarga.icon} {stCarga.label}
+                      </span>
+                    </div>
+
+                    {/* Ubicación y Empresa */}
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold text-slate-700 dark:text-slate-200">
+                      <span className="flex items-center gap-1">
+                        <MapPin size={13} className="text-rose-500 shrink-0" /> {item.ubicacion || 'Sin ubicación'}
+                      </span>
+                      {item.empresa && (
+                        <span className="text-slate-500 dark:text-slate-400">🏢 {item.empresa}</span>
+                      )}
+                    </div>
+
+                    {/* Grilla compacta de vencimientos (Carga, P.H., Vida Útil / Última Insp) */}
+                    <div className="grid grid-cols-2 gap-2 p-2.5 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 text-[11px]">
+                      <div>
+                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Vto. Recarga</span>
+                        <span className="font-extrabold text-slate-800 dark:text-slate-100">
+                          {stCarga.expirationDate || 'Sin dato'}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Vto. Prueba Hidr.</span>
+                        <span className="font-extrabold text-slate-800 dark:text-slate-100">
+                          {stPH.expirationDate || 'Sin dato'}
+                        </span>
+                      </div>
+                      {stVida && (
+                        <div className="col-span-2 flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-700">
+                          <span className="text-[10px] font-bold uppercase text-slate-400">Vida Útil (20a):</span>
+                          <span style={{ color: stVida.color }} className="font-extrabold">
+                            {stVida.label}
+                          </span>
+                        </div>
+                      )}
+                      {lastInspection && (
+                        <div className="col-span-2 flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-700">
+                          <span className="text-[10px] font-bold uppercase text-slate-400">Última Inspección:</span>
+                          <span
+                            style={{ color: lastInspection.resultado === 'C' ? '#059669' : '#dc2626' }}
+                            className="font-black"
+                          >
+                            {new Date(lastInspection.fechaVisita + 'T12:00:00Z').toLocaleDateString('es-AR')} (
+                            {lastInspection.resultado === 'C' ? 'CONFORME' : 'NO CONFORME'})
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Botonera completa visible sin deslizar a los costados */}
+                    <div className="grid grid-cols-3 gap-1.5 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/extintores/inspect/${item.id}`)}
+                        style={{ backgroundColor: '#059669', color: '#ffffff' }}
+                        className="py-2 px-2 rounded-xl font-extrabold text-[11px] border-none cursor-pointer flex items-center justify-center gap-1"
+                      >
+                        <ShieldCheck size={13} /> Insp.
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowHistoryModal(item)}
+                        style={{ backgroundColor: '#0284c7', color: '#ffffff' }}
+                        className="py-2 px-2 rounded-xl font-extrabold text-[11px] border-none cursor-pointer flex items-center justify-center gap-1"
+                      >
+                        <History size={13} /> Historial
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleEdit(item)}
+                        style={{ backgroundColor: '#d97706', color: '#ffffff' }}
+                        className="py-2 px-2 rounded-xl font-extrabold text-[11px] border-none cursor-pointer flex items-center justify-center gap-1"
+                      >
+                        <Edit3 size={13} /> Editar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => requirePro(() => generateQR(item))}
+                        style={{ backgroundColor: '#2563eb', color: '#ffffff' }}
+                        className="py-2 px-2 rounded-xl font-extrabold text-[11px] border-none cursor-pointer flex items-center justify-center gap-1"
+                      >
+                        <QrCode size={13} /> QR
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => requirePro(() => setShareItem(item))}
+                        style={{ backgroundColor: '#7c3aed', color: '#ffffff' }}
+                        className="py-2 px-2 rounded-xl font-extrabold text-[11px] border-none cursor-pointer flex items-center justify-center gap-1"
+                      >
+                        <Share2 size={13} /> Compartir
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(item.id)}
+                        style={{ backgroundColor: '#dc2626', color: '#ffffff' }}
+                        className="py-2 px-2 rounded-xl font-extrabold text-[11px] border-none cursor-pointer flex items-center justify-center gap-1"
+                      >
+                        <Trash2 size={13} /> Eliminar
+                      </button>
+                    </div>
+                  </div>
+                );
+              }}
             />
           </div>
         </div>

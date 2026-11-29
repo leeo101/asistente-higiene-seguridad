@@ -1287,7 +1287,7 @@ export default function Reports(): React.ReactElement | null {
                 } : null}
                 box2={showSignatures?.professional ? {
                   title: (professional?.profession || 'Técnico Universitario en Higiene y Seguridad Laboral').toUpperCase(),
-                  subtitle: (projectData.responsable || professional?.name || 'Firma y Sello').toUpperCase(),
+                  subtitle: (projectData.responsable || professional?.name || 'Profesional').toUpperCase(),
                   signatureUrl: signature || professional?.signature || null,
                   isProfessional: true,
                   license: professional?.license,

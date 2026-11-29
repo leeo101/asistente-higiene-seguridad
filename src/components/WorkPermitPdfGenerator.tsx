@@ -284,7 +284,7 @@ export default function WorkPermitPdfGenerator({ data, id = "pdf-content" }: { d
             } : null}
             box2={data.showSignatures?.professional !== false ? {
               title: 'GERENCIA EHS / EMISOR',
-              subtitle: (actName || 'Firma y Sello H&S').toUpperCase(),
+              subtitle: (actName || 'Profesional').toUpperCase(),
               signatureUrl: actSignature || data.professionalSignature || data.firmas?.ehs?.sign || null,
               stampUrl: data.professionalStamp || actStamp || null,
               isProfessional: true,

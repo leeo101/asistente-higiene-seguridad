@@ -472,7 +472,7 @@ export default function CAPAForm(): React.ReactElement | null {
                 } : null}
                 box2={showSignatures.professional ? {
                   title: 'PROFESIONAL ACTUANTE',
-                  subtitle: (professional.name || 'Firma de Especialista').toUpperCase(),
+                  subtitle: (professional.name || 'Profesional').toUpperCase(),
                   signatureUrl: capa.signature || professional.signature || null,
                   stampUrl: professional.stamp || null,
                   isProfessional: true,

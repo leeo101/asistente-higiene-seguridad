@@ -128,7 +128,7 @@ export const BulkImportModal: React.FC<BulkImportModalProps> = ({ isOpen, onClos
             <label htmlFor="excel-file-input" className="cursor-pointer flex flex-col items-center gap-2">
               <Upload className="w-10 h-10 text-blue-500 animate-bounce" />
               <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                {file ? file.name : 'Haz clic o arrastra tu archivo Excel aquí'}
+                {file ? file.name : 'Hacé clic o arrastrá tu archivo Excel acá'}
               </span>
               <span className="text-xs text-slate-500">Soporta formatos .xlsx y .csv</span>
             </label>

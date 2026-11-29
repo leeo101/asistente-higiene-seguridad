@@ -424,7 +424,7 @@ export default function GroundingProtocolPdf({ data, customId = 'pdf-content' }:
           }}
           box2={{
             title: (data.profesionalTitulo || 'PROFESIONAL ACTUANTE HYS / MATRICULADO').toUpperCase(),
-            subtitle: (actName || data.profesionalNombre || 'Firma y Sello Profesional').toUpperCase(),
+            subtitle: (actName || data.profesionalNombre || 'Profesional').toUpperCase(),
             signatureUrl: actSignature,
             stampUrl: actStamp,
             isProfessional: true,

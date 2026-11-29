@@ -991,7 +991,7 @@ export default function LOTOForm(): React.ReactElement | null {
                   showSignatures.professional
                     ? {
                         title: 'RESPONSABLE HIGIENE Y SEGURIDAD',
-                        subtitle: (professional.name || 'Firma de Especialista').toUpperCase(),
+                        subtitle: (professional.name || 'Profesional').toUpperCase(),
                         signatureUrl: procedure.professionalSignature || professional.signature || null,
                         stampUrl: procedure.professionalStamp || professional.stamp || null,
                         isProfessional: true,

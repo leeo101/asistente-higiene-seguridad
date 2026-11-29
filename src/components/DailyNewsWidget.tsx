@@ -72,19 +72,19 @@ export default function DailyNewsWidget() {
         setNews([
         {
           id: 'fallback-1',
-          title: 'Res. SRT 45/2026 (Declaración de Riesgos)',
-          description: 'Nuevo Sistema Digital Integrado para la Declaración de Agentes de Riesgo (RAR). Obligatorio a partir de Junio.',
-          date: 'MAY 2026',
-          link: 'https://www.argentina.gob.ar/srt',
-          source: 'SRT Oficial'
+          title: 'Res. SRT 30/2023 y 7/2024: Protocolo de Estrés por Calor',
+          description: 'Especificaciones técnicas sobre carga térmica, límites VLA/VLE, apto médico específico y protocolo de aclimatación.',
+          date: 'SRT',
+          link: 'https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-30-2023-387988/texto',
+          source: 'SRT Normativa'
         },
         {
           id: 'fallback-2',
-          title: 'Actualización de Tabla de Evaluación de Incapacidades',
-          description: 'Nuevos baremos y compensaciones de acuerdo al Ecosistema Prevención 4.0.',
-          date: 'ABR 2026',
-          link: 'https://www.argentina.gob.ar/srt',
-          source: 'SRT Oficial'
+          title: 'Res. SRT 61/2023: Medidas de Seguridad en Trabajo en Altura',
+          description: 'Requisitos de sistemas anticaídas certificados, puntos de anclaje, cálculo de distancia libre de caída y rescate.',
+          date: 'SRT',
+          link: 'https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-61-2023-392567/texto',
+          source: 'SRT Normativa'
         }]
         );
       } finally {

@@ -1,216 +1,525 @@
 import React from 'react';
-import { CarFront, ClipboardList, ShieldCheck } from 'lucide-react';
+import { CarFront, ClipboardList, ShieldCheck, AlertTriangle, Truck } from 'lucide-react';
 import CompanyLogo from './CompanyLogo';
 import PdfSignatures from './PdfSignatures';
 import PdfBrandingFooter from './PdfBrandingFooter';
 
-export default function FleetPdfGenerator({ data, checklistItems }: {data: any;checklistItems: any[];}): React.ReactElement | null {
+export default function FleetPdfGenerator({
+  data,
+  checklistItems
+}: {
+  data: any;
+  checklistItems: Array<{ id: string; category: string; code?: string; label: string }>;
+}): React.ReactElement | null {
   if (!data) return null;
 
   const isApto = data.status === 'Apto';
+  const totalItems = checklistItems.length;
+  const okCount = checklistItems.filter((it) => (data.checklist?.[it.id] || 'ok') === 'ok').length;
+  const failCount = checklistItems.filter((it) => data.checklist?.[it.id] === 'fail').length;
+  const naCount = checklistItems.filter((it) => data.checklist?.[it.id] === 'na').length;
+
+  const cargoSubtitle =
+    data.cargoMode === 'liquida'
+      ? 'TRANSPORTE DE CARGAS LÍQUIDAS (PETRÓLEO · GASOLINA · AGUA) — LEY 24.449 / RES. ST 195/97'
+      : data.cargoMode === 'solida_tubular'
+      ? 'TRANSPORTE DE CARGAS SÓLIDAS Y MATERIAL TUBULAR (CAÑERÍA · CASING · HIDROGRÚA)'
+      : data.cargoMode === 'mixta_ambas'
+      ? 'CONTROL INTEGRAL: CARGAS LÍQUIDAS, MATERIAL TUBULAR E HIDROGRÚA'
+      : 'CONTROL PRE-OPERACIONAL DE VEHÍCULOS Y FLOTA — LEY 19.587 / ISO 39001';
+
+  // Agrupar checklist por categoría para tabla ejecutiva
+  const categories = Array.from(new Set(checklistItems.map((i) => i.category)));
 
   return (
-    <div className="w-[100%] flex justify-center">
-            <div
+    <div className="w-full flex justify-center">
+      <div
         id="pdf-content"
-        className="pdf-container print-area w-[100%] max-w-[210mm] min-h-[297mm] p-[15mm] bg-[#ffffff] text-[#000000] box-sizing-[border-box] m-[0_auto] text-[10pt] font-[]">
+        className="pdf-container print-area w-full max-w-[210mm] bg-white text-slate-900 p-[6mm_8mm] shadow-xl rounded-xl border border-slate-200 box-border text-[8pt] font-sans"
+        style={{ margin: '0 auto', boxSizing: 'border-box', backgroundColor: '#ffffff', color: '#0f172a' }}
+      >
+        <style type="text/css" media="print">{`
+          @page { size: A4 portrait; margin: 5mm; }
+          body {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+            font-family: Helvetica, Arial, sans-serif;
+            background: white !important;
+            color: #0f172a !important;
+            margin: 0 !important;
+            padding: 0 !important;
+          }
+          .no-print, nav, header, aside, .sidebar, .module-form-toolbar, .module-action-bar, .module-wizard-footer {
+            display: none !important;
+          }
+          #pdf-content, .print-area {
+            display: block !important;
+            position: absolute !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            margin: 0 !important;
+            padding: 3mm 5mm !important;
+            box-shadow: none !important;
+            border: none !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+            z-index: 999999 !important;
+          }
+        `}</style>
 
-
-
-
-
-
-        
-                <style type="text/css" media="print">
-                    {`
-                        @page { size: A4 portrait; margin: 10mm; }
-                        body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-                        .no-print { display: none !important; }
-                        .print-area { box-shadow: none !important; margin: 0 !important; padding: 5mm !important; width: 100% !important; max-width: none !important; border: none !important; border-radius: 0 !important; min-height: auto !important; height: auto !important; }
-                    `}
-                </style>
-
-                {/* Modern Gradient Header */}
-                <div className="bg-[linear-gradient(135deg,_#f59e0b_0%,_#d97706_50%,_#b45309_100%)] m-[-15mm_-15mm_15mm_-15mm] p-[15mm] text-[white] flex justify-space-between items-center border-bottom-[4px_solid_#38bdf8]">
-
-
-
-
-
-
-
-
-          
-                    <div className="flex items-center gap-[15px]">
-                        <div className="bg-[rgba(56,_189,_248,_0.2)] p-[12px] rounded-[12px]">
-                            <CarFront size={32} color="#38bdf8" />
-                        </div>
-                        <div>
-                            <h1 className="m-[0] text-[1.8rem] font-[900] tracking-[]">INSPECCIÓN PRE-OPERACIONAL</h1>
-                            <p className="m-[4px_0_0_0] text-[1rem] text-[#94a3b8] font-[600]">VEHÍCULOS Y FLOTA</p>
-                        </div>
-                    </div>
-                    <div className="bg-[white] p-[10px] rounded-[8px]">
-                        <CompanyLogo style={{ maxHeight: '48px', maxWidth: '140px', objectFit: 'contain' }} />
-                    </div>
+        {/* ── 0. MARGEN SUPERIOR DE CONTROL DOCUMENTAL SGC (ISO 9001 / ISO 45001) ── */}
+        <table
+          style={{
+            width: '100%',
+            borderCollapse: 'collapse',
+            marginBottom: '6px',
+            border: '1.5px solid #0f172a',
+            fontSize: '7pt',
+            backgroundColor: '#f8fafc'
+          }}
+        >
+          <tbody>
+            <tr>
+              <td
+                rowSpan={2}
+                style={{
+                  width: '18%',
+                  border: '1px solid #94a3b8',
+                  padding: '4px 6px',
+                  textAlign: 'center',
+                  backgroundColor: '#ffffff'
+                }}
+              >
+                <CompanyLogo style={{ maxHeight: '28px', maxWidth: '95px', objectFit: 'contain', margin: '0 auto' }} />
+              </td>
+              <td
+                rowSpan={2}
+                style={{
+                  width: '46%',
+                  border: '1px solid #94a3b8',
+                  padding: '4px 8px',
+                  textAlign: 'center'
+                }}
+              >
+                <div style={{ fontSize: '6pt', fontWeight: 900, color: '#0369a1', letterSpacing: '0.06em' }}>
+                  SISTEMA DE GESTIÓN INTEGRADO · CALIDAD, HIGIENE Y SEGURIDAD
                 </div>
-
-                {/* Main Info */}
-                <div style={{ border: `2px solid ${isApto ? '#16a34a' : '#dc2626'}` }} className="bg-[#f8fafc] p-[1.2rem] rounded-[12px] flex justify-space-between items-center mb-[1.5rem] shadow-[]">
-                    <div>
-                        <span className="text-[0.65rem] font-[900] text-[#64748b] block tracking-[]">DOMINIO / PATENTE</span>
-                        <h2 className="m-[4px_0] text-[1.8rem] font-[900] text-[#1e293b] uppercase">{data.plate || 'N/A'}</h2>
-                        <span className="text-[0.9rem] font-[700] text-[#475569] flex items-center gap-[6px]">
-                            <CarFront size={16} /> {data.vehicleType} | {data.brandModel}
-                        </span>
-                    </div>
-                    <div className="text-right">
-                        <span style={{ background: isApto ? '#dcfce7' : '#fee2e2', color: isApto ? '#15803d' : '#b91c1c', border: `2px solid ${isApto ? '#86efac' : '#fca5a5'}` }} className="p-[0.6rem_2rem] rounded-[30px] font-[900] text-[1.2rem] inline-block shadow-[]">
-                            {data.status?.toUpperCase() || 'N/A'}
-                        </span>
-                    </div>
+                <div style={{ fontSize: '9.5pt', fontWeight: 900, color: '#0f172a', marginTop: '1px' }}>
+                  CHECKLIST PRE-OPERACIONAL DE FLOTA Y TRANSPORTE DE CARGAS
                 </div>
-
-                <div className="grid grid-template-columns-[repeat(4,_1fr)] gap-[1rem] mb-[2rem]">
-                    <div className="bg-[#f1f5f9] p-[1rem] rounded-[10px] border-[1px_solid_#e2e8f0]">
-                        <span className="text-[0.65rem] font-[800] block text-[#64748b] mb-[4px]">FECHA DE INSPECCIÓN</span>
-                        <span className="font-[800] text-[#0f172a] text-[0.95rem]">{data.date ? new Date(data.date).toLocaleDateString('es-AR') : '-'}</span>
-                    </div>
-                    <div className="bg-[#f1f5f9] p-[1rem] rounded-[10px] border-[1px_solid_#e2e8f0]">
-                        <span className="text-[0.65rem] font-[800] block text-[#64748b] mb-[4px]">KILOMETRAJE / HORÓMETRO</span>
-                        <span className="font-[800] text-[#0f172a] text-[0.95rem]">{data.mileage || '-'}</span>
-                    </div>
-                    <div className="bg-[#f1f5f9] p-[1rem] rounded-[10px] border-[1px_solid_#e2e8f0]">
-                        <span className="text-[0.65rem] font-[800] block text-[#64748b] mb-[4px]">CONDUCTOR ASIGNADO</span>
-                        <span className="font-[800] text-[#0f172a] text-[0.95rem]">{data.driver || '-'}</span>
-                    </div>
-                    <div className="bg-[#f1f5f9] p-[1rem] rounded-[10px] border-[1px_solid_#e2e8f0]">
-                        <span className="text-[0.65rem] font-[800] block text-[#64748b] mb-[4px]">INSPECTOR</span>
-                        <span className="font-[800] text-[#0f172a] text-[0.95rem]">{data.inspector || 'Mismo conductor'}</span>
-                    </div>
+                <div style={{ fontSize: '6.3pt', fontWeight: 700, color: '#475569' }}>
+                  {data.sgcProcedure || 'Procedimiento de Gestión 01'}
                 </div>
+              </td>
+              <td style={{ width: '18%', border: '1px solid #94a3b8', padding: '2.5px 6px' }}>
+                <span style={{ fontSize: '5.5pt', fontWeight: 800, color: '#64748b', display: 'block' }}>
+                  CÓDIGO DE REGISTRO
+                </span>
+                <strong style={{ fontFamily: 'monospace', fontSize: '8pt', fontWeight: 900, color: '#0f172a' }}>
+                  {data.sgcCode || 'HHPG-01-01'}
+                </strong>
+              </td>
+              <td style={{ width: '18%', border: '1px solid #94a3b8', padding: '2.5px 6px' }}>
+                <span style={{ fontSize: '5.5pt', fontWeight: 800, color: '#64748b', display: 'block' }}>
+                  REVISIÓN / VERSIÓN
+                </span>
+                <strong style={{ fontFamily: 'monospace', fontSize: '8pt', fontWeight: 900, color: '#0f172a' }}>
+                  Rev. {data.sgcRevision ?? '00'}
+                </strong>
+              </td>
+            </tr>
+            <tr>
+              <td style={{ border: '1px solid #94a3b8', padding: '2.5px 6px' }}>
+                <span style={{ fontSize: '5.5pt', fontWeight: 800, color: '#64748b', display: 'block' }}>
+                  FECHA DE VIGENCIA
+                </span>
+                <strong style={{ fontSize: '7.2pt', fontWeight: 800, color: '#0f172a' }}>
+                  {data.sgcValidityDate
+                    ? new Date(data.sgcValidityDate + 'T12:00:00').toLocaleDateString('es-AR')
+                    : data.date
+                    ? new Date(data.date + 'T12:00:00').toLocaleDateString('es-AR')
+                    : '-'}
+                </strong>
+              </td>
+              <td style={{ border: '1px solid #94a3b8', padding: '2.5px 6px' }}>
+                <span style={{ fontSize: '5.5pt', fontWeight: 800, color: '#64748b', display: 'block' }}>
+                  DICTAMEN OPERATIVO
+                </span>
+                <strong style={{ fontSize: '7.2pt', fontWeight: 900, color: isApto ? '#15803d' : '#b91c1c' }}>
+                  {isApto ? '✓ APTO SALIDA' : '✗ NO APTO'}
+                </strong>
+              </td>
+            </tr>
+          </tbody>
+        </table>
 
-                {/* Checklist Section */}
-                <div className="mb-[2rem]">
-                    <h3 className="m-[0_0_1rem_0] text-[1.1rem] font-[900] flex items-center gap-[0.5rem] border-b-2 border-[] pb-[0.5rem] text-[#0f172a]">
-
-
-
-
-
-
-
-
-
-            
-                        <ClipboardList size={20} color="#38bdf8" /> PUNTOS DE INSPECCIÓN
-                    </h3>
-                    
-                    <div className="grid grid-template-columns-[repeat(2,_1fr)] gap-[0.8rem] bg-[#f8fafc] p-[1rem] rounded-[12px] border-[1px_solid_#e2e8f0]">
-
-
-
-
-
-
-
-            
-                        {checklistItems.map((item, index) => {
-              const val = data.checklist?.[item.id];
-              const isOk = val === 'ok';
-              const isFail = val === 'fail';
-
-              let bgColor = '#f1f5f9';
-              let icon = '-';
-              let color = '#64748b';
-
-              if (isOk) {
-                bgColor = '#dcfce7';
-                icon = '✓';
-                color = '#16a34a';
-              } else if (isFail) {
-                bgColor = '#fee2e2';
-                icon = '✗';
-                color = '#dc2626';
-              } else if (val === 'na') {
-                bgColor = '#e2e8f0';
-                icon = '-';
-                color = '#64748b';
-              }
-
-              return (
-                <div key={index} className="flex items-center justify-space-between bg-[white] p-[0.6rem_0.8rem] rounded-[8px] border-[1px_solid_#e2e8f0] shadow-[]">
-
-
-
-
-
-
-
-
-                  
-                                    <div className="pr-[10px]">
-                                        <span className="font-[800] text-[#94a3b8] text-[0.65rem] block uppercase mb-[2px]">
-                                            {item.category}
-                                        </span>
-                                        <span className="text-[0.8rem] font-[600] text-[#334155]">
-                                            {item.label}
-                                        </span>
-                                    </div>
-                                    <div style={{
-
-
-
-                    background: bgColor,
-                    color: color
-
-
-
-
-
-
-                  }} className="w-[24px] h-[24px] rounded-[6px] flex items-center justify-center font-[900] text-[1rem] shrink-0">
-                                        {icon}
-                                    </div>
-                                </div>);
-
-            })}
-                    </div>
-                </div>
-
-                <div className="mb-[1.5rem] border-[1.5px_solid_#000] p-[0.8rem]">
-                    <span className="text-[0.7rem] font-[900] block mb-[0.3rem]">OBSERVACIONES Y NOVEDADES</span>
-                    <p className="m-[0] text-[0.85rem]">{data.observations || 'Sin novedades registradas.'}</p>
-                </div>
-
-                {/* Signatures */}
-                <PdfSignatures
-          data={data}
-          box1={data.showSignatures?.operator !== false ? {
-            title: 'CONDUCTOR ASIGNADO',
-            subtitle: (data.driver || 'Firma del Conductor').toUpperCase(),
-            signatureUrl: data.driverSignature || data.signatures?.driver || null,
-            isProfessional: false
-          } : null}
-          box2={data.showSignatures?.professional !== false ? {
-            title: 'PROFESIONAL H&S',
-            subtitle: (data.professionalName || 'Firma de Especialista').toUpperCase(),
-            signatureUrl: data.professionalSignature || null,
-            stampUrl: data.professionalStamp || null,
-            isProfessional: true,
-            license: data.professionalLicense || null
-          } : null}
-          box3={data.showSignatures?.supervisor !== false ? {
-            title: 'INSPECTOR / CONTROL',
-            subtitle: (data.inspector || 'Firma del Inspector').toUpperCase(),
-            signatureUrl: data.supervisorSignature || data.signatures?.inspector || null,
-            isProfessional: false
-          } : null} />
-        
-            <PdfBrandingFooter />
-
-
+        {/* ── 1. ENCABEZADO EJECUTIVO INSTITUCIONAL ── */}
+        <div
+          style={{
+            backgroundColor: '#f8fafc',
+            border: '1.5px solid #cbd5e1',
+            borderTop: '4px solid #0284c7',
+            borderRadius: '10px',
+            padding: '10px 12px',
+            marginBottom: '8px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '12px'
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <div
+              style={{
+                width: '36px',
+                height: '36px',
+                borderRadius: '9px',
+                backgroundColor: '#e0f2fe',
+                border: '1px solid #7dd3fc',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0
+              }}
+            >
+              <Truck size={20} color="#0369a1" />
             </div>
-        </div>);
+            <div>
+              <span
+                style={{
+                  fontSize: '6.5pt',
+                  fontWeight: 900,
+                  color: '#0369a1',
+                  letterSpacing: '0.08em',
+                  textTransform: 'uppercase',
+                  display: 'block'
+                }}
+              >
+                SISTEMA DE GESTIÓN DE HIGIENE, SEGURIDAD Y TRANSPORTE — LEY N° 19.587 / LEY N° 24.449
+              </span>
+              <h1
+                style={{
+                  margin: '1px 0',
+                  fontSize: '11.5pt',
+                  fontWeight: 900,
+                  color: '#0f172a',
+                  letterSpacing: '-0.01em',
+                  lineHeight: 1.15
+                }}
+              >
+                PLANILLA DE INSPECCIÓN PRE-OPERACIONAL DE FLOTA Y DESPACHO DE CARGAS
+              </h1>
+              <span style={{ fontSize: '6.8pt', fontWeight: 700, color: '#475569', display: 'block' }}>
+                {cargoSubtitle}
+              </span>
+            </div>
+          </div>
 
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '3px', flexShrink: 0 }}>
+            <CompanyLogo style={{ maxHeight: '30px', maxWidth: '105px', objectFit: 'contain' }} />
+            <div
+              style={{
+                padding: '2.5px 9px',
+                borderRadius: '999px',
+                backgroundColor: isApto ? '#dcfce7' : '#fee2e2',
+                border: `1.5px solid ${isApto ? '#16a34a' : '#dc2626'}`,
+                color: isApto ? '#15803d' : '#b91c1c',
+                fontSize: '7.5pt',
+                fontWeight: 900,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px'
+              }}
+            >
+              {isApto ? <ShieldCheck size={12} /> : <AlertTriangle size={12} />}
+              {isApto ? 'UNIDAD APTA PARA SALIR' : 'NO APTO — BLOQUEO PREVENTIVO'}
+            </div>
+            <span style={{ fontSize: '6pt', fontFamily: 'monospace', color: '#64748b', fontWeight: 700 }}>
+              Ref: {data.id || `FLT-${new Date().getFullYear()}`}
+            </span>
+          </div>
+        </div>
+
+        {/* ── 2. FICHA TÉCNICA DE LA UNIDAD, CHOFER Y DESPACHO ── */}
+        <table
+          style={{
+            width: '100%',
+            borderCollapse: 'collapse',
+            marginBottom: '8px',
+            fontSize: '7.5pt',
+            border: '1px solid #cbd5e1'
+          }}
+        >
+          <tbody>
+            <tr style={{ backgroundColor: '#f1f5f9' }}>
+              <td style={{ padding: '4px 7px', border: '1px solid #cbd5e1', width: '22%' }}>
+                <span style={{ fontSize: '6pt', fontWeight: 800, color: '#64748b', display: 'block' }}>
+                  DOMINIO / PATENTE TRACTOR
+                </span>
+                <strong style={{ fontSize: '10pt', fontWeight: 900, color: '#0f172a', letterSpacing: '0.03em' }}>
+                  {data.plate || 'SIN DOMINIO'}
+                </strong>
+              </td>
+              <td style={{ padding: '4px 7px', border: '1px solid #cbd5e1', width: '28%' }}>
+                <span style={{ fontSize: '6pt', fontWeight: 800, color: '#64748b', display: 'block' }}>
+                  TIPO DE UNIDAD / MARCA Y MODELO
+                </span>
+                <strong style={{ color: '#0f172a' }}>
+                  {data.vehicleType || 'Vehículo'} {data.brandModel ? `· ${data.brandModel}` : ''}
+                </strong>
+              </td>
+              <td style={{ padding: '4px 7px', border: '1px solid #cbd5e1', width: '25%' }}>
+                <span style={{ fontSize: '6pt', fontWeight: 800, color: '#64748b', display: 'block' }}>
+                  CONDUCTOR / OPERADOR ASIGNADO
+                </span>
+                <strong style={{ color: '#0f172a' }}>{data.driver || '-'}</strong>
+              </td>
+              <td style={{ padding: '4px 7px', border: '1px solid #cbd5e1', width: '25%' }}>
+                <span style={{ fontSize: '6pt', fontWeight: 800, color: '#64748b', display: 'block' }}>
+                  FECHA · KM / HORÓMETRO · INSPECTOR
+                </span>
+                <strong style={{ color: '#0f172a' }}>
+                  {data.date ? new Date(data.date + 'T12:00:00').toLocaleDateString('es-AR') : '-'} ·{' '}
+                  {data.mileage ? `${data.mileage} km` : 'S/D'} · {data.inspector || 'Conductor'}
+                </strong>
+              </td>
+            </tr>
+            <tr style={{ backgroundColor: '#fffbeb' }}>
+              <td style={{ padding: '4px 7px', border: '1px solid #cbd5e1' }}>
+                <span style={{ fontSize: '6pt', fontWeight: 900, color: '#92400e', display: 'block' }}>
+                  CISTERNA / SEMI / HIDROGRÚA
+                </span>
+                <strong style={{ color: '#0f172a' }}>{data.trailerPlate || 'No aplica / Unidad simple'}</strong>
+              </td>
+              <td style={{ padding: '4px 7px', border: '1px solid #cbd5e1' }}>
+                <span style={{ fontSize: '6pt', fontWeight: 900, color: '#92400e', display: 'block' }}>
+                  PRODUCTO / CARGA TRANSPORTADA
+                </span>
+                <strong style={{ color: '#0f172a' }}>{data.cargoSubstance || 'Carga General'}</strong>
+              </td>
+              <td style={{ padding: '4px 7px', border: '1px solid #cbd5e1' }}>
+                <span style={{ fontSize: '6pt', fontWeight: 900, color: '#92400e', display: 'block' }}>
+                  VOLUMEN (m³ / L) O PESO (Tn)
+                </span>
+                <strong style={{ color: '#0f172a' }}>{data.cargoVolumeOrWeight || '-'}</strong>
+              </td>
+              <td style={{ padding: '4px 7px', border: '1px solid #cbd5e1' }}>
+                <span style={{ fontSize: '6pt', fontWeight: 900, color: '#92400e', display: 'block' }}>
+                  ORIGEN → DESTINO / YACIMIENTO
+                </span>
+                <strong style={{ color: '#0f172a' }}>{data.originDestination || '-'}</strong>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        {/* ── 3. BARRA DE RESUMEN DE CUMPLIMIENTO ── */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            backgroundColor: '#0f172a',
+            color: '#ffffff',
+            padding: '5px 10px',
+            borderRadius: '6px 6px 0 0',
+            fontSize: '7.2pt',
+            fontWeight: 800
+          }}
+        >
+          <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <ClipboardList size={13} color="#38bdf8" />
+            LISTA DE VERIFICACIÓN TÉCNICA Y SEGURIDAD DE LA CARGA ({totalItems} PUNTOS EVALUADOS)
+          </span>
+          <div style={{ display: 'flex', gap: '10px', fontSize: '6.8pt' }}>
+            <span style={{ color: '#4ade80' }}>✓ CONFORME (OK): {okCount}</span>
+            <span style={{ color: failCount > 0 ? '#f87171' : '#94a3b8' }}>✗ FALLA: {failCount}</span>
+            <span style={{ color: '#cbd5e1' }}>— N/A: {naCount}</span>
+          </div>
+        </div>
+
+        {/* ── 4. TABLA DE PUNTOS DE INSPECCIÓN EN 2 COLUMNAS COMPACTAS ── */}
+        <div
+          style={{
+            border: '1px solid #cbd5e1',
+            borderTop: 'none',
+            marginBottom: '8px',
+            padding: '6px',
+            backgroundColor: '#f8fafc'
+          }}
+        >
+          {categories.map((cat) => {
+            const catItems = checklistItems.filter((i) => i.category === cat);
+            return (
+              <div key={cat} style={{ marginBottom: '5px' }}>
+                <div
+                  style={{
+                    backgroundColor: '#e2e8f0',
+                    color: '#1e293b',
+                    fontWeight: 900,
+                    fontSize: '6.6pt',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.05em',
+                    padding: '2.5px 7px',
+                    borderRadius: '4px',
+                    marginBottom: '3px'
+                  }}
+                >
+                  {cat}
+                </div>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                    gap: '3px 6px'
+                  }}
+                >
+                  {catItems.map((item) => {
+                    const val = data.checklist?.[item.id] || 'ok';
+                    const isOk = val === 'ok';
+                    const isFail = val === 'fail';
+                    const badgeBg = isOk ? '#dcfce7' : isFail ? '#fee2e2' : '#e2e8f0';
+                    const badgeBorder = isOk ? '#86efac' : isFail ? '#fca5a5' : '#cbd5e1';
+                    const badgeColor = isOk ? '#15803d' : isFail ? '#b91c1c' : '#475569';
+                    const badgeText = isOk ? 'OK' : isFail ? 'FALLA' : 'N/A';
+
+                    return (
+                      <div
+                        key={item.id}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '6px',
+                          backgroundColor: '#ffffff',
+                          border: `1px solid ${isFail ? '#fca5a5' : '#e2e8f0'}`,
+                          borderRadius: '4px',
+                          padding: '2.5px 6px'
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '5px', minWidth: 0 }}>
+                          {item.code && (
+                            <span
+                              style={{
+                                fontFamily: 'monospace',
+                                fontSize: '5.8pt',
+                                fontWeight: 900,
+                                color: '#1e40af',
+                                backgroundColor: '#eff6ff',
+                                border: '1px solid #bfdbfe',
+                                padding: '0.5px 4px',
+                                borderRadius: '3px',
+                                flexShrink: 0
+                              }}
+                            >
+                              {item.code}
+                            </span>
+                          )}
+                          <span
+                            style={{
+                              fontSize: '6.8pt',
+                              fontWeight: 600,
+                              color: '#1e293b',
+                              lineHeight: 1.2
+                            }}
+                          >
+                            {item.label}
+                          </span>
+                        </div>
+                        <span
+                          style={{
+                            backgroundColor: badgeBg,
+                            border: `1px solid ${badgeBorder}`,
+                            color: badgeColor,
+                            fontWeight: 900,
+                            fontSize: '6.2pt',
+                            padding: '1px 5px',
+                            borderRadius: '4px',
+                            flexShrink: 0,
+                            minWidth: '28px',
+                            textAlign: 'center'
+                          }}
+                        >
+                          {badgeText}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* ── 5. OBSERVACIONES Y DICTAMEN ── */}
+        <div
+          style={{
+            border: '1px solid #94a3b8',
+            backgroundColor: '#ffffff',
+            borderRadius: '6px',
+            padding: '5px 8px',
+            marginBottom: '8px'
+          }}
+        >
+          <span
+            style={{
+              fontSize: '6.3pt',
+              fontWeight: 900,
+              color: '#334155',
+              textTransform: 'uppercase',
+              display: 'block',
+              marginBottom: '2px'
+            }}
+          >
+            OBSERVACIONES TÉCNICAS, HALLAZGOS Y RESTRICCIONES DE SALIDA:
+          </span>
+          <p style={{ margin: 0, fontSize: '7.3pt', color: '#0f172a', minHeight: '11px' }}>
+            {data.observations ||
+              'Sin observaciones ni hallazgos críticos. Unidad y sujeción/estanqueidad de carga verificadas antes de iniciar la marcha.'}
+          </p>
+        </div>
+
+        {/* ── 6. FIRMAS Y SELLO PROFESIONAL ── */}
+        <PdfSignatures
+          data={data}
+          box1={
+            data.showSignatures?.operator !== false
+              ? {
+                  title: 'CONDUCTOR / CHOFER ASIGNADO',
+                  subtitle: (data.driver || 'Firma y Aclaración').toUpperCase(),
+                  signatureUrl: data.driverSignature || data.signatures?.driver || null,
+                  isProfessional: false
+                }
+              : null
+          }
+          box2={
+            data.showSignatures?.professional !== false
+              ? {
+                  title: 'PROFESIONAL',
+                  subtitle: (data.professionalName || 'Profesional').toUpperCase(),
+                  signatureUrl: data.professionalSignature || null,
+                  stampUrl: data.professionalStamp || null,
+                  isProfessional: true,
+                  license: data.professionalLicense || null
+                }
+              : null
+          }
+          box3={
+            data.showSignatures?.supervisor !== false
+              ? {
+                  title: 'SUPERVISOR / CONTROL DESPACHO',
+                  subtitle: (data.inspector || 'Firma de Control').toUpperCase(),
+                  signatureUrl: data.supervisorSignature || data.signatures?.inspector || null,
+                  isProfessional: false
+                }
+              : null
+          }
+        />
+
+        <PdfBrandingFooter />
+      </div>
+    </div>
+  );
 }

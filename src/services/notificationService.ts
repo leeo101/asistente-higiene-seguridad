@@ -76,6 +76,10 @@ export async function requestAndSaveToken(uid: string) {
             await PushNotifications.addListener('registration', async (token) => {
                 console.log('[HYS Push] Token nativo:', token.value);
                 try {
+                    await setDoc(doc(db, 'users', uid), {
+                        hasPushTokens: true,
+                        lastPushTokenAt: Date.now()
+                    }, { merge: true });
                     await setDoc(doc(db, 'users', uid, 'fcmTokens', token.value), {
                         token: token.value,
                         platform: 'android',
@@ -128,9 +132,29 @@ export async function requestAndSaveToken(uid: string) {
                 return;
             }
 
-            const token = await getToken(msg, { vapidKey: VAPID_KEY });
+            let swReg: ServiceWorkerRegistration | undefined;
+            if ('serviceWorker' in navigator) {
+                try {
+                    // Registrar el SW de FCM en un scope dedicado para NO pisar el SW principal de la PWA (sw.js en '/')
+                    swReg = await navigator.serviceWorker.register('/firebase-messaging-sw.js', {
+                        scope: '/firebase-cloud-messaging-push-scope'
+                    });
+                } catch (swErr) {
+                    console.warn('[HYS Push] No se pudo registrar firebase-messaging-sw.js, intentando con SW por defecto:', swErr);
+                }
+            }
+
+            const token = await getToken(msg, {
+                vapidKey: VAPID_KEY,
+                ...(swReg ? { serviceWorkerRegistration: swReg } : {})
+            });
             if (token) {
                 console.log('[HYS Push] FCM Token web obtenido.');
+                // Garantizar que el documento padre users/{uid} exista para que el cron/Cloud Function lo encuentre al iterar collection("users")
+                await setDoc(doc(db, 'users', uid), {
+                    hasPushTokens: true,
+                    lastPushTokenAt: Date.now()
+                }, { merge: true });
                 await setDoc(doc(db, 'users', uid, 'fcmTokens', token), {
                     token,
                     platform: 'web',
@@ -277,6 +301,13 @@ const TYPE_URLS: Record<string, string> = {
     contractor: '/contractors',
     worker: '/contractors',
     checklist: '/checklists',
+    capa: '/capa',
+    training: '/training-management',
+    audit: '/audit',
+    medical: '/medical',
+    drill: '/drills',
+    permit: '/work-permit',
+    operations: '/operations-control',
 };
 
 const TYPE_EMOJI: Record<string, string> = {
@@ -285,6 +316,13 @@ const TYPE_EMOJI: Record<string, string> = {
     contractor: '🏢',
     worker: '👷',
     checklist: '📋',
+    capa: '🔧',
+    training: '🎓',
+    audit: '🔍',
+    medical: '⚕️',
+    drill: '🚨',
+    permit: '🚧',
+    operations: '🏗️',
 };
 
 export interface ExpiryItem {

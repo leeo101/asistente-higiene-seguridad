@@ -155,8 +155,8 @@ export const DEFAULT_RACKS: RackSystem[] = [
     totalLevels: 4,
     maxBayLoadKg: 12000,
     maxLevelLoadKg: 2000,
-    lastInspectionDate: '2026-04-15',
-    nextInspectionDate: '2027-04-15',
+    lastInspectionDate: new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10),
+    nextInspectionDate: new Date(Date.now() + 275 * 86400000).toISOString().slice(0, 10),
     currentStatus: 'conforme'
   },
   {
@@ -171,8 +171,8 @@ export const DEFAULT_RACKS: RackSystem[] = [
     totalLevels: 5,
     maxBayLoadKg: 15000,
     maxLevelLoadKg: 2500,
-    lastInspectionDate: '2026-05-10',
-    nextInspectionDate: '2026-11-10',
+    lastInspectionDate: new Date(Date.now() - 15 * 86400000).toISOString().slice(0, 10),
+    nextInspectionDate: new Date(Date.now() + 165 * 86400000).toISOString().slice(0, 10),
     currentStatus: 'riesgo_ambar'
   },
   {
@@ -187,8 +187,8 @@ export const DEFAULT_RACKS: RackSystem[] = [
     totalLevels: 3,
     maxBayLoadKg: 18000,
     maxLevelLoadKg: 3000,
-    lastInspectionDate: '2026-06-02',
-    nextInspectionDate: '2026-07-02',
+    lastInspectionDate: new Date(Date.now() - 5 * 86400000).toISOString().slice(0, 10),
+    nextInspectionDate: new Date(Date.now() + 25 * 86400000).toISOString().slice(0, 10),
     currentStatus: 'peligro_rojo'
   }
 ];
@@ -199,7 +199,7 @@ export const DEFAULT_RACK_INSPECTIONS: RackInspectionReport[] = [
     rackId: 'rack-02',
     rackCode: 'RACK-02',
     warehouseSector: 'Nave Central - Pasillo 03 (Cabecera Logística)',
-    inspectionDate: '2026-05-10',
+    inspectionDate: new Date(Date.now() - 15 * 86400000).toISOString().slice(0, 10),
     inspectorName: 'Lic. Mariano Valenzuela',
     inspectorRegistration: 'Mat. HyS CPSP-8842',
     overallResult: 'riesgo_ambar',
@@ -241,16 +241,16 @@ export const DEFAULT_RACK_INSPECTIONS: RackInspectionReport[] = [
       }
     ],
     conclusions: 'La estantería presenta un puntal con deformación en clasificación Ámbar según Norma IRAM 38500 y faltante de clavijas de seguridad. Requiere mantenimiento programado sin permitir nueva recarga en el vano afectado.',
-    actionPlan: '1. Colocar clavijas faltantes en forma inmediata.\n2. Vence plazo de reparación de puntal el 10/06/2026.\n3. Instalar refuerzo protector de puntal en piso.',
+    actionPlan: '1. Colocar clavijas faltantes en forma inmediata.\n2. Reparar o sustituir el puntal afectado dentro de los 30 días.\n3. Instalar refuerzo protector de puntal en piso.',
     immediateUnloadRequired: false,
-    createdAt: '2026-05-10'
+    createdAt: new Date(Date.now() - 15 * 86400000).toISOString().slice(0, 10)
   },
   {
     id: 'insp-02',
     rackId: 'rack-03',
     rackCode: 'RACK-03',
     warehouseSector: 'Sector Expedición - Pasillo 01 (Zona Tránsito Pesado)',
-    inspectionDate: '2026-06-02',
+    inspectionDate: new Date(Date.now() - 5 * 86400000).toISOString().slice(0, 10),
     inspectorName: 'Ing. Rodrigo Almada',
     inspectorRegistration: 'CIPBA Mat. 45.291',
     overallResult: 'peligro_rojo_descarga_inmediata',
@@ -281,6 +281,6 @@ export const DEFAULT_RACK_INSPECTIONS: RackInspectionReport[] = [
     conclusions: 'ALTO RIESGO DE COLAPSO ESTRUCTURAL (Semáforo ROJO IRAM 38500). Se constata daño severo en puntal principal con corte de chapa y pérdida de anclaje a la solera.',
     actionPlan: '1. Descargar de inmediato todos los niveles superiores de los vanos adyacentes de manera controlada.\n2. Colocar cartel de clausura y vallado perimetral.\n3. Desmonte y sustitución íntegra del bastidor dañado por personal técnico calificado.',
     immediateUnloadRequired: true,
-    createdAt: '2026-06-02'
+    createdAt: new Date(Date.now() - 5 * 86400000).toISOString().slice(0, 10)
   }
 ];

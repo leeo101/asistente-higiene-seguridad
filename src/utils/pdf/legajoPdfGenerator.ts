@@ -138,7 +138,7 @@ export const generateLegajoPDF = async (data: any) => {
     pdf.addImage(data.firmas.profesional, 'PNG', 130, yOffset - 25, 40, 20);
   }
   pdf.line(120, yOffset, 180, yOffset);
-  pdf.text('Firma y Sello del Profesional', 150, yOffset + 5, { align: 'center' });
+  pdf.text('Profesional', 150, yOffset + 5, { align: 'center' });
   pdf.text('Higiene y Seguridad en el Trabajo', 150, yOffset + 10, { align: 'center' });
 
   // SAVE PDF

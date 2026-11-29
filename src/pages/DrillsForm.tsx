@@ -441,7 +441,7 @@ export default function DrillsForm(): React.ReactElement | null {
                   <SignatureCanvas
                     onSave={(sig) => setFormData((prev: any) => ({ ...prev, professionalSignature: sig || '' }))}
                     initialImage={formData.professionalSignature || professional.signature}
-                    title="Firma de Especialista H&S" 
+                    title="Firma del Profesional" 
                   />
                 </div>
               )}

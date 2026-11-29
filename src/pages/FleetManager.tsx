@@ -338,7 +338,7 @@ export default function FleetForm(): React.ReactElement | null {
                             <div className="flex gap-[1rem] flex-wrap">
                                 {[
                 { id: 'operator', label: 'Conductor', checked: showSignatures.operator },
-                { id: 'professional', label: 'Especialista H&S', checked: showSignatures.professional },
+                { id: 'professional', label: 'Profesional', checked: showSignatures.professional },
                 { id: 'supervisor', label: 'Inspector / Control', checked: showSignatures.supervisor }].
                 map((sig) =>
                 <label key={sig.id} style={{
@@ -392,7 +392,7 @@ export default function FleetForm(): React.ReactElement | null {
                 } : null}
                 box2={showSignatures.professional ? {
                   title: 'PROFESIONAL H&S',
-                  subtitle: (professional.name || 'Firma de Especialista').toUpperCase(),
+                  subtitle: (professional.name || 'Profesional').toUpperCase(),
                   signatureUrl: form.professionalSignature || professional.signature || null,
                   stampUrl: form.professionalStamp || professional.stamp || null,
                   isProfessional: true,
@@ -443,7 +443,7 @@ export default function FleetForm(): React.ReactElement | null {
 
                 
                                     <div className="text-[0.85rem] font-[800] text-[var(--color-text-secondary)] mb-[1rem] uppercase tracking-[]">
-                                        Firma de Especialista H&S
+                                        Firma del Profesional
                                     </div>
                                     <SignatureCanvas
                   onSave={(sig) => setForm((prev: any) => ({ ...prev, professionalSignature: sig || '' }))}

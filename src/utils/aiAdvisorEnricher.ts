@@ -565,7 +565,7 @@ export const PLATFORM_MODULES_CATALOG: CatalogModule[] = [
     ],
     normativaTipica: [
       'Resolución SRT 85/12 (Protocolo para la Medición del Nivel de Ruido en el Ambiente Laboral).',
-      'Decreto 351/79 Anexo V y Resolución MTESS 295/03 (Límite 85 dBA para 8 horas).'
+      'Decreto 351/79 Anexo V, Resolución MTEySS 295/03 y Resolución SRT 85/12 (Límite 85 dBA para 8 horas).'
     ]
   },
   {
@@ -590,7 +590,7 @@ export const PLATFORM_MODULES_CATALOG: CatalogModule[] = [
       'Implementar rotación de puestos y pausas activas.'
     ],
     normativaTipica: [
-      'Resolución SRT 886/15 (Protocolo de Ergonomía) y Resolución MTESS 295/03 Anexo I.'
+      'Resolución SRT 886/15 (Protocolo de Ergonomía) y Resolución MTEySS 295/03 Anexo I.'
     ]
   },
   {
@@ -613,7 +613,7 @@ export const PLATFORM_MODULES_CATALOG: CatalogModule[] = [
       'Aclimatar progresivamente al personal nuevo y garantizar hidratación fraccionada cada 20 minutos.'
     ],
     normativaTipica: [
-      'Decreto 351/79 Capítulo 8 y Anexo II (Carga Térmica) y Resolución MTESS 295/03.'
+      'Resolución SRT 30/2023 (Estrés por Calor, que sustituye al Anexo II del Decreto 351/79) y Resolución MTEySS 295/03 Anexo III.'
     ]
   },
   {

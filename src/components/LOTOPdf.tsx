@@ -422,7 +422,7 @@ export default function LOTOPdf({ data }: { data: any }): React.ReactElement | n
               data.showSignatures?.professional !== false
                 ? {
                     title: 'RESPONSABLE HIGIENE Y SEGURIDAD',
-                    subtitle: (actName || 'Firma de Especialista').toUpperCase(),
+                    subtitle: (actName || 'Profesional').toUpperCase(),
                     signatureUrl: actSignature || null,
                     stampUrl: data.professionalStamp || actStamp || null,
                     isProfessional: true,

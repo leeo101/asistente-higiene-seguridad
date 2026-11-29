@@ -954,7 +954,7 @@ Ninguna tarea es tan urgente como para realizarla sin las condiciones de segurid
                 } : null}
                 box2={showSignatures.professional ? {
                   title: 'RESPONSABLE / EXPOSITOR',
-                  subtitle: (professional.name || 'Firma de Especialista').toUpperCase(),
+                  subtitle: (professional.name || 'Profesional').toUpperCase(),
                   signatureUrl: form.signature || professional.signature || null,
                   stampUrl: professional.stamp || null,
                   isProfessional: true,

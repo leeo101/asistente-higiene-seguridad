@@ -260,7 +260,7 @@ export default function RARForm(): React.ReactElement | null {
     const evalData = evaluateRarProtocolSafety(survey);
     const lines: string[] = [
       `El presente relevamiento de agentes de riesgo comprende a una dotación de ${evalData.totalTrabajadores} trabajadores del establecimiento ${survey.establecimientoNombre || ''}.`,
-      `Se identificaron ${evalData.trabajadoresExpuestos} operario(s) con exposición efectiva a factores de riesgo normados en el Decreto 658/96 (${evalData.porcentajeExpuestos}% de la nómina), mientras que ${evalData.trabajadoresNoExpuestos} operarios no presentan exposición nociva.`
+      `Se identificaron ${evalData.trabajadoresExpuestos} operario(s) con exposición efectiva a factores de riesgo normados en los Decretos 658/96 y 49/14 (${evalData.porcentajeExpuestos}% de la nómina), mientras que ${evalData.trabajadoresNoExpuestos} operarios no presentan exposición nociva.`
     ];
 
     if (evalData.cancerigenosDetectados.length > 0) {

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   ShieldAlert, ShieldCheck, AlertTriangle, Flame, Lightbulb, Zap,
   Speaker, FileText, HeartPulse, Clock, ArrowRight, Building2, CheckCircle2,
-  Calendar, RefreshCw, ChevronRight, Filter
+  Calendar, RefreshCw, ChevronRight, ChevronDown, ChevronUp, Filter
 } from 'lucide-react';
 import { useCompany } from '../contexts/CompanyContext';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -27,6 +27,7 @@ export default function CommandCenterDashboard(): React.ReactElement {
   const { activeCompany, isAllCompanies } = useCompany();
   const { t, countryNorms, adaptText } = useLanguage();
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'expired' | 'warning'>('all');
+  const [isMobileExpanded, setIsMobileExpanded] = useState<boolean>(false);
 
   const allExpirations = useMemo(() => {
     const list: ExpirationItem[] = [];
@@ -326,8 +327,24 @@ export default function CommandCenterDashboard(): React.ReactElement {
         </div>
       </div>
 
+      {/* Botón desplegable en celular para ver las tarjetas de vencimientos */}
+      <div className="sm:hidden mt-3 relative z-10">
+        <button
+          type="button"
+          onClick={() => setIsMobileExpanded((prev) => !prev)}
+          className="w-full py-2 px-3 rounded-xl bg-slate-800/90 hover:bg-slate-800 border border-slate-700 text-slate-200 font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+        >
+          <span>
+            {isMobileExpanded
+              ? 'Ocultar detalle de vencimientos'
+              : `Ver detalle de vencimientos (${filteredItems.length})`}
+          </span>
+          {isMobileExpanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+        </button>
+      </div>
+
       {/* Grid of Expiration Cards */}
-      <div className="mt-5 relative z-10">
+      <div className={`mt-5 relative z-10 ${!isMobileExpanded ? 'hidden sm:block' : 'block'}`}>
         {filteredItems.length === 0 ? (
           <div className="p-8 text-center bg-slate-800/40 rounded-2xl border border-slate-800 flex flex-col items-center justify-center">
             <div className="w-12 h-12 rounded-full bg-emerald-500/10 text-emerald-400 flex items-center justify-center mb-2">

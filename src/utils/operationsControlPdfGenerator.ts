@@ -1,0 +1,334 @@
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+import {
+  TankHydroCertification,
+  RiggingGearItem,
+  HydroDriverCredential,
+  CalibrationEquipmentItem,
+  RIGGING_TYPE_LABELS,
+  INSTRUMENT_TYPE_LABELS,
+  computeExpiryStatus
+} from '../data/operationsControlData';
+import { drawJsPdfSignatures, getSavedProfessionalData } from './jsPdfSignatureHelper';
+
+const statusText = (s: string) =>
+  s === 'vigente' ? 'VIGENTE' : s === 'por_vencer' ? 'POR VENCER (<30d)' : s === 'baja' ? 'BAJA / DESCARTE' : 'VENCIDO';
+
+/**
+ * 1. Genera el Carnet / Credencial Habilitante de Chofer de Hidrogrúa y Cargas (Frente y Dorso CR80)
+ */
+export function generateHydroDriverCredentialPdf(
+  driver: HydroDriverCredential,
+  companyName: string = 'Servicios y Logística H&S',
+  companyCuit: string = '30-XXXXXXXX-X'
+) {
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: [85.6, 54] });
+
+  const { status, earliestDate } = computeExpiryStatus(
+    [driver.hydroExpiryDate, driver.lintiExpiryDate, driver.defensiveDrivingExpiry, driver.medicalFitExpiry],
+    30,
+    !!driver.suspended
+  );
+
+  // FRENTE
+  doc.setFillColor(248, 250, 252);
+  doc.rect(0, 0, 85.6, 54, 'F');
+
+  doc.setFillColor(15, 23, 42);
+  doc.rect(0, 0, 85.6, 12.5, 'F');
+  doc.setFillColor(14, 165, 233);
+  doc.rect(0, 11.5, 85.6, 1.2, 'F');
+
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.6);
+  doc.text('CREDENCIAL DE OPERADOR DE HIDROGRÚA Y CARGAS', 42.8, 5.2, { align: 'center' });
+  doc.setFontSize(5.5);
+  doc.setFont('helvetica', 'normal');
+  doc.text('ASME B30.22 · LEY 19.587 · LEY 24.449 / RES. ST 195/97', 42.8, 9.2, { align: 'center' });
+
+  // Recuadro foto
+  doc.setFillColor(226, 232, 240);
+  doc.setDrawColor(203, 213, 225);
+  doc.roundedRect(3.5, 15, 18, 23, 1.5, 1.5, 'FD');
+  doc.setTextColor(100, 116, 139);
+  doc.setFontSize(4.8);
+  doc.setFont('helvetica', 'bold');
+  doc.text('OPERADOR', 12.5, 26, { align: 'center' });
+  doc.text('HABILITADO', 12.5, 29, { align: 'center' });
+
+  // Datos principales
+  doc.setTextColor(15, 23, 42);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.2);
+  doc.text(driver.fullName.toUpperCase(), 24, 17.8);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(5.5);
+  doc.text(`DNI: ${driver.dni}  |  CUIL: ${driver.cuil}  |  Sangre: ${driver.bloodType || '0 Rh+'}`, 24, 21.3);
+  doc.text(`Credencial N°: ${driver.credentialNumber}  |  Empresa: ${companyName.slice(0, 24)}`, 24, 24.5);
+  doc.text(`Cert. Hidrogrúa: ${driver.hydroCertEntity.slice(0, 24)} (${driver.hydroCertNumber})`, 24, 27.7);
+  doc.text(`Unidad Asignada: ${driver.assignedVehiclePlate || '-'}`, 24, 30.8);
+
+  // Semáforo
+  const rgb: [number, number, number] =
+    status === 'vigente' ? [16, 185, 129] : status === 'por_vencer' ? [217, 119, 6] : [220, 38, 38];
+  doc.setFillColor(rgb[0], rgb[1], rgb[2]);
+  doc.roundedRect(24, 32.8, 58, 5.5, 1, 1, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(5.3);
+  doc.text(`ESTADO: ${statusText(status)} · PRÓX. VTO: ${earliestDate}`, 53, 36.4, { align: 'center' });
+
+  // Grilla de 4 vencimientos abajo
+  doc.setTextColor(30, 41, 59);
+  doc.setFontSize(4.8);
+  doc.text(
+    `Vto. Hidrogrúa: ${driver.hydroExpiryDate}  |  Vto. LINTI: ${driver.lintiExpiryDate}  |  Man. Defensivo: ${driver.defensiveDrivingExpiry}  |  Apto Méd.: ${driver.medicalFitExpiry}`,
+    42.8,
+    43,
+    { align: 'center' }
+  );
+
+  doc.setFont('helvetica', 'italic');
+  doc.setFontSize(4.3);
+  doc.setTextColor(100, 116, 139);
+  doc.text(`Emergencias: ${driver.emergencyContact || '-'} · Portación obligatoria en camión e ingreso a yacimiento.`, 42.8, 50.5, {
+    align: 'center'
+  });
+
+  // DORSO
+  doc.addPage([85.6, 54], 'landscape');
+  doc.setFillColor(248, 250, 252);
+  doc.rect(0, 0, 85.6, 54, 'F');
+  doc.setFillColor(15, 23, 42);
+  doc.rect(0, 0, 85.6, 8, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(6.2);
+  doc.text('ALCANCE DE HABILITACIÓN Y REGLAS CRÍTICAS DE OPERACIÓN', 42.8, 5.2, { align: 'center' });
+
+  doc.setTextColor(15, 23, 42);
+  doc.setFontSize(5.2);
+  doc.text('Equipos y Cargas Autorizadas:', 4, 12);
+  doc.setFont('helvetica', 'normal');
+  driver.authorizedEquipment.slice(0, 3).forEach((eq, i) => {
+    doc.text(`• ${eq.slice(0, 62)}`, 5, 15.5 + i * 3.4);
+  });
+
+  doc.setFont('helvetica', 'bold');
+  doc.text('Reglas de Oro:', 4, 27.5);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(4.7);
+  doc.text('1. Prohibido izar con viento > 35 km/h o sin extender al 100% los estabilizadores sobre tacos.', 4, 30.8);
+  doc.text('2. Verificar eslingas/grilletes certificados, arrestallamas, puesta a tierra y trincado de tubulares.', 4, 33.8);
+
+  const pro = getSavedProfessionalData();
+  if (pro.signature) {
+    try {
+      doc.addImage(pro.signature, 'PNG', 50, 36, 26, 7, undefined, 'FAST');
+    } catch {
+      /* ignore */
+    }
+  }
+  doc.setDrawColor(148, 163, 184);
+  doc.line(6, 44, 38, 44);
+  doc.line(47, 44, 79, 44);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(4.5);
+  doc.text('FIRMA DEL CHOFER / OPERADOR', 22, 47, { align: 'center' });
+  doc.text((pro.name || 'RESPONSABLE H&S').toUpperCase().slice(0, 28), 63, 47, { align: 'center' });
+
+  doc.setFont('helvetica', 'italic');
+  doc.setFontSize(4);
+  doc.setTextColor(148, 163, 184);
+  doc.text(`Asistente H&S · CUIT: ${companyCuit}`, 42.8, 51.5, { align: 'center' });
+
+  doc.save(`Carnet_Hidrogrua_${driver.dni.replace(/[^0-9]/g, '')}.pdf`);
+}
+
+/**
+ * 2. Genera el Reporte Ejecutivo Integral en PDF A4 (Tanques, Hidrogrúas, Elementos de Izaje, Choferes y Calibraciones)
+ */
+export function generateOperationsControlReportPdf(params: {
+  companyName: string;
+  sgcHeader?: {
+    sgcCode: string;
+    sgcProcedure: string;
+    sgcRevision: string;
+    sgcValidityDate: string;
+  };
+  tanksAndHydros: TankHydroCertification[];
+  riggingGear: RiggingGearItem[];
+  drivers: HydroDriverCredential[];
+  instruments: CalibrationEquipmentItem[];
+}) {
+  const { companyName, sgcHeader, tanksAndHydros, riggingGear, drivers, instruments } = params;
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  const today = new Date().toLocaleDateString('es-AR');
+  const sgcCode = sgcHeader?.sgcCode || 'HHPG-02-01';
+  const sgcProcedure = sgcHeader?.sgcProcedure || 'Procedimiento de Gestión 02 — Control de Vencimientos e Izaje';
+  const sgcRevision = sgcHeader?.sgcRevision || '00';
+  const sgcValidityDate = sgcHeader?.sgcValidityDate || today;
+
+  // Encabezado
+  doc.setFillColor(15, 23, 42);
+  doc.rect(0, 0, 297, 25, 'F');
+  doc.setFillColor(14, 165, 233);
+  doc.rect(0, 24, 297, 1.5, 'F');
+
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(12.5);
+  doc.text('TABLERO DE CONTROL TÉCNICO: HIDROGRÚAS, TANQUES, IZAJE Y CALIBRACIONES', 14, 9.5);
+  doc.setFontSize(8);
+  doc.setFont('helvetica', 'normal');
+  doc.text(
+    `Empresa: ${companyName}  |  Transporte de Cargas Líquidas (Petróleo/Gasolina/Agua) y Sólidas (Material Tubular)  |  Fecha: ${today}`,
+    14,
+    15.5
+  );
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(125, 211, 252);
+  doc.text(
+    `SGC — Código de Registro: ${sgcCode}  |  Procedimiento: ${sgcProcedure}  |  Revisión: Rev. ${sgcRevision}  |  Vigencia: ${sgcValidityDate}`,
+    14,
+    21
+  );
+
+  let y = 31;
+
+  // 1. Tanques e Hidrogrúas
+  doc.setTextColor(15, 23, 42);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10);
+  doc.text('1. CERTIFICACIONES DE TANQUES CISTERNA E HIDROGRÚAS (END / PRUEBA HIDRÁULICA)', 14, y);
+
+  autoTable(doc, {
+    startY: y + 2,
+    head: [['Código', 'Tipo', 'Dominio/Serie', 'Equipo / Capacidad', 'Servicio / Carga', 'Ente / Cert. N°', 'Vto. Cert.', 'Vto. PH/Esp.', 'Estado']],
+    body: tanksAndHydros.map((t) => {
+      const st = computeExpiryStatus([t.expiryDate, t.hydraulicOrThicknessExpiry], 30, t.operationalState === 'fuera_de_servicio');
+      return [
+        t.internalCode,
+        t.assetCategory === 'hidrogrua' ? 'Hidrogrúa' : 'Tanque Cisterna',
+        t.plateOrSerial,
+        `${t.brandModel} (${t.capacitySpec})`,
+        t.cargoOrService,
+        `${t.certifyingEntity} (${t.certificateNumber})`,
+        t.expiryDate,
+        t.hydraulicOrThicknessExpiry || '-',
+        statusText(st.status)
+      ];
+    }),
+    styles: { fontSize: 7.2, cellPadding: 1.8 },
+    headStyles: { fillColor: [30, 58, 138], textColor: 255, fontStyle: 'bold' }
+  });
+
+  y = (doc as any).lastAutoTable.finalY + 7;
+
+  // 2. Elementos de Izaje
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10);
+  doc.text('2. INVENTARIO Y CERTIFICACIONES DE ELEMENTOS DE IZAJE (ESLINGAS, GRILLETES, FAJAS, SOGAS)', 14, y);
+
+  autoTable(doc, {
+    startY: y + 2,
+    head: [['Tag', 'Elemento', 'Norma / Marca', 'Serie', 'WLL (Tn)', 'Medida', 'Color Trim.', 'Certificado', 'Vencimiento', 'Unidad Asignada', 'Estado']],
+    body: riggingGear.map((r) => {
+      const st = computeExpiryStatus([r.expiryDate], 30, r.condition === 'baja_descarte');
+      return [
+        r.tagCode,
+        RIGGING_TYPE_LABELS[r.elementType] || r.elementType,
+        r.brandOrNorm,
+        r.serialNumber,
+        `${r.wllTons} Tn`,
+        r.lengthOrDiameter,
+        r.quarterColorCode.toUpperCase(),
+        `${r.certifyingEntity} (${r.certificateNumber})`,
+        r.expiryDate,
+        r.assignedUnit,
+        statusText(st.status)
+      ];
+    }),
+    styles: { fontSize: 7.2, cellPadding: 1.8 },
+    headStyles: { fillColor: [15, 118, 110], textColor: 255, fontStyle: 'bold' }
+  });
+
+  // Página 2: Choferes + Equipos de Medición
+  doc.addPage('a4', 'landscape');
+  y = 16;
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10);
+  doc.text('3. CARNETS Y HABILITACIONES DE CHOFERES DE HIDROGRÚA Y CARGAS PELIGROSAS / TUBULARES', 14, y);
+
+  autoTable(doc, {
+    startY: y + 2,
+    head: [['Chofer / Operador', 'DNI / CUIL', 'Credencial', 'Ente Certificador', 'Vto. Hidrogrúa', 'Vto. LINTI', 'Vto. Man. Def.', 'Vto. Apto Méd.', 'Unidad', 'Estado']],
+    body: drivers.map((d) => {
+      const st = computeExpiryStatus(
+        [d.hydroExpiryDate, d.lintiExpiryDate, d.defensiveDrivingExpiry, d.medicalFitExpiry],
+        30,
+        !!d.suspended
+      );
+      return [
+        d.fullName,
+        `${d.dni} / ${d.cuil}`,
+        d.credentialNumber,
+        `${d.hydroCertEntity} (${d.hydroCertNumber})`,
+        d.hydroExpiryDate,
+        d.lintiExpiryDate,
+        d.defensiveDrivingExpiry,
+        d.medicalFitExpiry,
+        d.assignedVehiclePlate,
+        statusText(st.status)
+      ];
+    }),
+    styles: { fontSize: 7.2, cellPadding: 1.8 },
+    headStyles: { fillColor: [180, 83, 9], textColor: 255, fontStyle: 'bold' }
+  });
+
+  y = (doc as any).lastAutoTable.finalY + 8;
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10);
+  doc.text('4. CONTROL DE EQUIPOS DE CALIBRACIÓN Y MEDICIÓN (INSTRUMENTAL CRÍTICO)', 14, y);
+
+  autoTable(doc, {
+    startY: y + 2,
+    head: [['Código', 'Tipo de Instrumento', 'Marca / Modelo', 'N° Serie', 'Rango', 'Laboratorio / Cert. N°', 'Fecha Calib.', 'Vencimiento', 'Sector / Uso', 'Estado']],
+    body: instruments.map((ins) => {
+      const st = computeExpiryStatus([ins.expiryDate], 30, !!ins.outOfService);
+      return [
+        ins.internalCode,
+        INSTRUMENT_TYPE_LABELS[ins.instrumentType] || ins.name,
+        ins.brandModel,
+        ins.serialNumber,
+        ins.measurementRange,
+        `${ins.calibrationLab} (${ins.certificateNumber})`,
+        ins.calibrationDate,
+        ins.expiryDate,
+        ins.assignedSectorOrUnit,
+        statusText(st.status)
+      ];
+    }),
+    styles: { fontSize: 7.2, cellPadding: 1.8 },
+    headStyles: { fillColor: [88, 28, 135], textColor: 255, fontStyle: 'bold' }
+  });
+
+  y = (doc as any).lastAutoTable.finalY + 10;
+  drawJsPdfSignatures(doc, {
+    startY: y,
+    box1: {
+      title: 'JEFE DE OPERACIONES / BASE',
+      subtitle: 'Firma y Aclaración'
+    },
+    box2: {
+      title: 'RESPONSABLE DE HIGIENE Y SEGURIDAD',
+      isProfessional: true
+    }
+  });
+
+  doc.save(`Tablero_Control_Hidrogruas_Tanques_Izaje_${new Date().toISOString().slice(0, 10)}.pdf`);
+}

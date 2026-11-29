@@ -415,6 +415,46 @@ const DEFAULT_TEMPLATES: Record<string, DefaultTemplateItem> = {
       'Primeros Auxilios: Botiquín completo, accesible y teléfonos de emergencia visibles',
       'Uso de EPP: Personal utiliza obligatoriamente calzado de seguridad, casco y protección auditiva/visual según área'
     ]
+  },
+  'vehiculos_livianos': {
+    title: 'Checklist de Vehículos Livianos / Camionetas (HHPG-01-01)',
+    category: 'general',
+    icon: <Tractor size={18} />,
+    items: [
+      'VTV / RTO vigente, seguro, cédula del vehículo y licencia de conducir / manejo defensivo vigente',
+      'Neumáticos con dibujo reglamentario (> 1,6 mm), auxilio inflado, criquet, llave cruz y tacos de rueda',
+      'Luces reglamentarias (altas, bajas, posición, giro, freno, retroceso) y baliza estroboscópica / pértiga operativas',
+      'Cinturones de seguridad inerciales en todas las plazas, apoyacabezas y barra antivuelco / jaula certificada',
+      'Freno de servicio y freno de estacionamiento probados, dirección sin juego y parabrisas/espejos sanos',
+      'Matafuego ABC con carga y marbete vigentes fijado al soporte, botiquín de primeros auxilios y conos/balizas'
+    ]
+  },
+  'cisterna_cargas_liquidas': {
+    title: 'Transporte de Cargas Líquidas (Petróleo, Gasolina y Agua)',
+    category: 'industria',
+    icon: <Flame size={18} />,
+    items: [
+      'Certificación anual del tanque cisterna, prueba hidráulica / estanqueidad y medición de espesores por ultrasonido vigentes',
+      'Cartelería ONU / Panel Naranja y Rombo NFPA colocados (ONU 1267 Petróleo Crudo / ONU 1203 Gasolina) y FDS en cabina',
+      'Chofer con LINTI Mercancías Peligrosas, Manejo Defensivo y Apto Médico vigentes',
+      'Cable y pinza de puesta a tierra estática y continuidad eléctrica de la cisterna verificados',
+      'Arrestallamas colocado en escape, corte general de corriente exterior y extintores ABC de 10 kg vigentes',
+      'Válvulas de descarga, válvulas de presión y vacío y tapas de escotilla estancas sin pérdidas ni goteos',
+      'Kit antiderrames completo a bordo (bandeja ecológica, paños/almohadillas absorbentes, pala antichispa y bolsa residuos peligrosos)'
+    ]
+  },
+  'transporte_tubulares_hidrogrua': {
+    title: 'Transporte de Cargas Sólidas, Material Tubular e Hidrogrúa',
+    category: 'industria',
+    icon: <Package size={18} />,
+    items: [
+      'Hidrogrúa con certificación anual de Ensayos No Destructivos (END) vigente, tabla de carga en cabina y limitador operativo',
+      'Operador con Carnet habilitante de Hidrogrúa, LINTI y Apto Médico para altura/grúa vigentes',
+      'Estacas laterales contenedoras y cunas portacaños certificadas sin fisuras ni deformaciones',
+      'Eslingas, fajas sintéticas, cadenas y grilletes certificados con WLL legible, protectores anticorte y color trimestral al día',
+      'Tacos separadores entre camadas de cañería tubular (casing/tubing), cuñas traba y protectores de rosca colocados',
+      'Estabilizadores hidráulicos al 100% sobre tacos de apoyo, área vallada, anemómetro (< 35 km/h) y sogas guía (vientos)'
+    ]
   }
 };
 
@@ -456,10 +496,11 @@ const NORMS_BY_COUNTRY = {
   { id: 'res295', name: 'Res. SRT 295/03 - Espacios Confinados / Contaminantes', category: 'SRT' },
   { id: 'res101', name: 'Res. SRT 101/17 - Soldadura', category: 'SRT' },
   { id: 'res594', name: 'Res. SRT 594/15 - Agentes Químicos', category: 'SRT' },
-  { id: 'res_srt_45_2026', name: 'Res. SRT 45/2026 - Declaración Jurada de Riesgos', category: 'SRT' },
-  { id: 'res_srt_28_2026', name: 'Res. SRT 28/2026 - Prevención de Riesgos Psicosociales', category: 'SRT' },
-  { id: 'res_srt_8_2026', name: 'Res. SRT 8/2026 - Protocolo de Salud Mental', category: 'SRT' },
-  { id: 'res_srt_7_2026', name: 'Res. SRT 7/2026 - Valoración del Daño Corporal', category: 'SRT' },
+  { id: 'res861', name: 'Res. SRT 861/15 - Protocolo de Contaminantes Químicos', category: 'SRT' },
+  { id: 'res801', name: 'Res. SRT 801/15 - Sistema Globalmente Armonizado (SGA)', category: 'SRT' },
+  { id: 'res900', name: 'Res. SRT 900/15 - Protocolo de Puesta a Tierra', category: 'SRT' },
+  { id: 'res960', name: 'Res. SRT 960/15 - Operación de Autoelevadores', category: 'SRT' },
+  { id: 'res61_23', name: 'Res. SRT 61/23 - Trabajo en Altura', category: 'SRT' },
   { id: 'res_srt_30_2023', name: 'Res. SRT 30/23 - Estrés por Calor', category: 'SRT' },
   { id: 'res_siyc_18_25', name: 'Res. SIyC 18/25 - Certificación y Marcado AR en EPP', category: 'Nacional' },
   { id: 'art_reglamento', name: 'Reglamento Interno de ART', category: 'ART' }],
@@ -703,7 +744,11 @@ export default function ChecklistManager(): React.ReactElement | null {
     patente: '',
     horometro: '',
     pt: '',
-    responsableArea: ''
+    responsableArea: '',
+    sgcCode: 'HHPG-01-01',
+    sgcProcedure: 'Procedimiento de Gestión 01',
+    sgcRevision: '00',
+    sgcValidityDate: new Date().toISOString().split('T')[0]
   });
 
   const [activeSections, setActiveSections] = useState([]);
@@ -776,7 +821,11 @@ export default function ChecklistManager(): React.ReactElement | null {
       item: '', serial: '',
       date: new Date().toISOString().split('T')[0],
       expirationDate: '', extinguisherObs: '',
-      marca: '', patente: '', horometro: '', pt: '', responsableArea: ''
+      marca: '', patente: '', horometro: '', pt: '', responsableArea: '',
+      sgcCode: 'HHPG-01-01',
+      sgcProcedure: 'Procedimiento de Gestión 01',
+      sgcRevision: '00',
+      sgcValidityDate: new Date().toISOString().split('T')[0]
     });
     setOperatorSignature('');
     setSignature('');
@@ -791,11 +840,18 @@ export default function ChecklistManager(): React.ReactElement | null {
     isCreatingNewRef.current = false;
     setChecklistTitle(`CHECKLIST DE ${template.title}`.toUpperCase());
 
+    const baseCode = inspectionInfo.sgcCode || 'HHPG-01';
     const newSection = {
       id: template.id,
       title: template.title,
+      code: `${baseCode}-S01`,
       isMandatory: false,
-      items: template.items.map((text) => ({ text, status: null, observation: '' }))
+      items: template.items.map((text, idx) => ({
+        code: `${baseCode}-${String(idx + 1).padStart(2, '0')}`,
+        text,
+        status: null,
+        observation: ''
+      }))
     };
 
     setActiveSections([newSection]);
@@ -870,7 +926,11 @@ export default function ChecklistManager(): React.ReactElement | null {
             patente: parsed.inspectionInfo.patente || parsed.patente || '',
             horometro: parsed.inspectionInfo.horometro || parsed.horometro || '',
             pt: parsed.inspectionInfo.pt || '',
-            responsableArea: parsed.inspectionInfo.responsableArea || ''
+            responsableArea: parsed.inspectionInfo.responsableArea || '',
+            sgcCode: parsed.inspectionInfo.sgcCode || 'HHPG-01-01',
+            sgcProcedure: parsed.inspectionInfo.sgcProcedure || 'Procedimiento de Gestión 01',
+            sgcRevision: parsed.inspectionInfo.sgcRevision ?? '00',
+            sgcValidityDate: parsed.inspectionInfo.sgcValidityDate || parsed.inspectionInfo.date || new Date().toISOString().split('T')[0]
           });
         } else {
           setInspectionInfo({
@@ -883,7 +943,11 @@ export default function ChecklistManager(): React.ReactElement | null {
             patente: parsed.patente || '',
             horometro: parsed.horometro || '',
             pt: '',
-            responsableArea: ''
+            responsableArea: '',
+            sgcCode: parsed.sgcCode || 'HHPG-01-01',
+            sgcProcedure: parsed.sgcProcedure || 'Procedimiento de Gestión 01',
+            sgcRevision: parsed.sgcRevision ?? '00',
+            sgcValidityDate: parsed.fecha ? parsed.fecha.split('T')[0] : new Date().toISOString().split('T')[0]
           });
         }
 
@@ -1041,11 +1105,18 @@ export default function ChecklistManager(): React.ReactElement | null {
     if (existingIdx >= 0) {
       setActiveSections((prev) => prev.filter((s) => s.id !== templateKey));
     } else {
+      const baseCode = inspectionInfo.sgcCode || 'HHPG-01';
+      const secNum = String(activeSections.length + 1).padStart(2, '0');
       const newSection = {
         id: templateKey,
         title: template.title,
+        code: `${baseCode}-S${secNum}`,
         isMandatory: false,
-        items: template.items.map((text) => ({ text, status: null }))
+        items: template.items.map((text, idx) => ({
+          code: `${baseCode}-${String(idx + 1).padStart(2, '0')}`,
+          text,
+          status: null
+        }))
       };
       setActiveSections((prev) => [...prev, newSection]);
       setChecklistTitle(`CHECKLIST DE ${template.title}`.toUpperCase());
@@ -1055,6 +1126,12 @@ export default function ChecklistManager(): React.ReactElement | null {
   const updateSectionTitle = (sectionId, newTitle) => {
     setActiveSections((prev) => prev.map((section) =>
     section.id === sectionId ? { ...section, title: newTitle } : section
+    ));
+  };
+
+  const updateSectionCode = (sectionId, newCode) => {
+    setActiveSections((prev) => prev.map((section) =>
+    section.id === sectionId ? { ...section, code: newCode } : section
     ));
   };
 
@@ -1074,9 +1151,14 @@ export default function ChecklistManager(): React.ReactElement | null {
   const addItem = (sectionId) => {
     setActiveSections((prev) => prev.map((section) => {
       if (section.id !== sectionId) return section;
+      const baseCode = section.code || inspectionInfo.sgcCode || 'HHPG-01';
+      const nextNum = String((section.items?.length || 0) + 1).padStart(2, '0');
       return {
         ...section,
-        items: [...section.items, { text: 'Nuevo punto de inspección', status: null }]
+        items: [
+          ...section.items,
+          { code: `${baseCode}-${nextNum}`, text: 'Nuevo punto de inspección', status: null }
+        ]
       };
     }));
   };
@@ -1111,18 +1193,21 @@ export default function ChecklistManager(): React.ReactElement | null {
 
   const addCustomSection = () => {
     const customId = `custom_${Date.now()}`;
+    const baseCode = inspectionInfo.sgcCode || 'HHPG-01';
+    const secNum = String(activeSections.length + 1).padStart(2, '0');
     const newSec = {
       id: customId,
+      code: `${baseCode}-S${secNum}`,
       title: `SECCIÓN PERSONALIZADA #${activeSections.length + 1}`,
       isMandatory: false,
       items: [
-        { text: 'Verificar condiciones operativas y protecciones físicas del sector', status: 'OK', observation: '' },
-        { text: 'Verificar orden, limpieza, demarcación y ausencia de riesgos visibles', status: 'OK', observation: '' },
-        { text: 'Verificar provisión y uso efectivo de EPP certificados (Res. 299/11)', status: 'OK', observation: '' }
+        { code: `${baseCode}-01`, text: 'Verificar condiciones operativas y protecciones físicas del sector', status: 'OK', observation: '' },
+        { code: `${baseCode}-02`, text: 'Verificar orden, limpieza, demarcación y ausencia de riesgos visibles', status: 'OK', observation: '' },
+        { code: `${baseCode}-03`, text: 'Verificar provisión y uso efectivo de EPP certificados (Res. 299/11)', status: 'OK', observation: '' }
       ]
     };
     setActiveSections((prev) => [...prev, newSec]);
-    toast.success('Sección personalizada agregada');
+    toast.success('Sección personalizada codificada agregada');
   };
 
   const generateActionPlanFromNc = () => {
@@ -1328,7 +1413,12 @@ export default function ChecklistManager(): React.ReactElement | null {
                             <ClipboardList size={16} />
                         </div>
                         <div>
-                            <div className="font-[800] text-[0.85rem]">{title}</div>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-950/70 border border-blue-200 dark:border-blue-800 font-mono font-black text-[0.68rem] text-blue-700 dark:text-blue-300">
+                                {item.inspectionInfo?.sgcCode || item.sgcCode || 'HHPG-01-01'}
+                              </span>
+                              <span className="font-[800] text-[0.85rem]">{title}</span>
+                            </div>
                             <div className="text-[0.72rem] text-[var(--color-text-muted)] font-[600]">{item.equipo || 'Sin equipo'} • #{item.serial || 'S/N'}</div>
                         </div>
                     </div>);
@@ -1624,6 +1714,9 @@ export default function ChecklistManager(): React.ReactElement | null {
                             </span>
                             <div className="flex flex-wrap gap-1.5">
                               {[
+                                { key: 'vehiculos_livianos', label: '🛻 Vehículos Livianos (HHPG-01-01)' },
+                                { key: 'cisterna_cargas_liquidas', label: '🛢️ Cisterna Cargas Líquidas (Petróleo/Gasolina/Agua)' },
+                                { key: 'transporte_tubulares_hidrogrua', label: '🔩 Material Tubular e Hidrogrúa' },
                                 { key: 'general_audit', label: '🏢 Relevamiento General Planta' },
                                 { key: 'scaffolding', label: '🏗️ Andamios (Dec. 911)' },
                                 { key: 'trabajos_altura', label: '🧗 Trabajo en Altura' },
@@ -1873,6 +1966,41 @@ export default function ChecklistManager(): React.ReactElement | null {
                     <div className="flex items-center gap-3 ml-auto">
                         <CompanyLogo className="h-[36px] max-w-[110px]" />
                     </div>
+                </div>
+
+                {/* ── MARGEN SUPERIOR DE CODIFICACIÓN DOCUMENTAL SGC (ISO 9001 / ISO 45001) ── */}
+                <div className="mb-4 p-4 rounded-2xl bg-blue-50/70 dark:bg-slate-800/80 border-2 border-blue-200 dark:border-slate-700">
+                  <div className="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-blue-700 dark:text-blue-400">
+                      📋 Codificación del Registro — Sistema de Gestión de Calidad (SGC / ISO 9001 / ISO 45001)
+                    </span>
+                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                      Sale impreso en el margen superior del PDF oficial
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <DocBox
+                      label="CÓDIGO DE REGISTRO (EJ: HHPG-01-01)"
+                      value={inspectionInfo.sgcCode ?? 'HHPG-01-01'}
+                      onChange={(v) => setInspectionInfo({ ...inspectionInfo, sgcCode: v.toUpperCase() })}
+                    />
+                    <DocBox
+                      label="PROCEDIMIENTO ASOCIADO"
+                      value={inspectionInfo.sgcProcedure ?? 'Procedimiento de Gestión 01'}
+                      onChange={(v) => setInspectionInfo({ ...inspectionInfo, sgcProcedure: v })}
+                    />
+                    <DocBox
+                      label="REVISIÓN / VERSIÓN (REV.)"
+                      value={inspectionInfo.sgcRevision ?? '00'}
+                      onChange={(v) => setInspectionInfo({ ...inspectionInfo, sgcRevision: v })}
+                    />
+                    <DocBox
+                      label="FECHA DE VIGENCIA SGC"
+                      value={inspectionInfo.sgcValidityDate || inspectionInfo.date}
+                      onChange={(v) => setInspectionInfo({ ...inspectionInfo, sgcValidityDate: v })}
+                      type="date"
+                    />
+                  </div>
                 </div>
 
                 {/* Título Editable del Protocolo */}
@@ -2146,10 +2274,18 @@ export default function ChecklistManager(): React.ReactElement | null {
                   return (
                     <div key={section.id} className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface)] overflow-hidden mb-5 shadow-sm">
                       <div className="bg-slate-900 text-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-1 min-w-0">
                           <span className="w-7 h-7 rounded-lg bg-blue-600 text-white font-black text-xs flex items-center justify-center shrink-0">
                             {secIndex + 1}
                           </span>
+                          <input
+                            type="text"
+                            value={section.code ?? `${inspectionInfo.sgcCode || 'HHPG-01'}-S${String(secIndex + 1).padStart(2, '0')}`}
+                            onChange={(e) => updateSectionCode(section.id, e.target.value.toUpperCase())}
+                            title="Código SGC editable de la sección (ej: HHPG-01-S01)"
+                            placeholder="CÓD. SECCIÓN"
+                            className="w-28 sm:w-32 shrink-0 font-mono font-black text-xs uppercase bg-blue-600/30 hover:bg-blue-600/40 focus:bg-blue-600/50 border border-blue-400/40 outline-none rounded-xl px-2.5 py-1.5 text-blue-200 text-center"
+                          />
                           <input
                             className="font-black text-sm sm:text-base uppercase tracking-tight bg-white/10 hover:bg-white/15 focus:bg-white/20 border border-white/20 outline-none w-full rounded-xl px-3 py-1.5 text-white placeholder:text-slate-400"
                             value={section.title}
@@ -2203,8 +2339,8 @@ export default function ChecklistManager(): React.ReactElement | null {
                               }`}
                             >
                               <div className="flex flex-col lg:flex-row lg:items-center gap-3">
-                                {/* Número + Criterio */}
-                                <div className="flex items-start gap-2.5 flex-1 min-w-0">
+                                {/* Número + Código SGC + Criterio */}
+                                <div className="flex items-start gap-2 flex-1 min-w-0">
                                   <div
                                     className={`w-7 h-7 rounded-lg flex items-center justify-center font-black text-xs shrink-0 mt-0.5 ${
                                       isFail
@@ -2216,6 +2352,14 @@ export default function ChecklistManager(): React.ReactElement | null {
                                   >
                                     {idx + 1}
                                   </div>
+                                  <input
+                                    type="text"
+                                    value={item.code ?? `${inspectionInfo.sgcCode || 'HHPG-01'}-${String(idx + 1).padStart(2, '0')}`}
+                                    onChange={(e) => updateItem(section.id, idx, 'code', e.target.value.toUpperCase())}
+                                    title="Código SGC editable del punto (ej: HHPG-01-01)"
+                                    placeholder="CÓDIGO"
+                                    className="w-24 sm:w-28 shrink-0 px-2 py-1.5 mt-0.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 font-mono font-black text-xs text-blue-700 dark:text-blue-300 uppercase outline-none focus:border-blue-500 text-center"
+                                  />
                                   <textarea
                                     rows={1}
                                     value={item.text}
@@ -2780,7 +2924,7 @@ export default function ChecklistManager(): React.ReactElement | null {
                         } : null}
                         box2={showSignatures.professional ? {
                           title: 'PROFESIONAL ACTUANTE H&S',
-                          subtitle: (professional.name || companyInfo.inspector || 'Firma de Especialista').toUpperCase(),
+                          subtitle: (professional.name || companyInfo.inspector || 'Profesional').toUpperCase(),
                           signatureUrl: signature || professional.signature || null,
                           stampUrl: professional.stamp || null,
                           isProfessional: true,

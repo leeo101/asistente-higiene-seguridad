@@ -68,7 +68,7 @@ export default function SidebarUserProfile({ currentUser, userInfo, isPro, daysR
                                     backdropFilter: 'blur(4px)',
                                     textDecoration: 'none'
                                 }}
-                                title={daysRemaining === Infinity ? "Plan Administrador - Acceso Total" : `Vence en ${daysRemaining} días. Haz clic para renovar por $2 USD`}
+                                title={daysRemaining === Infinity ? "Plan Administrador - Acceso Total" : `Vence en ${daysRemaining} días. Hacé clic para renovar por USD 2`}
                             >
                                 <Crown weight="fill" size={12} color="#f59e0b" />
                                 <span style={{ fontSize: '0.62rem', color: daysRemaining <= 7 ? '#fde68a' : '#fcd34d', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.5px' }}>

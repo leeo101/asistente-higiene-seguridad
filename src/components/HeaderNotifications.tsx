@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Bell, X, BellSlash, ArrowRight, CheckCircle, Warning, Fire } from '@phosphor-icons/react';
 import { useExpiryNotifications, ExpiryNotification } from '../hooks/useExpiryNotifications';
-import { requestNotificationPermission, getPermissionStatus, sendTestNotification } from '../services/notificationService';
+import { requestNotificationPermission, getPermissionStatus, sendTestNotification, scheduleExpiryNotifications } from '../services/notificationService';
 import { useAuth } from '../contexts/AuthContext';
 import { Capacitor } from '@capacitor/core';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -18,6 +18,7 @@ const TYPE_META: Record<string, { emoji: string; label: string; url: string }> =
   medical:      { emoji: '⚕️', label: 'Aptitud Méd.',  url: '/medical' },
   drill:        { emoji: '🚨', label: 'Simulacro',     url: '/drills' },
   permit:       { emoji: '🚧', label: 'Permiso PT',    url: '/work-permit' },
+  operations:   { emoji: '🏗️', label: 'Hidrogrúa/Izaje', url: '/operations-control' },
 };
 
 function urgencyColor(n: ExpiryNotification) {
@@ -31,7 +32,7 @@ export default function HeaderNotifications() {
   const navigate = useNavigate();
   const location = useLocation();
   const isDashboard = location.pathname === '/';
-  const { notifications, dismiss, dismissAll } = useExpiryNotifications();
+  const { notifications, all, dismiss, dismissAll } = useExpiryNotifications();
   const [showAlerts, setShowAlerts] = useState(false);
   const [notifPermission, setNotifPermission] = useState<string>(() =>
     Capacitor.isNativePlatform() ? 'granted' : getPermissionStatus()
@@ -302,7 +303,16 @@ export default function HeaderNotifications() {
           {!Capacitor.isNativePlatform() && notifPermission === 'granted' && (
             <div style={{ marginTop: '0.8rem', display: 'flex', gap: '0.4rem' }}>
               <button
-                onClick={() => { sendTestNotification(); setShowAlerts(false); }}
+                onClick={async () => {
+                  if (all && all.length > 0) {
+                    localStorage.removeItem('hys_notifs_sent_date');
+                    localStorage.removeItem('hys_notifs_sent_ids');
+                    await scheduleExpiryNotifications(all);
+                  } else {
+                    await sendTestNotification();
+                  }
+                  setShowAlerts(false);
+                }}
                 style={{
                   flex: 1, padding: '0.4rem',
                   borderRadius: '8px',
@@ -312,7 +322,7 @@ export default function HeaderNotifications() {
                   cursor: 'pointer', fontSize: '0.65rem', fontWeight: 700,
                 }}
               >
-                Enviar prueba 🔔
+                Probar alertas al celular 🔔
               </button>
               <button
                 onClick={() => { navigate('/settings'); setShowAlerts(false); }}

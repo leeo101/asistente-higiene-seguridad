@@ -688,7 +688,7 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
                   } : null}
                   box2={showSignatures.professional ? {
                     title: (professionalRole || 'PROFESIONAL DE HIGIENE Y SEGURIDAD').toUpperCase(),
-                    subtitle: (competentPersonName || professionalName || 'Firma y Sello').toUpperCase(),
+                    subtitle: (competentPersonName || professionalName || 'Profesional').toUpperCase(),
                     signatureUrl: competentSig || professionalSignature || null,
                     stampUrl: professionalStamp || null,
                     isProfessional: true,

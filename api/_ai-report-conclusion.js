@@ -1,3 +1,4 @@
+import { GEMINI_FLASH_MODELS } from './_geminiModels.js';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { verifyToken, setCorsHeaders } from './_verifyToken.js';
 
@@ -33,11 +34,7 @@ export default async function handler(req, res) {
         if (!apiKey) return res.status(500).json({ error: 'Falta la API Key de Gemini' });
 
         const genAI = new GoogleGenerativeAI(apiKey);
-        const models = [
-            "gemini-2.5-flash",
-            "gemini-2.0-flash",
-            "gemini-flash-latest"
-        ];
+        const models = GEMINI_FLASH_MODELS;
 
         const prompt = `Actúa como un experto consultor en Higiene y Seguridad Laboral en Argentina.
 Analiza los siguientes datos extraídos de un reporte de "${reportType}":

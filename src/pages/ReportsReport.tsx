@@ -251,7 +251,7 @@ export default function ReportsReport(): React.ReactElement | null {
           } : null}
           box3={showSignatures.professional ? {
             title: 'PROFESIONAL ACTUANTE',
-            subtitle: (profile?.name || report.responsable ? 'Firma y Sello' : 'Firma y Sello').toUpperCase(),
+            subtitle: (profile?.name || report.responsable ? 'Profesional' : 'Profesional').toUpperCase(),
             signatureUrl: report.signature || signature?.signature || null,
             isProfessional: true,
             license: profile?.license

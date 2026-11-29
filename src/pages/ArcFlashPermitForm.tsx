@@ -996,7 +996,7 @@ export default function ArcFlashPermitForm(): React.ReactElement | null {
                     showSignatures.professional
                       ? {
                           title: professionalTitle || 'PROFESIONAL HIGIENE Y SEGURIDAD',
-                          subtitle: (safetySupervisor || 'FIRMA Y SELLO PROFESIONAL').toUpperCase(),
+                          subtitle: (safetySupervisor || 'PROFESIONAL').toUpperCase(),
                           signatureUrl: supervisorSig || null,
                           stampUrl: professionalStamp || null,
                           isProfessional: true,

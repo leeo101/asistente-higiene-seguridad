@@ -1370,7 +1370,7 @@ export default function ATEXAssessmentForm(): React.ReactElement | null {
                     showSignatures.professional
                       ? {
                           title: professionalTitle || 'ESPECIALISTA EN ÁREAS CLASIFICADAS',
-                          subtitle: (auditorName || 'FIRMA Y SELLO PROFESIONAL').toUpperCase(),
+                          subtitle: (auditorName || 'PROFESIONAL').toUpperCase(),
                           signatureUrl: auditorSig || null,
                           stampUrl: professionalStamp || null,
                           isProfessional: true,

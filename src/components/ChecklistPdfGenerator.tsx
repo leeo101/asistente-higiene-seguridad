@@ -34,15 +34,20 @@ const ALL_NORMS_MAP: Record<string, string> = {
   res295: 'Res. SRT 295/03 - Espacios Confinados',
   res101: 'Res. SRT 101/17 - Soldadura',
   res594: 'Res. SRT 594/15 - Agentes Químicos',
-  res_srt_45_2026: 'Res. SRT 45/2026 - Declaración Jurada de Riesgos',
-  res_srt_28_2026: 'Res. SRT 28/2026 - Riesgos Psicosociales',
-  res_srt_8_2026: 'Res. SRT 8/2026 - Protocolo de Salud Mental',
-  res_srt_7_2026: 'Res. SRT 7/2026 - Valoración del Daño Corporal',
+  res861: 'Res. SRT 861/15 - Protocolo de Contaminantes Químicos',
+  res801: 'Res. SRT 801/15 - Sistema Globalmente Armonizado (SGA)',
+  res900: 'Res. SRT 900/15 - Protocolo de Puesta a Tierra',
+  res960: 'Res. SRT 960/15 - Operación de Autoelevadores',
+  res61_23: 'Res. SRT 61/23 - Trabajo en Altura',
+  res_srt_45_2026: 'Res. SRT 463/09 y 37/10 - Relevamiento de Riesgos (RGRL / RAR)',
+  res_srt_28_2026: 'ISO 45003 - Gestión de Riesgos Psicosociales',
+  res_srt_8_2026: 'ISO 45003 / Res. SRT 905/15 - Salud Psicosocial en el Trabajo',
+  res_srt_7_2026: 'Ley 27.348 / Dec. 658/96 y 49/14 - Comisiones Médicas y Enfermedades Profesionales',
   res_srt_30_2023: 'Res. SRT 30/23 - Estrés por Calor',
   res_siyc_18_25: 'Res. SIyC 18/25 - Certificación y Marcado AR en EPP',
   art_reglamento: 'Reglamento Interno de Prevención ART',
-  iso45001: 'ISO 45001:2018 - Sistema de Gestión SST',
-  iso45001_main: 'ISO 45001:2018 - Sistema de Gestión SST',
+  iso45001: 'ISO 45001:2018 + Amd 1:2024 - Sistema de Gestión SST',
+  iso45001_main: 'ISO 45001:2018 + Amd 1:2024 - Sistema de Gestión SST',
   iso14001: 'ISO 14001 - Gestión Ambiental',
   iso9001: 'ISO 9001 - Gestión de Calidad',
   nfpa10: 'NFPA 10 - Extintores Portátiles',
@@ -234,7 +239,11 @@ export default function ChecklistPdfGenerator({
       };
 
   const docTitle = (checklistData.checklistTitle || 'PROTOCOLO DE INSPECCIÓN Y VERIFICACIÓN TÉCNICA').toUpperCase();
-  const docCode = inspInfo.serial || (fullData.id ? `CHK-${String(fullData.id).slice(-6)}` : 'CHK-001');
+  const sgcCode = inspInfo.sgcCode || fullData.sgcCode || 'HHPG-01-01';
+  const sgcProcedure = inspInfo.sgcProcedure || fullData.sgcProcedure || 'Procedimiento de Gestión 01';
+  const sgcRevision = inspInfo.sgcRevision ?? fullData.sgcRevision ?? '00';
+  const sgcValidityDate = inspInfo.sgcValidityDate || fullData.sgcValidityDate || inspInfo.date || fullData.fecha;
+  const docCode = sgcCode || inspInfo.serial || (fullData.id ? `CHK-${String(fullData.id).slice(-6)}` : 'CHK-001');
 
   return (
     <div
@@ -279,6 +288,86 @@ export default function ChecklistPdfGenerator({
           }
         `}
       </style>
+
+      {/* MARGEN SUPERIOR DE CONTROL DOCUMENTAL SGC (ISO 9001 / ISO 45001) */}
+      <table
+        style={{
+          width: '100%',
+          borderCollapse: 'collapse',
+          marginBottom: '6px',
+          border: '1.5px solid #0f172a',
+          fontSize: '6.8pt',
+          backgroundColor: '#f8fafc',
+          breakInside: 'avoid',
+          pageBreakInside: 'avoid'
+        }}
+      >
+        <tbody>
+          <tr>
+            <td
+              rowSpan={2}
+              style={{
+                width: '18%',
+                border: '1px solid #94a3b8',
+                padding: '4px 6px',
+                textAlign: 'center',
+                backgroundColor: '#ffffff'
+              }}
+            >
+              <CompanyLogo style={{ maxHeight: '30px', maxWidth: '105px', objectFit: 'contain', margin: '0 auto' }} />
+            </td>
+            <td
+              rowSpan={2}
+              style={{
+                width: '46%',
+                border: '1px solid #94a3b8',
+                padding: '4px 8px',
+                textAlign: 'center'
+              }}
+            >
+              <div style={{ fontSize: '5.8pt', fontWeight: 900, color: '#1e40af', letterSpacing: '0.06em' }}>
+                SISTEMA DE GESTIÓN DE CALIDAD, HIGIENE Y SEGURIDAD (ISO 9001 · ISO 45001)
+              </div>
+              <div style={{ fontSize: '9.5pt', fontWeight: 900, color: '#0f172a', marginTop: '1px' }}>{docTitle}</div>
+              <div style={{ fontSize: '6.3pt', fontWeight: 700, color: '#475569' }}>{sgcProcedure}</div>
+            </td>
+            <td style={{ width: '18%', border: '1px solid #94a3b8', padding: '2.5px 6px' }}>
+              <span style={{ fontSize: '5.3pt', fontWeight: 800, color: '#64748b', display: 'block' }}>
+                CÓDIGO DE REGISTRO
+              </span>
+              <strong style={{ fontFamily: 'monospace', fontSize: '8pt', fontWeight: 900, color: '#0f172a' }}>
+                {sgcCode}
+              </strong>
+            </td>
+            <td style={{ width: '18%', border: '1px solid #94a3b8', padding: '2.5px 6px' }}>
+              <span style={{ fontSize: '5.3pt', fontWeight: 800, color: '#64748b', display: 'block' }}>
+                REVISIÓN / VERSIÓN
+              </span>
+              <strong style={{ fontFamily: 'monospace', fontSize: '8pt', fontWeight: 900, color: '#0f172a' }}>
+                Rev. {sgcRevision}
+              </strong>
+            </td>
+          </tr>
+          <tr>
+            <td style={{ border: '1px solid #94a3b8', padding: '2.5px 6px' }}>
+              <span style={{ fontSize: '5.3pt', fontWeight: 800, color: '#64748b', display: 'block' }}>
+                FECHA DE VIGENCIA
+              </span>
+              <strong style={{ fontSize: '7pt', fontWeight: 800, color: '#0f172a' }}>
+                {formatDateAr(sgcValidityDate)}
+              </strong>
+            </td>
+            <td style={{ border: '1px solid #94a3b8', padding: '2.5px 6px' }}>
+              <span style={{ fontSize: '5.3pt', fontWeight: 800, color: '#64748b', display: 'block' }}>
+                FECHA INSPECCIÓN
+              </span>
+              <strong style={{ fontSize: '7pt', fontWeight: 800, color: '#1e40af' }}>
+                {formatDateAr(inspInfo.date || fullData.fecha)}
+              </strong>
+            </td>
+          </tr>
+        </tbody>
+      </table>
 
       {/* Franja Institucional Superior */}
       <div
@@ -702,7 +791,7 @@ export default function ChecklistPdfGenerator({
               }}
             >
               <div style={{ fontSize: '7.5pt', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                {sectionIdx + 1}. {section.title || 'PUNTOS DE VERIFICACIÓN'}
+                {sectionIdx + 1}. {section.code ? `[${section.code}] ` : ''}{section.title || 'PUNTOS DE VERIFICACIÓN'}
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <span style={{ fontSize: '6pt', fontWeight: 800, color: '#cbd5e1' }}>
@@ -790,6 +879,23 @@ export default function ChecklistPdfGenerator({
                             lineHeight: 1.3
                           }}
                         >
+                          {item.code && (
+                            <span
+                              style={{
+                                fontFamily: 'monospace',
+                                fontSize: '6pt',
+                                fontWeight: 900,
+                                color: '#1e40af',
+                                backgroundColor: '#eff6ff',
+                                border: '1px solid #bfdbfe',
+                                padding: '0.5px 4px',
+                                borderRadius: '3px',
+                                marginRight: '5px'
+                              }}
+                            >
+                              {item.code}
+                            </span>
+                          )}
                           {item.text || item.pregunta || item.check}
                         </td>
                         <td style={{ textAlign: 'center', padding: '3px 4px' }}>

@@ -159,7 +159,7 @@ export const ArcFlashPdfGenerator: React.FC<ArcFlashPdfGeneratorProps> = ({
       }
     : null;
 
-  const profName = permit.safetySupervisor || actName || 'FIRMA Y SELLO PROFESIONAL';
+  const profName = permit.safetySupervisor || actName || 'PROFESIONAL';
   const profLic = permit.supervisorLicense || actLic || null;
   const profSig = permit.supervisorSignature !== undefined ? permit.supervisorSignature : actSignature;
   const profStamp = permit.professionalStamp !== undefined ? permit.professionalStamp : actStamp;

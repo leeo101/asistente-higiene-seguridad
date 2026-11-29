@@ -816,7 +816,7 @@ export default function ATSPdfGenerator({
               showSignatures?.professional
                 ? {
                     title: 'GERENCIA EHS / EMISOR',
-                    subtitle: (actName || 'Firma y sello').toUpperCase(),
+                    subtitle: (actName || 'Profesional').toUpperCase(),
                     signatureUrl: actSignature,
                     isProfessional: true,
                     license: actLic || undefined

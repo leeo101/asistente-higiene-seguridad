@@ -80,3 +80,7 @@ error-*.txt
 git_log_out.txt
 models.json
 scratch/
+# Carpetas de trabajo locales
+tmp/
+brain/
+*.mp4

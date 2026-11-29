@@ -188,7 +188,7 @@ export default function DrillPdfGenerator({ report, onBack, isHeadless = false }
               } : null}
               box2={report?.showSignatures?.professional !== false ? {
                 title: 'PROFESIONAL H&S',
-                subtitle: (report?.professionalName || 'Firma de Especialista').toUpperCase(),
+                subtitle: (report?.professionalName || 'Profesional').toUpperCase(),
                 signatureUrl: report?.professionalSignature || null,
                 stampUrl: report?.professionalStamp || null,
                 isProfessional: true,

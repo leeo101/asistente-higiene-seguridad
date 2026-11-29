@@ -53,6 +53,9 @@ export default function ForkliftDailyCheckForm(): React.ReactElement | null {
   const [startHours, setStartHours] = useState<number>(0);
   const [sectorLocation, setSectorLocation] = useState('');
   const [observations, setObservations] = useState('');
+  const [sgcCode, setSgcCode] = useState('HHPG-01-02');
+  const [sgcProcedure, setSgcProcedure] = useState('Procedimiento de Gestión 01');
+  const [sgcRevision, setSgcRevision] = useState('00');
   const [responses, setResponses] = useState<{ [itemId: string]: 'conforme' | 'no_conforme' | 'no_aplica' }>({});
 
   // Firmas y autorizaciones
@@ -321,12 +324,16 @@ export default function ForkliftDailyCheckForm(): React.ReactElement | null {
     professionalName: professionalName,
     professionalLicense: professionalLicense,
     professionalRole: professionalRole,
-    companyName: activeCompany?.name
+    companyName: activeCompany?.name,
+    sgcCode,
+    sgcProcedure,
+    sgcRevision
   }), [
     currentVehicle, currentDriver, date, shift, startHours, sectorLocation,
     responses, observations, kpis, showSignatures, driverSignature,
     supervisorSignature, professionalSignature, professionalStamp,
-    professionalName, professionalLicense, professionalRole, activeCompany
+    professionalName, professionalLicense, professionalRole, activeCompany,
+    sgcCode, sgcProcedure, sgcRevision
   ]);
 
   return (
@@ -357,7 +364,45 @@ export default function ForkliftDailyCheckForm(): React.ReactElement | null {
           )}
 
           {/* Sección 1: Selección de Equipo, Conductor y Turno */}
-          <ModuleFormSection title="Datos Operativos del Turno" icon={<Calendar size={18} />}>
+          <ModuleFormSection title="Codificación Documental (SGC) y Datos del Turno" icon={<Calendar size={18} />}>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3 p-3.5 rounded-2xl bg-blue-50/70 dark:bg-slate-800/70 border border-blue-200 dark:border-slate-700">
+              <div>
+                <label className="block mb-1 text-[11px] font-black uppercase text-blue-700 dark:text-blue-400">
+                  Código SGC del Registro
+                </label>
+                <input
+                  type="text"
+                  value={sgcCode}
+                  onChange={(e) => setSgcCode(e.target.value.toUpperCase())}
+                  placeholder="Ej: HHPG-01-02"
+                  className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-mono font-black text-slate-900 dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="block mb-1 text-[11px] font-black uppercase text-blue-700 dark:text-blue-400">
+                  Procedimiento Asociado
+                </label>
+                <input
+                  type="text"
+                  value={sgcProcedure}
+                  onChange={(e) => setSgcProcedure(e.target.value)}
+                  placeholder="Procedimiento de Gestión 01"
+                  className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold text-slate-900 dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="block mb-1 text-[11px] font-black uppercase text-blue-700 dark:text-blue-400">
+                  Revisión / Versión (Rev.)
+                </label>
+                <input
+                  type="text"
+                  value={sgcRevision}
+                  onChange={(e) => setSgcRevision(e.target.value)}
+                  placeholder="00"
+                  className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-mono font-black text-slate-900 dark:text-white"
+                />
+              </div>
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50/70 dark:bg-slate-900/40 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
               {/* Autoelevador */}
               <div>
@@ -626,7 +671,7 @@ export default function ForkliftDailyCheckForm(): React.ReactElement | null {
                 } : null}
                 box2={showSignatures.professional ? {
                   title: professionalRole.toUpperCase(),
-                  subtitle: (professionalName || 'Firma y Sello').toUpperCase(),
+                  subtitle: (professionalName || 'Profesional').toUpperCase(),
                   signatureUrl: professionalSignature,
                   stampUrl: professionalStamp,
                   isProfessional: true,

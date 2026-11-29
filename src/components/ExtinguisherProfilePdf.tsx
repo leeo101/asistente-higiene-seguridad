@@ -540,7 +540,7 @@ export default function ExtinguisherProfilePdf({
                 data.showSignatures?.professional !== false
                   ? {
                       title: 'PROFESIONAL DE HIGIENE Y SEGURIDAD',
-                      subtitle: (latestInspection?.inspector || actName || 'Firma y Sello H&S').toUpperCase(),
+                      subtitle: (latestInspection?.inspector || actName || 'Profesional').toUpperCase(),
                       signatureUrl: actSignature || null,
                       stampUrl: actStamp || null,
                       isProfessional: true,

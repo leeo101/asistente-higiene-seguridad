@@ -362,7 +362,7 @@ export default function MedicalPdfGenerator({
           } : null}
           box3={showSignatures?.professional !== false ? {
             title: (actTitle || 'PROFESIONAL HIGIENE Y SEGURIDAD').toUpperCase(),
-            subtitle: (actName || 'FIRMA Y SELLO PROFESIONAL').toUpperCase(),
+            subtitle: (actName || 'PROFESIONAL').toUpperCase(),
             signatureUrl: actSignature || null,
             stampUrl: actStamp || null,
             isProfessional: true,

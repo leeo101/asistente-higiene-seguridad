@@ -3731,7 +3731,7 @@ export default function ATS(): React.ReactElement | null {
                           showSignatures.professional
                             ? {
                                 title: 'PROFESIONAL ACTUANTE',
-                                subtitle: (professional.name || 'Firma y Sello').toUpperCase(),
+                                subtitle: (professional.name || 'Profesional').toUpperCase(),
                                 signatureUrl: professional.signature || null,
                                 isProfessional: true,
                                 license: professional.license

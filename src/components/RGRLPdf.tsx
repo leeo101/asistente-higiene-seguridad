@@ -288,7 +288,7 @@ export default function RGRLPdf({ data }: Props): React.ReactElement | null {
             }}
             box2={{
               title: 'TÉCNICO UNIVERSITARIO EN HIGIENE Y SEGURIDAD LABORAL',
-              subtitle: (actName || data.profesionalHySNombre || 'Firma y Sello Profesional').toUpperCase(),
+              subtitle: (actName || data.profesionalHySNombre || 'Profesional').toUpperCase(),
               signatureUrl: actSignature,
               stampUrl: actStamp,
               isProfessional: true,

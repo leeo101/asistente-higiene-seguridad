@@ -909,7 +909,7 @@ export default function ConstructionSafetyProgramPdf({
           }}
           box2={{
             title: 'PROFESIONAL DE HIGIENE Y SEGURIDAD',
-            subtitle: (responsiblePro || 'Firma y Sello Profesional').toUpperCase(),
+            subtitle: (responsiblePro || 'Profesional').toUpperCase(),
             signatureUrl: proSignature,
             stampUrl: proStamp,
             isProfessional: true,
