@@ -1284,7 +1284,7 @@ export default function LightingReport(): React.ReactElement | null {
                           onClick={handleGenerateConclusion}
                           disabled={isGeneratingConclusion}
                           style={{ cursor: isGeneratingConclusion ? 'wait' : 'pointer' }}>
-                            {isGeneratingConclusion ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
+                            {isGeneratingConclusion ? <Loader2 size={16} className="animate-spin" /> : null}
                             {isGeneratingConclusion ? 'REDACTANDO...' : 'REDACTAR CON IA'}
                         </button>
                     </div>

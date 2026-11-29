@@ -667,7 +667,7 @@ export default function WorkingAtHeightForm(): React.ReactElement | null {
                 disabled={isGeneratingAi}
                 className="btn-outline flex items-center gap-1.5 text-xs py-1 px-3 bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100"
               >
-                <Sparkles size={14} className="text-amber-600" />
+                
                 <span>{isGeneratingAi ? 'Redactando...' : 'Generar Conclusiones Automáticas'}</span>
               </button>
             </div>

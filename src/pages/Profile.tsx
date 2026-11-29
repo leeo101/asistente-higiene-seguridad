@@ -787,7 +787,7 @@ export default function Profile(): React.ReactElement | null {
                   className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
                   style={{ backgroundColor: '#2563eb', color: '#ffffff' }}
                 >
-                  <Sparkles className="w-5 h-5" />
+                  
                 </div>
                 <div>
                   <h3 className="text-sm sm:text-base font-black m-0" style={{ color: 'var(--color-text)' }}>

@@ -450,7 +450,7 @@ export default function PTSProcedureManager(): React.ReactElement | null {
               onClick={() => setShowTemplateModal(true)}
               className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-amber-500/20 to-orange-500/20 text-amber-300 border border-amber-500/30 hover:bg-amber-500/30 transition-all shadow-sm"
             >
-              <Sparkles className="w-4 h-4 text-amber-400" />
+              
               Plantillas Modelo
             </button>
             <button
@@ -1180,7 +1180,7 @@ export default function PTSProcedureManager(): React.ReactElement | null {
               <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
-                    <Sparkles className="w-5 h-5" />
+                    
                   </div>
                   <div>
                     <h3 className="font-bold text-white text-base">Plantillas Inteligentes Pre-armadas</h3>

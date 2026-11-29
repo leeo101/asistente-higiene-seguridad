@@ -75,7 +75,7 @@ export default function OnboardingTour() {
                     <div className="p-8 pt-10 flex flex-col items-center text-center relative z-10">
                         <div className="w-16 h-16 rounded-2xl bg-white dark:bg-slate-800 shadow-lg border border-slate-100 dark:border-slate-700 flex items-center justify-center mb-6 relative">
                             {steps[currentStep].icon}
-                            {currentStep === 0 && <motion.div animate={{ rotate: 360 }} transition={{ duration: 4, repeat: Infinity, ease: "linear" }} className="absolute -top-1 -right-1 text-yellow-400"><Sparkles size={16} /></motion.div>}
+                            {currentStep === 0 && <motion.div animate={{ rotate: 360 }} transition={{ duration: 4, repeat: Infinity, ease: "linear" }} className="absolute -top-1 -right-1 text-yellow-400"></motion.div>}
                         </div>
 
                         <motion.div

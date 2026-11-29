@@ -139,7 +139,7 @@ export default function PWAReloadPrompt(): React.ReactElement | null {
           <div>
             <div className="flex items-center gap-1.5 mb-0.5">
               <span className="text-[0.62rem] font-black tracking-widest text-blue-400 uppercase flex items-center gap-1">
-                <Sparkles size={11} /> ACTUALIZACIÓN DEL SISTEMA
+                 ACTUALIZACIÓN DEL SISTEMA
               </span>
             </div>
             <h4 className="m-0 text-white text-[0.92rem] font-black leading-tight">

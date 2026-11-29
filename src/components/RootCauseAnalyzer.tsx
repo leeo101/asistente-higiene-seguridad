@@ -311,7 +311,7 @@ export const RootCauseAnalyzer: React.FC<RootCauseAnalyzerProps> = ({
               onClick={generateAutoSummary}
               className="text-xs text-purple-400 hover:text-purple-300 font-bold flex items-center gap-1 bg-purple-950/40 px-2.5 py-1 rounded-lg border border-purple-800/40 cursor-pointer"
             >
-              <Sparkles size={12} /> Auto-Generar desde 5Porqués e Ishikawa
+               Auto-Generar desde 5Porqués e Ishikawa
             </button>
           </div>
 

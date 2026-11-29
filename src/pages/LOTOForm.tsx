@@ -879,7 +879,7 @@ export default function LOTOForm(): React.ReactElement | null {
                 disabled={isGeneratingAi}
                 className="flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-xl text-xs font-bold shadow-md cursor-pointer transition-all"
               >
-                <Sparkles size={14} className={isGeneratingAi ? 'animate-spin' : ''} />
+                
                 {isGeneratingAi ? 'Generando...' : 'Generar Procedimiento con IA / Dec. 351'}
               </button>
             </div>

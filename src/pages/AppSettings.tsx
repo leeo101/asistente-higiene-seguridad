@@ -278,7 +278,7 @@ export default function AppSettings(): React.ReactElement | null {
         <PremiumHeader
           title="Centro de Configuración y Preferencias"
           subtitle="Personalización de interfaz, marco normativo multinacional, sincronización en la nube, respaldos y ajustes profesionales."
-          icon={<Sparkles size={32} className="text-sky-400" />}
+          icon={null}
         />
       </div>
 

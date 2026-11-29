@@ -241,7 +241,7 @@ export default function MarketingLanding({ onStart, onLogin }: MarketingLandingP
 
             {/* Chip flotante superior */}
             <div className="absolute -top-4 -right-4 bg-blue-600/90 backdrop-blur-md text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-lg border border-blue-400/30 hidden sm:flex items-center gap-1.5">
-              <Sparkles size={14} weight="fill" />
+              
               <span>Formatos según Res. SRT</span>
             </div>
           </div>

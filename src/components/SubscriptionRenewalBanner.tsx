@@ -224,7 +224,7 @@ export default function SubscriptionRenewalBanner() {
             }}
             className="flex-1 sm:flex-initial hover:brightness-110 transition-all"
           >
-            <Sparkles size={15} />
+            
             <span>{isExpiringSoon ? 'Renovar PRO ahora' : 'Reactivar PRO'}</span>
             <ArrowRight size={14} />
           </button>

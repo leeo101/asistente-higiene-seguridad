@@ -286,7 +286,7 @@ Devuelve ÚNICAMENTE un array JSON válido con la siguiente estructura (sin text
         <div className="px-6 py-5 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="p-3 bg-purple-500/10 border border-purple-500/30 rounded-2xl text-purple-400">
-              <Sparkles size={24} />
+              
             </div>
             <div>
               <h3 className="text-lg font-black text-white m-0 flex items-center gap-2">
@@ -359,7 +359,7 @@ Devuelve ÚNICAMENTE un array JSON válido con la siguiente estructura (sin text
                 disabled={isGenerating}
                 className="w-full py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-extrabold text-xs rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer border-none"
               >
-                {isGenerating ? <Loader2 className="animate-spin" size={16} /> : <Sparkles size={16} />}
+                {isGenerating ? <Loader2 className="animate-spin" size={16} /> : null}
                 <span>Generar con IA</span>
               </button>
             </div>

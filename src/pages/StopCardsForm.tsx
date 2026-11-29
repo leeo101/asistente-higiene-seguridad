@@ -200,7 +200,7 @@ export default function StopCardsForm(): React.ReactElement | null {
                 className="px-5 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all border-none cursor-pointer">
                 {isListening ? <MicOff size={16} className="animate-pulse" /> : <Mic size={16} />}
                 <span>{isListening ? 'Escuchando...' : 'Completar con Voz'}</span>
-                {!isListening && <Sparkles size={14} />}
+                {!isListening && null}
               </button>
             )}
 
@@ -280,7 +280,7 @@ export default function StopCardsForm(): React.ReactElement | null {
                   onClick={handleAiAnalysis}
                   disabled={isProcessingAI}
                   className="px-3 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-sm hover:opacity-90 transition-opacity border-none cursor-pointer">
-                  <Sparkles size={13} />
+                  
                   <span>{isProcessingAI ? 'Analizando...' : 'Clasificar con IA'}</span>
                 </button>
               </div>

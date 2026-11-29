@@ -136,7 +136,7 @@ export const IpercRiskMatrix5x5: React.FC<IpercRiskMatrix5x5Props> = ({
           onClick={handleApplyAiControls}
           className="px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-extrabold text-xs rounded-xl shadow-lg transition-all flex items-center gap-2 cursor-pointer border-none"
         >
-          <Sparkles size={16} /> Sugerir Controles IA
+           Sugerir Controles IA
         </button>
       </div>
 

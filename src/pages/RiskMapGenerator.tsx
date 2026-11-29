@@ -1587,7 +1587,7 @@ export default function RiskMapGenerator(): React.ReactElement | null {
                 style={{ background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)', color: '#ffffff', border: 'none' }}
                 className="px-3.5 py-2 rounded-xl font-extrabold text-xs shadow-sm flex items-center gap-1.5 cursor-pointer transition-transform hover:-translate-y-0.5"
               >
-                <Sparkles size={15} /> Plantillas de Planos
+                 Plantillas de Planos
               </button>
 
               <button

@@ -157,7 +157,7 @@ export default function VoiceInputModal({
                 disabled={isFormatting}
                 className="text-xs font-semibold text-indigo-400 hover:text-indigo-300 flex items-center gap-1.5"
               >
-                <Sparkle size={16} /> Formatear como Informe Técnico EHS
+                 Formatear como Informe Técnico EHS
               </button>
             </div>
 

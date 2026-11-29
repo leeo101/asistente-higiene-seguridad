@@ -581,7 +581,7 @@ export default function ReportRichEditor({
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 rounded-lg shadow-sm transition-all"
             title="Insertar esquema estructurado sugerido para este tipo de informe"
           >
-            <Sparkles size={14} /> Insertar Estructura
+             Insertar Estructura
           </button>
           <button
             type="button"

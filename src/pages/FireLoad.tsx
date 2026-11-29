@@ -1089,7 +1089,7 @@ ${evalMetrics.requiereRociadoresAutomaticos ? 'Por densidad de carga térmica el
                         disabled={isGeneratingConclusion}
                         className="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors disabled:opacity-50"
                       >
-                        {isGeneratingConclusion ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
+                        {isGeneratingConclusion ? <Loader2 size={14} className="animate-spin" /> : null}
                         Generar con IA
                       </button>
                     </div>

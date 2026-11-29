@@ -1411,7 +1411,7 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
               className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
               style={{ backgroundColor: 'rgba(245, 158, 11, 0.14)', color: '#d97706' }}
             >
-              <Sparkles size={18} />
+              
             </div>
             <div>
               <h2 className="text-sm sm:text-base font-black m-0" style={{ color: 'var(--color-text)' }}>
@@ -1801,7 +1801,7 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
                 cursor: 'pointer'
               }}
             >
-              <Sparkles size={13} /> Autocompletar Dictamen
+               Autocompletar Dictamen
             </button>
 
             <button

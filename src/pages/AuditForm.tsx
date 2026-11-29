@@ -1283,7 +1283,7 @@ export default function AuditForm(): React.ReactElement | null {
                       gap: '6px'
                     }}
                   >
-                    <Sparkles size={15} color="#2563eb" /> Plantillas Oficiales de Auditoría (Carga Rápida)
+                     Plantillas Oficiales de Auditoría (Carga Rápida)
                   </div>
                   <p
                     style={{
@@ -2259,7 +2259,7 @@ export default function AuditForm(): React.ReactElement | null {
                     boxShadow: '0 4px 12px rgba(37, 99, 235, 0.3)'
                   }}
                 >
-                  <Sparkles size={15} /> Generar Dictamen Automático
+                   Generar Dictamen Automático
                 </button>
               </div>
 

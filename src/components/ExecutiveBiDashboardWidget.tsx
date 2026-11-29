@@ -112,7 +112,7 @@ export const ExecutiveBiDashboardWidget: React.FC<ExecutiveBiDashboardWidgetProp
           disabled={isAnalyzingAi}
           className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-extrabold text-xs rounded-xl shadow-lg transition-all flex items-center gap-2 cursor-pointer border-none"
         >
-          {isAnalyzingAi ? <Loader2 className="animate-spin" size={16} /> : <Sparkles size={16} />}
+          {isAnalyzingAi ? <Loader2 className="animate-spin" size={16} /> : null}
           <span>Predicción IA</span>
         </button>
       </div>
@@ -200,7 +200,7 @@ export const ExecutiveBiDashboardWidget: React.FC<ExecutiveBiDashboardWidgetProp
       {/* Insight IA Diagnóstico */}
       {aiInsight && (
         <div className="p-4 bg-indigo-950/40 border border-indigo-500/40 rounded-2xl flex items-start gap-3 shadow-lg">
-          <Sparkles className="text-indigo-400 shrink-0 mt-0.5" size={20} />
+          
           <div className="space-y-1">
             <span className="text-xs font-black text-indigo-300 uppercase tracking-wide block">
               Diagnóstico de Inteligencia Corporativa

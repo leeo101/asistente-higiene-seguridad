@@ -20,7 +20,7 @@ const STEPS = [
   path: '/fire-load'
 },
 {
-  icon: <Sparkles size={28} color="#f59e0b" />,
+  icon: null,
   bg: 'rgba(245,158,11,0.1)',
   title: 'Consultá el Asesor IA',
   desc: `Hacé preguntas sobre normativa de ${userCountry.charAt(0).toUpperCase() + userCountry.slice(1)} y recibí respuestas legales al instante.`,

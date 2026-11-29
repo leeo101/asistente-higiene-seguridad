@@ -1910,7 +1910,7 @@ export default function ExtintoresManager() {
                     </button>
 
                     <label className="px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs rounded-xl cursor-pointer shadow-sm transition-all flex items-center gap-2">
-                      <Sparkles size={15} /> {isScanningMarbete ? 'Analizando...' : 'Escanear Etiqueta con IA'}
+                       {isScanningMarbete ? 'Analizando...' : 'Escanear Etiqueta con IA'}
                       <input
                         type="file"
                         accept="image/*"

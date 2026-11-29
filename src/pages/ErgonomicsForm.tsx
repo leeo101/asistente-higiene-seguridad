@@ -925,7 +925,7 @@ export default function ErgonomicsForm(): React.ReactElement | null {
                   onClick={handleGenerateConclusion}
                   disabled={isGeneratingConclusion}
                 >
-                  {isGeneratingConclusion ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
+                  {isGeneratingConclusion ? <Loader2 size={14} className="animate-spin" /> : null}
                   {isGeneratingConclusion ? 'REDACTANDO...' : 'REDACTAR CON IA'}
                 </button>
               </div>

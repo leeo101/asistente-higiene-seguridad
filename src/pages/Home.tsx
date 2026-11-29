@@ -122,7 +122,7 @@ const quickLinks: QuickLink[] = [
 { to: '/work-permit', icon: <Key weight="duotone" size={26} />, label: 'Permisos', sub: 'Permisos de Trabajo en Tareas de Alto Riesgo', color: '#2563eb', bg: 'rgba(37,99,235,0.1)', premium: true, category: 'critical', featured: true, norm: 'ISO 45001' },
 { to: '/ai-general-camera-manager', icon: <ShieldWarning weight="duotone" size={26} />, label: 'Riesgos IA', sub: 'Detección de riesgos en el entorno con IA', color: '#f43f5e', bg: 'rgba(244,63,94,0.1)', premium: true, category: 'ia', badge: 'IA', norm: 'ISO 31000' },
 { to: '/noise-assessment', icon: <SpeakerHigh weight="duotone" size={26} />, label: 'Ruido', sub: 'Protocolo Oficial Ruido Laboral — Res. SRT 85/12', color: '#8b5cf6', bg: 'rgba(139,92,246,0.1)', premium: true, category: 'specific', featured: true, badge: 'Res. 85/12', norm: 'Res. 85/12' },
-{ to: '/asset-scanner', icon: <Sparkle weight="duotone" size={26} />, label: 'Escáner QR', sub: 'Control de activos con códigos QR', color: '#3b82f6', bg: 'rgba(59,130,246,0.1)', premium: true, category: 'management', badge: 'PRO', norm: 'ISO 45001' },
+{ to: '/asset-scanner', icon: null, label: 'Escáner QR', sub: 'Control de activos con códigos QR', color: '#3b82f6', bg: 'rgba(59,130,246,0.1)', premium: true, category: 'management', badge: 'PRO', norm: 'ISO 45001' },
 { to: '/chemical-safety', icon: <Flask weight="duotone" size={26} />, label: 'Seguridad Química', sub: 'Estudio Oficial Contaminantes Res. 295/03 Anexo IV & SGA Res. 801/15', color: '#ec4899', bg: 'rgba(236,72,153,0.1)', premium: true, category: 'specific', featured: true, badge: 'Res. 295/03 & 801/15', norm: 'Res. 295/03' },
 { to: '/drills', icon: <Siren weight="duotone" size={26} />, label: 'Simulacros', sub: 'Actas, Planillas y Estadísticas de Simulacros', color: '#ef4444', bg: 'rgba(239,68,68,0.1)', premium: true, category: 'management', norm: 'ISO 45001' },
 { to: '/stop-cards', icon: <Warning weight="duotone" size={26} />, label: 'Tarjetas STOP', sub: 'Observaciones Preventivas en Campo', color: '#ef4444', bg: 'rgba(239,68,68,0.1)', premium: true, category: 'management', norm: 'ISO 45001' },
@@ -749,7 +749,7 @@ export default function Home(): React.ReactElement {
                 <div className="flex justify-between items-start gap-3 mb-3.5 relative z-[1]">
                   <div>
                     <div className="inline-flex items-center gap-1.5 bg-[rgba(168,85,247,0.2)] border border-[rgba(168,85,247,0.4)] rounded-full px-3 py-1 mb-2">
-                      <Sparkle size={12} color="#d8b4fe" weight="fill" />
+                      
                       <span className="text-[0.65rem] font-black text-[#d8b4fe] uppercase tracking-wider">{t('home.ai_today')}</span>
                     </div>
                     <h2 style={{ color: '#ffffff' }} className="text-[clamp(1.25rem,_2.2vw,_1.55rem)] font-black !text-white m-0 leading-tight">
@@ -803,7 +803,7 @@ export default function Home(): React.ReactElement {
                     title="Ver otro consejo técnico normativo"
                     className="px-3 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/35 border border-purple-400/35 text-purple-200 text-[11px] font-black flex items-center gap-1.5 cursor-pointer shrink-0 transition-all"
                   >
-                    <Sparkle size={14} weight="fill" color="#d8b4fe" />
+                    
                     <span>Otro Consejo</span>
                   </button>
                 </div>
@@ -847,7 +847,7 @@ export default function Home(): React.ReactElement {
                   ) : (
                     <div className="bg-[rgba(0,0,0,0.2)] rounded-2xl border border-white/10 p-5 flex items-center justify-center min-h-[110px]">
                       <div className="flex flex-col items-center gap-2 text-slate-400">
-                        <Sparkle size={24} weight="duotone" />
+                        
                         <span className="text-xs font-semibold">Cargando análisis diario...</span>
                       </div>
                     </div>

@@ -1477,7 +1477,7 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
                                 style={{ backgroundColor: '#10b981', color: '#ffffff' }}
                                 className="px-2.5 py-1 rounded-lg text-[10px] font-black flex items-center gap-1 shadow-xs cursor-pointer"
                               >
-                                <Sparkles size={11} /> Reponer 100%
+                                 Reponer 100%
                               </button>
                             )}
                           </div>

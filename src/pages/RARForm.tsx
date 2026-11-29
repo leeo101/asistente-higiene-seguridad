@@ -365,7 +365,7 @@ export default function RARForm(): React.ReactElement | null {
             onClick={handleLoadTypicalCrew}
             className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Sparkles size={14} className="text-amber-300" />
+            
             Cargar Cuadrilla Tipo
           </button>
         </div>

@@ -626,7 +626,7 @@ export default function Subscription(): React.ReactElement | null {
                       sub: 'Certificación profesional en documentos'
                     },
                     {
-                      icon: <Sparkles size={16} color="#059669" />,
+                      icon: null,
                       label: 'Asesor IA Legal y Técnico',
                       sub: 'Consultas ilimitadas Ley 19.587 / SRT'
                     },
@@ -921,7 +921,7 @@ export default function Subscription(): React.ReactElement | null {
                     desc: 'Inspección de equipos en planta mediante etiquetas QR y validación instantánea desde el celular.'
                   },
                   {
-                    icon: <Sparkles className="w-5 h-5" />,
+                    icon: null,
                     title: 'Asesor IA y Dossier ZIP',
                     desc: 'Consultas técnicas ilimitadas con IA normativa y exportación masiva de legajos.'
                   },

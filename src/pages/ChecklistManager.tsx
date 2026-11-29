@@ -2364,7 +2364,7 @@ export default function ChecklistManager(): React.ReactElement | null {
                         onClick={generateActionPlanFromNc}
                         className="bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs uppercase px-3.5 py-2.5 rounded-xl shadow-xs flex items-center gap-1.5 cursor-pointer border-none transition-all"
                       >
-                        <Sparkles size={15} /> Generar Plan desde NC
+                         Generar Plan desde NC
                       </button>
                       <button
                         type="button"
@@ -2762,7 +2762,7 @@ export default function ChecklistManager(): React.ReactElement | null {
                             onClick={generateActionPlanFromNc}
                             className="px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 hover:bg-amber-500 hover:text-white text-xs font-extrabold uppercase flex items-center gap-1.5 cursor-pointer transition-all"
                           >
-                            <Sparkles size={14} /> Autocompletar desde Desvíos (NC)
+                             Autocompletar desde Desvíos (NC)
                           </button>
                           <SpeechButton onTranscript={(text) => setNewAction((prev) => ({ ...prev, action: prev.action ? `${prev.action} ${text}` : text }))} />
                         </div>
@@ -2883,7 +2883,7 @@ export default function ChecklistManager(): React.ReactElement | null {
                         onClick={suggestNormsFromTemplates}
                         className="px-3.5 py-1.5 rounded-xl bg-purple-500/15 text-purple-600 dark:text-purple-300 border border-purple-500/30 hover:bg-purple-600 hover:text-white text-xs font-extrabold uppercase flex items-center gap-1.5 cursor-pointer transition-all"
                       >
-                        <Sparkles size={14} /> Sugerir Normativa Automática
+                         Sugerir Normativa Automática
                       </button>
                     </div>
 

@@ -41,7 +41,7 @@ const SAFETY_DEVICES = [
   { key: 'hasLoadChart', label: 'Placa de Carga Legible', subtitle: 'Capacidad y centro de gravedad', icon: <FileText size={16} /> },
   { key: 'hasMirrors', label: 'Espejos Retrovisores', subtitle: 'Panorámica lateral y posterior', icon: <Eye size={16} /> },
   { key: 'hasHorn', label: 'Bocina / Claxon Operativo', subtitle: 'Advertencia acústica obligatoria', icon: <Volume2 size={16} /> },
-  { key: 'hasFrontLights', label: 'Luces de Trabajo / Freno', subtitle: 'Focos delanteros y stop', icon: <Sparkles size={16} /> },
+  { key: 'hasFrontLights', label: 'Luces de Trabajo / Freno', subtitle: 'Focos delanteros y stop', icon: null },
 ];
 
 export default function ForkliftSrt960Manager(): React.ReactElement | null {

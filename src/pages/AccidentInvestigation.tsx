@@ -1140,7 +1140,7 @@ export default function AccidentInvestigation(): React.ReactElement | null {
             <main className="w-full max-w-[1000px] mx-auto px-6 pb-8 pt-0">
                 {/* Actualización Normativa */}
                 <div className="mb-10 mt-2 p-5 rounded-2xl bg-[#e0f2fe] border border-cyan-300 shadow-sm flex gap-4 items-start">
-                    <Sparkles size={24} color="#0284c7" className="flex-shrink-0 mt-0.5" />
+                    
                     <div className="flex-1">
                         <h4 className="m-0 mb-1.5 text-black text-[1rem] font-extrabold">
                             Metodología Avalada: Res. SRT 7/2026 y Dec. 549/2025
@@ -1811,7 +1811,7 @@ export default function AccidentInvestigation(): React.ReactElement | null {
                                     localStorage.setItem('ehs_capa_db', JSON.stringify([...newCapas, ...existingCapas]));
                                     toast.success(`🚀 ${newCapas.length} acción(es) exportada(s) con éxito al Módulo CAPA`);
                                 }}>
-                                    <Sparkles size={18} /> Exportar Acciones al Módulo CAPA
+                                     Exportar Acciones al Módulo CAPA
                                 </button>
                             </div>
                         </div>

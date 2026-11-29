@@ -544,7 +544,7 @@ export default function TrainingManagement(): React.ReactElement | null {
             }} 
             title="Generar Examen con IA" 
             style={{ backgroundColor: '#8b5cf6', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Sparkles size={12} /> Examen IA
+             Examen IA
           </button>
 
           <button 

@@ -1472,7 +1472,7 @@ export default function ATS(): React.ReactElement | null {
                   style={{ backgroundColor: 'rgba(16, 185, 129, 0.14)', color: '#059669' }}
                   className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
                 >
-                  <Sparkles size={22} />
+                  
                 </div>
               </div>
             </div>
@@ -2258,7 +2258,7 @@ export default function ATS(): React.ReactElement | null {
                               boxShadow: '0 6px 16px rgba(139, 92, 246, 0.3)'
                             }}
                           >
-                            {isGeneratingATS ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}
+                            {isGeneratingATS ? <Loader2 size={15} className="animate-spin" /> : null}
                             {isGeneratingATS ? 'PENSANDO...' : 'IA MÁGICA'}
                           </button>
 
@@ -2330,7 +2330,7 @@ export default function ATS(): React.ReactElement | null {
                       >
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
                           <div className="flex items-center gap-2">
-                            <Sparkles size={16} color="#7c3aed" />
+                            
                             <span
                               className="text-xs sm:text-sm font-black uppercase tracking-wide"
                               style={{ color: 'var(--color-text)' }}
@@ -3878,7 +3878,7 @@ export default function ATS(): React.ReactElement | null {
                   justifyContent: 'center'
                 }}
               >
-                <Sparkles size={22} color="#ffffff" />
+                
               </div>
               <div>
                 <h2 className="m-0 text-lg font-black" style={{ color: 'var(--color-text)' }}>
@@ -3960,7 +3960,7 @@ export default function ATS(): React.ReactElement | null {
                   cursor: aiTaskInput.trim() ? 'pointer' : 'not-allowed'
                 }}
               >
-                <Sparkles size={16} /> Generar ATS
+                 Generar ATS
               </button>
             </div>
           </div>

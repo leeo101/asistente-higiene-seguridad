@@ -781,7 +781,7 @@ Ninguna tarea es tan urgente como para realizarla sin las condiciones de segurid
                                       </>
                                     ) : (
                                       <>
-                                        <Sparkles size={13} className="text-amber-300" />
+                                        
                                         <span>Redactar con IA</span>
                                       </>
                                     )}

@@ -1690,10 +1690,7 @@ export default function LogoSettings(): React.ReactElement | null {
                 }}
               >
                 <div className="flex items-start gap-2.5 flex-1 min-w-[200px]">
-                  <Sparkles
-                    className="w-5 h-5 shrink-0 mt-0.5"
-                    style={{ color: isPro ? '#059669' : '#d97706' }}
-                  />
+                  
                   <div className="text-xs leading-relaxed" style={{ color: 'var(--color-text)' }}>
                     <strong>{isPro ? 'Licencia PRO Activa:' : 'Personalización sin límites:'}</strong>{' '}
                     {isPro

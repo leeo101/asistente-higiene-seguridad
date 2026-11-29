@@ -44,7 +44,7 @@ export default function DailyAIInsight({ healthScore, alertsCount, criticalRisks
     return {
       message: 'Todo marcha dentro de los parámetros normales. Mantené actualizadas tus matrices de riesgo y registros de EPP.',
       type: 'info',
-      icon: Sparkle
+      icon: Lightbulb
     };
   }, [healthScore, alertsCount, criticalRisksCount]);
 
@@ -91,7 +91,7 @@ export default function DailyAIInsight({ healthScore, alertsCount, criticalRisks
 
         color: textColors[insight.type]
       }} className="absolute top-[-10%] right-[-5%] opacity-[0.1] transform-[rotate(-15deg)]">
-        <Sparkle size={120} weight="fill" />
+        
       </div>
 
       <div style={{
@@ -118,7 +118,7 @@ export default function DailyAIInsight({ healthScore, alertsCount, criticalRisks
 
 
           
-          Asistente IA <Sparkle size={14} color="#a855f7" weight="fill" />
+          Asistente IA 
         </h4>
         <p className="m-[0] text-[0.85rem] text-[var(--color-text-muted)] leading-[] font-[500]">
 

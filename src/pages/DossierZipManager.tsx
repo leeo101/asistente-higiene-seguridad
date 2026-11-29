@@ -189,7 +189,7 @@ export default function DossierZipManager(): React.ReactElement | null {
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
             <div>
               <h3 className="font-bold text-white text-base flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-amber-400" />
+                
                 Perfiles de Auditoría e Inspección
               </h3>
               <p className="text-xs text-slate-400">

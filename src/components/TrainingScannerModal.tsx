@@ -623,7 +623,7 @@ export default function TrainingScannerModal({ isOpen, onClose, onApplyData }: T
 
                 {!isAnalyzing && !resultData && (
                   <div className="flex-1 flex flex-col items-center justify-center p-6 border border-zinc-800 rounded-2xl bg-zinc-900/30 text-center min-h-[260px]">
-                    <Sparkles className="w-10 h-10 text-amber-400 mb-2" />
+                    
                     <p className="text-xs text-zinc-300">
                       Tocá en <strong>"Analizar {imagesList.length} Planilla(s) con IA"</strong> para escanear y consolidar las listas.
                     </p>

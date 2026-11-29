@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, ArrowLeft, Home } from 'lucide-react';
+import { ArrowLeft, Home } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '../contexts/LanguageContext';
 
@@ -278,19 +278,6 @@ export default function PremiumHeader({
 
         {children}
       </div>
-
-      {/* Sparkle effect */}
-      <Sparkles
-        size={20}
-        color="#ffffff"
-        style={{
-          position: 'absolute',
-          top: '0.85rem',
-          right: '0.95rem',
-          opacity: 0.55,
-          pointerEvents: 'none'
-        }}
-      />
 
       <style>
         {`

@@ -116,7 +116,7 @@ ${metrics.requiereRociadoresAutomaticos ? '- Condición E2: Por densidad de carg
           onClick={handleGenerateAiMemoria}
           className="px-4 py-2 bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-500 hover:to-amber-500 text-white font-extrabold text-xs rounded-xl shadow-lg transition-all flex items-center gap-2 cursor-pointer border-none"
         >
-          <Sparkles size={16} /> Generar Memoria Técnica
+           Generar Memoria Técnica
         </button>
       </div>
 

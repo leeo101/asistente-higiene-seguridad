@@ -886,7 +886,7 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Ley 19.587_`;
               {/* 🏥 Matriz Res. SRT 37/10 - Exámenes Sugeridos por Riesgo del Puesto */}
               <div className="col-span-full p-4 rounded-2xl bg-gradient-to-r from-blue-900/10 to-indigo-900/10 border border-blue-500/20">
                 <div className="flex items-center gap-2 mb-2 font-black text-xs text-blue-600 dark:text-blue-400 uppercase tracking-wider">
-                  <Sparkles size={16} /> Guía Oficial Res. SRT 37/10 — Estudios Médicos Exigidos según Puesto
+                   Guía Oficial Res. SRT 37/10 — Estudios Médicos Exigidos según Puesto
                 </div>
                 <div className="flex flex-wrap gap-2 mb-3">
                   {[

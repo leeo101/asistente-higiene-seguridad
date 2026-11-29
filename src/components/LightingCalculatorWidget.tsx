@@ -112,7 +112,7 @@ export const LightingCalculatorWidget: React.FC<LightingCalculatorWidgetProps> =
           onClick={handleGenerateAiConclusion}
           className="px-4 py-2 bg-gradient-to-r from-amber-600 to-yellow-600 hover:from-amber-500 hover:to-yellow-500 text-white font-extrabold text-xs rounded-xl shadow-lg transition-all flex items-center gap-2 cursor-pointer border-none"
         >
-          <Sparkles size={16} /> Generar Conclusión Técnica
+           Generar Conclusión Técnica
         </button>
       </div>
 

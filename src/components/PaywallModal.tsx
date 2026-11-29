@@ -151,7 +151,7 @@ export default function PaywallModal({ isOpen, onClose }: PaywallModalProps): Re
               marginBottom: '0.75rem'
             }}
           >
-            <Sparkles size={14} color="#60a5fa" weight="fill" />
+            
             <span
               style={{
                 color: '#60a5fa',
@@ -281,7 +281,7 @@ export default function PaywallModal({ isOpen, onClose }: PaywallModalProps): Re
                   boxShadow: plan.popular ? '0 8px 20px rgba(79, 70, 229, 0.4)' : 'none'
                 }}
               >
-                {plan.popular && <Sparkles size={15} weight="fill" />}
+                {plan.popular && null}
                 {plan.buttonLabel}
               </button>
             </div>

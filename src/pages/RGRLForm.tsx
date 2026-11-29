@@ -361,7 +361,7 @@ export default function RGRLForm(): React.ReactElement | null {
                 onClick={handleLoadTypicalSample}
                 className="px-3 py-1.5 rounded-lg bg-amber-600/10 hover:bg-amber-600/20 text-amber-500 border border-amber-500/30 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
               >
-                <Sparkles size={14} />
+                
                 Ejemplo Desvíos
               </button>
             </div>
@@ -736,7 +736,7 @@ export default function RGRLForm(): React.ReactElement | null {
           )}
 
           {/* Sección 5: Diagnóstico y Dictamen Técnico Anual */}
-          <ModuleFormSection title="5. Diagnóstico Técnico y Dictamen Anual para la ART" icon={<Sparkles size={20} className="text-blue-500" />}>
+          <ModuleFormSection title="5. Diagnóstico Técnico y Dictamen Anual para la ART" icon={null}>
             <div className="flex justify-between items-center mb-3">
               <span className="text-xs font-bold uppercase text-slate-400">Observaciones Generales y Declaración Jurada</span>
               <button
@@ -745,7 +745,7 @@ export default function RGRLForm(): React.ReactElement | null {
                 disabled={isGeneratingAi}
                 className="flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-xl text-xs font-bold shadow-md cursor-pointer transition-all"
               >
-                <Sparkles size={14} className={isGeneratingAi ? 'animate-spin' : ''} />
+                
                 {isGeneratingAi ? 'Generando...' : 'Generar Dictamen con IA / Res. SRT 463'}
               </button>
             </div>

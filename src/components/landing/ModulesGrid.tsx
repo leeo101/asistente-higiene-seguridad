@@ -475,7 +475,7 @@ export default function ModulesGrid({ onStart }: ModulesGridProps) {
         {/* Encabezado */}
         <div className="text-center max-w-3xl mx-auto space-y-4">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-400 text-xs font-bold uppercase tracking-wider">
-            <Sparkle size={14} weight="fill" />
+            
             <span>Suite Integral de Higiene, Seguridad y Medio Ambiente</span>
           </div>
 
@@ -498,7 +498,7 @@ export default function ModulesGrid({ onStart }: ModulesGridProps) {
           <div className="flex flex-col md:flex-row items-center justify-between gap-5">
             <div className="space-y-2 text-center md:text-left">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/15 border border-blue-500/30 text-blue-300 text-xs font-bold">
-                <Sparkle size={13} weight="fill" />
+                
                 <span>+28 Módulos Especializados Disponibles</span>
               </div>
               <h3 className="text-lg sm:text-xl font-bold text-white">

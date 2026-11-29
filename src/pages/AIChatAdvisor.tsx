@@ -684,7 +684,7 @@ export default function AIChatAdvisor(): React.ReactElement | null {
     render: (item: any) =>
     <div className="flex items-center gap-[0.8rem]">
                     <div className="bg-[rgba(59,130,246,0.1)] p-[0.5rem] rounded-[8px] text-[var(--color-primary)]">
-                        <Sparkles size={16} />
+                        
                     </div>
                     <div className="font-[700] max-w-[300px] whitespace- overflow-[hidden] text-overflow-[ellipsis]">{item.task || 'Sin nombre'}</div>
                 </div>
@@ -725,7 +725,7 @@ export default function AIChatAdvisor(): React.ReactElement | null {
             <PremiumHeader onBack={showForm ? () => {setShowForm(false);} : undefined}
       title="Asesor de Seguridad IA"
       subtitle="Análisis predictivo, normativo y preventivo con Inteligencia Artificial"
-      icon={<Sparkles size={36} />} />
+      icon={null} />
       
 
             {!showForm ?
@@ -777,7 +777,7 @@ export default function AIChatAdvisor(): React.ReactElement | null {
           columns={columns}
           searchPlaceholder="Buscar..."
           emptyMessage="No hay consultas registradas."
-          emptyIcon={<Sparkles size={48} />} />
+          emptyIcon={null} />
         
 
                     {qrTarget && <QRModal text={(qrTarget as any).text} title={(qrTarget as any).title} onClose={() => setQrTarget(null)} />}
@@ -810,7 +810,7 @@ export default function AIChatAdvisor(): React.ReactElement | null {
             <div className="p-[2rem] mb-[2rem] rounded-[16px] bg-[var(--color-surface)] border-[1px_solid_var(--color-border)] shadow-[]">
                 <div className="flex items-center gap-[0.75rem] mb-[0.5rem]">
                     <div className="w-[40px] h-[40px] rounded-[12px] bg-[rgba(16,185,129,0.15)] flex items-center justify-center text-[#10b981]">
-                        <Sparkles size={20} />
+                        
                     </div>
                     <h3 className="m-[0] text-[1.25rem] font-[800] text-[var(--color-text)]">¿Qué necesitás hacer o qué te pidieron hoy?</h3>
                 </div>
@@ -994,7 +994,7 @@ export default function AIChatAdvisor(): React.ReactElement | null {
                     {(result as any).chatResponse && (
                         <div className="card mb-[1.5rem] p-[1.5rem] rounded-[16px] bg-[var(--color-surface)] border border-[var(--color-border)] border-t-[4px] border-t-indigo-500 shadow-sm transition-all">
                             <div className="flex items-center gap-[0.8rem] text-indigo-600 dark:text-indigo-400 bg-[rgba(99,102,241,0.1)] p-[0.8rem] rounded-[10px] mb-[1.2rem]">
-                                <Sparkles size={22} />
+                                
                                 <h4 className="m-[0] font-[700] text-[1.1rem]">Guía del Asesor IA: ¿Qué hacer y cómo hacerlo?</h4>
                             </div>
                             <div className="text-[0.94rem] leading-[1.7] text-[var(--color-text)] space-y-1.5">

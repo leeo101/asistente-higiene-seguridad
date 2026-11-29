@@ -1184,7 +1184,7 @@ export default function VentilationStudyManager(): React.ReactElement | null {
               {/* Plantillas Rápidas */}
               <div className="bg-gradient-to-r from-teal-50 via-sky-50 to-indigo-50 dark:from-slate-800 dark:to-slate-800 p-3 rounded-2xl border border-teal-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
                 <span className="font-black text-teal-900 dark:text-teal-300 flex items-center gap-1.5 text-xs">
-                  <Sparkles className="w-4 h-4 text-teal-600" />
+                  
                   Cargar Plantilla Técnica Preconfigurada:
                 </span>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -1708,7 +1708,7 @@ export default function VentilationStudyManager(): React.ReactElement | null {
                       }}
                       className="flex items-center gap-1 text-[11px]"
                     >
-                      <Sparkles className="w-3.5 h-3.5" /> Redactar Dictamen Automático
+                       Redactar Dictamen Automático
                     </button>
                   </div>
                   <textarea

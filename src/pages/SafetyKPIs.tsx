@@ -445,7 +445,7 @@ export default function SafetyKPIs(): React.ReactElement {
             onMouseEnter={(e) => { if (!isPredicting) e.currentTarget.style.transform = 'translateY(-2px)'; }}
             onMouseLeave={(e) => e.currentTarget.style.transform = 'translateY(0)'}>
             
-                            {isPredicting ? <Loader2 size={18} className="animate-spin" /> : <Sparkles size={18} />}
+                            {isPredicting ? <Loader2 size={18} className="animate-spin" /> : null}
                             Análisis Predictivo de Accidentes (IA)
                         </button>
                     </div>
@@ -461,10 +461,10 @@ export default function SafetyKPIs(): React.ReactElement {
                     {predictionData && (
                         <div className="bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800/50 p-6 rounded-3xl mb-8 relative overflow-hidden">
                             <div className="absolute top-0 right-0 p-8 opacity-10">
-                                <Sparkles size={120} />
+                                
                             </div>
                             <h3 className="m-0 mb-4 flex items-center gap-3 text-indigo-700 dark:text-indigo-400 font-extrabold text-lg">
-                                <Sparkles size={24} /> Predicción IA para el Próximo Mes
+                                 Predicción IA para el Próximo Mes
                             </h3>
                             <p className="text-slate-700 dark:text-slate-300 font-semibold mb-6 text-sm">
                                 {predictionData.prediccionPrincipal}

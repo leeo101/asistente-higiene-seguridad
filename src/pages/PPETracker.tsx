@@ -748,7 +748,7 @@ export default function PPETracker(): React.ReactElement | null {
                   <div className="flex items-start justify-between gap-4">
                     <div className="space-y-1">
                       <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-[0.7rem] font-black uppercase tracking-wider">
-                        <Sparkles size={13} />
+                        
                         <span>Res. SRT 299/11 · Anexo I</span>
                       </div>
                       <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">

@@ -701,7 +701,7 @@ export default function GroundingProtocolForm(): React.ReactElement | null {
               }}
               className="px-3.5 py-2 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-md hover:opacity-95 transition-all cursor-pointer whitespace-nowrap"
             >
-              <Sparkles size={15} />
+              
               <span>Cargar Plantilla Industrial</span>
             </button>
             <button
@@ -1469,7 +1469,7 @@ export default function GroundingProtocolForm(): React.ReactElement | null {
               }}
               className="px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 transition-all shadow-sm hover:opacity-95 cursor-pointer"
             >
-              <Sparkles size={15} />
+              
               <span>Redactar Conclusiones Automáticas</span>
             </button>
           </div>

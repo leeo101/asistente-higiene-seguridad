@@ -816,13 +816,6 @@ export default function FloatingAssistant() {
                     </div>
           }
                 
-                {!isOpen &&
-          <div style={{
-            top: -2, right: 0
-          }} className="absolute w-[20px] h-[20px] bg-[var(--color-primary)] rounded-[50%] border-[2px_solid_var(--color-background)] flex items-center justify-center z-[10] shadow-[]">
-                        <Sparkles size={9} color="white" fill="white" />
-                    </div>
-          }
             </button>
             </div>
         </>);

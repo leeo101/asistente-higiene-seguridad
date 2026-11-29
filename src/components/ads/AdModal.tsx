@@ -136,7 +136,7 @@ export default function AdModal({ isOpen, onClose, adSlot }: AdModalProps) {
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem'
             }}
           >
-            <Sparkles size={16} /> Pasate a PRO ahora
+             Pasate a PRO ahora
           </button>
         </div>
 

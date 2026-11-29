@@ -420,7 +420,7 @@ export default function Legislation(): React.ReactElement | null {
                 cursor: loadingDocs.has(doc.id) ? 'wait' : 'pointer'
               }} className="flex-[1] min-w-[] flex items-center justify-center gap-[0.5rem] p-[0.7rem] bg-[linear-gradient(135deg,_#a855f7,_#ec4899)] text-[#ffffff] border-none rounded-[8px] text-[0.85rem] font-[700]">
               
-                                {loadingDocs.has(doc.id) ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
+                                {loadingDocs.has(doc.id) ? <Loader2 size={16} className="animate-spin" /> : null}
                                 {loadingDocs.has(doc.id) ? 'RESUMIENDO...' : 'SIMPLIFICAR CON IA'}
                             </button>
                         </div>

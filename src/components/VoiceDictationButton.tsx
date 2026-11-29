@@ -267,10 +267,6 @@ export default function VoiceDictationButton({
             </svg>
           </div>
         )}
-
-        {enableAI && !isListening && !isProcessingAI && (
-          <Sparkles size={11} color="#fde047" style={{ position: 'absolute', top: '-3px', right: '-3px', stroke: '#fde047', fill: '#fde047' }} />
-        )}
       </button>
     </div>
   );

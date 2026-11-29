@@ -51,7 +51,7 @@ export default function AiAdvisorPdfGenerator({ data }: {data: any;}): React.Rea
                 <div className="flex justify-between items-center border-b-2 border-blue-600 pb-[1.5rem] mb-[2rem]">
                     <div>
                         <h1 className="m-0 text-blue-600 text-[24pt] font-[900] flex items-center gap-[0.8rem]">
-                            <Sparkles size={32} /> ASISTENTE H&S
+                             ASISTENTE H&S
                         </h1>
                         <p className="m-0 text-[10pt] text-[#475569] uppercase">Análisis de Seguridad con Inteligencia Artificial</p>
                     </div>
