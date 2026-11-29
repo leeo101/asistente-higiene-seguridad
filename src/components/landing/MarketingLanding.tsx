@@ -1,15 +1,12 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
 import {
   ShieldCheck, ArrowRight, Sparkle as Sparkles,
   HardHat, FileText, Cpu, Check, List, X
 } from '@phosphor-icons/react';
-import BeforeAndAfter from './BeforeAndAfter';
 import PricingDark from './PricingDark';
 import FaqAndCtaDark from './FaqAndCtaDark';
 import ModulesGrid from './ModulesGrid';
 import SamplePdfsSection from './SamplePdfsSection';
-import RoiCalculator from './RoiCalculator';
 
 interface MarketingLandingProps {
   onStart: () => void;
@@ -63,27 +60,27 @@ export default function MarketingLanding({ onStart, onLogin }: MarketingLandingP
   };
 
   return (
-    <div className="bg-[#020617] text-white min-h-screen selection:bg-blue-600 selection:text-white">
+    <div className="bg-[#020617] text-white min-h-screen overflow-x-hidden selection:bg-blue-600 selection:text-white">
       {/* ── TOP NAVBAR ── */}
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-[#020617]/85 backdrop-blur-md border-b border-white/10 px-3 sm:px-8 py-2.5 sm:py-3.5 transition-all" aria-label="Navegación principal">
+      <nav className="fixed top-0 left-0 right-0 z-50 bg-[#020617]/90 backdrop-blur-md border-b border-white/10 px-3 sm:px-8 py-2.5 sm:py-3.5 transition-all" aria-label="Navegación principal">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
           <a
             href="#top"
             onClick={(e) => { e.preventDefault(); setMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-            className="flex items-center gap-2 sm:gap-3 shrink-0 no-underline"
+            className="flex items-center gap-2 sm:gap-3 shrink-0 no-underline min-w-0"
             aria-label="Asistente H&S - Ir al inicio"
           >
             <img
               src="/logo-nav.png"
-              alt=""
+              alt="Asistente H&S"
               width={101}
               height={36}
-              className="h-8 sm:h-9 w-auto object-contain drop-shadow-md"
+              className="h-7 sm:h-9 w-auto max-w-[82px] sm:max-w-[110px] object-contain drop-shadow-md"
               onError={(e) => {
                 (e.target as HTMLElement).style.display = 'none';
               }}
             />
-            <span className="font-black text-base sm:text-lg tracking-tight text-white flex items-center gap-1 sm:gap-1.5">
+            <span className="hidden sm:inline font-black text-base sm:text-lg tracking-tight text-white whitespace-nowrap">
               Asistente H&S
             </span>
           </a>
@@ -96,24 +93,26 @@ export default function MarketingLanding({ onStart, onLogin }: MarketingLandingP
             ))}
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <button
+              type="button"
               onClick={onLogin}
-              className="hidden sm:inline-flex text-sm font-bold text-slate-300 hover:text-white px-4 py-2 rounded-xl transition-colors cursor-pointer bg-white/5 hover:bg-white/10 border border-white/10"
+              className="inline-flex items-center justify-center text-xs sm:text-sm font-bold text-slate-200 hover:text-white px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl transition-colors cursor-pointer bg-white/10 hover:bg-white/15 border border-white/15 whitespace-nowrap"
             >
               Ingresar
             </button>
             <button
+              type="button"
               onClick={onStart}
-              className="text-xs sm:text-sm font-bold text-white px-3 sm:px-5 py-1.5 sm:py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 shadow-lg shadow-blue-500/25 transition-all cursor-pointer border-none flex items-center gap-1 sm:gap-1.5"
+              className="inline-flex items-center justify-center text-xs sm:text-sm font-bold text-white px-2.5 sm:px-5 py-1.5 sm:py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 shadow-lg shadow-blue-500/25 transition-all cursor-pointer border-none gap-1 sm:gap-1.5 whitespace-nowrap"
             >
               <span>Probar Gratis</span>
-              <ArrowRight size={14} weight="bold" />
+              <ArrowRight size={13} weight="bold" className="hidden sm:inline shrink-0" />
             </button>
             <button
               type="button"
               onClick={() => setMenuOpen((o) => !o)}
-              className="lg:hidden p-2 rounded-xl bg-white/5 border border-white/10 text-white cursor-pointer"
+              className="lg:hidden p-1.5 sm:p-2 rounded-xl bg-white/5 border border-white/10 text-white cursor-pointer shrink-0"
               aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú'}
               aria-expanded={menuOpen}
               aria-controls="landing-mobile-menu"
@@ -136,18 +135,12 @@ export default function MarketingLanding({ onStart, onLogin }: MarketingLandingP
                 {l.label}
               </a>
             ))}
-            <button
-              onClick={() => { setMenuOpen(false); onLogin(); }}
-              className="sm:hidden mt-1 px-3 py-2.5 rounded-lg text-sm font-bold text-left text-white bg-white/5 border border-white/10 cursor-pointer"
-            >
-              Ingresar a mi cuenta
-            </button>
           </div>
         )}
       </nav>
 
       {/* ── HERO SECTION CON IMÁGENES REALES ── */}
-      <section className="relative pt-28 pb-16 sm:pt-36 sm:pb-28 px-4 sm:px-8 overflow-hidden">
+      <section className="relative pt-24 pb-12 sm:pt-32 sm:pb-20 px-4 sm:px-8 overflow-hidden">
         {/* Glow de fondo */}
         <div className="absolute top-10 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-gradient-to-b from-blue-600/20 via-indigo-600/10 to-transparent blur-[120px] pointer-events-none -z-10" />
 
@@ -184,6 +177,7 @@ export default function MarketingLanding({ onStart, onLogin }: MarketingLandingP
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3 sm:gap-4 pt-2">
               <button
+                type="button"
                 onClick={onStart}
                 className="w-full sm:w-auto px-6 sm:px-8 py-3.5 sm:py-4 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-500 hover:from-blue-500 hover:to-indigo-500 text-white font-extrabold text-sm sm:text-base shadow-xl shadow-blue-600/30 transition-all flex items-center justify-center gap-2 cursor-pointer border-none"
               >
@@ -191,10 +185,11 @@ export default function MarketingLanding({ onStart, onLogin }: MarketingLandingP
                 <ArrowRight size={18} weight="bold" />
               </button>
               <button
-                onClick={() => scrollToSection('precios')}
-                className="w-full sm:w-auto px-5 sm:px-6 py-3.5 sm:py-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-white font-bold text-sm sm:text-base transition-colors cursor-pointer text-center"
+                type="button"
+                onClick={onLogin}
+                className="w-full sm:w-auto px-5 sm:px-6 py-3.5 sm:py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-bold text-sm sm:text-base transition-colors cursor-pointer text-center"
               >
-                Ver Planes y Precios
+                Ingresar a mi Cuenta
               </button>
             </div>
 
@@ -215,7 +210,7 @@ export default function MarketingLanding({ onStart, onLogin }: MarketingLandingP
               <LandingImage
                 name="hero-construction"
                 alt="Ingeniero en obra de construcción con casco de seguridad"
-                className="w-full h-[380px] sm:h-[440px] object-cover motion-safe:group-hover:scale-105 transition-transform duration-700 opacity-90"
+                className="w-full h-[270px] sm:h-[420px] object-cover motion-safe:group-hover:scale-105 transition-transform duration-700 opacity-90"
                 priority
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#020617] via-transparent to-transparent opacity-90" />
@@ -282,8 +277,8 @@ export default function MarketingLanding({ onStart, onLogin }: MarketingLandingP
       </section>
 
       {/* ── BLOQUE 2: ¿PARA QUÉ SIRVE? (3 PILARES CON FOTOS) ── */}
-      <section id="soluciones" className="py-24 px-4 sm:px-8 max-w-7xl mx-auto">
-        <div className="text-center max-w-3xl mx-auto mb-16 space-y-3">
+      <section id="soluciones" className="py-14 sm:py-20 px-4 sm:px-8 max-w-7xl mx-auto">
+        <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-12 space-y-3">
           <span className="text-blue-400 text-xs font-bold uppercase tracking-wider bg-blue-500/10 border border-blue-500/20 px-3 py-1 rounded-full">
             Solución Todo en Uno
           </span>
@@ -436,13 +431,8 @@ export default function MarketingLanding({ onStart, onLogin }: MarketingLandingP
       {/* ── BLOQUE: INFORMES TÉCNICOS Y PDFS DE MUESTRA ── */}
       <SamplePdfsSection onStart={onStart} />
 
-      {/* ── BLOQUE: CALCULADORA DE RETORNO DE INVERSIÓN (ROI) ── */}
-      <section id="calculadora">
-        <RoiCalculator onStart={onStart} />
-      </section>
-
       {/* ── BLOQUE 3: GALERÍA DE INDUSTRIAS ── */}
-      <section id="industrias" className="py-20 bg-slate-950/80 border-y border-white/10 px-4 sm:px-8">
+      <section id="industrias" className="py-14 sm:py-16 bg-slate-950/80 border-y border-white/10 px-4 sm:px-8">
         <div className="max-w-7xl mx-auto space-y-12">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
@@ -514,59 +504,15 @@ export default function MarketingLanding({ onStart, onLogin }: MarketingLandingP
         </div>
       </section>
 
-      {/* ── BLOQUE 4: ANTES VS DESPUÉS ── */}
-      <section id="comparativa">
-        <BeforeAndAfter />
-      </section>
-
-      {/* ── BLOQUE 5: TABLA DE PRECIOS ── */}
+      {/* ── BLOQUE 4: TABLA DE PRECIOS ── */}
       <section id="precios">
         <PricingDark onStart={onStart} />
       </section>
 
-      {/* ── BLOQUE 6: PREGUNTAS FRECUENTES Y CTA FINAL ── */}
+      {/* ── BLOQUE 5: PREGUNTAS FRECUENTES Y CTA FINAL ── */}
       <section id="faq">
         <FaqAndCtaDark />
       </section>
-
-      {/* ── FOOTER ── */}
-      <footer className="border-t border-white/10 bg-[#01040f] py-12 px-4 sm:px-8 text-xs text-slate-400">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
-          <div className="space-y-3">
-            <div className="flex items-center gap-2.5">
-              <img src="/logo-nav.png" alt="" width={68} height={24} className="h-6 w-auto object-contain" onError={e => (e.target as HTMLElement).style.display = 'none'} />
-              <span className="font-bold text-white text-sm">Asistente H&S</span>
-            </div>
-            <p className="leading-relaxed max-w-xs">
-              Plataforma para profesionales de Higiene, Seguridad y Medio Ambiente de Argentina.
-            </p>
-          </div>
-
-          <nav aria-label="Producto" className="flex flex-col gap-2">
-            <span className="font-bold text-slate-200 uppercase tracking-wider text-[11px] mb-1">Producto</span>
-            {NAV_LINKS.map((l) => (
-              <a key={l.id} href={`#${l.id}`} onClick={(e) => handleAnchor(e, l.id)} className="hover:text-white no-underline text-slate-400">
-                {l.label}
-              </a>
-            ))}
-          </nav>
-
-          <nav aria-label="Legal y contacto" className="flex flex-col gap-2">
-            <span className="font-bold text-slate-200 uppercase tracking-wider text-[11px] mb-1">Legal y contacto</span>
-            <Link to="/terms" className="hover:text-white no-underline text-slate-400">Términos y Condiciones</Link>
-            <Link to="/privacy" className="hover:text-white no-underline text-slate-400">Política de Privacidad</Link>
-            <Link to="/security-trust" className="hover:text-white no-underline text-slate-400">Centro de Confianza y Seguridad</Link>
-            <a href="mailto:asistente.hs.soporte@gmail.com" className="hover:text-white no-underline text-slate-400">asistente.hs.soporte@gmail.com</a>
-            <button onClick={onLogin} className="text-left hover:text-white bg-transparent border-none p-0 cursor-pointer text-slate-400 text-xs">
-              Acceso clientes
-            </button>
-          </nav>
-        </div>
-        <div className="max-w-7xl mx-auto mt-10 pt-6 border-t border-white/5 flex flex-col sm:flex-row justify-between gap-2">
-          <span>© {new Date().getFullYear()} Asistente H&S. Todos los derechos reservados.</span>
-          <span>Hecho en Argentina 🇦🇷</span>
-        </div>
-      </footer>
     </div>
   );
 }

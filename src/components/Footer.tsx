@@ -90,6 +90,9 @@ export default function Footer(): React.ReactElement {
             <Link to="/privacy" className="hover:text-blue-400 transition-colors flex items-center gap-1.5">
               <FileText size={13} /> {t('nav.privacy')}
             </Link>
+            <Link to="/terms" className="hover:text-blue-400 transition-colors flex items-center gap-1.5">
+              <FileText size={13} /> Términos y Condiciones
+            </Link>
             <a href="mailto:asistente.hs.soporte@gmail.com" className="hover:text-blue-400 transition-colors flex items-center gap-1.5">
               <Mail size={13} /> {t('nav.support')}
             </a>
