@@ -20,7 +20,9 @@ export default function FleetPdfGenerator({
   const naCount = checklistItems.filter((it) => data.checklist?.[it.id] === 'na').length;
 
   const cargoSubtitle =
-    data.cargoMode === 'liquida'
+    data.cargoMode === 'operaciones_campo'
+      ? 'INSPECCIÓN DE OPERACIONES EN CAMPO — YACIMIENTO, FLOTA Y CARGAS'
+      : data.cargoMode === 'liquida'
       ? 'TRANSPORTE DE CARGAS LÍQUIDAS (PETRÓLEO · GASOLINA · AGUA) — LEY 24.449 / RES. ST 195/97'
       : data.cargoMode === 'solida_tubular'
       ? 'TRANSPORTE DE CARGAS SÓLIDAS Y MATERIAL TUBULAR (CAÑERÍA · CASING · HIDROGRÚA)'
@@ -280,15 +282,33 @@ export default function FleetPdfGenerator({
               </td>
               <td style={{ padding: '4px 7px', border: '1px solid #cbd5e1', width: '25%' }}>
                 <span style={{ fontSize: '6pt', fontWeight: 800, color: '#64748b', display: 'block' }}>
-                  FECHA · KM / HORÓMETRO · INSPECTOR
+                  FECHA · HORA · KM · INSPECTOR
                 </span>
                 <strong style={{ color: '#0f172a' }}>
-                  {data.date ? new Date(data.date + 'T12:00:00').toLocaleDateString('es-AR') : '-'} ·{' '}
-                  {data.mileage ? `${data.mileage} km` : 'S/D'} · {data.inspector || 'Conductor'}
+                  {data.date ? new Date(data.date + 'T12:00:00').toLocaleDateString('es-AR') : '-'}
+                  {data.time ? ` ${data.time} hs` : ''} · {data.mileage ? `${data.mileage} km` : 'S/D'} ·{' '}
+                  {data.inspector || 'Conductor'}
                 </strong>
               </td>
             </tr>
             <tr style={{ backgroundColor: '#fffbeb' }}>
+              <td style={{ padding: '4px 7px', border: '1px solid #cbd5e1' }}>
+                <span style={{ fontSize: '6pt', fontWeight: 900, color: '#92400e', display: 'block' }}>
+                  YACIMIENTO / LUGAR
+                </span>
+                <strong style={{ color: '#0f172a' }}>
+                  {[data.originDestination, data.fieldLocation].filter(Boolean).join(' · ') || '-'}
+                </strong>
+              </td>
+              <td style={{ padding: '4px 7px', border: '1px solid #cbd5e1' }}>
+                <span style={{ fontSize: '6pt', fontWeight: 900, color: '#92400e', display: 'block' }}>
+                  PRODUCTO / CARGA · VOLUMEN / PESO
+                </span>
+                <strong style={{ color: '#0f172a' }}>
+                  {data.cargoSubstance || 'Carga General'}
+                  {data.cargoVolumeOrWeight ? ` (${data.cargoVolumeOrWeight})` : ''}
+                </strong>
+              </td>
               <td style={{ padding: '4px 7px', border: '1px solid #cbd5e1' }}>
                 <span style={{ fontSize: '6pt', fontWeight: 900, color: '#92400e', display: 'block' }}>
                   CISTERNA / SEMI / HIDROGRÚA
@@ -297,21 +317,17 @@ export default function FleetPdfGenerator({
               </td>
               <td style={{ padding: '4px 7px', border: '1px solid #cbd5e1' }}>
                 <span style={{ fontSize: '6pt', fontWeight: 900, color: '#92400e', display: 'block' }}>
-                  PRODUCTO / CARGA TRANSPORTADA
+                  REALIZÓ TARJETA OPT
                 </span>
-                <strong style={{ color: '#0f172a' }}>{data.cargoSubstance || 'Carga General'}</strong>
-              </td>
-              <td style={{ padding: '4px 7px', border: '1px solid #cbd5e1' }}>
-                <span style={{ fontSize: '6pt', fontWeight: 900, color: '#92400e', display: 'block' }}>
-                  VOLUMEN (m³ / L) O PESO (Tn)
-                </span>
-                <strong style={{ color: '#0f172a' }}>{data.cargoVolumeOrWeight || '-'}</strong>
-              </td>
-              <td style={{ padding: '4px 7px', border: '1px solid #cbd5e1' }}>
-                <span style={{ fontSize: '6pt', fontWeight: 900, color: '#92400e', display: 'block' }}>
-                  ORIGEN → DESTINO / YACIMIENTO
-                </span>
-                <strong style={{ color: '#0f172a' }}>{data.originDestination || '-'}</strong>
+                <strong
+                  style={{
+                    color:
+                      data.optCard === 'no' ? '#b91c1c' : data.optCard === 'na' ? '#475569' : '#15803d',
+                    fontWeight: 900
+                  }}
+                >
+                  {data.optCard === 'no' ? '✗ NO' : data.optCard === 'na' ? '— N/A' : '✓ SÍ'}
+                </strong>
               </td>
             </tr>
           </tbody>
@@ -378,14 +394,14 @@ export default function FleetPdfGenerator({
                     gap: '3px 6px'
                   }}
                 >
-                  {catItems.map((item) => {
+                  {catItems.map((item, idx) => {
                     const val = data.checklist?.[item.id] || 'ok';
                     const isOk = val === 'ok';
                     const isFail = val === 'fail';
                     const badgeBg = isOk ? '#dcfce7' : isFail ? '#fee2e2' : '#e2e8f0';
                     const badgeBorder = isOk ? '#86efac' : isFail ? '#fca5a5' : '#cbd5e1';
                     const badgeColor = isOk ? '#15803d' : isFail ? '#b91c1c' : '#475569';
-                    const badgeText = isOk ? 'OK' : isFail ? 'FALLA' : 'N/A';
+                    const badgeText = isOk ? 'SÍ' : isFail ? 'NO' : 'N/A';
 
                     return (
                       <div
@@ -402,23 +418,17 @@ export default function FleetPdfGenerator({
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '5px', minWidth: 0 }}>
-                          {item.code && (
-                            <span
-                              style={{
-                                fontFamily: 'monospace',
-                                fontSize: '5.8pt',
-                                fontWeight: 900,
-                                color: '#1e40af',
-                                backgroundColor: '#eff6ff',
-                                border: '1px solid #bfdbfe',
-                                padding: '0.5px 4px',
-                                borderRadius: '3px',
-                                flexShrink: 0
-                              }}
-                            >
-                              {item.code}
-                            </span>
-                          )}
+                          <span
+                            style={{
+                              fontFamily: 'monospace',
+                              fontSize: '6pt',
+                              fontWeight: 900,
+                              color: '#475569',
+                              flexShrink: 0
+                            }}
+                          >
+                            {idx + 1}.
+                          </span>
                           <span
                             style={{
                               fontSize: '6.8pt',

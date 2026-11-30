@@ -34,56 +34,116 @@ import PdfBrandingFooter from '../components/PdfBrandingFooter';
 import { ModuleFormLayout, ModuleFormDocument, ModuleFormSection, ModuleActionBar } from '../components/module';
 
 const BASE_CHECKLIST_ITEMS = [
-  { category: 'Documentación', id: 'docs_vtv', code: 'HHPG-01-01', label: 'VTV / RTO Vigente' },
-  { category: 'Documentación', id: 'docs_insurance', code: 'HHPG-01-02', label: 'Seguro y Cédula Vigentes' },
+  { category: 'Documentación', id: 'docs_vtv', label: 'VTV / RTO y Documentación de la unidad y chofer completa' },
+  { category: 'Documentación', id: 'docs_insurance', label: 'Seguro y Cédula Vigentes' },
+  { category: 'Documentación', id: 'docs_license', label: 'Licencia / LINTI y Habilitación del Chofer Vigente' },
   {
     category: 'Documentación',
-    id: 'docs_license',
-    code: 'HHPG-01-03',
-    label: 'Licencia / LINTI y Habilitación del Chofer Vigente'
+    id: 'docs_certifications',
+    label: 'Certificaciones Vigentes (Operador, Tanque, Hidrogrúa, Elementos de izaje)'
   },
+  { category: 'Documentación', id: 'docs_credentials', label: 'Cuenta con credenciales de circulación en vigencia' },
 
-  {
-    category: 'Exterior',
-    id: 'ext_tires',
-    code: 'HHPG-01-04',
-    label: 'Estado de Neumáticos y Bulones Completos (>1.6 mm)'
-  },
+  { category: 'Exterior', id: 'ext_tires', label: 'Neumáticos en buen estado y bulones completos (>1.6 mm)' },
   {
     category: 'Exterior',
     id: 'ext_lights',
-    code: 'HHPG-01-05',
-    label: 'Luces Reglamentarias (Altas, Bajas, Giro, Freno, Retroceso, Baliza)'
+    label: 'Luces en buenas condiciones (Altas, Bajas, Giro, Freno, Retroceso, Baliza)'
   },
-  { category: 'Exterior', id: 'ext_mirrors', code: 'HHPG-01-06', label: 'Espejos Retrovisores Sanos y Regulados' },
-  { category: 'Exterior', id: 'ext_windshield', code: 'HHPG-01-07', label: 'Parabrisas sin roturas' },
+  { category: 'Exterior', id: 'ext_mirrors', label: 'Espejos Retrovisores Sanos y Regulados' },
+  { category: 'Exterior', id: 'ext_windshield', label: 'Parabrisas sin roturas' },
+  { category: 'Exterior', id: 'ext_signage', label: 'Unidad con cartelería en condiciones' },
+  { category: 'Exterior', id: 'ext_clean_greased', label: 'La Unidad se encuentra limpia y engrasada' },
 
-  {
-    category: 'Interior',
-    id: 'int_seatbelts',
-    code: 'HHPG-01-08',
-    label: 'Cinturones de Seguridad Inerciales Funcionales'
-  },
-  { category: 'Interior', id: 'int_horn', code: 'HHPG-01-09', label: 'Bocina y Alarma Acústica de Retroceso' },
-  { category: 'Interior', id: 'int_wipers', code: 'HHPG-01-10', label: 'Limpiaparabrisas y Sapito' },
+  { category: 'Interior', id: 'int_seatbelts', label: 'Cinturones de Seguridad Inerciales Funcionales' },
+  { category: 'Interior', id: 'int_horn', label: 'Bocina y Alarma Acústica de Retroceso' },
+  { category: 'Interior', id: 'int_wipers', label: 'Limpiaparabrisas y Sapito' },
 
   {
     category: 'Elementos de Seguridad',
     id: 'sec_extinguisher',
-    code: 'HHPG-01-11',
-    label: 'Matafuego Triclase ABC con Carga y Marbete Vigentes'
+    label: 'Matafuegos en condiciones (Triclase ABC con carga y marbete vigentes)'
+  },
+  { category: 'Elementos de Seguridad', id: 'sec_chocks', label: 'Calzas colocadas (En buen estado)' },
+  { category: 'Elementos de Seguridad', id: 'sec_cones', label: 'Conos / Balizas colocados (En buen estado)' },
+  { category: 'Elementos de Seguridad', id: 'sec_firstaid', label: 'Botiquín de Primeros Auxilios (En buen estado)' },
+  {
+    category: 'Elementos de Seguridad',
+    id: 'sec_flame_arrester',
+    label: 'Arresta-llama colocado (En buen estado) y corte general de corriente operativo'
   },
   {
     category: 'Elementos de Seguridad',
-    id: 'sec_cones',
-    code: 'HHPG-01-12',
-    label: 'Balizas / Conos Reflectivos y Tacos de Rueda'
+    id: 'sec_tools_rigging',
+    label: 'Herramientas en condiciones (Manguerotes, acoples, filtros, fajas, eslingas, sogas, elementos de izaje)'
   },
   {
     category: 'Elementos de Seguridad',
-    id: 'sec_firstaid',
-    code: 'HHPG-01-13',
-    label: 'Botiquín de Primeros Auxilios'
+    id: 'sec_h2s_detector',
+    label: 'Detector de H2S — Funcionamiento y Calibración vigente'
+  }
+];
+
+const FIELD_OPERATIONS_ITEMS = [
+  {
+    category: 'Operaciones en Campo y Seguridad (Yacimiento)',
+    id: 'campo_estacionada_senalizada',
+    label: 'Unidad estacionada esperando tarea (Señalizada)'
+  },
+  {
+    category: 'Operaciones en Campo y Seguridad (Yacimiento)',
+    id: 'campo_planilla_ingreso',
+    label: 'Se registró el personal en planilla de ingreso'
+  },
+  {
+    category: 'Operaciones en Campo y Seguridad (Yacimiento)',
+    id: 'campo_estacionada_retroceso',
+    label: 'Unidad estacionada en retroceso'
+  },
+  {
+    category: 'Operaciones en Campo y Seguridad (Yacimiento)',
+    id: 'campo_unidad_operando',
+    label: 'Unidad operando'
+  },
+  {
+    category: 'Operaciones en Campo y Seguridad (Yacimiento)',
+    id: 'campo_personal_presente',
+    label: 'El personal se encuentra presente en la operación'
+  },
+  {
+    category: 'Operaciones en Campo y Seguridad (Yacimiento)',
+    id: 'campo_epp',
+    label: 'Operador/es con los EPP colocados y en condiciones'
+  },
+  {
+    category: 'Operaciones en Campo y Seguridad (Yacimiento)',
+    id: 'campo_po_tarea',
+    label: '¿Conoce y opera bajo el P.O. (Procedimiento Operativo) de la tarea?'
+  },
+  {
+    category: 'Operaciones en Campo y Seguridad (Yacimiento)',
+    id: 'campo_ipcr_ar2',
+    label: 'Cuenta con IPCR / AR2 (Análisis de Riesgos Vigentes)'
+  },
+  {
+    category: 'Operaciones en Campo y Seguridad (Yacimiento)',
+    id: 'campo_peligros_riesgos',
+    label: 'Conoce los Peligros / Riesgos de la tarea que está realizando'
+  },
+  {
+    category: 'Operaciones en Campo y Seguridad (Yacimiento)',
+    id: 'campo_roles_llamada',
+    label: 'Cuenta con los Roles de llamada — ¿Los conoce?'
+  },
+  {
+    category: 'Operaciones en Campo y Seguridad (Yacimiento)',
+    id: 'campo_10_reglas',
+    label: 'Conoce las 10 Reglas para Salvar Vidas (YPF / Vista)'
+  },
+  {
+    category: 'Operaciones en Campo y Seguridad (Yacimiento)',
+    id: 'campo_instalacion_cliente',
+    label: 'La instalación del cliente se encuentra en condiciones'
   }
 ];
 
@@ -91,43 +151,36 @@ const LIQUID_CARGO_ITEMS = [
   {
     category: 'Cargas Líquidas (Petróleo / Gasolina / Agua)',
     id: 'liq_cert_tank',
-    code: 'HHPG-02-01',
     label: 'Certificación Anual de Tanque Cisterna, Prueba Hidráulica y Espesores Vigente'
   },
   {
     category: 'Cargas Líquidas (Petróleo / Gasolina / Agua)',
     id: 'liq_un_placards',
-    code: 'HHPG-02-02',
     label: 'Cartelería ONU / Panel Naranja y Rombo NFPA Colocados (ej. ONU 1267 Petróleo / 1203 Gasolina)'
   },
   {
     category: 'Cargas Líquidas (Petróleo / Gasolina / Agua)',
     id: 'liq_fds_sheet',
-    code: 'HHPG-02-03',
-    label: 'Ficha de Intervención / Hoja de Seguridad (FDS) y Remito de Carga en Cabina'
+    label: 'Hoja de Seguridad de Petróleo (FDS) / Ficha de Intervención y Remito de Carga en Cabina'
   },
   {
     category: 'Cargas Líquidas (Petróleo / Gasolina / Agua)',
     id: 'liq_grounding',
-    code: 'HHPG-02-04',
-    label: 'Cable y Pinza de Puesta a Tierra Estática y Continuidad de Cisterna Operativos'
+    label: 'Sistema de Pinza PAT (Puesta a Tierra) colocada y en condiciones'
   },
   {
     category: 'Cargas Líquidas (Petróleo / Gasolina / Agua)',
-    id: 'liq_flame_arrester',
-    code: 'HHPG-02-05',
-    label: 'Arrestallamas Colocado en Escape y Corte General de Corriente Operativo'
+    id: 'liq_hose_connected',
+    label: 'Manguerote conectado correctamente y sin pérdidas'
   },
   {
     category: 'Cargas Líquidas (Petróleo / Gasolina / Agua)',
     id: 'liq_valves_hatches',
-    code: 'HHPG-02-06',
     label: 'Válvulas de Descarga, Válvulas Presión/Vacío y Escotillas Superiores Estancas sin Fugas'
   },
   {
     category: 'Cargas Líquidas (Petróleo / Gasolina / Agua)',
     id: 'liq_spill_kit',
-    code: 'HHPG-02-07',
     label: 'Kit Antiderrames (Paños Absorbentes, Bandeja Ecológica, Barrera y Pala Antichispa)'
   }
 ];
@@ -135,68 +188,88 @@ const LIQUID_CARGO_ITEMS = [
 const SOLID_TUBULAR_ITEMS = [
   {
     category: 'Cargas Sólidas y Material Tubular (Cañería / Casing / Tubing)',
+    id: 'sol_lifting_plan',
+    label: 'Cuenta con Plan de izaje vigente y aprobado'
+  },
+  {
+    category: 'Cargas Sólidas y Material Tubular (Cañería / Casing / Tubing)',
     id: 'sol_stakes_cradles',
-    code: 'HHPG-03-01',
     label: 'Estacas Laterales Contenedoras y Cunas Portacaños Certificadas sin Fisuras'
   },
   {
     category: 'Cargas Sólidas y Material Tubular (Cañería / Casing / Tubing)',
     id: 'sol_straps_chains',
-    code: 'HHPG-03-02',
     label: 'Fajas Sintéticas, Eslingas, Cadenas y Tensores Certificados y con Protectores Anticorte'
   },
   {
     category: 'Cargas Sólidas y Material Tubular (Cañería / Casing / Tubing)',
     id: 'sol_spacers_chocks',
-    code: 'HHPG-03-03',
     label: 'Separadores / Tacos de Madera o Polímero entre Camadas de Material Tubular y Cuñas Traba'
   },
   {
     category: 'Cargas Sólidas y Material Tubular (Cañería / Casing / Tubing)',
     id: 'sol_thread_protectors',
-    code: 'HHPG-03-04',
     label: 'Protectores de Rosca Colocados en Extremos de Tubulares y Altura no Supera Estacas'
   },
   {
     category: 'Cargas Sólidas y Material Tubular (Cañería / Casing / Tubing)',
     id: 'sol_overhang_flag',
-    code: 'HHPG-03-05',
     label: 'Señalización Reglamentaria de Carga Sobresaliente y Distribución Uniforme de Peso'
   },
   {
     category: 'Cargas Sólidas y Material Tubular (Cañería / Casing / Tubing)',
     id: 'sol_hydro_rigging',
-    code: 'HHPG-03-06',
     label: 'Hidrogrúa con Certificación END Vigente, Estabilizadores Operativos y Vientos Guía (Sogas)'
   }
 ];
 
-const CHECKLIST_ITEMS = [...BASE_CHECKLIST_ITEMS, ...LIQUID_CARGO_ITEMS, ...SOLID_TUBULAR_ITEMS];
+const CHECKLIST_ITEMS = [
+  ...BASE_CHECKLIST_ITEMS,
+  ...FIELD_OPERATIONS_ITEMS,
+  ...LIQUID_CARGO_ITEMS,
+  ...SOLID_TUBULAR_ITEMS
+];
 
 const CARGO_MODE_PRESETS: Record<
   string,
-  { code: string; vehicleType: string; substance: string; badge: string }
+  { code: string; revision?: string; procedure?: string; vehicleType: string; substance: string; badge: string }
 > = {
   general: {
     code: 'HHPG-01-01',
+    revision: '00',
+    procedure: 'Procedimiento de Gestión 01',
     vehicleType: 'Camioneta',
     substance: 'Transporte de Personal / Herramientas Livianas',
     badge: 'Flota Liviana / General'
   },
   liquida: {
     code: 'HHPG-01-02',
+    revision: '00',
+    procedure: 'Procedimiento de Gestión 01',
     vehicleType: 'Camión Cisterna (Cargas Líquidas)',
     substance: 'Petróleo Crudo (ONU 1267) / Gasolina / Agua',
     badge: 'Cargas Líquidas (Cisterna)'
   },
   solida_tubular: {
     code: 'HHPG-01-03',
+    revision: '00',
+    procedure: 'Procedimiento de Gestión 01',
     vehicleType: 'Camión con Hidrogrúa',
     substance: 'Material Tubular (Cañería / Casing / Tubing)',
     badge: 'Cargas Sólidas / Tubulares'
   },
+  operaciones_campo: {
+    code: 'HH-PO 01-17',
+    revision: '04',
+    procedure: 'Inspección de Operaciones en Campo',
+    vehicleType: 'Camión Cisterna (Cargas Líquidas)',
+    substance: 'Operación en Campo / Yacimiento',
+    badge: 'Operaciones en Campo (HH-PO 01-17)'
+  },
   mixta_ambas: {
     code: 'HHPG-01-04',
+    revision: '00',
+    procedure: 'Procedimiento de Gestión 01',
     vehicleType: 'Semirremolque / Carretón Tubulares',
     substance: 'Cargas Líquidas y Sólidas (Control Integral)',
     badge: 'Checklist Integral'
@@ -251,31 +324,39 @@ export default function FleetForm(): React.ReactElement | null {
       p.sgcCode?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  // Ítems editables por el usuario con saneamiento automático de categorías antiguas (ej. 'sec_cones') y códigos
+  // Ítems editables por el usuario (migración limpia a v2 con preguntas completas sin códigos por fila)
   const [customChecklistItems, setCustomChecklistItems] = useState<
-    Array<{ category: string; id: string; code?: string; label: string }>
+    Array<{ category: string; id: string; label: string }>
   >(() => {
-    const saved = safeGetLocalStorage<any[]>('fleet_custom_checklist_items_v1', []);
-    if (Array.isArray(saved) && saved.length > 0) {
-      return saved.map((it, idx) => {
-        const defaultMatch = CHECKLIST_ITEMS.find((d) => d.id === it.id);
-        return {
-          ...it,
-          code: it.code || defaultMatch?.code || `HHPG-01-${String(idx + 1).padStart(2, '0')}`,
-          category:
-            it.category === 'sec_cones' || it.category === 'sec_firstaid' ? 'Elementos de Seguridad' : it.category
-        };
-      });
+    const savedV2 = safeGetLocalStorage<any[]>('fleet_custom_checklist_items_v2', []);
+    if (Array.isArray(savedV2) && savedV2.length > 0) {
+      return savedV2.map((it) => ({
+        id: it.id,
+        category:
+          it.category === 'sec_cones' || it.category === 'sec_firstaid' ? 'Elementos de Seguridad' : it.category,
+        label: it.label
+      }));
     }
-    return CHECKLIST_ITEMS;
+    // Conservar puntos personalizados (custom_*) que el usuario haya creado antes en v1
+    const savedV1 = safeGetLocalStorage<any[]>('fleet_custom_checklist_items_v1', []);
+    const userCustomFromV1 = Array.isArray(savedV1)
+      ? savedV1
+          .filter((it) => typeof it?.id === 'string' && it.id.startsWith('custom_'))
+          .map((it) => ({
+            id: it.id,
+            category:
+              it.category === 'sec_cones' || it.category === 'sec_firstaid' ? 'Elementos de Seguridad' : it.category,
+            label: it.label
+          }))
+      : [];
+    return [...CHECKLIST_ITEMS, ...userCustomFromV1];
   });
   const [newItemLabel, setNewItemLabel] = useState('');
-  const [newItemCode, setNewItemCode] = useState('');
   const [newItemCategory, setNewItemCategory] = useState('Elementos de Seguridad');
 
   useEffect(() => {
     try {
-      localStorage.setItem('fleet_custom_checklist_items_v1', JSON.stringify(customChecklistItems));
+      localStorage.setItem('fleet_custom_checklist_items_v2', JSON.stringify(customChecklistItems));
     } catch {}
   }, [customChecklistItems]);
 
@@ -288,28 +369,39 @@ export default function FleetForm(): React.ReactElement | null {
     }
     if (cargoMode === 'general') {
       return customChecklistItems.filter(
-        (i) => !i.category.startsWith('Cargas Líquidas') && !i.category.startsWith('Cargas Sólidas')
+        (i) =>
+          !i.category.startsWith('Cargas Líquidas') &&
+          !i.category.startsWith('Cargas Sólidas') &&
+          !i.category.startsWith('Operaciones en Campo')
       );
     }
     return customChecklistItems;
   };
 
+  const getCurrentTimeHHMM = () => {
+    const now = new Date();
+    return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  };
+
   const [form, setForm] = useState<any>({
-    sgcCode: 'HHPG-01-01',
-    sgcProcedure: 'Procedimiento de Gestión 01',
-    sgcRevision: '00',
+    sgcCode: 'HH-PO 01-17',
+    sgcProcedure: 'Inspección de Operaciones en Campo',
+    sgcRevision: '04',
     sgcValidityDate: new Date().toISOString().split('T')[0],
     vehicleId: '',
     vehicleType: 'Camión Cisterna (Cargas Líquidas)',
-    cargoMode: 'liquida',
+    cargoMode: 'operaciones_campo',
     cargoSubstance: 'Petróleo Crudo (ONU 1267)',
     cargoVolumeOrWeight: '',
     trailerPlate: '',
     originDestination: '',
+    fieldLocation: '',
+    optCard: 'si',
     brandModel: '',
     plate: '',
     mileage: '',
     date: new Date().toISOString().split('T')[0],
+    time: getCurrentTimeHHMM(),
     driver: '',
     inspector: '',
     checklist: initialChecklist,
@@ -441,21 +533,24 @@ export default function FleetForm(): React.ReactElement | null {
     setIsFormVisible(false);
     setIsEdit(false);
     setForm({
-      sgcCode: 'HHPG-01-01',
-      sgcProcedure: 'Procedimiento de Gestión 01',
-      sgcRevision: '00',
+      sgcCode: 'HH-PO 01-17',
+      sgcProcedure: 'Inspección de Operaciones en Campo',
+      sgcRevision: '04',
       sgcValidityDate: new Date().toISOString().split('T')[0],
       vehicleId: '',
       vehicleType: 'Camión Cisterna (Cargas Líquidas)',
-      cargoMode: 'liquida',
+      cargoMode: 'operaciones_campo',
       cargoSubstance: 'Petróleo Crudo (ONU 1267)',
       cargoVolumeOrWeight: '',
       trailerPlate: '',
       originDestination: '',
+      fieldLocation: '',
+      optCard: 'si',
       brandModel: '',
       plate: '',
       mileage: '',
       date: new Date().toISOString().split('T')[0],
+      time: getCurrentTimeHHMM(),
       driver: '',
       inspector: '',
       checklist: initialChecklist,
@@ -803,6 +898,7 @@ export default function FleetForm(): React.ReactElement | null {
                   {/* Botones rápidos de modalidad */}
                   <div className="flex flex-wrap gap-1.5">
                     {[
+                      { id: 'operaciones_campo', label: '📋 Operaciones en Campo (HH-PO 01-17)' },
                       { id: 'general', label: '🚙 Vehículo Liviano (HHPG-01-01)' },
                       { id: 'liquida', label: '🛢️ Cargas Líquidas (Petróleo/Gasolina/Agua)' },
                       { id: 'solida_tubular', label: '🔩 Cargas Sólidas / Material Tubular' },
@@ -817,6 +913,8 @@ export default function FleetForm(): React.ReactElement | null {
                             ...prev,
                             cargoMode: m.id,
                             sgcCode: preset.code,
+                            sgcRevision: preset.revision ?? prev.sgcRevision,
+                            sgcProcedure: preset.procedure ?? prev.sgcProcedure,
                             vehicleType: preset.vehicleType,
                             cargoSubstance: preset.substance
                           }));
@@ -836,14 +934,14 @@ export default function FleetForm(): React.ReactElement | null {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   <div>
                     <label className="block mb-1.5 text-xs font-black uppercase text-slate-700 dark:text-slate-300">
-                      Dominio / Patente *
+                      Unidad / Dominio (Patente) *
                     </label>
                     <input
                       type="text"
                       value={form.plate}
                       onChange={(e) => setForm({ ...form, plate: e.target.value.toUpperCase() })}
                       className="w-full py-2.5 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono font-black uppercase text-sm"
-                      placeholder="Ej: AF 412 KK"
+                      placeholder="Ej: AF 412 KK / INT-14"
                     />
                   </div>
                   <div>
@@ -905,17 +1003,17 @@ export default function FleetForm(): React.ReactElement | null {
                       className="w-full py-2.5 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold text-sm"
                     />
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-3 gap-2">
                     <div>
                       <label className="block mb-1.5 text-xs font-black uppercase text-slate-700 dark:text-slate-300">
-                        Kilometraje / Hs
+                        Km / Hs
                       </label>
                       <input
                         type="number"
                         value={form.mileage}
                         onChange={(e) => setForm({ ...form, mileage: e.target.value })}
                         placeholder="120500"
-                        className="w-full py-2.5 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold text-sm"
+                        className="w-full py-2.5 px-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold text-sm"
                       />
                     </div>
                     <div>
@@ -926,14 +1024,49 @@ export default function FleetForm(): React.ReactElement | null {
                         type="date"
                         value={form.date}
                         onChange={(e) => setForm({ ...form, date: e.target.value })}
-                        className="w-full py-2.5 px-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold text-sm"
+                        className="w-full py-2.5 px-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block mb-1.5 text-xs font-black uppercase text-slate-700 dark:text-slate-300">
+                        Hora
+                      </label>
+                      <input
+                        type="time"
+                        value={form.time || ''}
+                        onChange={(e) => setForm({ ...form, time: e.target.value })}
+                        className="w-full py-2.5 px-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold text-xs"
                       />
                     </div>
                   </div>
                 </div>
 
-                {/* Bloque de Datos de Despacho de Carga */}
-                <div className="pt-3 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {/* Bloque de Datos de Despacho de Carga y Campo */}
+                <div className="pt-3 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                  <div>
+                    <label className="block mb-1 text-[11px] font-black uppercase text-amber-800 dark:text-amber-400">
+                      Yacimiento / Origen → Destino
+                    </label>
+                    <input
+                      type="text"
+                      value={form.originDestination || ''}
+                      onChange={(e) => setForm({ ...form, originDestination: e.target.value })}
+                      placeholder="Ej: Loma Campana / Bajada del Palo"
+                      className="w-full py-2 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-amber-50/50 dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block mb-1 text-[11px] font-black uppercase text-amber-800 dark:text-amber-400">
+                      Lugar / Locación
+                    </label>
+                    <input
+                      type="text"
+                      value={form.fieldLocation || ''}
+                      onChange={(e) => setForm({ ...form, fieldLocation: e.target.value })}
+                      placeholder="Ej: Pad 12 / Batería 3 / Base"
+                      className="w-full py-2 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-amber-50/50 dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold"
+                    />
+                  </div>
                   <div>
                     <label className="block mb-1 text-[11px] font-black uppercase text-amber-800 dark:text-amber-400">
                       Producto / Tipo de Carga
@@ -942,7 +1075,7 @@ export default function FleetForm(): React.ReactElement | null {
                       type="text"
                       value={form.cargoSubstance || ''}
                       onChange={(e) => setForm({ ...form, cargoSubstance: e.target.value })}
-                      placeholder="Petróleo ONU 1267 / Gasolina / Agua / Tubulares"
+                      placeholder="Petróleo ONU 1267 / Gasolina / Agua"
                       className="w-full py-2 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-amber-50/50 dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold"
                     />
                   </div>
@@ -954,33 +1087,65 @@ export default function FleetForm(): React.ReactElement | null {
                       type="text"
                       value={form.cargoVolumeOrWeight || ''}
                       onChange={(e) => setForm({ ...form, cargoVolumeOrWeight: e.target.value })}
-                      placeholder="Ej: 32 m³ / 24 Tn (18 caños)"
+                      placeholder="Ej: 32 m³ / 24 Tn"
                       className="w-full py-2 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-amber-50/50 dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold"
                     />
                   </div>
                   <div>
                     <label className="block mb-1 text-[11px] font-black uppercase text-amber-800 dark:text-amber-400">
-                      Dominio Cisterna / Semi / Hidrogrúa
+                      Cisterna / Semi / Hidrogrúa
                     </label>
                     <input
                       type="text"
                       value={form.trailerPlate || ''}
                       onChange={(e) => setForm({ ...form, trailerPlate: e.target.value.toUpperCase() })}
-                      placeholder="Ej: CIS-01 (AE 891 ZP) / HG-01"
+                      placeholder="Ej: CIS-01 / HG-01"
                       className="w-full py-2 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-amber-50/50 dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold"
                     />
                   </div>
+                </div>
+
+                {/* Tarjeta OPT (Observación Preventiva de Tareas) */}
+                <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                   <div>
-                    <label className="block mb-1 text-[11px] font-black uppercase text-amber-800 dark:text-amber-400">
-                      Origen → Destino / Yacimiento
-                    </label>
-                    <input
-                      type="text"
-                      value={form.originDestination || ''}
-                      onChange={(e) => setForm({ ...form, originDestination: e.target.value })}
-                      placeholder="Ej: Base Neuquén → Locación"
-                      className="w-full py-2 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-amber-50/50 dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold"
-                    />
+                    <span className="text-xs font-black uppercase text-slate-800 dark:text-slate-200">
+                      ¿Realizó Tarjeta OPT (Observación Preventiva de Tareas)?
+                    </span>
+                    <span className="block text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                      Requisito de control en campo / yacimiento (se refleja en el encabezado del PDF).
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {[
+                      { value: 'si', label: 'SÍ' },
+                      { value: 'no', label: 'NO' },
+                      { value: 'na', label: 'N/A' }
+                    ].map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setForm({ ...form, optCard: opt.value })}
+                        style={{
+                          margin: 0,
+                          padding: '0.4rem 0.9rem',
+                          fontSize: '0.75rem',
+                          lineHeight: 1.2,
+                          borderRadius: '8px',
+                          boxShadow: 'none'
+                        }}
+                        className={`font-black border cursor-pointer transition-colors ${
+                          (form.optCard || 'si') === opt.value
+                            ? opt.value === 'si'
+                              ? 'bg-emerald-600 text-white border-emerald-600'
+                              : opt.value === 'no'
+                              ? 'bg-red-600 text-white border-red-600'
+                              : 'bg-slate-600 text-white border-slate-600'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
                   </div>
                 </div>
               </div>
@@ -1035,7 +1200,7 @@ export default function FleetForm(): React.ReactElement | null {
                 icon={<ClipboardList size={22} />}
               >
                 {/* Barra claramente etiquetada para agregar nuevos puntos o restaurar la plantilla */}
-                <div className="mb-5 p-4 rounded-2xl bg-slate-100 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 space-y-2.5">
+                <div className="mb-5 p-4 rounded-2xl bg-slate-100 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 space-y-3">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <span className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-200">
                       ➕ Agregar un nuevo punto personalizado al checklist
@@ -1046,26 +1211,38 @@ export default function FleetForm(): React.ReactElement | null {
                         setCustomChecklistItems(CHECKLIST_ITEMS);
                         toast.success('Checklist original restaurado');
                       }}
-                      className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-[11px] font-bold text-slate-700 dark:text-slate-300 hover:border-blue-500 cursor-pointer flex items-center gap-1"
+                      style={{
+                        margin: 0,
+                        padding: '0.35rem 0.7rem',
+                        fontSize: '0.72rem',
+                        lineHeight: 1.2,
+                        borderRadius: '8px',
+                        boxShadow: 'none'
+                      }}
+                      className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 font-bold text-slate-700 dark:text-slate-300 hover:border-blue-500 cursor-pointer inline-flex items-center gap-1.5"
                     >
-                      <RotateCcw size={12} /> Restaurar puntos por defecto
+                      <RotateCcw size={13} /> Restaurar puntos por defecto
                     </button>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
-                    <div className="sm:col-span-3">
+                    <div className="sm:col-span-4">
                       <label className="block mb-1 text-[11px] font-bold text-slate-600 dark:text-slate-300">
                         1° Sección / Categoría:
                       </label>
                       <select
                         value={newItemCategory}
                         onChange={(e) => setNewItemCategory(e.target.value)}
-                        className="w-full py-2.5 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold text-slate-900 dark:text-white"
+                        style={{ margin: 0, padding: '0.55rem 0.75rem', height: '40px', borderRadius: '10px' }}
+                        className="w-full border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold text-slate-900 dark:text-white"
                       >
                         <option value="Documentación">📁 Documentación</option>
                         <option value="Exterior">🚗 Exterior del Vehículo</option>
                         <option value="Interior">💺 Interior y Cabina</option>
                         <option value="Elementos de Seguridad">🧯 Elementos de Seguridad</option>
+                        <option value="Operaciones en Campo y Seguridad (Yacimiento)">
+                          📋 Operaciones en Campo y Seguridad (Yacimiento)
+                        </option>
                         <option value="Cargas Líquidas (Petróleo / Gasolina / Agua)">
                           🛢️ Cargas Líquidas (Petróleo / Gasolina / Agua)
                         </option>
@@ -1074,28 +1251,17 @@ export default function FleetForm(): React.ReactElement | null {
                         </option>
                       </select>
                     </div>
-                    <div className="sm:col-span-2">
+                    <div className="sm:col-span-6">
                       <label className="block mb-1 text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                        2° Código (SGC):
-                      </label>
-                      <input
-                        type="text"
-                        value={newItemCode}
-                        onChange={(e) => setNewItemCode(e.target.value.toUpperCase())}
-                        placeholder={`Ej: ${form.sgcCode || 'HHPG-01'}-${String(customChecklistItems.length + 1).padStart(2, '0')}`}
-                        className="w-full py-2.5 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-mono font-black uppercase text-blue-700 dark:text-blue-400"
-                      />
-                    </div>
-                    <div className="sm:col-span-5">
-                      <label className="block mb-1 text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                        3° Escribí el requisito o punto a verificar:
+                        2° Escribí la pregunta o punto a verificar:
                       </label>
                       <input
                         type="text"
                         value={newItemLabel}
                         onChange={(e) => setNewItemLabel(e.target.value)}
                         placeholder="Ej: Pértiga con banderín y luz LED para ingreso a yacimiento..."
-                        className="w-full py-2.5 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-900 dark:text-white"
+                        style={{ margin: 0, padding: '0.55rem 0.75rem', height: '40px', borderRadius: '10px' }}
+                        className="w-full border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-900 dark:text-white"
                       />
                     </div>
                     <div className="sm:col-span-2">
@@ -1107,19 +1273,23 @@ export default function FleetForm(): React.ReactElement | null {
                             return;
                           }
                           const newId = `custom_${Date.now()}`;
-                          const autoCode =
-                            newItemCode.trim() ||
-                            `${form.sgcCode || 'HHPG-01'}-${String(customChecklistItems.length + 1).padStart(2, '0')}`;
                           setCustomChecklistItems((prev) => [
                             ...prev,
-                            { category: newItemCategory, id: newId, code: autoCode, label: newItemLabel.trim() }
+                            { category: newItemCategory, id: newId, label: newItemLabel.trim() }
                           ]);
                           updateChecklist(newId, 'ok');
                           setNewItemLabel('');
-                          setNewItemCode('');
-                          toast.success('Punto codificado agregado al checklist');
+                          toast.success('Punto agregado al checklist');
                         }}
-                        className="w-full py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold border-none cursor-pointer flex items-center justify-center gap-1 shadow-xs"
+                        style={{
+                          margin: 0,
+                          padding: '0 0.75rem',
+                          height: '40px',
+                          fontSize: '0.78rem',
+                          borderRadius: '10px',
+                          boxShadow: 'none'
+                        }}
+                        className="w-full bg-blue-600 hover:bg-blue-500 text-white font-extrabold border-none cursor-pointer flex items-center justify-center gap-1"
                       >
                         <Plus size={15} /> Agregar
                       </button>
@@ -1151,25 +1321,12 @@ export default function FleetForm(): React.ReactElement | null {
                             return (
                               <div
                                 key={item.id}
-                                className="p-3.5 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+                                className="px-3.5 py-2.5 sm:px-4 flex flex-col md:flex-row md:items-center justify-between gap-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
                               >
-                                <div className="flex items-center gap-2 flex-1 min-w-0">
+                                <div className="flex items-center gap-2.5 flex-1 min-w-0">
                                   <span className="w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-mono font-black text-xs flex items-center justify-center shrink-0">
                                     {idx + 1}
                                   </span>
-                                  <input
-                                    type="text"
-                                    value={item.code ?? `${form.sgcCode || 'HHPG-01'}-${String(idx + 1).padStart(2, '0')}`}
-                                    onChange={(e) => {
-                                      const val = e.target.value.toUpperCase();
-                                      setCustomChecklistItems((prev) =>
-                                        prev.map((it) => (it.id === item.id ? { ...it, code: val } : it))
-                                      );
-                                    }}
-                                    title="Código SGC editable del punto (ej: HHPG-01-01)"
-                                    placeholder="CÓDIGO"
-                                    className="w-24 sm:w-28 shrink-0 px-2 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 font-mono font-black text-[11px] text-blue-700 dark:text-blue-300 uppercase outline-none focus:border-blue-500 text-center"
-                                  />
                                   <input
                                     type="text"
                                     value={item.label}
@@ -1179,41 +1336,78 @@ export default function FleetForm(): React.ReactElement | null {
                                         prev.map((it) => (it.id === item.id ? { ...it, label: val } : it))
                                       );
                                     }}
-                                    title="Hacé clic para editar este punto del checklist"
-                                    className="w-full bg-transparent border-b border-transparent hover:border-slate-300 focus:border-blue-500 outline-none text-sm font-semibold text-slate-900 dark:text-slate-100 py-0.5"
+                                    title="Hacé clic para editar esta pregunta del checklist"
+                                    style={{
+                                      margin: 0,
+                                      padding: '0.35rem 0.5rem',
+                                      border: '1px solid transparent',
+                                      background: 'transparent',
+                                      boxShadow: 'none',
+                                      borderRadius: '8px',
+                                      width: '100%',
+                                      minWidth: 0
+                                    }}
+                                    className="hover:bg-slate-100/70 dark:hover:bg-slate-800/70 focus:bg-white dark:focus:bg-slate-900 focus:border-blue-500 outline-none text-sm font-semibold text-slate-900 dark:text-slate-100"
                                   />
                                 </div>
 
-                                <div className="flex items-center gap-1.5 self-end sm:self-center shrink-0">
+                                <div className="flex items-center gap-1.5 flex-wrap md:flex-nowrap justify-end shrink-0">
                                   <button
                                     type="button"
                                     onClick={() => updateChecklist(item.id, 'ok')}
-                                    className={`px-3.5 py-1.5 rounded-lg font-black text-xs cursor-pointer border transition-all ${
+                                    style={{
+                                      margin: 0,
+                                      padding: '0.4rem 0.7rem',
+                                      fontSize: '0.73rem',
+                                      lineHeight: 1.2,
+                                      borderRadius: '8px',
+                                      whiteSpace: 'nowrap',
+                                      boxShadow: 'none'
+                                    }}
+                                    className={`font-black cursor-pointer border transition-colors ${
                                       statusVal === 'ok'
-                                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700'
+                                        ? 'bg-emerald-600 text-white border-emerald-600'
+                                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'
                                     }`}
                                   >
-                                    ✓ OK
+                                    ✓ SÍ / OK
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => updateChecklist(item.id, 'fail')}
-                                    className={`px-3.5 py-1.5 rounded-lg font-black text-xs cursor-pointer border transition-all ${
+                                    style={{
+                                      margin: 0,
+                                      padding: '0.4rem 0.7rem',
+                                      fontSize: '0.73rem',
+                                      lineHeight: 1.2,
+                                      borderRadius: '8px',
+                                      whiteSpace: 'nowrap',
+                                      boxShadow: 'none'
+                                    }}
+                                    className={`font-black cursor-pointer border transition-colors ${
                                       statusVal === 'fail'
-                                        ? 'bg-red-600 text-white border-red-600 shadow-xs'
-                                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700'
+                                        ? 'bg-red-600 text-white border-red-600'
+                                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'
                                     }`}
                                   >
-                                    ✗ FALLA
+                                    ✗ NO / FALLA
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => updateChecklist(item.id, 'na')}
-                                    className={`px-3 py-1.5 rounded-lg font-black text-xs cursor-pointer border transition-all ${
+                                    style={{
+                                      margin: 0,
+                                      padding: '0.4rem 0.65rem',
+                                      fontSize: '0.73rem',
+                                      lineHeight: 1.2,
+                                      borderRadius: '8px',
+                                      whiteSpace: 'nowrap',
+                                      boxShadow: 'none'
+                                    }}
+                                    className={`font-black cursor-pointer border transition-colors ${
                                       statusVal === 'na'
                                         ? 'bg-slate-600 text-white border-slate-600'
-                                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700'
+                                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'
                                     }`}
                                   >
                                     N/A
@@ -1224,7 +1418,17 @@ export default function FleetForm(): React.ReactElement | null {
                                       setCustomChecklistItems((prev) => prev.filter((it) => it.id !== item.id))
                                     }
                                     title="Quitar este punto del checklist"
-                                    className="p-1.5 rounded-lg bg-red-50 dark:bg-red-500/10 hover:bg-red-100 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-500/30 cursor-pointer ml-1"
+                                    style={{
+                                      margin: 0,
+                                      padding: '0.42rem',
+                                      lineHeight: 1,
+                                      borderRadius: '8px',
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      boxShadow: 'none'
+                                    }}
+                                    className="bg-red-50 dark:bg-red-500/10 hover:bg-red-100 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-500/30 cursor-pointer"
                                   >
                                     <Trash2 size={14} />
                                   </button>
