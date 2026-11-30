@@ -122,7 +122,7 @@ const quickLinks: QuickLink[] = [
 { to: '/work-permit', icon: <Key weight="duotone" size={26} />, label: 'Permisos', sub: 'Permisos de Trabajo en Tareas de Alto Riesgo', color: '#2563eb', bg: 'rgba(37,99,235,0.1)', premium: true, category: 'critical', featured: true, norm: 'ISO 45001' },
 { to: '/ai-general-camera-manager', icon: <ShieldWarning weight="duotone" size={26} />, label: 'Riesgos IA', sub: 'Detección de riesgos en el entorno con IA', color: '#f43f5e', bg: 'rgba(244,63,94,0.1)', premium: true, category: 'ia', badge: 'IA', norm: 'ISO 31000' },
 { to: '/noise-assessment', icon: <SpeakerHigh weight="duotone" size={26} />, label: 'Ruido', sub: 'Protocolo Oficial Ruido Laboral — Res. SRT 85/12', color: '#8b5cf6', bg: 'rgba(139,92,246,0.1)', premium: true, category: 'specific', featured: true, badge: 'Res. 85/12', norm: 'Res. 85/12' },
-{ to: '/asset-scanner', icon: null, label: 'Escáner QR', sub: 'Control de activos con códigos QR', color: '#3b82f6', bg: 'rgba(59,130,246,0.1)', premium: true, category: 'management', badge: 'PRO', norm: 'ISO 45001' },
+{ to: '/asset-scanner', icon: <Camera weight="duotone" size={26} />, label: 'Escáner QR', sub: 'Control de activos con códigos QR', color: '#3b82f6', bg: 'rgba(59,130,246,0.1)', premium: true, category: 'management', badge: 'PRO', norm: 'ISO 45001' },
 { to: '/chemical-safety', icon: <Flask weight="duotone" size={26} />, label: 'Seguridad Química', sub: 'Estudio Oficial Contaminantes Res. 295/03 Anexo IV & SGA Res. 801/15', color: '#ec4899', bg: 'rgba(236,72,153,0.1)', premium: true, category: 'specific', featured: true, badge: 'Res. 295/03 & 801/15', norm: 'Res. 295/03' },
 { to: '/drills', icon: <Siren weight="duotone" size={26} />, label: 'Simulacros', sub: 'Actas, Planillas y Estadísticas de Simulacros', color: '#ef4444', bg: 'rgba(239,68,68,0.1)', premium: true, category: 'management', norm: 'ISO 45001' },
 { to: '/stop-cards', icon: <Warning weight="duotone" size={26} />, label: 'Tarjetas STOP', sub: 'Observaciones Preventivas en Campo', color: '#ef4444', bg: 'rgba(239,68,68,0.1)', premium: true, category: 'management', norm: 'ISO 45001' },
@@ -1222,7 +1222,7 @@ export default function Home(): React.ReactElement {
                           style={{ color: link.color, background: `${link.color}18` }}
                           className="w-9 h-9 rounded-xl flex items-center justify-center"
                         >
-                          {React.cloneElement(link.icon as React.ReactElement<any>, { size: 20 })}
+                          {React.isValidElement(link.icon) ? React.cloneElement(link.icon as React.ReactElement<any>, { size: 20 }) : null}
                         </div>
                         <div className="text-white font-extrabold text-xs leading-tight truncate w-full">
                           {link.label}
@@ -1493,10 +1493,10 @@ export default function Home(): React.ReactElement {
                       color: link.color
 
                     }}>
-                      {React.cloneElement(link.icon as React.ReactElement<any>, {
+                      {React.isValidElement(link.icon) ? React.cloneElement(link.icon as React.ReactElement<any>, {
                         size: isMobile ? 22 : 28,
                         className: link.category === 'ia' ? 'ai-magic-icon' : 'icon-glow-soft'
-                      })}
+                      }) : null}
                     </div>
 
                     {/* Label + subtitle */}

@@ -1,7 +1,7 @@
 
 import { useNavigate } from 'react-router-dom';
 import React, { useState } from 'react';
-import { Flame, Sparkles, Camera, X, ChevronRight } from 'lucide-react';
+import { Flame, ShieldCheck, Camera, X, ChevronRight } from 'lucide-react';
 
 import { getCountryNormativa } from '../data/legislationData';
 import { safeJsonParse } from '../utils/storageHelper';
@@ -20,7 +20,7 @@ const STEPS = [
   path: '/fire-load'
 },
 {
-  icon: null,
+  icon: <ShieldCheck size={28} color="#f59e0b" />,
   bg: 'rgba(245,158,11,0.1)',
   title: 'Consultá el Asesor IA',
   desc: `Hacé preguntas sobre normativa de ${userCountry.charAt(0).toUpperCase() + userCountry.slice(1)} y recibí respuestas legales al instante.`,
