@@ -208,7 +208,7 @@ export default function PremiumHeader({
               color: '#ffffff'
             }}
           >
-            {React.cloneElement(
+            {React.isValidElement(icon) ? React.cloneElement(
               icon as React.ReactElement,
               {
                 size: undefined,
@@ -217,7 +217,7 @@ export default function PremiumHeader({
                 color: '#ffffff',
                 strokeWidth: 2.4
               } as any
-            )}
+            ) : null}
           </div>
         )}
 

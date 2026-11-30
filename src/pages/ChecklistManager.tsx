@@ -2305,7 +2305,7 @@ export default function ChecklistManager(): React.ReactElement | null {
                         }`}
                       >
                         <div className={active ? 'text-blue-500' : 'text-[var(--color-text-muted)]'}>
-                          {React.cloneElement(value.icon as React.ReactElement<any>, { size: 20 })}
+                          {React.isValidElement(value.icon) ? React.cloneElement(value.icon as React.ReactElement<any>, { size: 20 }) : null}
                         </div>
                         <span className="text-[0.7rem] font-extrabold leading-tight">{value.title}</span>
                       </button>
