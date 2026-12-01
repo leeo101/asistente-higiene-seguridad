@@ -12,6 +12,14 @@ export function getDaysRemaining(dateStr?: string): number {
   return Math.ceil((d.getTime() - now.getTime()) / 86400000);
 }
 
+export function addMonthsIso(dateStr?: string, months = 6): string | undefined {
+  if (!dateStr) return undefined;
+  const d = new Date(dateStr.includes('T') ? dateStr : `${dateStr}T12:00:00`);
+  if (isNaN(d.getTime())) return undefined;
+  d.setMonth(d.getMonth() + months);
+  return d.toISOString().slice(0, 10);
+}
+
 export function computeExpiryStatus(dates: (string | undefined)[], warningDays = 30, forcedDown = false): {
   status: ExpiryStatus;
   minDays: number;
@@ -33,27 +41,97 @@ export function computeExpiryStatus(dates: (string | undefined)[], warningDays =
   return { status: 'vigente', minDays, earliestDate };
 }
 
-// ─── 1. CERTIFICACIONES DE TANQUES E HIDROGRÚAS ─────────────────────────────
+// ─── 1. CERTIFICACIONES DE HIDROGRÚAS ───────────────────────────────────────
 export interface TankHydroCertification {
   id: string;
   companyId?: string;
   assetCategory: 'hidrogrua' | 'tanque_cisterna';
-  internalCode: string; // Ej: HG-01, CIS-04
-  plateOrSerial: string; // Dominio del camión / Serie del tanque
-  brandModel: string; // Ej: Palfinger PK 33002 / Tanque Montenegro 30 m3
-  capacitySpec: string; // Ej: 33 Tn·m / 30.000 L (Petróleo Crudo)
-  cargoOrService: string; // Ej: Petróleo, Gasolina, Agua, Izaje de Tubulares
-  certifyingEntity: string; // Ej: INTI / Bureau Veritas / TUV / IRAM
-  certificateNumber: string;
+  internalCode: string; // Ej: U-101, HG-01
+  plateOrSerial: string; // Dominio del camión (Ej: AA 123 BB)
+  mountedUnit?: string; // Montada sobre unidad (Ej: U-101 (AA 123 BB))
+  serialNumber?: string; // Serie N° de la hidrogrúa
+  brand?: string; // Marca (Ej: Palfinger, Hidrogrubert, Amco Veba)
+  model?: string; // Modelo (Ej: PK 26000, N-25000)
+  brandModel: string; // Combinado para compatibilidad
+  capacitySpec: string; // Ej: 9.100 kg a 2,60 m
+  cargoOrService: string; // Ej: Izaje de Tubulares / Cargas Generales
+  certifyingEntity: string; // Ej: Bureau Veritas / INTI / TUV
+  certificateNumber: string; // Certificado N°
   lastInspectionDate: string; // YYYY-MM-DD
-  expiryDate: string; // Vto. Certificación Anual / END / Prueba de Carga
-  hydraulicOrThicknessExpiry?: string; // Vto. Prueba Hidráulica / Espesores Ultrasonido (Tanques) o Cable/Gancho (Hidrogrúa)
-  reliefValveOrLimitSwitchCheck: boolean; // Válvulas P&V / Limitador de Momento OK
-  groundingAndFlameArresterOk: boolean; // Puesta a tierra estática / Arrestallamas OK
-  loadChartInCabin: boolean; // Tabla de carga en español en cabina
-  assignedBaseOrField: string; // Ej: Base Añelo / Yacimiento Loma Campana
+  expiryDate: string; // Vto. Certificación
+  hydraulicOrThicknessExpiry?: string;
+  reliefValveOrLimitSwitchCheck: boolean;
+  groundingAndFlameArresterOk: boolean;
+  loadChartInCabin: boolean;
+  assignedBaseOrField: string;
   operationalState: 'operativo' | 'fuera_de_servicio';
   notes?: string;
+}
+
+// ─── 1B. CERTIFICACIÓN DE CISTERNAS - CONTROL DE PERNOS - CARGAS PELIGROSAS ─
+export interface CisternPinCertification {
+  id: string;
+  companyId?: string;
+  tractorUnit: string; // Ej: UP-101 (AA 123 BB)
+  tankCode: string; // Ej: TK-01 (AB 456 CD)
+  internalVisualExpiry?: string; // Inspección visual interna (cada 2 años)
+  externalVisualExpiry?: string; // Inspección visual externa (cada 1 año)
+  tightnessTestExpiry?: string; // Prueba de estanqueidad (cada 5 años)
+  thicknessControlExpiry?: string; // Control de espesores (cada 4 años)
+  pinPlateFirstDate?: string; // Control de Perno y Plato c/6 meses — 1era (Proveedor)
+  pinPlateSecondDate?: string; // Control de Perno y Plato c/6 meses — 2da Insp. Interna
+  pinPlateNotApplicable?: boolean; // Si aplica N/A en perno y plato
+  operationalState: 'operativo' | 'a_programar' | 'solo_agua' | 'fuera_de_servicio';
+  observations?: string;
+}
+
+export function getCisternPinExpiryDates(c: CisternPinCertification): Array<{ key: string; label: string; date?: string }> {
+  const latestPinDate =
+    c.pinPlateSecondDate && c.pinPlateFirstDate
+      ? c.pinPlateSecondDate > c.pinPlateFirstDate
+        ? c.pinPlateSecondDate
+        : c.pinPlateFirstDate
+      : c.pinPlateSecondDate || c.pinPlateFirstDate;
+
+  const pinPlateExpiry = c.pinPlateNotApplicable ? undefined : addMonthsIso(latestPinDate, 6);
+
+  return [
+    { key: 'int_vis', label: 'Inspección Visual Interna (2 años)', date: c.internalVisualExpiry },
+    { key: 'ext_vis', label: 'Inspección Visual Externa (1 año)', date: c.externalVisualExpiry },
+    { key: 'tightness', label: 'Prueba de Estanqueidad (5 años)', date: c.tightnessTestExpiry },
+    { key: 'thickness', label: 'Control de Espesores (4 años)', date: c.thicknessControlExpiry },
+    { key: 'pin_plate', label: 'Control de Perno y Plato (6 meses)', date: pinPlateExpiry }
+  ];
+}
+
+export function computeCisternStatus(c: CisternPinCertification): {
+  status: ExpiryStatus;
+  minDays: number;
+  earliestDate: string;
+  earliestLabel: string;
+} {
+  if (c.operationalState === 'fuera_de_servicio') {
+    return { status: 'baja', minDays: -9999, earliestDate: '-', earliestLabel: 'Fuera de servicio' };
+  }
+  if (c.operationalState === 'a_programar') {
+    return { status: 'vencido', minDays: -1, earliestDate: 'A programar', earliestLabel: 'Certificación a programar' };
+  }
+  const checks = getCisternPinExpiryDates(c);
+  let minDays = 9999;
+  let earliestDate = '-';
+  let earliestLabel = 'Sin fechas cargadas';
+  for (const ch of checks) {
+    if (!ch.date) continue;
+    const days = getDaysRemaining(ch.date);
+    if (days < minDays) {
+      minDays = days;
+      earliestDate = ch.date;
+      earliestLabel = ch.label;
+    }
+  }
+  if (minDays < 0) return { status: 'vencido', minDays, earliestDate, earliestLabel };
+  if (minDays <= 30) return { status: 'por_vencer', minDays, earliestDate, earliestLabel };
+  return { status: 'vigente', minDays, earliestDate, earliestLabel };
 }
 
 // ─── 2. ELEMENTOS DE IZAJE (ESLINGAS, GRILLETES, SOGAS, FAJAS, CADENAS) ─────
@@ -79,12 +157,12 @@ export interface RiggingGearItem {
   certificateNumber: string;
   lastCertificationDate: string;
   expiryDate: string; // Vto. ensayo / certificación anual
-  assignedUnit: string; // Ej: Hidrogrúa HG-01 (Dom. AF 412 KK)
+  assignedUnit: string; // Ej: Hidrogrúa U-101 (AA 123 BB)
   condition: 'apto' | 'observado' | 'baja_descarte';
   notes?: string;
 }
 
-// ─── 3. CARNETS Y HABILITACIONES DE CHOFER DE HIDROGRÚA / CARGAS ────────────
+// ─── 3. OPERADORES DE HIDROGRÚAS (CARNETS Y HABILITACIONES) ─────────────────
 export interface HydroDriverCredential {
   id: string;
   companyId?: string;
@@ -93,27 +171,31 @@ export interface HydroDriverCredential {
   cuil: string;
   bloodType: string;
   credentialNumber: string; // Ej: HAB-HG-2026-019
-  hydroCertEntity: string; // Ej: Bureau Veritas / IAC / Cámara de Izaje
-  hydroCertNumber: string;
-  hydroExpiryDate: string; // Vto. Carnet Operador de Hidrogrúa
+  evaluationDate?: string; // Fecha de Evaluación
+  occupationSector?: string; // Sector de Ocupación (Ej: Operadora Norte, Yacimiento Sur)
+  hydroCertEntity: string; // Empresa que Capacita / Certifica
+  hydroCertNumber: string; // N° de Certificado
+  hydroExpiryDate: string; // Fecha de Vencimiento
   lintiType: 'cargas_generales' | 'mercancias_peligrosas' | 'ambas';
   lintiExpiryDate: string; // Vto. LINTI / Licencia Nacional
-  defensiveDrivingExpiry: string; // Vto. Manejo Defensivo (IAPG / YPF)
-  medicalFitExpiry: string; // Vto. Apto Médico (Res. SRT 37/10 + Altura/Grúa)
+  defensiveDrivingExpiry: string; // Vto. Manejo Defensivo
+  medicalFitExpiry: string; // Vto. Apto Médico
   h2sOrWellheadCourseExpiry?: string; // Vto. Curso H2S / Ingreso a Yacimiento
-  authorizedEquipment: string[]; // Ej: ['Hidrogrúa Articulada hasta 45 Tn·m', 'Cisterna Cargas Líquidas (Petróleo/Gasolina)', 'Carretón Cargas Sólidas / Material Tubular']
+  authorizedEquipment: string[];
   assignedVehiclePlate: string;
   emergencyContact: string;
   suspended?: boolean;
   notes?: string;
 }
 
-// ─── 4. EQUIPOS DE CALIBRACIÓN Y MEDICIÓN ───────────────────────────────────
+// ─── 4. CONTROL DE EQUIPOS CALIBRADOS ───────────────────────────────────────
 export interface CalibrationEquipmentItem {
   id: string;
   companyId?: string;
-  internalCode: string; // Ej: INST-01
+  internalCode: string; // N° de ID de Equipo (Ej: EQ-26001)
   instrumentType:
+    | 'detector_monogas'
+    | 'detector_4gases'
     | 'detector_multigas'
     | 'medidor_espesores_ultrasonido'
     | 'manometro_patron'
@@ -124,17 +206,17 @@ export interface CalibrationEquipmentItem {
     | 'sonometro_decibelimetro'
     | 'dinamometro_celda_carga';
   name: string;
-  brandModel: string;
+  brandModel: string; // Marca / Modelo (Ej: MSA H2S, Marca Demo)
   serialNumber: string;
-  measurementRange: string; // Ej: O2 / LEL / CO / H2S | 0 - 300 bar
-  calibrationLab: string; // Ej: INTI / Lab. SAC ISO 17025
+  measurementRange: string;
+  calibrationLab: string;
   certificateNumber: string;
-  calibrationDate: string;
-  expiryDate: string;
-  bumpTestOrCheckDate?: string; // Verificación intermedia / Bump test
-  assignedSectorOrUnit: string;
+  calibrationDate: string; // Fecha de Calibración
+  expiryDate: string; // Fecha de Vencimiento
+  bumpTestOrCheckDate?: string; // Último Chequeo
+  assignedSectorOrUnit: string; // Ubicación (Ej: Unidad 101)
   outOfService?: boolean;
-  notes?: string;
+  notes?: string; // Observaciones (Ej: CALIBRADO)
 }
 
 export const RIGGING_TYPE_LABELS: Record<RiggingGearItem['elementType'], string> = {
@@ -148,6 +230,8 @@ export const RIGGING_TYPE_LABELS: Record<RiggingGearItem['elementType'], string>
 };
 
 export const INSTRUMENT_TYPE_LABELS: Record<CalibrationEquipmentItem['instrumentType'], string> = {
+  detector_monogas: 'Mono gas',
+  detector_4gases: '4 gases',
   detector_multigas: 'Detector Multigás (O2, LEL, CO, H2S)',
   medidor_espesores_ultrasonido: 'Medidor de Espesores por Ultrasonido',
   manometro_patron: 'Manómetro Patrón (Pruebas Hidráulicas)',
@@ -159,67 +243,176 @@ export const INSTRUMENT_TYPE_LABELS: Record<CalibrationEquipmentItem['instrument
   dinamometro_celda_carga: 'Dinamómetro / Celda de Carga (Izaje)'
 };
 
-// ─── DATOS DEMO REALISTAS (CON VENCIMIENTOS VIGENTES Y PRÓXIMOS) ────────────
+// ─── DATOS FICTICIOS DE EJEMPLO (PARA VALIDAR SEMÁFOROS Y NOTIFICACIONES) ────
 export const DEFAULT_TANK_HYDRO_CERTS: TankHydroCertification[] = [
   {
-    id: 'th-01',
+    id: 'hg-01',
     assetCategory: 'hidrogrua',
-    internalCode: 'HG-01',
-    plateOrSerial: 'AF 412 KK',
-    brandModel: 'Palfinger PK 33002 EH sobre Scania P410',
-    capacitySpec: '32.6 Tn·m · Alcance 16.5 m',
-    cargoOrService: 'Izaje y Transporte de Material Tubular (Casing / Tubing)',
-    certifyingEntity: 'Bureau Veritas Argentina',
-    certificateNumber: 'BV-END-2026-4418',
-    lastInspectionDate: isoDaysFromNow(-210),
-    expiryDate: isoDaysFromNow(155),
-    hydraulicOrThicknessExpiry: isoDaysFromNow(155),
+    internalCode: 'U-101',
+    plateOrSerial: 'AA 101 BB',
+    mountedUnit: 'U-101 (AA 101 BB)',
+    serialNumber: 'SN-40112',
+    brand: 'Palfinger',
+    model: 'PK 26000',
+    brandModel: 'Palfinger PK 26000',
+    capacitySpec: '10.000 kg a 2,00 m',
+    cargoOrService: 'Izaje y Transporte de Material Tubular',
+    certifyingEntity: 'Organismo Certificador Demo',
+    certificateNumber: 'CERT-HG-2026-001',
+    lastInspectionDate: isoDaysFromNow(-120),
+    expiryDate: isoDaysFromNow(245),
+    hydraulicOrThicknessExpiry: isoDaysFromNow(245),
     reliefValveOrLimitSwitchCheck: true,
     groundingAndFlameArresterOk: true,
     loadChartInCabin: true,
-    assignedBaseOrField: 'Base Operativa Neuquén / Yacimiento',
+    assignedBaseOrField: 'Base Operativa Norte',
     operationalState: 'operativo',
-    notes: 'Ensayo END por partículas magnéticas en gancho, pernos de articulación y estabilizadores sin fisuras.'
+    notes: 'Dato ficticio de ejemplo. Certificación anual vigente.'
   },
   {
-    id: 'th-02',
-    assetCategory: 'tanque_cisterna',
-    internalCode: 'CIS-01',
-    plateOrSerial: 'AE 891 ZP',
-    brandModel: 'Semirremolque Cisterna Danes 32.000 L (3 Cisternas)',
-    capacitySpec: '32 m³ · ONU 1267 / ONU 1203',
-    cargoOrService: 'Transporte de Cargas Líquidas (Petróleo Crudo y Gasolina)',
-    certifyingEntity: 'INTI / Organismo Certificador Habilitado',
-    certificateNumber: 'CERT-CIS-9921-AR',
+    id: 'hg-02',
+    assetCategory: 'hidrogrua',
+    internalCode: 'U-104',
+    plateOrSerial: 'AB 204 CD',
+    mountedUnit: 'U-104 (AB 204 CD)',
+    serialNumber: 'SN-51209',
+    brand: 'Hidrogrubert',
+    model: 'N-25000',
+    brandModel: 'Hidrogrubert N-25000',
+    capacitySpec: '8.600 kg a 2,90 m',
+    cargoOrService: 'Montaje y Carga General en Locación',
+    certifyingEntity: 'Ente Inspector Ejemplo',
+    certificateNumber: 'CERT-HG-2026-002',
     lastInspectionDate: isoDaysFromNow(-345),
-    expiryDate: isoDaysFromNow(20), // Por vencer (<30 días) -> Dispara alerta amarilla
+    expiryDate: isoDaysFromNow(20), // Próxima a vencer (<30 días)
     hydraulicOrThicknessExpiry: isoDaysFromNow(20),
     reliefValveOrLimitSwitchCheck: true,
     groundingAndFlameArresterOk: true,
     loadChartInCabin: true,
-    assignedBaseOrField: 'Transporte Cargas Líquidas - Ruta / Yacimiento',
+    assignedBaseOrField: 'Base Operativa Sur',
     operationalState: 'operativo',
-    notes: 'Prueba de estanqueidad, medición de espesores de envolvente y calibración de válvulas de presión y vacío.'
+    notes: 'Dato ficticio de ejemplo. Programar renovación próxima.'
   },
   {
-    id: 'th-03',
-    assetCategory: 'tanque_cisterna',
-    internalCode: 'CIS-02',
-    plateOrSerial: 'AD 204 RT',
-    brandModel: 'Camión Cisterna Iveco Tector 15.000 L',
-    capacitySpec: '15 m³ · Agua Industrial / Potable',
-    cargoOrService: 'Transporte de Agua a Locación y Equipos',
-    certifyingEntity: 'Cámara de Certificación Patagonia',
-    certificateNumber: 'CCP-TK-7710',
-    lastInspectionDate: isoDaysFromNow(-180),
-    expiryDate: isoDaysFromNow(185),
-    hydraulicOrThicknessExpiry: isoDaysFromNow(185),
+    id: 'hg-03',
+    assetCategory: 'hidrogrua',
+    internalCode: 'U-108',
+    plateOrSerial: 'AC 308 EF',
+    mountedUnit: 'U-108 (AC 308 EF)',
+    serialNumber: 'SN-33910',
+    brand: 'Amco Veba',
+    model: '825 3S',
+    brandModel: 'Amco Veba 825 3S',
+    capacitySpec: '9.100 kg a 2,60 m',
+    cargoOrService: 'Servicios Auxiliares de Izaje',
+    certifyingEntity: 'Bureau Demo S.A.',
+    certificateNumber: 'CERT-HG-2025-089',
+    lastInspectionDate: isoDaysFromNow(-380),
+    expiryDate: isoDaysFromNow(-15), // Vencida -> Alerta roja
+    hydraulicOrThicknessExpiry: isoDaysFromNow(-15),
     reliefValveOrLimitSwitchCheck: true,
     groundingAndFlameArresterOk: true,
     loadChartInCabin: true,
-    assignedBaseOrField: 'Locación y Servicios de Pozo',
+    assignedBaseOrField: 'Taller Central',
     operationalState: 'operativo',
-    notes: 'Revestimiento interior epoxi sanitario y rompeolas verificados.'
+    notes: 'Dato ficticio de ejemplo. Certificación vencida para prueba de alerta.'
+  },
+  {
+    id: 'hg-04',
+    assetCategory: 'hidrogrua',
+    internalCode: 'U-112',
+    plateOrSerial: 'AD 412 GH',
+    mountedUnit: 'U-112 (AD 412 GH)',
+    serialNumber: 'SN-60445',
+    brand: 'Hidrogrubert',
+    model: 'N-5000',
+    brandModel: 'Hidrogrubert N-5000',
+    capacitySpec: '2.500 kg a 2,00 m',
+    cargoOrService: 'Apoyo Logístico y Repuestos',
+    certifyingEntity: 'Organismo Certificador Demo',
+    certificateNumber: 'CERT-HG-2026-014',
+    lastInspectionDate: isoDaysFromNow(-60),
+    expiryDate: isoDaysFromNow(305),
+    hydraulicOrThicknessExpiry: isoDaysFromNow(305),
+    reliefValveOrLimitSwitchCheck: true,
+    groundingAndFlameArresterOk: true,
+    loadChartInCabin: true,
+    assignedBaseOrField: 'Base Operativa Norte',
+    operationalState: 'operativo',
+    notes: 'Dato ficticio de ejemplo. Equipo operativo.'
+  }
+];
+
+export const DEFAULT_CISTERN_PIN_CERTS: CisternPinCertification[] = [
+  {
+    id: 'cis-01',
+    tractorUnit: 'UP-101 (AA 111 AA)',
+    tankCode: 'TK-01 (AB 222 BB)',
+    internalVisualExpiry: isoDaysFromNow(410),
+    externalVisualExpiry: isoDaysFromNow(180),
+    tightnessTestExpiry: isoDaysFromNow(980),
+    thicknessControlExpiry: isoDaysFromNow(720),
+    pinPlateFirstDate: isoDaysFromNow(-70),
+    pinPlateSecondDate: '',
+    pinPlateNotApplicable: false,
+    operationalState: 'operativo',
+    observations: 'Dato ficticio. Certificación vigente en todos los ítems.'
+  },
+  {
+    id: 'cis-02',
+    tractorUnit: 'UP-102 (AC 333 CC)',
+    tankCode: 'TK-02 (AD 444 DD)',
+    internalVisualExpiry: isoDaysFromNow(220),
+    externalVisualExpiry: isoDaysFromNow(18), // Próximo a vencer (<30d)
+    tightnessTestExpiry: isoDaysFromNow(650),
+    thicknessControlExpiry: isoDaysFromNow(400),
+    pinPlateFirstDate: isoDaysFromNow(-165), // Control de perno y plato vence en ~15 días
+    pinPlateSecondDate: '',
+    pinPlateNotApplicable: false,
+    operationalState: 'operativo',
+    observations: 'Dato ficticio. Próximo vencimiento de inspección externa y perno/plato.'
+  },
+  {
+    id: 'cis-03',
+    tractorUnit: 'UP-103 (AE 555 EE)',
+    tankCode: 'TK-03 (AF 666 FF)',
+    internalVisualExpiry: '',
+    externalVisualExpiry: '',
+    tightnessTestExpiry: '',
+    thicknessControlExpiry: '',
+    pinPlateFirstDate: '',
+    pinPlateSecondDate: '',
+    pinPlateNotApplicable: false,
+    operationalState: 'a_programar',
+    observations: 'A programar — pendiente de ingreso a organismo certificador.'
+  },
+  {
+    id: 'cis-04',
+    tractorUnit: 'UP-104 (AG 777 GG)',
+    tankCode: 'TK-04 (AH 888 HH)',
+    internalVisualExpiry: isoDaysFromNow(-12), // Vencido
+    externalVisualExpiry: isoDaysFromNow(-40), // Vencido
+    tightnessTestExpiry: isoDaysFromNow(200),
+    thicknessControlExpiry: isoDaysFromNow(180),
+    pinPlateFirstDate: isoDaysFromNow(-210), // >6 meses -> Vencido
+    pinPlateSecondDate: '',
+    pinPlateNotApplicable: false,
+    operationalState: 'operativo',
+    observations: 'Realizar urgente certificación (dato ficticio de alerta).'
+  },
+  {
+    id: 'cis-05',
+    tractorUnit: 'UP-105 (AI 999 II)',
+    tankCode: 'TK-05 (AJ 105 JJ)',
+    internalVisualExpiry: isoDaysFromNow(300),
+    externalVisualExpiry: isoDaysFromNow(240),
+    tightnessTestExpiry: isoDaysFromNow(1100),
+    thicknessControlExpiry: isoDaysFromNow(900),
+    pinPlateFirstDate: '',
+    pinPlateSecondDate: '',
+    pinPlateNotApplicable: true,
+    operationalState: 'solo_agua',
+    observations: 'Queda para agua — control de perno y plato N/A.'
   }
 ];
 
@@ -228,87 +421,53 @@ export const DEFAULT_RIGGING_GEAR: RiggingGearItem[] = [
     id: 'rig-01',
     tagCode: 'FAJ-001',
     elementType: 'faja_sintetica_plana',
-    brandOrNorm: 'Eslingar · ASME B30.9 / IRAM 5378 (Color Amarillo)',
-    serialNumber: 'SN-FAJ-88412',
+    brandOrNorm: 'ASME B30.9 / IRAM 5378 (Color Amarillo)',
+    serialNumber: 'SN-FAJ-10001',
     wllTons: 3.0,
     lengthOrDiameter: '6 m x 75 mm (Doble Capa)',
     safetyFactor: '7:1',
     quarterColorCode: 'verde',
-    certifyingEntity: 'Centro de Ensayos de Izaje',
-    certificateNumber: 'CEI-2026-1091',
+    certifyingEntity: 'Centro de Ensayos Demo',
+    certificateNumber: 'CEI-2026-001',
     lastCertificationDate: isoDaysFromNow(-120),
     expiryDate: isoDaysFromNow(245),
-    assignedUnit: 'Hidrogrúa HG-01 (AF 412 KK)',
+    assignedUnit: 'Hidrogrúa U-101 (AA 101 BB)',
     condition: 'apto',
-    notes: 'Con fundas protectoras anticorte para estrobado de paquetes de cañería tubular.'
+    notes: 'Dato ficticio de ejemplo.'
   },
   {
     id: 'rig-02',
-    tagCode: 'GRI-014',
+    tagCode: 'GRI-002',
     elementType: 'grillete_lirio_perno',
-    brandOrNorm: 'Crosby G-2130 · ASME B30.26 (Perno Tuerca y Chaveta)',
-    serialNumber: 'CR-78-4410',
+    brandOrNorm: 'ASME B30.26 (Perno Tuerca y Chaveta)',
+    serialNumber: 'SN-GRI-10002',
     wllTons: 6.5,
     lengthOrDiameter: 'Ø 7/8" (22 mm)',
     safetyFactor: '6:1',
     quarterColorCode: 'verde',
-    certifyingEntity: 'Bureau Veritas',
-    certificateNumber: 'BV-RIG-3319',
+    certifyingEntity: 'Bureau Demo S.A.',
+    certificateNumber: 'BV-RIG-002',
     lastCertificationDate: isoDaysFromNow(-350),
     expiryDate: isoDaysFromNow(15), // Por vencer
-    assignedUnit: 'Hidrogrúa HG-01 (AF 412 KK)',
+    assignedUnit: 'Hidrogrúa U-104 (AB 204 CD)',
     condition: 'apto',
-    notes: 'Chaveta de seguridad colocada y rosca sin deformación.'
-  },
-  {
-    id: 'rig-03',
-    tagCode: 'ESL-007',
-    elementType: 'eslinga_cable_acero',
-    brandOrNorm: 'IPH · Alma de Acero 6x19 IWRC · IRAM 5221',
-    serialNumber: 'IPH-CA-5520',
-    wllTons: 5.2,
-    lengthOrDiameter: '4.5 m · Ø 3/4" con Guardacabos',
-    safetyFactor: '5:1',
-    quarterColorCode: 'verde',
-    certifyingEntity: 'IPH Ensayos Certificados',
-    certificateNumber: 'IPH-CERT-9012',
-    lastCertificationDate: isoDaysFromNow(-90),
-    expiryDate: isoDaysFromNow(275),
-    assignedUnit: 'Carretón Tubulares CT-02',
-    condition: 'apto',
-    notes: 'Sin alambres cortados ni aplastamiento de casquillo.'
-  },
-  {
-    id: 'rig-04',
-    tagCode: 'SOG-003',
-    elementType: 'soga_estrobo',
-    brandOrNorm: 'Cuerda Poliéster Alta Tenacidad (Viento Guía de Carga)',
-    serialNumber: 'VG-2026-03',
-    wllTons: 0.8,
-    lengthOrDiameter: '15 m · Ø 16 mm con Mosquetón',
-    safetyFactor: '5:1',
-    quarterColorCode: 'verde',
-    certifyingEntity: 'Inspección Interna HyS',
-    certificateNumber: 'HYS-VG-003',
-    lastCertificationDate: isoDaysFromNow(-60),
-    expiryDate: isoDaysFromNow(120),
-    assignedUnit: 'Hidrogrúa HG-01 (AF 412 KK)',
-    condition: 'apto',
-    notes: 'Soga guía (viento) obligatoria para orientar tubulares sin contacto manual directo.'
+    notes: 'Dato ficticio de ejemplo.'
   }
 ];
 
 export const DEFAULT_HYDRO_DRIVERS: HydroDriverCredential[] = [
   {
     id: 'hd-01',
-    fullName: 'Salazar Víctor Hugo',
-    dni: '31.782.410',
-    cuil: '20-31782410-4',
+    fullName: 'Gómez Carlos Alberto',
+    dni: '30.111.222',
+    cuil: '20-30111222-3',
     bloodType: '0 Rh+',
     credentialNumber: `HAB-HG-${new Date().getFullYear()}-001`,
-    hydroCertEntity: 'Bureau Veritas / Instituto de Izaje',
-    hydroCertNumber: 'BV-OP-HG-5821',
-    hydroExpiryDate: isoDaysFromNow(190),
+    evaluationDate: isoDaysFromNow(-180),
+    occupationSector: 'Operadora Norte',
+    hydroCertEntity: 'Instituto de Izaje Demo',
+    hydroCertNumber: 'CERT-OP-1001',
+    hydroExpiryDate: isoDaysFromNow(550),
     lintiType: 'ambas',
     lintiExpiryDate: isoDaysFromNow(240),
     defensiveDrivingExpiry: isoDaysFromNow(180),
@@ -316,84 +475,146 @@ export const DEFAULT_HYDRO_DRIVERS: HydroDriverCredential[] = [
     h2sOrWellheadCourseExpiry: isoDaysFromNow(200),
     authorizedEquipment: [
       'Hidrogrúa Articulada sobre Camión (hasta 45 Tn·m)',
-      'Transporte de Cargas Sólidas y Material Tubular',
-      'Transporte de Cargas Líquidas (Petróleo, Gasolina, Agua)'
+      'Transporte de Cargas Sólidas y Material Tubular'
     ],
-    assignedVehiclePlate: 'AF 412 KK (Hidrogrúa HG-01)',
-    emergencyContact: 'Esposa (Laura): 299-458-9911',
-    notes: 'Operador senior certificado según ASME B30.22 y Res. ST 195/97 (Mercancías Peligrosas).'
+    assignedVehiclePlate: 'U-101 (AA 101 BB)',
+    emergencyContact: 'Contacto Demo: 299-000-1111',
+    notes: 'Dato ficticio de ejemplo. Operador vigente.'
   },
   {
     id: 'hd-02',
-    fullName: 'Peralta Damián Ezequiel',
-    dni: '35.109.882',
-    cuil: '20-35109882-9',
+    fullName: 'Ramírez Lucas Matías',
+    dni: '33.222.333',
+    cuil: '20-33222333-4',
     bloodType: 'A Rh+',
     credentialNumber: `HAB-HG-${new Date().getFullYear()}-002`,
-    hydroCertEntity: 'Cámara Argentina de Izaje y Grúas',
-    hydroCertNumber: 'CAIG-2025-994',
-    hydroExpiryDate: isoDaysFromNow(14), // Próximo a vencer (<30 días)
+    evaluationDate: isoDaysFromNow(-710),
+    occupationSector: 'Yacimiento Sur',
+    hydroCertEntity: 'Centro Certificador Demo',
+    hydroCertNumber: 'CERT-OP-1002',
+    hydroExpiryDate: isoDaysFromNow(16), // Próximo a vencer (<30d)
     lintiType: 'mercancias_peligrosas',
     lintiExpiryDate: isoDaysFromNow(150),
     defensiveDrivingExpiry: isoDaysFromNow(90),
     medicalFitExpiry: isoDaysFromNow(110),
     h2sOrWellheadCourseExpiry: isoDaysFromNow(120),
     authorizedEquipment: [
-      'Cisterna Cargas Líquidas (Petróleo / Combustibles / Agua)',
-      'Hidrogrúa Articulada hasta 25 Tn·m'
+      'Hidrogrúa Articulada hasta 25 Tn·m',
+      'Cisterna Cargas Peligrosas'
     ],
-    assignedVehiclePlate: 'AE 891 ZP (Cisterna CIS-01)',
-    emergencyContact: 'Hermano (Lucas): 299-512-3344',
-    notes: 'Programar renovación anual de carnet de operador de hidrogrúa.'
+    assignedVehiclePlate: 'U-104 (AB 204 CD)',
+    emergencyContact: 'Contacto Demo: 299-000-2222',
+    notes: 'Dato ficticio de ejemplo. Próximo a vencer.'
+  },
+  {
+    id: 'hd-03',
+    fullName: 'Benítez Jorge Fabián',
+    dni: '29.444.555',
+    cuil: '20-29444555-8',
+    bloodType: 'B Rh+',
+    credentialNumber: `HAB-HG-${new Date().getFullYear()}-003`,
+    evaluationDate: isoDaysFromNow(-745),
+    occupationSector: 'Planta Central',
+    hydroCertEntity: 'Instituto de Izaje Demo',
+    hydroCertNumber: 'CERT-OP-1003',
+    hydroExpiryDate: isoDaysFromNow(-10), // Vencido -> Alerta roja
+    lintiType: 'cargas_generales',
+    lintiExpiryDate: isoDaysFromNow(190),
+    defensiveDrivingExpiry: isoDaysFromNow(140),
+    medicalFitExpiry: isoDaysFromNow(160),
+    h2sOrWellheadCourseExpiry: isoDaysFromNow(150),
+    authorizedEquipment: ['Hidrogrúa Articulada sobre Camión'],
+    assignedVehiclePlate: 'U-108 (AC 308 EF)',
+    emergencyContact: 'Contacto Demo: 299-000-3333',
+    notes: 'Dato ficticio de ejemplo. Certificado vencido para prueba de notificación.'
+  },
+  {
+    id: 'hd-04',
+    fullName: 'Sosa Martín Ezequiel',
+    dni: '36.555.666',
+    cuil: '20-36555666-1',
+    bloodType: '0 Rh-',
+    credentialNumber: `HAB-HG-${new Date().getFullYear()}-004`,
+    evaluationDate: isoDaysFromNow(-90),
+    occupationSector: 'Operadora Este',
+    hydroCertEntity: 'Centro Certificador Demo',
+    hydroCertNumber: 'CERT-OP-1004',
+    hydroExpiryDate: isoDaysFromNow(640),
+    lintiType: 'ambas',
+    lintiExpiryDate: isoDaysFromNow(300),
+    defensiveDrivingExpiry: isoDaysFromNow(250),
+    medicalFitExpiry: isoDaysFromNow(280),
+    h2sOrWellheadCourseExpiry: isoDaysFromNow(260),
+    authorizedEquipment: ['Hidrogrúa Articulada sobre Camión', 'Cargas Peligrosas'],
+    assignedVehiclePlate: 'U-112 (AD 412 GH)',
+    emergencyContact: 'Contacto Demo: 299-000-4444',
+    notes: 'Dato ficticio de ejemplo. Operador vigente.'
   }
 ];
 
 export const DEFAULT_CALIBRATION_EQUIPMENT: CalibrationEquipmentItem[] = [
   {
     id: 'cal-01',
-    internalCode: 'INST-MG-01',
-    instrumentType: 'detector_multigas',
-    name: 'Detector Portátil Multigás 4 Gases (O2, LEL, CO, H2S)',
-    brandModel: 'MSA Altair 4XR',
-    serialNumber: 'MSA-4XR-99281',
-    measurementRange: 'LEL 0-100% | O2 0-30% | CO 0-1999 ppm | H2S 0-200 ppm',
-    calibrationLab: 'MSA Certificado / Lab. ISO 17025',
-    certificateNumber: 'CAL-MSA-2026-441',
-    calibrationDate: isoDaysFromNow(-150),
-    expiryDate: isoDaysFromNow(30), // Por vencer
-    bumpTestOrCheckDate: isoDaysFromNow(-3),
-    assignedSectorOrUnit: 'Inspección de Cisternas de Petróleo / Gasolina',
-    notes: 'Obligatorio para control de atmósfera explosiva antes de inspección o mantenimiento de tanques.'
+    internalCode: 'EQ-26001',
+    instrumentType: 'detector_monogas',
+    name: 'Detector Portátil Mono Gas H2S',
+    brandModel: 'MSA H2S (Demo)',
+    serialNumber: 'EQ-26001',
+    measurementRange: 'H2S 0-100 ppm',
+    calibrationLab: 'Laboratorio Calibrador Demo',
+    certificateNumber: 'CAL-2026-001',
+    calibrationDate: isoDaysFromNow(-90),
+    expiryDate: isoDaysFromNow(90),
+    bumpTestOrCheckDate: isoDaysFromNow(-10),
+    assignedSectorOrUnit: 'Unidad 101',
+    notes: 'CALIBRADO'
   },
   {
     id: 'cal-02',
-    internalCode: 'INST-ESP-01',
-    instrumentType: 'medidor_espesores_ultrasonido',
-    name: 'Medidor de Espesores de Pared por Ultrasonido',
-    brandModel: 'Olympus 38DL PLUS',
-    serialNumber: 'OLY-38DL-11402',
-    measurementRange: '0.50 a 300.0 mm (Acero al Carbono / Inox)',
-    calibrationLab: 'INTI - Instituto Nacional de Tecnología Industrial',
-    certificateNumber: 'INTI-END-88120',
-    calibrationDate: isoDaysFromNow(-120),
-    expiryDate: isoDaysFromNow(245),
-    bumpTestOrCheckDate: isoDaysFromNow(-7),
-    assignedSectorOrUnit: 'Control de Tanques Cisterna y Cañerías',
-    notes: 'Incluye bloque patrón escalonado certificado.'
+    internalCode: 'EQ-26002',
+    instrumentType: 'detector_monogas',
+    name: 'Detector Portátil Mono Gas H2S',
+    brandModel: 'Marca Demo H2S',
+    serialNumber: 'EQ-26002',
+    measurementRange: 'H2S 0-100 ppm',
+    calibrationLab: 'Laboratorio Calibrador Demo',
+    certificateNumber: 'CAL-2026-002',
+    calibrationDate: isoDaysFromNow(-165),
+    expiryDate: isoDaysFromNow(15), // Por vencer
+    bumpTestOrCheckDate: isoDaysFromNow(-20),
+    assignedSectorOrUnit: 'Unidad 104',
+    notes: 'CALIBRADO — Próximo a vencer'
   },
   {
     id: 'cal-03',
-    internalCode: 'INST-AN-01',
-    instrumentType: 'anemometro',
-    name: 'Anemómetro Digital Portátil para Maniobras de Izaje',
-    brandModel: 'Testo 410-2',
-    serialNumber: 'TST-410-66310',
-    measurementRange: '0.4 a 20 m/s (1.4 a 72 km/h)',
-    calibrationLab: 'Laboratorio Acreditado SAC / INTI',
-    certificateNumber: 'SAC-AN-2026-309',
-    calibrationDate: isoDaysFromNow(-90),
-    expiryDate: isoDaysFromNow(275),
-    assignedSectorOrUnit: 'Hidrogrúa HG-01 (Suspensión de izaje > 35 km/h)',
-    notes: 'Lectura obligatoria previa a cada maniobra de izaje de tubulares.'
+    internalCode: 'EQ-26003',
+    instrumentType: 'detector_4gases',
+    name: 'Detector Portátil 4 Gases (O2, LEL, CO, H2S)',
+    brandModel: 'Multigás Demo 4X',
+    serialNumber: 'EQ-26003',
+    measurementRange: 'LEL 0-100% | O2 0-30% | CO 0-1000 ppm | H2S 0-100 ppm',
+    calibrationLab: 'Laboratorio Calibrador Demo',
+    certificateNumber: 'CAL-2026-003',
+    calibrationDate: isoDaysFromNow(-200),
+    expiryDate: isoDaysFromNow(-20), // Vencido -> Alerta roja
+    bumpTestOrCheckDate: isoDaysFromNow(-45),
+    assignedSectorOrUnit: 'Unidad 108',
+    notes: 'VENCIDO — Enviar a calibración (dato ficticio)'
+  },
+  {
+    id: 'cal-04',
+    internalCode: 'EQ-26004',
+    instrumentType: 'detector_monogas',
+    name: 'Detector Portátil Mono Gas H2S',
+    brandModel: 'MSA H2S (Demo)',
+    serialNumber: 'EQ-26004',
+    measurementRange: 'H2S 0-100 ppm',
+    calibrationLab: 'Laboratorio Calibrador Demo',
+    certificateNumber: 'CAL-2026-004',
+    calibrationDate: isoDaysFromNow(-30),
+    expiryDate: isoDaysFromNow(150),
+    bumpTestOrCheckDate: isoDaysFromNow(-5),
+    assignedSectorOrUnit: 'Unidad 112',
+    notes: 'CALIBRADO'
   }
 ];

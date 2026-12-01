@@ -623,6 +623,11 @@ export default function CAPAManager(): React.ReactElement | null {
         priorityConfig={PRIORITY[selectedCapa.priority] || PRIORITY.medium}
         capaType={CAPA_TYPES.find((t) => t.id === selectedCapa.capaType)}
         onClose={() => setSelectedCapa(null)}
+        onPreview={(item: any) => {
+          setSelectedCapa(null);
+          setPreviewItem(item);
+        }}
+        onPrint={handleDirectPrint}
         onUpdateStatus={updateCapaStatus}
         onVerifyEffectiveness={verifyEffectiveness}
         CAPA_TYPES={CAPA_TYPES}
@@ -630,6 +635,54 @@ export default function CAPAManager(): React.ReactElement | null {
         CONTROL_HIERARCHY={CONTROL_HIERARCHY} />
 
       }
+
+            {/* Modal de Vista Previa A4 */}
+            {previewItem && (
+      <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md">
+                <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
+                  <div className="flex items-center justify-between px-6 py-4 border-b border-slate-700/80 bg-slate-800/90 flex-wrap gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 bg-sky-500/20 text-sky-400 rounded-xl">
+                        <FileText size={20} />
+                      </div>
+                      <div>
+                        <h2 className="text-base font-extrabold text-white m-0">Vista Previa A4 — Acción CAPA</h2>
+                        <p className="text-xs text-slate-400 m-0">{previewItem.title || previewItem.id}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleDirectPrint(previewItem)}
+                        className="flex items-center gap-2 px-4 py-2 text-xs font-extrabold text-white bg-sky-600 hover:bg-sky-500 rounded-xl transition-colors cursor-pointer border-none"
+                      >
+                        <Printer size={16} /> Imprimir / PDF
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPreviewItem(null)}
+                        className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer border-none bg-transparent"
+                        title="Cerrar vista previa"
+                      >
+                        <XCircle size={20} />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-950/60 flex justify-center">
+                    <div className="w-full max-w-[210mm] bg-white rounded-lg shadow-2xl overflow-hidden border border-slate-300 h-fit">
+                      <CAPAPdf data={previewItem} customId="capa-preview-modal-content" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+      )}
+
+            {/* Contenedor Offscreen para Impresión Directa */}
+            {printItem && (
+      <div className="ats-pdf-offscreen" aria-hidden="true">
+                <CAPAPdf data={printItem} customId="capa-manager-direct-print" />
+              </div>
+      )}
 
             {/* Modal de Acción */}
             {showActionModal && currentCapaForAction &&
@@ -1245,14 +1298,14 @@ function CapaDetailModal({ capa, statusConfig, priorityConfig, capaType, onClose
                     <div className="flex gap-[0.75rem] mb-[1rem]">
                         <button
                           type="button"
-                          onClick={() => onPreview(capa)}
+                          onClick={() => onPreview?.(capa)}
                           className="flex-1 p-[0.75rem] bg-sky-600 hover:bg-sky-500 text-white rounded-[var(--radius-lg)] font-[800] text-[0.85rem] flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-md"
                         >
                           <Eye size={16} /> Vista Previa A4
                         </button>
                         <button
                           type="button"
-                          onClick={() => onPrint(capa)}
+                          onClick={() => onPrint?.(capa)}
                           className="flex-1 p-[0.75rem] bg-slate-700 hover:bg-slate-600 text-white rounded-[var(--radius-lg)] font-[800] text-[0.85rem] flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-md"
                         >
                           <Printer size={16} /> Imprimir / PDF

@@ -55,6 +55,9 @@ if (import.meta.env.VITE_SENTRY_DSN) {
       /reCAPTCHA Timeout/i,
       /Tiempo de espera agotado para reCAPTCHA/i,
       /recaptcha/i,
+      'Error invoking postMessage: Java object is gone',
+      /Error invoking postMessage: Java object is gone/i,
+      /Java object is gone/i,
     ],
     denyUrls: [
       /googlesyndication\.com/i,
@@ -66,6 +69,8 @@ if (import.meta.env.VITE_SENTRY_DSN) {
       /moz-extension:\/\//i,
       /gstatic\.com\/recaptcha/i,
       /google\.com\/recaptcha/i,
+      /^iabjs:\/\//i,
+      /navigation_performance_logger/i,
     ],
     beforeSend(event, hint) {
       const error = hint?.originalException;
@@ -82,16 +87,17 @@ if (import.meta.env.VITE_SENTRY_DSN) {
          /quota/i.test(errorMsg) ||
          /excedió la cuota/i.test(errorMsg) ||
          /recaptcha/i.test(errorMsg) ||
-         /tiempo de espera agotado/i.test(errorMsg))
+         /tiempo de espera agotado/i.test(errorMsg) ||
+         /java object is gone/i.test(errorMsg))
       ) {
         return null;
       }
 
-      // Filtrar errores causados por scripts externos (AdSense, Clarity, extensiones, reCAPTCHA)
+      // Filtrar errores causados por scripts externos (AdSense, Clarity, extensiones, reCAPTCHA, WebView de Facebook/Instagram)
       const frames = event.exception?.values?.[0]?.stacktrace?.frames || [];
       const isThirdParty = frames.some((f) => {
         const file = f.filename || '';
-        return /googlesyndication|doubleclick|clarity|pagead|rum___|chrome-extension|moz-extension|recaptcha|gstatic\.com/i.test(file);
+        return /googlesyndication|doubleclick|clarity|pagead|rum___|chrome-extension|moz-extension|recaptcha|gstatic\.com|iabjs:\/\/|navigation_performance_logger/i.test(file);
       });
 
       if (isThirdParty) {

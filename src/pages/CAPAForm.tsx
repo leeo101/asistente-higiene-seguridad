@@ -149,13 +149,26 @@ export default function CAPAForm(): React.ReactElement | null {
   useEffect(() => {
     if (location.state?.editData) {
       const editData = location.state.editData;
-      setCapa({
+      setCapa((prev) => ({
+        ...prev,
         ...editData,
+        rootCause: {
+          ...prev.rootCause,
+          ...(editData.rootCause || {}),
+          ishikawa: {
+            ...prev.rootCause.ishikawa,
+            ...(editData.rootCause?.ishikawa || {})
+          }
+        },
+        verification: {
+          ...prev.verification,
+          ...(editData.verification || {})
+        },
         operatorSignature: editData.operatorSignature || '',
         supervisorSignature: editData.supervisorSignature || '',
         signature: editData.signature || '',
         showSignatures: editData.showSignatures || { operator: true, supervisor: true, professional: true }
-      });
+      }));
       if (editData.showSignatures) {
         setShowSignatures(editData.showSignatures);
       }
@@ -361,8 +374,8 @@ export default function CAPAForm(): React.ReactElement | null {
                             </div>
                             <input
                 type="text"
-                value={capa.rootCause.finalCause}
-                onChange={(e) => setCapa({ ...capa, rootCause: { ...capa.rootCause, finalCause: e.target.value } })}
+                value={capa.rootCause?.finalCause || ''}
+                onChange={(e) => setCapa({ ...capa, rootCause: { ...(capa.rootCause || {}), finalCause: e.target.value } as any })}
                 className="module-form-input"
                 placeholder="La causa fundamental identificada es..." />
                         </div>
@@ -376,7 +389,7 @@ export default function CAPAForm(): React.ReactElement | null {
                             <label style={{ ...labelStyle }} className="m-[0]">Acciones Correctivas / Preventivas Detalladas</label>
                         </div>
                         <textarea
-              value={capa.actionPlan}
+              value={capa.actionPlan || ''}
               onChange={(e) => setCapa({ ...capa, actionPlan: e.target.value })}
               className="module-form-input"
               rows={4}
@@ -388,28 +401,28 @@ export default function CAPAForm(): React.ReactElement | null {
                         <div className="capa-verify-pill-group">
                             <button
               type="button"
-              onClick={() => setCapa({ ...capa, verification: { ...capa.verification, implemented: !capa.verification.implemented } })}
-              className={`capa-verify-pill  border-[1px_solid_var(--glass-border)] ${capa.verification.implemented ? 'capa-verify-pill-active-imp' : ''}`}>
+              onClick={() => setCapa({ ...capa, verification: { effective: false, comments: '', ...(capa.verification || {}), implemented: !capa.verification?.implemented } })}
+              className={`capa-verify-pill  border-[1px_solid_var(--glass-border)] ${capa.verification?.implemented ? 'capa-verify-pill-active-imp' : ''}`}>
 
               
-                                <CheckCircle2 size={18} style={{ color: capa.verification.implemented ? '#10b981' : 'var(--color-text-muted)' }} />
+                                <CheckCircle2 size={18} style={{ color: capa.verification?.implemented ? '#10b981' : 'var(--color-text-muted)' }} />
                                 <span>Implementación Verificada</span>
                             </button>
                             <button
               type="button"
-              onClick={() => setCapa({ ...capa, verification: { ...capa.verification, effective: !capa.verification.effective } })}
-              className={`capa-verify-pill  border-[1px_solid_var(--glass-border)] ${capa.verification.effective ? 'capa-verify-pill-active-eff' : ''}`}>
+              onClick={() => setCapa({ ...capa, verification: { implemented: false, comments: '', ...(capa.verification || {}), effective: !capa.verification?.effective } })}
+              className={`capa-verify-pill  border-[1px_solid_var(--glass-border)] ${capa.verification?.effective ? 'capa-verify-pill-active-eff' : ''}`}>
 
               
-                                <CheckCircle2 size={18} style={{ color: capa.verification.effective ? '#3b82f6' : 'var(--color-text-muted)' }} />
+                                <CheckCircle2 size={18} style={{ color: capa.verification?.effective ? '#3b82f6' : 'var(--color-text-muted)' }} />
                                 <span>Eficacia Comprobada</span>
                             </button>
                         </div>
                         <div>
                             <label className="block mb-2 text-sm font-semibold text-slate-400">Comentarios de Verificación</label>
                             <textarea
-              value={capa.verification.comments}
-              onChange={(e) => setCapa({ ...capa, verification: { ...capa.verification, comments: e.target.value } })}
+              value={capa.verification?.comments || ''}
+              onChange={(e) => setCapa({ ...capa, verification: { implemented: false, effective: false, ...(capa.verification || {}), comments: e.target.value } })}
               className="module-form-input"
               rows={3}
               placeholder="Resultados de la verificación de eficacia..." />

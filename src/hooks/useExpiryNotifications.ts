@@ -320,10 +320,11 @@ export function useExpiryNotifications() {
       });
     } catch { /* ignore */ }
 
-    // ─── Tablero Hidrogrúas, Tanques, Izaje y Calibraciones ─────────────
+    // ─── Tablero Hidrogrúas, Cisternas/Pernos, Izaje y Calibraciones ─────────────
     try {
       const tanks = JSON.parse(localStorage.getItem('ops_tanks_hydros_db') || '[]');
       tanks.forEach((t: any) => {
+        if (t.operationalState === 'fuera_de_servicio') return;
         const exp = t.expiryDate || t.hydraulicOrThicknessExpiry;
         if (exp) {
           const daysLeft = getDaysLeft(exp);
@@ -331,13 +332,61 @@ export function useExpiryNotifications() {
             items.push({
               id: `ops-th-${t.id}`,
               type: 'operations',
-              label: `${t.assetCategory === 'hidrogrua' ? 'Hidrogrúa' : 'Tanque Cisterna'} ${t.internalCode} (${t.plateOrSerial}) — Certificación`,
+              label: `${t.assetCategory === 'hidrogrua' ? 'Hidrogrúa' : 'Cisterna'} ${t.mountedUnit || t.internalCode} (${t.brandModel || t.plateOrSerial}) — Certificación`,
               daysLeft,
               isExpired: daysLeft <= 0,
               itemId: t.id,
             });
           }
         }
+      });
+
+      const cisterns = JSON.parse(localStorage.getItem('ops_cistern_pins_db') || '[]');
+      cisterns.forEach((c: any) => {
+        if (c.operationalState === 'fuera_de_servicio') return;
+        const unitLabel = `${c.tankCode || 'TK'}${c.tractorUnit ? ` / ${c.tractorUnit}` : ''}`;
+
+        if (c.operationalState === 'a_programar') {
+          items.push({
+            id: `ops-cis-${c.id}-prog`,
+            type: 'operations',
+            label: `Cisterna ${unitLabel} — Certificación A PROGRAMAR`,
+            daysLeft: -1,
+            isExpired: true,
+            itemId: c.id,
+          });
+          return;
+        }
+
+        const latestPin =
+          c.pinPlateSecondDate && c.pinPlateFirstDate
+            ? (c.pinPlateSecondDate > c.pinPlateFirstDate ? c.pinPlateSecondDate : c.pinPlateFirstDate)
+            : (c.pinPlateSecondDate || c.pinPlateFirstDate);
+        const pinExpiry = !c.pinPlateNotApplicable && latestPin ? addMonths(latestPin, 6) : null;
+
+        const cisChecks = [
+          { key: 'int', label: 'Insp. Visual Interna (2 años)', dt: c.internalVisualExpiry },
+          { key: 'ext', label: 'Insp. Visual Externa (1 año)', dt: c.externalVisualExpiry },
+          { key: 'est', label: 'Prueba Estanqueidad (5 años)', dt: c.tightnessTestExpiry },
+          { key: 'esp', label: 'Control Espesores (4 años)', dt: c.thicknessControlExpiry },
+          { key: 'perno', label: 'Control Perno y Plato (6 meses)', dt: pinExpiry },
+        ];
+
+        cisChecks.forEach((chk) => {
+          if (chk.dt) {
+            const daysLeft = getDaysLeft(chk.dt);
+            if (daysLeft !== null && daysLeft <= 30) {
+              items.push({
+                id: `ops-cis-${c.id}-${chk.key}`,
+                type: 'operations',
+                label: `Cisterna ${unitLabel} — ${chk.label}`,
+                daysLeft,
+                isExpired: daysLeft <= 0,
+                itemId: c.id,
+              });
+            }
+          }
+        });
       });
 
       const rigging = JSON.parse(localStorage.getItem('ops_rigging_gear_db') || '[]');

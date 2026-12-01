@@ -2,12 +2,14 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import {
   TankHydroCertification,
+  CisternPinCertification,
   RiggingGearItem,
   HydroDriverCredential,
   CalibrationEquipmentItem,
   RIGGING_TYPE_LABELS,
   INSTRUMENT_TYPE_LABELS,
-  computeExpiryStatus
+  computeExpiryStatus,
+  computeCisternStatus
 } from '../data/operationsControlData';
 import { drawJsPdfSignatures, getSavedProfessionalData } from './jsPdfSignatureHelper';
 
@@ -159,11 +161,12 @@ export function generateOperationsControlReportPdf(params: {
     sgcValidityDate: string;
   };
   tanksAndHydros: TankHydroCertification[];
+  cisterns?: CisternPinCertification[];
   riggingGear: RiggingGearItem[];
   drivers: HydroDriverCredential[];
   instruments: CalibrationEquipmentItem[];
 }) {
-  const { companyName, sgcHeader, tanksAndHydros, riggingGear, drivers, instruments } = params;
+  const { companyName, sgcHeader, tanksAndHydros, cisterns = [], riggingGear, drivers, instruments } = params;
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
   const today = new Date().toLocaleDateString('es-AR');
   const sgcCode = sgcHeader?.sgcCode || 'HHPG-02-01';
@@ -198,26 +201,26 @@ export function generateOperationsControlReportPdf(params: {
 
   let y = 31;
 
-  // 1. Tanques e Hidrogrúas
+  // 1. Hidrogrúas
   doc.setTextColor(15, 23, 42);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10);
-  doc.text('1. CERTIFICACIONES DE TANQUES CISTERNA E HIDROGRÚAS (END / PRUEBA HIDRÁULICA)', 14, y);
+  doc.text('1. HIDROGRÚAS — CONTROL DE CERTIFICACIONES', 14, y);
 
   autoTable(doc, {
     startY: y + 2,
-    head: [['Código', 'Tipo', 'Dominio/Serie', 'Equipo / Capacidad', 'Servicio / Carga', 'Ente / Cert. N°', 'Vto. Cert.', 'Vto. PH/Esp.', 'Estado']],
-    body: tanksAndHydros.map((t) => {
-      const st = computeExpiryStatus([t.expiryDate, t.hydraulicOrThicknessExpiry], 30, t.operationalState === 'fuera_de_servicio');
+    head: [['Ítem', 'Montada sobre unidad', 'Serie N°', 'Certificado N°', 'Vto. Certificación', 'Marca', 'Modelo', 'Capacidad', 'Estado']],
+    body: tanksAndHydros.map((t, idx) => {
+      const st = computeExpiryStatus([t.expiryDate], 30, t.operationalState === 'fuera_de_servicio');
       return [
-        t.internalCode,
-        t.assetCategory === 'hidrogrua' ? 'Hidrogrúa' : 'Tanque Cisterna',
-        t.plateOrSerial,
-        `${t.brandModel} (${t.capacitySpec})`,
-        t.cargoOrService,
-        `${t.certifyingEntity} (${t.certificateNumber})`,
-        t.expiryDate,
-        t.hydraulicOrThicknessExpiry || '-',
+        String(idx + 1),
+        t.mountedUnit || `${t.internalCode} (${t.plateOrSerial})`,
+        t.serialNumber || '-',
+        t.certificateNumber || '-',
+        t.expiryDate || '-',
+        t.brand || t.brandModel,
+        t.model || '-',
+        t.capacitySpec || '-',
         statusText(st.status)
       ];
     }),
@@ -227,61 +230,54 @@ export function generateOperationsControlReportPdf(params: {
 
   y = (doc as any).lastAutoTable.finalY + 7;
 
-  // 2. Elementos de Izaje
+  // 2. Certificación de Cisternas - Control de Pernos - Equipos de Cargas Peligrosas
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10);
-  doc.text('2. INVENTARIO Y CERTIFICACIONES DE ELEMENTOS DE IZAJE (ESLINGAS, GRILLETES, FAJAS, SOGAS)', 14, y);
+  doc.text('2. CERTIFICACIÓN DE CISTERNAS — CONTROL DE PERNOS — EQUIPOS DE CARGAS PELIGROSAS', 14, y);
 
   autoTable(doc, {
     startY: y + 2,
-    head: [['Tag', 'Elemento', 'Norma / Marca', 'Serie', 'WLL (Tn)', 'Medida', 'Color Trim.', 'Certificado', 'Vencimiento', 'Unidad Asignada', 'Estado']],
-    body: riggingGear.map((r) => {
-      const st = computeExpiryStatus([r.expiryDate], 30, r.condition === 'baja_descarte');
+    head: [['Tractor', 'TK', 'Visual Int. (2a)', 'Visual Ext. (1a)', 'Estanqueidad (5a)', 'Espesores (4a)', 'Perno/Plato 1era', 'Perno/Plato 2da', 'Estado / Obs.']],
+    body: cisterns.map((c) => {
+      const st = computeCisternStatus(c);
+      const prog = c.operationalState === 'a_programar';
       return [
-        r.tagCode,
-        RIGGING_TYPE_LABELS[r.elementType] || r.elementType,
-        r.brandOrNorm,
-        r.serialNumber,
-        `${r.wllTons} Tn`,
-        r.lengthOrDiameter,
-        r.quarterColorCode.toUpperCase(),
-        `${r.certifyingEntity} (${r.certificateNumber})`,
-        r.expiryDate,
-        r.assignedUnit,
-        statusText(st.status)
+        c.tractorUnit || '-',
+        c.tankCode,
+        prog ? 'a programar' : c.internalVisualExpiry || '-',
+        prog ? 'a programar' : c.externalVisualExpiry || '-',
+        prog ? 'a programar' : c.tightnessTestExpiry || '-',
+        prog ? 'a programar' : c.thicknessControlExpiry || '-',
+        c.pinPlateNotApplicable ? 'N/A' : prog ? 'a programar' : c.pinPlateFirstDate || '-',
+        c.pinPlateNotApplicable ? 'N/A' : c.pinPlateSecondDate || '-',
+        `${statusText(st.status)}${c.observations ? ` — ${c.observations}` : ''}`
       ];
     }),
-    styles: { fontSize: 7.2, cellPadding: 1.8 },
+    styles: { fontSize: 7.0, cellPadding: 1.8 },
     headStyles: { fillColor: [15, 118, 110], textColor: 255, fontStyle: 'bold' }
   });
 
-  // Página 2: Choferes + Equipos de Medición
+  // Página 2: Operadores + Equipos Calibrados + Izaje
   doc.addPage('a4', 'landscape');
   y = 16;
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10);
-  doc.text('3. CARNETS Y HABILITACIONES DE CHOFERES DE HIDROGRÚA Y CARGAS PELIGROSAS / TUBULARES', 14, y);
+  doc.text('3. OPERADORES DE HIDROGRÚAS', 14, y);
 
   autoTable(doc, {
     startY: y + 2,
-    head: [['Chofer / Operador', 'DNI / CUIL', 'Credencial', 'Ente Certificador', 'Vto. Hidrogrúa', 'Vto. LINTI', 'Vto. Man. Def.', 'Vto. Apto Méd.', 'Unidad', 'Estado']],
-    body: drivers.map((d) => {
-      const st = computeExpiryStatus(
-        [d.hydroExpiryDate, d.lintiExpiryDate, d.defensiveDrivingExpiry, d.medicalFitExpiry],
-        30,
-        !!d.suspended
-      );
+    head: [['Ítem', 'Nombre', 'Fecha Evaluación', 'Fecha Vencimiento', 'Sector de Ocupación', 'Empresa que Capacita', 'N° Certificado', 'Estado']],
+    body: drivers.map((d, idx) => {
+      const st = computeExpiryStatus([d.hydroExpiryDate], 30, !!d.suspended);
       return [
+        String(idx + 1),
         d.fullName,
-        `${d.dni} / ${d.cuil}`,
-        d.credentialNumber,
-        `${d.hydroCertEntity} (${d.hydroCertNumber})`,
-        d.hydroExpiryDate,
-        d.lintiExpiryDate,
-        d.defensiveDrivingExpiry,
-        d.medicalFitExpiry,
-        d.assignedVehiclePlate,
+        d.evaluationDate || '-',
+        d.hydroExpiryDate || '-',
+        d.occupationSector || '-',
+        d.hydroCertEntity || '-',
+        d.hydroCertNumber || '-',
         statusText(st.status)
       ];
     }),
@@ -293,29 +289,57 @@ export function generateOperationsControlReportPdf(params: {
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10);
-  doc.text('4. CONTROL DE EQUIPOS DE CALIBRACIÓN Y MEDICIÓN (INSTRUMENTAL CRÍTICO)', 14, y);
+  doc.text('4. CONTROL DE EQUIPOS CALIBRADOS', 14, y);
 
   autoTable(doc, {
     startY: y + 2,
-    head: [['Código', 'Tipo de Instrumento', 'Marca / Modelo', 'N° Serie', 'Rango', 'Laboratorio / Cert. N°', 'Fecha Calib.', 'Vencimiento', 'Sector / Uso', 'Estado']],
+    head: [['Fecha Calibración', 'Vencimiento', 'Ubicación', 'Tipo de Instrumento', 'N° de ID de Equipo', 'Marca', 'Último Chequeo', 'Observaciones / Estado']],
     body: instruments.map((ins) => {
       const st = computeExpiryStatus([ins.expiryDate], 30, !!ins.outOfService);
       return [
-        ins.internalCode,
+        ins.calibrationDate || '-',
+        ins.expiryDate || '-',
+        ins.assignedSectorOrUnit || '-',
         INSTRUMENT_TYPE_LABELS[ins.instrumentType] || ins.name,
-        ins.brandModel,
-        ins.serialNumber,
-        ins.measurementRange,
-        `${ins.calibrationLab} (${ins.certificateNumber})`,
-        ins.calibrationDate,
-        ins.expiryDate,
-        ins.assignedSectorOrUnit,
-        statusText(st.status)
+        ins.internalCode || ins.serialNumber || '-',
+        ins.brandModel || '-',
+        ins.bumpTestOrCheckDate || '-',
+        `${ins.notes || ''} (${statusText(st.status)})`.trim()
       ];
     }),
     styles: { fontSize: 7.2, cellPadding: 1.8 },
     headStyles: { fillColor: [88, 28, 135], textColor: 255, fontStyle: 'bold' }
   });
+
+  if (riggingGear.length > 0) {
+    y = (doc as any).lastAutoTable.finalY + 8;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.text('5. ELEMENTOS DE IZAJE (ESLINGAS, GRILLETES, FAJAS, SOGAS)', 14, y);
+
+    autoTable(doc, {
+      startY: y + 2,
+      head: [['Tag', 'Elemento', 'Norma / Marca', 'Serie', 'WLL (Tn)', 'Medida', 'Color Trim.', 'Certificado', 'Vencimiento', 'Unidad Asignada', 'Estado']],
+      body: riggingGear.map((r) => {
+        const st = computeExpiryStatus([r.expiryDate], 30, r.condition === 'baja_descarte');
+        return [
+          r.tagCode,
+          RIGGING_TYPE_LABELS[r.elementType] || r.elementType,
+          r.brandOrNorm,
+          r.serialNumber,
+          `${r.wllTons} Tn`,
+          r.lengthOrDiameter,
+          r.quarterColorCode.toUpperCase(),
+          `${r.certifyingEntity} (${r.certificateNumber})`,
+          r.expiryDate,
+          r.assignedUnit,
+          statusText(st.status)
+        ];
+      }),
+      styles: { fontSize: 7.0, cellPadding: 1.8 },
+      headStyles: { fillColor: [51, 65, 85], textColor: 255, fontStyle: 'bold' }
+    });
+  }
 
   y = (doc as any).lastAutoTable.finalY + 10;
   drawJsPdfSignatures(doc, {
