@@ -152,18 +152,30 @@ function buildDefaultWorkers(year: number): AlcoholDrugWorker[] {
   ];
 }
 
+const DEMO_IDS = new Set(['ad-w1', 'ad-w2', 'ad-w3', 'ad-w4', 'ad-w5', 'ad-w6']);
+
 function loadOrSeedWorkers(): AlcoholDrugWorker[] {
+  const freshDemo = buildDefaultWorkers(CURRENT_YEAR);
+  const freshDemoMap = new Map(freshDemo.map((w) => [w.id, w]));
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        // Migrar registros demo viejos para que muestren claramente (EJEMPLO) y DNIs ficticios
+        const migrated = parsed.map((w: AlcoholDrugWorker) => {
+          if (DEMO_IDS.has(w.id) && !w.fullName.includes('(EJEMPLO)')) {
+            return freshDemoMap.get(w.id) || w;
+          }
+          return w;
+        });
+        return migrated;
+      }
     }
-    const seed = buildDefaultWorkers(CURRENT_YEAR);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
-    return seed;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(freshDemo));
+    return freshDemo;
   } catch {
-    return buildDefaultWorkers(CURRENT_YEAR);
+    return freshDemo;
   }
 }
 
@@ -174,7 +186,14 @@ export default function AlcoholDrugControl(): React.ReactElement {
   const companyName = activeCompany?.name || 'Empresa / Operaciones H&S';
 
   const [workers, setWorkers] = useState<AlcoholDrugWorker[]>(loadOrSeedWorkers);
+  const [isMobile, setIsMobile] = useState<boolean>(() => typeof window !== 'undefined' && window.innerWidth < 768);
   const [selectedYear, setSelectedYear] = useState<number>(CURRENT_YEAR);
+
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
   const [quarterFilter, setQuarterFilter] = useState<0 | 1 | 2 | 3>(0);
   const [searchTerm, setSearchTerm] = useState('');
   const [onlyMissingCurrentQ, setOnlyMissingCurrentQ] = useState(false);
@@ -701,11 +720,26 @@ export default function AlcoholDrugControl(): React.ReactElement {
               >
                 <FileText size={15} /> PDF
               </button>
+
+              {workers.some((w) => DEMO_IDS.has(w.id)) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWorkers((prev) => prev.filter((w) => !DEMO_IDS.has(w.id)));
+                    toast.success('Datos de ejemplo eliminados');
+                  }}
+                  className="px-3 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 dark:bg-red-500/15 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-500/30 font-extrabold text-xs cursor-pointer flex items-center gap-1.5"
+                  title="Eliminar los trabajadores de ejemplo"
+                >
+                  <Trash2 size={14} /> Limpiar Ejemplos
+                </button>
+              )}
             </div>
           </div>
 
-          {/* ── VISTA MÓVIL EN TARJETAS (CELULAR) ── */}
-          <div className="md:hidden space-y-3">
+          {/* ── VISTA MÓVIL EN TARJETAS (CELULAR) vs MATRIZ DESKTOP ── */}
+          {isMobile ? (
+          <div className="space-y-3">
             {filteredWorkers.length === 0 ? (
               <div className="p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center text-xs font-bold text-slate-500">
                 No hay trabajadores que coincidan con el filtro seleccionado.
@@ -832,9 +866,9 @@ export default function AlcoholDrugControl(): React.ReactElement {
               })
             )}
           </div>
-
-          {/* ── MATRIZ ANUAL POR CUATRIMESTRE (DESKTOP / TABLET) ── */}
-          <div className="hidden md:block rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs overflow-x-auto">
+          ) : (
+          /* ── MATRIZ ANUAL POR CUATRIMESTRE (DESKTOP / TABLET) ── */
+          <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-200/80 dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-[11px] font-black uppercase border-b border-slate-300 dark:border-slate-700">
@@ -1028,6 +1062,7 @@ export default function AlcoholDrugControl(): React.ReactElement {
               </tbody>
             </table>
           </div>
+          )}
         </div>
       </div>
 

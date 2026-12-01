@@ -122,7 +122,14 @@ export default function OperationsControlBoard(): React.ReactElement {
   const companyCuit = (activeCompany as any)?.cuit || '30-71548921-9';
 
   const [activeTab, setActiveTab] = useState<TabKey>('summary');
+  const [isMobile, setIsMobile] = useState<boolean>(() => typeof window !== 'undefined' && window.innerWidth < 768);
   const [searchTerm, setSearchTerm] = useState('');
+
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
   const [statusFilter, setStatusFilter] = useState<'all' | 'alerts'>('all');
   const [sgcHeader, setSgcHeader] = useState<{
     sgcCode: string;
@@ -1119,7 +1126,8 @@ export default function OperationsControlBoard(): React.ReactElement {
               </div>
 
               {/* Vista móvil Hidrogrúas */}
-              <div className="md:hidden space-y-3">
+              {isMobile ? (
+              <div className="space-y-3">
                 {tanksHydros
                   .filter(
                     (t) =>
@@ -1159,8 +1167,8 @@ export default function OperationsControlBoard(): React.ReactElement {
                     );
                   })}
               </div>
-
-              <div className="hidden md:block rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs overflow-x-auto">
+              ) : (
+              <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 uppercase text-[11px] font-black border-b border-slate-200 dark:border-slate-700">
@@ -1260,6 +1268,7 @@ export default function OperationsControlBoard(): React.ReactElement {
                   </tbody>
                 </table>
               </div>
+              )}
             </div>
           )}
 
@@ -1301,7 +1310,8 @@ export default function OperationsControlBoard(): React.ReactElement {
               </div>
 
               {/* Vista móvil Cisternas y Pernos */}
-              <div className="md:hidden space-y-3">
+              {isMobile ? (
+              <div className="space-y-3">
                 {cisterns
                   .filter(
                     (c) =>
@@ -1342,8 +1352,8 @@ export default function OperationsControlBoard(): React.ReactElement {
                     );
                   })}
               </div>
-
-              <div className="hidden md:block rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs overflow-x-auto">
+              ) : (
+              <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 uppercase text-[10px] font-black border-b border-slate-200 dark:border-slate-700">
@@ -1472,6 +1482,7 @@ export default function OperationsControlBoard(): React.ReactElement {
                   </tbody>
                 </table>
               </div>
+              )}
             </div>
           )}
 
@@ -1668,7 +1679,8 @@ export default function OperationsControlBoard(): React.ReactElement {
               </div>
 
               {/* Vista móvil Operadores de Hidrogrúas */}
-              <div className="md:hidden space-y-3">
+              {isMobile ? (
+              <div className="space-y-3">
                 {drivers
                   .filter(
                     (d) =>
@@ -1706,8 +1718,8 @@ export default function OperationsControlBoard(): React.ReactElement {
                     );
                   })}
               </div>
-
-              <div className="hidden md:block rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs overflow-x-auto">
+              ) : (
+              <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 uppercase text-[11px] font-black border-b border-slate-200 dark:border-slate-700">
@@ -1803,6 +1815,7 @@ export default function OperationsControlBoard(): React.ReactElement {
                   </tbody>
                 </table>
               </div>
+              )}
             </div>
           )}
 
@@ -1846,7 +1859,8 @@ export default function OperationsControlBoard(): React.ReactElement {
               </div>
 
               {/* Vista móvil Equipos Calibrados */}
-              <div className="md:hidden space-y-3">
+              {isMobile ? (
+              <div className="space-y-3">
                 {instruments
                   .filter(
                     (ins) =>
@@ -1882,8 +1896,8 @@ export default function OperationsControlBoard(): React.ReactElement {
                     );
                   })}
               </div>
-
-              <div className="hidden md:block rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs overflow-x-auto">
+              ) : (
+              <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 uppercase text-[11px] font-black border-b border-slate-200 dark:border-slate-700">
@@ -1979,6 +1993,7 @@ export default function OperationsControlBoard(): React.ReactElement {
                   </tbody>
                 </table>
               </div>
+              )}
             </div>
           )}
         </div>
