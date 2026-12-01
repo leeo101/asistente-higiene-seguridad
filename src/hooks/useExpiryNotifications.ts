@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 
 export interface ExpiryNotification {
   id: string;
-  type: 'ppe' | 'extinguisher' | 'contractor' | 'worker' | 'capa' | 'training' | 'audit' | 'medical' | 'drill' | 'permit' | 'operations';
+  type: 'ppe' | 'extinguisher' | 'contractor' | 'worker' | 'capa' | 'training' | 'audit' | 'medical' | 'drill' | 'permit' | 'operations' | 'alcohol';
   label: string;
   responsible?: string;
   daysLeft: number;
@@ -447,6 +447,55 @@ export function useExpiryNotifications() {
           }
         }
       });
+    } catch { /* ignore */ }
+
+    // ─── Control de Alcoholemia y Drogas (P.S.A.) ──────────────────────
+    try {
+      const adWorkers = JSON.parse(localStorage.getItem('ehs_alcohol_drug_db') || '[]');
+      const nowYear = new Date().getFullYear();
+      const nowMonth = new Date().getMonth(); // 0..11
+      const currentQ = nowMonth <= 3 ? 1 : nowMonth <= 7 ? 2 : 3;
+      const missingNames: string[] = [];
+
+      adWorkers.forEach((w: any) => {
+        const tests = Array.isArray(w.tests) ? w.tests : [];
+        const yearTests = tests.filter((t: any) => typeof t.date === 'string' && t.date.startsWith(`${nowYear}-`));
+
+        // Alerta inmediata por resultado positivo reciente (últimos 30 días)
+        yearTests
+          .filter((t: any) => t.result === 'positivo')
+          .forEach((t: any) => {
+            const daysSince = getDaysLeft(t.date);
+            if (daysSince !== null && daysSince >= -30) {
+              items.push({
+                id: `ad-pos-${w.id}-${t.id}`,
+                type: 'alcohol',
+                label: `Alcoholemia/PSA POSITIVO: ${w.fullName} (${t.date})`,
+                daysLeft: 0,
+                isExpired: true,
+                itemId: w.id,
+              });
+            }
+          });
+
+        const hasInCurrentQ = yearTests.some((t: any) => {
+          const mIdx = parseInt(t.date.split('-')[1], 10) - 1;
+          const q = mIdx <= 3 ? 1 : mIdx <= 7 ? 2 : 3;
+          return q === currentQ;
+        });
+        if (!hasInCurrentQ) missingNames.push(w.fullName);
+      });
+
+      if (missingNames.length > 0) {
+        items.push({
+          id: `ad-missing-q${currentQ}-${nowYear}`,
+          type: 'alcohol',
+          label: `Alcoholemia/PSA (${currentQ}° Cuatr.): ${missingNames.length} trabajador(es) sin control`,
+          daysLeft: 15,
+          isExpired: false,
+          itemId: `q${currentQ}`,
+        });
+      }
     } catch { /* ignore */ }
 
     setNotifications(items.sort((a, b) => a.daysLeft - b.daysLeft));

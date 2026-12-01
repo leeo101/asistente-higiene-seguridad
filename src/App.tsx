@@ -110,6 +110,7 @@ const ManagementReport = lazyWithRetry(() => import('./pages/ManagementReport'))
 const AccidentInvestigation = lazyWithRetry(() => import('./pages/AccidentInvestigation'));
 const TrainingManagement = lazyWithRetry(() => import('./pages/TrainingManagement'));
 const MedicalAptitudes = lazyWithRetry(() => import('./pages/MedicalAptitudes'));
+const AlcoholDrugControl = lazyWithRetry(() => import('./pages/AlcoholDrugControl'));
 const EmergencyPlan = lazyWithRetry(() => import('./pages/EmergencyPlan'));
 const WorkerPortal = lazyWithRetry(() => import('./pages/WorkerPortal'));
 
@@ -734,6 +735,8 @@ function App() {
                   <Route path="/reports-report" element={<ReportsReport />} />
                   <Route path="/entrenamientos" element={<ProtectedRoute><TrainingManagement /></ProtectedRoute>} />
                   <Route path="/medical" element={<MedicalAptitudes />} />
+                  <Route path="/alcohol-drug-control" element={<ProtectedRoute><AlcoholDrugControl /></ProtectedRoute>} />
+                  <Route path="/alcoholemia" element={<ProtectedRoute><AlcoholDrugControl /></ProtectedRoute>} />
                   <Route path="/emergency-plan" element={<EmergencyPlan />} />
                   <Route path="/worker-portal" element={<WorkerPortal />} />
                   <Route path="/worker-portal/:dni" element={<WorkerPortal />} />

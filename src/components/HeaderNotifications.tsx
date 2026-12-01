@@ -19,6 +19,7 @@ const TYPE_META: Record<string, { emoji: string; label: string; url: string }> =
   drill:        { emoji: '🚨', label: 'Simulacro',     url: '/drills' },
   permit:       { emoji: '🚧', label: 'Permiso PT',    url: '/work-permit' },
   operations:   { emoji: '🏗️', label: 'Hidrogrúa/Izaje', url: '/operations-control' },
+  alcohol:      { emoji: '🧪', label: 'Alcoholemia/PSA', url: '/alcohol-drug-control' },
 };
 
 function urgencyColor(n: ExpiryNotification) {

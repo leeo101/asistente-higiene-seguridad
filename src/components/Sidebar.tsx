@@ -44,6 +44,7 @@ const navItems: NavItem[] = [
 { to: '/calendar', icon: <CalendarBlank weight="duotone" size={20} />, label: 'Calendario', always: true },
 { to: '/settings', icon: <GearSix weight="duotone" size={20} />, label: 'Configuración', auth: true },
 { to: '/dashboard', icon: <ChartPieSlice weight="duotone" size={20} color="#10b981" />, label: 'Dashboard', auth: true },
+{ to: '/alcohol-drug-control', icon: <ShieldCheck weight="duotone" size={20} color="#059669" />, label: 'Alcoholemia y P.S.A.', auth: true },
 { to: '/client-portals', icon: <ShieldCheck weight="duotone" size={20} color="#0284c7" />, label: 'Carpeta de Clientes', auth: true },
 { to: '/logo-settings', icon: <ImageIconPh weight="duotone" size={20} />, label: 'Logo de Empresa', auth: true },
 { to: '/profile', icon: <User weight="duotone" size={20} />, label: 'Mi Perfil', auth: true },

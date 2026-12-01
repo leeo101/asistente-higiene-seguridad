@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Truck,
   Plus,
@@ -114,6 +115,7 @@ const QUARTER_COLORS: Record<RiggingGearItem['quarterColorCode'], { label: strin
 
 export default function OperationsControlBoard(): React.ReactElement {
   useDocumentTitle('Tablero de Control: Hidrogrúas, Tanques, Izaje y Calibraciones');
+  const navigate = useNavigate();
   const { activeCompany } = useCompany();
   const { syncCollection } = useSync();
   const companyName = activeCompany?.name || 'Transporte y Servicios Operativos';
@@ -811,66 +813,8 @@ export default function OperationsControlBoard(): React.ReactElement {
             icon={<Truck size={28} />}
           />
 
-          {/* ── MARGEN SUPERIOR DE CODIFICACIÓN DOCUMENTAL SGC (ISO 9001 / ISO 45001) ── */}
-          <div className="mb-5 p-4 rounded-2xl bg-white dark:bg-slate-900 border-2 border-blue-200 dark:border-slate-800 shadow-xs">
-            <div className="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
-              <span className="text-[11px] font-black uppercase tracking-wider text-blue-700 dark:text-blue-400">
-                📋 Codificación del Registro — Sistema de Gestión de Calidad (SGC / ISO 9001 / ISO 45001)
-              </span>
-              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                Editable por el cliente · Se imprime en el encabezado del Reporte PDF Integral
-              </span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <div>
-                <label className="block mb-1 text-[10px] font-black uppercase text-slate-500 dark:text-slate-400">
-                  Código de Registro (Ej: HHPG-02-01)
-                </label>
-                <input
-                  type="text"
-                  value={sgcHeader.sgcCode}
-                  onChange={(e) => setSgcHeader({ ...sgcHeader, sgcCode: e.target.value.toUpperCase() })}
-                  className="w-full py-2 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono font-black text-xs text-blue-700 dark:text-blue-300 uppercase"
-                />
-              </div>
-              <div>
-                <label className="block mb-1 text-[10px] font-black uppercase text-slate-500 dark:text-slate-400">
-                  Procedimiento Asociado
-                </label>
-                <input
-                  type="text"
-                  value={sgcHeader.sgcProcedure}
-                  onChange={(e) => setSgcHeader({ ...sgcHeader, sgcProcedure: e.target.value })}
-                  className="w-full py-2 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-bold text-xs text-slate-900 dark:text-white"
-                />
-              </div>
-              <div>
-                <label className="block mb-1 text-[10px] font-black uppercase text-slate-500 dark:text-slate-400">
-                  Revisión / Versión (Rev.)
-                </label>
-                <input
-                  type="text"
-                  value={sgcHeader.sgcRevision}
-                  onChange={(e) => setSgcHeader({ ...sgcHeader, sgcRevision: e.target.value })}
-                  className="w-full py-2 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono font-black text-xs text-slate-900 dark:text-white"
-                />
-              </div>
-              <div>
-                <label className="block mb-1 text-[10px] font-black uppercase text-slate-500 dark:text-slate-400">
-                  Fecha de Vigencia SGC
-                </label>
-                <input
-                  type="date"
-                  value={sgcHeader.sgcValidityDate}
-                  onChange={(e) => setSgcHeader({ ...sgcHeader, sgcValidityDate: e.target.value })}
-                  className="w-full py-2 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-bold text-xs text-slate-900 dark:text-white"
-                />
-              </div>
-            </div>
-          </div>
-
           {/* ── TARJETAS SEMÁFORO DE VENCIMIENTOS (ALTO CONTRASTE EN CLARO Y OSCURO) ── */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-5 mb-6">
             <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex items-center justify-between">
               <div>
                 <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -985,6 +929,13 @@ export default function OperationsControlBoard(): React.ReactElement {
                 className="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs cursor-pointer border-none flex items-center gap-1.5 shadow-xs"
               >
                 <Download size={15} /> Exportar Excel (5 Hojas)
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/alcohol-drug-control')}
+                className="px-3.5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-extrabold text-xs cursor-pointer border-none flex items-center gap-1.5 shadow-xs"
+              >
+                <ShieldAlert size={15} /> Alcoholemia y P.S.A.
               </button>
               <button
                 type="button"
@@ -1167,7 +1118,49 @@ export default function OperationsControlBoard(): React.ReactElement {
                 </button>
               </div>
 
-              <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs overflow-x-auto">
+              {/* Vista móvil Hidrogrúas */}
+              <div className="md:hidden space-y-3">
+                {tanksHydros
+                  .filter(
+                    (t) =>
+                      !q ||
+                      (t.mountedUnit || '').toLowerCase().includes(q) ||
+                      t.internalCode.toLowerCase().includes(q) ||
+                      t.plateOrSerial.toLowerCase().includes(q) ||
+                      (t.serialNumber || '').toLowerCase().includes(q) ||
+                      (t.certificateNumber || '').toLowerCase().includes(q) ||
+                      t.brandModel.toLowerCase().includes(q)
+                  )
+                  .map((item) => {
+                    const st = computeExpiryStatus([item.expiryDate], 30, item.operationalState === 'fuera_de_servicio');
+                    return (
+                      <div key={`mob-hg-${item.id}`} className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-2.5 text-xs">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="text-sm font-black text-slate-900 dark:text-white">
+                              {item.mountedUnit || `${item.internalCode} (${item.plateOrSerial})`}
+                            </div>
+                            <div className="text-slate-600 dark:text-slate-400 font-semibold">
+                              {item.brand || item.brandModel} {item.model || ''} · {item.capacitySpec || '-'}
+                            </div>
+                          </div>
+                          <StatusPill status={st.status} days={st.minDays} />
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                          <div><span className="text-[10px] text-slate-500 block uppercase font-bold">Serie N°</span><strong>{item.serialNumber || '-'}</strong></div>
+                          <div><span className="text-[10px] text-slate-500 block uppercase font-bold">Certificado N°</span><strong>{item.certificateNumber || '-'}</strong></div>
+                          <div className="col-span-2"><span className="text-[10px] text-slate-500 block uppercase font-bold">Vto. Certificación</span><strong>{item.expiryDate || '-'}</strong></div>
+                        </div>
+                        <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                          <button type="button" onClick={() => { setTankForm({ ...item, mountedUnit: item.mountedUnit || `${item.internalCode} (${item.plateOrSerial})`, brand: item.brand || item.brandModel.split(' ')[0] || '', model: item.model || item.brandModel.split(' ').slice(1).join(' ') || '' }); setTankModalOpen(true); }} className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold cursor-pointer inline-flex items-center gap-1"><Pencil size={13} /> Editar</button>
+                          <button type="button" onClick={() => setConfirmDelete({ open: true, kind: 'tanks_hydros', id: item.id })} className="px-3 py-1.5 rounded-lg bg-red-100 dark:bg-red-500/15 border border-red-300 dark:border-red-500/30 text-red-700 dark:text-red-400 font-bold cursor-pointer inline-flex items-center gap-1"><Trash2 size={13} /> Eliminar</button>
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
+
+              <div className="hidden md:block rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 uppercase text-[11px] font-black border-b border-slate-200 dark:border-slate-700">
@@ -1307,7 +1300,50 @@ export default function OperationsControlBoard(): React.ReactElement {
                 </button>
               </div>
 
-              <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs overflow-x-auto">
+              {/* Vista móvil Cisternas y Pernos */}
+              <div className="md:hidden space-y-3">
+                {cisterns
+                  .filter(
+                    (c) =>
+                      !q ||
+                      c.tractorUnit.toLowerCase().includes(q) ||
+                      c.tankCode.toLowerCase().includes(q) ||
+                      (c.observations || '').toLowerCase().includes(q)
+                  )
+                  .map((c) => {
+                    const st = computeCisternStatus(c);
+                    const prog = c.operationalState === 'a_programar';
+                    const pinExpiryObj = getCisternPinExpiryDates(c).find((x) => x.key === 'pin_plate');
+                    return (
+                      <div key={`mob-cis-${c.id}`} className={`p-4 rounded-2xl border shadow-xs space-y-2.5 text-xs ${prog ? 'bg-red-50 dark:bg-red-950/40 border-red-300 dark:border-red-800' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'}`}>
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="text-sm font-black text-slate-900 dark:text-white">{c.tankCode}</div>
+                            <div className="text-slate-600 dark:text-slate-400 font-semibold">Tractor: {c.tractorUnit || '-'}</div>
+                          </div>
+                          <StatusPill status={st.status} days={st.minDays} />
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 p-2.5 rounded-xl bg-slate-50/90 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                          <div><span className="text-[10px] text-slate-500 block uppercase font-bold">Visual Int. (2a)</span><strong>{prog ? 'a programar' : c.internalVisualExpiry || '-'}</strong></div>
+                          <div><span className="text-[10px] text-slate-500 block uppercase font-bold">Visual Ext. (1a)</span><strong>{prog ? 'a programar' : c.externalVisualExpiry || '-'}</strong></div>
+                          <div><span className="text-[10px] text-slate-500 block uppercase font-bold">Estanqueidad (5a)</span><strong>{prog ? 'a programar' : c.tightnessTestExpiry || '-'}</strong></div>
+                          <div><span className="text-[10px] text-slate-500 block uppercase font-bold">Espesores (4a)</span><strong>{prog ? 'a programar' : c.thicknessControlExpiry || '-'}</strong></div>
+                          <div className="col-span-2">
+                            <span className="text-[10px] text-slate-500 block uppercase font-bold">Perno y Plato (c/ 6m)</span>
+                            <strong>{c.pinPlateNotApplicable ? 'N/A' : prog ? 'a programar' : `1era: ${c.pinPlateFirstDate || '-'} · 2da: ${c.pinPlateSecondDate || '-'}${pinExpiryObj?.date ? ` (Vto: ${pinExpiryObj.date})` : ''}`}</strong>
+                          </div>
+                        </div>
+                        {c.observations && <div className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">{c.observations}</div>}
+                        <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                          <button type="button" onClick={() => { setCisternForm(c); setCisternModalOpen(true); }} className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold cursor-pointer inline-flex items-center gap-1"><Pencil size={13} /> Editar</button>
+                          <button type="button" onClick={() => setConfirmDelete({ open: true, kind: 'cisterns', id: c.id })} className="px-3 py-1.5 rounded-lg bg-red-100 dark:bg-red-500/15 border border-red-300 dark:border-red-500/30 text-red-700 dark:text-red-400 font-bold cursor-pointer inline-flex items-center gap-1"><Trash2 size={13} /> Eliminar</button>
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
+
+              <div className="hidden md:block rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 uppercase text-[10px] font-black border-b border-slate-200 dark:border-slate-700">
@@ -1631,7 +1667,47 @@ export default function OperationsControlBoard(): React.ReactElement {
                 </button>
               </div>
 
-              <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs overflow-x-auto">
+              {/* Vista móvil Operadores de Hidrogrúas */}
+              <div className="md:hidden space-y-3">
+                {drivers
+                  .filter(
+                    (d) =>
+                      !q ||
+                      d.fullName.toLowerCase().includes(q) ||
+                      (d.dni || '').toLowerCase().includes(q) ||
+                      (d.occupationSector || '').toLowerCase().includes(q) ||
+                      (d.hydroCertEntity || '').toLowerCase().includes(q) ||
+                      (d.hydroCertNumber || '').toLowerCase().includes(q)
+                  )
+                  .map((d) => {
+                    const st = computeExpiryStatus([d.hydroExpiryDate], 30, !!d.suspended);
+                    return (
+                      <div key={`mob-drv-${d.id}`} className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-2.5 text-xs">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="text-sm font-black text-slate-900 dark:text-white">{d.fullName}</div>
+                            <div className="text-slate-600 dark:text-slate-400 font-semibold">{d.occupationSector || 'Sin sector'} · {d.hydroCertEntity || '-'}</div>
+                          </div>
+                          <StatusPill status={st.status} days={st.minDays} />
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                          <div><span className="text-[10px] text-slate-500 block uppercase font-bold">Evaluación</span><strong>{d.evaluationDate || '-'}</strong></div>
+                          <div><span className="text-[10px] text-slate-500 block uppercase font-bold">Vencimiento</span><strong>{d.hydroExpiryDate || '-'}</strong></div>
+                          <div className="col-span-2"><span className="text-[10px] text-slate-500 block uppercase font-bold">N° Certificado</span><strong>{d.hydroCertNumber || '-'}</strong></div>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                          <button type="button" onClick={() => generateHydroDriverCredentialPdf(d, companyName, companyCuit)} className="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-black cursor-pointer border-none inline-flex items-center gap-1"><CreditCard size={13} /> Carnet PDF</button>
+                          <div className="flex gap-1.5">
+                            <button type="button" onClick={() => { setDriverForm(d); setDriverModalOpen(true); }} className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"><Pencil size={14} /></button>
+                            <button type="button" onClick={() => setConfirmDelete({ open: true, kind: 'drivers', id: d.id })} className="p-2 rounded-lg bg-red-100 dark:bg-red-500/15 border border-red-300 dark:border-red-500/30 text-red-700 dark:text-red-400 cursor-pointer"><Trash2 size={14} /></button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
+
+              <div className="hidden md:block rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 uppercase text-[11px] font-black border-b border-slate-200 dark:border-slate-700">
@@ -1769,7 +1845,45 @@ export default function OperationsControlBoard(): React.ReactElement {
                 </button>
               </div>
 
-              <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs overflow-x-auto">
+              {/* Vista móvil Equipos Calibrados */}
+              <div className="md:hidden space-y-3">
+                {instruments
+                  .filter(
+                    (ins) =>
+                      !q ||
+                      ins.internalCode.toLowerCase().includes(q) ||
+                      ins.brandModel.toLowerCase().includes(q) ||
+                      ins.serialNumber.toLowerCase().includes(q) ||
+                      ins.assignedSectorOrUnit.toLowerCase().includes(q) ||
+                      (INSTRUMENT_TYPE_LABELS[ins.instrumentType] || '').toLowerCase().includes(q)
+                  )
+                  .map((ins) => {
+                    const st = computeExpiryStatus([ins.expiryDate], 30, !!ins.outOfService);
+                    return (
+                      <div key={`mob-ins-${ins.id}`} className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-2.5 text-xs">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="text-sm font-black text-slate-900 dark:text-white">{ins.internalCode || ins.serialNumber} · {ins.brandModel}</div>
+                            <div className="text-slate-600 dark:text-slate-400 font-semibold">{INSTRUMENT_TYPE_LABELS[ins.instrumentType] || ins.instrumentType} · 📍 {ins.assignedSectorOrUnit || '-'}</div>
+                          </div>
+                          <StatusPill status={st.status} days={st.minDays} />
+                        </div>
+                        <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                          <div><span className="text-[10px] text-slate-500 block uppercase font-bold">Calibración</span><strong>{ins.calibrationDate || '-'}</strong></div>
+                          <div><span className="text-[10px] text-slate-500 block uppercase font-bold">Vencimiento</span><strong>{ins.expiryDate || '-'}</strong></div>
+                          <div><span className="text-[10px] text-slate-500 block uppercase font-bold">Últ. Chequeo</span><strong>{ins.bumpTestOrCheckDate || '-'}</strong></div>
+                        </div>
+                        {ins.notes && <div className="text-[11px] font-bold text-slate-600 dark:text-slate-300">{ins.notes}</div>}
+                        <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                          <button type="button" onClick={() => { setInstForm(ins); setInstModalOpen(true); }} className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold cursor-pointer inline-flex items-center gap-1"><Pencil size={13} /> Editar</button>
+                          <button type="button" onClick={() => setConfirmDelete({ open: true, kind: 'instruments', id: ins.id })} className="px-3 py-1.5 rounded-lg bg-red-100 dark:bg-red-500/15 border border-red-300 dark:border-red-500/30 text-red-700 dark:text-red-400 font-bold cursor-pointer inline-flex items-center gap-1"><Trash2 size={13} /> Eliminar</button>
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
+
+              <div className="hidden md:block rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 uppercase text-[11px] font-black border-b border-slate-200 dark:border-slate-700">

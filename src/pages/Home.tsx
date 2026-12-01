@@ -132,6 +132,7 @@ const quickLinks: QuickLink[] = [
 { to: '/evacuation-history', icon: <Timer weight="duotone" size={26} />, label: 'Simulador de Evacuación', sub: 'Simulación de Tiempos de Evacuación', color: '#ec4899', bg: 'rgba(236,72,153,0.1)', premium: true, category: 'specific', norm: 'NFPA 101' },
 { to: '/legajos', icon: <FileText weight="duotone" size={26} />, label: 'Legajos Técnicos', sub: 'Legajos Profesionales — Dec. 351/79', color: '#eab308', bg: 'rgba(234,179,8,0.1)', premium: true, category: 'management', featured: true, badge: 'Nuevo', norm: 'Dec. 351' },
 { to: '/medical', icon: <Activity weight="duotone" size={26} />, label: 'Aptitudes Médicas', sub: 'Preocupacionales, Periódicos y Egreso', color: '#10b981', bg: 'rgba(16,185,129,0.1)', premium: true, category: 'management', featured: true, badge: 'Nuevo', norm: 'Res. 37/10' },
+{ to: '/alcohol-drug-control', icon: <ShieldCheck weight="duotone" size={26} />, label: 'Alcoholemia y Drogas (P.S.A.)', sub: 'Matriz Cuatrimestral P.S.A. — Positivos / Negativos', color: '#059669', bg: 'rgba(5,150,105,0.1)', premium: true, category: 'management', featured: true, badge: 'Nuevo', norm: 'P.S.A. / Ley 24.449' },
 { to: '/incident-heatmap', icon: <MapTrifold weight="duotone" size={26} />, label: 'Mapa Calor', sub: 'Mapa de Calor de Incidentes y Accidentes', color: '#f97316', bg: 'rgba(249,115,22,0.1)', premium: true, category: 'management', featured: true, badge: 'Nuevo', norm: 'ISO 31000' },
 { to: '/emergency-plan', icon: <Siren weight="duotone" size={26} />, label: 'Plan de Emergencias', sub: 'Brigadas, Roles y Plan de Respuesta', color: '#ef4444', bg: 'rgba(239,68,68,0.1)', premium: true, category: 'management', featured: true, badge: 'Nuevo', norm: 'Ley 19587' },
 { to: '/contractor-matrix', icon: <Users weight="duotone" size={26} />, label: 'Matriz Contratistas', sub: 'Homologación y Garita de Contratistas', color: '#3b82f6', bg: 'rgba(59,130,246,0.1)', premium: true, category: 'management', featured: true, badge: 'Nuevo', norm: 'Ley 19587' },
@@ -532,7 +533,8 @@ export default function Home(): React.ReactElement {
         '/training-management': 'training_history',
         '/toolbox-talk': 'ehs_toolbox_talks',
         '/evacuation-history': 'evacuation_simulator_db',
-        '/medical': 'ehs_medical_db'
+        '/medical': 'ehs_medical_db',
+        '/alcohol-drug-control': 'ehs_alcohol_drug_db'
       };
       const counts: Record<string, number> = {};
       for (const [route, key] of Object.entries(routeToKey)) {
@@ -1320,7 +1322,7 @@ export default function Home(): React.ReactElement {
                   if (activeCategory === 'fav') return favorites.includes(link.to);
                   if (activeCategory === 'new') {
                     return (
-                      ['/forklifts', '/operations-control', '/grounding', '/noise-assessment', '/lighting', '/legal-matrix', '/ventilation', '/pts', '/racks', '/dossier', '/toolbox-talk', '/rgrl', '/rar', '/working-at-height', '/ppe-tracker', '/arc-flash', '/atex'].includes(link.to) ||
+                      ['/forklifts', '/operations-control', '/alcohol-drug-control', '/grounding', '/noise-assessment', '/lighting', '/legal-matrix', '/ventilation', '/pts', '/racks', '/dossier', '/toolbox-talk', '/rgrl', '/rar', '/working-at-height', '/ppe-tracker', '/arc-flash', '/atex'].includes(link.to) ||
                       link.badge === 'Nuevo'
                     );
                   }
@@ -1339,7 +1341,7 @@ export default function Home(): React.ReactElement {
                     if (activeCategory === 'fav') return favorites.includes(link.to);
                     if (activeCategory === 'new') {
                       return (
-                        ['/forklifts', '/operations-control', '/grounding', '/noise-assessment', '/lighting', '/legal-matrix', '/ventilation', '/pts', '/racks', '/dossier', '/toolbox-talk', '/rgrl', '/rar', '/working-at-height', '/ppe-tracker', '/arc-flash', '/atex'].includes(link.to) ||
+                        ['/forklifts', '/operations-control', '/alcohol-drug-control', '/grounding', '/noise-assessment', '/lighting', '/legal-matrix', '/ventilation', '/pts', '/racks', '/dossier', '/toolbox-talk', '/rgrl', '/rar', '/working-at-height', '/ppe-tracker', '/arc-flash', '/atex'].includes(link.to) ||
                         link.badge === 'Nuevo'
                       );
                     }
