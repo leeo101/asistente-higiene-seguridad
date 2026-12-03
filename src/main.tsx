@@ -137,13 +137,15 @@ window.addEventListener('pageshow', (event) => {
 });
 
 import { Capacitor } from '@capacitor/core';
-import { Printer } from '@capgo/capacitor-printer';
-import { generatePdfBlob } from './utils/pdfHelper';
 import toast from 'react-hot-toast';
 
 if (Capacitor.isNativePlatform()) {
   const originalPrint = window.print;
   window.print = async () => {
+    const [{ Printer }, { generatePdfBlob }] = await Promise.all([
+      import('@capgo/capacitor-printer'),
+      import('./utils/pdfHelper'),
+    ]);
     let target = document.querySelector('.isolated-print-target') as HTMLElement;
     
     // Si no hay target aislado, buscar por ID típico de reportes

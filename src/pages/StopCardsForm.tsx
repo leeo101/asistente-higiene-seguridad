@@ -81,6 +81,18 @@ export default function StopCardsForm(): React.ReactElement | null {
       recognition.onresult = async (event: any) => {
         const transcript = event.results[0][0].transcript;
         setIsListening(false);
+
+        // Guardar siempre el texto dictado de inmediato (resiliencia offline en campo)
+        setFormData((prev: any) => ({
+          ...prev,
+          description: prev.description ? `${prev.description} ${transcript}` : transcript,
+        }));
+
+        if (!navigator.onLine) {
+          toast('Sin conexión: texto dictado guardado en Descripción.', { icon: '📡' });
+          return;
+        }
+
         setIsProcessingAI(true);
         toast.loading('Procesando dictado con IA...', { id: 'ai-voice' });
 
@@ -107,7 +119,7 @@ export default function StopCardsForm(): React.ReactElement | null {
           toast.success('Formulario autocompletado con IA', { id: 'ai-voice' });
         } catch (error) {
           console.error("Error from AI:", error);
-          toast.error('No se pudo procesar la voz con IA. Autocompletá a mano.', { id: 'ai-voice' });
+          toast.error('Sin IA disponible: el texto dictado quedó guardado en Descripción.', { id: 'ai-voice' });
         } finally {
           setIsProcessingAI(false);
         }

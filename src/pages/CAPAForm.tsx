@@ -19,6 +19,7 @@ import {
 } from '../components/module';
 import PdfBrandingFooter from '../components/PdfBrandingFooter';
 import RootCauseAnalyzer from '../components/RootCauseAnalyzer';
+import VoiceDictationButton from '../components/VoiceDictationButton';
 
 const CAPA_TYPES = [
 { id: 'corrective', name: 'Correctiva', icon: '🔧' },
@@ -225,6 +226,50 @@ export default function CAPAForm(): React.ReactElement | null {
         <ModuleFormDocument className="ats-editor-panel">
             <ModuleFormSection title="Metadatos Principales" icon={<Target />}>
                 <div className="flex flex-col gap-6 w-full">
+                    <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10">
+                        <div className="min-w-0 flex-1">
+                            <p className="m-0 text-xs font-extrabold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
+                                Dictado Manos Libres en Campo (IA)
+                            </p>
+                            <p className="m-0 mt-0.5 text-xs text-[var(--color-text-muted)]">
+                                Contá el hallazgo, la causa y la acción requerida; la IA completa el formulario automáticamente.
+                            </p>
+                        </div>
+                        <VoiceDictationButton
+                            enableAI
+                            size="md"
+                            label="Dictar CAPA"
+                            aiSchema={{
+                              title: 'Título breve y técnico del hallazgo o no conformidad',
+                              capaType: 'Solo uno de: corrective, preventive, improvement, containment',
+                              priority: 'Solo uno de: critical, high, medium, low',
+                              responsible: 'Nombre o rol del responsable si se menciona',
+                              description: 'Descripción técnica detallada del problema o no conformidad',
+                              finalCause: 'Causa raíz probable del problema',
+                              actionPlan: 'Plan de acción correctiva o preventiva concreta a implementar',
+                            }}
+                            onTranscript={(text) => {
+                              setCapa((prev) => ({ ...prev, description: text }));
+                            }}
+                            onSmartExtract={(fields) => {
+                              const validTypes = ['corrective', 'preventive', 'improvement', 'containment'];
+                              const validPriorities = ['critical', 'high', 'medium', 'low'];
+                              setCapa((prev) => ({
+                                ...prev,
+                                title: fields.title || prev.title,
+                                capaType: validTypes.includes(fields.capaType) ? fields.capaType : prev.capaType,
+                                priority: validPriorities.includes(fields.priority) ? fields.priority : prev.priority,
+                                responsible: fields.responsible || prev.responsible,
+                                description: fields.description || prev.description,
+                                actionPlan: fields.actionPlan || prev.actionPlan,
+                                rootCause: {
+                                  ...prev.rootCause,
+                                  finalCause: fields.finalCause || prev.rootCause.finalCause,
+                                },
+                              }));
+                            }}
+                        />
+                    </div>
                     <div style={{ gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: isMobile ? '1rem' : '1.5rem' }} className="grid">
                         <div style={isMobile ? {} : { gridColumn: 'span 2' }}>
                             <div className="flex items-center gap-[0.5rem] mb-[0.5rem]">

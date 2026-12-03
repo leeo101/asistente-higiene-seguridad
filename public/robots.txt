@@ -2,6 +2,10 @@ User-agent: *
 Allow: /
 
 # Páginas públicas indexables
+Allow: /calculadoras
+Allow: /calculadora-carga-de-fuego
+Allow: /calculadora-iluminacion-srt-84
+Allow: /calculadora-dlc-altura
 Allow: /legislation
 Allow: /checklists
 Allow: /lighting

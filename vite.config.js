@@ -22,6 +22,7 @@ export default defineConfig({
         navigateFallback: '/index.html',
         maximumFileSizeToCacheInBytes: 5000000,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        globIgnores: ['**/pdf-*.js', '**/excel-*.js', '**/charts-*.js'],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/firestore\.googleapis\.com\/.*/i,
@@ -102,7 +103,7 @@ export default defineConfig({
         manualChunks: {
           vendor: ['react', 'react-dom', 'react-router-dom', 'framer-motion'],
           firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore'],
-          pdf: ['jspdf', 'jspdf-autotable', 'html2canvas'],
+          pdf: ['jspdf', 'jspdf-autotable', 'html2canvas', 'html2pdf.js'],
           charts: ['recharts'],
           excel: ['exceljs'],
           icons: ['@phosphor-icons/react', 'lucide-react']

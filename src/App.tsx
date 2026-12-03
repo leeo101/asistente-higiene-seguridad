@@ -11,11 +11,8 @@ import Footer from './components/Footer';
 import LoadingScreen from './components/LoadingScreen';
 import NetworkBadge from './components/NetworkBadge';
 import OfflineIndicator from './components/OfflineIndicator';
-import FloatingAssistant from './components/FloatingAssistant';
 import InstallBanner from './components/InstallBanner';
-import GlobalSearch from './components/GlobalSearch';
 import BottomNav from './components/BottomNav';
-import PaywallModal from './components/PaywallModal';
 import HeaderNotifications from './components/HeaderNotifications';
 import PWAReloadPrompt from './components/PWAReloadPrompt';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
@@ -31,8 +28,13 @@ import SubscriptionRenewalBanner from './components/SubscriptionRenewalBanner';
 import { usePaywall } from './hooks/usePaywall';
 import NativePermissionRequester from './components/NativePermissionRequester';
 import AutoAdsManager from './components/ads/AutoAdsManager';
-import OnboardingTour from './components/OnboardingTour';
 import { Building2 } from 'lucide-react';
+
+// Lazy-load heavy global overlays so initial 4G paint stays fast
+const GlobalSearch = lazy(() => import('./components/GlobalSearch'));
+const FloatingAssistant = lazy(() => import('./components/FloatingAssistant'));
+const PaywallModal = lazy(() => import('./components/PaywallModal'));
+const OnboardingTour = lazy(() => import('./components/OnboardingTour'));
 // Custom lazy loader that catches chunk errors and reloads
 const lazyWithRetry = (componentImport: () => Promise<any>) =>
   lazy(async () => {
@@ -63,6 +65,7 @@ const lazyWithRetry = (componentImport: () => Promise<any>) =>
 
 // LAZY LOADED PAGES — incluyendo Home y Login para reducir bundle inicial
 const Home = lazyWithRetry(() => import('./pages/Home'));
+const PublicCalculators = lazyWithRetry(() => import('./pages/PublicCalculators'));
 const Login = lazyWithRetry(() => import('./pages/Login'));
 const CreateInspection = lazyWithRetry(() => import('./pages/CreateInspection'));
 const Checklist = lazyWithRetry(() => import('./pages/Checklist'));
@@ -537,7 +540,7 @@ function App() {
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setIsSearchOpen(s => !s);
       }
@@ -563,7 +566,9 @@ function App() {
             <GlobalPrintGuard />
             <PushNotificationEnabler />
             <ThemeApplier />
-            <OnboardingTour />
+            <Suspense fallback={null}>
+              <OnboardingTour />
+            </Suspense>
             <OfflineStatusBar />
         <Toaster
           position="top-center"
@@ -588,7 +593,11 @@ function App() {
         <div className="app-container flex flex-col min-h-screen" style={{ position: 'relative' }}>
           <TopHeader setIsSidebarOpen={setIsSidebarOpen} setIsSearchOpen={setIsSearchOpen} />
 
-          {isSearchOpen && <GlobalSearch onClose={() => setIsSearchOpen(false)} />}
+          {isSearchOpen && (
+            <Suspense fallback={null}>
+              <GlobalSearch onClose={() => setIsSearchOpen(false)} />
+            </Suspense>
+          )}
 
           <div className="no-print">
             <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
@@ -616,6 +625,10 @@ function App() {
 
                   {/* Public Routes */}
                   <Route path="/" element={<Home />} />
+                  <Route path="/calculadoras" element={<PublicCalculators />} />
+                  <Route path="/calculadora-carga-de-fuego" element={<PublicCalculators />} />
+                  <Route path="/calculadora-iluminacion-srt-84" element={<PublicCalculators />} />
+                  <Route path="/calculadora-dlc-altura" element={<PublicCalculators />} />
                   <Route path="/ats" element={<ProtectedRoute><ATS /></ProtectedRoute>} />
                   <Route path="/ats/nuevo" element={<ProtectedRoute><ATS /></ProtectedRoute>} />
                   <Route path="/fire-load" element={<ProtectedRoute><FireLoad /></ProtectedRoute>} />
@@ -805,9 +818,15 @@ function App() {
             <Footer />
             <InstallBanner />
           </div>
-          <FloatingAssistant />
+          <Suspense fallback={null}>
+            <FloatingAssistant />
+          </Suspense>
           <BottomNav onMenuClick={() => setIsSidebarOpen(true)} />
-          <PaywallModal isOpen={showPaywallModal} onClose={() => setShowPaywallModal(false)} />
+          {showPaywallModal && (
+            <Suspense fallback={null}>
+              <PaywallModal isOpen={showPaywallModal} onClose={() => setShowPaywallModal(false)} />
+            </Suspense>
+          )}
           <AutoAdsManager />
         </div>
       </SyncProvider>

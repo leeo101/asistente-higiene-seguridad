@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Mic, MicOff, Sparkles, Loader2 } from 'lucide-react';
+import { MicOff, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
 import { usePaywall } from '../hooks/usePaywall';
@@ -8,16 +8,30 @@ import { API_BASE_URL } from '../config';
 interface VoiceDictationButtonProps {
   onTranscript: (text: string) => void;
   onSmartExtract?: (fields: Record<string, string>) => void;
+  /** Esquema personalizado de campos a extraer con IA: { clave: "descripción breve" } */
+  aiSchema?: Record<string, string>;
+  /** Texto opcional junto al ícono (ej. "Dictar con IA") */
+  label?: string;
   placeholder?: string;
   className?: string;
   size?: 'sm' | 'md' | 'lg';
   enableAI?: boolean;
 }
 
+const DEFAULT_AI_SCHEMA: Record<string, string> = {
+  empresa: 'Nombre de la empresa o cliente',
+  obra: 'Nombre de la obra o establecimiento',
+  sector: 'Sector o ubicación exacta',
+  tarea: 'Tarea o actividad realizada',
+  riesgo: 'Peligro o riesgo identificado',
+  medida: 'Medida preventiva o acción correctiva',
+};
+
 export default function VoiceDictationButton({
   onTranscript,
   onSmartExtract,
-  placeholder = 'Dictar por voz...',
+  aiSchema,
+  label,
   className = '',
   size = 'md',
   enableAI = false,
@@ -27,6 +41,95 @@ export default function VoiceDictationButton({
   const [isListening, setIsListening] = useState(false);
   const [isProcessingAI, setIsProcessingAI] = useState(false);
   const recognitionRef = useRef<any>(null);
+
+  // Refs para evitar recrear SpeechRecognition y abortar el dictado en cada re-render
+  const onTranscriptRef = useRef(onTranscript);
+  const onSmartExtractRef = useRef(onSmartExtract);
+  const enableAIRef = useRef(enableAI);
+  const aiSchemaRef = useRef(aiSchema);
+  const currentUserRef = useRef(currentUser);
+  const isProRef = useRef(isPro);
+  const requireProRef = useRef(requirePro);
+
+  onTranscriptRef.current = onTranscript;
+  onSmartExtractRef.current = onSmartExtract;
+  enableAIRef.current = enableAI;
+  aiSchemaRef.current = aiSchema;
+  currentUserRef.current = currentUser;
+  isProRef.current = isPro;
+  requireProRef.current = requirePro;
+
+  const processSmartAI = async (spokenText: string) => {
+    const user = currentUserRef.current;
+    const extractCb = onSmartExtractRef.current;
+    if (!user || !extractCb) return;
+
+    if (!navigator.onLine) {
+      toast('Sin conexión: texto dictado guardado localmente.', { icon: '📡' });
+      return;
+    }
+
+    if (!isProRef.current) {
+      requireProRef.current(() => {});
+      return;
+    }
+
+    setIsProcessingAI(true);
+    const toastId = toast.loading('IA estructurando datos dictados...');
+
+    try {
+      const schema = aiSchemaRef.current || DEFAULT_AI_SCHEMA;
+      const schemaLines = Object.entries(schema)
+        .map(([k, desc]) => `"${k}": "${desc}"`)
+        .join(',\n  ');
+
+      const prompt = [
+        'Actúa como estructurador técnico de formularios de Higiene y Seguridad Laboral (Argentina).',
+        'A partir del siguiente dictado de voz de campo, devolvé ÚNICAMENTE un objeto JSON válido (sin texto adicional ni markdown) con las claves que correspondan (dejá vacío "" si no se menciona):',
+        `{\n  ${schemaLines}\n}`,
+        `Dictado de campo: "${spokenText}"`,
+      ].join('\n\n');
+
+      const token = await user.getIdToken(true);
+      const res = await fetch(`${API_BASE_URL}/api/ai-chat`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ message: prompt }),
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        let parsed: Record<string, string> | null = null;
+
+        if (data && typeof data === 'object' && !data.response && !data.content && !data.text) {
+          parsed = data as Record<string, string>;
+        } else {
+          const content = String(data.response || data.content || data.text || '');
+          const match = content.match(/\{[\s\S]*\}/);
+          if (match) {
+            parsed = JSON.parse(match[0]);
+          }
+        }
+
+        if (parsed && typeof parsed === 'object') {
+          extractCb(parsed);
+          toast.success('¡Campos completados con IA!', { id: toastId });
+        } else {
+          toast.dismiss(toastId);
+        }
+      } else {
+        toast.error('No se pudo estructurar con IA. El texto dictado se conservó.', { id: toastId });
+      }
+    } catch (err) {
+      console.error('[VoiceDictation] AI process error:', err);
+      toast.error('Error al conectar con IA. El texto dictado se conservó.', { id: toastId });
+    } finally {
+      setIsProcessingAI(false);
+    }
+  };
 
   useEffect(() => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -51,9 +154,9 @@ export default function VoiceDictationButton({
 
       const text = finalTranscript || interimTranscript;
       if (text.trim()) {
-        onTranscript(text.trim());
+        onTranscriptRef.current(text.trim());
 
-        if (finalTranscript.trim() && enableAI && onSmartExtract) {
+        if (finalTranscript.trim() && enableAIRef.current && onSmartExtractRef.current) {
           processSmartAI(finalTranscript.trim());
         }
       }
@@ -64,7 +167,7 @@ export default function VoiceDictationButton({
       setIsListening(false);
       if (event.error === 'not-allowed') {
         toast.error('Permiso de micrófono denegado en el navegador');
-      } else if (event.error !== 'no-speech') {
+      } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
         toast.error('No se pudo procesar el audio');
       }
     };
@@ -84,65 +187,12 @@ export default function VoiceDictationButton({
         }
       }
     };
-  }, [onTranscript, enableAI, onSmartExtract]);
-
-  const processSmartAI = async (spokenText: string) => {
-    if (!currentUser || !onSmartExtract) return;
-    if (!isPro) {
-      requirePro(() => {});
-      return;
-    }
-    setIsProcessingAI(true);
-    const toastId = toast.loading('IA estructurando datos dictados...');
-
-    try {
-      const token = await currentUser.getIdToken(true);
-      const res = await fetch(`${API_BASE_URL}/api/ai-chat`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          messages: [
-            {
-              role: 'system',
-              content: `Eres un estructurador de datos EHS. Analiza la siguiente frase dictada por el usuario y extrae los datos relevantes en formato JSON sin formato adicional con llaves "empresa", "obra", "sector", "tarea", "riesgo", "medida".`
-            },
-            {
-              role: 'user',
-              content: spokenText
-            }
-          ]
-        })
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        const content = data.response || data.content || '';
-        const match = content.match(/\{[\s\S]*\}/);
-        if (match) {
-          const parsed = JSON.parse(match[0]);
-          onSmartExtract(parsed);
-          toast.success('¡Campos completados por IA!', { id: toastId });
-        } else {
-          toast.dismiss(toastId);
-        }
-      } else {
-        toast.dismiss(toastId);
-      }
-    } catch (err) {
-      console.error('[VoiceDictation] AI process error:', err);
-      toast.dismiss(toastId);
-    } finally {
-      setIsProcessingAI(false);
-    }
-  };
+  }, []);
 
   const toggleListening = () => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      toast.error('Tu navegador no soporta reconocimiento de voz por hardware');
+      toast.error('Tu navegador no soporta reconocimiento de voz');
       return;
     }
 
@@ -153,76 +203,61 @@ export default function VoiceDictationButton({
       try {
         recognitionRef.current?.start();
         setIsListening(true);
-        toast('Escuchando dictado...', { icon: '🎙️', duration: 3000 });
+        toast('Escuchando dictado en campo...', { icon: '🎙️', duration: 3000 });
       } catch (err) {
         console.error('[VoiceDictation] Start error:', err);
       }
     }
   };
 
-  const buttonSizeClasses = {
-    sm: 'w-8 h-8 rounded-lg text-xs',
-    md: 'w-10 h-10 rounded-xl text-sm',
-    lg: 'w-12 h-12 rounded-2xl text-base',
-  }[size];
-
-  const iconSizes = { sm: 16, md: 18, lg: 22 }[size];
+  const iconSizes = { sm: 16, md: 18, lg: 20 }[size];
 
   const getButtonStyle = (): React.CSSProperties => {
-    const dim = size === 'sm' ? '34px' : size === 'lg' ? '46px' : '40px';
+    const dim = size === 'sm' ? '34px' : size === 'lg' ? '44px' : '40px';
     const rad = size === 'sm' ? '8px' : '12px';
+
+    const base: React.CSSProperties = {
+      color: '#ffffff',
+      height: dim,
+      minHeight: dim,
+      width: label ? 'auto' : dim,
+      minWidth: dim,
+      padding: label ? '0 14px' : '0',
+      borderRadius: rad,
+      display: 'inline-flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: label ? '8px' : '0',
+      fontWeight: 700,
+      fontSize: size === 'sm' ? '0.78rem' : '0.85rem',
+      outline: 'none',
+      whiteSpace: 'nowrap',
+    };
 
     if (isListening) {
       return {
+        ...base,
         background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
-        color: '#ffffff',
         border: '1px solid #fca5a5',
-        boxShadow: '0 4px 15px rgba(239, 68, 68, 0.5)',
-        width: dim,
-        height: dim,
-        minWidth: dim,
-        minHeight: dim,
-        borderRadius: rad,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
+        boxShadow: '0 4px 15px rgba(239, 68, 68, 0.45)',
         cursor: 'pointer',
-        outline: 'none',
       };
     }
     if (isProcessingAI) {
       return {
+        ...base,
         background: 'linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)',
-        color: '#ffffff',
         border: '1px solid #c4b5fd',
         boxShadow: '0 4px 15px rgba(139, 92, 246, 0.4)',
-        width: dim,
-        height: dim,
-        minWidth: dim,
-        minHeight: dim,
-        borderRadius: rad,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
         cursor: 'wait',
-        outline: 'none',
       };
     }
     return {
+      ...base,
       background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-      color: '#ffffff',
       border: '1px solid #6ee7b7',
-      boxShadow: '0 4px 12px rgba(16, 185, 129, 0.4)',
-      width: dim,
-      height: dim,
-      minWidth: dim,
-      minHeight: dim,
-      borderRadius: rad,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
+      boxShadow: '0 4px 12px rgba(16, 185, 129, 0.35)',
       cursor: 'pointer',
-      outline: 'none',
     };
   };
 
@@ -232,40 +267,35 @@ export default function VoiceDictationButton({
         type="button"
         onClick={toggleListening}
         disabled={isProcessingAI}
-        title={isListening ? 'Detener dictado' : 'Dictar por voz 🎙️'}
+        title={isListening ? 'Detener dictado' : label || 'Dictar por voz'}
         style={getButtonStyle()}
-        className="hover:scale-105 active:scale-95 transition-transform"
+        className="hover:scale-[1.03] active:scale-95 transition-transform"
       >
         {isProcessingAI ? (
-          <Loader2 size={iconSizes} color="#ffffff" className="animate-spin" style={{ stroke: '#ffffff', color: '#ffffff' }} />
+          <Loader2 size={iconSizes} color="#ffffff" className="animate-spin shrink-0" />
         ) : isListening ? (
-          <MicOff size={iconSizes} color="#ffffff" className="animate-bounce" style={{ stroke: '#ffffff', color: '#ffffff' }} />
+          <MicOff size={iconSizes} color="#ffffff" className="animate-pulse shrink-0" />
         ) : (
-          <div className="flex items-center justify-center">
-            <svg 
-              width={iconSizes} 
-              height={iconSizes} 
-              viewBox="0 0 24 24" 
-              fill="none" 
-              stroke="#ffffff" 
-              strokeWidth="2.5" 
-              strokeLinecap="round" 
-              strokeLinejoin="round" 
-              style={{ 
-                width: `${iconSizes}px`, 
-                height: `${iconSizes}px`, 
-                minWidth: `${iconSizes}px`, 
-                minHeight: `${iconSizes}px`, 
-                stroke: '#ffffff', 
-                color: '#ffffff', 
-                display: 'block' 
-              }}
-            >
-              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z" />
-              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-              <line x1="12" y1="19" x2="12" y2="22" />
-            </svg>
-          </div>
+          <svg
+            width={iconSizes}
+            height={iconSizes}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#ffffff"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="shrink-0 block"
+          >
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z" />
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+            <line x1="12" y1="19" x2="12" y2="22" />
+          </svg>
+        )}
+        {label && (
+          <span>
+            {isProcessingAI ? 'Estructurando...' : isListening ? 'Detener dictado' : label}
+          </span>
         )}
       </button>
     </div>
