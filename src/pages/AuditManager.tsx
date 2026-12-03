@@ -885,7 +885,7 @@ function TabButton({ active, onClick, icon, label, count, badge, isMobile }: any
                 </span>
       }
             {badge > 0 &&
-      <span className="absolute top-[4px] right-[6px] w-[18px] h-[18px] bg-[#ef4444] text-[#fff] rounded-[50%] flex items-center justify-center text-[0.65rem] font-[900] shadow-[]">
+      <span className="absolute top-[4px] right-[6px] w-[18px] h-[18px] bg-[#ef4444] text-[#fff] rounded-[50%] flex items-center justify-center text-[0.65rem] font-[900] shadow-sm">
 
 
 

@@ -415,7 +415,7 @@ export default function Report(): React.ReactElement | null {
                         </div>
                         <div className="grid grid-template-columns-[repeat(2,_1fr)] gap-[1.2rem] p-[1rem] bg-[#f8fafc]">
                             {inspectionData.photos.map((photo, index) =>
-            <div key={index} className="border-[1px_solid_#e2e8f0] rounded-[20px] overflow-[hidden] p-[0.8rem] bg-[#f8fafc] page-break-inside-[avoid] shadow-[]">
+            <div key={index} className="border-[1px_solid_#e2e8f0] rounded-[20px] overflow-[hidden] p-[0.8rem] bg-[#f8fafc] page-break-inside-[avoid] shadow-sm">
                                     <img src={photo} alt={`Evidencia ${index + 1}`} className="w-[100%] h-[260px] object- rounded-[12px] mb-[0.8rem]" />
                                     <p className="m-[0] text-[0.8rem] font-[800] text-center text-[#6B778C] uppercase tracking-wider">Evidencia Fotográfica #{index + 1}</p>
                                 </div>

@@ -70,7 +70,7 @@ export default function OfflineIndicator() {
         border: isOffline ?
         '2px solid #f59e0b' :
         '2px solid #10b981'
-      }} className="fixed top-[16px] left-[50%] transform-[translateX(-50%)] z-[9999] w-[90%] max-w-[500px] p-[1rem_1.2rem] rounded-[12px] flex items-center gap-[0.8rem] shadow-[] animation-[slideDown_0.3s_ease-out]">
+      }} className="fixed top-[16px] left-[50%] transform-[translateX(-50%)] z-[9999] w-[90%] max-w-[500px] p-[1rem_1.2rem] rounded-[12px] flex items-center gap-[0.8rem] shadow-sm animation-[slideDown_0.3s_ease-out]">
       
             <style>
                 {`

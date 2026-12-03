@@ -243,7 +243,7 @@ function DetailModal({ measurement, onClose, isMobile, onPrint, calculateRiskLev
 
   return (
     <div style={{ alignItems: isMobile ? 'flex-end' : 'center', padding: isMobile ? '1rem' : '1.5rem' }} onClick={onClose} className="fixed inset-[0] bg-[rgba(0,0,0,0.7)] backdrop-filter-[blur(8px)] z-[9999] flex justify-center box-sizing-[border-box]">
-            <div className="card w-[100%] max-w-[600px] max-h-[] overflow-[auto] m-[0] box-sizing-[border-box] flex flex-col" style={{ borderRadius: isMobile ? '28px' : 'var(--radius-2xl)' }} onClick={(e) => e.stopPropagation()}>
+            <div className="card w-[100%] max-w-[600px] max-h-[85vh] overflow-[auto] m-[0] box-sizing-[border-box] flex flex-col" style={{ borderRadius: isMobile ? '28px' : 'var(--radius-2xl)' }} onClick={(e) => e.stopPropagation()}>
                 <div className="flex justify-between items-center mb-[1.5rem] pb-[1rem] border-b border-[var(--color-border)] p-[1.5rem_1.5rem_0]">
                     <h2 className="m-[0] text-[1.25rem] font-[900]">Detalle de Evaluación</h2>
                     <button onClick={onClose} className="p-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 transition-colors">

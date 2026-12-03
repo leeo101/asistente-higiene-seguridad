@@ -67,7 +67,7 @@ export default function OnboardingModal({ onClose }: OnboardingModalProps) {
 
 
       
-            <div className="bg-[var(--color-surface,_#fff)] rounded-[24px] max-w-[440px] w-[100%] shadow-[] overflow-[hidden] animation-[fadeInUp_0.35s_ease]">
+            <div className="bg-[var(--color-surface,_#fff)] rounded-[24px] max-w-[440px] w-[100%] shadow-sm overflow-[hidden] animation-[fadeInUp_0.35s_ease]">
 
 
 
@@ -127,7 +127,7 @@ export default function OnboardingModal({ onClose }: OnboardingModalProps) {
 
 
 
-          }} className="h-[8px] rounded-[4px] transition-[all_0.3s] cursor-pointer shadow-[]" />
+          }} className="h-[8px] rounded-[4px] transition-[all_0.3s] cursor-pointer shadow-sm" />
           )}
                 </div>
 

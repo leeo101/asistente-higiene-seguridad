@@ -128,7 +128,7 @@ export function DataTable<T extends Record<string, any>>({
   }
 
   return (
-    <div className="bg-[var(--color-surface)] rounded-[var(--radius-xl)] border-[1px_solid_var(--glass-border-subtle)] shadow-[] overflow-[hidden] flex flex-col">
+    <div className="bg-[var(--color-surface)] rounded-[var(--radius-xl)] border-[1px_solid_var(--glass-border-subtle)] shadow-sm overflow-[hidden] flex flex-col">
 
 
 

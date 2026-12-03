@@ -58,7 +58,7 @@ export default function EnvironmentalIncidentPdf({ report, onBack, isHeadless = 
             <div className="flex-[1] flex justify-center">
                 <div
           id="pdf-content"
-          className="pdf-container print-area w-[100%] max-w-[210mm] min-h-[297mm] p-[12mm_15mm] bg-[#ffffff] text-[#1e293b] shadow-[] rounded-[8px] box-sizing-[border-box] text-[9pt]"
+          className="pdf-container print-area w-[100%] max-w-[210mm] min-h-[297mm] p-[12mm_15mm] bg-[#ffffff] text-[#1e293b] shadow-sm rounded-[8px] box-sizing-[border-box] text-[9pt]"
           style={{
 
 

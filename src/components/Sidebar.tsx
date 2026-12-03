@@ -158,7 +158,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps): React.ReactE
           boxShadow: isOpen ? '20px 0 60px rgba(0,0,0,0.15)' : 'none'
 
 
-        }} className="fixed top-[0] left-[0] w-[285px] h-[100%] z-[1000] transition-[transform_0.3s_cubic-bezier(0.4,0,0.2,1),_visibility_0.3s] flex flex-col bg-[var(--color-surface)] border-r border-[var(--color-border)] max-h-[] overflow-[hidden] backdrop-filter-[blur(20px)] webkit-backdrop-filter-[blur(20px)]">
+        }} className="fixed top-[0] left-[0] w-[285px] h-[100%] z-[1000] transition-[transform_0.3s_cubic-bezier(0.4,0,0.2,1),_visibility_0.3s] flex flex-col bg-[var(--color-surface)] border-r border-[var(--color-border)] max-h-[85vh] overflow-[hidden] backdrop-filter-[blur(20px)] webkit-backdrop-filter-[blur(20px)]">
         
         {/* ── HEADER ── */}
         <div className="p-[1.5rem_1.2rem] relative overflow-[hidden] shrink-0 border-b border-[var(--color-border)]">
@@ -249,7 +249,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps): React.ReactE
                 onMouseOut={(e) => {if (!active) {e.currentTarget.style.background = 'transparent';}}} className="flex items-center gap-[0.9rem] p-[0.75rem_1rem] rounded-[12px] text-[0.9rem] transition-[all_0.2s_ease] border-[1px_solid_transparent] relative">
                   
                       {active &&
-                  <div className="absolute left-[-0.8rem] top-[15%] h-[70%] w-[4px] bg-[var(--color-primary)] rounded-[0_4px_4px_0] shadow-[]" />
+                  <div className="absolute left-[-0.8rem] top-[15%] h-[70%] w-[4px] bg-[var(--color-primary)] rounded-[0_4px_4px_0] shadow-sm" />
                   }
                       <span style={{ color: active ? 'var(--color-primary)' : 'var(--color-text-muted)' }} className="shrink-0">
                         {item.icon}
@@ -296,7 +296,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps): React.ReactE
                 e.currentTarget.style.transform = 'translateY(0)';
               }} className="flex items-center gap-[0.9rem] p-[1rem] rounded-[16px] bg-[linear-gradient(135deg,_rgba(59,_130,_246,_0.1),_rgba(139,_92,_246,_0.1))] border-[1px_solid_rgba(59,_130,_246,_0.2)] cursor-pointer transition-[all_0.3s_ease] relative overflow-[hidden]">
               
-                <div className="w-[32px] h-[32px] rounded-[10px] bg-[linear-gradient(135deg,_#f59e0b,_#fbbf24)] flex items-center justify-center shadow-[] shrink-0">
+                <div className="w-[32px] h-[32px] rounded-[10px] bg-[linear-gradient(135deg,_#f59e0b,_#fbbf24)] flex items-center justify-center shadow-sm shrink-0">
                   <Crown weight="fill" size={20} color="#ffffff" />
                 </div>
                 <div className="flex flex-col">

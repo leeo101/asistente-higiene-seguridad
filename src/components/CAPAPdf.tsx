@@ -76,7 +76,7 @@ export default function CAPAPdf({ data, customId }: CAPAPdfProps): React.ReactEl
     <div className="w-[100%] flex justify-center">
       <div
         id={elementId}
-        className="pdf-container print-area w-[100%] max-w-[210mm] min-h-0 h-auto p-[10mm_12mm] bg-[#ffffff] text-[#1e293b] shadow-[] rounded-[8px] box-sizing-[border-box] m-[0_auto] text-[9pt]"
+        className="pdf-container print-area w-[100%] max-w-[210mm] min-h-0 h-auto p-[10mm_12mm] bg-[#ffffff] text-[#1e293b] shadow-sm rounded-[8px] box-sizing-[border-box] m-[0_auto] text-[9pt]"
         style={{
           borderTop: isCritical ? '12px solid #dc2626' : '12px solid #2563eb'
         }}

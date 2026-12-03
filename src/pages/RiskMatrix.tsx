@@ -224,7 +224,7 @@ export default function RiskMatrix(): React.ReactElement | null {
             background: s.bg, border: `2px solid ${s.border}`
 
 
-          }} className="rounded-[16px] p-[1.5rem_1rem] text-center shadow-[]">
+          }} className="rounded-[16px] p-[1.5rem_1rem] text-center shadow-sm">
                             <div style={{ color: s.color }} className="text-[2.5rem] font-[900] leading-tight">{s.count}</div>
                             <div style={{ color: s.color }} className="text-[0.75rem] font-[800] uppercase tracking-wider mt-[0.5rem]">{s.label}</div>
                         </div>
@@ -282,7 +282,7 @@ export default function RiskMatrix(): React.ReactElement | null {
               border: `2px solid ${level.border}`
 
 
-            }} className="bg-[var(--color-surface)] rounded-[18px] p-[1.5rem] shadow-[] relative">
+            }} className="bg-[var(--color-surface)] rounded-[18px] p-[1.5rem] shadow-sm relative">
                             {/* Row Header */}
                             <div className="flex justify-between items-center mb-[1.2rem]">
                                 <div className="flex items-center gap-[0.8rem]">

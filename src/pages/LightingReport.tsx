@@ -1299,7 +1299,7 @@ export default function LightingReport(): React.ReactElement | null {
                 </div>
 
                 {/* SECCIÓN DE DATOS OBTENIDOS POR */}
-                <div className="card animate-fade-in mt-[2.5rem] bg-[rgba(var(--color-surface-rgb),_0.3)] border-[1px_solid_var(--glass-border)] rounded-[var(--radius-xl)] p-[2.5rem] shadow-[] clear-[both]">
+                <div className="card animate-fade-in mt-[2.5rem] bg-[rgba(var(--color-surface-rgb),_0.3)] border-[1px_solid_var(--glass-border)] rounded-[var(--radius-xl)] p-[2.5rem] shadow-sm clear-[both]">
                     <h3 className="mt-[0] mb-[2rem] flex items-center gap-[0.7rem] text-amber-500 dark:text-amber-400 font-extrabold text-[1.25rem] uppercase tracking-wider">
                         <ShieldCheck size={22} className="text-amber-500" /> Firmas y Validación
                     </h3>

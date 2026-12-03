@@ -80,7 +80,7 @@ export default function ReportsReport(): React.ReactElement | null {
                 <></>
             </div>
 
-            <div id="pdf-content" className="card report-print p-[3rem] min-h-[29.7cm] h-[auto] pb-[5rem] bg-[#ffffff] text-[#1e293b] shadow-[] relative">
+            <div id="pdf-content" className="card report-print p-[3rem] min-h-[29.7cm] h-[auto] pb-[5rem] bg-[#ffffff] text-[#1e293b] shadow-sm relative">
 
 
 
@@ -151,7 +151,7 @@ export default function ReportsReport(): React.ReactElement | null {
                             Personal Interviniente / Firmas
                         </h4>
                         <div className="overflow-x-auto w-full">
-                            <table className="w-[100%] min-w-[] border-collapse-[collapse] text-[0.85rem]">
+                            <table className="w-[100%] min-w-0 border-collapse-[collapse] text-[0.85rem]">
                                 <thead>
                                     <tr className="bg-[#f1f5f9]">
                                         <th className="border-[1px_solid_#e2e8f0] p-[0.8rem] text-left text-[#475569]">Nombre y Apellido</th>

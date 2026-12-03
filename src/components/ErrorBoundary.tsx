@@ -71,7 +71,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
 
           
-          <div className="max-w-[600px] text-center bg-[rgba(255,_255,_255,_0.1)] backdrop-filter-[blur(10px)] rounded-[20px] p-[3rem] shadow-[]">
+          <div className="max-w-[600px] text-center bg-[rgba(255,_255,_255,_0.1)] backdrop-filter-[blur(10px)] rounded-[20px] p-[3rem] shadow-sm">
 
 
 
@@ -112,7 +112,7 @@ export class ErrorBoundary extends Component<Props, State> {
             </p>
 
             {import.meta.env.DEV && this.state.error &&
-            <div className="bg-[rgba(0,_0,_0,_0.2)] rounded-[12px] p-[1.5rem] mb-[2rem] text-left text-[0.85rem] max-h-[] overflow-[auto]">
+            <div className="bg-[rgba(0,_0,_0,_0.2)] rounded-[12px] p-[1.5rem] mb-[2rem] text-left text-[0.85rem] max-h-[85vh] overflow-[auto]">
 
 
 

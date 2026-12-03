@@ -154,7 +154,7 @@ export default function EnvironmentalIncidents() {
         sourceId: incident.id,
         status: 'Draft'
       };
-      navigate('/capa-manager', { state: { draftCapa, fromIncident: incident.id } });
+      navigate('/capa', { state: { draftCapa, fromIncident: incident.id } });
     } catch (e) {
       console.error('Error al derivar a CAPA', e);
       toast.error('No se pudo derivar la acción a CAPA');

@@ -766,7 +766,7 @@ export default function AIChatAdvisor(): React.ReactElement | null {
                             />
                         </div>
                         {history.length > 0 &&
-          <button onClick={handleExportCSV} className="flex-[0_1_auto] flex items-center gap-[0.4rem] bg-[var(--color-primary)] border-none rounded-[16px] p-[1rem_1.5rem] text-[1rem] font-[800] cursor-pointer text-[#ffffff] shadow-[]">
+          <button onClick={handleExportCSV} className="flex-[0_1_auto] flex items-center gap-[0.4rem] bg-[var(--color-primary)] border-none rounded-[16px] p-[1rem_1.5rem] text-[1rem] font-[800] cursor-pointer text-[#ffffff] shadow-sm">
                                 <Download size={20} /> Excel
                             </button>
           }
@@ -807,7 +807,7 @@ export default function AIChatAdvisor(): React.ReactElement | null {
             <HistoryPanel onLoad={handleLoadHistory} />
 
             {/* Input Section */}
-            <div className="p-[2rem] mb-[2rem] rounded-[16px] bg-[var(--color-surface)] border-[1px_solid_var(--color-border)] shadow-[]">
+            <div className="p-[2rem] mb-[2rem] rounded-[16px] bg-[var(--color-surface)] border-[1px_solid_var(--color-border)] shadow-sm">
                 <div className="flex items-center gap-[0.75rem] mb-[0.5rem]">
                     <div className="w-[40px] h-[40px] rounded-[12px] bg-[rgba(16,185,129,0.15)] flex items-center justify-center text-[#10b981]">
                         
@@ -875,7 +875,7 @@ export default function AIChatAdvisor(): React.ReactElement | null {
                         {loading ?
               <>
                                 <Loader2 size={22} className="animate-spin" />
-                                <span className="min-w-[] text-left">{LOADING_MESSAGES[loadingTextIndex]}</span>
+                                <span className="min-w-0 text-left">{LOADING_MESSAGES[loadingTextIndex]}</span>
                             </> :
 
               <>
@@ -895,7 +895,7 @@ export default function AIChatAdvisor(): React.ReactElement | null {
                         <div className="flex gap-[0.8rem]">
                             <button
                 onClick={handleDownloadPDF}
-                className="btn-secondary flex items-center gap-[0.5rem] p-[0.6rem_1.2rem] rounded-[10px] mt-[0] w-[auto] bg-[linear-gradient(135deg,_#8b5cf6,_#7c3aed)] text-[#ffffff] border-none text-[0.9rem] font-[600] shadow-[]">
+                className="btn-secondary flex items-center gap-[0.5rem] p-[0.6rem_1.2rem] rounded-[10px] mt-[0] w-[auto] bg-[linear-gradient(135deg,_#8b5cf6,_#7c3aed)] text-[#ffffff] border-none text-[0.9rem] font-[600] shadow-sm">
 
 
 

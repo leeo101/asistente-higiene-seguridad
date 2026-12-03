@@ -1570,7 +1570,7 @@ export default function Home(): React.ReactElement {
             {recentWorks.map((work, i) =>
               <div
                 key={i}
-                className="card p-[1.2rem] flex items-center gap-[1.2rem] transition-[all_0.2s_ease] bg-[var(--color-surface)] border-[1px_solid_var(--color-border)] rounded-[16px] cursor-pointer shadow-[]"
+                className="card p-[1.2rem] flex items-center gap-[1.2rem] transition-[all_0.2s_ease] bg-[var(--color-surface)] border-[1px_solid_var(--color-border)] rounded-[16px] cursor-pointer shadow-sm"
 
 
 

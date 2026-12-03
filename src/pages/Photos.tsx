@@ -112,7 +112,7 @@ export default function Photos(): React.ReactElement | null {
 
 
         onClick={triggerCapture} className="border-[2px_dashed_var(--color-primary)] rounded-[24px] min-h-[220px] flex flex-col items-center justify-center bg-[rgba(37,_99,_235,_0.03)] mb-[2rem] cursor-pointer p-[2rem] transition-[all_0.3s_ease]">
-                <div className="bg-[var(--color-primary)] p-[1rem] rounded-[50%] mb-[1rem] shadow-[]">
+                <div className="bg-[var(--color-primary)] p-[1rem] rounded-[50%] mb-[1rem] shadow-sm">
                     <Camera size={32} color="white" />
                 </div>
                 <p className="font-[800] text-center text-[var(--color-primary)] text-[1.1rem]">Toca para capturar fotos</p>
@@ -122,7 +122,7 @@ export default function Photos(): React.ReactElement | null {
             {photos.length > 0 &&
       <div className="grid grid-template-columns-[repeat(auto-fill,_minmax(140px,_1fr))] gap-[1rem] mb-[2rem]">
                     {photos.map((photo, index) =>
-        <div key={index} className="relative rounded-[16px] overflow-[hidden] shadow-[] h-[140px]">
+        <div key={index} className="relative rounded-[16px] overflow-[hidden] shadow-sm h-[140px]">
                             <img src={photo} alt={`Captura ${index}`} className="w-[100%] h-[100%] object-" />
                             <button
 
@@ -140,7 +140,7 @@ export default function Photos(): React.ReactElement | null {
 
 
 
-            onClick={(e) => {e.stopPropagation();setPhotos(photos.filter((_, i) => i !== index));}} className="absolute top-[8px] right-[8px] w-[32px] h-[32px] bg-[#ef4444] text-[#ffffff] rounded-[10px] border-none cursor-pointer flex items-center justify-center shadow-[]">
+            onClick={(e) => {e.stopPropagation();setPhotos(photos.filter((_, i) => i !== index));}} className="absolute top-[8px] right-[8px] w-[32px] h-[32px] bg-[#ef4444] text-[#ffffff] rounded-[10px] border-none cursor-pointer flex items-center justify-center shadow-sm">
             
                                 <Trash2 size={16} />
                             </button>

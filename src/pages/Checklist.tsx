@@ -116,7 +116,7 @@ export default function Checklist(): React.ReactElement | null {
             <Breadcrumbs />
 
             {/* ═══ Premium Header ═══ */}
-            <div className="mb-[1.5rem] p-[1.5rem_2rem] bg-[linear-gradient(135deg,_#0052CC_0%,_#003d99_50%,_#001a66_100%)] rounded-[24] flex justify-between items-center flex-wrap gap-[1rem] shadow-[] relative overflow-[hidden]">
+            <div className="mb-[1.5rem] p-[1.5rem_2rem] bg-[linear-gradient(135deg,_#0052CC_0%,_#003d99_50%,_#001a66_100%)] rounded-[24] flex justify-between items-center flex-wrap gap-[1rem] shadow-sm relative overflow-[hidden]">
 
 
 
@@ -130,7 +130,7 @@ export default function Checklist(): React.ReactElement | null {
 
                 <div className="flex items-center gap-[1rem] relative z-[1]">
                     <></>
-                    <div className="w-[56] h-[56] bg-[rgba(255,255,255,0.15)] backdrop-filter-[blur(12px)] rounded-[16] flex items-center justify-center border-[1px_solid_rgba(255,255,255,0.2)] shadow-[]">
+                    <div className="w-[56] h-[56] bg-[rgba(255,255,255,0.15)] backdrop-filter-[blur(12px)] rounded-[16] flex items-center justify-center border-[1px_solid_rgba(255,255,255,0.2)] shadow-sm">
 
 
 
@@ -140,7 +140,7 @@ export default function Checklist(): React.ReactElement | null {
             
                         <ClipboardCheck size={30} color="#fff" strokeWidth={2.5} />
                     </div>
-                    <div className="flex-[1] min-w-[]">
+                    <div className="flex-[1] min-w-0">
                         {isEditingTitle ?
             <input
               value={title}

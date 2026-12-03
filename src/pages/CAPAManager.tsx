@@ -356,7 +356,7 @@ export default function CAPAManager(): React.ReactElement | null {
                 <div className="flex gap-[1rem] flex-wrap">
                     <></>
                     <button
-            onClick={() => navigate('/capa/new')} className="flex items-center gap-[0.8rem] p-[0.8rem_1.5rem] bg-[linear-gradient(135deg,_#36B37E_0%,_#2A9365_100%)] text-[white] border-none rounded-[12px] font-[800] text-[0.95rem] cursor-pointer shadow-[]">
+            onClick={() => navigate('/capa/new')} className="flex items-center gap-[0.8rem] p-[0.8rem_1.5rem] bg-[linear-gradient(135deg,_#36B37E_0%,_#2A9365_100%)] text-[white] border-none rounded-[12px] font-[800] text-[0.95rem] cursor-pointer shadow-sm">
                         <Plus size={20} strokeWidth={2.5} /> NUEVA CAPA
                     </button>
                 </div>
@@ -463,7 +463,7 @@ export default function CAPAManager(): React.ReactElement | null {
         flexWrap: isMobile ? 'wrap' : 'nowrap'
 
 
-      }} className="flex mb-[2rem] bg-[var(--color-surface)] border-[1px_solid_var(--glass-border)] p-[0.35rem] shadow-[] backdrop-filter-[blur(20px)]">
+      }} className="flex mb-[2rem] bg-[var(--color-surface)] border-[1px_solid_var(--glass-border)] p-[0.35rem] shadow-sm backdrop-filter-[blur(20px)]">
                 <TabButton
           active={activeTab === 'all'}
           onClick={() => setActiveTab('all')}
@@ -715,7 +715,7 @@ export default function CAPAManager(): React.ReactElement | null {
 // Componentes Auxiliares
 function StatCard({ icon, label, value, color, gradient, isMobile }: any) {
   return (
-    <div className="capa-stat-card bg-[var(--glass-bg)] backdrop-filter-[blur(20px)] border-[1px_solid_var(--glass-border)] shadow-[] rounded-[var(--radius-2xl)] relative overflow-[hidden] cursor-pointer" style={{
+    <div className="capa-stat-card bg-[var(--glass-bg)] backdrop-filter-[blur(20px)] border-[1px_solid_var(--glass-border)] shadow-sm rounded-[var(--radius-2xl)] relative overflow-[hidden] cursor-pointer" style={{
       padding: isMobile ? '0.75rem' : '1.5rem',
 
 
@@ -803,7 +803,7 @@ function TabButton({ active, onClick, icon, label, count }) {
 
 
 
-      }} className="flex items-center gap-[0.5rem] p-[0.6rem_1.25rem] rounded-[var(--radius-full)] cursor-pointer font-[800] text-[0.85rem] transition-[all_0.2s] flex-[1] justify-center min-w-[]">
+      }} className="flex items-center gap-[0.5rem] p-[0.6rem_1.25rem] rounded-[var(--radius-full)] cursor-pointer font-[800] text-[0.85rem] transition-[all_0.2s] flex-[1] justify-center min-w-0">
       
             {icon}
             <span>{label}</span>
@@ -977,7 +977,7 @@ function CapaCard({ capa, statusConfig, priorityConfig, capaType, onUpdateStatus
 
 
 
-          title="Iniciar" className="p-[0.6rem_0.85rem] bg-[linear-gradient(135deg,_#3b82f6,_#1d4ed8)] border-none rounded-[var(--radius-lg)] cursor-pointer text-[#fff] font-[800] text-[0.75rem] shadow-[] flex items-center gap-[0.25rem]">
+          title="Iniciar" className="p-[0.6rem_0.85rem] bg-[linear-gradient(135deg,_#3b82f6,_#1d4ed8)] border-none rounded-[var(--radius-lg)] cursor-pointer text-[#fff] font-[800] text-[0.75rem] shadow-sm flex items-center gap-[0.25rem]">
           
                         <Clock size={14} />
                         <span>Iniciar</span>
@@ -1001,7 +1001,7 @@ function CapaCard({ capa, statusConfig, priorityConfig, capaType, onUpdateStatus
             flex: isMobile ? 1 : 'none'
 
 
-          }} className="bg-[#3b82f6] border-none rounded-[var(--radius-lg)] cursor-pointer text-[#fff] font-[800] text-[0.75rem] flex items-center justify-center gap-[0.35rem] shadow-[]">
+          }} className="bg-[#3b82f6] border-none rounded-[var(--radius-lg)] cursor-pointer text-[#fff] font-[800] text-[0.75rem] flex items-center justify-center gap-[0.35rem] shadow-sm">
           
                         <Plus size={15} />
                         <span>Acción</span>
@@ -1177,7 +1177,7 @@ function CapaDetailModal({ capa, statusConfig, priorityConfig, capaType, onClose
                     <button onClick={onClose} className="p-[0.4rem] bg-[rgba(239,_68,_68,_0.08)] border-none rounded-[var(--radius-md)] cursor-pointer text-[#ef4444] flex items-center justify-center"><XCircle size={22} /></button>
                 </div>
 
-                <div className="p-[2rem] max-h-[] overflow-y-auto">
+                <div className="p-[2rem] max-h-[85vh] overflow-y-auto">
                     {/* Info Grid */}
                     <div className="grid grid-template-columns-[1fr_1fr] gap-[1.25rem] mb-[1.75rem] p-[1rem_1.25rem] bg-[var(--color-background)] border-[1px_solid_var(--glass-border-subtle)] rounded-[var(--radius-xl)]">
                         <InfoDetail label="Origen" value={capa.source ? CAPA_SOURCES.find((s) => s.id === capa.source)?.name : '-'} />
@@ -1225,7 +1225,7 @@ function CapaDetailModal({ capa, statusConfig, priorityConfig, capaType, onClose
                             <h3 className="text-[0.8rem] font-[800] mb-[0.75rem] uppercase text-[var(--color-text-muted)] tracking-wider">Acciones del Plan ({capa.actions.length})</h3>
                             <div className="flex flex-col gap-[0.6rem]">
                                 {capa.actions.map((action, idx) =>
-              <div key={action.id} style={{ background: action.status === 'completed' ? 'rgba(16, 185, 129, 0.04)' : 'var(--color-background)', border: `1px solid ${action.status === 'completed' ? '#10b981' : 'var(--glass-border-subtle)'}` }} className="p-[0.85rem_1.25rem] rounded-[var(--radius-xl)] shadow-[]">
+              <div key={action.id} style={{ background: action.status === 'completed' ? 'rgba(16, 185, 129, 0.04)' : 'var(--color-background)', border: `1px solid ${action.status === 'completed' ? '#10b981' : 'var(--glass-border-subtle)'}` }} className="p-[0.85rem_1.25rem] rounded-[var(--radius-xl)] shadow-sm">
                                         <div className="flex items-center gap-[0.75rem]">
                                             <div style={{ background: action.status === 'completed' ? '#10b981' : 'rgba(var(--color-primary-rgb), 0.1)', color: action.status === 'completed' ? '#fff' : 'var(--color-primary)' }} className="w-[28px] h-[28px] rounded-[50%] flex items-center text-[0.8rem] font-[900] shrink-0 justify-center">{idx + 1}</div>
                                             <div className="flex-[1] min-w-0">
@@ -1251,7 +1251,7 @@ function CapaDetailModal({ capa, statusConfig, priorityConfig, capaType, onClose
             <div className="mt-[0.75rem] p-[1.25rem] bg-[var(--color-background)] border-[1px_solid_var(--glass-border-subtle)] rounded-[var(--radius-xl)]">
                                     {capa.timeline.map((event, idx) =>
               <div key={idx} style={{ borderBottom: idx < capa.timeline.length - 1 ? '1px solid var(--glass-border-subtle)' : 'none' }} className="flex gap-[0.75rem] mb-[0.75rem] pb-[0.75rem]">
-                                            <div className="w-[10px] h-[10px] bg-[var(--color-primary)] rounded-[50%] mt-[5px] shrink-0 shadow-[]" />
+                                            <div className="w-[10px] h-[10px] bg-[var(--color-primary)] rounded-[50%] mt-[5px] shrink-0 shadow-sm" />
                                             <div>
                                                 <div className="text-[0.85rem] font-[700] text-[var(--color-text)]">{event.event}</div>
                                                 <div className="text-[0.75rem] text-[var(--color-text-muted)] font-[600]">{new Date(event.date).toLocaleString()} • {event.user}</div>

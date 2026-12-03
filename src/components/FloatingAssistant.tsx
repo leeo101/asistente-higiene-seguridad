@@ -427,7 +427,7 @@ export default function FloatingAssistant() {
         
                     <div
           ref={menuRef}
-          className="assistant-panel-anim w-[100%] pointer-events-[all] flex flex-col p-[1.2rem] overflow-y-auto bg-[var(--color-surface)] shadow-[] border-[1px_solid_var(--color-border)] rounded-[24px]"
+          className="assistant-panel-anim w-[100%] pointer-events-[all] flex flex-col p-[1.2rem] overflow-y-auto bg-[var(--color-surface)] shadow-sm border-[1px_solid_var(--color-border)] rounded-[24px]"
           style={{
             maxHeight: isMobile ? '88vh' : 'calc(100vh - 120px)',
             height: isMobile ? '88vh' : '540px',
@@ -456,7 +456,7 @@ export default function FloatingAssistant() {
                         <div className="flex gap-[0.6rem] items-center">
                             {!isPro &&
               <button
-                onClick={() => navigate('/subscribe')} className="p-[0.35rem_0.7rem] bg-[var(--gradient-premium)] text-[white] text-[0.7rem] font-[900] rounded-[10px] border-none shadow-[] cursor-pointer">
+                onClick={() => navigate('/subscribe')} className="p-[0.35rem_0.7rem] bg-[var(--gradient-premium)] text-[white] text-[0.7rem] font-[900] rounded-[10px] border-none shadow-sm cursor-pointer">
 
 
 
@@ -511,7 +511,7 @@ export default function FloatingAssistant() {
                         {activeTab === 'id' ?
             <div className="page-transition p-[0.5rem_0]">
                                 {/* Digital ID Card */}
-                                <div className="bg-[linear-gradient(135deg,_#1e293b_0%,_#0f172a_100%)] rounded-[24px] p-[1.5rem] relative overflow-[hidden] shadow-[] border-[1px_solid_rgba(255,255,255,0.1)] text-[white]">
+                                <div className="bg-[linear-gradient(135deg,_#1e293b_0%,_#0f172a_100%)] rounded-[24px] p-[1.5rem] relative overflow-[hidden] shadow-sm border-[1px_solid_rgba(255,255,255,0.1)] text-[white]">
 
 
 
@@ -532,7 +532,7 @@ export default function FloatingAssistant() {
 
                                     {/* User Info */}
                                     <div className="flex gap-[1rem] items-center mb-[1.2rem]">
-                                        <div className="w-[60px] h-[60px] rounded-[16px] overflow-[hidden] border-[2px_solid_var(--color-primary)] bg-[#1e293b] flex items-center justify-center shadow-[]">
+                                        <div className="w-[60px] h-[60px] rounded-[16px] overflow-[hidden] border-[2px_solid_var(--color-primary)] bg-[#1e293b] flex items-center justify-center shadow-sm">
 
 
 
@@ -572,7 +572,7 @@ export default function FloatingAssistant() {
                                                 {currentUser?.uid?.substring(0, 14).toUpperCase()}
                                             </div>
                                         </div>
-                                        <div className="bg-[white] p-[4px] rounded-[8px] flex items-center justify-center shadow-[]">
+                                        <div className="bg-[white] p-[4px] rounded-[8px] flex items-center justify-center shadow-sm">
 
 
 
@@ -612,7 +612,7 @@ export default function FloatingAssistant() {
 
 
 
-                className="hover-lift flex items-center justify-between p-[0.9rem_1.1rem] bg-[var(--color-background)] rounded-[16px] border-[1px_solid_var(--color-border)] text-left cursor-pointer w-[100%] transition-[all_0.2s_ease] shadow-[]">
+                className="hover-lift flex items-center justify-between p-[0.9rem_1.1rem] bg-[var(--color-background)] rounded-[16px] border-[1px_solid_var(--color-border)] text-left cursor-pointer w-[100%] transition-[all_0.2s_ease] shadow-sm">
                 
                                         <div className="flex items-center gap-[0.9rem]">
                                             <div style={{

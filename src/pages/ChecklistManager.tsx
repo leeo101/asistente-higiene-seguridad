@@ -1841,7 +1841,7 @@ export default function ChecklistManager(): React.ReactElement | null {
       <>
             <div className="animate-fade-in ats-editor-panel">
             {showTutorialBanner &&
-        <div className="no-print bg-[linear-gradient(135deg,_#3b82f6_0%,_#2563eb_100%)] text-[#fff] p-[1rem_1.5rem] rounded-[16px] mb-[1.5rem] mt-[1.5rem] flex justify-between items-center shadow-[] relative flex-wrap gap-[1rem]">
+        <div className="no-print bg-[linear-gradient(135deg,_#3b82f6_0%,_#2563eb_100%)] text-[#fff] p-[1rem_1.5rem] rounded-[16px] mb-[1.5rem] mt-[1.5rem] flex justify-between items-center shadow-sm relative flex-wrap gap-[1rem]">
                     <div className="flex items-start gap-[1rem] flex-[1]">
                         <div className="bg-[rgba(255,255,255,0.2)] p-[0.6rem] rounded-[12px]">
                             <Info size={24} />
@@ -1857,7 +1857,7 @@ export default function ChecklistManager(): React.ReactElement | null {
             onClick={() => {
               setShowTutorialBanner(false);
               localStorage.setItem('checklist_tutorial_seen', 'true');
-            }} className="bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 border-none p-[0.6rem_1.2rem] rounded-[10px] font-[900] cursor-pointer shrink-0 shadow-[]">
+            }} className="bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 border-none p-[0.6rem_1.2rem] rounded-[10px] font-[900] cursor-pointer shrink-0 shadow-sm">
 
             
                         Entendido

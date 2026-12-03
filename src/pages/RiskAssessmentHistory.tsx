@@ -104,7 +104,7 @@ export default function RiskAssessmentHistory(): React.ReactElement | null {
             </div>
 
             <div className="flex items-center justify-between gap-[1rem] mb-[2rem] flex-wrap">
-                <div className="flex items-center gap-[0.8rem] min-w-[]">
+                <div className="flex items-center gap-[0.8rem] min-w-0">
                     <></>
                     <div>
                         <h1 className="m-[0] text-[clamp(1.1rem,_4vw,_1.4rem)] font-[800] leading-tight">Evaluación de Riesgos</h1>
@@ -113,7 +113,7 @@ export default function RiskAssessmentHistory(): React.ReactElement | null {
                 </div>
                 <button
           onClick={() => navigate('/risk')}
-          className="btn-primary p-[0.6rem_1rem] flex items-center gap-[0.5rem] text-[0.85rem] w-[auto] m-[0] bg-[linear-gradient(135deg,_#ef4444,_#dc2626)] shadow-[]">
+          className="btn-primary p-[0.6rem_1rem] flex items-center gap-[0.5rem] text-[0.85rem] w-[auto] m-[0] bg-[linear-gradient(135deg,_#ef4444,_#dc2626)] shadow-sm">
 
           
                     <Plus size={18} /> <span className="hidden sm:inline">NUEV0</span>

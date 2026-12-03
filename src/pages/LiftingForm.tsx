@@ -636,7 +636,7 @@ export default function LiftingForm(): React.ReactElement | null {
 
             <ModuleFormSection title="Firmas y Autorizaciones" icon={<Pencil />}>
                         {/* Signature Visibility Toggles (Pill style) */}
-                        <div className="no-print mb-[2rem] p-[1.2rem] bg-[var(--color-surface)] border-[1px_solid_var(--color-border)] rounded-[16px] flex flex-col gap-[1rem] shadow-[]">
+                        <div className="no-print mb-[2rem] p-[1.2rem] bg-[var(--color-surface)] border-[1px_solid_var(--color-border)] rounded-[16px] flex flex-col gap-[1rem] shadow-sm">
                             <div className="text-[var(--color-text)] text-[0.85rem] font-[800] uppercase tracking-wider">
                                 INCLUIR FIRMAS EN EL DOCUMENTO:
                             </div>

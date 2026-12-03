@@ -68,7 +68,7 @@ export default function TrainingPdfGenerator({ data, onBack = () => window.histo
             <div className="flex-[1] flex justify-center overflow-x-auto">
                 <div
           id={id}
-          className="pdf-container print-area p-[12mm_15mm] bg-[#ffffff] text-[#1e293b] shadow-[] rounded-[8px] box-sizing-[border-box] m-[0_auto] text-[9pt] border-top-[12px_solid_#2563eb]"
+          className="pdf-container print-area p-[12mm_15mm] bg-[#ffffff] text-[#1e293b] shadow-sm rounded-[8px] box-sizing-[border-box] m-[0_auto] text-[9pt] border-top-[12px_solid_#2563eb]"
           ref={componentRef}
           style={{
             width: isLandscape ? '297mm' : '210mm',

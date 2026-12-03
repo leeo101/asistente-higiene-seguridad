@@ -30,7 +30,7 @@ export default function RiskAssessmentPdfGenerator({ assessmentData }: {assessme
     <div className="w-[100%] flex justify-center">
             <div
         id="pdf-content"
-        className="pdf-container print-area w-[100%] max-w-[210mm] min-h-[297mm] p-[20mm] bg-[#ffffff] text-[#000000] shadow-[] rounded-[8px] box-sizing-[border-box] m-[0_auto] text-[10pt]">
+        className="pdf-container print-area w-[100%] max-w-[210mm] min-h-[297mm] p-[20mm] bg-[#ffffff] text-[#000000] shadow-sm rounded-[8px] box-sizing-[border-box] m-[0_auto] text-[10pt]">
 
 
 

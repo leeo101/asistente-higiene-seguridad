@@ -76,7 +76,7 @@ export default function StopCardPdfGenerator({ card }: {card: any;}): React.Reac
     <div className="w-[100%] flex justify-center">
             <div
         id="stop-card-pdf-content"
-        className="pdf-container card print-area w-[100%] max-w-[210mm] min-h-[297mm] p-[15mm_20mm] bg-[#ffffff] text-[#000000] shadow-[] rounded-[12px] box-sizing-[border-box] m-[0_auto]"
+        className="pdf-container card print-area w-[100%] max-w-[210mm] min-h-[297mm] p-[15mm_20mm] bg-[#ffffff] text-[#000000] shadow-sm rounded-[12px] box-sizing-[border-box] m-[0_auto]"
         ref={componentRef}>
 
 
@@ -176,7 +176,7 @@ export default function StopCardPdfGenerator({ card }: {card: any;}): React.Reac
                     </div>
                     
                     <div className="ml-[20px] shrink-0 text-right flex flex-col items-end gap-[0.4rem]">
-                        <CompanyLogo style={{ maxHeight: '45px', maxWidth: '140px', objectFit: 'contain' }} className="bg-[#ffffff] p-[8px] rounded-[8px] shadow-[]" />
+                        <CompanyLogo style={{ maxHeight: '45px', maxWidth: '140px', objectFit: 'contain' }} className="bg-[#ffffff] p-[8px] rounded-[8px] shadow-sm" />
 
 
 
@@ -203,8 +203,8 @@ export default function StopCardPdfGenerator({ card }: {card: any;}): React.Reac
           border: `2px solid ${typeConfig.border}`
 
 
-        }} className="flex items-stretch gap-[1.5rem] p-[1.5rem] rounded-[12px] mb-[2rem] shadow-[]">
-                    <div className="flex items-center justify-center bg-[#ffffff] rounded-[12px] p-[1rem] min-w-[] shadow-[]">
+        }} className="flex items-stretch gap-[1.5rem] p-[1.5rem] rounded-[12px] mb-[2rem] shadow-sm">
+                    <div className="flex items-center justify-center bg-[#ffffff] rounded-[12px] p-[1rem] min-w-0 shadow-sm">
 
 
 
@@ -458,7 +458,7 @@ export default function StopCardPdfGenerator({ card }: {card: any;}): React.Reac
 
 
             
-                            <div className="w-[100%] max-w-[450px] h-[320px] rounded-[8px] border-[2px_solid_#cbd5e1] m-[0_auto] bg-[#f1f5f9] shadow-[]">
+                            <div className="w-[100%] max-w-[450px] h-[320px] rounded-[8px] border-[2px_solid_#cbd5e1] m-[0_auto] bg-[#f1f5f9] shadow-sm">
 
 
 

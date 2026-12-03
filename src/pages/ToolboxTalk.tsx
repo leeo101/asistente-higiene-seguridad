@@ -153,7 +153,7 @@ function SectionHeader({ icon, title, rightContent }: {icon: React.ReactNode;tit
 
 
         
-                <div className="w-[36] h-[36] bg-[linear-gradient(135deg,_#0052CC,_#0077ff)] rounded-[10] flex items-center justify-center shadow-[]">
+                <div className="w-[36] h-[36] bg-[linear-gradient(135deg,_#0052CC,_#0077ff)] rounded-[10] flex items-center justify-center shadow-sm">
 
 
 
@@ -817,7 +817,7 @@ Ninguna tarea es tan urgente como para realizarla sin las condiciones de segurid
               icon={<Users size={18} color="#fff" />}
               title={`Lista de Asistentes (${form.asistentes.filter((a) => a.nombre).length})`}
               rightContent={
-              <button onClick={addAttendee} className="p-[0.5rem_1.1rem] bg-[linear-gradient(135deg,_#0052CC,_#0077ff)] text-[#fff] border-none rounded-[12] font-[700] cursor-pointer flex items-center gap-[0.4rem] text-[0.82rem] shadow-[] transition-[all_0.2s]">
+              <button onClick={addAttendee} className="p-[0.5rem_1.1rem] bg-[linear-gradient(135deg,_#0052CC,_#0077ff)] text-[#fff] border-none rounded-[12] font-[700] cursor-pointer flex items-center gap-[0.4rem] text-[0.82rem] shadow-sm transition-[all_0.2s]">
 
 
 

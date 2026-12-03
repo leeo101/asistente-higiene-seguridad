@@ -257,7 +257,7 @@ export default function RiskAssessment(): React.ReactElement | null {
         { label: 'TAREA / ACTIVIDAD', key: 'name', placeholder: 'Ej: Trabajo en altura' },
         { label: 'UBICACIÓN / ÁREA', key: 'location', placeholder: 'Ej: Sector principal' }].
         map((f) =>
-        <div key={f.key} className="bg-[var(--color-surface)] rounded-[14px] p-[1.2rem] border-[1px_solid_var(--color-border)] shadow-[]">
+        <div key={f.key} className="bg-[var(--color-surface)] rounded-[14px] p-[1.2rem] border-[1px_solid_var(--color-border)] shadow-sm">
 
 
           
@@ -275,7 +275,7 @@ export default function RiskAssessment(): React.ReactElement | null {
             </div>
 
             {/* Main Score Card */}
-            <div className="card text-center mb-[2rem] bg-[linear-gradient(145deg,_var(--color-surface),_var(--color-surface-hover))] border-[1px_solid_var(--color-border)] shadow-[] rounded-[20px] p-[2.5rem_1.5rem_2rem_1.5rem]">
+            <div className="card text-center mb-[2rem] bg-[linear-gradient(145deg,_var(--color-surface),_var(--color-surface-hover))] border-[1px_solid_var(--color-border)] shadow-sm rounded-[20px] p-[2.5rem_1.5rem_2rem_1.5rem]">
 
 
 
@@ -412,7 +412,7 @@ export default function RiskAssessment(): React.ReactElement | null {
             </div>
 
             {/* Action Box */}
-            <div className="card border-[1px_solid_var(--color-border)] rounded-[16px] p-[1.5rem] transition-[all_0.4s_cubic-bezier(0.4,_0,_0.2,_1)] mb-[2.5rem] shadow-[]" style={{
+            <div className="card border-[1px_solid_var(--color-border)] rounded-[16px] p-[1.5rem] transition-[all_0.4s_cubic-bezier(0.4,_0,_0.2,_1)] mb-[2.5rem] shadow-sm" style={{
 
         borderLeft: `8px solid ${riskLevel.color}`,
         background: riskLevel.bg
@@ -423,7 +423,7 @@ export default function RiskAssessment(): React.ReactElement | null {
 
       }}>
                 <div className="flex gap-[1.25rem] items-start">
-                    <div className="bg-[var(--color-surface)] rounded-[50%] p-[0.5rem] shadow-[]">
+                    <div className="bg-[var(--color-surface)] rounded-[50%] p-[0.5rem] shadow-sm">
                         <AlertCircle size={28} color={riskLevel.color} />
                     </div>
                     <div className="pt-[0.2rem]">
@@ -436,7 +436,7 @@ export default function RiskAssessment(): React.ReactElement | null {
             {/* Footer Button */}
             <button
         onClick={(e) => {e.preventDefault();requirePro(() => handleSave());}}
-        className="btn-primary flex items-center justify-center gap-[0.75rem] p-[1.2rem] text-[1.1rem] rounded-[16px] shadow-[] bg-[linear-gradient(135deg,_#ef4444,_#dc2626)] border-none font-[700] w-[100%]">
+        className="btn-primary flex items-center justify-center gap-[0.75rem] p-[1.2rem] text-[1.1rem] rounded-[16px] shadow-sm bg-[linear-gradient(135deg,_#ef4444,_#dc2626)] border-none font-[700] w-[100%]">
 
 
 

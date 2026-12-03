@@ -316,7 +316,7 @@ export default function EnvironmentalForm(): React.ReactElement | null {
             </ModuleFormSection>
 
             <ModuleFormSection title="Firmas y Aprobaciones del Monitoreo" icon={<Pencil />}>
-                    <div className="card animate-fade-in bg-[rgba(var(--color-surface-rgb),_0.3)] border-[1px_solid_var(--glass-border)] rounded-[var(--radius-xl)] p-[2.5rem] shadow-[]">
+                    <div className="card animate-fade-in bg-[rgba(var(--color-surface-rgb),_0.3)] border-[1px_solid_var(--glass-border)] rounded-[var(--radius-xl)] p-[2.5rem] shadow-sm">
 
                         {/* Custom visual switches */}
                         <div className="no-print mb-8 p-6 bg-[rgba(30,_41,_59,_0.2)] border-[1px_solid_var(--glass-border)] rounded-[var(--radius-xl)] w-[100%] flex flex-col gap-[1.25rem] justify-center items-center">

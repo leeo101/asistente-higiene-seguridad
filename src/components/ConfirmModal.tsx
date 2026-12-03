@@ -86,7 +86,7 @@ export default function ConfirmModal({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.88, y: 24 }}
         transition={{ type: 'spring', damping: 22, stiffness: 320 }}
-        onClick={(e) => e.stopPropagation()} className="bg-[var(--color-surface,_#ffffff)] rounded-[28px] p-[2.5rem_2rem] max-w-[400px] w-[100%] shadow-[] text-center relative">
+        onClick={(e) => e.stopPropagation()} className="bg-[var(--color-surface,_#ffffff)] rounded-[28px] p-[2.5rem_2rem] max-w-[400px] w-[100%] shadow-sm text-center relative">
 
         {/* Botón X cerrar — siempre visible */}
         <button

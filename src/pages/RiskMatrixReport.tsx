@@ -181,7 +181,7 @@ export default function RiskMatrixReport(): React.ReactElement | null {
             </div>
 
             {/* ─── Printable Report ─── */}
-            <div id="pdf-content" className="print-area print:mb-0 print:border-none print:shadow-none bg-[#fff] rounded-[20px] p-[2.5rem] border-[1px_solid_#e2e8f0] shadow-[]">
+            <div id="pdf-content" className="print-area print:mb-0 print:border-none print:shadow-none bg-[#fff] rounded-[20px] p-[2.5rem] border-[1px_solid_#e2e8f0] shadow-sm">
 
                 {/* Report Header */}
                 <div className="grid grid-template-columns-[1fr_2fr_1fr] items-center border-bottom-[4px_solid_#6366f1] pb-[1.5rem] mb-[2rem] w-[100%] gap-[1.5rem]">

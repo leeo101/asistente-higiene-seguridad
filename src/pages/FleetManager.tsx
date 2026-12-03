@@ -182,7 +182,7 @@ export default function FleetForm(): React.ReactElement | null {
 
     if (isEdit) {
       updated = saved.map((p: any) => p.id === (form as any).id ? formWithSignatures : p);
-      toast.success('InspecciÃ³n actualizada');
+      toast.success('Inspección actualizada');
     } else {
       const newForm = {
         ...formWithSignatures,
@@ -190,11 +190,11 @@ export default function FleetForm(): React.ReactElement | null {
         createdAt: new Date().toISOString()
       };
       updated = [newForm, ...saved];
-      toast.success('InspecciÃ³n guardada');
+      toast.success('Inspección guardada');
     }
 
     localStorage.setItem('fleet_inspections_db', JSON.stringify(updated));
-    navigate('/fleet-history');
+    navigate('/fleet-form');
   };
 
   return (
@@ -271,7 +271,7 @@ export default function FleetForm(): React.ReactElement | null {
                                     <div className="flex-[1_1_200px]">
                                         <span className="text-[0.9rem] font-[600]">{item.label}</span>
                                     </div>
-                                    <div className="checklist-status-buttons min-w-[]">
+                                    <div className="checklist-status-buttons min-w-0">
                                         <button
                     type="button"
                     onClick={() => updateChecklist(item.id, 'ok')}
@@ -321,7 +321,7 @@ export default function FleetForm(): React.ReactElement | null {
                         </div>
 
                         {/* Signature Visibility Toggles (Pill style) */}
-                        <div className="no-print mb-[2rem] p-[1.2rem] bg-[var(--color-surface)] border-[1px_solid_var(--color-border)] rounded-[16px] flex flex-col gap-[1rem] shadow-[]">
+                        <div className="no-print mb-[2rem] p-[1.2rem] bg-[var(--color-surface)] border-[1px_solid_var(--color-border)] rounded-[16px] flex flex-col gap-[1rem] shadow-sm">
 
 
 

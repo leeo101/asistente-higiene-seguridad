@@ -36,7 +36,7 @@ export default function AuditPage(): React.ReactElement | null {
                         <h1 style={{ fontSize: isMobile ? '1.25rem' : '1.5rem' }} className="m-[0] font-[900]"><ClipboardCheck size={isMobile ? 20 : 24} className="inline mr-[0.5rem] vertical-align-[middle]" />Auditorías EHS</h1>
                         <p className="m-[0.25rem_0_0_0] text-[0.85rem] text-[var(--color-text-muted)]">ISO 45001 • {stats.inProgress} en curso</p>
                     </div>
-                    <button onClick={() => navigate('/audit/new')} style={{ display: isMobile ? 'none' : 'flex' }} className="w-[auto] m-[0] p-[0.75rem_1.5rem] items-center gap-[0.5rem] rounded-[16px] bg-[#36B37E] text-[#fff] border-none font-[800] text-[1rem] cursor-pointer shadow-[] whitespace-nowrap"><Plus size={20} strokeWidth={2.5} />Nueva Auditoría</button>
+                    <button onClick={() => navigate('/audit/new')} style={{ display: isMobile ? 'none' : 'flex' }} className="w-[auto] m-[0] p-[0.75rem_1.5rem] items-center gap-[0.5rem] rounded-[16px] bg-[#36B37E] text-[#fff] border-none font-[800] text-[1rem] cursor-pointer shadow-sm whitespace-nowrap"><Plus size={20} strokeWidth={2.5} />Nueva Auditoría</button>
                 </div>
             </div>
             <div style={{ marginTop: isMobile ? '1rem' : '1.5rem' }}>
@@ -54,7 +54,7 @@ export default function AuditPage(): React.ReactElement | null {
                   </div>
                   <input type="text" placeholder="Buscar..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} style={{ width: '100%', height: '42px', paddingLeft: '2.5rem', paddingRight: '1rem', boxSizing: 'border-box', outline: 'none' }} className="rounded-[var(--radius-lg)] border-[1px_solid_var(--color-border)] bg-[var(--color-surface)] text-[0.95rem]" />
                 </div>
-                <button onClick={() => navigate('/audit/new')} className="w-[auto] m-[0] p-[0_1rem] flex items-center justify-center rounded-[16px] bg-[#22c55e] text-[#fff] border-none cursor-pointer shadow-[]"><Plus size={20} /></button>
+                <button onClick={() => navigate('/audit/new')} className="w-[auto] m-[0] p-[0_1rem] flex items-center justify-center rounded-[16px] bg-[#22c55e] text-[#fff] border-none cursor-pointer shadow-sm"><Plus size={20} /></button>
               </div>
             )}
             <div style={{ padding: isMobile ? '0 1rem' : '0 1.5rem' }} className="max-w-[1400px] m-[0_auto] flex flex-col gap-[0.75rem]">
@@ -98,7 +98,7 @@ function AuditCard({ audit, statusConfig, onStart, onComplete, onView, onDelete,
 function DetailModal({ audit, onClose, isMobile, onPrint }: any) {
   return (
     <div style={{ alignItems: isMobile ? 'flex-end' : 'center', padding: isMobile ? '1rem' : '1.5rem' }} onClick={onClose} className="fixed inset-[0] bg-[rgba(0,0,0,0.7)] backdrop-filter-[blur(8px)] z-[9999] flex justify-center box-sizing-[border-box]">
-            <div className="card w-[100%] max-w-[600px] max-h-[] overflow-[auto] m-[0] box-sizing-[border-box] flex flex-col" style={{ borderRadius: isMobile ? '28px' : 'var(--radius-2xl)' }} onClick={(e) => e.stopPropagation()}>
+            <div className="card w-[100%] max-w-[600px] max-h-[85vh] overflow-[auto] m-[0] box-sizing-[border-box] flex flex-col" style={{ borderRadius: isMobile ? '28px' : 'var(--radius-2xl)' }} onClick={(e) => e.stopPropagation()}>
                 <div className="flex justify-between items-center mb-[1.5rem] pb-[1rem] border-b border-[var(--color-border)]">
                     <h2 className="m-[0] text-[1.25rem] font-[900]">Detalle de Auditoría</h2>
                     <button onClick={onClose} className="p-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 transition-colors">
