@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import {
-  ArrowLeft, FileText, Download, Search,
+  ArrowLeft, ArrowRight, FileText, Download, Search,
   ExternalLink, BookOpen, Shield, Gavel, Sparkles, Loader2, Info, AlertCircle,
   Star, MessageSquare } from
 'lucide-react';
@@ -12,6 +12,24 @@ import toast from 'react-hot-toast';
 import { auth } from '../firebase';
 import PremiumHeader from '../components/PremiumHeader';
 import { useLanguage } from '../contexts/LanguageContext';
+
+const NORM_APP_ROUTES: Record<string, { route: string; label: string }> = {
+  'ley-19587': { route: '/legal-matrix', label: 'Abrir Matriz Legal' },
+  'dec-351': { route: '/fire-load', label: 'Abrir Carga de Fuego' },
+  'dec-911': { route: '/construction-safety-program', label: 'Abrir Programa Obra' },
+  'res-srt-299-11': { route: '/ppe-tracker', label: 'Abrir Control EPP' },
+  'res-srt-84-85-12': { route: '/lighting', label: 'Abrir Iluminación' },
+  'res-srt-900-15': { route: '/grounding', label: 'Abrir Puesta a Tierra' },
+  'res-srt-886-15': { route: '/ergonomics', label: 'Abrir Ergonomía' },
+  'res-srt-801-15': { route: '/chemical-safety', label: 'Abrir Seg. Química' },
+  'res-srt-905-15': { route: '/training-management', label: 'Abrir Capacitaciones' },
+  'res-srt-960-15': { route: '/forklifts', label: 'Abrir Autoelevadores' },
+  'res-srt-463-09': { route: '/rgrl', label: 'Abrir RGRL' },
+  'res-srt-37-10-81-19': { route: '/rar', label: 'Abrir Nómina RAR' },
+  'res-srt-953-10': { route: '/confined-space', label: 'Abrir Esp. Confinados' },
+  'res-srt-61-23': { route: '/working-at-height', label: 'Abrir Altura 61/23' },
+  'res-srt-30-2023': { route: '/thermal-stress', label: 'Abrir Estrés Térmico' },
+};
 
 export default function Legislation(): React.ReactElement | null {
   const navigate = useNavigate();
@@ -377,51 +395,34 @@ export default function Legislation(): React.ReactElement | null {
                             </div>
           }
 
-                        <div className="flex gap-[0.8rem] flex-wrap">
+                        <div className="flex gap-2.5 flex-wrap">
                             <a
-              href={doc.url}
-              target="_blank"
-              rel="noopener noreferrer" className="flex-[1] min-w-[] no-underline flex items-center justify-center gap-[0.5rem] p-[0.7rem] bg-[var(--color-primary)] text-[#ffffff] rounded-[8px] text-[0.85rem] font-[700]">
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-              
-                                <ExternalLink size={16} /> Ver Online
+                              href={doc.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex-1 min-w-[130px] no-underline flex items-center justify-center gap-2 p-2.5 bg-[var(--color-primary)] text-white rounded-lg text-[0.82rem] font-bold"
+                            >
+                              <ExternalLink size={15} /> Ver Online
                             </a>
+                            {NORM_APP_ROUTES[doc.id] && (
+                              <button
+                                type="button"
+                                onClick={() => navigate(NORM_APP_ROUTES[doc.id].route)}
+                                className="flex-1 min-w-[150px] flex items-center justify-center gap-1.5 p-2.5 bg-emerald-600 hover:bg-emerald-500 text-white border-none rounded-lg text-[0.82rem] font-bold cursor-pointer transition-colors"
+                              >
+                                <span>{NORM_APP_ROUTES[doc.id].label}</span>
+                                <ArrowRight size={15} />
+                              </button>
+                            )}
                             <button
-              onClick={() => handleSimplify(doc.id, doc.title, doc.subtitle)}
-              disabled={loadingDocs.has(doc.id)}
-              style={{
-
-
-
-
-
-
-
-
-
-
-
-
-
-                cursor: loadingDocs.has(doc.id) ? 'wait' : 'pointer'
-              }} className="flex-[1] min-w-[] flex items-center justify-center gap-[0.5rem] p-[0.7rem] bg-[linear-gradient(135deg,_#a855f7,_#ec4899)] text-[#ffffff] border-none rounded-[8px] text-[0.85rem] font-[700]">
-              
-                                {loadingDocs.has(doc.id) ? <Loader2 size={16} className="animate-spin" /> : null}
-                                {loadingDocs.has(doc.id) ? 'RESUMIENDO...' : 'SIMPLIFICAR CON IA'}
+                              type="button"
+                              onClick={() => handleSimplify(doc.id, doc.title, doc.subtitle)}
+                              disabled={loadingDocs.has(doc.id)}
+                              style={{ cursor: loadingDocs.has(doc.id) ? 'wait' : 'pointer' }}
+                              className="flex-1 min-w-[140px] flex items-center justify-center gap-2 p-2.5 bg-[linear-gradient(135deg,_#a855f7,_#ec4899)] text-white border-none rounded-lg text-[0.82rem] font-bold"
+                            >
+                              {loadingDocs.has(doc.id) ? <Loader2 size={15} className="animate-spin" /> : null}
+                              {loadingDocs.has(doc.id) ? 'RESUMIENDO...' : 'SIMPLIFICAR CON IA'}
                             </button>
                         </div>
 

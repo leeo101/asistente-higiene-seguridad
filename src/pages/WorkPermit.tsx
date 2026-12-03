@@ -4,13 +4,15 @@ import { evaluateWorkPermitCompliance } from '../utils/srtProtocols';
 import type { WorkPermitAuditResult } from '../types/workPermit';
 
 import {
-  ArrowLeft, Save, Plus, Trash2, Printer, Download,
+  ArrowLeft, Save, Plus, Trash2, Printer, Download, Copy,
   ShieldCheck, Building2, User, Calendar,
   CheckCircle2, AlertCircle, HelpCircle, Pencil, Info, Share2,
   Users, Clock, Zap, Flame, HardHat, Construction, QrCode, UserCheck } from
 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
+import { useCompany } from '../contexts/CompanyContext';
+import VoiceDictationButton from '../components/VoiceDictationButton';
 import ShareModal from '../components/ShareModal';
 import PdfSignatures from '../components/PdfSignatures';
 import SignatureCanvas from '../components/SignatureCanvas';
@@ -37,6 +39,7 @@ export default function WorkPermit(): React.ReactElement | null {
   const location = useLocation();
   const { currentUser } = useAuth();
   const { syncCollection } = useSync();
+  const { activeCompany } = useCompany();
   const editData = location.state?.editData;
   useDocumentTitle(editData ? 'Editar Permiso de Trabajo' : 'Permiso de Trabajo');
 
@@ -154,8 +157,8 @@ export default function WorkPermit(): React.ReactElement | null {
   const [formData, setFormData] = useState<any>(() => ({
     id: null,
     numeroPermiso: '',
-    empresa: '',
-    obra: '',
+    empresa: activeCompany?.name || '',
+    obra: activeCompany?.establishment || activeCompany?.address || '',
     fecha: new Date().toISOString().split('T')[0],
     tipoPermiso: permitTypes[0].id,
     validezDesde: '08:00',
@@ -513,6 +516,26 @@ export default function WorkPermit(): React.ReactElement | null {
           <Share2 size={12} /> PDF
         </button>
         <button
+          onClick={() => {
+            setFormData({
+              ...item,
+              id: null,
+              numeroPermiso: '',
+              fecha: new Date().toISOString().split('T')[0],
+              estado: 'Borrador',
+              firmas: { solicitante: null, supervisor: null, ehs: null },
+              operatorSignature: '',
+              professionalSignature: '',
+              supervisorSignature: '',
+            });
+            setShowForm(true);
+            toast.success('Permiso duplicado con fecha de hoy (sin firmas)');
+          }}
+          title="Duplicar Permiso con fecha de hoy"
+          style={{ backgroundColor: '#6366f1', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+          <Copy size={12} /> Duplicar
+        </button>
+        <button
           onClick={() => setDeleteTarget(item.id)}
           title="Eliminar Permiso"
           style={{ backgroundColor: '#dc2626', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
@@ -793,7 +816,28 @@ export default function WorkPermit(): React.ReactElement | null {
 
             {/* Quick Templates + Progress */}
             <div className="no-print mb-8 flex flex-col gap-4 p-6 bg-white/70 dark:bg-slate-800/70 backdrop-blur-md rounded-3xl border border-white/20 dark:border-slate-700/50 shadow-sm">
-                <div className="flex items-center justify-end flex-wrap gap-3">
+                <div className="flex items-center justify-between flex-wrap gap-3">
+                    <VoiceDictationButton
+                      enableAI
+                      size="sm"
+                      label="Dictar Permiso (IA)"
+                      aiSchema={{
+                        empresa: 'Nombre de la empresa o cliente',
+                        obra: 'Obra, planta o sector donde se realiza el trabajo',
+                        observacionesGenerales: 'Descripción de la tarea crítica, riesgos y precauciones especiales',
+                      }}
+                      onTranscript={(text) => {
+                        setFormData((prev: any) => ({ ...prev, observacionesGenerales: text }));
+                      }}
+                      onSmartExtract={(fields) => {
+                        setFormData((prev: any) => ({
+                          ...prev,
+                          empresa: fields.empresa || prev.empresa,
+                          obra: fields.obra || prev.obra,
+                          observacionesGenerales: fields.observacionesGenerales || prev.observacionesGenerales,
+                        }));
+                      }}
+                    />
                     <div className="flex items-center gap-2">
                         <span style={{ color: wpColor }} className="text-[1.3rem] font-[900]">{wpPct}%</span>
                         <span className="text-[0.72rem] font-[700] text-[var(--color-text-muted)]">{wpPct === 100 ? 'Listo ✅' : 'Completando...'}</span>

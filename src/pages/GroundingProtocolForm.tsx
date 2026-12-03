@@ -29,6 +29,7 @@ import type {
   SoilCondition
 } from '../types/grounding';
 import { evaluateFullGroundingProtocol } from '../utils/srtProtocols';
+import { useCompany } from '../contexts/CompanyContext';
 
 const VISUAL_INSPECTION_CATALOG = [
   'Conductor de protección PE bicolor (verde-amarillo) presente y continuo en todos los tableros y circuitos (AEA 90364-5-54).',
@@ -44,6 +45,7 @@ const VISUAL_INSPECTION_CATALOG = [
 export default function GroundingProtocolForm(): React.ReactElement | null {
   const navigate = useNavigate();
   const location = useLocation();
+  const { activeCompany } = useCompany();
   const [isEdit, setIsEdit] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
@@ -53,12 +55,12 @@ export default function GroundingProtocolForm(): React.ReactElement | null {
 
   const [protocol, setProtocol] = useState<GroundingProtocol>({
     id: `PAT-${Date.now()}`,
-    razonSocial: '',
-    cuit: '',
-    artNombre: '',
-    establecimiento: '',
+    razonSocial: activeCompany?.name || '',
+    cuit: activeCompany?.cuit || '',
+    artNombre: activeCompany?.art || '',
+    establecimiento: activeCompany?.establishment || '',
     tipoInstalacion: 'Industrial',
-    direccion: '',
+    direccion: activeCompany?.address || '',
     localidad: '',
     provincia: 'Buenos Aires',
     actividadPrincipal: '',

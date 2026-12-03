@@ -8,6 +8,7 @@ import {
   CheckCircle2, XCircle, Pencil, QrCode, Download, Eye, X, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
+import { useCompany } from '../contexts/CompanyContext';
 import { usePaywall } from '../hooks/usePaywall';
 import ShareModal from '../components/ShareModal';
 import QRModal from '../components/QRModal';
@@ -64,9 +65,10 @@ export default function LightingReport(): React.ReactElement | null {
   const location = useLocation();
   const { currentUser } = useAuth();
   const { syncCollection } = useSync();
+  const { activeCompany } = useCompany();
   const [formData, setFormData] = useState({
-    empresa: '',
-    cuit: '',
+    empresa: activeCompany?.name || '',
+    cuit: activeCompany?.cuit || '',
     sector: '',
     descripcionActividad: '',
     tipoTarea: 'Oficinas, tareas administrativas, lectura y computación',

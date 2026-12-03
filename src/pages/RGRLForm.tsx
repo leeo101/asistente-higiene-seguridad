@@ -28,11 +28,13 @@ import {
   evaluateRgrlSurveySafety,
   OFFICIAL_RGRL_REGULATORY_CRITERIA
 } from '../utils/srtProtocols';
+import { useCompany } from '../contexts/CompanyContext';
 
 export default function RGRLForm(): React.ReactElement | null {
   const navigate = useNavigate();
   const location = useLocation();
   const { requirePro } = usePaywall();
+  const { activeCompany } = useCompany();
   const [isEdit, setIsEdit] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
@@ -72,13 +74,13 @@ export default function RGRLForm(): React.ReactElement | null {
 
     return {
       id: `RGRL-${Date.now()}`,
-      razonSocial: defCompany,
-      cuit: defCuit,
-      establecimientoNombre: 'Planta Principal',
-      direccion: defAddress,
+      razonSocial: activeCompany?.name || defCompany,
+      cuit: activeCompany?.cuit || defCuit,
+      establecimientoNombre: activeCompany?.establishment || 'Planta Principal',
+      direccion: activeCompany?.address || defAddress,
       localidad: '',
       provincia: 'Buenos Aires',
-      artNombre: defArt,
+      artNombre: activeCompany?.art || defArt,
       nroPoliza: '',
       ciiuActividad: '292900 - Fabricación de maquinaria de uso especial',
       cantidadTrabajadores: 25,

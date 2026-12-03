@@ -10,6 +10,7 @@ import { fireMaterials, riskActivityGroups } from '../data/fireMaterials';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
+import { useCompany } from '../contexts/CompanyContext';
 import ShareModal from '../components/ShareModal';
 import { usePaywall } from '../hooks/usePaywall';
 import toast from 'react-hot-toast';
@@ -56,6 +57,7 @@ export default function FireLoad(): React.ReactElement | null {
   const location = useLocation();
   const { currentUser } = useAuth();
   const { syncCollection, syncPulse } = useSync();
+  const { activeCompany } = useCompany();
 
   const editData = location.state?.editData;
   useDocumentTitle(editData ? 'Editar Estudio de Carga de Fuego' : 'Estudio Oficial Carga de Fuego — Dec. 351/79 Anexo VII');
@@ -128,12 +130,12 @@ export default function FireLoad(): React.ReactElement | null {
       const comp = savedCompany ? JSON.parse(savedCompany) : {};
       const pers = savedPersonal ? JSON.parse(savedPersonal) : {};
       return {
-        cuit: comp.cuit || pers.cuit || '',
-        razonSocial: comp.name || comp.razonSocial || pers.company || '',
-        direccion: comp.address || pers.address || '',
+        cuit: activeCompany?.cuit || comp.cuit || pers.cuit || '',
+        razonSocial: activeCompany?.name || comp.name || comp.razonSocial || pers.company || '',
+        direccion: activeCompany?.address || comp.address || pers.address || '',
         localidad: comp.city || pers.city || 'Buenos Aires',
-        art: comp.art || pers.art || 'Asociart ART',
-        establecimiento: comp.branch || 'Planta Principal'
+        art: activeCompany?.art || comp.art || pers.art || 'Asociart ART',
+        establecimiento: activeCompany?.establishment || comp.branch || 'Planta Principal'
       };
     } catch {
       return { cuit: '', razonSocial: '', direccion: '', localidad: '', art: '', establecimiento: '' };

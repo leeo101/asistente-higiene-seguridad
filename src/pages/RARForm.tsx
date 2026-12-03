@@ -26,10 +26,12 @@ import {
   getRecommendedMedicalExams
 } from '../utils/rarCatalog';
 import { evaluateRarProtocolSafety } from '../utils/srtProtocols';
+import { useCompany } from '../contexts/CompanyContext';
 
 export default function RARForm(): React.ReactElement | null {
   const navigate = useNavigate();
   const location = useLocation();
+  const { activeCompany } = useCompany();
   const [isEdit, setIsEdit] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
 
@@ -37,14 +39,14 @@ export default function RARForm(): React.ReactElement | null {
 
   const [survey, setSurvey] = useState<RARSurvey>({
     id: `RAR-${Date.now()}`,
-    razonSocial: '',
-    cuit: '',
-    establecimientoNombre: 'Planta Industrial',
+    razonSocial: activeCompany?.name || '',
+    cuit: activeCompany?.cuit || '',
+    establecimientoNombre: activeCompany?.establishment || 'Planta Industrial',
     establecimientoNumero: '001',
-    direccion: '',
+    direccion: activeCompany?.address || '',
     localidad: '',
     provincia: 'Buenos Aires',
-    artNombre: 'Prevención ART',
+    artNombre: activeCompany?.art || 'Prevención ART',
     nroPoliza: '',
     ciiuActividad: '281100 - Fabricación de maquinaria industrial',
     fechaRelevamiento: new Date().toISOString().split('T')[0],
