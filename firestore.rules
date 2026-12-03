@@ -18,16 +18,18 @@ service cloud.firestore {
 
     // ── Datos de usuario (Aislamiento por UID) ──────────────────────────────
     match /users/{uid} {
-      allow read, write: if isOwner(uid);
+      allow read: if isOwner(uid);
+      // Restringir escritura en el documento raíz a metadatos no privilegiados (nunca role, isAdmin, isPro, plan ni email)
+      allow create: if isOwner(uid)
+                    && request.resource.data.keys().hasOnly(['hasPushTokens', 'lastPushTokenAt', 'updatedAt']);
+      allow update: if isOwner(uid)
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hasPushTokens', 'lastPushTokenAt', 'updatedAt']);
+      allow delete: if false;
 
       // Subcolección de datos sincronizados (módulos EHS)
-      // Lectura puntual (get) habilitada (excepto subscriptionData) para permitir visualización vía QR público (/v/:uid/:cat/:id) sin login.
-      // Listado (list) de toda la subcolección restringido exclusivamente al propietario.
+      // Privada exclusivamente del propietario: los QR públicos leen únicamente desde /public_verifications.
       match /data/{key} {
-        // Bloquear lectura pública de documentos sensibles (suscripción, datos personales, firma/sello y aptitudes médicas)
-        allow get: if isOwner(uid)
-                   || !(key in ['subscriptionData', 'personalData', 'signatureStampData', 'ehs_medical_db']);
-        allow list: if isOwner(uid);
+        allow read: if isOwner(uid);
         // CRÍTICO: subscriptionData SOLO puede ser escrito por el backend / Admin SDK
         allow write: if isOwner(uid)
                      && key != 'subscriptionData'
@@ -68,13 +70,19 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // ── Ledger de pagos procesados (anti-replay, solo Admin SDK) ─────────────
+    match /processedPayments/{paymentId} {
+      allow read, write: if false;
+    }
+
     // ── Colecciones de Verificación Pública (QR / Hash de documentos) ────────
     match /public_verifications/{documentId} {
       allow read: if true; // Permite la visualización y verificación pública del informe sin login
       allow create: if isAuthenticated()
-                    && (request.resource.data._publicUid == request.auth.uid || request.resource.data._publicUid == 'guest');
+                    && request.resource.data._publicUid == request.auth.uid;
       allow update: if isAuthenticated()
-                    && (resource.data._publicUid == request.auth.uid || resource.data._publicUid == 'guest');
+                    && resource.data._publicUid == request.auth.uid
+                    && request.resource.data._publicUid == request.auth.uid;
       allow delete: if isAuthenticated() && resource.data._publicUid == request.auth.uid;
     }
 

@@ -282,13 +282,19 @@ export default function Login(): React.ReactElement {
       await signup(email, password, name);
       trackMetaRegistration('email');
 
-      // Send Welcome Email
+      // Send Welcome Email (authenticated with Firebase ID token)
       try {
-        fetch(`${API_BASE_URL}/api/welcome-email`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, name })
-        }).catch((err) => console.error('[WELCOME EMAIL ERR]', err));
+        const idToken = await auth.currentUser?.getIdToken();
+        if (idToken) {
+          fetch(`${API_BASE_URL}/api/welcome-email`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${idToken}`
+            },
+            body: JSON.stringify({ name })
+          }).catch((err) => console.error('[WELCOME EMAIL ERR]', err));
+        }
       } catch (error) {
         console.warn('Welcome email call failed', error);
       }

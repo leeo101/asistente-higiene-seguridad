@@ -23,15 +23,6 @@ export default function Security(): React.ReactElement | null {
   const navigate = useNavigate();
   const { currentUser } = useAuth();
   const [showPasswordChange, setShowPasswordChange] = useState(false);
-  const [toggles, setToggles] = useState<{ biometrics: boolean; twoFactor: boolean }>(() => {
-    try {
-      const saved = localStorage.getItem('ehs_security_toggles');
-      if (saved) return JSON.parse(saved);
-    } catch {
-      // ignore
-    }
-    return { biometrics: false, twoFactor: false };
-  });
 
   const [status, setStatus] = useState({
     type: '',
@@ -41,19 +32,6 @@ export default function Security(): React.ReactElement | null {
     details: '',
     suggestion: ''
   });
-
-  const toggleFeature = (key: 'biometrics' | 'twoFactor') => {
-    setToggles((prev) => {
-      const next = { ...prev, [key]: !prev[key] };
-      localStorage.setItem('ehs_security_toggles', JSON.stringify(next));
-      toast.success(
-        `${key === 'biometrics' ? 'Acceso biométrico' : 'Doble factor (2FA)'} ${
-          next[key] ? 'activado' : 'desactivado'
-        }`
-      );
-      return next;
-    });
-  };
 
   const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -237,70 +215,48 @@ export default function Security(): React.ReactElement | null {
                   key: 'biometrics' as const,
                   Icon: Fingerprint,
                   title: 'Desbloqueo Biométrico',
-                  desc: 'Usar huella digital o reconocimiento facial del dispositivo'
+                  desc: 'Disponible próximamente mediante validación nativa del dispositivo'
                 },
                 {
                   key: 'twoFactor' as const,
                   Icon: Lock,
                   title: 'Verificación en Dos Pasos (2FA)',
-                  desc: 'Solicitar confirmación adicional al iniciar sesión en un equipo nuevo'
+                  desc: 'Disponible próximamente con autenticación multifactor (TOTP/SMS) en Firebase Auth'
                 }
-              ].map(({ key, Icon, title, desc }) => {
-                const enabled = toggles[key];
-                return (
-                  <div key={key} className="py-4 flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-3.5">
-                      <div
-                        className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                        style={{
-                          backgroundColor: enabled ? 'rgba(37,99,235,0.12)' : 'var(--color-background)',
-                          color: enabled ? '#2563eb' : 'var(--color-text-muted)'
-                        }}
-                      >
-                        <Icon className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-black m-0" style={{ color: 'var(--color-text)' }}>
-                          {title}
-                        </p>
-                        <p className="text-xs font-medium m-0 mt-0.5" style={{ color: 'var(--color-text-muted)' }}>
-                          {desc}
-                        </p>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={enabled}
-                      onClick={() => toggleFeature(key)}
+              ].map(({ key, Icon, title, desc }) => (
+                <div key={key} className="py-4 flex items-center justify-between gap-4 opacity-75">
+                  <div className="flex items-center gap-3.5">
+                    <div
+                      className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
                       style={{
-                        width: '48px',
-                        height: '26px',
-                        backgroundColor: enabled ? '#2563eb' : 'rgba(148,163,184,0.35)',
-                        padding: '3px',
-                        borderRadius: '9999px',
-                        border: 'none',
-                        position: 'relative'
+                        backgroundColor: 'var(--color-background)',
+                        color: 'var(--color-text-muted)'
                       }}
-                      className="shrink-0 cursor-pointer transition-colors flex items-center"
                     >
-                      <span
-                        style={{
-                          width: '20px',
-                          height: '20px',
-                          backgroundColor: '#ffffff',
-                          borderRadius: '9999px',
-                          transform: enabled ? 'translateX(22px)' : 'translateX(0px)',
-                          transition: 'transform 0.2s ease',
-                          display: 'block',
-                          boxShadow: '0 2px 4px rgba(0,0,0,0.2)'
-                        }}
-                      />
-                    </button>
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-black m-0" style={{ color: 'var(--color-text)' }}>
+                        {title}
+                      </p>
+                      <p className="text-xs font-medium m-0 mt-0.5" style={{ color: 'var(--color-text-muted)' }}>
+                        {desc}
+                      </p>
+                    </div>
                   </div>
-                );
-              })}
+
+                  <span
+                    className="shrink-0 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider border"
+                    style={{
+                      backgroundColor: 'var(--color-background)',
+                      borderColor: 'var(--color-border)',
+                      color: 'var(--color-text-muted)'
+                    }}
+                  >
+                    Próximamente
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
         </div>

@@ -171,12 +171,19 @@ export async function printElementAsDocument(
       }
     );
 
+  const safeTitle = String(title || 'Documento HYS')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
   const htmlDocument = `<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
   <base href="${originUrl}/" />
-  <title>${title}</title>
+  <title>${safeTitle}</title>
   ${headLinks}
   <style>
     ${pageCss}
@@ -283,6 +290,7 @@ export async function printElementAsDocument(
   const blobUrl = URL.createObjectURL(blob);
 
   const iframe = document.createElement('iframe');
+  iframe.setAttribute('sandbox', 'allow-modals allow-same-origin');
   iframe.style.position = 'fixed';
   iframe.style.left = '-9999px';
   iframe.style.top = '0';

@@ -191,25 +191,25 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const logout = async (): Promise<void> => {
     if (typeof window !== 'undefined') {
-      // 🛡️ Limpiar solo datos de sesión y datos personales sensibles.
-      // NO usar localStorage.clear() porque borra también las preferencias del usuario
-      // como "recordarme" (remembered_email, remember_user).
-      const SESSION_KEYS = [
-        'personalData', 'syncQueue', 'dirtyKeys',
-        // Colecciones sincronizadas
-        'ppe_items', 'extinguishers_inventory', 'contractors_data', 'workers_data',
-        'ehs_capa_db', 'training_history', 'ats_history', 'fire_load_history',
-        'inspection_history', 'report_history', 'matrices_history', 'checklist_history',
-        'subscriptionData', 'logoData', 'signatureStampData'
-      ];
-      SESSION_KEYS.forEach(key => localStorage.removeItem(key));
-
-      // Limpiar también cualquier clave de reportes de IA
+      // 🛡️ Limpiar TODOS los datos de sesión y colecciones EHS sensibles al cerrar sesión,
+      // preservando únicamente preferencias no sensibles del navegador/dispositivo.
+      const PRESERVED_KEYS = new Set([
+        'theme',
+        'remembered_email',
+        'remember_user',
+        'cookies_accepted',
+        'pwa_install_dismissed'
+      ]);
       for (let i = localStorage.length - 1; i >= 0; i--) {
         const key = localStorage.key(i);
-        if (key && (key.startsWith('ai_report_') || key.startsWith('sync_'))) {
+        if (key && !PRESERVED_KEYS.has(key)) {
           localStorage.removeItem(key);
         }
+      }
+      try {
+        sessionStorage.clear();
+      } catch {
+        // ignore
       }
     }
     await signOut(auth);

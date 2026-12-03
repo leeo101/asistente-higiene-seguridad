@@ -1084,7 +1084,10 @@ exports.generatePdf = onRequest({
         let browser = null;
         try {
             const { html, isLandscape, css } = req.body || {};
-            if (!html) return res.status(400).json({ error: 'No html content provided' });
+            if (!html || typeof html !== 'string') return res.status(400).json({ error: 'No html content provided' });
+            if (html.length > 500_000 || (css && typeof css === 'string' && css.length > 100_000)) {
+                return res.status(413).json({ error: 'El documento excede el tamaño máximo permitido para generar PDF.' });
+            }
 
             const chromium = require('@sparticuz/chromium');
             const puppeteer = require('puppeteer-core');
@@ -1113,23 +1116,25 @@ exports.generatePdf = onRequest({
 
             const page = await browser.newPage();
 
-            // SECURITY: SSRF Protection - intercept and block access to private IPs and cloud metadata
+            // SECURITY: Deshabilitar JavaScript en el documento y aplicar allowlist estricta de red (anti-SSRF)
+            await page.setJavaScriptEnabled(false);
             await page.setRequestInterception(true);
             page.on('request', (interceptedReq) => {
-                const url = interceptedReq.url().toLowerCase();
-                if (
-                    url.includes('169.254.169.254') ||
-                    url.includes('metadata.google.internal') ||
-                    url.includes('metadata.google') ||
-                    url.startsWith('file:') ||
-                    url.includes('127.0.0.1') ||
-                    url.includes('localhost')
-                ) {
-                    logger.warn(`[generatePdf] SSRF attempt blocked for URL: ${url}`);
-                    interceptedReq.abort('accessdenied');
-                } else {
-                    interceptedReq.continue();
+                const rawUrl = interceptedReq.url();
+                if (rawUrl.startsWith('data:') || rawUrl.startsWith('blob:') || rawUrl === 'about:blank') {
+                    return interceptedReq.continue();
                 }
+                try {
+                    const parsed = new URL(rawUrl);
+                    const allowedHosts = ['fonts.googleapis.com', 'fonts.gstatic.com'];
+                    if (parsed.protocol === 'https:' && allowedHosts.includes(parsed.hostname)) {
+                        return interceptedReq.continue();
+                    }
+                } catch {
+                    // URL inválida -> bloquear
+                }
+                logger.warn(`[generatePdf] External/SSRF request blocked for URL: ${rawUrl.slice(0, 120)}`);
+                interceptedReq.abort('accessdenied');
             });
 
             // Inyectar el HTML completo del documento
@@ -1142,7 +1147,7 @@ exports.generatePdf = onRequest({
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
     * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     body { margin: 0; padding: 0; background: #ffffff; font-family: 'Inter', Arial, sans-serif; }
-    ${css || ''}
+    ${typeof css === 'string' ? css : ''}
   </style>
 </head>
 <body>
@@ -1151,23 +1156,8 @@ exports.generatePdf = onRequest({
 </html>`;
 
             await page.setContent(fullHtml, {
-                waitUntil: ['networkidle0', 'domcontentloaded'],
+                waitUntil: ['load', 'networkidle0'],
                 timeout: 30000
-            });
-
-            // Esperar a que las imágenes (firmas, logos) carguen
-            await page.evaluate(() => {
-                return new Promise((resolve) => {
-                    const images = document.querySelectorAll('img');
-                    if (images.length === 0) return resolve(true);
-                    let loaded = 0;
-                    const checkDone = () => { if (++loaded >= images.length) resolve(true); };
-                    images.forEach(img => {
-                        if (img.complete) { checkDone(); }
-                        else { img.onload = checkDone; img.onerror = checkDone; }
-                    });
-                    setTimeout(() => resolve(true), 3000);
-                });
             });
 
             // Generar PDF con el motor vectorial de Chrome — igual calidad que window.print()

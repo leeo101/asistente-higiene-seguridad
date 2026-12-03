@@ -2,7 +2,7 @@ import { setCorsHeaders, verifyToken } from './_verifyToken.js';
 import { getGoogleAccessToken, setFirebaseCustomClaims } from './_googleAuth.js';
 import admin from 'firebase-admin';
 
-const ADMIN_EMAILS = ['enzorodriguez31@gmail.com', 'admin@asistentehs.com'];
+const ADMIN_EMAILS = ['enzorodriguez31@gmail.com'];
 
 function ensureFirebaseAdmin() {
     if (!admin.apps.length && process.env.FIREBASE_SERVICE_ACCOUNT_KEY) {
@@ -30,10 +30,11 @@ export default async function handler(req, res) {
     const user = await verifyToken(req, res);
     if (!user) return;
 
-    // 2. Solo los administradores pueden consultar o modificar
+    // 2. Solo los administradores pueden consultar o modificar (Custom Claim isAdmin o email verificado en allowlist)
     const userEmail = (user.email || '').toLowerCase().trim();
-    if (!ADMIN_EMAILS.includes(userEmail)) {
-        console.warn(`[SECURITY] Intento de acceso no autorizado al panel admin desde: ${userEmail}`);
+    const isAuthorizedAdmin = user.isAdmin === true || (user.email_verified === true && ADMIN_EMAILS.includes(userEmail));
+    if (!isAuthorizedAdmin) {
+        console.warn(`[SECURITY] Intento de acceso no autorizado al panel admin por uid=${user.uid}`);
         return res.status(403).json({ error: 'Acceso denegado: solo disponible para administradores autorizados.' });
     }
 

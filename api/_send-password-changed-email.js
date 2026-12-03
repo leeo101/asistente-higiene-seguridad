@@ -1,5 +1,16 @@
 import { sendAppMail } from './_mailer.js';
 import { setCorsHeaders } from './_cors.js';
+import { verifyToken } from './_verifyToken.js';
+
+function escapeHtml(str) {
+    return String(str || '')
+        .slice(0, 100)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
 
 export default async function handler(req, res) {
     // 🔐 Enable secure CORS configuration
@@ -14,11 +25,14 @@ export default async function handler(req, res) {
         return res.status(405).json({ error: 'Method Not Allowed' });
     }
 
-    try {
-        const { email, name } = req.body;
+    // 🔐 Exigir token Firebase válido y enviar únicamente al email autenticado (previene open relay)
+    const user = await verifyToken(req, res);
+    if (!user) return;
 
-        if (!email) {
-            return res.status(400).json({ error: 'Email requerido' });
+    try {
+        const recipientEmail = user.email;
+        if (!recipientEmail) {
+            return res.status(400).json({ error: 'Cuenta sin email asociado' });
         }
 
         // Timestamp en hora argentina
@@ -29,10 +43,11 @@ export default async function handler(req, res) {
             hour: '2-digit', minute: '2-digit'
         });
 
-        const greeting = name ? `Hola, ${name}` : 'Hola';
+        const safeName = escapeHtml(req.body?.name || user.name || '');
+        const greeting = safeName ? `Hola, ${safeName}` : 'Hola';
 
         await sendAppMail({
-            to: email,
+            to: recipientEmail,
             subject: 'Tu contraseña ha sido actualizada - Asistente HYS',
             html: `
                 <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; padding: 0; border-radius: 16px; overflow: hidden; background-color: #f8fafc; border: 1px solid #e2e8f0;">

@@ -40,16 +40,11 @@ export default function AuditorPortal(): React.ReactElement {
           setIsValidToken(true);
         }
       } else {
-        // If demo/direct token, allow with default sample
-        setTokenMeta({
-          companyName: 'Establecimiento Industrial Certificado',
-          expiresAt: new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString(),
-          createdDate: new Date().toISOString()
-        });
-        setIsValidToken(true);
+        // Fail-closed: rechazar tokens inexistentes o no emitidos
+        setIsValidToken(false);
       }
     } catch {
-      setIsValidToken(true);
+      setIsValidToken(false);
     } finally {
       setLoading(false);
     }

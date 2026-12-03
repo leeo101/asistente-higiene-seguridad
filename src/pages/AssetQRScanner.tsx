@@ -489,11 +489,20 @@ export default function AssetQRScanner() {
         ? '#d97706'
         : '#dc2626';
 
+    const esc = (v: unknown) =>
+      String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    const safeQrSrc = qrDataUrl.startsWith('data:image/') ? qrDataUrl : '';
+
     printWindow.document.write(`
       <!DOCTYPE html>
       <html>
         <head>
-          <title>Etiqueta QR — ${selectedAsset.name}</title>
+          <title>Etiqueta QR — ${esc(selectedAsset.name)}</title>
           <style>
             @page { size: A6 portrait; margin: 5mm; }
             body {
@@ -592,14 +601,14 @@ export default function AssetQRScanner() {
           <div class="card">
             <div class="badge">🛡️ ASISTENTE H&S — CONTROL DE ACTIVO</div>
             <div class="qr-box">
-              <img src="${qrDataUrl}" alt="QR Code" />
+              <img src="${safeQrSrc}" alt="QR Code" />
             </div>
-            <div class="title">${selectedAsset.name}</div>
-            <div class="meta">ID: ${selectedAsset.id} • Serie: ${selectedAsset.serialNumber}</div>
-            <div class="meta">Categoría: ${selectedAsset.category}</div>
-            <div class="location">📍 ${selectedAsset.location}</div>
-            <div class="insp">📅 Últ. Inspección: ${selectedAsset.lastInspection}</div>
-            <div class="status">ESTADO: ${selectedAsset.status}</div>
+            <div class="title">${esc(selectedAsset.name)}</div>
+            <div class="meta">ID: ${esc(selectedAsset.id)} • Serie: ${esc(selectedAsset.serialNumber)}</div>
+            <div class="meta">Categoría: ${esc(selectedAsset.category)}</div>
+            <div class="location">📍 ${esc(selectedAsset.location)}</div>
+            <div class="insp">📅 Últ. Inspección: ${esc(selectedAsset.lastInspection)}</div>
+            <div class="status">ESTADO: ${esc(selectedAsset.status)}</div>
             <div class="footer">Escaneá este código QR en terreno para auditar e inspeccionar el activo</div>
           </div>
           <script>

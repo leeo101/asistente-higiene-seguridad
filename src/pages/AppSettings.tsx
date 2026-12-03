@@ -241,7 +241,7 @@ export default function AppSettings(): React.ReactElement | null {
         const parsed = JSON.parse(ev.target?.result as string);
         if (!parsed.data || typeof parsed.data !== 'object') throw new Error('Formato inválido');
         let imported = 0;
-        const allowedKeys = new Set(BACKUP_KEYS);
+        const allowedKeys = new Set(BACKUP_KEYS.filter((k) => k !== 'subscriptionData'));
         Object.entries(parsed.data).forEach(([k, v]) => {
           if (allowedKeys.has(k)) {
             localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));

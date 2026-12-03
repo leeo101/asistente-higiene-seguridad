@@ -56,6 +56,28 @@ export async function setFirebaseCustomClaims(uid, claims) {
         const projectId = serviceAccount.project_id;
         const accessToken = await getGoogleAccessToken();
 
+        // Leer claims existentes para fusionar sin sobrescribir (ej: preservar isAdmin)
+        let existingClaims = {};
+        try {
+            const lookupRes = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${projectId}/accounts:lookup`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${accessToken}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ localId: [uid] })
+            });
+            if (lookupRes.ok) {
+                const lookupData = await lookupRes.json();
+                const rawAttrs = lookupData.users?.[0]?.customAttributes;
+                if (rawAttrs) existingClaims = JSON.parse(rawAttrs);
+            }
+        } catch {
+            // Si falla el lookup, continuar con los claims nuevos
+        }
+
+        const mergedClaims = { ...existingClaims, ...claims };
+
         const response = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${projectId}/accounts:update`, {
             method: 'POST',
             headers: {
@@ -64,7 +86,7 @@ export async function setFirebaseCustomClaims(uid, claims) {
             },
             body: JSON.stringify({
                 localId: uid,
-                customAttributes: JSON.stringify(claims)
+                customAttributes: JSON.stringify(mergedClaims)
             })
         });
 

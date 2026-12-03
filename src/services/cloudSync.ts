@@ -324,37 +324,40 @@ export const CATEGORY_KEYS_MAP: Record<string, string[]> = {
 };
 
 /**
- * Enriquecer un documento con los datos profesionales y firma locales antes de compartirlo por QR.
+ * Enriquecer un documento con atribución profesional pública mínima antes de compartirlo por QR.
+ * SEGURIDAD: Nunca incluir PII privada (DNI, domicilio, teléfono, email) ni imágenes reutilizables de firma/sello.
  */
 function enrichWithLocalProfile(item: Record<string, unknown>, category?: string): Record<string, unknown> {
   const enriched: Record<string, unknown> = { ...item };
+  // Eliminar cualquier rastro previo de datos sensibles antes de publicar en colección pública
+  delete enriched._sharedSignatureStampData;
+  delete enriched.professionalSignature;
+  delete enriched.professionalStamp;
+
   try {
     const lsPersonal = localStorage.getItem('personalData');
-    const lsStamp = localStorage.getItem('signatureStampData');
-    const legacySig = localStorage.getItem('capturedSignature');
     const lsLogo = localStorage.getItem('companyLogo');
 
     if (lsPersonal) {
       const pd = JSON.parse(lsPersonal);
-      if (!enriched.professionalName && (pd.name || pd.fullName)) {
-        enriched.professionalName = pd.name || pd.fullName;
+      const publicName = pd.name || pd.fullName || '';
+      const publicLicense = pd.license || pd.matricula || '';
+      const publicProfession = pd.profession || pd.title || '';
+
+      if (!enriched.professionalName && publicName) {
+        enriched.professionalName = publicName;
       }
-      if (!enriched.professionalLicense && (pd.license || pd.matricula)) {
-        enriched.professionalLicense = pd.license || pd.matricula;
+      if (!enriched.professionalLicense && publicLicense) {
+        enriched.professionalLicense = publicLicense;
       }
-      enriched._sharedPersonalData = pd;
-    }
-    if (lsStamp) {
-      const sd = JSON.parse(lsStamp);
-      if (!enriched.professionalSignature && sd.signature) {
-        enriched.professionalSignature = sd.signature;
-      }
-      if (!enriched.professionalStamp && sd.stamp) {
-        enriched.professionalStamp = sd.stamp;
-      }
-      enriched._sharedSignatureStampData = sd;
-    } else if (legacySig && !enriched.professionalSignature) {
-      enriched.professionalSignature = legacySig;
+      // Solo atribución pública mínima (sin DNI, email, teléfono ni domicilio)
+      enriched._sharedPersonalData = {
+        name: publicName,
+        fullName: publicName,
+        license: publicLicense,
+        matricula: publicLicense,
+        profession: publicProfession
+      };
     }
     if (lsLogo && !enriched._sharedCompanyLogo) {
       enriched._sharedCompanyLogo = lsLogo;

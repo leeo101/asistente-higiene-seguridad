@@ -118,11 +118,18 @@ export default function ClientPortalPublic(): React.ReactElement {
                       {it.status}
                     </span>
                   )}
-                  {it.publicUrl && (
+                  {it.publicUrl && (() => {
+                    try {
+                      const parsed = new URL(it.publicUrl, window.location.origin);
+                      return parsed.protocol === 'https:' || parsed.origin === window.location.origin;
+                    } catch {
+                      return false;
+                    }
+                  })() && (
                     <a
                       href={it.publicUrl}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold flex items-center gap-1 no-underline"
                     >
                       PDF <ExternalLink size={12} />

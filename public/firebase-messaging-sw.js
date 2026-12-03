@@ -75,10 +75,16 @@ self.addEventListener('notificationclick', function(event) {
 
   if (event.action === 'dismiss') return;
 
-  const urlToOpen = new URL(
-    event.notification.data?.url || '/',
-    self.location.origin
-  ).href;
+  let urlToOpen = self.location.origin + '/';
+  try {
+    const parsed = new URL(event.notification.data?.url || '/', self.location.origin);
+    // Prevenir open redirect: solo permitir navegación dentro del mismo origen
+    if (parsed.origin === self.location.origin) {
+      urlToOpen = parsed.href;
+    }
+  } catch {
+    urlToOpen = self.location.origin + '/';
+  }
 
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {

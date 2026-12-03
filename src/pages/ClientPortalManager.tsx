@@ -59,16 +59,19 @@ interface ClientPortalDoc {
   };
 }
 
-function slugifyPortal(uid: string, company: string): string {
+function slugifyPortal(_uid: string, company: string): string {
   const clean = company
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-    .slice(0, 32);
-  const shortUid = (uid || 'hys').slice(0, 6).toLowerCase();
-  return `${clean || 'cliente'}-${shortUid}`;
+    .slice(0, 28);
+  const entropy =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID().replace(/-/g, '').slice(0, 16)
+      : Math.random().toString(36).slice(2, 14);
+  return `${clean || 'cliente'}-${entropy}`;
 }
 
 function readLsArray(keys: string[]): any[] {

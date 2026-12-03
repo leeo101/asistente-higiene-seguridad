@@ -1,8 +1,39 @@
+import crypto from 'crypto';
 import { MercadoPagoConfig, Preference, Payment, PreApproval } from 'mercadopago';
 import { sendAppMail } from './_mailer.js';
 import { getGoogleAccessToken, setFirebaseCustomClaims, getFirebaseUidByEmail } from './_googleAuth.js';
 import { setCorsHeaders, verifyToken } from './_verifyToken.js';
 import { isOriginAllowed } from './_cors.js';
+
+function verifyMercadoPagoSignature(req, dataId) {
+    const secret = process.env.MP_WEBHOOK_SECRET;
+    if (!secret) {
+        if (process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production') {
+            console.warn('[SECURITY] MP_WEBHOOK_SECRET no configurado en producción.');
+        }
+        return !secret; // Si no está configurado aún en env, no romper en dev; al definir MP_WEBHOOK_SECRET se exige estrictamente
+    }
+    const xSignature = req.headers['x-signature'];
+    const xRequestId = req.headers['x-request-id'] || '';
+    if (!xSignature || typeof xSignature !== 'string') return false;
+
+    const parts = Object.fromEntries(
+        xSignature.split(',').map((kv) => {
+            const [k, ...v] = kv.trim().split('=');
+            return [k, v.join('=')];
+        })
+    );
+    const ts = parts.ts;
+    const v1 = parts.v1;
+    if (!ts || !v1) return false;
+
+    const manifest = `id:${String(dataId).toLowerCase()};request-id:${xRequestId};ts:${ts};`;
+    const expected = crypto.createHmac('sha256', secret).update(manifest).digest('hex');
+    const a = Buffer.from(expected, 'utf8');
+    const b = Buffer.from(String(v1), 'utf8');
+    if (a.length !== b.length) return false;
+    return crypto.timingSafeEqual(a, b);
+}
 
 const client = new MercadoPagoConfig({ accessToken: process.env.MP_ACCESS_TOKEN });
 
@@ -84,6 +115,11 @@ export default async function handler(req, res) {
                 return res.status(200).send('No ID');
             }
 
+            if (!verifyMercadoPagoSignature(req, webhookId)) {
+                console.warn(`[SECURITY] Firma HMAC inválida en webhook MercadoPago (ID=${webhookId})`);
+                return res.status(401).json({ error: 'Firma de webhook inválida' });
+            }
+
             const topicStr = String(topic || '').toLowerCase();
             const isPreapprovalTopic = topicStr.includes('preapproval') || topicStr.includes('subscription_preapproval');
             const isPaymentTopic = !topic || topicStr.includes('payment');
@@ -147,9 +183,29 @@ export default async function handler(req, res) {
                         }
                     }
 
-                    // 🔒 IDEMPOTENCY GUARD
+                    // 🔒 IDEMPOTENCY GUARD + Ledger atómico anti-replay
                     if (lastPaymentId && String(lastPaymentId) === String(webhookId)) {
                         console.log(`[Webhook] El evento ID ${webhookId} ya fue procesado para el usuario ${userId}.`);
+                        return res.status(200).send('Event already processed');
+                    }
+                    const ledgerKey = `${isPreapprovalTopic ? 'mp_preapproval' : 'mp_payment'}_${String(webhookId)}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
+                    const ledgerRes = await fetch(
+                        `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/processedPayments?documentId=${encodeURIComponent(ledgerKey)}`,
+                        {
+                            method: 'POST',
+                            headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                fields: {
+                                    provider: { stringValue: 'mercadopago' },
+                                    paymentId: { stringValue: String(webhookId) },
+                                    uid: { stringValue: String(userId) },
+                                    processedAt: { integerValue: String(Date.now()) }
+                                }
+                            })
+                        }
+                    );
+                    if (ledgerRes.status === 409) {
+                        console.log(`[Webhook] Replay bloqueado por ledger para evento ${webhookId}.`);
                         return res.status(200).send('Event already processed');
                     }
 

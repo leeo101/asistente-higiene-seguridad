@@ -99,9 +99,9 @@ export const initCronJobs = () => {
                     // No bloquear el cron si un preapproval puntual ya fue cancelado en MP
                 }
                 // 🛡️ Límite de seguridad: nunca enviar más de MAX_EMAILS_PER_RUN en un ciclo
+                // Usar continue (no break) para que el resto de usuarios sigan procesando vencimientos PRO y precios MP
                 if (notificationsSent >= MAX_EMAILS_PER_RUN) {
-                    console.warn(`[CRON] Límite de ${MAX_EMAILS_PER_RUN} emails alcanzado. Se procesarán el resto mañana.`);
-                    break;
+                    continue;
                 }
 
                 const userData = userDoc.data();

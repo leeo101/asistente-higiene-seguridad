@@ -287,7 +287,8 @@ export async function verifyPaypalPayment({ subscriptionId, orderId }) {
             throw new Error('No se pudo verificar la orden de PayPal');
         }
 
-        const isCompleted = orderData.status === 'COMPLETED' || orderData.status === 'APPROVED';
+        // Exigir captura confirmada (COMPLETED); APPROVED sin captura no garantiza fondos cobrados
+        const isCompleted = orderData.status === 'COMPLETED';
         const pu = (orderData.purchase_units || [])[0] || {};
         const customId = pu.custom_id || pu.payments?.captures?.[0]?.custom_id || null;
         const payerEmail = (orderData.payer?.email_address || '').toLowerCase().trim();

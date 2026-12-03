@@ -1,5 +1,16 @@
 import { sendAppMail } from './_mailer.js';
 import { setCorsHeaders } from './_cors.js';
+import { verifyToken } from './_verifyToken.js';
+
+function escapeHtml(str) {
+    return String(str || '')
+        .slice(0, 100)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
 
 export default async function handler(req, res) {
     // 🔐 Enable secure CORS configuration
@@ -7,19 +18,26 @@ export default async function handler(req, res) {
     if (!corsOk) return;
 
     if (req.method === 'OPTIONS') {
-        return res.status(200).end()
+        return res.status(200).end();
     }
 
     if (req.method !== 'POST') {
         return res.status(405).json({ error: 'Method Not Allowed' });
     }
 
+    // 🔐 Exigir token Firebase válido y enviar únicamente al email autenticado (previene open relay)
+    const user = await verifyToken(req, res);
+    if (!user) return;
+
     try {
-        const { email, name } = req.body;
-        if (!email || !name) return res.status(400).json({ error: 'Email y nombre requeridos' });
+        const recipientEmail = user.email;
+        if (!recipientEmail) {
+            return res.status(400).json({ error: 'Cuenta sin email verificado' });
+        }
+        const safeName = escapeHtml(req.body?.name || user.name || 'Profesional');
 
         await sendAppMail({
-            to: email,
+            to: recipientEmail,
             subject: '¡Bienvenido al Asistente HYS!',
             html: `
                 <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; padding: 0; border-radius: 16px; overflow: hidden; background-color: #f8fafc; border: 1px solid #e2e8f0;">
@@ -29,7 +47,7 @@ export default async function handler(req, res) {
                     </div>
                     
                     <div style="padding: 40px 30px; background-color: #ffffff;">
-                        <h2 style="color: #0f172a; margin-top: 0; font-size: 20px; font-weight: 700;">¡Hola, ${name}!</h2>
+                        <h2 style="color: #0f172a; margin-top: 0; font-size: 20px; font-weight: 700;">¡Hola, ${safeName}!</h2>
                         <p style="color: #475569; line-height: 1.6; font-size: 16px;">
                             Es un gusto saludarte. Gracias por unirte a nuestra comunidad de profesionales de Higiene y Seguridad Laboral.
                         </p>
@@ -61,6 +79,6 @@ export default async function handler(req, res) {
         return res.status(200).json({ success: true, message: 'Correo de bienvenida enviado' });
     } catch (err) {
         console.error("Welcome Email Error:", err);
-        return res.status(500).json({ error: err.message });
+        return res.status(500).json({ error: 'No se pudo enviar el correo de bienvenida.' });
     }
 }

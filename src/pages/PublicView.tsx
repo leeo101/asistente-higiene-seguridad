@@ -150,21 +150,15 @@ export default function PublicView(): React.ReactElement | null {
             setError('Documento no encontrado o aún no sincronizado en la nube.');
           }
         } else if (targetId) {
-          // Intentar buscar en public_verifications por ID directo antes de mostrar solo el portal de código
+          // Buscar en public_verifications por ID directo; si no existe, rechazar (no emitir certificado falso)
           const directData: any = await fetchPublicDoc('guest', 'snapshot', targetId);
           if (directData) {
             setDocData(directData);
           } else {
-            setDocData({
-              isVerifiedIdOnly: true,
-              docId: targetId,
-              verificationTime: new Date().toISOString()
-            });
+            setError('Documento no encontrado o código de verificación inválido.');
           }
         } else if (window.location.pathname.startsWith('/verify')) {
-          setDocData({
-            isVerificationPortal: true
-          });
+          setError('Ingresá un enlace QR válido para verificar la autenticidad de un documento.');
         } else {
           setError('Enlace de verificación no válido o ausente.');
         }
@@ -301,7 +295,7 @@ export default function PublicView(): React.ReactElement | null {
             className="pdf-container print-area w-full max-w-[210mm] bg-white text-slate-900 p-4 sm:p-6 mx-auto box-border"
             dangerouslySetInnerHTML={{
               __html: DOMPurify.sanitize(docData?.htmlSnapshot || '', {
-                ADD_TAGS: ['style', 'svg', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'g', 'text', 'defs', 'marker', 'image'],
+                ADD_TAGS: ['svg', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'g', 'text', 'defs', 'marker', 'image'],
                 ADD_ATTR: ['style', 'class', 'viewBox', 'preserveAspectRatio', 'xmlns', 'd', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'rx', 'ry', 'width', 'height', 'fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'transform', 'marker-end', 'text-anchor', 'dominant-baseline', 'font-size', 'font-weight', 'opacity', 'href'],
                 ALLOW_DATA_ATTR: true,
                 FORCE_BODY: true
@@ -317,7 +311,7 @@ export default function PublicView(): React.ReactElement | null {
               className="pdf-container print-area w-full max-w-[210mm] bg-white text-slate-900 p-4 sm:p-6 mx-auto box-border"
               dangerouslySetInnerHTML={{
                 __html: DOMPurify.sanitize(docData.htmlSnapshot, {
-                  ADD_TAGS: ['style', 'svg', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'g', 'text', 'defs', 'marker', 'image'],
+                  ADD_TAGS: ['svg', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'g', 'text', 'defs', 'marker', 'image'],
                   ADD_ATTR: ['style', 'class', 'viewBox', 'preserveAspectRatio', 'xmlns', 'd', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'rx', 'ry', 'width', 'height', 'fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'transform', 'marker-end', 'text-anchor', 'dominant-baseline', 'font-size', 'font-weight', 'opacity', 'href'],
                   ALLOW_DATA_ATTR: true,
                   FORCE_BODY: true

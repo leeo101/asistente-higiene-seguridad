@@ -1,11 +1,15 @@
-const ALLOWED_ORIGINS = [
+const PROD_ORIGINS = [
   'https://asistentehs.com',
   'https://www.asistentehs.com',
   'https://asistentehs-b594e.web.app',
   'https://asistentehs-b594e.firebaseapp.com',
-  'http://localhost',
+  // Capacitor WebView (Android/iOS)
   'https://localhost',
+  'http://localhost',
   'capacitor://localhost',
+];
+
+const DEV_ORIGINS = [
   'http://localhost:5173',
   'http://localhost:4173',
   'http://localhost:3000',
@@ -14,14 +18,23 @@ const ALLOWED_ORIGINS = [
 ];
 
 /**
- * Orígenes permitidos para API (dev local, red LAN y producción oficial).
+ * Orígenes permitidos para API (estricto en producción; dev/LAN solo fuera de producción).
  */
 export function isOriginAllowed(origin) {
   if (!origin) return true;
 
+  if (PROD_ORIGINS.includes(origin)) return true;
+
+  // Permitir únicamente el deployment exacto actual de Vercel si está definido
+  if (process.env.VERCEL_URL && origin === `https://${process.env.VERCEL_URL}`) {
+    return true;
+  }
+
+  const isProd = process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production';
+  if (isProd) return false;
+
   return (
-    ALLOWED_ORIGINS.includes(origin) ||
-    /^https:\/\/asistente-de-higiene-y-seguridad[a-z0-9-]*\.vercel\.app$/i.test(origin) ||
+    DEV_ORIGINS.includes(origin) ||
     origin.startsWith('http://localhost:') ||
     origin.startsWith('http://127.0.0.1:') ||
     origin.startsWith('http://[::1]:') ||

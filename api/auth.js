@@ -5,7 +5,7 @@ import adminUsers from './_admin-users.js';
 import { setCorsHeaders, verifyToken } from './_verifyToken.js';
 import admin from 'firebase-admin';
 
-const ADMIN_EMAILS = ['enzorodriguez31@gmail.com', 'admin@asistentehs.com'];
+const ADMIN_EMAILS = ['enzorodriguez31@gmail.com'];
 
 function ensureFirebaseAdmin() {
   if (!admin.apps.length && process.env.FIREBASE_SERVICE_ACCOUNT_KEY) {
@@ -96,7 +96,8 @@ async function handleAdminRequests(req, res, url) {
   const user = await verifyToken(req, res);
   if (!user) return;
   const userEmail = (user.email || '').toLowerCase().trim();
-  if (!ADMIN_EMAILS.includes(userEmail)) {
+  const isAuthorizedAdmin = user.isAdmin === true || (user.email_verified === true && ADMIN_EMAILS.includes(userEmail));
+  if (!isAuthorizedAdmin) {
     return res.status(403).json({ error: 'Acceso denegado: solo administradores.' });
   }
 

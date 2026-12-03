@@ -40,6 +40,34 @@ export default async function handler(req, res) {
             };
         };
 
+        // 🔒 Ledger global atómico anti-replay (Firestore createDocument falla con 409 si ya existe)
+        const claimPaymentInLedger = async (projectId, accessToken, provider, rawId) => {
+            const safeLedgerId = `${provider}_${String(rawId)}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
+            const createUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/processedPayments?documentId=${encodeURIComponent(safeLedgerId)}`;
+            const createRes = await fetch(createUrl, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${accessToken}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    fields: {
+                        provider: { stringValue: String(provider) },
+                        paymentId: { stringValue: String(rawId) },
+                        uid: { stringValue: String(uid) },
+                        processedAt: { integerValue: String(Date.now()) }
+                    }
+                })
+            });
+            if (createRes.status === 409) {
+                return { claimed: false, alreadyProcessed: true };
+            }
+            if (!createRes.ok) {
+                throw new Error(`Ledger error (${createRes.status})`);
+            }
+            return { claimed: true, alreadyProcessed: false };
+        };
+
         // 0. Verify PayPal Subscription or Order ($2.00 USD)
         if ((paypal_subscription_id || paypal_order_id) && process.env.PAYPAL_CLIENT_ID) {
             const ppResult = await verifyPaypalPayment({
@@ -66,6 +94,10 @@ export default async function handler(req, res) {
                         const { currentExpiry, lastPaymentId } = await getFirestoreSubData(projectId, accessToken);
 
                         if (lastPaymentId && String(lastPaymentId) === String(ppResult.referenceId)) {
+                            return res.status(200).json({ success: true, isPro: true, autoRenew: ppResult.autoRenew, expiry: currentExpiry || newExpiry, alreadyProcessed: true });
+                        }
+                        const ledger = await claimPaymentInLedger(projectId, accessToken, 'paypal', ppResult.referenceId);
+                        if (ledger.alreadyProcessed) {
                             return res.status(200).json({ success: true, isPro: true, autoRenew: ppResult.autoRenew, expiry: currentExpiry || newExpiry, alreadyProcessed: true });
                         }
 
@@ -108,7 +140,7 @@ export default async function handler(req, res) {
         // 1. Verify Stripe Subscription Payment (Automatic Monthly Card Debit)
         if (session_id && stripe) {
             const session = await stripe.checkout.sessions.retrieve(session_id);
-            if (session.payment_status === 'paid' || session.status === 'complete') {
+            if (session.payment_status === 'paid') {
                 // 🔒 Ownership check: session must belong to the authenticated user
                 const sessionUid = session.client_reference_id;
                 const sessionEmail = (session.customer_email || session.customer_details?.email || '').toLowerCase().trim();
@@ -130,6 +162,10 @@ export default async function handler(req, res) {
                         const { currentExpiry, lastPaymentId } = await getFirestoreSubData(projectId, accessToken);
 
                         if (lastPaymentId && String(lastPaymentId) === String(session_id)) {
+                            return res.status(200).json({ success: true, isPro: true, autoRenew: true, expiry: currentExpiry || newExpiry, alreadyProcessed: true });
+                        }
+                        const ledger = await claimPaymentInLedger(projectId, accessToken, 'stripe', session_id);
+                        if (ledger.alreadyProcessed) {
                             return res.status(200).json({ success: true, isPro: true, autoRenew: true, expiry: currentExpiry || newExpiry, alreadyProcessed: true });
                         }
 
@@ -180,7 +216,7 @@ export default async function handler(req, res) {
                 const isOwner = (extRef && extRef !== 'guest' && extRef === uid) ||
                                 (userEmail && payerEmail && userEmail === payerEmail);
 
-                if (!isOwner && extRef && extRef !== 'guest') {
+                if (!isOwner) {
                     console.warn(`[SECURITY] Intento de reclamar PreApproval MP ajeno (${preapproval_id}) por uid=${uid}`);
                     return res.status(403).json({ error: 'Esta suscripción no corresponde a tu cuenta.' });
                 }
@@ -194,6 +230,10 @@ export default async function handler(req, res) {
                         const { currentExpiry, lastPaymentId } = await getFirestoreSubData(projectId, accessToken);
 
                         if (lastPaymentId && String(lastPaymentId) === String(preapproval_id)) {
+                            return res.status(200).json({ success: true, isPro: true, autoRenew: true, expiry: currentExpiry || newExpiry, alreadyProcessed: true });
+                        }
+                        const ledger = await claimPaymentInLedger(projectId, accessToken, 'mp_preapproval', preapproval_id);
+                        if (ledger.alreadyProcessed) {
                             return res.status(200).json({ success: true, isPro: true, autoRenew: true, expiry: currentExpiry || newExpiry, alreadyProcessed: true });
                         }
 
@@ -244,7 +284,7 @@ export default async function handler(req, res) {
                 const isOwner = (extRef && extRef !== 'guest' && extRef === uid) ||
                                 (userEmail && payerEmail && userEmail === payerEmail);
 
-                if (!isOwner && extRef && extRef !== 'guest') {
+                if (!isOwner) {
                     console.warn(`[SECURITY] Intento de reclamar pago MP ajeno (${mpPaymentId}) por uid=${uid}`);
                     return res.status(403).json({ error: 'Este comprobante de pago no corresponde a tu cuenta.' });
                 }
@@ -258,6 +298,10 @@ export default async function handler(req, res) {
                         const { currentExpiry, lastPaymentId } = await getFirestoreSubData(projectId, accessToken);
 
                         if (lastPaymentId && String(lastPaymentId) === String(mpPaymentId)) {
+                            return res.status(200).json({ success: true, isPro: true, expiry: currentExpiry || newExpiry, alreadyProcessed: true });
+                        }
+                        const ledger = await claimPaymentInLedger(projectId, accessToken, 'mp_payment', mpPaymentId);
+                        if (ledger.alreadyProcessed) {
                             return res.status(200).json({ success: true, isPro: true, expiry: currentExpiry || newExpiry, alreadyProcessed: true });
                         }
 
@@ -298,6 +342,6 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: 'Pago no verificado o pendiente.' });
     } catch (error) {
         console.error('Verify payment error:', error);
-        return res.status(500).json({ error: 'Error al verificar el pago.', details: error.message });
+        return res.status(500).json({ error: 'Error al verificar el pago.' });
     }
 }

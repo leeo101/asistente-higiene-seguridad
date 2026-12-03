@@ -25,19 +25,23 @@ export default async function handler(req, res) {
             try { body = JSON.parse(body); } catch { return res.status(400).json({ error: 'JSON inválido' }); }
         }
 
-        const { message, messages, systemInstruction } = body || {};
+        const { message, messages } = body || {};
 
         let prompt = '';
         if (message && typeof message === 'string') {
             prompt = message;
         } else if (Array.isArray(messages) && messages.length > 0) {
-            prompt = messages.map(m => `${m.role === 'system' ? 'INSTRUCCIÓN' : m.role === 'user' ? 'USUARIO' : 'ASISTENTE'}: ${m.content}`).join('\n\n');
+            // Ignorar roles 'system' enviados por el cliente para evitar secuestro de instrucciones
+            prompt = messages
+                .filter((m) => m && m.role !== 'system' && typeof m.content === 'string')
+                .map((m) => `${m.role === 'user' ? 'USUARIO' : 'ASISTENTE'}: ${m.content}`)
+                .join('\n\n');
         } else {
             return res.status(400).json({ error: 'Falta el mensaje o lista de mensajes' });
         }
 
-        if (prompt.length > 8000) {
-            return res.status(400).json({ error: 'El mensaje excede el límite máximo de 8.000 caracteres.' });
+        if (!prompt || prompt.length > 8000) {
+            return res.status(400).json({ error: 'El mensaje está vacío o excede el límite máximo de 8.000 caracteres.' });
         }
 
         const apiKey = process.env.GEMINI_API_KEY;
@@ -52,7 +56,7 @@ export default async function handler(req, res) {
             try {
                 const model = genAI.getGenerativeModel({
                     model: modelName,
-                    systemInstruction: systemInstruction || "Eres un Asistente Senior especializado en Higiene, Seguridad Laboral y Prevención de Riesgos en Argentina. Proporciona respuestas claras, técnicas y fundamentadas.",
+                    systemInstruction: "Eres un Asistente Senior especializado en Higiene, Seguridad Laboral y Prevención de Riesgos en Argentina. Proporciona respuestas claras, técnicas y fundamentadas exclusivamente en temas de Higiene, Seguridad Laboral, Medio Ambiente y normativa SRT/ISO.",
                 });
 
                 const fetchPromise = model.generateContent(prompt);

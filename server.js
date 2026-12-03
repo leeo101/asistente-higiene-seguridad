@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
@@ -67,6 +68,7 @@ const db = admin.apps.length ? admin.firestore() : null;
 // UNIFIED SERVER (API + STATIC) 
 // ==========================================
 const app = express();
+app.set('trust proxy', 1);
 
 app.use(compression());
 
@@ -113,23 +115,24 @@ app.use(helmet({
 }));
 
 
-// CORS — mismo criterio que funciones serverless (api/_cors.js)
+// CORS — estricto en producción (dev/LAN solo fuera de producción)
 function isOriginAllowed(origin) {
     if (!origin) return true;
-    const allowedOrigins = [
+    const prodOrigins = [
         'https://asistentehs.com',
         'https://www.asistentehs.com',
-        'http://localhost:5173',
-        'http://localhost:4173',
         'https://asistentehs-b594e.web.app',
         'https://asistentehs-b594e.firebaseapp.com',
         'http://localhost',
         'https://localhost',
         'capacitor://localhost'
     ];
+    if (prodOrigins.includes(origin)) return true;
+    if (process.env.NODE_ENV === 'production') return false;
+
+    const devOrigins = ['http://localhost:5173', 'http://localhost:4173'];
     return (
-        allowedOrigins.includes(origin) ||
-        /^https:\/\/asistente-de-higiene-y-seguridad[a-z0-9-]*\.vercel\.app$/i.test(origin) ||
+        devOrigins.includes(origin) ||
         origin.startsWith('http://localhost:') ||
         origin.startsWith('http://127.0.0.1:') ||
         origin.startsWith('http://[::1]:') ||
@@ -254,21 +257,25 @@ process.on('uncaughtException', (err) => {
 const client = new MercadoPagoConfig({ accessToken: process.env.MP_ACCESS_TOKEN });
 
 // Admin Authentication Middleware (accepts X-Admin-Key OR verified Admin Firebase Token)
-const ADMIN_EMAILS = ['admin@asistentehs.com', 'enzorodriguez31@gmail.com'];
+const ADMIN_EMAILS = ['enzorodriguez31@gmail.com'];
 
 const isAdmin = async (req, res, next) => {
     const adminKey = req.headers['x-admin-key'];
-    if (adminKey && process.env.ADMIN_API_KEY && adminKey === process.env.ADMIN_API_KEY) {
-        return next();
+    if (typeof adminKey === 'string' && process.env.ADMIN_API_KEY) {
+        const a = Buffer.from(adminKey, 'utf8');
+        const b = Buffer.from(process.env.ADMIN_API_KEY, 'utf8');
+        if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
+            return next();
+        }
     }
 
     const authHeader = req.headers.authorization;
     if (authHeader && authHeader.startsWith('Bearer ') && admin.apps.length) {
         try {
             const token = authHeader.split('Bearer ')[1];
-            const decoded = await admin.auth().verifyIdToken(token);
+            const decoded = await admin.auth().verifyIdToken(token, true);
             const email = (decoded.email || '').toLowerCase().trim();
-            if (ADMIN_EMAILS.includes(email)) {
+            if (decoded.isAdmin === true || (decoded.email_verified === true && ADMIN_EMAILS.includes(email))) {
                 req.user = decoded;
                 return next();
             }
@@ -483,8 +490,53 @@ app.post('/api/create-subscription', adminLimiter, verifyFirebaseToken, async (r
     }
 });
 
+// Helpers de seguridad para pagos (HMAC MercadoPago, ledger atómico anti-replay y merge de claims)
+function verifyMpWebhookSignatureServer(req, dataId) {
+    const secret = process.env.MP_WEBHOOK_SECRET;
+    if (!secret) return true;
+    const xSignature = req.headers['x-signature'];
+    const xRequestId = req.headers['x-request-id'] || '';
+    if (!xSignature || typeof xSignature !== 'string') return false;
+    const parts = Object.fromEntries(
+        xSignature.split(',').map((kv) => {
+            const [k, ...v] = kv.trim().split('=');
+            return [k, v.join('=')];
+        })
+    );
+    if (!parts.ts || !parts.v1) return false;
+    const manifest = `id:${String(dataId).toLowerCase()};request-id:${xRequestId};ts:${parts.ts};`;
+    const expected = crypto.createHmac('sha256', secret).update(manifest).digest('hex');
+    const a = Buffer.from(expected, 'utf8');
+    const b = Buffer.from(String(parts.v1), 'utf8');
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+async function claimPaymentLedgerServer(provider, rawId, uid) {
+    const ledgerKey = `${provider}_${String(rawId)}`.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
+    try {
+        await admin.firestore().collection('processedPayments').doc(ledgerKey).create({
+            provider: String(provider),
+            paymentId: String(rawId),
+            uid: String(uid),
+            processedAt: Date.now()
+        });
+        return { alreadyProcessed: false };
+    } catch (err) {
+        if (err?.code === 6 || String(err?.message || '').includes('ALREADY_EXISTS')) {
+            return { alreadyProcessed: true };
+        }
+        throw err;
+    }
+}
+
+async function mergeProClaimServer(uid, expiryMs) {
+    const userRecord = await admin.auth().getUser(uid);
+    const existing = userRecord.customClaims || {};
+    await admin.auth().setCustomUserClaims(uid, { ...existing, isPro: true, proExpiry: Number(expiryMs) });
+}
+
 // Mercado Pago Webhook Endpoint (Standalone Server)
-app.all('/api/mercadopago-webhook', async (req, res) => {
+app.post('/api/mercadopago-webhook', async (req, res) => {
     try {
         const query = req.query || {};
         const topic = query.topic || query.type || req.body?.type || req.body?.topic || (req.body?.action && req.body.action.startsWith('payment') ? 'payment' : null);
@@ -493,6 +545,11 @@ app.all('/api/mercadopago-webhook', async (req, res) => {
         console.log(`[Server] Webhook received: Topic=${topic}, ID=${webhookId}`);
 
         if (webhookId) {
+            if (!verifyMpWebhookSignatureServer(req, webhookId)) {
+                console.warn(`[SECURITY] Firma HMAC inválida en webhook MP (ID=${webhookId})`);
+                return res.status(401).json({ error: 'Firma inválida' });
+            }
+
             const topicStr = String(topic || '').toLowerCase();
             const isPreapproval = topicStr.includes('preapproval') || topicStr.includes('subscription_preapproval');
             const isPayment = !topic || topicStr.includes('payment');
@@ -537,17 +594,22 @@ app.all('/api/mercadopago-webhook', async (req, res) => {
                     const subDoc = await subRef.get();
                     const subData = subDoc.exists ? subDoc.data() : null;
 
-                    // 🔒 IDEMPOTENCY GUARD
+                    // 🔒 IDEMPOTENCY GUARD + Ledger global atómico anti-replay
                     if (subData?.lastPaymentId && String(subData.lastPaymentId) === String(webhookId)) {
                         console.log(`[Server] Webhook ${webhookId} ya fue procesado para el usuario ${userId}.`);
                         return res.status(200).send('Payment already processed');
                     }
+                    const ledger = await claimPaymentLedgerServer(isPreapproval ? 'mp_preapproval' : 'mp_payment', webhookId, userId);
+                    if (ledger.alreadyProcessed) {
+                        return res.status(200).send('Payment already processed');
+                    }
 
-                    await admin.auth().setCustomUserClaims(userId, { isPro: true });
                     const currentExpiry = subData?.expiry ? parseInt(subData.expiry, 10) : 0;
                     const baseDate = (currentExpiry && currentExpiry > Date.now()) ? new Date(currentExpiry) : new Date();
                     baseDate.setMonth(baseDate.getMonth() + 1);
                     const newExpiry = baseDate.getTime();
+
+                    await mergeProClaimServer(userId, newExpiry);
 
                     await subRef.set({
                         status: 'active',
@@ -695,7 +757,7 @@ app.post('/api/verify-payment', verifyFirebaseToken, async (req, res) => {
             });
             if (ppResult.approved) {
                 const isOwner =
-                    (!ppResult.customId || ppResult.customId === 'guest' || ppResult.customId === uid) ||
+                    (ppResult.customId && ppResult.customId !== 'guest' && ppResult.customId === uid) ||
                     (userEmail && ppResult.payerEmail && userEmail === ppResult.payerEmail);
 
                 if (!isOwner) {
@@ -708,12 +770,16 @@ app.post('/api/verify-payment', verifyFirebaseToken, async (req, res) => {
                 if (subData?.lastPaymentId && String(subData.lastPaymentId) === String(ppResult.referenceId)) {
                     return res.json({ success: true, isPro: true, autoRenew: ppResult.autoRenew, expiry: parseInt(subData.expiry, 10) || Date.now(), alreadyProcessed: true });
                 }
+                const ledger = await claimPaymentLedgerServer('paypal', ppResult.referenceId, uid);
+                if (ledger.alreadyProcessed) {
+                    return res.json({ success: true, isPro: true, autoRenew: ppResult.autoRenew, expiry: parseInt(subData?.expiry || '0', 10) || Date.now(), alreadyProcessed: true });
+                }
 
-                await admin.auth().setCustomUserClaims(uid, { isPro: true });
                 const currentExpiry = subData?.expiry ? parseInt(subData.expiry, 10) : 0;
                 const baseDate = (currentExpiry && currentExpiry > Date.now()) ? new Date(currentExpiry) : new Date();
                 baseDate.setMonth(baseDate.getMonth() + 1);
                 const newExpiry = baseDate.getTime();
+                await mergeProClaimServer(uid, newExpiry);
 
                 await subRef.set({
                     status: 'active',
@@ -732,7 +798,7 @@ app.post('/api/verify-payment', verifyFirebaseToken, async (req, res) => {
         // 1. Stripe verification
         if (session_id && stripe) {
             const session = await stripe.checkout.sessions.retrieve(session_id);
-            if (session.payment_status === 'paid' || session.status === 'complete') {
+            if (session.payment_status === 'paid') {
                 // 🔒 Ownership check
                 const sessionUid = session.client_reference_id;
                 const sessionEmail = (session.customer_email || session.customer_details?.email || '').toLowerCase().trim();
@@ -749,12 +815,16 @@ app.post('/api/verify-payment', verifyFirebaseToken, async (req, res) => {
                 if (subData?.lastPaymentId && String(subData.lastPaymentId) === String(session_id)) {
                     return res.json({ success: true, isPro: true, autoRenew: true, expiry: parseInt(subData.expiry, 10) || Date.now(), alreadyProcessed: true });
                 }
+                const ledger = await claimPaymentLedgerServer('stripe', session_id, uid);
+                if (ledger.alreadyProcessed) {
+                    return res.json({ success: true, isPro: true, autoRenew: true, expiry: parseInt(subData?.expiry || '0', 10) || Date.now(), alreadyProcessed: true });
+                }
 
-                await admin.auth().setCustomUserClaims(uid, { isPro: true });
                 const currentExpiry = subData?.expiry ? parseInt(subData.expiry, 10) : 0;
                 const baseDate = (currentExpiry && currentExpiry > Date.now()) ? new Date(currentExpiry) : new Date();
                 baseDate.setMonth(baseDate.getMonth() + 1);
                 const newExpiry = baseDate.getTime();
+                await mergeProClaimServer(uid, newExpiry);
 
                 await subRef.set({
                     status: 'active',
@@ -780,7 +850,7 @@ app.post('/api/verify-payment', verifyFirebaseToken, async (req, res) => {
                 const isOwner = (extRef && extRef !== 'guest' && extRef === uid) ||
                                 (userEmail && payerEmail && userEmail === payerEmail);
 
-                if (!isOwner && extRef && extRef !== 'guest') {
+                if (!isOwner) {
                     console.warn(`[SECURITY] Intento de reclamar PreApproval MP ajeno (${preapproval_id}) por uid=${uid}`);
                     return res.status(403).json({ error: 'Esta suscripción no corresponde a tu cuenta.' });
                 }
@@ -790,12 +860,16 @@ app.post('/api/verify-payment', verifyFirebaseToken, async (req, res) => {
                 if (subData?.lastPaymentId && String(subData.lastPaymentId) === String(preapproval_id)) {
                     return res.json({ success: true, isPro: true, autoRenew: true, expiry: parseInt(subData.expiry, 10) || Date.now(), alreadyProcessed: true });
                 }
+                const ledger = await claimPaymentLedgerServer('mp_preapproval', preapproval_id, uid);
+                if (ledger.alreadyProcessed) {
+                    return res.json({ success: true, isPro: true, autoRenew: true, expiry: parseInt(subData?.expiry || '0', 10) || Date.now(), alreadyProcessed: true });
+                }
 
-                await admin.auth().setCustomUserClaims(uid, { isPro: true });
                 const currentExpiry = subData?.expiry ? parseInt(subData.expiry, 10) : 0;
                 const baseDate = (currentExpiry && currentExpiry > Date.now()) ? new Date(currentExpiry) : new Date();
                 baseDate.setMonth(baseDate.getMonth() + 1);
                 const newExpiry = baseDate.getTime();
+                await mergeProClaimServer(uid, newExpiry);
 
                 await subRef.set({
                     status: 'active',
@@ -822,7 +896,7 @@ app.post('/api/verify-payment', verifyFirebaseToken, async (req, res) => {
                 const isOwner = (extRef && extRef !== 'guest' && extRef === uid) ||
                                 (userEmail && payerEmail && userEmail === payerEmail);
 
-                if (!isOwner && extRef && extRef !== 'guest') {
+                if (!isOwner) {
                     console.warn(`[SECURITY] Intento de reclamar pago MP ajeno (${mpPaymentId}) por uid=${uid}`);
                     return res.status(403).json({ error: 'Este comprobante de pago no corresponde a tu cuenta.' });
                 }
@@ -832,12 +906,16 @@ app.post('/api/verify-payment', verifyFirebaseToken, async (req, res) => {
                 if (subData?.lastPaymentId && String(subData.lastPaymentId) === String(mpPaymentId)) {
                     return res.json({ success: true, isPro: true, expiry: parseInt(subData.expiry, 10) || Date.now(), alreadyProcessed: true });
                 }
+                const ledger = await claimPaymentLedgerServer('mp_payment', mpPaymentId, uid);
+                if (ledger.alreadyProcessed) {
+                    return res.json({ success: true, isPro: true, expiry: parseInt(subData?.expiry || '0', 10) || Date.now(), alreadyProcessed: true });
+                }
 
-                await admin.auth().setCustomUserClaims(uid, { isPro: true });
                 const currentExpiry = subData?.expiry ? parseInt(subData.expiry, 10) : 0;
                 const baseDate = (currentExpiry && currentExpiry > Date.now()) ? new Date(currentExpiry) : new Date();
                 baseDate.setMonth(baseDate.getMonth() + 1);
                 const newExpiry = baseDate.getTime();
+                await mergeProClaimServer(uid, newExpiry);
 
                 await subRef.set({
                     status: 'active',
@@ -2458,11 +2536,24 @@ app.all('/api/admin/users', adminLimiter, async (req, res) => {
 });
 
 
-// Password changed notification email
-app.post('/api/send-password-changed-email', emailLimiter, validateEmail, async (req, res) => {
-    const { email, name } = req.body;
+const escapeHtmlEmail = (str) =>
+    String(str || '')
+        .slice(0, 100)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 
-    console.log(`[PASSWORD CHANGED] Sending notification to ${email}...`);
+// Password changed notification email (authenticated only — prevents open relay & HTML injection)
+app.post('/api/send-password-changed-email', verifyFirebaseToken, emailLimiter, async (req, res) => {
+    const recipientEmail = req.user?.email;
+    if (!recipientEmail) {
+        return res.status(400).json({ success: false, error: 'Cuenta sin email asociado' });
+    }
+    const safeName = escapeHtmlEmail(req.body?.name || req.user?.name || '');
+
+    console.log(`[PASSWORD CHANGED] Sending notification for uid=${req.user.uid}...`);
 
     const now = new Date();
     const timestamp = now.toLocaleString('es-AR', {
@@ -2470,11 +2561,11 @@ app.post('/api/send-password-changed-email', emailLimiter, validateEmail, async 
         day: '2-digit', month: '2-digit', year: 'numeric',
         hour: '2-digit', minute: '2-digit'
     });
-    const greeting = name ? `Hola, ${name}` : 'Hola';
+    const greeting = safeName ? `Hola, ${safeName}` : 'Hola';
 
     try {
         await sendAppMail({
-            to: email,
+            to: recipientEmail,
             subject: 'Tu contraseña ha sido actualizada - Asistente HYS',
             html: `
                 <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; padding: 0; border-radius: 16px; overflow: hidden; background-color: #f8fafc; border: 1px solid #e2e8f0;">
@@ -2514,23 +2605,27 @@ app.post('/api/send-password-changed-email', emailLimiter, validateEmail, async 
             `
         });
 
-        console.log(`[PASSWORD CHANGED] Notification sent to ${email}.`);
+        console.log(`[PASSWORD CHANGED] Notification sent for uid=${req.user.uid}.`);
         return res.json({ success: true });
     } catch (err) {
         console.error('[PASSWORD CHANGED] Error:', err.message);
-        return res.json({ success: false, error: err.message });
+        return res.status(500).json({ success: false, error: 'Error al enviar notificación.' });
     }
 });
 
-// Welcome email - email limiter (prevent spam)
-app.post('/api/welcome-email', emailLimiter, validateEmail, validateStringInput('name', 100), async (req, res) => {
-    const { email, name } = req.body;
+// Welcome email - authenticated only (prevent open relay & HTML injection)
+app.post('/api/welcome-email', verifyFirebaseToken, emailLimiter, async (req, res) => {
+    const recipientEmail = req.user?.email;
+    if (!recipientEmail) {
+        return res.status(400).json({ success: false, error: 'Cuenta sin email asociado' });
+    }
+    const safeName = escapeHtmlEmail(req.body?.name || req.user?.name || 'Profesional');
 
-    console.log(`[WELCOME EMAIL] Preparing email for ${email}...`);
+    console.log(`[WELCOME EMAIL] Preparing email for uid=${req.user.uid}...`);
 
     const mailOptions = {
         from: { name: 'Asistente HYS', address: 'soporte@asistentehs.com' },
-        to: email,
+        to: recipientEmail,
         subject: '¡Bienvenido al Asistente HYS!',
         html: `
             <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; padding: 0; border-radius: 16px; overflow: hidden; background-color: #f8fafc; border: 1px solid #e2e8f0;">
@@ -2540,7 +2635,7 @@ app.post('/api/welcome-email', emailLimiter, validateEmail, validateStringInput(
                 </div>
                 
                 <div style="padding: 40px 30px; background-color: #ffffff;">
-                    <h2 style="color: #0f172a; margin-top: 0; font-size: 20px; font-weight: 700;">¡Hola, ${name}!</h2>
+                    <h2 style="color: #0f172a; margin-top: 0; font-size: 20px; font-weight: 700;">¡Hola, ${safeName}!</h2>
                     <p style="color: #475569; line-height: 1.6; font-size: 16px;">
                         Es un gusto saludarte. Gracias por unirte a nuestra comunidad de profesionales de Higiene y Seguridad Laboral.
                     </p>
@@ -2571,16 +2666,16 @@ app.post('/api/welcome-email', emailLimiter, validateEmail, validateStringInput(
 
     try {
         await sendAppMail({
-            to: email,
+            to: recipientEmail,
             subject: '¡Bienvenido al Asistente HYS!',
             html: mailOptions.html
         });
 
-        console.log(`[WELCOME EMAIL] Sent successfully to ${email} via Gmail SMTP.`);
+        console.log(`[WELCOME EMAIL] Sent successfully for uid=${req.user.uid}.`);
         res.json({ success: true, message: 'Correo de bienvenida enviado' });
     } catch (err) {
         console.error('[WELCOME EMAIL] Error:', err.message);
-        res.json({ success: false, error: err.message, message: 'No se pudo enviar el correo, pero el registro fue exitoso.' });
+        res.status(500).json({ success: false, message: 'No se pudo enviar el correo, pero el registro fue exitoso.' });
     }
 });
 

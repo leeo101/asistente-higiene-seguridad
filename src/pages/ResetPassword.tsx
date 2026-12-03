@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Lock, Eye, EyeOff, CheckCircle2, AlertCircle, ArrowLeft, ShieldCheck, Check } from 'lucide-react';
 import { API_BASE_URL } from '../config';
 import { auth } from '../firebase';
-import { confirmPasswordReset, verifyPasswordResetCode } from 'firebase/auth';
+import { confirmPasswordReset, verifyPasswordResetCode, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import toast from 'react-hot-toast';
 import { getErrorCode } from '../utils/errorUtils';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
@@ -86,11 +86,22 @@ export default function ResetPassword(): React.ReactElement | null {
         } catch { return ''; }
       })();
 
-      fetch(`${API_BASE_URL}/api/send-password-changed-email`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, name: userName })
-      }).catch(() => {});
+      // Notificar por correo usando un token Firebase autenticado (previene open relay)
+      try {
+        const cred = await signInWithEmailAndPassword(auth, email, passwords.new);
+        const idToken = await cred.user.getIdToken();
+        await fetch(`${API_BASE_URL}/api/send-password-changed-email`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${idToken}`
+          },
+          body: JSON.stringify({ name: cred.user.displayName || userName })
+        }).catch(() => {});
+        await signOut(auth).catch(() => {});
+      } catch {
+        // Si falla la notificación secundaria, no bloquear el éxito del cambio de clave
+      }
 
       setStatus({ type: 'success', message: '¡Listo! Tu contraseña se actualizó correctamente. Redirigiendo...' });
       toast.success('Contraseña actualizada con éxito');
