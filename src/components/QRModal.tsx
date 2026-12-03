@@ -115,7 +115,7 @@ export default function QRModal({ text, title = 'Código QR', details, docData, 
             display: flex !important;
             flex-direction: column !important;
             align-items: center !important;
-            justify-space-between !important;
+            justify-between !important;
           }
           .no-print { display: none !important; }
         }

@@ -116,7 +116,7 @@ export default function Checklist(): React.ReactElement | null {
             <Breadcrumbs />
 
             {/* ═══ Premium Header ═══ */}
-            <div className="mb-[1.5rem] p-[1.5rem_2rem] bg-[linear-gradient(135deg,_#0052CC_0%,_#003d99_50%,_#001a66_100%)] rounded-[24] flex justify-space-between items-center flex-wrap gap-[1rem] shadow-[] relative overflow-[hidden]">
+            <div className="mb-[1.5rem] p-[1.5rem_2rem] bg-[linear-gradient(135deg,_#0052CC_0%,_#003d99_50%,_#001a66_100%)] rounded-[24] flex justify-between items-center flex-wrap gap-[1rem] shadow-[] relative overflow-[hidden]">
 
 
 
@@ -155,7 +155,7 @@ export default function Checklist(): React.ReactElement | null {
                   updateTitleInStorage(title);
                 }
               }}
-              autoFocus className="m-[0] text-[1.5rem] font-[900] text-[#fff] bg-[rgba(255,255,255,0.2)] border-[1px_solid_rgba(255,255,255,0.4)] rounded-[8px] p-[0_0.5rem] outline-[none] tracking-[] w-[100%] box-sizing-[border-box]" /> :
+              autoFocus className="m-[0] text-[1.5rem] font-[900] text-[#fff] bg-[rgba(255,255,255,0.2)] border-[1px_solid_rgba(255,255,255,0.4)] rounded-[8px] p-[0_0.5rem] outline-[none] tracking-wider w-[100%] box-sizing-[border-box]" /> :
 
 
 
@@ -172,12 +172,12 @@ export default function Checklist(): React.ReactElement | null {
 
 
 
-              title="Click para editar el título" className="m-[0] text-[1.5rem] font-[900] text-[#fff] tracking-[] cursor-text border-bottom-[1px_dashed_rgba(255,255,255,0.4)] inline-block">
+              title="Click para editar el título" className="m-[0] text-[1.5rem] font-[900] text-[#fff] tracking-wider cursor-text border-bottom-[1px_dashed_rgba(255,255,255,0.4)] inline-block">
               
                                 {title}
                             </h1>
             }
-                        <p className="m-[0] text-[rgba(255,255,255,0.7)] text-[0.8rem] font-[600] tracking-[] mt-[0.2rem]">
+                        <p className="m-[0] text-[rgba(255,255,255,0.7)] text-[0.8rem] font-[600] tracking-wider mt-[0.2rem]">
                             Relevamiento de condiciones de seguridad
                         </p>
                     </div>
@@ -211,16 +211,16 @@ export default function Checklist(): React.ReactElement | null {
         { label: 'Hallazgos ⚠', value: failCount, color: '#ef4444', bg: 'rgba(239,68,68,0.08)' }].
         map((stat) =>
         <div key={stat.label} className="toolbox-stat-card p-[1rem] text-center">
-                        <div style={{ color: stat.color }} className="text-[1.6rem] font-[900] leading-[]">{stat.value}</div>
-                        <div className="text-[0.7rem] font-[700] text-[var(--color-text-muted)] mt-[0.3rem] uppercase tracking-[]">{stat.label}</div>
+                        <div style={{ color: stat.color }} className="text-[1.6rem] font-[900] leading-tight">{stat.value}</div>
+                        <div className="text-[0.7rem] font-[700] text-[var(--color-text-muted)] mt-[0.3rem] uppercase tracking-wider">{stat.label}</div>
                     </div>
         )}
             </div>
 
             {/* ═══ Progress Bar ═══ */}
             <div className="toolbox-glass-section p-[1.5rem] mb-[1.5rem]">
-                <div className="flex justify-space-between items-center mb-[0.75rem]">
-                    <span className="font-[800] text-[0.85rem] text-[var(--color-text)] uppercase tracking-[]">
+                <div className="flex justify-between items-center mb-[0.75rem]">
+                    <span className="font-[800] text-[0.85rem] text-[var(--color-text)] uppercase tracking-wider">
                         Progreso del Relevamiento
                     </span>
                     <span className="text-[1.1rem] font-[900] bg-[linear-gradient(135deg,_#0052CC,_#0077ff)] webkit-background-clip-[text] webkit-text-fill-color-[transparent]">
@@ -242,7 +242,7 @@ export default function Checklist(): React.ReactElement | null {
             boxShadow: progress > 0 ? '0 0 12px rgba(0,119,255,0.4)' : 'none'
           }} className="h-[100%] transition-[width_0.5s_cubic-bezier(0.4,_0,_0.2,_1)] rounded-[8]" />
                 </div>
-                <div className="mt-[0.5rem] flex justify-space-between text-[0.72rem] text-[var(--color-text-muted)] font-[600]">
+                <div className="mt-[0.5rem] flex justify-between text-[0.72rem] text-[var(--color-text-muted)] font-[600]">
                     <span>{answered} de {total} puntos relevados</span>
                     {progress === 100 && <span className="text-[#10b981] font-[800]">✓ Completo</span>}
                 </div>
@@ -265,7 +265,7 @@ export default function Checklist(): React.ReactElement | null {
                             <span style={{
                 color: cat.color
 
-              }} className="text-[0.78rem] font-[900] uppercase tracking-[] flex-[1]">{cat.name}</span>
+              }} className="text-[0.78rem] font-[900] uppercase tracking-wider flex-[1]">{cat.name}</span>
                             {catDone &&
               <span className="text-[0.65rem] font-[800] text-[#10b981] bg-[rgba(16,185,129,0.1)] border-[1px_solid_rgba(16,185,129,0.3)] p-[2px_8px] rounded-[20]">
 
@@ -315,7 +315,7 @@ export default function Checklist(): React.ReactElement | null {
                       fontWeight: isFail ? 700 : 500,
                       color: isFail ? '#ef4444' : isOk ? 'var(--color-text-muted)' : 'var(--color-text)'
 
-                    }} className="flex-[1] text-[0.9rem] leading-[] transition-[color_0.2s]">
+                    }} className="flex-[1] text-[0.9rem] leading-tight transition-[color_0.2s]">
                                             {item.text}
                                         </div>
 
@@ -388,7 +388,7 @@ export default function Checklist(): React.ReactElement | null {
             '0 8px 30px rgba(0,82,204,0.4)'
 
 
-          }} className="w-[100%] p-[1.1rem_2rem] text-[#fff] border-none rounded-[16] font-[900] text-[1rem] cursor-pointer flex items-center justify-center gap-[0.75rem] transition-[all_0.3s_cubic-bezier(0.4,_0,_0.2,_1)] tracking-[]">
+          }} className="w-[100%] p-[1.1rem_2rem] text-[#fff] border-none rounded-[16] font-[900] text-[1rem] cursor-pointer flex items-center justify-center gap-[0.75rem] transition-[all_0.3s_cubic-bezier(0.4,_0,_0.2,_1)] tracking-wider">
           
                     <Shield size={22} />
                     {progress === 100 ? 'Generar Reporte Final' : `Continuar al Reporte (${progress}% completado)`}

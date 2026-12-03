@@ -709,7 +709,7 @@ function StatCard({ icon, label, value, color, gradient }) {
                     {React.cloneElement(icon, { color: '#ffffff', size: 24 })}
                 </div>
             </div>
-            <div className="text-[2rem] font-[900] text-[var(--color-text)] leading-[]">
+            <div className="text-[2rem] font-[900] text-[var(--color-text)] leading-tight">
                 {value}
             </div>
             <div className="text-[0.85rem] font-[600] text-[var(--color-text-muted)]">
@@ -748,7 +748,7 @@ function PermitCard({ permit, statusConfig, onAuthorize, onSuspend, onComplete, 
         border: `2px solid ${riskColor}`
       }} className="w-[64px] h-[64px] rounded-[var(--radius-xl)] flex flex-col items-center justify-center shrink-0">
                 <ArrowDown size={20} color={riskColor} strokeWidth={2.5} />
-                <span className="text-[1.1rem] font-[900] text-[var(--color-text)] leading-[]">
+                <span className="text-[1.1rem] font-[900] text-[var(--color-text)] leading-tight">
                     {permit.height}m
                 </span>
             </div>
@@ -756,7 +756,7 @@ function PermitCard({ permit, statusConfig, onAuthorize, onSuspend, onComplete, 
             {/* Información */}
             <div className="flex-[1] min-w-0">
                 <div className="flex items-center gap-[0.75rem] mb-[0.5rem]">
-                    <h3 className="m-[0] text-[1.1rem] font-[800] text-[var(--color-text)] whitespace- overflow-[hidden] text-overflow-[ellipsis]">
+                    <h3 className="m-[0] text-[1.1rem] font-[800] text-[var(--color-text)] truncate">
 
 
 
@@ -927,7 +927,7 @@ function ActivePermitsList({ activePermits, onComplete, onSuspend, onView, onSha
 
               }} className="w-[72px] h-[72px] rounded-[var(--radius-xl)] flex flex-col items-center justify-center text-[#fff] shrink-0">
                                 <ArrowDown size={28} strokeWidth={2.5} />
-                                <span className="text-[1.25rem] font-[900] leading-[]">
+                                <span className="text-[1.25rem] font-[900] leading-tight">
                                     {permit.height}m
                                 </span>
                             </div>
@@ -1141,23 +1141,23 @@ function HeightLimitsPanel({ limits, fallProtection }) {
 
           
                     <div className="flex flex-col gap-[0.5rem] text-[0.9rem]">
-                        <div className="flex justify-space-between">
+                        <div className="flex justify-between">
                             <span>Longitud del Cabo (Lanyard):</span>
                             <strong>1.8 m</strong>
                         </div>
-                        <div className="flex justify-space-between">
+                        <div className="flex justify-between">
                             <span>Despliegue del Absorbedor:</span>
                             <strong>1.0 m</strong>
                         </div>
-                        <div className="flex justify-space-between">
+                        <div className="flex justify-between">
                             <span>Factor de Seguridad:</span>
                             <strong>0.6 m</strong>
                         </div>
-                        <div className="flex justify-space-between">
+                        <div className="flex justify-between">
                             <span>Altura del Trabajador:</span>
                             <strong>1.8 m</strong>
                         </div>
-                        <div className="border-t-2 border-[] pt-[0.5rem] mt-[0.5rem] flex justify-space-between text-[1.1rem]">
+                        <div className="border-t-2 border-[var(--color-border)] pt-[0.5rem] mt-[0.5rem] flex justify-between text-[1.1rem]">
 
 
 
@@ -1199,7 +1199,7 @@ function CreatePermitModal({ permit, setPermit, onSave, onClose, WORK_TYPES, FAL
         className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto m-auto"
         onClick={(e) => e.stopPropagation()}>
         
-                <div className="flex justify-space-between items-center mb-[1.5rem] pb-[1rem] border-b border-[]">
+                <div className="flex justify-between items-center mb-[1.5rem] pb-[1rem] border-b border-[var(--color-border)]">
 
 
 
@@ -1459,7 +1459,7 @@ function CreatePermitModal({ permit, setPermit, onSave, onClose, WORK_TYPES, FAL
                     </div>
                 </div>
 
-                <div className="flex gap-[1rem] mt-[2rem] pt-[1.5rem] border-t border-[]">
+                <div className="flex gap-[1rem] mt-[2rem] pt-[1.5rem] border-t border-[var(--color-border)]">
 
 
 
@@ -1508,7 +1508,7 @@ function PermitDetailModal({ permit, statusConfig, onClose, WORK_TYPES, FALL_PRO
 
 
 
-        }} className="p-[1.5rem] flex justify-space-between items-center mb-[1.5rem]">
+        }} className="p-[1.5rem] flex justify-between items-center mb-[1.5rem]">
                     <div className="flex items-center gap-4">
                         <div style={{
 
@@ -1522,7 +1522,7 @@ function PermitDetailModal({ permit, statusConfig, onClose, WORK_TYPES, FALL_PRO
 
             }} className="w-[64px] h-[64px] rounded-[var(--radius-xl)] flex flex-col items-center justify-center text-[#fff]">
                             <ArrowDown size={24} strokeWidth={2.5} />
-                            <span className="text-[1.25rem] font-[900] leading-[]">
+                            <span className="text-[1.25rem] font-[900] leading-tight">
                                 {permit.height}m
                             </span>
                         </div>
@@ -1692,7 +1692,7 @@ function PermitDetailModal({ permit, statusConfig, onClose, WORK_TYPES, FALL_PRO
                         <h4 className="m-[0_0_0.5rem_0] text-[0.85rem] font-[700]">
                             Observaciones
                         </h4>
-                        <p className="m-[0] text-[0.9rem] text-[var(--color-text)] leading-[]">
+                        <p className="m-[0] text-[0.9rem] text-[var(--color-text)] leading-tight">
                             {permit.observations}
                         </p>
                     </div>
@@ -1713,7 +1713,7 @@ function PermitDetailModal({ permit, statusConfig, onClose, WORK_TYPES, FALL_PRO
                         <h4 className="m-[0_0_0.25rem_0] text-[0.85rem] font-[700] text-[#d97706]">
                             OSHA 1926.501
                         </h4>
-                        <p className="m-[0] text-[0.8rem] text-[#92400e] leading-[]">
+                        <p className="m-[0] text-[0.8rem] text-[#92400e] leading-tight">
                             Protección contra caídas requerida para trabajos ≥ 1.8m (6 pies). Verificar anclajes y equipo antes de comenzar.
                         </p>
                     </div>

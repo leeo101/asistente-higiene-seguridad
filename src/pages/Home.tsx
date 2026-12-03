@@ -184,7 +184,7 @@ const CounterItem: React.FC<CounterItemProps> = ({ value, label, suffix = '' }) 
   const count = useCounter(value);
   return (
     <div className="text-center">
-      <div className="text-[1.8rem] font-[900] text-[var(--color-hero-text)] leading-[]">
+      <div className="text-[1.8rem] font-[900] text-[var(--color-hero-text)] leading-tight">
         {count.toLocaleString('es-AR')}{suffix}
       </div>
       <div className="text-[0.72rem] text-[var(--color-hero-subtext)] font-[600] mt-[0.2rem]">{label}</div>
@@ -638,7 +638,7 @@ export default function Home(): React.ReactElement {
     <AnimatedPage>
     <div className="page-transition pb-[4rem]">
 
-        <div className="p-[clamp(8rem,_10vw,_9rem)_1.2rem_2rem] bg-[var(--color-hero-bg)] border-b border-[] relative overflow-[hidden]">
+        <div className="p-[clamp(8rem,_10vw,_9rem)_1.2rem_2rem] bg-[var(--color-hero-bg)] border-b border-[var(--color-border)] relative overflow-[hidden]">
           <StarryBackground />
           <div className="relative z-[1] max-w-[1200px] m-[0_auto]">
             <style>{`
@@ -1256,7 +1256,7 @@ export default function Home(): React.ReactElement {
             <div className="flex flex-col gap-[1.5rem] mb-[2rem]" style={{ minWidth: 0 }}>
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-[1rem]">
                 <div>
-                  <h2 className="text-[clamp(1.5rem,_4vw,_2rem)] font-[900] m-[0] text-[var(--color-text)] flex items-center gap-[0.6rem] tracking-[] flex-wrap">
+                  <h2 className="text-[clamp(1.5rem,_4vw,_2rem)] font-[900] m-[0] text-[var(--color-text)] flex items-center gap-[0.6rem] tracking-wider flex-wrap">
                     <Star size={28} weight="fill" color="#f59e0b" />
                     <span>{t('home.pro_vault')}</span>
                     <span className="text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
@@ -1482,7 +1482,7 @@ export default function Home(): React.ReactElement {
                         background: `linear-gradient(135deg, ${link.color}, ${link.color}cc)`,
                         fontSize: isMobile ? '0.52rem' : '0.62rem',
                         boxShadow: `0 2px 8px rgba(${accentRgb} / 0.35)`
-                      }} className="text-[#fff] p-[2px_6px] rounded-[100px] font-[800] tracking-[] leading-[]">
+                      }} className="text-[#fff] p-[2px_6px] rounded-[100px] font-[800] tracking-wider leading-tight">
                           {link.badge}
                         </span>
                       }
@@ -1612,7 +1612,7 @@ export default function Home(): React.ReactElement {
                   {typeColors[work.type]?.icon || <FileText size={22} weight="duotone" />}
                 </div>
                 <div className="flex-[1] min-w-0">
-                  <h3 className="m-[0] text-[1rem] font-[700] text-[var(--color-text)] whitespace- overflow-[hidden] text-overflow-[ellipsis]">
+                  <h3 className="m-[0] text-[1rem] font-[700] text-[var(--color-text)] truncate">
                     {work.title}
                   </h3>
                   <div className="flex items-center flex-wrap gap-[0.5rem] text-[0.8rem] text-[var(--color-text-muted)] mt-[0.3rem]">

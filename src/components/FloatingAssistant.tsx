@@ -444,7 +444,7 @@ export default function FloatingAssistant() {
                                     <span className="text-[7.5px] font-[900] tracking-[0.6px] text-[var(--color-text)] uppercase leading-none mt-[2px]">ASISTENTE</span>
                                 </div>
                             <div>
-                                <h4 className="m-[0] text-[1.05rem] font-[900] tracking-[] text-[var(--color-text)]">Asistente IA</h4>
+                                <h4 className="m-[0] text-[1.05rem] font-[900] tracking-wider text-[var(--color-text)]">Asistente IA</h4>
                                 <div className="flex items-center gap-[0.4rem]">
                                     <span style={{ background: isPro ? '#10b981' : '#f59e0b', boxShadow: isPro ? '0 0 10px #10b98188' : '0 0 10px #f59e0b88' }} className="w-[8px] h-[8px] rounded-[50%]"></span>
                                     <span className="text-[0.75rem] text-[var(--color-text-muted)] font-[700]">
@@ -547,10 +547,10 @@ export default function FloatingAssistant() {
                     }
                                         </div>
                                         <div className="flex-[1] min-w-0">
-                                            <div className="text-[1rem] font-[900] leading-[] whitespace- overflow-[hidden] text-overflow-[ellipsis]">
+                                            <div className="text-[1rem] font-[900] leading-tight truncate">
                                                 {currentUser?.displayName || 'Profesional H&S'}
                                             </div>
-                                            <div className="text-[0.65rem] text-[var(--color-primary)] font-[800] mt-[3px] tracking-[]">
+                                            <div className="text-[0.65rem] text-[var(--color-primary)] font-[800] mt-[3px] tracking-wider">
                                                 ESPECIALISTA CERTIFICADO
                                             </div>
                                             <div style={{
@@ -568,7 +568,7 @@ export default function FloatingAssistant() {
                                     <div className="flex justify-between items-end pt-[1rem]" style={{ borderTop: '1px solid rgba(255,255,255,0.1)' }}>
                                         <div className="min-w-0">
                                             <div className="text-[0.5rem] opacity-[0.5] mb-[2px]">NÚMERO DE LICENCIA</div>
-                                            <div className="text-[0.6rem] opacity-[0.8] font-[] tracking-[]">
+                                            <div className="text-[0.6rem] opacity-[0.8] tracking-wider">
                                                 {currentUser?.uid?.substring(0, 14).toUpperCase()}
                                             </div>
                                         </div>
@@ -612,7 +612,7 @@ export default function FloatingAssistant() {
 
 
 
-                className="hover-lift flex items-center justify-space-between p-[0.9rem_1.1rem] bg-[var(--color-background)] rounded-[16px] border-[1px_solid_var(--color-border)] text-left cursor-pointer w-[100%] transition-[all_0.2s_ease] shadow-[]">
+                className="hover-lift flex items-center justify-between p-[0.9rem_1.1rem] bg-[var(--color-background)] rounded-[16px] border-[1px_solid_var(--color-border)] text-left cursor-pointer w-[100%] transition-[all_0.2s_ease] shadow-[]">
                 
                                         <div className="flex items-center gap-[0.9rem]">
                                             <div style={{

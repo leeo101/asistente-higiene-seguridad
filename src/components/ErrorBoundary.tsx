@@ -102,7 +102,7 @@ export class ErrorBoundary extends Component<Props, State> {
               Oops! Algo salió mal
             </h1>
 
-            <p className="text-[1rem] leading-[] mb-[2rem] opacity-[0.9]">
+            <p className="text-[1rem] leading-tight mb-[2rem] opacity-[0.9]">
 
 
 
@@ -112,7 +112,7 @@ export class ErrorBoundary extends Component<Props, State> {
             </p>
 
             {import.meta.env.DEV && this.state.error &&
-            <div className="bg-[rgba(0,_0,_0,_0.2)] rounded-[12px] p-[1.5rem] mb-[2rem] text-left text-[0.85rem] font-[] max-h-[] overflow-[auto]">
+            <div className="bg-[rgba(0,_0,_0,_0.2)] rounded-[12px] p-[1.5rem] mb-[2rem] text-left text-[0.85rem] max-h-[] overflow-[auto]">
 
 
 

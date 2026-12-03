@@ -489,7 +489,7 @@ export default function ConfinedSpace(): React.ReactElement | null {
             </div>
 
             {/* Tabs */}
-            <div className="flex gap-[0.5rem] mb-[1.5rem] border-b-2 border-[] pb-[0.5rem] flex-wrap">
+            <div className="flex gap-[0.5rem] mb-[1.5rem] border-b-2 border-[var(--color-border)] pb-[0.5rem] flex-wrap">
 
 
 
@@ -784,10 +784,10 @@ function StatCard({ icon, label, value, color, gradient }) {
                     {React.cloneElement(icon, { color: '#ffffff', size: 20 })}
                 </div>
             </div>
-            <div className="text-[1.5rem] font-[900] text-[var(--color-text)] leading-[]">
+            <div className="text-[1.5rem] font-[900] text-[var(--color-text)] leading-tight">
                 {value}
             </div>
-            <div className="text-[0.75rem] font-[600] text-[var(--color-text-muted)] leading-[] mt-[0.2rem]">
+            <div className="text-[0.75rem] font-[600] text-[var(--color-text-muted)] leading-tight mt-[0.2rem]">
                 {label}
             </div>
         </div>);
@@ -873,7 +873,7 @@ function PermitCard({ permit, statusConfig, onAuthorize, onSuspend, onComplete, 
 
             <div className="flex-[1_1_200px] min-w-0">
                 <div className="flex items-center gap-[0.75rem] mb-[0.5rem] flex-wrap">
-                    <h3 className="m-[0] text-[1.1rem] font-[800] text-[var(--color-text)] whitespace- overflow-[hidden] text-overflow-[ellipsis] max-w-[calc(100vw_-_200px)]">
+                    <h3 className="m-[0] text-[1.1rem] font-[800] text-[var(--color-text)] truncate max-w-[calc(100vw_-_200px)]">
                         {spaceType?.icon} {permit.spaceName}
                     </h3>
                     <span className="px-3 py-1 rounded-full text-xs font-extrabold uppercase shrink-0" style={{ backgroundColor: statusConfig.bg, color: statusConfig.color }}>
@@ -896,7 +896,7 @@ function PermitCard({ permit, statusConfig, onAuthorize, onSuspend, onComplete, 
                 </div>
             </div>
 
-            <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-[1rem] mt-[1rem] pt-[1rem] border-t border-[]">
+            <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-[1rem] mt-[1rem] pt-[1rem] border-t border-[var(--color-border)]">
                 <span className="text-[0.75rem] text-[var(--color-text-muted)] font-[600] flex items-center gap-[0.4rem]">
                     <Clock size={14} /> Creado: {new Date(permit.createdAt).toLocaleDateString()}
                 </span>
@@ -1189,7 +1189,7 @@ function AtmosphericLimitsPanel({ limits }) {
             border: `1px solid ${key === 'oxygen' ? '#3b82f6' : '#16a34a'}`
 
           }} className="p-[1.25rem] rounded-[var(--radius-xl)]">
-                            <div className="flex justify-space-between items-center mb-[0.75rem]">
+                            <div className="flex justify-between items-center mb-[0.75rem]">
                                 <span className="text-[0.75rem] font-[700] text-[var(--color-text-muted)] uppercase">
                                     {limitVal.name}
                                 </span>
@@ -1290,7 +1290,7 @@ function PermitDetailModal({ permit, statusConfig, onClose, onPreview, onDirectP
 
           background: `${statusConfig.bg}`,
           borderBottom: `2px solid ${statusConfig.color}`
-        }} className="p-[1.5rem] flex justify-space-between items-center mb-[1.5rem]">
+        }} className="p-[1.5rem] flex justify-between items-center mb-[1.5rem]">
                     <div className="flex items-center gap-4">
                         <div style={{
               background: `linear-gradient(135deg, ${isExpired ? '#9ca3af' : statusConfig.color}, ${isExpired ? '#6b7280' : statusConfig.color}cc)`
@@ -1430,7 +1430,7 @@ function PermitDetailModal({ permit, statusConfig, onClose, onPreview, onDirectP
               border: `1px solid ${reading.status === 'safe' ? '#16a34a' : reading.status === 'warning' ? '#f59e0b' : '#dc2626'}`
 
             }} className="p-[0.75rem] rounded-[var(--radius-lg)]">
-                                    <div className="flex justify-space-between mb-[0.5rem]">
+                                    <div className="flex justify-between mb-[0.5rem]">
                                         <span className="text-[0.75rem] font-[700]">
                                             {new Date(reading.timestamp).toLocaleString()}
                                         </span>
@@ -1467,7 +1467,7 @@ function PermitDetailModal({ permit, statusConfig, onClose, onPreview, onDirectP
                         <h4 className="m-[0_0_0.5rem_0] text-[0.85rem] font-[700]">
                             Observaciones
                         </h4>
-                        <p className="m-[0] text-[0.9rem] text-[var(--color-text)] leading-[]">
+                        <p className="m-[0] text-[0.9rem] text-[var(--color-text)] leading-tight">
                             {permit.observations}
                         </p>
                     </div>
@@ -1480,7 +1480,7 @@ function PermitDetailModal({ permit, statusConfig, onClose, onPreview, onDirectP
                         <h4 className="m-[0_0_0.25rem_0] text-[0.85rem] font-[700] text-[#d97706]">
                             OSHA 1910.146
                         </h4>
-                        <p className="m-[0] text-[0.8rem] text-[#92400e] leading-[]">
+                        <p className="m-[0] text-[0.8rem] text-[#92400e] leading-tight">
                             Permiso requerido para espacios confinados. Verificar atmósfera antes y durante la entrada.
                         </p>
                     </div>
@@ -1598,7 +1598,7 @@ function AtmosphericReadingModal({ permit, onSave, onClose, limits }) {
 
         onClick={(e) => e.stopPropagation()}>
         
-                <div className="flex justify-space-between items-center mb-[1.5rem]">
+                <div className="flex justify-between items-center mb-[1.5rem]">
 
 
 

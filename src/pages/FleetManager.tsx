@@ -332,7 +332,7 @@ export default function FleetForm(): React.ReactElement | null {
 
 
               
-                            <div className="text-[var(--color-text)] text-[0.85rem] font-[800] uppercase tracking-[]">
+                            <div className="text-[var(--color-text)] text-[0.85rem] font-[800] uppercase tracking-wider">
                                 INCLUIR FIRMAS EN EL DOCUMENTO:
                             </div>
                             <div className="flex gap-[1rem] flex-wrap">
@@ -423,7 +423,7 @@ export default function FleetForm(): React.ReactElement | null {
 
 
                 
-                                    <div className="text-[0.85rem] font-[800] text-[var(--color-text-secondary)] mb-[1rem] uppercase tracking-[]">
+                                    <div className="text-[0.85rem] font-[800] text-[var(--color-text-secondary)] mb-[1rem] uppercase tracking-wider">
                                         Firma del Conductor
                                     </div>
                                     <SignatureCanvas
@@ -442,7 +442,7 @@ export default function FleetForm(): React.ReactElement | null {
 
 
                 
-                                    <div className="text-[0.85rem] font-[800] text-[var(--color-text-secondary)] mb-[1rem] uppercase tracking-[]">
+                                    <div className="text-[0.85rem] font-[800] text-[var(--color-text-secondary)] mb-[1rem] uppercase tracking-wider">
                                         Firma del Profesional
                                     </div>
                                     <SignatureCanvas
@@ -461,7 +461,7 @@ export default function FleetForm(): React.ReactElement | null {
 
 
                 
-                                    <div className="text-[0.85rem] font-[800] text-[var(--color-text-secondary)] mb-[1rem] uppercase tracking-[]">
+                                    <div className="text-[0.85rem] font-[800] text-[var(--color-text-secondary)] mb-[1rem] uppercase tracking-wider">
                                         Firma del Inspector
                                     </div>
                                     <SignatureCanvas

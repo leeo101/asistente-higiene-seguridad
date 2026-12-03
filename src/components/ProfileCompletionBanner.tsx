@@ -102,7 +102,7 @@ export default function ProfileCompletionBanner() {
           
                     ¡Bienvenido! 🎉
                 </p>
-                <p className="m-[0] text-[0.85rem] text-[#1e3a8a] leading-[]">
+                <p className="m-[0] text-[0.85rem] text-[#1e3a8a] leading-tight">
 
 
 
@@ -128,7 +128,7 @@ export default function ProfileCompletionBanner() {
 
 
           onMouseEnter={(e) => (e.currentTarget as HTMLButtonElement).style.background = '#2563eb'}
-          onMouseLeave={(e) => (e.currentTarget as HTMLButtonElement).style.background = '#3b82f6'} className="p-[0.6rem_1.2rem] bg-[#3b82f6] text-[#ffffff] border-none rounded-[8px] font-[700] text-[0.85rem] cursor-pointer whitespace- transition-[background_0.2s]">
+          onMouseLeave={(e) => (e.currentTarget as HTMLButtonElement).style.background = '#3b82f6'} className="p-[0.6rem_1.2rem] bg-[#3b82f6] text-[#ffffff] border-none rounded-[8px] font-[700] text-[0.85rem] cursor-pointer whitespace-nowrap transition-[background_0.2s]">
           
                     Completar
                 </button>

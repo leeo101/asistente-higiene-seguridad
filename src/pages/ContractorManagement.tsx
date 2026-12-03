@@ -434,7 +434,7 @@ export default function ContractorManagement() {
             onClick={() => setIsContractorModalOpen(false)}>
             
             <div className={`bg-white dark:bg-slate-800 w-full max-w-lg p-8 relative overflow-y-auto shadow-[0_25px_70px_-10px_rgba(0,0,0,0.5)] ${isMobile ? 'rounded-t-3xl max-h-[90vh]' : 'rounded-3xl max-h-[85vh]'}`} onClick={(e) => e.stopPropagation()}>
-              <div className="flex justify-space-between items-center mb-[1.5rem]">
+              <div className="flex justify-between items-center mb-[1.5rem]">
                 <h2 className="m-0 text-xl font-black text-slate-800 dark:text-slate-100 tracking-tight">Añadir Contratista</h2>
                 <button onClick={() => setIsContractorModalOpen(false)} className="w-9 h-9 flex items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-700/50 text-slate-500 dark:text-slate-400 border-none cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
                   <X size={20} />
@@ -483,7 +483,7 @@ export default function ContractorManagement() {
             onClick={() => setIsWorkerModalOpen(false)}>
             
             <div className={`bg-white dark:bg-slate-800 w-full max-w-lg p-8 relative overflow-y-auto shadow-[0_25px_70px_-10px_rgba(0,0,0,0.5)] ${isMobile ? 'rounded-t-3xl max-h-[90vh]' : 'rounded-3xl max-h-[85vh]'}`} onClick={(e) => e.stopPropagation()}>
-              <div className="flex justify-space-between items-center mb-[1.5rem]">
+              <div className="flex justify-between items-center mb-[1.5rem]">
                 <h2 className="m-0 text-xl font-black text-slate-800 dark:text-slate-100 tracking-tight">Añadir Trabajador</h2>
                 <button onClick={() => setIsWorkerModalOpen(false)} className="w-9 h-9 flex items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-700/50 text-slate-500 dark:text-slate-400 border-none cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
                   <X size={20} />

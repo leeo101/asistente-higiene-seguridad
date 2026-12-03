@@ -1458,7 +1458,7 @@ export default function ChecklistManager(): React.ReactElement | null {
     accessor: 'fecha',
     sortable: true,
     render: (item: any) =>
-    <span className="flex items-center gap-[0.4rem] text-[var(--color-text-muted)] whitespace-">
+    <span className="flex items-center gap-[0.4rem] text-[var(--color-text-muted)] whitespace-nowrap">
                     <Calendar size={14} /> {new Date(item.fecha).toLocaleDateString('es-AR')}
                 </span>
 
@@ -1841,14 +1841,14 @@ export default function ChecklistManager(): React.ReactElement | null {
       <>
             <div className="animate-fade-in ats-editor-panel">
             {showTutorialBanner &&
-        <div className="no-print bg-[linear-gradient(135deg,_#3b82f6_0%,_#2563eb_100%)] text-[#fff] p-[1rem_1.5rem] rounded-[16px] mb-[1.5rem] mt-[1.5rem] flex justify-space-between items-center shadow-[] relative flex-wrap gap-[1rem]">
+        <div className="no-print bg-[linear-gradient(135deg,_#3b82f6_0%,_#2563eb_100%)] text-[#fff] p-[1rem_1.5rem] rounded-[16px] mb-[1.5rem] mt-[1.5rem] flex justify-between items-center shadow-[] relative flex-wrap gap-[1rem]">
                     <div className="flex items-start gap-[1rem] flex-[1]">
                         <div className="bg-[rgba(255,255,255,0.2)] p-[0.6rem] rounded-[12px]">
                             <Info size={24} />
                         </div>
                         <div>
                             <h4 className="m-[0] text-[1.1rem] font-[900]">¡Todo es editable!</h4>
-                            <p className="m-[0.3rem_0_0_0] text-[0.85rem] font-[600] text-[rgba(255,255,255,0.9)] leading-[]">
+                            <p className="m-[0.3rem_0_0_0] text-[0.85rem] font-[600] text-[rgba(255,255,255,0.9)] leading-tight">
                                 Recuerda que puedes hacer clic en el <strong>Título Principal</strong>, en los <strong>Títulos de las Secciones</strong> o en las <strong>Preguntas</strong> para modificarlas y adaptarlas a la inspección que necesites.
                             </p>
                         </div>

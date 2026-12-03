@@ -54,7 +54,7 @@ export default function StickyCtaBanner() {
 
       transform: animateIn ? 'translateY(0)' : 'translateY(100%)'
 
-    }} className="fixed bottom-[0] left-[0] right-[0] z-[8000] p-[0.9rem_1rem] backdrop-filter-[blur(20px)] webkit-backdrop-filter-[blur(20px)] bg-[rgba(2,_6,_23,_0.92)] border-t border-[] shadow-[] flex items-center gap-[0.8rem] transition-[transform_0.4s_cubic-bezier(0.16,_1,_0.3,_1)]">
+    }} className="fixed bottom-[0] left-[0] right-[0] z-[8000] p-[0.9rem_1rem] backdrop-filter-[blur(20px)] webkit-backdrop-filter-[blur(20px)] bg-[rgba(2,_6,_23,_0.92)] border-t border-[var(--color-border)] shadow-[] flex items-center gap-[0.8rem] transition-[transform_0.4s_cubic-bezier(0.16,_1,_0.3,_1)]">
             {/* Glow line at top */}
             <div className="absolute top-[0] left-[0] right-[0] h-[1px] bg-[linear-gradient(90deg,_transparent,_rgba(59,130,246,0.6),_rgba(168,85,247,0.6),_transparent)] pointer-events-" />
 
@@ -77,7 +77,7 @@ export default function StickyCtaBanner() {
       
 
             <div className="flex-[1] min-w-0">
-                <div className="text-[#ffffff] font-[800] text-[0.95rem] leading-[]">
+                <div className="text-[#ffffff] font-[800] text-[0.95rem] leading-tight">
                     Gratis, sin tarjeta de crédito
                 </div>
                 <div className="text-[rgba(255,255,255,0.5)] text-[0.78rem] mt-[0.1rem]">
@@ -111,7 +111,7 @@ export default function StickyCtaBanner() {
         onMouseOut={(e) => {
           (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 4px 16px rgba(59,130,246,0.3)';
           (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(0)';
-        }} className="bg-[linear-gradient(135deg,_#3b82f6,_#8b5cf6)] text-[white] border-none rounded-[12px] p-[0.65rem_1.1rem] font-[800] text-[0.85rem] cursor-pointer shrink-0 flex items-center gap-[0.4rem] shadow-[] whitespace- transition-[all_0.2s_ease]">
+        }} className="bg-[linear-gradient(135deg,_#3b82f6,_#8b5cf6)] text-[white] border-none rounded-[12px] p-[0.65rem_1.1rem] font-[800] text-[0.85rem] cursor-pointer shrink-0 flex items-center gap-[0.4rem] shadow-[] whitespace-nowrap transition-[all_0.2s_ease]">
         
                 Empezar gratis <ArrowRight size={18} weight="bold" />
             </button>

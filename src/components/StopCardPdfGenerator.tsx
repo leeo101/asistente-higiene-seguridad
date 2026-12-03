@@ -76,7 +76,7 @@ export default function StopCardPdfGenerator({ card }: {card: any;}): React.Reac
     <div className="w-[100%] flex justify-center">
             <div
         id="stop-card-pdf-content"
-        className="pdf-container card print-area w-[100%] max-w-[210mm] min-h-[297mm] p-[15mm_20mm] bg-[#ffffff] text-[#000000] shadow-[] rounded-[12px] box-sizing-[border-box] m-[0_auto] font-[]"
+        className="pdf-container card print-area w-[100%] max-w-[210mm] min-h-[297mm] p-[15mm_20mm] bg-[#ffffff] text-[#000000] shadow-[] rounded-[12px] box-sizing-[border-box] m-[0_auto]"
         ref={componentRef}>
 
 
@@ -131,7 +131,7 @@ export default function StopCardPdfGenerator({ card }: {card: any;}): React.Reac
                 </style>
 
                 {/* Header - Mejorado visualmente */}
-                <div className="gradient-header p-[1.5rem] rounded-[12px] mb-[1.5rem] flex justify-space-between items-start text-[#ffffff]">
+                <div className="gradient-header p-[1.5rem] rounded-[12px] mb-[1.5rem] flex justify-between items-start text-[#ffffff]">
 
 
 
@@ -151,7 +151,7 @@ export default function StopCardPdfGenerator({ card }: {card: any;}): React.Reac
                                 <AlertCircle size={28} color="#fbbf24" strokeWidth={2.5} />
                             </div>
                             <div>
-                                <h1 className="m-[0] text-[20pt] font-[900] uppercase tracking-[] leading-[]">
+                                <h1 className="m-[0] text-[20pt] font-[900] uppercase tracking-wider leading-tight">
 
 
 
@@ -161,7 +161,7 @@ export default function StopCardPdfGenerator({ card }: {card: any;}): React.Reac
                   
                                     TARJETA STOP
                                 </h1>
-                                <p className="m-[4px_0_0_0] text-[9pt] text-[#cbd5e1] font-[600] uppercase tracking-[]">
+                                <p className="m-[4px_0_0_0] text-[9pt] text-[#cbd5e1] font-[600] uppercase tracking-wider">
 
 
 
@@ -188,7 +188,7 @@ export default function StopCardPdfGenerator({ card }: {card: any;}): React.Reac
 
 
             
-                        <div className="text-[0.55rem] font-[900] text-[#94a3b8] tracking-[] uppercase">Doc. Controlado</div>
+                        <div className="text-[0.55rem] font-[900] text-[#94a3b8] tracking-wider uppercase">Doc. Controlado</div>
                     </div>
                 </div>
 
@@ -219,7 +219,7 @@ export default function StopCardPdfGenerator({ card }: {card: any;}): React.Reac
                         </div>
                     </div>
                     <div className="flex-[1] flex flex-col justify-center">
-                        <div className="text-[9pt] text-[#64748b] font-[700] uppercase tracking-[] mb-[6px]">
+                        <div className="text-[9pt] text-[#64748b] font-[700] uppercase tracking-wider mb-[6px]">
 
 
 
@@ -236,7 +236,7 @@ export default function StopCardPdfGenerator({ card }: {card: any;}): React.Reac
 
 
 
-            }} className="text-[22pt] font-[900] m-[0] leading-[] uppercase">
+            }} className="text-[22pt] font-[900] m-[0] leading-tight uppercase">
                             {card.type}
                         </div>
                     </div>
@@ -270,7 +270,7 @@ export default function StopCardPdfGenerator({ card }: {card: any;}): React.Reac
                             <MapPin size={20} strokeWidth={2.5} />
                         </div>
                         <div className="flex-[1]">
-                            <div className="text-[8.5pt] text-[#64748b] font-[700] uppercase tracking-[] mb-[4px]">
+                            <div className="text-[8.5pt] text-[#64748b] font-[700] uppercase tracking-wider mb-[4px]">
 
 
 
@@ -280,7 +280,7 @@ export default function StopCardPdfGenerator({ card }: {card: any;}): React.Reac
                 
                                 📍 Ubicación / Área
                             </div>
-                            <div className="text-[11pt] text-[#0f172a] font-[700] leading-[]">
+                            <div className="text-[11pt] text-[#0f172a] font-[700] leading-tight">
 
 
 
@@ -312,7 +312,7 @@ export default function StopCardPdfGenerator({ card }: {card: any;}): React.Reac
                             <Calendar size={20} strokeWidth={2.5} />
                         </div>
                         <div className="flex-[1]">
-                            <div className="text-[8.5pt] text-[#64748b] font-[700] uppercase tracking-[] mb-[4px]">
+                            <div className="text-[8.5pt] text-[#64748b] font-[700] uppercase tracking-wider mb-[4px]">
 
 
 
@@ -322,7 +322,7 @@ export default function StopCardPdfGenerator({ card }: {card: any;}): React.Reac
                 
                                 📅 Fecha y Hora
                             </div>
-                            <div className="text-[11pt] text-[#0f172a] font-[700] leading-[]">
+                            <div className="text-[11pt] text-[#0f172a] font-[700] leading-tight">
 
 
 
@@ -358,7 +358,7 @@ export default function StopCardPdfGenerator({ card }: {card: any;}): React.Reac
 
             
                         <FileText size={18} strokeWidth={2.5} />
-                        <h3 className="m-[0] text-[10.5pt] font-[800] uppercase tracking-[]">
+                        <h3 className="m-[0] text-[10.5pt] font-[800] uppercase tracking-wider">
 
 
 
@@ -368,7 +368,7 @@ export default function StopCardPdfGenerator({ card }: {card: any;}): React.Reac
                             Descripción de la Observación
                         </h3>
                     </div>
-                    <div className="p-[1.2rem] bg-[#ffffff] text-[#334155] text-[10.5pt] leading-[] border-[1px_solid_#e2e8f0] border-top-[none] rounded-[0_0_10px_10px]">
+                    <div className="p-[1.2rem] bg-[#ffffff] text-[#334155] text-[10.5pt] leading-tight border-[1px_solid_#e2e8f0] border-top-[none] rounded-[0_0_10px_10px]">
 
 
 
@@ -399,7 +399,7 @@ export default function StopCardPdfGenerator({ card }: {card: any;}): React.Reac
 
             
                             <CheckCircle2 size={18} strokeWidth={2.5} />
-                            <h3 className="m-[0] text-[10.5pt] font-[800] uppercase tracking-[]">
+                            <h3 className="m-[0] text-[10.5pt] font-[800] uppercase tracking-wider">
 
 
 
@@ -409,7 +409,7 @@ export default function StopCardPdfGenerator({ card }: {card: any;}): React.Reac
                                 ✅ Acción Inmediata Tomada
                             </h3>
                         </div>
-                        <div className="p-[1.2rem] bg-[#f0fdf4] text-[#166534] text-[10.5pt] leading-[] border-[1px_solid_#86efac] border-top-[none] rounded-[0_0_10px_10px]">
+                        <div className="p-[1.2rem] bg-[#f0fdf4] text-[#166534] text-[10.5pt] leading-tight border-[1px_solid_#86efac] border-top-[none] rounded-[0_0_10px_10px]">
 
 
 
@@ -442,7 +442,7 @@ export default function StopCardPdfGenerator({ card }: {card: any;}): React.Reac
 
             
                             <Camera size={18} strokeWidth={2.5} />
-                            <h3 className="m-[0] text-[10.5pt] font-[800] uppercase tracking-[]">
+                            <h3 className="m-[0] text-[10.5pt] font-[800] uppercase tracking-wider">
 
 
 
@@ -452,7 +452,7 @@ export default function StopCardPdfGenerator({ card }: {card: any;}): React.Reac
                                 📸 Evidencia Fotográfica
                             </h3>
                         </div>
-                        <div className="p-[1rem] bg-[#f8fafc] border-b border-[] rounded-[0_0_10px_10px]">
+                        <div className="p-[1rem] bg-[#f8fafc] border-b border-[var(--color-border)] rounded-[0_0_10px_10px]">
 
 
 

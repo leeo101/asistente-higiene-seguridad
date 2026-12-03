@@ -158,10 +158,10 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps): React.ReactE
           boxShadow: isOpen ? '20px 0 60px rgba(0,0,0,0.15)' : 'none'
 
 
-        }} className="fixed top-[0] left-[0] w-[285px] h-[100%] z-[1000] transition-[transform_0.3s_cubic-bezier(0.4,0,0.2,1),_visibility_0.3s] flex flex-col bg-[var(--color-surface)] border-r border-[] max-h-[] overflow-[hidden] backdrop-filter-[blur(20px)] webkit-backdrop-filter-[blur(20px)]">
+        }} className="fixed top-[0] left-[0] w-[285px] h-[100%] z-[1000] transition-[transform_0.3s_cubic-bezier(0.4,0,0.2,1),_visibility_0.3s] flex flex-col bg-[var(--color-surface)] border-r border-[var(--color-border)] max-h-[] overflow-[hidden] backdrop-filter-[blur(20px)] webkit-backdrop-filter-[blur(20px)]">
         
         {/* ── HEADER ── */}
-        <div className="p-[1.5rem_1.2rem] relative overflow-[hidden] shrink-0 border-b border-[]">
+        <div className="p-[1.5rem_1.2rem] relative overflow-[hidden] shrink-0 border-b border-[var(--color-border)]">
 
 
 
@@ -171,7 +171,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps): React.ReactE
           <div className="flex items-center justify-between w-full">
             <div className="flex items-center gap-[0.6rem]">
               <img src="/logo.png?v=3" alt="Logo" className="h-[34px] w-auto object- shrink-0 filter-[drop-shadow(0_2px_6px_rgba(0,0,0,0.3))]" />
-              <span className="text-[0.95rem] font-[900] text-[var(--color-text)] tracking-[] font-[]">{t('app.short_name')}</span>
+              <span className="text-[0.95rem] font-[900] text-[var(--color-text)] tracking-wider">{t('app.short_name')}</span>
             </div>
             
             <div className="flex items-center gap-[0.5rem]">
@@ -200,7 +200,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps): React.ReactE
 
           color: !isOnline ? '#ef4444' : syncing ? '#3b82f6' : '#10b981'
 
-        }} className="border-b border-[] p-[0.6rem_1rem] flex items-center gap-[0.7rem] text-[0.75rem] font-[700] transition-[all_0.3s_ease]">
+        }} className="border-b border-[var(--color-border)] p-[0.6rem_1rem] flex items-center gap-[0.7rem] text-[0.75rem] font-[700] transition-[all_0.3s_ease]">
             {!isOnline ?
           <>
                 <CloudSlash size={16} weight="bold" />
@@ -300,7 +300,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps): React.ReactE
                   <Crown weight="fill" size={20} color="#ffffff" />
                 </div>
                 <div className="flex flex-col">
-                  <span className="font-[800] text-[0.85rem] text-[var(--color-primary)] tracking-[]">{t('nav.activate_pro')}</span>
+                  <span className="font-[800] text-[0.85rem] text-[var(--color-primary)] tracking-wider">{t('nav.activate_pro')}</span>
                   <span className="text-[0.7rem] text-[var(--color-text-muted)]">{t('nav.unlock_all')}</span>
                 </div>
               </div>

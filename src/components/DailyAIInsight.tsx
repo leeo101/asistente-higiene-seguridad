@@ -120,7 +120,7 @@ export default function DailyAIInsight({ healthScore, alertsCount, criticalRisks
           
           Asistente IA 
         </h4>
-        <p className="m-[0] text-[0.85rem] text-[var(--color-text-muted)] leading-[] font-[500]">
+        <p className="m-[0] text-[0.85rem] text-[var(--color-text-muted)] leading-tight font-[500]">
 
 
 

@@ -125,7 +125,7 @@ export default function EmptyStateIllustrated({
             </div>
 
             {/* Text */}
-            <h3 className="m-[0_0_0.6rem_0] text-[1.15rem] font-[800] text-[var(--color-text)] tracking-[] z-[1] relative">
+            <h3 className="m-[0_0_0.6rem_0] text-[1.15rem] font-[800] text-[var(--color-text)] tracking-wider z-[1] relative">
 
 
 
@@ -136,7 +136,7 @@ export default function EmptyStateIllustrated({
         
                 {title}
             </h3>
-            <p className="m-[0_0_2rem_0] text-[0.9rem] text-[var(--color-text-muted)] max-w-[320px] leading-[] z-[1] relative">
+            <p className="m-[0_0_2rem_0] text-[0.9rem] text-[var(--color-text-muted)] max-w-[320px] leading-tight z-[1] relative">
 
 
 

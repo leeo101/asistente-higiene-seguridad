@@ -158,7 +158,7 @@ export default function StatsBar() {
                     </div>
                     <div>
                         <div className="text-[0.9rem] font-[800] text-[var(--color-text)] mb-[0.2rem]">Índice de Seguridad</div>
-                        <div className="text-[0.75rem] text-[var(--color-text-muted)] leading-[]">
+                        <div className="text-[0.75rem] text-[var(--color-text-muted)] leading-tight">
                             {safetyScore > 85 ? 'Excelente desempeño preventivo.' : safetyScore > 60 ? 'Buen nivel, mantenga las inspecciones.' : 'Atención: Se requiere reforzar controles.'}
                         </div>
                     </div>
@@ -191,7 +191,7 @@ export default function StatsBar() {
                             {stat.icon}
                             <span className="text-[0.72rem] font-[700] text-[var(--color-text-muted)]">{stat.label}</span>
                         </div>
-                        <div style={{ color: stat.color }} className="text-[1.8rem] font-[900] leading-[]">
+                        <div style={{ color: stat.color }} className="text-[1.8rem] font-[900] leading-tight">
                             <AnimatedNumber value={stat.total} />
                         </div>
                         <div className="text-[0.65rem] text-[var(--color-text-muted)] mt-[0.3rem]">

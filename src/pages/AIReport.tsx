@@ -423,7 +423,7 @@ export default function AIReport(): React.ReactElement | null {
           <span className="text-xs font-extrabold text-slate-600 dark:text-slate-300 uppercase">
             Firmas a incluir en el PDF A4:
           </span>
-          <div className="grid grid-cols-3 gap-2 w-full sm:w-auto">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 w-full sm:w-auto">
             {[
               { key: 'operator', label: isGeneralRisks ? 'Resp. Sector' : 'Operador' },
               { key: 'supervisor', label: 'Supervisor' },

@@ -112,10 +112,10 @@ export default function OfflineIndicator() {
                         <WifiOff size={20} color="#ffffff" strokeWidth={2.5} />
                     </div>
                     <div className="flex-[1]">
-                        <p className="m-[0] font-[800] text-[0.9rem] text-[#92400e] leading-[]">
+                        <p className="m-[0] font-[800] text-[0.9rem] text-[#92400e] leading-tight">
                             📴 Sin conexión
                         </p>
-                        <p className="m-[0.2rem_0_0_0] text-[0.8rem] text-[#78350f] leading-[]">
+                        <p className="m-[0.2rem_0_0_0] text-[0.8rem] text-[#78350f] leading-tight">
                           {queueCount > 0
                             ? `${queueCount} elemento${queueCount !== 1 ? 's' : ''} en cola — se sincronizan al reconectar`
                             : 'Tus cambios se guardarán localmente'
@@ -138,7 +138,7 @@ export default function OfflineIndicator() {
                         <CheckCircle size={20} color="#ffffff" strokeWidth={2.5} />
                     </div>
                     <div className="flex-[1]">
-                        <p className="m-[0] font-[800] text-[0.9rem] text-[#065f46] leading-[]">
+                        <p className="m-[0] font-[800] text-[0.9rem] text-[#065f46] leading-tight">
 
 
 
@@ -147,7 +147,7 @@ export default function OfflineIndicator() {
             
                             ✅ Conexión restaurada
                         </p>
-                        <p className="m-[0.2rem_0_0_0] text-[0.8rem] text-[#047857] leading-[]">
+                        <p className="m-[0.2rem_0_0_0] text-[0.8rem] text-[#047857] leading-tight">
 
 
 

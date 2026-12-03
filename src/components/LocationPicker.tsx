@@ -191,7 +191,7 @@ export default function LocationPicker({ onLocationSelect, initialLocation }: Lo
               
                                 📍 Ubicación registrada
                             </p>
-                            <div className="mt-[0.5rem] text-[0.8rem] text-[#166534] leading-[]">
+                            <div className="mt-[0.5rem] text-[0.8rem] text-[#166534] leading-tight">
 
 
 
@@ -232,12 +232,12 @@ export default function LocationPicker({ onLocationSelect, initialLocation }: Lo
       }
 
             {/* Entrada manual de coordenadas */}
-            <div className="border-t border-[] pt-[1rem] mt-[1rem]">
+            <div className="border-t border-[var(--color-border)] pt-[1rem] mt-[1rem]">
 
 
 
         
-                <p className="m-[0_0_0.8rem_0] text-[0.8rem] font-[700] text-[var(--color-text-muted,_#64748b)] uppercase tracking-[]">
+                <p className="m-[0_0_0.8rem_0] text-[0.8rem] font-[700] text-[var(--color-text-muted,_#64748b)] uppercase tracking-wider">
 
 
 
@@ -317,7 +317,7 @@ export default function LocationPicker({ onLocationSelect, initialLocation }: Lo
       }
 
             {/* Información de privacidad */}
-            <p className="mt-[1rem] text-[0.7rem] text-[var(--color-text-muted,_#94a3b8)] text-center leading-[]">
+            <p className="mt-[1rem] text-[0.7rem] text-[var(--color-text-muted,_#94a3b8)] text-center leading-tight">
 
 
 

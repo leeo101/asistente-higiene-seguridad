@@ -65,7 +65,7 @@ const Gauge = ({ score, color }: any) => {
           color: color
 
 
-        }} className="text-[3.5rem] leading-[] font-[900] transition-[color_0.5s_ease] text-shadow-[0_2px_10px_rgba(0,0,0,0.05)]">
+        }} className="text-[3.5rem] leading-tight font-[900] transition-[color_0.5s_ease] text-shadow-[0_2px_10px_rgba(0,0,0,0.05)]">
                     {score}
                 </div>
             </div>
@@ -261,7 +261,7 @@ export default function RiskAssessment(): React.ReactElement | null {
 
 
           
-                        <label className="text-[0.65rem] font-[900] text-[#ef4444] uppercase tracking-[] block mb-[0.5rem]">
+                        <label className="text-[0.65rem] font-[900] text-[#ef4444] uppercase tracking-wider block mb-[0.5rem]">
                             {f.label}
                         </label>
                         <input
@@ -298,7 +298,7 @@ export default function RiskAssessment(): React.ReactElement | null {
 
 
             border: `1px solid ${riskLevel.color}40`
-          }} className="inline-block p-[0.5rem_1.5rem] rounded-[999px] font-[800] text-[1.3rem] tracking-[] uppercase transition-[all_0.4s_ease]">
+          }} className="inline-block p-[0.5rem_1.5rem] rounded-[999px] font-[800] text-[1.3rem] tracking-wider uppercase transition-[all_0.4s_ease]">
                         Nivel {riskLevel.label}
                     </div>
                 </div>
@@ -331,7 +331,7 @@ export default function RiskAssessment(): React.ReactElement | null {
 
                 boxShadow: probability === opt.value ? '0 4px 12px rgba(37, 99, 235, 0.1)' : 'none',
                 transform: probability === opt.value ? 'translateY(-2px)' : 'none'
-              }} className="p-[1rem] rounded-[12px] cursor-pointer transition-[all_0.2s_cubic-bezier(0.4,_0,_0.2,_1)] flex justify-space-between items-center">
+              }} className="p-[1rem] rounded-[12px] cursor-pointer transition-[all_0.2s_cubic-bezier(0.4,_0,_0.2,_1)] flex justify-between items-center">
               
                                 <div>
                                     <div style={{ color: probability === opt.value ? 'var(--color-primary)' : 'var(--color-text)' }} className="font-[700] text-[1.05rem] transition-[color_0.2s]">
@@ -383,7 +383,7 @@ export default function RiskAssessment(): React.ReactElement | null {
 
                 boxShadow: severity === opt.value ? '0 4px 12px rgba(239, 68, 68, 0.15)' : 'none',
                 transform: severity === opt.value ? 'translateY(-2px)' : 'none'
-              }} className="p-[1rem] rounded-[12px] cursor-pointer transition-[all_0.2s_cubic-bezier(0.4,_0,_0.2,_1)] flex justify-space-between items-center">
+              }} className="p-[1rem] rounded-[12px] cursor-pointer transition-[all_0.2s_cubic-bezier(0.4,_0,_0.2,_1)] flex justify-between items-center">
               
                                 <div>
                                     <div style={{ color: severity === opt.value ? 'var(--color-danger)' : 'var(--color-text)' }} className="font-[700] text-[1.05rem] transition-[color_0.2s]">
@@ -428,7 +428,7 @@ export default function RiskAssessment(): React.ReactElement | null {
                     </div>
                     <div className="pt-[0.2rem]">
                         <h4 style={{ color: riskLevel.color }} className="m-[0_0_0.5rem_0] text-[1.15rem] font-[800]">Acción Recomendada</h4>
-                        <p className="m-[0] text-[0.95rem] leading-[] text-[var(--color-text)] font-[500]">{riskLevel.action}</p>
+                        <p className="m-[0] text-[0.95rem] leading-tight text-[var(--color-text)] font-[500]">{riskLevel.action}</p>
                     </div>
                 </div>
             </div>

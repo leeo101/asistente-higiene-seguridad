@@ -82,7 +82,7 @@ export default function AdminRequests(): React.ReactElement | null {
 
   return (
     <div className="container pb-20">
-            <header className="header flex items-center justify-space-between">
+            <header className="header flex items-center justify-between">
                 <div className="flex items-center gap-4">
                     <></>
                     <div className="icon-wrapper">
@@ -126,7 +126,7 @@ export default function AdminRequests(): React.ReactElement | null {
       <div className="grid gap-[1rem] grid-template-columns-[repeat(auto-fill,_minmax(300px,_1fr))]">
                     {requests.map((req) =>
         <div key={req.id} className="card p-[1.25rem]">
-                            <div className="flex justify-space-between items-start mb-[1rem]">
+                            <div className="flex justify-between items-start mb-[1rem]">
                                 <div>
                                     <h3 className="m-[0] text-[1.1rem]">{req.name}</h3>
                                     <span className="text-[0.8rem] text-[var(--color-text-muted)]">

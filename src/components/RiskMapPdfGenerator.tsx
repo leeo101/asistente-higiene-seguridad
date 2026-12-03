@@ -503,7 +503,7 @@ export default function RiskMapPdfGenerator({
 
   return (
     <div className="container pb-[3rem] min-h-[100vh] flex flex-col">
-            <div className="no-print flex items-center justify-space-between mb-[1.5rem] z-[10] flex-wrap gap-[1rem]">
+            <div className="no-print flex items-center justify-between mb-[1.5rem] z-[10] flex-wrap gap-[1rem]">
                 <div className="flex items-center gap-[1rem]">
                     <button onClick={onBack} className="p-[0.5rem] bg-[var(--color-surface)] border-[1px_solid_var(--color-border)] cursor-pointer rounded-[50%] text-[var(--color-text)]">
                         <ArrowLeft size={20} />

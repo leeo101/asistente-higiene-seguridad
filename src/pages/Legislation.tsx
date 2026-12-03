@@ -162,7 +162,7 @@ export default function Legislation(): React.ReactElement | null {
         color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)" />
       
 
-            <div className="flex justify-space-between items-center gap-[1rem] mb-[1.5rem] mt-[1.5rem] flex-wrap">
+            <div className="flex justify-between items-center gap-[1rem] mb-[1.5rem] mt-[1.5rem] flex-wrap">
                 <></>
                 <div className="flex items-center gap-[0.5rem] bg-[var(--color-surface)] p-[0.5rem_1rem] rounded-[8px] border-[1px_solid_var(--color-border)]">
                     <span className="text-[0.85rem] font-[700] text-[var(--color-text-muted)]">País:</span>
@@ -195,7 +195,7 @@ export default function Legislation(): React.ReactElement | null {
 
             {/* Selectores de Nivel y Región */}
             <div className="card p-[1.2rem] mb-[1.5rem]">
-                <div className="flex gap-[0.5rem] mb-[1rem] overflow-x- pb-[0.5rem]">
+                <div className="flex gap-[0.5rem] mb-[1rem] overflow-x-auto pb-[0.5rem]">
                     {[
           { id: 'all', label: 'Todo' },
           { id: 'national', label: 'Nacional' },
@@ -220,7 +220,7 @@ export default function Legislation(): React.ReactElement | null {
 
 
               boxShadow: selectedLevel === level.id ? '0 4px 10px rgba(59, 130, 246, 0.3)' : 'none'
-            }} className="p-[0.5rem_1rem] rounded-[50px] border-none text-[0.8rem] font-[700] cursor-pointer whitespace- transition-[all_0.2s]">
+            }} className="p-[0.5rem_1rem] rounded-[50px] border-none text-[0.8rem] font-[700] cursor-pointer whitespace-nowrap transition-[all_0.2s]">
             
                             {level.label}
                         </button>
@@ -337,7 +337,7 @@ export default function Legislation(): React.ReactElement | null {
                             </div>
                         </div>
 
-                        <p className="m-[0_0_1.2rem_0] text-[0.85rem] text-[var(--color-text-muted)] leading-[]">
+                        <p className="m-[0_0_1.2rem_0] text-[0.85rem] text-[var(--color-text-muted)] leading-tight">
                             {doc.description}
                         </p>
 
@@ -438,7 +438,7 @@ export default function Legislation(): React.ReactElement | null {
                                     <Info size={16} />
                                     <span className="text-[0.75rem] font-[800] uppercase">Resumen Simplificado</span>
                                 </div>
-                                <p className="m-[0] text-[0.85rem] text-[var(--color-text)] leading-[]">
+                                <p className="m-[0] text-[0.85rem] text-[var(--color-text)] leading-tight">
                                     {summaries[doc.id]}
                                 </p>
                             </div>

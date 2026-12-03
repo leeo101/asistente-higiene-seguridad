@@ -103,11 +103,11 @@ export default function RiskAssessmentHistory(): React.ReactElement | null {
                 <RiskAssessmentPdfGenerator assessmentData={shareItem} />
             </div>
 
-            <div className="flex items-center justify-space-between gap-[1rem] mb-[2rem] flex-wrap">
+            <div className="flex items-center justify-between gap-[1rem] mb-[2rem] flex-wrap">
                 <div className="flex items-center gap-[0.8rem] min-w-[]">
                     <></>
                     <div>
-                        <h1 className="m-[0] text-[clamp(1.1rem,_4vw,_1.4rem)] font-[800] leading-[]">Evaluación de Riesgos</h1>
+                        <h1 className="m-[0] text-[clamp(1.1rem,_4vw,_1.4rem)] font-[800] leading-tight">Evaluación de Riesgos</h1>
                         <p className="m-[0] text-[0.75rem] text-[var(--color-text-muted)] font-[600]">Historial IPER</p>
                     </div>
                 </div>

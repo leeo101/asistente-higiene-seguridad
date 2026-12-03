@@ -322,7 +322,7 @@ export default function EmergencyBot(): React.ReactElement | null {
 
         
                 {/* Messages Area */}
-                <div className="flex-[1] overflow-y- p-[1rem] flex flex-col gap-[1rem]">
+                <div className="flex-[1] overflow-y-auto p-[1rem] flex flex-col gap-[1rem]">
 
 
 
@@ -352,7 +352,7 @@ export default function EmergencyBot(): React.ReactElement | null {
 
 
 
-              }} className="p-[0.8rem_1rem] text-[0.9rem] leading-[] whitespace-">
+              }} className="p-[0.8rem_1rem] text-[0.9rem] leading-tight whitespace-nowrap">
               
                                 {msg.content}
                                 <div className="text-[0.7rem] opacity-[0.7] mt-[4px] text-right">
@@ -378,7 +378,7 @@ export default function EmergencyBot(): React.ReactElement | null {
                 </div>
 
                 {/* Input Area */}
-                <div className="p-[1rem] border-t border-[] flex gap-[0.5rem] items-end">
+                <div className="p-[1rem] border-t border-[var(--color-border)] flex gap-[0.5rem] items-end">
 
 
 
@@ -390,7 +390,7 @@ export default function EmergencyBot(): React.ReactElement | null {
             onChange={(e) => setInputValue(e.target.value)}
             onKeyPress={handleKeyPress}
             placeholder="Escribí tu consulta de emergencia..."
-            rows={1} className="flex-[1] p-[0.8rem] bg-[var(--color-background)] border-[1px_solid_var(--color-border)] rounded-[8px] resize-[none] text-[0.9rem] outline-[none] font-[]" />
+            rows={1} className="flex-[1] p-[0.8rem] bg-[var(--color-background)] border-[1px_solid_var(--color-border)] rounded-[8px] resize-[none] text-[0.9rem] outline-[none]" />
 
 
 

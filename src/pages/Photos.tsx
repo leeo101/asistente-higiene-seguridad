@@ -149,7 +149,7 @@ export default function Photos(): React.ReactElement | null {
                 </div>
       }
 
-            <div className="fixed bottom-[0] left-[0] right-[0] p-[1.5rem] bg-[var(--color-background)] border-t border-[] flex gap-[1rem] z-[100]">
+            <div className="fixed bottom-[0] left-[0] right-[0] p-[1.5rem] bg-[var(--color-background)] border-t border-[var(--color-border)] flex gap-[1rem] z-[100]">
                 <button
           className="btn-outline flex-[1] flex items-center justify-center gap-[0.5rem] p-[1rem] rounded-[12px] font-[700]"
           onClick={triggerCapture}>

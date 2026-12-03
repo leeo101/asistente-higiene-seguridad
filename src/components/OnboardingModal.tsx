@@ -106,10 +106,10 @@ export default function OnboardingModal({ onClose }: OnboardingModalProps) {
           >
             ✕
           </button>
-                    <p className="text-[rgba(255,255,255,0.7)] text-[0.8rem] font-[600] m-[0_0_0.4rem] tracking-[] uppercase">
+                    <p className="text-[rgba(255,255,255,0.7)] text-[0.8rem] font-[600] m-[0_0_0.4rem] tracking-wider uppercase">
                         ¡Bienvenido!
                     </p>
-                    <h2 className="text-[var(--color-surface)] m-[0] text-[1.4rem] font-[900] leading-[]">
+                    <h2 className="text-[var(--color-surface)] m-[0] text-[1.4rem] font-[900] leading-tight">
                         Empezá con Asistente HYS
                     </h2>
                     <p className="text-[rgba(255,255,255,0.75)] m-[0.6rem_0_0] text-[0.88rem]">
@@ -146,7 +146,7 @@ export default function OnboardingModal({ onClose }: OnboardingModalProps) {
                         </div>
                         <div>
                             <h3 className="m-[0] font-[800] text-[1.05rem]">{STEPS[step].title}</h3>
-                            <p className="m-[0.3rem_0_0] text-[0.85rem] text-[var(--color-text-muted,_#64748b)] leading-[]">
+                            <p className="m-[0.3rem_0_0] text-[0.85rem] text-[var(--color-text-muted,_#64748b)] leading-tight">
                                 {STEPS[step].desc}
                             </p>
                         </div>

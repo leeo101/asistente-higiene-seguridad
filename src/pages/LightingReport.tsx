@@ -1049,7 +1049,7 @@ export default function LightingReport(): React.ReactElement | null {
                               </div>
                             )}
 
-                            <div className="grid grid-cols-3 gap-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                 <div>
                                     <label className="block text-[0.8rem] mb-[0.2rem] font-[600]">Largo (m)</label>
                                     <input
@@ -1275,7 +1275,7 @@ export default function LightingReport(): React.ReactElement | null {
 
                 {/* SECCIÓN DE CONCLUSIÓN */}
                 <div className="p-8 shadow-sm border-2 border-slate-200 rounded-2xl mb-8 mt-10 block clear-[both] bg-[var(--color-surface)]">
-                    <div className="flex justify-space-between items-center mb-[1.5rem]">
+                    <div className="flex justify-between items-center mb-[1.5rem]">
                         <h3 className="m-[0] flex items-center gap-[0.7rem] text-amber-500 dark:text-amber-400 font-extrabold text-[1.1rem]">
                             <FileText size={22} className="text-amber-500" /> Conclusión Profesional
                         </h3>
@@ -1303,7 +1303,7 @@ export default function LightingReport(): React.ReactElement | null {
                     </h3>
                     {/* Custom visual switches */}
                     <div className="no-print mb-8 p-6 bg-[rgba(30,_41,_59,_0.2)] border-[1px_solid_var(--glass-border)] rounded-[var(--radius-xl)] w-[100%] flex flex-col gap-[1.25rem] justify-center items-center">
-                        <div className="text-[var(--color-text)] font-[800] text-[0.85rem] uppercase tracking-[]">INCLUIR FIRMAS EN EL DOCUMENTO:</div>
+                        <div className="text-[var(--color-text)] font-[800] text-[0.85rem] uppercase tracking-wider">INCLUIR FIRMAS EN EL DOCUMENTO:</div>
                         <div className="flex gap-[1rem] flex-wrap justify-center">
                             {[
                               { id: 'operator', label: 'Operador / Responsable' },

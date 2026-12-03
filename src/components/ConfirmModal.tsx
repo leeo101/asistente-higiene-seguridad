@@ -143,13 +143,13 @@ export default function ConfirmModal({
           border: `2px solid ${themeColor}22`
         }} className="w-[80px] h-[80px] rounded-[50%] flex items-center justify-center m-[0_auto_1.5rem_auto]">
                             {iconEmoji ?
-          <span className="text-[2.8rem] leading-[]">{iconEmoji}</span> :
+          <span className="text-[2.8rem] leading-tight">{iconEmoji}</span> :
 
           <IconComponent size={38} strokeWidth={1.5} />
           }
                         </div>
 
-                        <h3 className="m-[0_0_0.75rem] font-[900] text-[var(--color-text,_#1e293b)] text-[1.4rem] leading-[]">
+                        <h3 className="m-[0_0_0.75rem] font-[900] text-[var(--color-text,_#1e293b)] text-[1.4rem] leading-tight">
 
 
 
@@ -158,7 +158,7 @@ export default function ConfirmModal({
           
                             {title}
                         </h3>
-                        <p className="m-[0_0_2rem] text-[var(--color-text-muted,_#64748b)] text-[0.95rem] leading-[]">
+                        <p className="m-[0_0_2rem] text-[var(--color-text-muted,_#64748b)] text-[0.95rem] leading-tight">
 
 
 

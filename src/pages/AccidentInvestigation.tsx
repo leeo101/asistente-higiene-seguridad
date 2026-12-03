@@ -1845,7 +1845,7 @@ export default function AccidentInvestigation(): React.ReactElement | null {
                 {currentStep === 5 && (
                 <ModuleFormSection title="Firmas y Autorizaciones" icon={<Pencil />}>
                     <div className="no-print mb-8 p-6 bg-[rgba(30,_41,_59,_0.2)] border-[1px_solid_var(--glass-border)] rounded-[var(--radius-xl)] w-[100%] flex flex-col gap-[1.25rem] justify-center items-center">
-                        <div className="text-[var(--color-text)] font-[800] text-[0.85rem] uppercase tracking-[]">INCLUIR FIRMAS EN EL DOCUMENTO:</div>
+                        <div className="text-[var(--color-text)] font-[800] text-[0.85rem] uppercase tracking-wider">INCLUIR FIRMAS EN EL DOCUMENTO:</div>
                         <div className="flex gap-[1rem] flex-wrap justify-center">
                             {[
               { id: 'operator', label: 'Accidentado / Testigo' },

@@ -147,7 +147,7 @@ function ToolboxStatCard({ icon, label, value, color, gradient }: {icon: React.R
 function SectionHeader({ icon, title, rightContent }: {icon: React.ReactNode;title: string;rightContent?: React.ReactNode;}) {
   return (
     <div className="flex justify-between items-center mb-6 flex-wrap gap-3">
-            <h3 className="m-[0] font-[900] text-[1.1rem] text-[var(--color-text)] flex items-center gap-[0.6rem] uppercase tracking-[]">
+            <h3 className="m-[0] font-[900] text-[1.1rem] text-[var(--color-text)] flex items-center gap-[0.6rem] uppercase tracking-wider">
 
 
 
@@ -790,12 +790,12 @@ Ninguna tarea es tan urgente como para realizarla sin las condiciones de segurid
                                 <textarea value={form.desarrollo}
               onChange={(e) => setForm((f) => ({ ...f, desarrollo: e.target.value }))}
               placeholder="Describí los puntos principales de la charla, o presioná 'Redactar con IA' para autogenerarla..."
-              className="toolbox-input-plain toolbox-focus-glow min-h-[140px] resize-[vertical] leading-[]" />
+              className="toolbox-input-plain toolbox-focus-glow min-h-[140px] resize-[vertical] leading-tight" />
                             </div>
 
                             {/* ── Observaciones ── */}
                             <div className="mt-[1rem]">
-                                <label className="block text-[0.7rem] font-[800] uppercase tracking-[] text-[var(--color-text-muted)] mb-[0.4rem]">
+                                <label className="block text-[0.7rem] font-[800] uppercase tracking-wider text-[var(--color-text-muted)] mb-[0.4rem]">
 
 
 
@@ -805,7 +805,7 @@ Ninguna tarea es tan urgente como para realizarla sin las condiciones de segurid
                                 <textarea value={form.observaciones}
               onChange={(e) => setForm((f) => ({ ...f, observaciones: e.target.value }))}
               placeholder="Dudas, compromisos, acciones a tomar..."
-              className="toolbox-input-plain toolbox-focus-glow min-h-[70] resize-[vertical] font-[]" />
+              className="toolbox-input-plain toolbox-focus-glow min-h-[70] resize-[vertical]" />
 
               
                             </div>
@@ -911,7 +911,7 @@ Ninguna tarea es tan urgente como para realizarla sin las condiciones de segurid
 
 
             }}>
-                                <span className="text-[0.7rem] font-[800] uppercase tracking-[] text-[var(--color-text-muted)] whitespace-">
+                                <span className="text-[0.7rem] font-[800] uppercase tracking-wider text-[var(--color-text-muted)] whitespace-nowrap">
 
 
 
@@ -971,7 +971,7 @@ Ninguna tarea es tan urgente como para realizarla sin las condiciones de segurid
                             </div>
 
                             {/* Interactive Signature Drawing Pads */}
-                            <div className="no-print grid gap-[2rem] pt-[2rem] border-t border-[]" style={{
+                            <div className="no-print grid gap-[2rem] pt-[2rem] border-t border-[var(--color-border)]" style={{
 
               gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr'
 

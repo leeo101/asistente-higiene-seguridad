@@ -454,7 +454,7 @@ export default function AuditManager(): React.ReactElement | null {
             </div>
 
             {/* Tabs */}
-            <div className="hide-scrollbar flex gap-[0.5rem] mb-[1.5rem] border-b-2 border-[] pb-[0.5rem] overflow-x- webkit-overflow-scrolling-[touch]">
+            <div className="hide-scrollbar flex gap-[0.5rem] mb-[1.5rem] border-b-2 border-[var(--color-border)] pb-[0.5rem] overflow-x-auto webkit-overflow-scrolling-[touch]">
         
                 <TabButton
           active={activeTab === 'audits'}
@@ -972,7 +972,7 @@ function AuditCard({ audit, findings, statusConfig, onEdit, onStart, onComplete,
                 {/* Información */}
                 <div className="flex-[1] min-w-0">
                 <div className="flex items-center gap-[0.85rem] mb-[0.5rem] flex-wrap">
-                    <h3 className="m-[0] text-[1.15rem] font-[950] text-[var(--color-text)] font-[] whitespace- overflow-[hidden] text-overflow-[ellipsis]">
+                    <h3 className="m-[0] text-[1.15rem] font-[950] text-[var(--color-text)] truncate">
 
 
 

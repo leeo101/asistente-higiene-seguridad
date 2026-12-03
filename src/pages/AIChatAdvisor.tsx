@@ -71,7 +71,7 @@ function HistoryPanel({ onLoad }) {
 
           borderRadius: open ? '14px 14px 0 0' : '14px'
 
-        }} className="w-[100%] flex items-center justify-space-between bg-[var(--color-surface)] border-[1px_solid_var(--color-border)] p-[0.85rem_1.2rem] cursor-pointer transition-[all_0.2s]">
+        }} className="w-[100%] flex items-center justify-between bg-[var(--color-surface)] border-[1px_solid_var(--color-border)] p-[0.85rem_1.2rem] cursor-pointer transition-[all_0.2s]">
         
                 <span className="flex items-center gap-[0.6rem] font-[700] text-[0.9rem]">
                     <History size={16} color="var(--color-primary)" />
@@ -98,7 +98,7 @@ function HistoryPanel({ onLoad }) {
           onMouseOut={(e) => e.currentTarget.style.background = 'var(--color-surface)'} className="p-[0.9rem_1.2rem] flex items-center gap-[1rem] bg-[var(--color-surface)] transition-[background_0.15s]">
           
                             <div className="flex-[1] min-w-0">
-                                <div className="font-[600] text-[0.88rem] whitespace- overflow-[hidden] text-overflow-[ellipsis]">
+                                <div className="font-[600] text-[0.88rem] truncate">
                                     {item.task}
                                 </div>
                                 <div className="text-[0.72rem] text-[var(--color-text-muted)] flex items-center gap-[0.3rem] mt-[0.2rem]">
@@ -108,7 +108,7 @@ function HistoryPanel({ onLoad }) {
                             </div>
                             <button
             onClick={() => onLoad(item)}
-            title="Cargar esta consulta" className="bg-[rgba(59,130,246,0.1)] border-[1px_solid_rgba(59,130,246,0.2)] rounded-[8px] p-[0.4rem_0.7rem] text-[var(--color-primary)] cursor-pointer text-[0.75rem] font-[700] flex items-center gap-[0.3rem] whitespace- shrink-0">
+            title="Cargar esta consulta" className="bg-[rgba(59,130,246,0.1)] border-[1px_solid_rgba(59,130,246,0.2)] rounded-[8px] p-[0.4rem_0.7rem] text-[var(--color-primary)] cursor-pointer text-[0.75rem] font-[700] flex items-center gap-[0.3rem] whitespace-nowrap shrink-0">
 
 
 
@@ -672,7 +672,7 @@ export default function AIChatAdvisor(): React.ReactElement | null {
     accessor: 'date',
     sortable: true,
     render: (item: any) =>
-    <span className="flex items-center gap-[0.4rem] text-[var(--color-text-muted)] whitespace-">
+    <span className="flex items-center gap-[0.4rem] text-[var(--color-text-muted)] whitespace-nowrap">
                     <Calendar size={14} /> {new Date(item.date).toLocaleDateString()}
                 </span>
 
@@ -686,7 +686,7 @@ export default function AIChatAdvisor(): React.ReactElement | null {
                     <div className="bg-[rgba(59,130,246,0.1)] p-[0.5rem] rounded-[8px] text-[var(--color-primary)]">
                         
                     </div>
-                    <div className="font-[700] max-w-[300px] whitespace- overflow-[hidden] text-overflow-[ellipsis]">{item.task || 'Sin nombre'}</div>
+                    <div className="font-[700] max-w-[300px] truncate">{item.task || 'Sin nombre'}</div>
                 </div>
 
   },
@@ -890,7 +890,7 @@ export default function AIChatAdvisor(): React.ReactElement | null {
             {/* Results Section */}
             {result && !loading &&
         <div className="animation-[fadeIn_0.6s_ease-out]">
-                    <div className="flex justify-space-between items-center mb-[1.8rem] flex-wrap gap-[1rem]">
+                    <div className="flex justify-between items-center mb-[1.8rem] flex-wrap gap-[1rem]">
                         <h2 className="m-[0] text-[1.4rem] font-[800]">Resultados del Análisis</h2>
                         <div className="flex gap-[0.8rem]">
                             <button
@@ -1063,7 +1063,7 @@ export default function AIChatAdvisor(): React.ReactElement | null {
                                 <ShieldAlert size={22} />
                                 <h4 className="m-[0] font-[700] text-[1.1rem]">Riesgos Detectados</h4>
                             </div>
-                            <ul className="m-[0] pl-[1.2rem] text-[0.95rem] leading-[] text-[var(--color-text)]">
+                            <ul className="m-[0] pl-[1.2rem] text-[0.95rem] leading-tight text-[var(--color-text)]">
                                 {(result.riesgos || []).map((item, i) => <li key={i} className="mb-[0.5rem]">{item}</li>)}
                                 {(!result.riesgos || result.riesgos.length === 0) && <li>No hay riesgos detectados</li>}
                             </ul>
@@ -1075,7 +1075,7 @@ export default function AIChatAdvisor(): React.ReactElement | null {
                                 <HardHat size={22} />
                                 <h4 className="m-[0] font-[700] text-[1.1rem]">EPP Recomendado</h4>
                             </div>
-                            <ul className="m-[0] pl-[1.2rem] text-[0.95rem] leading-[] text-[var(--color-text)]">
+                            <ul className="m-[0] pl-[1.2rem] text-[0.95rem] leading-tight text-[var(--color-text)]">
                                 {(result.epp || []).map((item, i) => <li key={i} className="mb-[0.5rem]">{item}</li>)}
                                 {(!result.epp || result.epp.length === 0) && <li>No hay EPP recomendados</li>}
                             </ul>
@@ -1087,7 +1087,7 @@ export default function AIChatAdvisor(): React.ReactElement | null {
                                 <Lightbulb size={22} />
                                 <h4 className="m-[0] font-[700] text-[1.1rem]">Medidas Preventivas</h4>
                             </div>
-                            <ul className="m-[0] pl-[1.2rem] text-[0.95rem] leading-[] text-[var(--color-text)]">
+                            <ul className="m-[0] pl-[1.2rem] text-[0.95rem] leading-tight text-[var(--color-text)]">
                                 {(result.recomendaciones || []).map((item, i) => <li key={i} className="mb-[0.5rem]">{item}</li>)}
                                 {(!result.recomendaciones || result.recomendaciones.length === 0) && <li>No hay medidas preventivas</li>}
                             </ul>
@@ -1099,7 +1099,7 @@ export default function AIChatAdvisor(): React.ReactElement | null {
                                 <Gavel size={22} />
                                 <h4 className="m-[0] font-[700] text-[1.1rem]">Marco Legal ({userCountry.charAt(0).toUpperCase() + userCountry.slice(1)})</h4>
                             </div>
-                            <ul className="m-[0] pl-[1.2rem] text-[0.95rem] leading-[] list-style-type-[disc] text-[var(--color-text)]">
+                            <ul className="m-[0] pl-[1.2rem] text-[0.95rem] leading-tight list-style-type-[disc] text-[var(--color-text)]">
                                 {(result.normativa || []).map((item, i) => <li key={i} className="mb-[0.5rem] pl-[0.2rem]">{item}</li>)}
                                 {(!result.normativa || result.normativa.length === 0) && <li>No hay normativa registrada</li>}
                             </ul>

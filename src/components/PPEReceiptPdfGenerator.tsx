@@ -92,7 +92,7 @@ export default function PPEReceiptPdfGenerator({ items = [], receiptData, custom
     <div className="w-full print:m-0 print:p-0">
       <div
         id={customId || "ppe-receipt-pdf"}
-        className="pdf-container print-area w-full p-[10mm_15mm] bg-[#ffffff] text-[#000000] box-sizing-[border-box] m-[0_auto] text-[9pt] font-[]"
+        className="pdf-container print-area w-full p-[10mm_15mm] bg-[#ffffff] text-[#000000] box-sizing-[border-box] m-[0_auto] text-[9pt]"
       >
         <style type="text/css" media="print">
           {`
@@ -106,7 +106,7 @@ export default function PPEReceiptPdfGenerator({ items = [], receiptData, custom
         </style>
 
         {/* Header Res 299/11 */}
-        <div className="flex justify-space-between items-center mb-[12px]">
+        <div className="flex justify-between items-center mb-[12px]">
           <div className="w-[150px]">
             <CompanyLogo style={{ maxHeight: '45px', maxWidth: '140px', objectFit: 'contain' }} />
           </div>

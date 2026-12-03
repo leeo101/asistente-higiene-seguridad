@@ -104,7 +104,7 @@ export default function AdBanner({ placement = 'general' }: AdBannerProps) {
                         {currentAd.tag}
                     </span>
                 </div>
-                <p style={{ fontSize: isSidebar ? '0.75rem' : '0.85rem' }} className="m-[0] text-[var(--color-text-muted)] leading-[]">
+                <p style={{ fontSize: isSidebar ? '0.75rem' : '0.85rem' }} className="m-[0] text-[var(--color-text-muted)] leading-tight">
                     {currentAd.desc}
                 </p>
             </div>

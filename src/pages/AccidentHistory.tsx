@@ -65,7 +65,7 @@ export default function AccidentHistory(): React.ReactElement | null {
     accessor: 'date',
     sortable: true,
     render: (item: any) =>
-    <span className="flex items-center gap-[0.4rem] text-[var(--color-text-muted)] whitespace-">
+    <span className="flex items-center gap-[0.4rem] text-[var(--color-text-muted)] whitespace-nowrap">
                     <Calendar size={14} /> {new Date(item.date).toLocaleDateString('es-AR')}
                 </span>
 
@@ -164,7 +164,7 @@ export default function AccidentHistory(): React.ReactElement | null {
                     {shareItem && <AccidentPdfGenerator report={shareItem} isHeadless={true} />}
                 </div>
 
-                <div className="flex items-center justify-space-between mb-[2rem] flex-wrap gap-[1rem]">
+                <div className="flex items-center justify-between mb-[2rem] flex-wrap gap-[1rem]">
                     <div className="flex items-center gap-4">
                         <></>
                         <div>

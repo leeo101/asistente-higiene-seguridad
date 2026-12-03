@@ -288,7 +288,7 @@ export default function History(): React.ReactElement | null {
                   )}
                 </div>
 
-                <div className="flex items-center justify-space-between gap-[1rem] mb-[2rem] flex-wrap">
+                <div className="flex items-center justify-between gap-[1rem] mb-[2rem] flex-wrap">
                     <div className="flex items-center gap-[0.8rem] min-w-[]">
                         <></>
                         <h1 className="m-[0] text-[clamp(1.1rem,_4vw,_1.4rem)] font-[800]">Historial de Matrices</h1>
