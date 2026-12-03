@@ -7,6 +7,26 @@ import './index.css';
 import App from './App';
 import ErrorBoundary from './components/ErrorBoundary';
 
+// Evitar crashes de React (NotFoundError: removeChild / insertBefore) cuando el traductor
+// automático del navegador (Chrome/Google Translate) o extensiones mutan nodos de texto del DOM.
+if (typeof Node === 'function' && Node.prototype) {
+  const originalRemoveChild = Node.prototype.removeChild;
+  Node.prototype.removeChild = function <T extends Node>(child: T): T {
+    if (child && child.parentNode !== this) {
+      return child;
+    }
+    return originalRemoveChild.call(this, child) as T;
+  };
+
+  const originalInsertBefore = Node.prototype.insertBefore;
+  Node.prototype.insertBefore = function <T extends Node>(newNode: T, referenceNode: Node | null): T {
+    if (referenceNode && referenceNode.parentNode !== this) {
+      return newNode;
+    }
+    return originalInsertBefore.call(this, newNode, referenceNode) as T;
+  };
+}
+
 // Silenciar rechazos no controlados causados por timeouts transitorios de red de reCAPTCHA / App Check
 if (typeof window !== 'undefined') {
   window.addEventListener('unhandledrejection', (event) => {
