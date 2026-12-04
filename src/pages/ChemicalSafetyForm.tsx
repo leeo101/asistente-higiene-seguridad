@@ -11,6 +11,7 @@ import { safeGetLocalStorage } from '../utils/storageHelper';
 import ShareModal from '../components/ShareModal';
 import ChemicalSafetyPdf from '../components/ChemicalSafetyPdf';
 import { usePaywall } from '../hooks/usePaywall';
+import { useCompany } from '../contexts/CompanyContext';
 import SignatureCanvas from '../components/SignatureCanvas';
 import {
   ModuleFormLayout,
@@ -40,6 +41,7 @@ const GHS_PICTOGRAMS_OPTIONS = [
 
 export default function ChemicalSafetyForm(): React.ReactElement | null {
   const { requirePro } = usePaywall();
+  const { activeCompany } = useCompany();
   const navigate = useNavigate();
   const location = useLocation();
   const editData = location.state?.editData;
@@ -73,20 +75,22 @@ export default function ChemicalSafetyForm(): React.ReactElement | null {
     if (editData) return editData;
 
     const savedProfile = localStorage.getItem('personalData');
-    let defaultEmpresa = '';
-    let defaultCuit = '';
+    let defaultEmpresa = activeCompany?.name || '';
+    let defaultCuit = activeCompany?.cuit || '';
+    let defaultArt = activeCompany?.art || '';
     if (savedProfile) {
       try {
         const p = JSON.parse(savedProfile);
-        defaultEmpresa = p.companyName || p.empresa || '';
-        defaultCuit = p.cuit || '';
+        if (!defaultEmpresa) defaultEmpresa = p.companyName || p.empresa || '';
+        if (!defaultCuit) defaultCuit = p.cuit || '';
+        if (!defaultArt) defaultArt = p.art || '';
       } catch (e) {}
     }
 
     return {
       cuit: defaultCuit,
       empresa: defaultEmpresa,
-      art: '',
+      art: defaultArt,
       sector: '',
       puesto: '',
       fechaMuestreo: new Date().toISOString().split('T')[0],

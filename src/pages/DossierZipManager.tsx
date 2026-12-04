@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Archive, Download, CheckCircle2,
   Building, Shield, FileText, Check,
@@ -7,6 +8,7 @@ import {
   Info, Lock
 } from 'lucide-react';
 import { useCompany } from '../contexts/CompanyContext';
+import { safeGetLocalStorage } from '../utils/storageHelper';
 import PremiumHeader from '../components/PremiumHeader';
 import AnimatedPage from '../components/AnimatedPage';
 import toast from 'react-hot-toast';
@@ -27,6 +29,7 @@ const STORAGE_DOSSIER_KEY = 'hys_dossier_history';
 
 export default function DossierZipManager(): React.ReactElement | null {
   const { activeCompany } = useCompany();
+  const navigate = useNavigate();
 
   // Opciones de auditoría
   const [selectedAuditProfile, setSelectedAuditProfile] = useState<string>('art');
@@ -122,6 +125,93 @@ export default function DossierZipManager(): React.ReactElement | null {
 
   const activeSectionsCount = Object.values(sections).filter(Boolean).length;
 
+  // Diagnóstico en vivo de la Carpeta de Inspección SRT filtrado por empresa activa
+  const srtReadiness = useMemo(() => {
+    const filterKey = (activeCompany?.name || '').trim().toLowerCase();
+    const countMatching = (keys: string[]) => {
+      let total = 0;
+      for (const k of keys) {
+        const arr = safeGetLocalStorage<any[]>(k, []);
+        if (!Array.isArray(arr)) continue;
+        if (!filterKey) {
+          total += arr.length;
+        } else {
+          total += arr.filter((item) => {
+            if (!item || typeof item !== 'object') return false;
+            const text = [
+              item.empresa,
+              item.companyName,
+              item.company,
+              item.razonSocial,
+              item.facilityName,
+              item.establecimiento,
+              item.client,
+            ]
+              .filter(Boolean)
+              .join(' ')
+              .toLowerCase();
+            return !text || text.includes(filterKey);
+          }).length;
+        }
+      }
+      return total;
+    };
+
+    const items = [
+      { id: 'rgrl', label: 'RGRL (Res. 463/09)', count: countMatching(['rgrl_history', 'rgrl_records']), route: '/rgrl' },
+      { id: 'rar', label: 'RAR (Res. 37/10)', count: countMatching(['rar_history', 'rar_records']), route: '/rar' },
+      { id: 'epp', label: 'Entrega EPP (Res. 299/11)', count: countMatching(['ppe_history', 'ppe_deliveries', 'epp_history']), route: '/ppe-tracker' },
+      { id: 'cap', label: 'Capacitaciones', count: countMatching(['training_history', 'training_sessions', 'capacitaciones_history']), route: '/training-management' },
+      { id: 'ext', label: 'Extintores / Carga de Fuego', count: countMatching(['extintores_inventory', 'extintores_list', 'fireload_history']), route: '/extintores' },
+      { id: 'med', label: 'Mediciones (PAT / Lux / Ruido)', count: countMatching(['lighting_history', 'noise_measurements', 'grounding_history', 'thermal_history']), route: '/lighting' },
+    ];
+    const readyCount = items.filter((i) => i.count > 0).length;
+    const pct = Math.round((readyCount / items.length) * 100);
+    return { items, readyCount, total: items.length, pct };
+  }, [activeCompany]);
+
+  const handleOneClickSrtZip = async () => {
+    setSelectedAuditProfile('srt');
+    const allSections = {
+      programas: true,
+      mediciones: true,
+      equipos: true,
+      permisos: true,
+      personal: true,
+    };
+    setSections(allSections);
+    setIsGenerating(true);
+    setProgress({ currentStep: 'Compilando Carpeta de Inspección SRT completa...', percentage: 5, completed: false });
+    try {
+      const auditLabel = 'Inspección Oficial SRT / Ministerio de Trabajo';
+      await generateDossierZipArchive(
+        companyName,
+        companyCuit,
+        companyAddress,
+        allSections,
+        auditLabel,
+        (p) => setProgress(p)
+      );
+      const newHistoryItem: HistoricalDossier = {
+        id: `dos-${Date.now()}`,
+        date: new Date().toISOString().split('T')[0],
+        auditType: auditLabel,
+        sectionsCount: 5,
+        fileName: `Carpeta_SRT_${companyName.replace(/[^a-zA-Z0-9]/g, '_')}.zip`,
+      };
+      const updatedHistory = [newHistoryItem, ...history.slice(0, 9)];
+      setHistory(updatedHistory);
+      localStorage.setItem(STORAGE_DOSSIER_KEY, JSON.stringify(updatedHistory));
+      toast.success('¡Carpeta de Inspección SRT descargada en ZIP!');
+    } catch (error) {
+      console.error('Error generando carpeta SRT:', error);
+      toast.error('Ocurrió un error al compilar la Carpeta SRT');
+    } finally {
+      setIsGenerating(false);
+      setProgress(null);
+    }
+  };
+
   const handleGenerateZip = async () => {
     if (activeSectionsCount === 0) {
       toast.error('Seleccione al menos una sección para compilar el archivo ZIP');
@@ -183,6 +273,59 @@ export default function DossierZipManager(): React.ReactElement | null {
           badge="LEGAJO ÚNICO EN ZIP"
           icon={<FolderArchive className="w-7 h-7 text-indigo-400" />}
         />
+
+        {/* Semáforo de Carpeta de Inspección SRT por Empresa Activa */}
+        <div className="bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950/60 border border-indigo-500/30 rounded-3xl p-5 sm:p-6 space-y-4 shadow-xl">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-wider text-indigo-300">
+                <Shield className="w-3.5 h-3.5" />
+                <span>
+                  Carpeta de Inspección SRT · {activeCompany ? activeCompany.name : 'Todas las empresas'}
+                </span>
+              </div>
+              <h3 className="text-lg font-black text-white m-0">
+                Estado documental listo para ART / SRT: {srtReadiness.readyCount}/{srtReadiness.total} rubros ({srtReadiness.pct}%)
+              </h3>
+            </div>
+            <button
+              type="button"
+              disabled={isGenerating}
+              onClick={handleOneClickSrtZip}
+              className="shrink-0 inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-extrabold text-sm shadow-lg transition-all cursor-pointer border-none"
+            >
+              <Download className="w-4 h-4" />
+              <span>{isGenerating ? 'Compilando ZIP...' : 'Carpeta SRT en 1 Clic (ZIP)'}</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {srtReadiness.items.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => navigate(item.route)}
+                className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                  item.count > 0
+                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200 hover:border-emerald-400'
+                    : 'bg-amber-500/10 border-amber-500/30 text-amber-200 hover:border-amber-400'
+                }`}
+              >
+                <span className="text-xs font-bold flex items-center gap-2">
+                  {item.count > 0 ? (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                  ) : (
+                    <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+                  )}
+                  {item.label}
+                </span>
+                <span className="text-[11px] font-black px-2 py-0.5 rounded-full bg-slate-950/60">
+                  {item.count > 0 ? `${item.count} reg.` : 'Cargar →'}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
 
         {/* Perfiles de Auditoría Rápida */}
         <div className="bg-slate-900/60 border border-slate-800 rounded-3xl p-6 space-y-4">

@@ -15,6 +15,7 @@ import { DataTable } from '../components/DataTable';
 import QRModal from '../components/QRModal';
 import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
+import { useCompany } from '../contexts/CompanyContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import toast from 'react-hot-toast';
 import PremiumHeader from '../components/PremiumHeader';
@@ -47,6 +48,7 @@ export default function ThermalStress(): React.ReactElement | null {
   const location = useLocation();
   const { currentUser } = useAuth();
   const { syncCollection, syncing } = useSync();
+  const { activeCompany } = useCompany();
   const [currentEditItem, setCurrentEditItem] = useState(location.state?.editData || null);
 
   useDocumentTitle(currentEditItem ? 'Editar Protocolo de Estrés Térmico' : 'Protocolo Oficial Estrés Térmico — Res. 295/03 & SRT 30/23');
@@ -90,12 +92,12 @@ export default function ThermalStress(): React.ReactElement | null {
       const comp = savedCompany ? JSON.parse(savedCompany) : {};
       const pers = savedPersonal ? JSON.parse(savedPersonal) : {};
       return {
-        cuit: comp.cuit || pers.cuit || '',
-        razonSocial: comp.name || comp.razonSocial || pers.company || '',
-        direccion: comp.address || pers.address || '',
+        cuit: activeCompany?.cuit || comp.cuit || pers.cuit || '',
+        razonSocial: activeCompany?.name || comp.name || comp.razonSocial || pers.company || '',
+        direccion: activeCompany?.address || comp.address || pers.address || '',
         localidad: comp.city || pers.city || 'Buenos Aires',
-        art: comp.art || pers.art || 'Asociart ART',
-        establecimiento: comp.branch || 'Planta Principal'
+        art: activeCompany?.art || comp.art || pers.art || 'Asociart ART',
+        establecimiento: activeCompany?.establishment || comp.branch || 'Planta Principal'
       };
     } catch {
       return { cuit: '', razonSocial: '', direccion: '', localidad: '', art: '', establecimiento: '' };

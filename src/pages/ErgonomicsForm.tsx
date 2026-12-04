@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { printElementAsDocument } from '../utils/pdfHelper';
 import { useSync } from '../contexts/SyncContext';
+import { useCompany } from '../contexts/CompanyContext';
 import toast from 'react-hot-toast';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import { API_BASE_URL } from '../config';
@@ -38,6 +39,7 @@ export default function ErgonomicsForm(): React.ReactElement | null {
   const { requirePro } = usePaywall();
   const navigate = useNavigate();
   const { syncCollection } = useSync();
+  const { activeCompany } = useCompany();
   const location = useLocation();
   const editData = location.state?.editData;
 
@@ -76,13 +78,17 @@ export default function ErgonomicsForm(): React.ReactElement | null {
     if (editData) return editData;
 
     const savedProfile = localStorage.getItem('personalData');
-    let defaultEmpresa = '';
-    let defaultCuit = '';
+    let defaultEmpresa = activeCompany?.name || '';
+    let defaultCuit = activeCompany?.cuit || '';
+    let defaultAddress = activeCompany?.address || activeCompany?.establishment || '';
+    let defaultArt = activeCompany?.art || '';
     if (savedProfile) {
       try {
         const parsed = JSON.parse(savedProfile);
-        defaultEmpresa = parsed.companyName || parsed.empresa || '';
-        defaultCuit = parsed.cuit || '';
+        if (!defaultEmpresa) defaultEmpresa = parsed.companyName || parsed.empresa || '';
+        if (!defaultCuit) defaultCuit = parsed.cuit || '';
+        if (!defaultAddress) defaultAddress = parsed.address || parsed.domicilio || '';
+        if (!defaultArt) defaultArt = parsed.art || '';
       } catch (e) {}
     }
 
@@ -95,9 +101,9 @@ export default function ErgonomicsForm(): React.ReactElement | null {
     return {
       cuit: defaultCuit,
       empresa: defaultEmpresa,
-      direccion: '',
+      direccion: defaultAddress,
       localidad: '',
-      art: '',
+      art: defaultArt,
       sector: '',
       puesto: '',
       descripcionTarea: '',

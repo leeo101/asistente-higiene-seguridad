@@ -2,7 +2,8 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Flame, Lightbulb, ArrowUp, Calculator, Plus, Trash2,
-  CheckCircle2, AlertTriangle, FileDown, ShieldCheck, ArrowRight, BookOpen
+  CheckCircle2, AlertTriangle, FileDown, ShieldCheck, ArrowRight, BookOpen,
+  Volume2, ThermometerSun
 } from 'lucide-react';
 import { calcFireLoadMetrics, FireMaterialItem } from '../components/FireLoadCalculatorWidget';
 import type { FireRiskLevel, FireVentilationType } from '../types/fireload';
@@ -10,7 +11,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import AnimatedPage from '../components/AnimatedPage';
 
-type CalcTab = 'fireload' | 'lighting' | 'dlc';
+type CalcTab = 'fireload' | 'lighting' | 'dlc' | 'noise' | 'thermal';
 
 const TAB_META: Record<CalcTab, { path: string; title: string; description: string; h1: string; badge: string }> = {
   fireload: {
@@ -36,6 +37,22 @@ const TAB_META: Record<CalcTab, { path: string; title: string; description: stri
       'Calculá gratis la Distancia Libre de Caída (DLC) para trabajo en altura según Res. SRT 61/23: cabo de vida, amortiguador, estatura y margen de seguridad.',
     h1: 'Calculadora de Distancia Libre de Caída — DLC',
     badge: 'Resolución SRT 61/23 · Trabajo en Altura',
+  },
+  noise: {
+    path: '/calculadora-ruido-srt-85',
+    title: 'Calculadora de Ruido Laboral y Dosis NSCE (Res. SRT 85/12) | Asistente HYS',
+    description:
+      'Calculá gratis el Nivel Sonoro Continuo Equivalente (NSCE), dosis diaria de ruido (%), tiempo máximo de exposición y atenuación NRR según Res. SRT 85/12 y Res. 295/03.',
+    h1: 'Calculadora de Ruido Laboral y Dosis (Res. SRT 85/12)',
+    badge: 'Resolución SRT 85/12 · Res. MTEySS 295/03',
+  },
+  thermal: {
+    path: '/calculadora-estres-termico-tgbh',
+    title: 'Calculadora de Estrés Térmico TGBH / WBGT (Res. 295/03) | Asistente HYS',
+    description:
+      'Calculá gratis el índice TGBH (WBGT) interior/exterior, corrección por ropa (CAV) y régimen de trabajo-descanso según Res. 295/03 y Res. SRT 30/23.',
+    h1: 'Calculadora de Estrés Térmico TGBH (Res. 295/03)',
+    badge: 'Resolución MTEySS 295/03 · Res. SRT 30/23',
   },
 };
 
@@ -63,6 +80,8 @@ const LIGHTING_PRESETS = [
 function getInitialTab(pathname: string): CalcTab {
   if (pathname.includes('iluminacion')) return 'lighting';
   if (pathname.includes('dlc') || pathname.includes('altura')) return 'dlc';
+  if (pathname.includes('ruido') || pathname.includes('nsce')) return 'noise';
+  if (pathname.includes('termico') || pathname.includes('tgbh')) return 'thermal';
   return 'fireload';
 }
 
@@ -141,6 +160,59 @@ export default function PublicCalculators(): React.ReactElement {
     };
   }, [lanyardLength, absorberElongation, workerHeight, safetyMargin, availableHeight]);
 
+  // ── Estado: Ruido Laboral / NSCE (Res. SRT 85/12 & Res. 295/03) ─────────
+  const [measuredDb, setMeasuredDb] = useState<number>(88);
+  const [exposureHours, setExposureHours] = useState<number>(8);
+  const [useHearingEpp, setUseHearingEpp] = useState<boolean>(true);
+  const [protectorNrr, setProtectorNrr] = useState<number>(25);
+
+  const noiseMetrics = useMemo(() => {
+    const tMaxHours = 8 * Math.pow(2, (85 - measuredDb) / 3);
+    const dosePct = tMaxHours > 0 ? (exposureHours / tMaxHours) * 100 : 999;
+    const nsce8h = exposureHours > 0 ? measuredDb + 10 * Math.log10(exposureHours / 8) : 0;
+    const effectiveAttenuation = Math.max(0, (protectorNrr - 7) * 0.5);
+    const attenuatedDb = useHearingEpp ? Math.max(0, nsce8h - effectiveAttenuation) : nsce8h;
+    const status: 'ok' | 'action' | 'exceeds' =
+      nsce8h >= 85 ? 'exceeds' : nsce8h >= 80 ? 'action' : 'ok';
+    return { tMaxHours, dosePct, nsce8h, effectiveAttenuation, attenuatedDb, status };
+  }, [measuredDb, exposureHours, useHearingEpp, protectorNrr]);
+
+  // ── Estado: Estrés Térmico TGBH (Res. 295/03 & SRT 30/23) ───────────────
+  const [solarLoad, setSolarLoad] = useState<'indoor' | 'outdoor'>('indoor');
+  const [tbh, setTbh] = useState<number>(25.5);
+  const [tg, setTg] = useState<number>(33.0);
+  const [tbs, setTbs] = useState<number>(31.0);
+  const [metabolic, setMetabolic] = useState<'liviano' | 'moderado' | 'pesado' | 'muy_pesado'>('moderado');
+  const [clothingCav, setClothingCav] = useState<number>(0);
+
+  const thermalMetrics = useMemo(() => {
+    const rawTgbh = solarLoad === 'indoor' ? 0.7 * tbh + 0.3 * tg : 0.7 * tbh + 0.2 * tg + 0.1 * tbs;
+    const effectiveTgbh = rawTgbh + clothingCav;
+    const tlvMap: Record<string, { cont: number; r75: number; r50: number; r25: number }> = {
+      liviano: { cont: 30.0, r75: 30.6, r50: 31.4, r25: 32.2 },
+      moderado: { cont: 27.5, r75: 28.0, r50: 29.4, r25: 31.1 },
+      pesado: { cont: 26.0, r75: 27.0, r50: 27.9, r25: 30.0 },
+      muy_pesado: { cont: 25.0, r75: 25.9, r50: 27.9, r25: 29.0 },
+    };
+    const limits = tlvMap[metabolic];
+    let regime = 'Trabajo continuo (100% trabajo)';
+    let level: 'ok' | 'caution' | 'danger' = 'ok';
+    if (effectiveTgbh > limits.r25) {
+      regime = 'Suspender exposición / Aplicar controles de ingeniería';
+      level = 'danger';
+    } else if (effectiveTgbh > limits.r50) {
+      regime = '25% trabajo / 75% descanso cada hora';
+      level = 'danger';
+    } else if (effectiveTgbh > limits.r75) {
+      regime = '50% trabajo / 50% descanso cada hora';
+      level = 'caution';
+    } else if (effectiveTgbh > limits.cont) {
+      regime = '75% trabajo / 25% descanso cada hora';
+      level = 'caution';
+    }
+    return { rawTgbh, effectiveTgbh, tlvCont: limits.cont, regime, level };
+  }, [solarLoad, tbh, tg, tbs, metabolic, clothingCav]);
+
   const switchTab = (tab: CalcTab) => {
     setActiveTab(tab);
     navigate(TAB_META[tab].path, { replace: true });
@@ -148,7 +220,15 @@ export default function PublicCalculators(): React.ReactElement {
 
   const handleGoToFullModule = () => {
     const targetRoute =
-      activeTab === 'fireload' ? '/fire-load' : activeTab === 'lighting' ? '/lighting' : '/working-at-height';
+      activeTab === 'fireload'
+        ? '/fire-load'
+        : activeTab === 'lighting'
+          ? '/lighting'
+          : activeTab === 'noise'
+            ? '/noise-assessment/new'
+            : activeTab === 'thermal'
+              ? '/thermal-stress'
+              : '/working-at-height';
     if (currentUser) {
       navigate(targetRoute);
     } else {
@@ -174,44 +254,70 @@ export default function PublicCalculators(): React.ReactElement {
         </header>
 
         {/* Selector de Calculadoras */}
-        <nav aria-label="Calculadoras H&S" className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <nav aria-label="Calculadoras H&S" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
           <button
             type="button"
             onClick={() => switchTab('fireload')}
-            className={`flex items-center justify-center gap-2.5 p-3.5 rounded-2xl border font-bold text-sm transition-all cursor-pointer ${
+            className={`flex items-center justify-center gap-2 p-3.5 rounded-2xl border font-bold text-xs sm:text-sm transition-all cursor-pointer ${
               activeTab === 'fireload'
                 ? 'bg-orange-500/15 border-orange-500 text-orange-600 dark:text-orange-400 shadow-sm'
                 : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-orange-500/50'
             }`}
           >
-            <Flame size={18} />
-            <span>Carga de Fuego (351/79)</span>
+            <Flame size={17} />
+            <span>Carga de Fuego</span>
           </button>
 
           <button
             type="button"
             onClick={() => switchTab('lighting')}
-            className={`flex items-center justify-center gap-2.5 p-3.5 rounded-2xl border font-bold text-sm transition-all cursor-pointer ${
+            className={`flex items-center justify-center gap-2 p-3.5 rounded-2xl border font-bold text-xs sm:text-sm transition-all cursor-pointer ${
               activeTab === 'lighting'
                 ? 'bg-amber-500/15 border-amber-500 text-amber-600 dark:text-amber-400 shadow-sm'
                 : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-amber-500/50'
             }`}
           >
-            <Lightbulb size={18} />
-            <span>Iluminación (SRT 84/12)</span>
+            <Lightbulb size={17} />
+            <span>Iluminación 84/12</span>
           </button>
 
           <button
             type="button"
             onClick={() => switchTab('dlc')}
-            className={`flex items-center justify-center gap-2.5 p-3.5 rounded-2xl border font-bold text-sm transition-all cursor-pointer ${
+            className={`flex items-center justify-center gap-2 p-3.5 rounded-2xl border font-bold text-xs sm:text-sm transition-all cursor-pointer ${
               activeTab === 'dlc'
                 ? 'bg-blue-500/15 border-blue-500 text-blue-600 dark:text-blue-400 shadow-sm'
                 : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-blue-500/50'
             }`}
           >
-            <ArrowUp size={18} />
-            <span>Altura DLC (SRT 61/23)</span>
+            <ArrowUp size={17} />
+            <span>Altura DLC 61/23</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => switchTab('noise')}
+            className={`flex items-center justify-center gap-2 p-3.5 rounded-2xl border font-bold text-xs sm:text-sm transition-all cursor-pointer ${
+              activeTab === 'noise'
+                ? 'bg-violet-500/15 border-violet-500 text-violet-600 dark:text-violet-400 shadow-sm'
+                : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-violet-500/50'
+            }`}
+          >
+            <Volume2 size={17} />
+            <span>Ruido 85/12</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => switchTab('thermal')}
+            className={`flex items-center justify-center gap-2 p-3.5 rounded-2xl border font-bold text-xs sm:text-sm transition-all cursor-pointer ${
+              activeTab === 'thermal'
+                ? 'bg-rose-500/15 border-rose-500 text-rose-600 dark:text-rose-400 shadow-sm'
+                : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-rose-500/50'
+            }`}
+          >
+            <ThermometerSun size={17} />
+            <span>Estrés TGBH</span>
           </button>
         </nav>
 
@@ -639,6 +745,277 @@ export default function PublicCalculators(): React.ReactElement {
           </section>
         )}
 
+        {/* ── TAB 4: RUIDO LABORAL / NSCE (SRT 85/12) ────────────────────── */}
+        {activeTab === 'noise' && (
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="lg:col-span-7 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl p-5 sm:p-6 space-y-5 shadow-sm">
+              <h2 className="text-lg font-extrabold text-[var(--color-text)] m-0">
+                Parámetros de Exposición Sonora (Res. 295/03 · Tasa q = 3 dB)
+              </h2>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase text-[var(--color-text-muted)] mb-1.5">
+                    Nivel Sonoro Medido LAeq (dBA)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    min={40}
+                    max={140}
+                    value={measuredDb}
+                    onChange={(e) => setMeasuredDb(Number(e.target.value) || 0)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase text-[var(--color-text-muted)] mb-1.5">
+                    Tiempo de Exposición Diario (horas)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    min={0.25}
+                    max={24}
+                    value={exposureHours}
+                    onChange={(e) => setExposureHours(Math.max(0.25, Number(e.target.value) || 0.25))}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-bold"
+                  />
+                </div>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-[var(--color-background)] border border-[var(--color-border)] space-y-3">
+                <label className="flex items-center gap-2.5 text-sm font-bold text-[var(--color-text)] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={useHearingEpp}
+                    onChange={(e) => setUseHearingEpp(e.target.checked)}
+                    className="w-4 h-4 accent-violet-600"
+                  />
+                  <span>Evaluar atenuación con Protector Auditivo (NRR)</span>
+                </label>
+
+                {useHearingEpp && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                    <div>
+                      <label className="block text-xs font-bold uppercase text-[var(--color-text-muted)] mb-1">
+                        NRR del Protector (dB)
+                      </label>
+                      <input
+                        type="number"
+                        min={10}
+                        max={37}
+                        value={protectorNrr}
+                        onChange={(e) => setProtectorNrr(Number(e.target.value) || 0)}
+                        className="w-full px-3 py-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] font-bold"
+                      />
+                    </div>
+                    <div className="text-xs text-[var(--color-text-muted)]">
+                      Atenuación real estimada (factor OSHA 50%):{' '}
+                      <strong className="text-[var(--color-text)]">-{noiseMetrics.effectiveAttenuation.toFixed(1)} dB</strong>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 bg-slate-900 text-white rounded-3xl p-6 space-y-5 border border-slate-800 shadow-xl">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-violet-400">Resultado NSCE 8h</span>
+                {noiseMetrics.status === 'ok' ? (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-black">
+                    <CheckCircle2 size={14} /> CUMPLE (&lt; 80 dBA)
+                  </span>
+                ) : noiseMetrics.status === 'action' ? (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-black">
+                    <AlertTriangle size={14} /> NIVEL DE ACCIÓN
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 text-xs font-black">
+                    <AlertTriangle size={14} /> EXCEDE LÍMITE (≥ 85 dBA)
+                  </span>
+                )}
+              </div>
+
+              <div>
+                <div className="text-4xl font-black text-white">
+                  {noiseMetrics.nsce8h.toFixed(1)}{' '}
+                  <span className="text-lg font-bold text-slate-400">dBA</span>
+                </div>
+                <p className="text-xs text-slate-400 mt-1 mb-0">
+                  Nivel Sonoro Continuo Equivalente normalizado a jornada de 8 horas.
+                </p>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-slate-800/80 border border-slate-700/60 text-xs space-y-2">
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Dosis diaria sin EPP:</span>
+                  <strong className={noiseMetrics.dosePct > 100 ? 'text-rose-400' : 'text-emerald-400'}>
+                    {noiseMetrics.dosePct.toFixed(0)}%
+                  </strong>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Tiempo máx. permitido sin EPP:</span>
+                  <strong className="text-white">
+                    {noiseMetrics.tMaxHours >= 24 ? '> 24 h' : `${noiseMetrics.tMaxHours.toFixed(2)} h`}
+                  </strong>
+                </div>
+                {useHearingEpp && (
+                  <div className="flex justify-between border-t border-slate-700 pt-2">
+                    <span className="text-slate-400">Nivel efectivo en oído (con EPP):</span>
+                    <strong className={noiseMetrics.attenuatedDb < 85 ? 'text-emerald-400' : 'text-rose-400'}>
+                      {noiseMetrics.attenuatedDb.toFixed(1)} dBA
+                    </strong>
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* ── TAB 5: ESTRÉS TÉRMICO TGBH (Res. 295/03) ───────────────────── */}
+        {activeTab === 'thermal' && (
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="lg:col-span-7 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl p-5 sm:p-6 space-y-5 shadow-sm">
+              <h2 className="text-lg font-extrabold text-[var(--color-text)] m-0">
+                Medición de Carga Térmica TGBH / WBGT
+              </h2>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase text-[var(--color-text-muted)] mb-1.5">
+                    Exposición Solar
+                  </label>
+                  <select
+                    value={solarLoad}
+                    onChange={(e) => setSolarLoad(e.target.value as 'indoor' | 'outdoor')}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-bold"
+                  >
+                    <option value="indoor">Interior / Sin carga solar (0.7 Tbh + 0.3 Tg)</option>
+                    <option value="outdoor">Exterior / Con carga solar (0.7 Tbh + 0.2 Tg + 0.1 Tbs)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase text-[var(--color-text-muted)] mb-1.5">
+                    Carga Metabólica (Res. 295/03)
+                  </label>
+                  <select
+                    value={metabolic}
+                    onChange={(e) => setMetabolic(e.target.value as any)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-bold"
+                  >
+                    <option value="liviano">Liviano (≤ 200 W · TLV 30,0 °C)</option>
+                    <option value="moderado">Moderado (200–350 W · TLV 27,5 °C)</option>
+                    <option value="pesado">Pesado (350–500 W · TLV 26,0 °C)</option>
+                    <option value="muy_pesado">Muy Pesado (&gt; 500 W · TLV 25,0 °C)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase text-[var(--color-text-muted)] mb-1.5">
+                    Tbh · Bulbo Húmedo (°C)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={tbh}
+                    onChange={(e) => setTbh(Number(e.target.value) || 0)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase text-[var(--color-text-muted)] mb-1.5">
+                    Tg · Temperatura Globo (°C)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={tg}
+                    onChange={(e) => setTg(Number(e.target.value) || 0)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase text-[var(--color-text-muted)] mb-1.5">
+                    Tbs · Bulbo Seco (°C)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    disabled={solarLoad === 'indoor'}
+                    value={tbs}
+                    onChange={(e) => setTbs(Number(e.target.value) || 0)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-bold disabled:opacity-50"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase text-[var(--color-text-muted)] mb-1.5">
+                  Factor de Corrección por Ropa (CAV)
+                </label>
+                <select
+                  value={clothingCav}
+                  onChange={(e) => setClothingCav(Number(e.target.value))}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-bold"
+                >
+                  <option value={0}>Ropa de trabajo estándar / algodón (+0 °C)</option>
+                  <option value={3}>Mameluco SMS / doble capa (+3 °C)</option>
+                  <option value={11}>Traje impermeable / barrera de vapor (+11 °C)</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 bg-slate-900 text-white rounded-3xl p-6 space-y-5 border border-slate-800 shadow-xl">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-rose-400">Índice TGBH Efectivo</span>
+                {thermalMetrics.level === 'ok' ? (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-black">
+                    <CheckCircle2 size={14} /> TRABAJO CONTINUO
+                  </span>
+                ) : thermalMetrics.level === 'caution' ? (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-black">
+                    <AlertTriangle size={14} /> RÉGIMEN PAUSADO
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 text-xs font-black">
+                    <AlertTriangle size={14} /> ESTRÉS TÉRMICO ALTO
+                  </span>
+                )}
+              </div>
+
+              <div>
+                <div className="text-4xl font-black text-white">
+                  {thermalMetrics.effectiveTgbh.toFixed(1)}{' '}
+                  <span className="text-lg font-bold text-slate-400">°C TGBH</span>
+                </div>
+                <p className="text-xs text-slate-400 mt-1 mb-0">
+                  Límite TLV continuo (aclimatado): {thermalMetrics.tlvCont.toFixed(1)} °C
+                </p>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-slate-800/80 border border-slate-700/60 text-xs space-y-2">
+                <div className="flex justify-between">
+                  <span className="text-slate-400">TGBH ambiental base:</span>
+                  <strong className="text-white">{thermalMetrics.rawTgbh.toFixed(1)} °C</strong>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Corrección vestimenta (CAV):</span>
+                  <strong className="text-white">+{clothingCav} °C</strong>
+                </div>
+                <div className="border-t border-slate-700 pt-2">
+                  <span className="text-slate-400 block mb-1">Régimen Trabajo / Descanso sugerido:</span>
+                  <strong className={thermalMetrics.level === 'ok' ? 'text-emerald-400' : thermalMetrics.level === 'caution' ? 'text-amber-300' : 'text-rose-400'}>
+                    {thermalMetrics.regime}
+                  </strong>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
         {/* CTA Conversión a Plataforma / PRO */}
         <section className="rounded-3xl bg-gradient-to-r from-blue-600 to-indigo-700 text-white p-6 sm:p-8 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
@@ -672,7 +1049,7 @@ export default function PublicCalculators(): React.ReactElement {
             <span>Referencia Normativa Argentina (SRT / Ley 19.587)</span>
           </div>
           <p className="text-xs sm:text-sm text-[var(--color-text-muted)] leading-relaxed m-0">
-            Todas las fórmulas implementadas en estas calculadoras responden a la <strong>Ley Nacional 19.587 de Higiene y Seguridad en el Trabajo</strong>, el <strong>Decreto 351/79</strong> (Anexo VII Protección contra Incendios y Capítulo 12 Iluminación y Color), la <strong>Resolución SRT 84/12</strong> (Protocolo para la Medición de la Iluminación en el Ambiente Laboral) y la <strong>Resolución SRT 61/23</strong> (Medidas de Seguridad en Trabajos en Altura).
+            Todas las fórmulas implementadas en estas calculadoras responden a la <strong>Ley Nacional 19.587 de Higiene y Seguridad en el Trabajo</strong>, el <strong>Decreto 351/79</strong> (Anexo VII Protección contra Incendios y Capítulo 12 Iluminación y Color), la <strong>Resolución MTEySS 295/03</strong> (Ruido y Estrés Térmico), la <strong>Resolución SRT 84/12</strong> (Iluminación), la <strong>Resolución SRT 85/12</strong> (Ruido), la <strong>Resolución SRT 30/23</strong> y la <strong>Resolución SRT 61/23</strong> (Trabajo en Altura).
           </p>
         </section>
       </div>

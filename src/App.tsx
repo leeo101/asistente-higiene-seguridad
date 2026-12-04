@@ -16,6 +16,7 @@ import BottomNav from './components/BottomNav';
 import HeaderNotifications from './components/HeaderNotifications';
 import PWAReloadPrompt from './components/PWAReloadPrompt';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { listenToValue } from './services/cloudSync';
 import { SyncProvider, useSync } from './contexts/SyncContext';
 import { LanguageProvider, useLanguage } from './contexts/LanguageContext';
 import { CompanyProvider, useCompany } from './contexts/CompanyContext';
@@ -324,21 +325,22 @@ function ThemeApplier() {
     } catch {}
 
     if (currentUser?.uid) {
-        import('./services/cloudSync').then(({ listenToValue }) => {
-            listenToValue<string>(currentUser.uid, 'primaryColor', (val) => {
-                const strVal = val ? String(val) : null;
-                if (strVal) localStorage.setItem('primaryColor', strVal);
-                else localStorage.removeItem('primaryColor');
-                applyColors(strVal, localStorage.getItem('secondaryColor'));
-            });
-            listenToValue<string>(currentUser.uid, 'secondaryColor', (val) => {
-                const strVal = val ? String(val) : null;
-                if (strVal) localStorage.setItem('secondaryColor', strVal);
-                else localStorage.removeItem('secondaryColor');
-                applyColors(localStorage.getItem('primaryColor'), strVal);
-            });
-            // We cannot easily unsubscribe here due to dynamic import, but that's ok for global app component
-        });
+      const unsubPrimary = listenToValue<string>(currentUser.uid, 'primaryColor', (val) => {
+        const strVal = val ? String(val) : null;
+        if (strVal) localStorage.setItem('primaryColor', strVal);
+        else localStorage.removeItem('primaryColor');
+        applyColors(strVal, localStorage.getItem('secondaryColor'));
+      });
+      const unsubSecondary = listenToValue<string>(currentUser.uid, 'secondaryColor', (val) => {
+        const strVal = val ? String(val) : null;
+        if (strVal) localStorage.setItem('secondaryColor', strVal);
+        else localStorage.removeItem('secondaryColor');
+        applyColors(localStorage.getItem('primaryColor'), strVal);
+      });
+      return () => {
+        unsubPrimary?.();
+        unsubSecondary?.();
+      };
     }
   }, [currentUser]);
 
@@ -629,6 +631,8 @@ function App() {
                   <Route path="/calculadora-carga-de-fuego" element={<PublicCalculators />} />
                   <Route path="/calculadora-iluminacion-srt-84" element={<PublicCalculators />} />
                   <Route path="/calculadora-dlc-altura" element={<PublicCalculators />} />
+                  <Route path="/calculadora-ruido-srt-85" element={<PublicCalculators />} />
+                  <Route path="/calculadora-estres-termico-tgbh" element={<PublicCalculators />} />
                   <Route path="/ats" element={<ProtectedRoute><ATS /></ProtectedRoute>} />
                   <Route path="/ats/nuevo" element={<ProtectedRoute><ATS /></ProtectedRoute>} />
                   <Route path="/fire-load" element={<ProtectedRoute><FireLoad /></ProtectedRoute>} />

@@ -8,9 +8,11 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { toast } from 'react-hot-toast';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import ShareModal from '../components/ShareModal';
+import VoiceDictationButton from '../components/VoiceDictationButton';
 import LOTOPdf from '../components/LOTOPdf';
 import PdfSignatures from '../components/PdfSignatures';
 import { usePaywall } from '../hooks/usePaywall';
+import { useCompany } from '../contexts/CompanyContext';
 import SignatureCanvas from '../components/SignatureCanvas';
 import PremiumHeader from '../components/PremiumHeader';
 import PdfBrandingFooter from '../components/PdfBrandingFooter';
@@ -59,6 +61,7 @@ const inputStyle: React.CSSProperties = {
 
 export default function LOTOForm(): React.ReactElement | null {
   const { requirePro } = usePaywall();
+  const { activeCompany } = useCompany();
   const navigate = useNavigate();
   const location = useLocation();
   const [isMobile, setIsMobile] = useState(false);
@@ -70,24 +73,24 @@ export default function LOTOForm(): React.ReactElement | null {
 
   // Inicialización con datos corporativos de la empresa si existen
   const [procedure, setProcedure] = useState<Partial<LotoProcedureProtocol>>(() => {
-    let defaultCompany = '';
-    let defaultCuit = '';
-    let defaultAddress = '';
-    let defaultArt = '';
+    let defaultCompany = activeCompany?.name || '';
+    let defaultCuit = activeCompany?.cuit || '';
+    let defaultAddress = activeCompany?.address || activeCompany?.establishment || '';
+    let defaultArt = activeCompany?.art || '';
 
     try {
       const savedCompany = localStorage.getItem('companyData');
       const savedPersonal = localStorage.getItem('personalData');
       if (savedCompany) {
         const c = JSON.parse(savedCompany);
-        defaultCompany = c.name || '';
-        defaultCuit = c.cuit || '';
-        defaultAddress = c.address || '';
-        defaultArt = c.art || '';
+        if (!defaultCompany) defaultCompany = c.name || '';
+        if (!defaultCuit) defaultCuit = c.cuit || '';
+        if (!defaultAddress) defaultAddress = c.address || '';
+        if (!defaultArt) defaultArt = c.art || '';
       } else if (savedPersonal) {
         const p = JSON.parse(savedPersonal);
-        defaultCompany = p.company || '';
-        defaultCuit = p.cuit || '';
+        if (!defaultCompany) defaultCompany = p.company || '';
+        if (!defaultCuit) defaultCuit = p.cuit || '';
       }
     } catch (e) {}
 
@@ -357,6 +360,36 @@ export default function LOTOForm(): React.ReactElement | null {
           subtitle="Consignación y Control de Energías Peligrosas (Dec. 351/79 Cap. 14 y 15 & OSHA 1910.147)"
           icon={<Lock size={36} color="#ffffff" />}
         />
+
+        <div className="no-print mb-4 flex justify-end">
+          <VoiceDictationButton
+            enableAI
+            label="Dictar equipo y bloqueo (IA)"
+            aiSchema={{
+              companyName: 'Razón social o empresa',
+              sector: 'Sector o área de planta',
+              equipmentName: 'Nombre de la máquina o equipo a bloquear',
+              equipmentTag: 'Código o TAG del equipo',
+              location: 'Ubicación exacta del equipo',
+            }}
+            onTranscript={(text) =>
+              setProcedure((prev: any) => ({
+                ...prev,
+                equipmentName: prev.equipmentName ? `${prev.equipmentName} ${text}` : text,
+              }))
+            }
+            onSmartExtract={(fields) =>
+              setProcedure((prev: any) => ({
+                ...prev,
+                companyName: fields.companyName || prev.companyName,
+                sector: fields.sector || prev.sector,
+                equipmentName: fields.equipmentName || prev.equipmentName,
+                equipmentTag: fields.equipmentTag || prev.equipmentTag,
+                location: fields.location || prev.location,
+              }))
+            }
+          />
+        </div>
 
         {/* Live Safety Assessment Banner */}
         <div className="mb-6 p-4 rounded-2xl border transition-all duration-300 shadow-sm">

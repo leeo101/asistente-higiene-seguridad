@@ -7,9 +7,11 @@ import {
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { toast } from 'react-hot-toast';
 import ShareModal from '../components/ShareModal';
+import VoiceDictationButton from '../components/VoiceDictationButton';
 import WorkingAtHeightPdf from '../components/WorkingAtHeightPdf';
 import { printElementAsDocument } from '../utils/pdfHelper';
 import { usePaywall } from '../hooks/usePaywall';
+import { useCompany } from '../contexts/CompanyContext';
 import SignatureCanvas from '../components/SignatureCanvas';
 import PdfSignatures from '../components/PdfSignatures';
 import PremiumHeader from '../components/PremiumHeader';
@@ -45,6 +47,7 @@ const ANCHOR_TYPES: { id: AnchorCertificationType; label: string; minKn: number 
 
 export default function WorkingAtHeightForm(): React.ReactElement | null {
   const { requirePro } = usePaywall();
+  const { activeCompany } = useCompany();
   const navigate = useNavigate();
   const location = useLocation();
   const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' ? window.innerWidth < 768 : false);
@@ -59,19 +62,32 @@ export default function WorkingAtHeightForm(): React.ReactElement | null {
   const [permit, setPermit] = useState<any>(() => {
     const edit = location.state?.editData;
     if (edit) return edit;
+    const dup = location.state?.duplicateData;
+    if (dup) {
+      return {
+        ...dup,
+        id: '',
+        createdAt: new Date().toISOString(),
+        status: 'draft',
+        signature: '',
+        operatorSignature: '',
+        supervisorSignature: '',
+        professionalSignature: '',
+      };
+    }
 
-    let defaultEmpresa = '';
-    let defaultCuit = '';
-    let defaultAddress = '';
-    let defaultArt = '';
+    let defaultEmpresa = activeCompany?.name || '';
+    let defaultCuit = activeCompany?.cuit || '';
+    let defaultAddress = activeCompany?.address || activeCompany?.establishment || '';
+    let defaultArt = activeCompany?.art || '';
     try {
       const savedPersonal = localStorage.getItem('personalData');
       if (savedPersonal) {
         const pd = JSON.parse(savedPersonal);
-        defaultEmpresa = pd.companyName || pd.empresa || '';
-        defaultCuit = pd.cuit || '';
-        defaultAddress = pd.address || pd.domicilio || '';
-        defaultArt = pd.art || '';
+        if (!defaultEmpresa) defaultEmpresa = pd.companyName || pd.empresa || '';
+        if (!defaultCuit) defaultCuit = pd.cuit || '';
+        if (!defaultAddress) defaultAddress = pd.address || pd.domicilio || '';
+        if (!defaultArt) defaultArt = pd.art || '';
       }
     } catch (e) {}
 
@@ -312,6 +328,40 @@ export default function WorkingAtHeightForm(): React.ReactElement | null {
           subtitle="Protocolo Oficial de Prevención de Caídas, Anclajes 22 kN y Cálculo de DLC"
           icon={<Shield size={36} color="#ffffff" />}
         />
+
+        <div className="no-print mb-4 flex justify-end">
+          <VoiceDictationButton
+            enableAI
+            label="Dictar datos en altura (IA)"
+            aiSchema={{
+              companyName: 'Razón social o empresa',
+              sector: 'Sector o área de trabajo',
+              workerName: 'Nombre del operario / trabajador',
+              location: 'Ubicación exacta del trabajo',
+              height: 'Altura estimada en metros (solo número)',
+              supervisor: 'Nombre del supervisor responsable',
+              description: 'Descripción de la tarea en altura',
+            }}
+            onTranscript={(text) =>
+              setPermit((prev: any) => ({
+                ...prev,
+                description: prev.description ? `${prev.description} ${text}` : text,
+              }))
+            }
+            onSmartExtract={(fields) =>
+              setPermit((prev: any) => ({
+                ...prev,
+                companyName: fields.companyName || prev.companyName,
+                sector: fields.sector || prev.sector,
+                workerName: fields.workerName || prev.workerName,
+                location: fields.location || prev.location,
+                height: fields.height || prev.height,
+                supervisor: fields.supervisor || prev.supervisor,
+                description: fields.description || prev.description,
+              }))
+            }
+          />
+        </div>
 
         <ModuleFormDocument>
           {/* Sección 1: Datos Patronales y Establecimiento */}

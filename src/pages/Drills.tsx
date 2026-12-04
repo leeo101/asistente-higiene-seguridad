@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   Siren, Calendar, Timer, AlertTriangle, Trash2, Share2, 
-  Edit3, QrCode, Plus, CheckCircle2, Users, ShieldCheck, Download, Filter
+  Edit3, QrCode, Plus, CheckCircle2, Users, ShieldCheck, Download, Filter, Copy
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
@@ -177,6 +177,13 @@ export default function DrillsHistory(): React.ReactElement | null {
             title="Editar Simulacro" 
             style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
             <Edit3 size={12} /> Editar
+          </button>
+
+          <button 
+            onClick={() => navigate('/drills/new', { state: { duplicateData: item } })} 
+            title="Duplicar Simulacro con fecha de hoy (sin firmas)" 
+            style={{ backgroundColor: '#6366f1', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+            <Copy size={12} /> Duplicar
           </button>
 
           {/* Botón QR estilo Aptitudes Médicas (Fondo Azul Sólido) */}

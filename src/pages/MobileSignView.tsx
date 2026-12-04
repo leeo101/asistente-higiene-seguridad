@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { useSearchParams, useParams } from 'react-router-dom';
-import { Smartphone, CheckCircle2, RotateCcw, Send, ShieldCheck } from 'lucide-react';
+import { Smartphone, CheckCircle2, RotateCcw, Send, ShieldCheck, Clock, AlertTriangle } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 export default function MobileSignView(): React.ReactElement | null {
@@ -8,6 +8,16 @@ export default function MobileSignView(): React.ReactElement | null {
   const routeParams = useParams<{ permitId?: string; role?: string }>();
   const permitId = routeParams.permitId || searchParams.get('permitId') || 'draft';
   const role = routeParams.role || searchParams.get('role') || 'operator';
+  const expParam = searchParams.get('exp');
+  const expiresAt = expParam ? Number(expParam) : null;
+  const [nowTs, setNowTs] = useState<number>(() => Date.now());
+  const isExpired = Boolean(expiresAt && Number.isFinite(expiresAt) && nowTs > expiresAt);
+
+  useEffect(() => {
+    if (!expiresAt) return;
+    const timer = setInterval(() => setNowTs(Date.now()), 15000);
+    return () => clearInterval(timer);
+  }, [expiresAt]);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
@@ -152,7 +162,19 @@ export default function MobileSignView(): React.ReactElement | null {
           </span>
         </div>
 
-        {submitted ? (
+        {isExpired ? (
+          <div className="py-8 space-y-4">
+            <div className="w-20 h-20 bg-rose-500/20 border-2 border-rose-500/40 rounded-full flex items-center justify-center mx-auto text-rose-400 shadow-xl">
+              <AlertTriangle size={44} />
+            </div>
+            <div className="space-y-1.5">
+              <h2 className="text-xl font-black text-white m-0">Enlace de Firma Expirado</h2>
+              <p className="text-slate-400 text-xs font-medium">
+                Este enlace temporal ya venció por seguridad. Solicitá al profesional de Higiene y Seguridad que genere un nuevo código QR o enlace de firma.
+              </p>
+            </div>
+          </div>
+        ) : submitted ? (
           <div className="py-8 space-y-4">
             <div className="w-20 h-20 bg-emerald-500/20 border-2 border-emerald-500/40 rounded-full flex items-center justify-center mx-auto text-emerald-400 shadow-xl">
               <CheckCircle2 size={48} className="animate-pulse" />
@@ -177,13 +199,21 @@ export default function MobileSignView(): React.ReactElement | null {
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="bg-slate-950/80 border border-slate-700 rounded-2xl p-3.5 text-left">
-              <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-0.5">
-                R OL A FIRMAR:
-              </span>
-              <span className="text-sm font-black text-blue-400 block uppercase">
-                {roleTitle}
-              </span>
+            <div className="bg-slate-950/80 border border-slate-700 rounded-2xl p-3.5 text-left flex items-center justify-between gap-2">
+              <div>
+                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-0.5">
+                  ROL A FIRMAR:
+                </span>
+                <span className="text-sm font-black text-blue-400 block uppercase">
+                  {roleTitle}
+                </span>
+              </div>
+              {expiresAt && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-bold shrink-0">
+                  <Clock size={12} />
+                  Hasta {new Date(expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                </span>
+              )}
             </div>
 
             {/* Canvas de Firma */}

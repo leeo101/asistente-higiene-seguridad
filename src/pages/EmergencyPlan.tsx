@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
+import { useCompany } from '../contexts/CompanyContext';
 import PremiumHeader from '../components/PremiumHeader';
 import { DataTable } from '../components/DataTable';
 import AnimatedPage from '../components/AnimatedPage';
@@ -19,6 +20,7 @@ import toast from 'react-hot-toast';
 export default function EmergencyPlan(): React.ReactElement | null {
   const { currentUser } = useAuth();
   const { syncCollection } = useSync();
+  const { activeCompany } = useCompany();
   const [plans, setPlans] = useState<any[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -30,7 +32,7 @@ export default function EmergencyPlan(): React.ReactElement | null {
   const [formData, setFormData] = useState({
     id: '',
     title: '',
-    facility: '',
+    facility: activeCompany?.establishment || activeCompany?.name || '',
     lastUpdate: new Date().toISOString().split('T')[0],
     nextDrill: '',
     brigadeLeader: '',
@@ -99,7 +101,7 @@ export default function EmergencyPlan(): React.ReactElement | null {
     setFormData({
       id: '',
       title: '',
-      facility: '',
+      facility: activeCompany?.establishment || activeCompany?.name || '',
       lastUpdate: new Date().toISOString().split('T')[0],
       nextDrill: '',
       brigadeLeader: '',

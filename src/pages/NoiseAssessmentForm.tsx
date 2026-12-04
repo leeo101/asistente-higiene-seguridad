@@ -12,6 +12,7 @@ import ShareModal from '../components/ShareModal';
 import NoiseAssessmentPdf from '../components/NoiseAssessmentPdf';
 import PdfSignatures from '../components/PdfSignatures';
 import { usePaywall } from '../hooks/usePaywall';
+import { useCompany } from '../contexts/CompanyContext';
 import SignatureCanvas from '../components/SignatureCanvas';
 import {
   ModuleFormLayout,
@@ -41,6 +42,7 @@ const HEARING_PROTECTORS = [
 
 export default function NoiseAssessmentForm(): React.ReactElement | null {
   const { requirePro } = usePaywall();
+  const { activeCompany } = useCompany();
   const navigate = useNavigate();
   const location = useLocation();
   const [isMobile, setIsMobile] = useState(false);
@@ -49,12 +51,12 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
 
   useDocumentTitle(isEdit ? 'Editar Protocolo de Ruido' : 'Nuevo Protocolo de Ruido — Res. SRT 85/12');
 
-  const [measurement, setMeasurement] = useState<any>({
-    empresa: '',
-    razonSocial: '',
-    cuit: '',
+  const [measurement, setMeasurement] = useState<any>(() => ({
+    empresa: activeCompany?.name || '',
+    razonSocial: activeCompany?.name || '',
+    cuit: activeCompany?.cuit || '',
     sector: '',
-    location: '',
+    location: activeCompany?.establishment || activeCompany?.address || '',
     puestoTrabajo: '',
     task: '',
     tarea: '',
@@ -110,7 +112,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
     supervisorSignature: '',
     professionalSignature: '',
     showSignatures: { operator: true, professional: true, supervisor: true }
-  });
+  }));
 
   const [professional, setProfessional] = useState<any>({
     name: '',

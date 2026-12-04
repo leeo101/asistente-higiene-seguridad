@@ -11,9 +11,11 @@ import {
   ModuleActionBar,
 } from '../components/module';
 import ShareModal from '../components/ShareModal';
+import VoiceDictationButton from '../components/VoiceDictationButton';
 import DrillPdfGenerator from '../components/DrillPdfGenerator';
 import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
+import { useCompany } from '../contexts/CompanyContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import toast from 'react-hot-toast';
 import { usePaywall } from '../hooks/usePaywall';
@@ -26,11 +28,13 @@ export default function DrillsForm(): React.ReactElement | null {
   const { requirePro } = usePaywall();
   const location = useLocation();
   const editData = location.state?.editData;
+  const duplicateData = location.state?.duplicateData;
 
   useDocumentTitle(editData ? 'Editar Simulacro' : 'Registro de Simulacro');
   const navigate = useNavigate();
   const { currentUser } = useAuth();
   const { syncCollection } = useSync();
+  const { activeCompany } = useCompany();
 
   // Timer state
   const [isRunning, setIsRunning] = useState(false);
@@ -38,8 +42,22 @@ export default function DrillsForm(): React.ReactElement | null {
   const timerRef = useRef<any>(null);
 
   // Form state
-  const [formData, setFormData] = useState(editData || {
-    empresa: '',
+  const [formData, setFormData] = useState(() => {
+    if (editData) return editData;
+    if (duplicateData) {
+      return {
+        ...duplicateData,
+        id: undefined,
+        fecha: new Date().toISOString().split('T')[0],
+        hora: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        signature: '',
+        operatorSignature: '',
+        supervisorSignature: '',
+        professionalSignature: '',
+      };
+    }
+    return {
+    empresa: activeCompany?.name || '',
     fecha: new Date().toISOString().split('T')[0],
     hora: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     hipotesis: 'Incendio',
@@ -58,6 +76,7 @@ export default function DrillsForm(): React.ReactElement | null {
     supervisorSignature: '',
     professionalSignature: '',
     showSignatures: { operator: true, professional: true, supervisor: true }
+  };
   });
 
   const [professional, setProfessional] = useState<any>({
@@ -244,6 +263,37 @@ export default function DrillsForm(): React.ReactElement | null {
               icon={<Siren size={32} color="#ffffff" />}
               onBack={() => navigate('/drills')}
             />
+            <div className="mt-3 flex justify-end">
+              <VoiceDictationButton
+                enableAI
+                label="Dictar acta de simulacro (IA)"
+                aiSchema={{
+                  empresa: 'Empresa o establecimiento',
+                  origen: 'Sector de origen del siniestro simulado',
+                  evacuados: 'Cantidad de personas evacuadas (número)',
+                  puntosEncuentro: 'Puntos de encuentro utilizados',
+                  viasEscape: 'Vías de escape y salidas',
+                  observaciones: 'Observaciones, demoras y oportunidades de mejora',
+                }}
+                onTranscript={(text) =>
+                  setFormData((prev: any) => ({
+                    ...prev,
+                    observaciones: prev.observaciones ? `${prev.observaciones} ${text}` : text,
+                  }))
+                }
+                onSmartExtract={(fields) =>
+                  setFormData((prev: any) => ({
+                    ...prev,
+                    empresa: fields.empresa || prev.empresa,
+                    origen: fields.origen || prev.origen,
+                    evacuados: fields.evacuados || prev.evacuados,
+                    puntosEncuentro: fields.puntosEncuentro || prev.puntosEncuentro,
+                    viasEscape: fields.viasEscape || prev.viasEscape,
+                    observaciones: fields.observaciones || prev.observaciones,
+                  }))
+                }
+              />
+            </div>
           </div>
 
           {/* Cronómetro Flotante / Evaluador */}

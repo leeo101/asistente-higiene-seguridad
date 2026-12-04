@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { usePaywall } from '../hooks/usePaywall';
+import { useCompany } from '../contexts/CompanyContext';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   ArrowLeft, Save, Tent, ClipboardCheck, CheckCircle2,
@@ -12,6 +13,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { toast } from 'react-hot-toast';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import ShareModal from '../components/ShareModal';
+import VoiceDictationButton from '../components/VoiceDictationButton';
 import ConfinedSpacePdf from '../components/ConfinedSpacePdf';
 import { printElementAsDocument } from '../utils/pdfHelper';
 import SignatureCanvas from '../components/SignatureCanvas';
@@ -61,6 +63,7 @@ const STRATA_OPTIONS: { id: GasStratum; label: string; desc: string }[] = [
 
 export default function ConfinedSpaceForm(): React.ReactElement | null {
   const { requirePro } = usePaywall();
+  const { activeCompany } = useCompany();
   const navigate = useNavigate();
   const location = useLocation();
   const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' ? window.innerWidth < 768 : false);
@@ -76,18 +79,18 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
     const edit = location.state?.editData;
     if (edit) return edit;
 
-    let defaultEmpresa = '';
-    let defaultCuit = '';
-    let defaultAddress = '';
-    let defaultArt = '';
+    let defaultEmpresa = activeCompany?.name || '';
+    let defaultCuit = activeCompany?.cuit || '';
+    let defaultAddress = activeCompany?.address || activeCompany?.establishment || '';
+    let defaultArt = activeCompany?.art || '';
     try {
       const savedPersonal = localStorage.getItem('personalData');
       if (savedPersonal) {
         const pd = JSON.parse(savedPersonal);
-        defaultEmpresa = pd.companyName || pd.empresa || '';
-        defaultCuit = pd.cuit || '';
-        defaultAddress = pd.address || pd.domicilio || '';
-        defaultArt = pd.art || '';
+        if (!defaultEmpresa) defaultEmpresa = pd.companyName || pd.empresa || '';
+        if (!defaultCuit) defaultCuit = pd.cuit || '';
+        if (!defaultAddress) defaultAddress = pd.address || pd.domicilio || '';
+        if (!defaultArt) defaultArt = pd.art || '';
       }
     } catch (e) {}
 
@@ -334,6 +337,40 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
           subtitle="Protocolo Oficial de Ingreso Seguro, Evaluación Atmosférica y Control LOTO"
           icon={<Tent size={36} color="#ffffff" />}
         />
+
+        <div className="no-print mb-4 flex justify-end">
+          <VoiceDictationButton
+            enableAI
+            label="Dictar datos de campo (IA)"
+            aiSchema={{
+              companyName: 'Razón social o empresa',
+              sector: 'Sector o planta',
+              spaceName: 'Nombre o código del espacio confinado',
+              location: 'Ubicación exacta',
+              description: 'Descripción de la tarea a realizar',
+              supervisor: 'Nombre del supervisor o responsable',
+            }}
+            onTranscript={(text) =>
+              setPermit((prev: any) => ({
+                ...prev,
+                description: prev.description ? `${prev.description} ${text}` : text,
+              }))
+            }
+            onSmartExtract={(fields) =>
+              setPermit((prev: any) => ({
+                ...prev,
+                companyName: fields.companyName || prev.companyName,
+                sector: fields.sector || prev.sector,
+                spaceName: fields.spaceName || prev.spaceName,
+                location: fields.location || prev.location,
+                description: fields.description || prev.description,
+                team: fields.supervisor
+                  ? { ...(prev.team || {}), supervisor: fields.supervisor }
+                  : prev.team,
+              }))
+            }
+          />
+        </div>
 
         <ModuleFormDocument>
           {/* Sección 1: Datos Patronales y Establecimiento */}

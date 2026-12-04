@@ -5,7 +5,7 @@ import {
   FileText, Eye, Edit3, Trash2, CheckCircle2, Printer,
   XCircle, Clock, User, Users, Calendar,
   Shield, ArrowDown, Ruler, Anchor, CheckSquare,
-  BarChart3, AlertCircle, Activity, Layers, Share2, ArrowLeft, Download } from
+  BarChart3, AlertCircle, Activity, Layers, Share2, ArrowLeft, Download, Copy } from
 'lucide-react';
 import ShareModal from '../components/ShareModal';
 import WorkingAtHeightPdf from '../components/WorkingAtHeightPdf';
@@ -320,6 +320,13 @@ export default function WorkingAtHeight(): React.ReactElement | null {
             onClick={() => navigate('/working-at-height/new', { state: { editData: item } })} 
             style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
             <FileText size={12} /> Editar
+          </button>
+
+          <button 
+            onClick={() => navigate('/working-at-height/new', { state: { duplicateData: item } })} 
+            title="Duplicar Permiso con fecha de hoy (sin firmas)"
+            style={{ backgroundColor: '#6366f1', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+            <Copy size={12} /> Duplicar
           </button>
           
           <button 

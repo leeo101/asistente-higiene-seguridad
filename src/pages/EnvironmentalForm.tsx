@@ -8,6 +8,7 @@ import ShareModal from '../components/ShareModal';
 import EnvironmentalPdf from '../components/EnvironmentalPdf';
 import PdfSignatures from '../components/PdfSignatures';
 import { usePaywall } from '../hooks/usePaywall';
+import { useCompany } from '../contexts/CompanyContext';
 import SignatureCanvas from '../components/SignatureCanvas';
 import PdfBrandingFooter from '../components/PdfBrandingFooter';
 import {
@@ -51,6 +52,7 @@ const MONITORING_TYPES = [
 
 export default function EnvironmentalForm(): React.ReactElement | null {
   const { requirePro } = usePaywall();
+  const { activeCompany } = useCompany();
   const navigate = useNavigate();
   const location = useLocation();
   const [isMobile, setIsMobile] = useState(false);
@@ -59,10 +61,10 @@ export default function EnvironmentalForm(): React.ReactElement | null {
   const { isPro } = usePaywall();
 
   useDocumentTitle(isEdit ? 'Editar Monitoreo Ambiental' : 'Nuevo Monitoreo Ambiental');
-  const [measurement, setMeasurement] = useState<any>({
-    stationName: '',
+  const [measurement, setMeasurement] = useState<any>(() => ({
+    stationName: activeCompany?.establishment || activeCompany?.name || '',
     monitoringType: 'air',
-    location: '',
+    location: activeCompany?.address || '',
     technician: '',
     date: new Date().toISOString().split('T')[0],
     time: '',
@@ -85,7 +87,7 @@ export default function EnvironmentalForm(): React.ReactElement | null {
     operatorSignature: '',
     supervisorSignature: '',
     showSignatures: { operator: true, professional: true, supervisor: true }
-  });
+  }));
 
   const [professional, setProfessional] = useState<any>({
     name: '',

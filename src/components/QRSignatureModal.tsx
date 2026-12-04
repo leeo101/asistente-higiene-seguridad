@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { QrCode, Smartphone, CheckCircle2, Copy, X } from 'lucide-react';
+import React, { useEffect, useState, useMemo } from 'react';
+import { QrCode, Smartphone, CheckCircle2, Copy, X, Clock, MessageCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 interface QRSignatureModalProps {
@@ -21,11 +21,17 @@ export default function QRSignatureModal({
 }: QRSignatureModalProps): React.ReactElement | null {
   const [copied, setCopied] = useState(false);
   const [received, setReceived] = useState(false);
+  const [ttlMinutes, setTtlMinutes] = useState<number>(60);
 
   const cleanPermitId = permitId || 'draft';
+  const expiresAt = useMemo(
+    () => (isOpen ? Date.now() + ttlMinutes * 60 * 1000 : Date.now() + 60 * 60 * 1000),
+    [isOpen, ttlMinutes]
+  );
+
   const signingUrl = typeof window !== 'undefined'
-    ? `${window.location.origin}/sign?permitId=${cleanPermitId}&role=${role}`
-    : `https://asistentehs.web.app/sign?permitId=${cleanPermitId}&role=${role}`;
+    ? `${window.location.origin}/sign?permitId=${encodeURIComponent(String(cleanPermitId))}&role=${encodeURIComponent(role)}&exp=${expiresAt}`
+    : `https://asistentehs.web.app/sign?permitId=${encodeURIComponent(String(cleanPermitId))}&role=${encodeURIComponent(role)}&exp=${expiresAt}`;
 
   useEffect(() => {
     if (!isOpen) {
@@ -92,8 +98,14 @@ export default function QRSignatureModal({
   const handleCopy = () => {
     navigator.clipboard.writeText(signingUrl);
     setCopied(true);
-    toast.success('Enlace de firma copiado al portapapeles');
+    toast.success('Enlace temporal de firma copiado al portapapeles');
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleShareWhatsApp = () => {
+    const ttlLabel = ttlMinutes < 60 ? `${ttlMinutes} minutos` : ttlMinutes === 60 ? '1 hora' : '24 horas';
+    const text = `Hola, te envío el enlace temporal (válido por ${ttlLabel}) para firmar como *${roleTitle}* en Asistente HYS:\n${signingUrl}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
   };
 
   const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(signingUrl)}`;
@@ -145,23 +157,57 @@ export default function QRSignatureModal({
               />
             </div>
 
+            <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800/80 px-3.5 py-2 rounded-xl">
+              <span className="inline-flex items-center gap-1.5">
+                <Clock size={14} className="text-blue-500" />
+                Vigencia del enlace:
+              </span>
+              <div className="flex items-center gap-1">
+                {[
+                  { label: '15m', value: 15 },
+                  { label: '1h', value: 60 },
+                  { label: '24h', value: 1440 },
+                ].map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setTtlMinutes(opt.value)}
+                    className={`px-2 py-0.5 rounded-lg text-[11px] font-black cursor-pointer border-none transition-colors ${
+                      ttlMinutes === opt.value
+                        ? 'bg-blue-600 text-white'
+                        : 'bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="flex items-center justify-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800/80 px-4 py-2 rounded-xl">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping shrink-0" />
               <span>Esperando firma en vivo...</span>
             </div>
 
-            <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex gap-2">
+            <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={handleCopy}
-                className="flex-1 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-extrabold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                className="flex-1 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-extrabold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer border-none"
               >
-                <Copy size={15} /> {copied ? '¡COPIADO!' : 'COPIAR ENLACE'}
+                <Copy size={15} /> {copied ? '¡COPIADO!' : 'COPIAR'}
+              </button>
+              <button
+                type="button"
+                onClick={handleShareWhatsApp}
+                className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer border-none"
+              >
+                <MessageCircle size={15} /> WHATSAPP
               </button>
               <button
                 type="button"
                 onClick={onClose}
-                className="px-5 py-2.5 bg-slate-900 dark:bg-slate-700 text-white font-extrabold text-xs rounded-xl cursor-pointer"
+                className="px-4 py-2.5 bg-slate-900 dark:bg-slate-700 text-white font-extrabold text-xs rounded-xl cursor-pointer border-none"
               >
                 CERRAR
               </button>

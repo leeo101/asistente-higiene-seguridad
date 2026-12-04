@@ -6,6 +6,9 @@ import * as Sentry from '@sentry/react';
 import './index.css';
 import App from './App';
 import ErrorBoundary from './components/ErrorBoundary';
+import { installStorageQuotaGuard } from './utils/storageHelper';
+
+installStorageQuotaGuard();
 
 // Evitar crashes de React (NotFoundError: removeChild / insertBefore) cuando el traductor
 // automático del navegador (Chrome/Google Translate) o extensiones mutan nodos de texto del DOM.
