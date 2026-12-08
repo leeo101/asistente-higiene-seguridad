@@ -21,22 +21,24 @@ export default function ConfinedSpacePdf({ data, customId }: ConfinedSpacePdfPro
   let actName = data.professionalName || null;
   let actLic = data.professionalLicense || data.license || null;
 
-  if (!actSignature) {
+  if (!actSignature || !actName || !actLic) {
     try {
       const lsPersonal = localStorage.getItem('personalData');
       const lsStamp = localStorage.getItem('signatureStampData');
       const legacySig = localStorage.getItem('capturedSignature');
-      if (lsStamp) {
-        const parsed = JSON.parse(lsStamp);
-        actSignature = parsed.signature;
-        actStamp = parsed.stamp;
-      } else if (legacySig) {
-        actSignature = legacySig;
+      if (!actSignature) {
+        if (lsStamp) {
+          const parsed = JSON.parse(lsStamp);
+          actSignature = parsed.signature || null;
+          actStamp = actStamp || parsed.stamp || null;
+        } else if (legacySig) {
+          actSignature = legacySig;
+        }
       }
       if (lsPersonal) {
         const pd = JSON.parse(lsPersonal);
-        actName = actName || pd.name;
-        actLic = actLic || pd.license;
+        actName = actName || pd.fullName || pd.name || null;
+        actLic = actLic || pd.matricula || pd.license || null;
       }
     } catch (e) {}
   }

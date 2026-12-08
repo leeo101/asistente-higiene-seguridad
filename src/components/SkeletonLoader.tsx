@@ -12,7 +12,7 @@ interface SkeletonProps {
 export function Skeleton({ width = '100%', height = '1rem', borderRadius = '8px', style, className = '' }: SkeletonProps) {
   return (
     <div
-      className={`skeleton  bg-[linear-gradient(90deg,_var(--color-background)_0%,_var(--color-surface-hover,_rgba(255,255,255,0.05))_50%,_var(--color-background)_100%)] background-size-[200%_100%] animation-[shimmer_1.5s_infinite] ${className}`}
+      className={`skeleton bg-[linear-gradient(90deg,_var(--color-background)_0%,_var(--color-surface-hover,_rgba(255,255,255,0.05))_50%,_var(--color-background)_100%)] bg-[length:200%_100%] animate-pulse ${className}`}
       style={{
         width,
         height,

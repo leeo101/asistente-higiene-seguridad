@@ -1,21 +1,32 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import ConfirmModal from '../components/ConfirmModal';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   MessageSquare, Plus, Trash2, Save, Share2, Printer,
   Users, Calendar, User, Building2, FileText, ChevronDown,
   CheckCircle2, Clock, Search, Eye, Edit3, History, Pencil,
-  Briefcase, MapPin, Award, UserCheck, Download, ArrowLeft, Sparkles, Loader2, QrCode, X } from
+  Briefcase, MapPin, Award, UserCheck, Download, ArrowLeft, Sparkles, Loader2, QrCode, X, Copy, UserPlus } from
 'lucide-react';
 import { API_BASE_URL } from '../config';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useAuth } from '../contexts/AuthContext';
+import { useSync } from '../contexts/SyncContext';
+import { useCompany } from '../contexts/CompanyContext';
 import { usePaywall } from '../hooks/usePaywall';
 import ShareModal from '../components/ShareModal';
 import Breadcrumbs from '../components/Breadcrumbs';
 import CompanyLogo from '../components/CompanyLogo';
 import ToolboxTalkPdfGenerator from '../components/ToolboxTalkPdfGenerator';
-import { printElementAsDocument } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
+import { safeGetLocalStorage } from '../utils/storageHelper';
+import {
+  TOOLBOX_TOPICS_TEMPLATES,
+  mergeWorkersDirectory,
+  mergeImportedAttendees,
+  cloneToolboxTalkForShift,
+  validateToolboxTalkForm,
+  type DirectoryWorker,
+} from '../utils/toolboxHelpers';
 import toast from 'react-hot-toast';
 import SignatureCanvas from '../components/SignatureCanvas';
 import PdfSignatures from '../components/PdfSignatures';
@@ -42,29 +53,14 @@ function DeleteConfirm({ onConfirm, onCancel }: any) {
 
 const STORAGE_KEY = 'ehs_toolbox_talks';
 
-const TOPICS_TEMPLATES = [
-{ icon: '🦺', label: 'Uso correcto de EPP' },
-{ icon: '🧹', label: 'Orden y limpieza en el lugar de trabajo' },
-{ icon: '⚡', label: 'Riesgos eléctricos' },
-{ icon: '🔥', label: 'Prevención y control de incendios' },
-{ icon: '🚧', label: 'Trabajos en altura' },
-{ icon: '🧰', label: 'Uso seguro de herramientas' },
-{ icon: '🚗', label: 'Seguridad vial y manejo defensivo' },
-{ icon: '🧪', label: 'Manejo de sustancias peligrosas' },
-{ icon: '💪', label: 'Ergonomía y manejo manual de cargas' },
-{ icon: '🆘', label: 'Plan de emergencia y evacuación' },
-{ icon: '👷', label: 'Señalización de seguridad' },
-{ icon: '🤝', label: 'Reporte de incidentes y casi accidentes' },
-{ icon: '☀️', label: 'Estrés térmico y golpe de calor' },
-{ icon: '🔒', label: 'LOTO - Bloqueo y etiquetado' },
-{ icon: '🏗️', label: 'Espacios confinados' }];
-
+const TOPICS_TEMPLATES = TOOLBOX_TOPICS_TEMPLATES;
 
 interface Attendee {
   id: string;
   nombre: string;
   dni: string;
   firma: boolean;
+  firmaImagen?: string;
 }
 
 interface ToolboxTalk {
@@ -82,16 +78,18 @@ interface ToolboxTalk {
   operatorSignature?: string;
   signature?: string;
   supervisorSignature?: string;
+  professionalName?: string;
+  professionalLicense?: string;
   showSignatures?: {operator: boolean;professional: boolean;supervisor: boolean;};
 }
 
-const emptyTalk = (): ToolboxTalk => ({
+const emptyTalk = (defaults?: { empresa?: string; responsable?: string; cargoResponsable?: string }): ToolboxTalk => ({
   id: '',
   fecha: new Date().toISOString().split('T')[0],
-  empresa: '',
+  empresa: defaults?.empresa || '',
   area: '',
-  responsable: '',
-  cargoResponsable: '',
+  responsable: defaults?.responsable || '',
+  cargoResponsable: defaults?.cargoResponsable || '',
   tema: '',
   desarrollo: '',
   observaciones: '',
@@ -188,13 +186,49 @@ export default function ToolboxTalk(): React.ReactElement {
   const { requirePro } = usePaywall();
   useDocumentTitle('Charla de 5 Minutos');
   const navigate = useNavigate();
+  const location = useLocation();
   const { currentUser } = useAuth();
+  const { syncCollection, syncPulse } = useSync();
+  const { activeCompany } = useCompany();
 
   const [talks, setTalks] = useState<ToolboxTalk[]>([]);
-  const [form, setForm] = useState<ToolboxTalk>(emptyTalk());
+  const [form, setForm] = useState<ToolboxTalk>(() => emptyTalk({ empresa: activeCompany?.name || '' }));
   const [shareItem, setShareItem] = useState<ToolboxTalk | null>(null);
   const [showTopics, setShowTopics] = useState(false);
-  const [showForm, setShowForm] = useState(false);
+  const [showForm, setShowForm] = useState(Boolean(location.state?.prefillFromAI));
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [importSearch, setImportSearch] = useState('');
+  const [selectedImportKeys, setSelectedImportKeys] = useState<string[]>([]);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+
+  const workersDirectory = useMemo<DirectoryWorker[]>(() => {
+    const med = safeGetLocalStorage<any[]>('ehs_medical_db', []);
+    const roster = safeGetLocalStorage<any[]>('ehs_workers_roster', []);
+    return mergeWorkersDirectory(med, roster);
+  }, [syncPulse, showImportModal]);
+
+  useEffect(() => {
+    const ai = location.state?.prefillFromAI;
+    if (!ai) return;
+    const desarrolloParts: string[] = [];
+    if (ai.riesgos?.length) {
+      desarrolloParts.push(`RIESGOS CLAVE:\n- ${ai.riesgos.slice(0, 5).join('\n- ')}`);
+    }
+    if (ai.epp?.length) {
+      desarrolloParts.push(`EPP OBLIGATORIO:\n- ${ai.epp.slice(0, 5).join('\n- ')}`);
+    }
+    if (ai.recomendaciones?.length) {
+      desarrolloParts.push(`MEDIDAS PREVENTIVAS:\n- ${ai.recomendaciones.slice(0, 5).join('\n- ')}`);
+    }
+    setForm((prev) => ({
+      ...prev,
+      tema: ai.task ? `Seguridad en: ${ai.task}` : prev.tema,
+      desarrollo: desarrolloParts.join('\n\n') || prev.desarrollo,
+      observaciones: ai.normativa?.length ? `Marco legal: ${ai.normativa.slice(0, 2).join(' | ')}` : prev.observaciones
+    }));
+    setShowForm(true);
+    toast.success('Charla de 5 minutos pre-cargada desde el Asesor IA');
+  }, [location.state]);
   const [searchTerm, setSearchTerm] = useState('');
   const [editId, setEditId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
@@ -218,7 +252,7 @@ export default function ToolboxTalk(): React.ReactElement {
     setIsPrinting(true);
     const toastId = toast.loading('Preparando impresión de charla...');
     try {
-      await new Promise((r) => setTimeout(r, 400));
+      await new Promise((r) => setTimeout(r, 350));
       const element = document.getElementById('pdf-direct-talk-print');
       if (!element) throw new Error('Elemento de impresión no encontrado');
       await printElementAsDocument('pdf-direct-talk-print', `Charla - ${talkItem.tema || '5 Minutos'}`, false);
@@ -231,6 +265,40 @@ export default function ToolboxTalk(): React.ReactElement {
       setIsPrinting(false);
       setTimeout(() => setPrintTalk(null), 1500);
     }
+  };
+
+  const handleDownloadTalkPdf = async (talkItem: ToolboxTalk, existingElementId?: string) => {
+    requirePro(async () => {
+      setDownloadingPdf(true);
+      const toastId = toast.loading('Generando PDF de charla...');
+      try {
+        let targetId = existingElementId || 'pdf-direct-talk-print';
+        if (!existingElementId) {
+          setPrintTalk(talkItem);
+          await new Promise((r) => setTimeout(r, 350));
+        }
+        const blob = await generatePdfBlob(targetId, false);
+        const safeTema = String(talkItem.tema || 'Charla').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 40);
+        const safeFecha = talkItem.fecha || new Date().toISOString().slice(0, 10);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Charla_5min_${safeTema}_${safeFecha}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        toast.success('PDF descargado correctamente', { id: toastId });
+      } catch (err) {
+        console.error('[ToolboxTalk] Error descargando PDF:', err);
+        toast.error('No se pudo generar el PDF', { id: toastId });
+      } finally {
+        setDownloadingPdf(false);
+        if (!existingElementId) {
+          setTimeout(() => setPrintTalk(null), 1200);
+        }
+      }
+    });
   };
 
   const handleGenerateAiTalk = async () => {
@@ -328,7 +396,7 @@ Ninguna tarea es tan urgente como para realizarla sin las condiciones de segurid
       if (raw && !raw.startsWith('data:')) setTalks(JSON.parse(raw));
     } catch {}
 
-    // Load professional data
+    // Load professional data (fullName / matricula compatible)
     try {
       const pd = localStorage.getItem('personalData');
       const sd = localStorage.getItem('signatureStampData');
@@ -340,26 +408,40 @@ Ninguna tarea es tan urgente como para realizarla sin las condiciones de segurid
         sig = p.signature || sig;
         stamp = p.stamp || null;
       }
-      const name = pd && !pd.startsWith('data:') ? JSON.parse(pd).name || '' : '';
-      const license = pd && !pd.startsWith('data:') ? JSON.parse(pd).license || '' : '';
+      const parsedPd = pd && !pd.startsWith('data:') ? JSON.parse(pd) : {};
+      const name = parsedPd.fullName || parsedPd.name || '';
+      const license = parsedPd.matricula || parsedPd.license || '';
+      const cargo = parsedPd.profession || parsedPd.cargo || 'Responsable H&S';
       setProfessional({ name, license, signature: sig, stamp });
+
+      // Prefill responsable / empresa si están vacíos en el borrador inicial
+      setForm((prev) => ({
+        ...prev,
+        empresa: prev.empresa || activeCompany?.name || '',
+        responsable: prev.responsable || name,
+        cargoResponsable: prev.cargoResponsable || (name ? cargo : ''),
+      }));
     } catch {}
-  }, []);
+  }, [syncPulse, activeCompany?.name]);
 
   const save = (data: ToolboxTalk[]) => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     setTalks(data);
+    syncCollection(STORAGE_KEY, data);
   };
 
   const handleSave = () => {
-    if (!form.tema.trim() || !form.responsable.trim()) {
-      toast.error('Completá el tema y el responsable');
+    const validation = validateToolboxTalkForm(form);
+    if (!validation.valid) {
+      toast.error(validation.errors[0]);
       return;
     }
     const entry: ToolboxTalk = {
       ...form,
       id: editId || `talk-${Date.now()}`,
       createdAt: form.createdAt || new Date().toISOString(),
+      professionalName: form.professionalName || professional.name || form.responsable,
+      professionalLicense: form.professionalLicense || professional.license || '',
       showSignatures
     };
     let updated: ToolboxTalk[];
@@ -372,8 +454,51 @@ Ninguna tarea es tan urgente como para realizarla sin las condiciones de segurid
     }
     save(updated);
     setEditId(null);
-    setForm(emptyTalk());
+    setForm(emptyTalk({
+      empresa: activeCompany?.name || '',
+      responsable: professional.name || '',
+      cargoResponsable: professional.name ? 'Responsable H&S' : '',
+    }));
     setShowSignatures({ operator: false, professional: true, supervisor: false });
+    setShowForm(false);
+  };
+
+  const handleCloneTalk = (talk: ToolboxTalk) => {
+    const cloned = cloneToolboxTalkForShift(talk) as ToolboxTalk;
+    setForm(cloned);
+    setEditId(null);
+    setShowSignatures(talk.showSignatures || { operator: false, professional: true, supervisor: false });
+    setShowForm(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    toast.success('Charla clonada para nuevo turno/cuadrilla. Cargá los asistentes y guardá.');
+  };
+
+  const handleMarkAllSigned = () => {
+    setForm((f) => ({
+      ...f,
+      asistentes: f.asistentes.map((a) => (a.nombre.trim() ? { ...a, firma: true } : a)),
+    }));
+    toast.success('Todos los asistentes con nombre marcados como firmados');
+  };
+
+  const handleConfirmImportWorkers = () => {
+    const chosen = workersDirectory.filter((w) =>
+      selectedImportKeys.includes(`${w.dni || ''}|${w.nombre}`)
+    );
+    if (chosen.length === 0) {
+      toast.error('Seleccioná al menos un trabajador para importar');
+      return;
+    }
+    const { merged, addedCount } = mergeImportedAttendees(form.asistentes, chosen);
+    setForm((f) => ({ ...f, asistentes: merged }));
+    setSelectedImportKeys([]);
+    setImportSearch('');
+    setShowImportModal(false);
+    if (addedCount > 0) {
+      toast.success(`${addedCount} trabajador(es) importado(s) a la charla`);
+    } else {
+      toast('Los trabajadores seleccionados ya estaban en la lista');
+    }
   };
 
   const handleEdit = (talk: ToolboxTalk) => {
@@ -431,7 +556,7 @@ Ninguna tarea es tan urgente como para realizarla sin las condiciones de segurid
       accessor: 'fecha',
       sortable: true,
       render: (item: ToolboxTalk) => (
-        <span style={{ color: '#000000', fontWeight: '900', fontSize: '13px', display: 'block' }}>
+        <span className="text-slate-900 dark:text-white font-black text-[13px] block">
           {new Date(item.fecha + 'T12:00').toLocaleDateString('es-AR')}
         </span>
       )
@@ -442,8 +567,8 @@ Ninguna tarea es tan urgente como para realizarla sin las condiciones de segurid
       sortable: true,
       render: (item: ToolboxTalk) => (
         <div>
-          <div style={{ color: '#000000', fontWeight: '900', fontSize: '14px', lineHeight: '1.2' }}>{item.tema || 'Sin tema'}</div>
-          <div style={{ color: '#64748b', fontWeight: '800', fontSize: '12px', marginTop: '2px' }}>{item.area ? `${item.area} • ` : ''}Resp: {item.responsable || '-'}</div>
+          <div className="text-slate-900 dark:text-white font-black text-[14px] leading-tight">{item.tema || 'Sin tema'}</div>
+          <div className="text-slate-500 dark:text-slate-400 font-bold text-[12px] mt-0.5">{item.area ? `${item.area} • ` : ''}Resp: {item.responsable || '-'}</div>
         </div>
       )
     },
@@ -470,7 +595,7 @@ Ninguna tarea es tan urgente como para realizarla sin las condiciones de segurid
       header: 'Acciones',
       accessor: 'id',
       render: (item: ToolboxTalk) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+        <div className="flex items-center gap-1.5 flex-wrap">
           <button 
             onClick={() => setPreviewTalk(item)} 
             title="Vista previa A4"
@@ -482,6 +607,12 @@ Ninguna tarea es tan urgente como para realizarla sin las condiciones de segurid
             title="Imprimir PDF directo"
             style={{ backgroundColor: '#059669', color: '#ffffff', border: 'none', padding: '4px 8px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
             <Printer size={12} /> PDF
+          </button>
+          <button 
+            onClick={() => handleCloneTalk(item)} 
+            title="Clonar charla para otro turno / cuadrilla"
+            style={{ backgroundColor: '#4f46e5', color: '#ffffff', border: 'none', padding: '4px 8px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+            <Copy size={12} /> Clonar
           </button>
           <button 
             onClick={() => handleEdit(item)} 
@@ -633,7 +764,15 @@ Ninguna tarea es tan urgente como para realizarla sin las condiciones de segurid
                   )}
 
                   <button 
-                    onClick={() => { setForm(emptyTalk()); setEditId(null); setShowForm(true); }} 
+                    onClick={() => {
+                      setForm(emptyTalk({
+                        empresa: activeCompany?.name || '',
+                        responsable: professional.name || '',
+                        cargoResponsable: professional.name ? 'Responsable H&S' : '',
+                      }));
+                      setEditId(null);
+                      setShowForm(true);
+                    }} 
                     style={{
                       backgroundColor: '#059669',
                       color: '#ffffff',
@@ -751,10 +890,16 @@ Ninguna tarea es tan urgente como para realizarla sin las condiciones de segurid
                 
                                         {TOPICS_TEMPLATES.map((t) =>
                 <button key={t.label}
+                type="button"
                 className="toolbox-topic-chip"
                 onClick={() => {
-                  setForm((f) => ({ ...f, tema: t.label }));
+                  setForm((f) => ({
+                    ...f,
+                    tema: t.label,
+                    desarrollo: f.desarrollo.trim() ? f.desarrollo : t.script,
+                  }));
                   setShowTopics(false);
+                  toast.success(`Plantilla "${t.label}" aplicada`);
                 }}>
                   
                                                 <span>{t.icon}</span> <span className="flex-[1] text-left">{t.label}</span>
@@ -817,19 +962,35 @@ Ninguna tarea es tan urgente como para realizarla sin las condiciones de segurid
               icon={<Users size={18} color="#fff" />}
               title={`Lista de Asistentes (${form.asistentes.filter((a) => a.nombre).length})`}
               rightContent={
-              <button onClick={addAttendee} className="p-[0.5rem_1.1rem] bg-[linear-gradient(135deg,_#0052CC,_#0077ff)] text-[#fff] border-none rounded-[12] font-[700] cursor-pointer flex items-center gap-[0.4rem] text-[0.82rem] shadow-sm transition-[all_0.2s]">
-
-
-
-
-
-
-
-
-
-                
-                                        <Plus size={16} /> Agregar
-                                    </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedImportKeys([]);
+                      setImportSearch('');
+                      setShowImportModal(true);
+                    }}
+                    className="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer border-0"
+                  >
+                    <UserPlus size={15} /> Importar Personal ({workersDirectory.length})
+                  </button>
+                  {form.asistentes.some((a) => a.nombre.trim() && !a.firma) && (
+                    <button
+                      type="button"
+                      onClick={handleMarkAllSigned}
+                      className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer border-0"
+                    >
+                      <CheckCircle2 size={15} /> Todos firmaron
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={addAttendee}
+                    className="p-[0.5rem_1.1rem] bg-[linear-gradient(135deg,_#0052CC,_#0077ff)] text-[#fff] border-none rounded-[12px] font-[700] cursor-pointer flex items-center gap-[0.4rem] text-[0.82rem] shadow-sm transition-[all_0.2s]"
+                  >
+                    <Plus size={16} /> Agregar
+                  </button>
+                </div>
               } />
             
 
@@ -1003,18 +1164,25 @@ Ninguna tarea es tan urgente como para realizarla sin las condiciones de segurid
               }
                             </div>
                         </div>
-                        <div className="no-print w-full flex flex-wrap gap-4 items-center justify-end p-6 mt-4 border-t border-slate-200">
+                        <div className="no-print w-full flex flex-wrap gap-3 items-center justify-end p-6 mt-4 border-t border-slate-200 dark:border-slate-700">
                             <button
                                 type="button"
                                 onClick={() => setPreviewTalk({ ...form, showSignatures })}
-                                style={{ backgroundColor: '#475569', color: 'white', padding: '12px 20px', borderRadius: '12px', border: 'none', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+                                style={{ backgroundColor: '#475569', color: 'white', padding: '12px 18px', borderRadius: '12px', border: 'none', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
                                 <Eye size={18} /> PREVISUALIZAR
                             </button>
                             <button
                                 type="button"
+                                disabled={downloadingPdf}
+                                onClick={() => handleDownloadTalkPdf({ ...form, showSignatures })}
+                                style={{ backgroundColor: '#2563eb', color: 'white', padding: '12px 20px', borderRadius: '12px', border: 'none', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', opacity: downloadingPdf ? 0.6 : 1 }}>
+                                {downloadingPdf ? <Loader2 size={18} className="animate-spin" /> : <Download size={18} />} DESCARGAR PDF
+                            </button>
+                            <button
+                                type="button"
                                 onClick={() => requirePro(() => handleDirectPrintTalk({ ...form, showSignatures }))}
-                                style={{ backgroundColor: '#0ea5e9', color: 'white', padding: '12px 24px', borderRadius: '12px', border: 'none', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                                <Printer size={18} /> IMPRIMIR PDF
+                                style={{ backgroundColor: '#0ea5e9', color: 'white', padding: '12px 20px', borderRadius: '12px', border: 'none', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+                                <Printer size={18} /> IMPRIMIR
                             </button>
                             <button
                                 type="button"
@@ -1051,10 +1219,18 @@ Ninguna tarea es tan urgente como para realizarla sin las condiciones de segurid
 
                     <div className="flex items-center gap-2">
                       <button
+                        type="button"
+                        disabled={downloadingPdf}
+                        onClick={() => handleDownloadTalkPdf(previewTalk, 'pdf-modal-preview-talk')}
+                        className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-xl shadow-lg transition-all cursor-pointer"
+                      >
+                        {downloadingPdf ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} Descargar PDF
+                      </button>
+                      <button
                         onClick={() => handleDirectPrintTalk(previewTalk)}
                         className="flex items-center gap-2 px-4 py-2 text-xs font-bold text-slate-950 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 rounded-xl shadow-lg shadow-amber-500/20 transition-all cursor-pointer"
                       >
-                        <Printer size={16} /> Imprimir / PDF
+                        <Printer size={16} /> Imprimir
                       </button>
                       <button
                         onClick={() => setPreviewTalk(null)}
@@ -1090,10 +1266,11 @@ Ninguna tarea es tan urgente como para realizarla sin las condiciones de segurid
             )}
 
             {printTalk && (
-              <div className="ats-pdf-offscreen" id="pdf-direct-talk-print">
+              <div className="ats-pdf-offscreen">
                 <ToolboxTalkPdfGenerator
                   data={{ ...printTalk, showSignatures: printTalk.showSignatures || showSignatures }}
                   professional={professional}
+                  customId="pdf-direct-talk-print"
                 />
               </div>
             )}
@@ -1105,12 +1282,144 @@ Ninguna tarea es tan urgente como para realizarla sin las condiciones de segurid
                 role="operator"
                 roleTitle={`Asistencia Charla - ${qrAttendee.nombre || 'Operario'}`}
                 permitId={`talk_${form.id || 'draft'}_${qrAttendee.id}`}
-                onSignatureReceived={(_sig) => {
-                  updateAttendee(qrAttendee.id, 'firma', true);
+                onSignatureReceived={(sig) => {
+                  setForm((f) => ({
+                    ...f,
+                    asistentes: f.asistentes.map((a) =>
+                      a.id === qrAttendee.id
+                        ? { ...a, firma: true, firmaImagen: sig || a.firmaImagen }
+                        : a
+                    ),
+                  }));
                   setQrAttendee(null);
                   toast.success(`¡Firma de asistencia de ${qrAttendee.nombre || 'operario'} recibida!`);
                 }}
               />
+            )}
+
+            {showImportModal && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm no-print">
+                <div className="w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden flex flex-col max-h-[82vh]">
+                  <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                    <div>
+                      <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                        <UserPlus size={18} className="text-indigo-500" /> Importar Personal desde Nómina
+                      </h3>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        Aptitudes Médicas y Nómina de Trabajadores ({workersDirectory.length} disponibles)
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowImportModal(false)}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer border-0 bg-transparent"
+                    >
+                      <X size={18} />
+                    </button>
+                  </div>
+
+                  <div className="p-4 border-b border-slate-200 dark:border-slate-700 flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={importSearch}
+                      onChange={(e) => setImportSearch(e.target.value)}
+                      placeholder="Filtrar por nombre, DNI o sector..."
+                      className="flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-white outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const filtered = workersDirectory.filter((w) => {
+                          const q = importSearch.toLowerCase();
+                          return (
+                            w.nombre.toLowerCase().includes(q) ||
+                            w.dni.toLowerCase().includes(q) ||
+                            (w.sector || '').toLowerCase().includes(q)
+                          );
+                        });
+                        const keys = filtered.map((w) => `${w.dni || ''}|${w.nombre}`);
+                        setSelectedImportKeys(keys);
+                      }}
+                      className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer border-0"
+                    >
+                      Sel. todos
+                    </button>
+                  </div>
+
+                  <div className="flex-1 overflow-y-auto p-3 space-y-1.5">
+                    {workersDirectory.length === 0 ? (
+                      <div className="py-10 text-center text-xs text-slate-500">
+                        No hay trabajadores cargados en Aptitudes Médicas ni en Nómina de Personal.
+                      </div>
+                    ) : (
+                      workersDirectory
+                        .filter((w) => {
+                          const q = importSearch.toLowerCase();
+                          return (
+                            w.nombre.toLowerCase().includes(q) ||
+                            w.dni.toLowerCase().includes(q) ||
+                            (w.sector || '').toLowerCase().includes(q)
+                          );
+                        })
+                        .map((w) => {
+                          const key = `${w.dni || ''}|${w.nombre}`;
+                          const checked = selectedImportKeys.includes(key);
+                          return (
+                            <label
+                              key={key}
+                              className={`flex items-center justify-between gap-3 p-2.5 rounded-xl border cursor-pointer transition-colors ${
+                                checked
+                                  ? 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-400'
+                                  : 'bg-slate-50/70 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() =>
+                                    setSelectedImportKeys((prev) =>
+                                      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+                                    )
+                                  }
+                                  className="rounded text-indigo-600"
+                                />
+                                <div className="min-w-0">
+                                  <div className="text-xs font-bold text-slate-900 dark:text-white truncate">{w.nombre}</div>
+                                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                                    {w.dni ? `DNI: ${w.dni}` : 'Sin DNI'}{w.sector ? ` • ${w.sector}` : ''}
+                                  </div>
+                                </div>
+                              </div>
+                            </label>
+                          );
+                        })
+                    )}
+                  </div>
+
+                  <div className="px-5 py-3 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between bg-slate-50 dark:bg-slate-800/60">
+                    <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                      {selectedImportKeys.length} seleccionado(s)
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowImportModal(false)}
+                        className="px-3 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer border-0 bg-transparent"
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleConfirmImportWorkers}
+                        className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold cursor-pointer border-0"
+                      >
+                        Importar seleccionados
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
             )}
         </div>
         </>

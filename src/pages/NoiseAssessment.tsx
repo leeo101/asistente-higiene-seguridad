@@ -17,13 +17,13 @@ import AnimatedPage from '../components/AnimatedPage';
 import { downloadCSV } from '../services/exportCsv';
 import toast from 'react-hot-toast';
 
-// Límites según ISO 9612 / Res. 295/03
+// Límites según Res. MTEySS 295/03 y Res. SRT 85/12
 const NOISE_LIMITS = {
-  actionLevel: 80, // Nivel de acción inferior (dB)
-  actionLevelHigh: 85, // Nivel de acción superior (dB)
-  limitValue: 87, // Valor límite (dB)
-  peakAction: 135, // Pico de acción (dB)
-  peakLimit: 140 // Pico límite (dB)
+  actionLevel: 80, // Nivel de acción (dBA)
+  actionLevelHigh: 85, // Nivel máximo permisible 8h (dBA)
+  limitValue: 85, // Límite máximo permisible Res. 295/03 (dBA)
+  peakAction: 135, // Pico de acción (dBC)
+  peakLimit: 140 // Pico límite (dBC)
 };
 
 const MEASUREMENT_TYPES = [

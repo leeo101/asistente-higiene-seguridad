@@ -1,73 +1,83 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Zap, ArrowLeft, Save, ShieldCheck, AlertTriangle,
   Activity, CheckCircle2, User, Calendar, ShieldAlert, Check,
-  Printer, Award, Download, Eye, X
+  Printer, Award, Download, Eye, X, Lock, Tag
 } from 'lucide-react';
 import SignatureCanvas from '../components/SignatureCanvas';
 import PdfSignatures from '../components/PdfSignatures';
 import ArcFlashPdfGenerator from '../components/ArcFlashPdfGenerator';
+import ArcFlashLabelModal from '../components/ArcFlashLabelModal';
 import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
 import { useCompany } from '../contexts/CompanyContext';
 import PremiumHeader from '../components/PremiumHeader';
 import AnimatedPage from '../components/AnimatedPage';
 import {
-  ArcFlashPermitData, calculateArcFlash, PPE_CATEGORY_DESCRIPTIONS
+  ArcFlashPermitData,
+  ArcEnclosureType,
+  DielectricGloveClass,
+  calculateArcFlash,
+  validateDielectricGlove,
+  PPE_CATEGORY_DESCRIPTIONS
 } from '../data/arcFlashData';
 import toast from 'react-hot-toast';
 
 export default function ArcFlashPermitForm(): React.ReactElement | null {
   const navigate = useNavigate();
+  const location = useLocation();
+  const editPermit = (location.state as any)?.editPermit as ArcFlashPermitData | undefined;
   const { activeCompany } = useCompany();
   const printRef = useRef<HTMLDivElement>(null);
 
-  const [permitNumber] = useState('ELEC-' + Date.now().toString().slice(-6));
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
-  const [startTime, setStartTime] = useState('08:00');
-  const [endTime, setEndTime] = useState('17:00');
-  const [panelOrEquipmentTag, setPanelOrEquipmentTag] = useState('');
-  const [substationOrLocation, setSubstationOrLocation] = useState(activeCompany?.name || '');
-  const [nominalVoltageV, setNominalVoltageV] = useState<number>(380);
-  const [isLiveWork, setIsLiveWork] = useState(true);
+  const [permitNumber] = useState(editPermit?.permitNumber || ('ELEC-' + Date.now().toString().slice(-6)));
+  const [date, setDate] = useState(editPermit?.date || new Date().toISOString().split('T')[0]);
+  const [startTime, setStartTime] = useState(editPermit?.startTime || '08:00');
+  const [endTime, setEndTime] = useState(editPermit?.endTime || '17:00');
+  const [panelOrEquipmentTag, setPanelOrEquipmentTag] = useState(editPermit?.panelOrEquipmentTag || '');
+  const [substationOrLocation, setSubstationOrLocation] = useState(editPermit?.substationOrLocation || activeCompany?.name || '');
+  const [nominalVoltageV, setNominalVoltageV] = useState<number>(editPermit?.nominalVoltageV || 380);
+  const [enclosureType, setEnclosureType] = useState<ArcEnclosureType>(editPermit?.enclosureType || 'vcb');
+  const [isLiveWork, setIsLiveWork] = useState(editPermit?.isLiveWork ?? true);
 
   // Parámetros de arco
-  const [shortCircuitKa, setShortCircuitKa] = useState<number>(15);
-  const [clearingTimeSeconds, setClearingTimeSeconds] = useState<number>(0.1);
-  const [workingDistanceCm, setWorkingDistanceCm] = useState<number>(45);
+  const [shortCircuitKa, setShortCircuitKa] = useState<number>(editPermit?.shortCircuitKa || 15);
+  const [clearingTimeSeconds, setClearingTimeSeconds] = useState<number>(editPermit?.clearingTimeSeconds || 0.1);
+  const [workingDistanceCm, setWorkingDistanceCm] = useState<number>(editPermit?.workingDistanceCm || 45);
 
-  // Verificaciones Res. SRT 3068/14
-  const [checklist, setChecklist] = useState({
-    justificationLiveWorkDocumented: true,
-    electricallySafeWorkConditionEvaluated: true,
-    insulatedTools1000vInspected: true,
-    dielectricGlovesClassVerified: true,
-    voltageDetectorCalibrated: true,
-    arcFlashSuitCertified: true,
-    rescueHookAvailable: true,
-    trainedPersonnelCertified: true
+  // Verificaciones Res. SRT 3068/14 (inician sin tildar para forzar control real)
+  const [checklist, setChecklist] = useState(editPermit?.checklist || {
+    justificationLiveWorkDocumented: false,
+    electricallySafeWorkConditionEvaluated: false,
+    insulatedTools1000vInspected: false,
+    dielectricGlovesClassVerified: false,
+    voltageDetectorCalibrated: false,
+    arcFlashSuitCertified: false,
+    rescueHookAvailable: false,
+    trainedPersonnelCertified: false
   });
 
-  const [gloveClass, setGloveClass] = useState<any>('0');
-  const [gloveLastTestDate, setGloveLastTestDate] = useState(new Date().toISOString().split('T')[0]);
-  const [leadElectrician, setLeadElectrician] = useState('');
-  const [electricianLicense, setElectricianLicense] = useState('');
-  const [safetySupervisor, setSafetySupervisor] = useState('');
-  const [supervisorLicense, setSupervisorLicense] = useState('');
-  const [plantManager, setPlantManager] = useState('');
-  const [plantManagerSector, setPlantManagerSector] = useState('Mantenimiento Eléctrico');
-  const [notes, setNotes] = useState('');
-  const [electricianSig, setElectricianSig] = useState<string | null>(null);
-  const [supervisorSig, setSupervisorSig] = useState<string | null>(null);
-  const [plantManagerSig, setPlantManagerSig] = useState<string | null>(null);
-  const [professionalStamp, setProfessionalStamp] = useState<string | null>(null);
-  const [professionalTitle, setProfessionalTitle] = useState('PROFESIONAL HIGIENE Y SEGURIDAD');
-  const [showSignatures, setShowSignatures] = useState({
+  const [gloveClass, setGloveClass] = useState<DielectricGloveClass>(editPermit?.gloveClass || '0');
+  const [gloveLastTestDate, setGloveLastTestDate] = useState(editPermit?.gloveLastTestDate || new Date().toISOString().split('T')[0]);
+  const [leadElectrician, setLeadElectrician] = useState(editPermit?.leadElectrician || '');
+  const [electricianLicense, setElectricianLicense] = useState(editPermit?.electricianLicense || '');
+  const [safetySupervisor, setSafetySupervisor] = useState(editPermit?.safetySupervisor || '');
+  const [supervisorLicense, setSupervisorLicense] = useState(editPermit?.supervisorLicense || '');
+  const [plantManager, setPlantManager] = useState(editPermit?.plantManager || '');
+  const [plantManagerSector, setPlantManagerSector] = useState(editPermit?.plantManagerSector || 'Mantenimiento Eléctrico');
+  const [notes, setNotes] = useState(editPermit?.notes || '');
+  const [electricianSig, setElectricianSig] = useState<string | null>(editPermit?.electricianSignature || null);
+  const [supervisorSig, setSupervisorSig] = useState<string | null>(editPermit?.supervisorSignature || null);
+  const [plantManagerSig, setPlantManagerSig] = useState<string | null>(editPermit?.plantManagerSignature || null);
+  const [professionalStamp, setProfessionalStamp] = useState<string | null>(editPermit?.professionalStamp || null);
+  const [professionalTitle, setProfessionalTitle] = useState(editPermit?.professionalTitle || 'PROFESIONAL HIGIENE Y SEGURIDAD');
+  const [showSignatures, setShowSignatures] = useState(editPermit?.showSignatures || {
     operator: true,
     supervisor: true,
     professional: true
   });
   const [showPreviewModal, setShowPreviewModal] = useState(false);
+  const [showLabelModal, setShowLabelModal] = useState(false);
 
   // Precargar datos y firma digital del Profesional H&S desde localStorage (igual que ATS)
   useEffect(() => {
@@ -96,10 +106,38 @@ export default function ArcFlashPermitForm(): React.ReactElement | null {
     }
   }, []);
 
-  // Cálculo en tiempo real
+  // Cálculo en tiempo real (IEEE 1584 + NFPA 70E LAL/LAR + Res. 3068/14 vs 592/04)
   const calcResult = useMemo(() => {
-    return calculateArcFlash(nominalVoltageV, shortCircuitKa, clearingTimeSeconds, workingDistanceCm);
-  }, [nominalVoltageV, shortCircuitKa, clearingTimeSeconds, workingDistanceCm]);
+    return calculateArcFlash(nominalVoltageV, shortCircuitKa, clearingTimeSeconds, workingDistanceCm, enclosureType);
+  }, [nominalVoltageV, shortCircuitKa, clearingTimeSeconds, workingDistanceCm, enclosureType]);
+
+  // Validación de guantes dieléctricos (IRAM 3604 / ASTM D120 + ensayo semestral)
+  const gloveValidation = useMemo(() => {
+    return validateDielectricGlove(gloveClass, nominalVoltageV, gloveLastTestDate);
+  }, [gloveClass, nominalVoltageV, gloveLastTestDate]);
+
+  // Cruce automático con Aptitudes Médicas (habilitación eléctrica vigente)
+  const electricianMedicalCheck = useMemo(() => {
+    const q = leadElectrician.trim().toLowerCase();
+    if (q.length < 3) return null;
+    try {
+      const db = JSON.parse(localStorage.getItem('ehs_medical_db') || '[]');
+      if (!Array.isArray(db)) return null;
+      const match = db.find((m: any) => String(m.workerName || '').toLowerCase().includes(q));
+      if (!match) return { found: false, ok: false, label: 'Sin registro en Aptitudes Médicas' };
+      const expired = match.expirationDate && new Date(match.expirationDate) < new Date();
+      const isNoApto = match.result === 'no_apto' || match.result === 'no_apto_temporario';
+      if (isNoApto || expired) {
+        return { found: true, ok: false, label: `Apto médico ${isNoApto ? 'NO APTO' : 'VENCIDO'} (${match.expirationDate || '-'})` };
+      }
+      if (!match.allowElectrical) {
+        return { found: true, ok: false, label: 'Apto vigente pero SIN habilitación de Riesgo Eléctrico' };
+      }
+      return { found: true, ok: true, label: `Apto eléctrico vigente hasta ${match.expirationDate}` };
+    } catch {
+      return null;
+    }
+  }, [leadElectrician]);
 
   const checklistItems = [
     { k: 'justificationLiveWorkDocumented', label: 'Justificación formal de imposibilidad de desenergizar documentada', law: 'Res. SRT 3068/14 Art. 3' },
@@ -124,7 +162,7 @@ export default function ArcFlashPermitForm(): React.ReactElement | null {
 
   // Construcción en tiempo real del objeto de permiso para vista previa e impresión A4
   const currentPermitObject: ArcFlashPermitData = useMemo(() => ({
-    id: 'af_preview',
+    id: editPermit?.id || 'af_preview',
     companyId: activeCompany?.id,
     permitNumber,
     date,
@@ -133,12 +171,16 @@ export default function ArcFlashPermitForm(): React.ReactElement | null {
     panelOrEquipmentTag: panelOrEquipmentTag.trim() || 'TABLERO GENERAL / CELDA',
     substationOrLocation: substationOrLocation.trim() || activeCompany?.name || 'SALA ELÉCTRICA PRINCIPAL',
     nominalVoltageV,
+    enclosureType,
     isLiveWork,
     shortCircuitKa,
     clearingTimeSeconds,
     workingDistanceCm,
     calculatedIncidentEnergyCalCm2: calcResult.incidentEnergy,
     arcFlashBoundaryMeters: calcResult.boundaryMeters,
+    limitedApproachMeters: calcResult.limitedApproachMeters,
+    restrictedApproachMeters: calcResult.restrictedApproachMeters,
+    applicableRegulation: calcResult.applicableRegulation,
     ppeCategory: calcResult.category,
     checklist,
     gloveClass,
@@ -155,12 +197,12 @@ export default function ArcFlashPermitForm(): React.ReactElement | null {
     professionalStamp,
     professionalTitle,
     showSignatures,
-    status: 'active',
+    status: editPermit?.status || 'active',
     notes: notes.trim() || undefined,
-    createdAt: new Date().toISOString()
+    createdAt: editPermit?.createdAt || new Date().toISOString()
   }), [
-    activeCompany, permitNumber, date, startTime, endTime, panelOrEquipmentTag,
-    substationOrLocation, nominalVoltageV, isLiveWork, shortCircuitKa,
+    editPermit, activeCompany, permitNumber, date, startTime, endTime, panelOrEquipmentTag,
+    substationOrLocation, nominalVoltageV, enclosureType, isLiveWork, shortCircuitKa,
     clearingTimeSeconds, workingDistanceCm, calcResult, checklist, gloveClass,
     gloveLastTestDate, leadElectrician, safetySupervisor, electricianLicense,
     supervisorLicense, plantManager, plantManagerSector, electricianSig,
@@ -205,16 +247,31 @@ export default function ArcFlashPermitForm(): React.ReactElement | null {
     }
 
     if (calcResult.category === 'prohibited') {
-      toast.error('¡Peligro extremo! La energía excede 40 cal/cm². La norma prohíbe el trabajo con tensión.');
+      toast.error('¡Peligro extremo! La energía excede 40 cal/cm². Desenergizá obligatoriamente con LOTO.');
+      return;
+    }
+
+    if (!gloveValidation.isClassValid) {
+      toast.error(`Bloqueo dieléctrico: Guante Clase ${gloveClass} no soporta ${nominalVoltageV} V (requiere mínimo Clase ${gloveValidation.requiredMinClass}).`);
+      return;
+    }
+
+    if (gloveValidation.isTestExpired) {
+      toast.error(`Bloqueo IRAM 3604: El ensayo dieléctrico de los guantes supera los 6 meses (${gloveValidation.daysSinceTest} días).`);
+      return;
+    }
+
+    if (isLiveWork && !allCompleted) {
+      toast.error(`Verificá las ${totalChecks} medidas obligatorias antes de emitir un permiso con tensión (${completedChecks}/${totalChecks}).`);
       return;
     }
 
     const newPermit: ArcFlashPermitData = {
       ...currentPermitObject,
-      id: 'af_' + Date.now(),
+      id: editPermit?.id || ('af_' + Date.now()),
       panelOrEquipmentTag: panelOrEquipmentTag.trim(),
       substationOrLocation: substationOrLocation.trim(),
-      createdAt: new Date().toISOString()
+      createdAt: editPermit?.createdAt || new Date().toISOString()
     };
 
     const raw = localStorage.getItem('arc_flash_permits_db');
@@ -222,10 +279,14 @@ export default function ArcFlashPermitForm(): React.ReactElement | null {
     if (raw) {
       try { list = JSON.parse(raw); } catch (err) {}
     }
-    list.unshift(newPermit);
+    if (editPermit?.id) {
+      list = list.map((p) => (p.id === editPermit.id ? newPermit : p));
+      toast.success('Permiso eléctrico actualizado exitosamente');
+    } else {
+      list.unshift(newPermit);
+      toast.success('Permiso eléctrico emitido exitosamente');
+    }
     localStorage.setItem('arc_flash_permits_db', JSON.stringify(list));
-
-    toast.success('Permiso eléctrico emitido exitosamente');
     navigate('/arc-flash');
   };
 
@@ -242,29 +303,67 @@ export default function ArcFlashPermitForm(): React.ReactElement | null {
         />
 
         <div className="max-w-4xl mx-auto w-full px-2 sm:px-4 mt-6">
-          {/* Barra Superior con botón Volver */}
+          {/* Barra Superior con Volver + Atajo LOTO + Etiqueta NFPA 70E */}
           <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
             <button
               type="button"
               onClick={() => navigate('/arc-flash')}
-              style={{
-                color: '#334155',
-                backgroundColor: '#ffffff',
-                border: '1px solid #cbd5e1',
-                borderRadius: '8px',
-                padding: '6px 14px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                cursor: 'pointer',
-                fontWeight: 700,
-                fontSize: '12px',
-                minHeight: 'unset',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
-              }}
+              className="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
             >
-              <ArrowLeft size={16} /> Volver a permisos de arco eléctrico
+              <ArrowLeft size={16} /> Volver a permisos
             </button>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => navigate('/loto/new')}
+                className="px-3 py-2 rounded-xl bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 text-white font-extrabold text-xs border-none cursor-pointer inline-flex items-center gap-1.5"
+                title="Priorizar trabajo sin tensión aplicando bloqueo y etiquetado (Res. 3068/14)"
+              >
+                <Lock size={14} /> Priorizar Desenergización (LOTO)
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowLabelModal(true)}
+                className="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs border-none cursor-pointer inline-flex items-center gap-1.5 shadow-xs"
+              >
+                <Tag size={14} /> Etiqueta Tablero NFPA 70E
+              </button>
+            </div>
+          </div>
+
+          {/* Semáforo Normativo en Vivo: BT vs MT/AT + Guantes + Aptitud Eléctrica */}
+          <div className="mb-4 space-y-2">
+            <div className={`p-3 rounded-xl border text-xs font-extrabold flex flex-wrap items-center justify-between gap-2 ${
+              nominalVoltageV > 1000
+                ? 'bg-red-500/10 border-red-500/40 text-red-700 dark:text-red-300'
+                : 'bg-blue-500/10 border-blue-500/30 text-blue-700 dark:text-blue-300'
+            }`}>
+              <span>⚡ Marco Normativo Activo: {calcResult.applicableRegulation}</span>
+              <span>Guante mínimo: Clase {gloveValidation.requiredMinClass}</span>
+            </div>
+
+            {gloveValidation.errors.length > 0 && (
+              <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-400 text-xs text-red-800 dark:text-red-200 space-y-1 font-bold">
+                {gloveValidation.errors.map((err, i) => (
+                  <div key={i} className="flex items-start gap-1.5">
+                    <AlertTriangle size={14} className="shrink-0 mt-0.5 text-red-600" />
+                    <span>{err}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {electricianMedicalCheck && (
+              <div className={`p-2.5 rounded-xl border text-xs font-bold flex items-center gap-2 ${
+                electricianMedicalCheck.ok
+                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+                  : 'bg-amber-500/10 border-amber-500/40 text-amber-800 dark:text-amber-300'
+              }`}>
+                {electricianMedicalCheck.ok ? <CheckCircle2 size={15} /> : <AlertTriangle size={15} />}
+                <span>Aptitud Médica ({leadElectrician}): {electricianMedicalCheck.label}</span>
+              </div>
+            )}
           </div>
 
           <form onSubmit={handleSave} className="space-y-6">
@@ -390,24 +489,23 @@ export default function ArcFlashPermitForm(): React.ReactElement | null {
                 </div>
               </div>
 
-              {/* 4 Inputs de la fórmula */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              {/* 5 Inputs de la fórmula (incluye Envolvente IEEE 1584) */}
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                 <div>
-                  <label style={{ color: '#334155' }} className="block text-xs font-bold mb-1.5 uppercase tracking-wider dark:text-slate-300">
+                  <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-700 dark:text-slate-300">
                     Tensión (V)
                   </label>
                   <input
                     type="number"
                     value={nominalVoltageV}
                     onChange={e => setNominalVoltageV(Number(e.target.value))}
-                    style={{ backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#cbd5e1' }}
-                    className="w-full text-xs font-extrabold px-3 py-2.5 border rounded-xl focus:border-blue-500 outline-none"
+                    className="w-full text-xs font-extrabold px-3 py-2.5 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white rounded-xl focus:border-blue-500 outline-none"
                   />
-                  <span className="text-[10px] text-slate-400 mt-1 block">Ej. 380V (BT) ó 13200V</span>
+                  <span className="text-[10px] text-slate-400 mt-1 block">380V (BT) / 13200V (MT)</span>
                 </div>
 
                 <div>
-                  <label style={{ color: '#334155' }} className="block text-xs font-bold mb-1.5 uppercase tracking-wider dark:text-slate-300">
+                  <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-700 dark:text-slate-300">
                     Cortocircuito (kA)
                   </label>
                   <input
@@ -415,14 +513,13 @@ export default function ArcFlashPermitForm(): React.ReactElement | null {
                     step="0.5"
                     value={shortCircuitKa}
                     onChange={e => setShortCircuitKa(parseFloat(e.target.value) || 0)}
-                    style={{ backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#cbd5e1' }}
-                    className="w-full text-xs font-extrabold px-3 py-2.5 border rounded-xl focus:border-blue-500 outline-none"
+                    className="w-full text-xs font-extrabold px-3 py-2.5 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white rounded-xl focus:border-blue-500 outline-none"
                   />
                   <span className="text-[10px] text-slate-400 mt-1 block">Icc presunta en barras</span>
                 </div>
 
                 <div>
-                  <label style={{ color: '#334155' }} className="block text-xs font-bold mb-1.5 uppercase tracking-wider dark:text-slate-300">
+                  <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-700 dark:text-slate-300">
                     Apertura (seg)
                   </label>
                   <input
@@ -430,24 +527,50 @@ export default function ArcFlashPermitForm(): React.ReactElement | null {
                     step="0.01"
                     value={clearingTimeSeconds}
                     onChange={e => setClearingTimeSeconds(parseFloat(e.target.value) || 0)}
-                    style={{ backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#cbd5e1' }}
-                    className="w-full text-xs font-extrabold px-3 py-2.5 border rounded-xl focus:border-blue-500 outline-none"
+                    className="w-full text-xs font-extrabold px-3 py-2.5 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white rounded-xl focus:border-blue-500 outline-none"
                   />
-                  <span className="text-[10px] text-slate-400 mt-1 block">Tiempo disparo relé/fusible</span>
+                  <span className="text-[10px] text-slate-400 mt-1 block">Tiempo disparo relé</span>
                 </div>
 
                 <div>
-                  <label style={{ color: '#334155' }} className="block text-xs font-bold mb-1.5 uppercase tracking-wider dark:text-slate-300">
+                  <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-700 dark:text-slate-300">
                     Distancia (cm)
                   </label>
                   <input
                     type="number"
                     value={workingDistanceCm}
                     onChange={e => setWorkingDistanceCm(Number(e.target.value))}
-                    style={{ backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#cbd5e1' }}
-                    className="w-full text-xs font-extrabold px-3 py-2.5 border rounded-xl focus:border-blue-500 outline-none"
+                    className="w-full text-xs font-extrabold px-3 py-2.5 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white rounded-xl focus:border-blue-500 outline-none"
                   />
                   <span className="text-[10px] text-slate-400 mt-1 block">45 cm (BT) / 90 cm (MT)</span>
+                </div>
+
+                <div className="col-span-2 sm:col-span-1">
+                  <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                    Envolvente
+                  </label>
+                  <select
+                    value={enclosureType}
+                    onChange={e => setEnclosureType(e.target.value as ArcEnclosureType)}
+                    className="w-full text-xs font-extrabold px-2.5 py-2.5 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white rounded-xl focus:border-blue-500 outline-none"
+                  >
+                    <option value="vcb">Tablero Cerrado (VCB)</option>
+                    <option value="voa">Aire Libre (VOA)</option>
+                    <option value="substation">Celda / Subestación MT</option>
+                  </select>
+                  <span className="text-[10px] text-slate-400 mt-1 block">IEEE 1584-2018</span>
+                </div>
+              </div>
+
+              {/* Fronteras de Choque Eléctrico NFPA 70E Tabla 130.4(E)(a) */}
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-500/30 flex items-center justify-between">
+                  <span className="font-bold text-amber-900 dark:text-amber-200">Límite Aprox. Limitada (LAL)</span>
+                  <strong className="text-sm font-black text-amber-700 dark:text-amber-300">{calcResult.limitedApproachMeters} m</strong>
+                </div>
+                <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-500/30 flex items-center justify-between">
+                  <span className="font-bold text-red-900 dark:text-red-200">Límite Aprox. Restringida (LAR)</span>
+                  <strong className="text-sm font-black text-red-700 dark:text-red-300">{calcResult.restrictedApproachMeters} m</strong>
                 </div>
               </div>
 
@@ -689,7 +812,7 @@ export default function ArcFlashPermitForm(): React.ReactElement | null {
                   </label>
                   <select
                     value={gloveClass}
-                    onChange={e => setGloveClass(e.target.value)}
+                    onChange={e => setGloveClass(e.target.value as DielectricGloveClass)}
                     style={{ backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#cbd5e1' }}
                     className="w-full text-xs font-semibold px-3 py-2.5 border rounded-xl outline-none"
                   >
@@ -1266,6 +1389,10 @@ export default function ArcFlashPermitForm(): React.ReactElement | null {
             </div>
           </div>
         )}
+        <ArcFlashLabelModal
+          permit={showLabelModal ? currentPermitObject : null}
+          onClose={() => setShowLabelModal(false)}
+        />
       </div>
     </AnimatedPage>
   );

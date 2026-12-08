@@ -380,3 +380,119 @@ export const DEFAULT_FORKLIFT_CHECKS: ForkliftDailyCheck[] = [
     createdAt: `${new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10)}T06:45:00`
   }
 ];
+
+export interface ForkliftDriverEligibility {
+  eligible: boolean;
+  computedStatus: 'habilitado' | 'vencido' | 'suspendido';
+  reasons: string[];
+  warnings: string[];
+}
+
+/**
+ * Valida la habilitación reglamentaria de un conductor según Res. SRT 960/15 Art. 4:
+ * - Capacitación teórico-práctica mínima de 10 horas
+ * - Licencia / credencial anual vigente
+ * - Aptitud médica vigente y no "no_apto"
+ */
+export function validateForkliftDriverEligibility(
+  driver: Partial<ForkliftDriver>,
+  referenceDate: Date = new Date()
+): ForkliftDriverEligibility {
+  const todayStr = referenceDate.toISOString().split('T')[0];
+  const reasons: string[] = [];
+  const warnings: string[] = [];
+
+  if (driver.status === 'suspendido') {
+    reasons.push('Conductor actualmente SUSPENDIDO para operar autoelevadores.');
+  }
+
+  if (driver.medicalFitStatus === 'no_apto') {
+    reasons.push('Aptitud médica NO APTO (Res. SRT 37/10 y Art. 4 Res. 960/15).');
+  } else if (driver.medicalFitStatus === 'apto_con_restriccion') {
+    warnings.push('Conductor apto con restricciones médicas: verificar condiciones del puesto.');
+  }
+
+  const hours = Number(driver.courseHours ?? 0);
+  if (Number.isNaN(hours) || hours < 10) {
+    reasons.push(`Capacitación insuficiente (${hours} hs): Res. SRT 960/15 Art. 4 exige mínimo 10 hs teórico-prácticas.`);
+  }
+
+  let isExpired = false;
+  if (driver.expiryDate && driver.expiryDate < todayStr) {
+    isExpired = true;
+    reasons.push(`Credencial de habilitación vencida el ${driver.expiryDate} (renovación anual obligatoria).`);
+  } else if (driver.expiryDate) {
+    const daysLeft = Math.ceil((new Date(`${driver.expiryDate}T12:00:00`).getTime() - referenceDate.getTime()) / 86400000);
+    if (daysLeft >= 0 && daysLeft <= 30) {
+      warnings.push(`Habilitación próxima a vencer en ${daysLeft} día(s) (${driver.expiryDate}).`);
+    }
+  }
+
+  if (driver.medicalFitExpiry && driver.medicalFitExpiry < todayStr) {
+    isExpired = true;
+    reasons.push(`Examen médico preocupacional/periódico vencido el ${driver.medicalFitExpiry}.`);
+  }
+
+  const computedStatus: 'habilitado' | 'vencido' | 'suspendido' =
+    driver.status === 'suspendido' || driver.medicalFitStatus === 'no_apto'
+      ? 'suspendido'
+      : isExpired || hours < 10
+      ? 'vencido'
+      : 'habilitado';
+
+  return {
+    eligible: reasons.length === 0,
+    computedStatus,
+    reasons,
+    warnings
+  };
+}
+
+export interface ForkliftVehicleReadiness {
+  ready: boolean;
+  blocked: boolean;
+  serviceOverdue: boolean;
+  extinguisherExpired: boolean;
+  hoursOverdue: number;
+  alerts: string[];
+}
+
+/**
+ * Evalúa la aptitud operativa de un autoelevador (estado de bloqueo Art. 6, service por horómetro y matafuego).
+ */
+export function validateForkliftVehicleReadiness(
+  vehicle: Partial<ForkliftVehicle>,
+  referenceDate: Date = new Date()
+): ForkliftVehicleReadiness {
+  const todayStr = referenceDate.toISOString().split('T')[0];
+  const alerts: string[] = [];
+
+  const blocked = vehicle.status === 'fuera_de_servicio';
+  if (blocked) {
+    alerts.push('EQUIPO FUERA DE SERVICIO (inmovilizado por falla crítica según Art. 6 Res. SRT 960/15).');
+  } else if (vehicle.status === 'mantenimiento') {
+    alerts.push('Equipo actualmente en taller / mantenimiento programado.');
+  }
+
+  const curH = Number(vehicle.currentHours ?? 0);
+  const nextH = Number(vehicle.nextServiceHours ?? 0);
+  const serviceOverdue = nextH > 0 && curH >= nextH;
+  const hoursOverdue = serviceOverdue ? Math.max(0, curH - nextH) : 0;
+  if (serviceOverdue) {
+    alerts.push(`Service preventivo vencido por horómetro (${curH} hs / límite ${nextH} hs).`);
+  }
+
+  const extinguisherExpired = Boolean(vehicle.fireExtinguisherExpiry && vehicle.fireExtinguisherExpiry < todayStr);
+  if (extinguisherExpired) {
+    alerts.push(`Matafuego a bordo (${vehicle.fireExtinguisherNumber || 'ABC'}) vencido el ${vehicle.fireExtinguisherExpiry}.`);
+  }
+
+  return {
+    ready: !blocked && !extinguisherExpired,
+    blocked,
+    serviceOverdue,
+    extinguisherExpired,
+    hoursOverdue,
+    alerts
+  };
+}

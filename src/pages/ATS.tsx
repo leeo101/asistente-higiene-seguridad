@@ -12,7 +12,10 @@ import {
   User,
   Calendar,
   CheckCircle2,
+  Check,
   AlertCircle,
+  AlertTriangle,
+  Zap,
   HelpCircle,
   Pencil,
   Info,
@@ -59,6 +62,12 @@ import toast from 'react-hot-toast';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import { printElementAsDocument } from '../utils/pdfHelper';
 import { validateWorkerMedicalStatus } from '../utils/workerValidation';
+import {
+  detectRequiredSpecificPermits,
+  detectWeatherStopWork,
+  validateATSBeforeSave,
+  type ATSStatus
+} from '../utils/atsSafetyHelpers';
 import PdfBrandingFooter from '../components/PdfBrandingFooter';
 import CompanyLogo from '../components/CompanyLogo';
 import PdfSignatures from '../components/PdfSignatures';
@@ -94,18 +103,45 @@ export default function ATS(): React.ReactElement | null {
   const { currentUser } = useAuth();
   const { activeCompany } = useCompany();
   const editData = location.state?.editData;
+  const prefillFromAI = location.state?.prefillFromAI;
   useDocumentTitle(editData ? 'Editar ATS' : 'Análisis de Trabajo Seguro (ATS)');
 
-  const [showForm, setShowForm] = useState(location.pathname.includes('/nuevo'));
+  const [showForm, setShowForm] = useState(location.pathname.includes('/nuevo') || Boolean(prefillFromAI));
   const [presetCategoryFilter, setPresetCategoryFilter] = useState<string>('Todas');
   const [presetSearch, setPresetSearch] = useState<string>('');
   const [riskFilter, setRiskFilter] = useState<'all' | 'high' | 'low'>('all');
 
   useEffect(() => {
-    const isNew = location.pathname.includes('/nuevo');
+    const isNew = location.pathname.includes('/nuevo') || Boolean(location.state?.prefillFromAI);
     setShowForm(isNew);
     window.scrollTo(0, 0);
-  }, [location.pathname]);
+  }, [location.pathname, location.state]);
+
+  useEffect(() => {
+    const ai = location.state?.prefillFromAI;
+    if (!ai) return;
+    const stepsSrc: string[] = Array.isArray(ai.planDeAccion) && ai.planDeAccion.length > 0
+      ? ai.planDeAccion
+      : ['Preparación y delimitación del área', 'Ejecución segura de la tarea', 'Orden, limpieza y cierre'];
+    const risksSrc: string[] = Array.isArray(ai.riesgos) ? ai.riesgos : [];
+    const controlsSrc: string[] = Array.isArray(ai.recomendaciones) ? ai.recomendaciones : [];
+    const normStr = Array.isArray(ai.normativa) && ai.normativa.length > 0 ? ai.normativa[0] : 'Ley 19.587 / Dec. 351/79';
+    const mappedTasks = stepsSrc.map((step, idx) => ({
+      id: Date.now() + idx,
+      paso: String(step).replace(/^(Paso\s*\d+\s*[:.-]?\s*|\d+[.)-]\s*)/i, ''),
+      riesgo: risksSrc[idx] || risksSrc[0] || 'Riesgo operativo asociado a la etapa',
+      control: controlsSrc[idx] || controlsSrc[0] || 'Aplicar procedimiento seguro y EPP obligatorio',
+      nivelRiesgo: idx === 0 ? 'Medio' : 'Alto',
+      normativa: normStr,
+      realizado: false
+    }));
+    setFormData((prev) => ({
+      ...prev,
+      tarea: ai.task || prev.tarea,
+      tareas: mappedTasks.length > 0 ? mappedTasks : prev.tareas
+    }));
+    toast.success('ATS pre-cargado con el análisis del Asesor IA');
+  }, [location.state]);
 
   const [history, setHistory] = useState<any[]>([]);
   const [confirmModal, setConfirmModal] = useState({ isOpen: false, type: '', payload: null as any });
@@ -405,9 +441,39 @@ export default function ATS(): React.ReactElement | null {
     signature: null as string | null
   });
 
-  // Nómina de legajos guardados para selector rápido
+  // Nómina de legajos + Padrón de Aptitudes Médicas (Res. SRT 37/10) para selector rápido
   const savedWorkersList = useMemo(() => {
-    return safeGetLocalStorage<any[]>('ehs_workers_roster', []);
+    const roster = safeGetLocalStorage<any[]>('ehs_workers_roster', []);
+    const medicalDb = safeGetLocalStorage<any[]>('ehs_medical_db', []);
+    const merged: any[] = [];
+    const seen = new Set<string>();
+
+    for (const w of roster) {
+      const key = String(w.dni || w.nombre || w.name || '').trim().toLowerCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      merged.push(w);
+    }
+
+    for (const m of medicalDb) {
+      if (m.status === 'no_apto') continue; // Nunca sugerir operarios No Aptos
+      const nombre = m.workerName || m.name || m.nombre || '';
+      const dni = m.dni || m.cuil || '';
+      const key = String(dni || nombre).trim().toLowerCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      merged.push({
+        id: m.id || `med_${key}`,
+        nombre,
+        name: nombre,
+        dni,
+        funcion: m.role || m.puesto || 'Operario',
+        role: m.role || m.puesto || 'Operario',
+        fromMedical: true
+      });
+    }
+
+    return merged;
   }, [showForm]);
 
   // Cargar historial
@@ -549,11 +615,21 @@ export default function ATS(): React.ReactElement | null {
   };
 
   const handleSave = async () => {
+    const validation = validateATSBeforeSave(formData, validateWorkerMedicalStatus);
+    if (!validation.canSave) {
+      toast.error(validation.blockingErrors[0], { duration: 5000 });
+      return;
+    }
+    if (validation.warnings.length > 0) {
+      toast(validation.warnings[0], { icon: '⚠️', duration: 4500 });
+    }
+
     const savedHistory = safeGetLocalStorage<any[]>('ats_history', []);
     const entryId = formData.id || Date.now().toString();
     const newEntry = {
       ...formData,
       id: entryId,
+      status: ((formData as any).status || 'active') as ATSStatus,
       showSignatures: showSignatures,
       professionalSignature: professional.signature,
       professionalName: professional.name,
@@ -573,6 +649,27 @@ export default function ATS(): React.ReactElement | null {
     toast.success('Análisis de Trabajo Seguro guardado con éxito ✅');
     setShowForm(false);
     navigate('/ats');
+  };
+
+  const handleUpdateATSStatus = async (atsId: string, newStatus: ATSStatus) => {
+    const updated = history.map((h: any) =>
+      h.id === atsId
+        ? {
+            ...h,
+            status: newStatus,
+            closedAt: newStatus === 'closed' ? new Date().toISOString() : h.closedAt
+          }
+        : h
+    );
+    setHistory(updated);
+    localStorage.setItem('ats_history', JSON.stringify(updated));
+    await syncCollection('ats_history', updated);
+    const labelMap: Record<ATSStatus, string> = {
+      active: 'ATS reactivado (En Ejecución)',
+      closed: 'Jornada cerrada y área verificada ✅',
+      suspended: 'ATS suspendido (Stop Work aplicado) 🛑'
+    };
+    toast.success(labelMap[newStatus]);
   };
 
   const handleCloneATS = (item: any) => {
@@ -649,11 +746,17 @@ export default function ATS(): React.ReactElement | null {
 
   const handleExportCSV = () => {
     requirePro(() => {
+      const statusLabels: Record<string, string> = {
+        active: 'En Ejecución',
+        closed: 'Cerrado / Verificado',
+        suspended: 'Suspendido (Stop Work)'
+      };
       downloadCSV(
         history.map((i: any) => ({
           empresa: i.empresa,
           obra: i.obra,
           fecha: i.fecha,
+          estado: statusLabels[i.status || 'active'] || 'En Ejecución',
           responsable: i.capatazNombre || '',
           tarea: i.tarea || '',
           pasos: (i.tareas || []).length
@@ -663,6 +766,7 @@ export default function ATS(): React.ReactElement | null {
           empresa: 'Empresa',
           obra: 'Obra/Proyecto',
           fecha: 'Fecha',
+          estado: 'Estado',
           responsable: 'Responsable',
           tarea: 'Tarea',
           pasos: 'Cant. Pasos'
@@ -675,14 +779,39 @@ export default function ATS(): React.ReactElement | null {
       header: 'Fecha',
       accessor: 'fecha',
       sortable: true,
-      render: (item: any) => (
-        <span
-          className="flex items-center gap-1.5 text-xs font-bold whitespace-nowrap"
-          style={{ color: 'var(--color-text-light)' }}
-        >
-          <Calendar size={14} color="#f59e0b" /> {item.fecha}
-        </span>
-      )
+      render: (item: any) => {
+        const st: ATSStatus = item.status || 'active';
+        const stBadge =
+          st === 'closed'
+            ? { text: 'Cerrado', bg: '#dcfce7', color: '#166534' }
+            : st === 'suspended'
+            ? { text: 'Stop Work', bg: '#fee2e2', color: '#991b1b' }
+            : { text: 'En Ejecución', bg: '#dbeafe', color: '#1d4ed8' };
+        return (
+          <div className="flex flex-col gap-1">
+            <span
+              className="flex items-center gap-1.5 text-xs font-bold whitespace-nowrap"
+              style={{ color: 'var(--color-text-light)' }}
+            >
+              <Calendar size={14} color="#f59e0b" /> {item.fecha}
+            </span>
+            <span
+              style={{
+                backgroundColor: stBadge.bg,
+                color: stBadge.color,
+                fontSize: '10px',
+                fontWeight: 900,
+                padding: '2px 7px',
+                borderRadius: '999px',
+                width: 'fit-content',
+                textTransform: 'uppercase'
+              }}
+            >
+              {stBadge.text}
+            </span>
+          </div>
+        );
+      }
     },
     {
       header: 'Empresa y Tarea',
@@ -882,6 +1011,75 @@ export default function ATS(): React.ReactElement | null {
           >
             <Share2 size={12} /> Compartir
           </button>
+
+          {(item.status || 'active') === 'active' ? (
+            <>
+              <button
+                type="button"
+                onClick={() => handleUpdateATSStatus(item.id, 'closed')}
+                title="Cerrar jornada y liberar área"
+                style={{
+                  marginBottom: 0,
+                  backgroundColor: '#16a34a',
+                  color: '#ffffff',
+                  border: 'none',
+                  padding: '5px 9px',
+                  fontSize: '11px',
+                  fontWeight: 800,
+                  borderRadius: '7px',
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px'
+                }}
+              >
+                <Check size={12} /> Cerrar
+              </button>
+              <button
+                type="button"
+                onClick={() => handleUpdateATSStatus(item.id, 'suspended')}
+                title="Suspender tarea (Stop Work)"
+                style={{
+                  marginBottom: 0,
+                  backgroundColor: '#b91c1c',
+                  color: '#ffffff',
+                  border: 'none',
+                  padding: '5px 9px',
+                  fontSize: '11px',
+                  fontWeight: 800,
+                  borderRadius: '7px',
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px'
+                }}
+              >
+                <AlertTriangle size={12} /> Stop
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => handleUpdateATSStatus(item.id, 'active')}
+              title="Reactivar ATS"
+              style={{
+                marginBottom: 0,
+                backgroundColor: '#0f766e',
+                color: '#ffffff',
+                border: 'none',
+                padding: '5px 9px',
+                fontSize: '11px',
+                fontWeight: 800,
+                borderRadius: '7px',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px'
+              }}
+            >
+              <Zap size={12} /> Reactivar
+            </button>
+          )}
 
           <button
             type="button"
@@ -1662,41 +1860,87 @@ export default function ATS(): React.ReactElement | null {
                           )
                       );
                       const requiresPT = hasCritRisk || hasHighRisk || matchesKeyword;
+                      const specificPermits = detectRequiredSpecificPermits(formData.tarea, formData.tareas);
+                      const weatherAlert = detectWeatherStopWork(formData.clima, formData.tarea, formData.tareas);
 
-                      return requiresPT ? (
-                        <div
-                          className="mb-6 p-4 rounded-2xl shadow-md flex flex-col sm:flex-row items-center justify-between gap-3"
-                          style={{
-                            background: 'linear-gradient(135deg, #e11d48 0%, #be123c 100%)',
-                            color: '#ffffff'
-                          }}
-                        >
-                          <div className="text-xs sm:text-sm font-black uppercase tracking-wide text-center sm:text-left">
-                            🛑 TRABAJO DE ALTO RIESGO DETECTADO — REQUIERE PERMISO DE TRABAJO (PTAR) ADJUNTO
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => navigate('/work-permit')}
-                            style={{
-                              marginBottom: 0,
-                              padding: '0.5rem 0.9rem',
-                              borderRadius: '0.75rem',
-                              backgroundColor: '#ffffff',
-                              color: '#be123c',
-                              border: 'none',
-                              fontWeight: 900,
-                              fontSize: '0.75rem',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '0.35rem',
-                              cursor: 'pointer',
-                              flexShrink: 0
-                            }}
-                          >
-                            <FileSignature size={14} /> Abrir Permiso PTAR
-                          </button>
-                        </div>
-                      ) : null;
+                      return (
+                        <>
+                          {weatherAlert.stopWork && (
+                            <div
+                              className="mb-4 p-4 rounded-2xl shadow-md flex flex-col gap-1.5 border-2 border-amber-300"
+                              style={{
+                                background: 'linear-gradient(135deg, #b45309 0%, #92400e 100%)',
+                                color: '#ffffff'
+                              }}
+                            >
+                              <div className="text-xs sm:text-sm font-black uppercase tracking-wide flex items-center gap-2">
+                                <AlertTriangle size={16} /> STOP WORK CLIMÁTICO — CONDICIÓN METEOROLÓGICA ADVERSA ({formData.clima})
+                              </div>
+                              <div className="text-xs font-semibold opacity-95">{weatherAlert.reason}</div>
+                              <div className="text-[11px] font-bold opacity-85">Ref.: {weatherAlert.regulation}</div>
+                            </div>
+                          )}
+
+                          {requiresPT ? (
+                            <div
+                              className="mb-6 p-4 rounded-2xl shadow-md flex flex-col gap-3"
+                              style={{
+                                background: 'linear-gradient(135deg, #e11d48 0%, #be123c 100%)',
+                                color: '#ffffff'
+                              }}
+                            >
+                              <div className="text-xs sm:text-sm font-black uppercase tracking-wide text-center sm:text-left">
+                                🛑 TRABAJO DE ALTO RIESGO DETECTADO — REQUIERE PERMISO DE TRABAJO (PTAR) ADJUNTO
+                              </div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                {specificPermits.map((sp) => (
+                                  <button
+                                    key={sp.id}
+                                    type="button"
+                                    onClick={() => navigate(sp.route)}
+                                    style={{
+                                      marginBottom: 0,
+                                      padding: '0.45rem 0.85rem',
+                                      borderRadius: '0.75rem',
+                                      backgroundColor: '#fef08a',
+                                      color: '#713f12',
+                                      border: 'none',
+                                      fontWeight: 900,
+                                      fontSize: '0.73rem',
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      gap: '0.35rem',
+                                      cursor: 'pointer'
+                                    }}
+                                  >
+                                    <Zap size={13} /> Abrir {sp.label}
+                                  </button>
+                                ))}
+                                <button
+                                  type="button"
+                                  onClick={() => navigate('/work-permit')}
+                                  style={{
+                                    marginBottom: 0,
+                                    padding: '0.45rem 0.85rem',
+                                    borderRadius: '0.75rem',
+                                    backgroundColor: '#ffffff',
+                                    color: '#be123c',
+                                    border: 'none',
+                                    fontWeight: 900,
+                                    fontSize: '0.73rem',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '0.35rem',
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  <FileSignature size={13} /> Permiso PTAR General
+                                </button>
+                              </div>
+                            </div>
+                          ) : null}
+                        </>
+                      );
                     })()}
 
                     <ModuleFormSection title="Datos del Proyecto y Entorno" icon={<Building2 size={20} />}>

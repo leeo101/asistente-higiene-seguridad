@@ -7,6 +7,7 @@ import PdfBrandingFooter from './PdfBrandingFooter';
 import PdfSignatures from './PdfSignatures';
 import { getCountryNormativa } from '../data/legislationData';
 import { safeJsonParse } from '../utils/storageHelper';
+import { formatLightingDateAr } from '../utils/lightingHelpers';
 
 interface Props {
   data: any;
@@ -123,7 +124,7 @@ export default function LightingPdfGenerator({ data, customId = 'pdf-content' }:
             <div className="p-2 border-r border-slate-200">
               <span className="text-[0.58rem] font-extrabold text-slate-500 uppercase block">Fecha y Hora</span>
               <div className="font-bold text-xs text-slate-800">
-                {fecha ? new Date(fecha).toLocaleDateString('es-AR') : '-'}
+                {formatLightingDateAr(fecha)}
               </div>
             </div>
             <div className="p-2">
@@ -148,7 +149,11 @@ export default function LightingPdfGenerator({ data, customId = 'pdf-content' }:
             <div className="p-2 border-r border-slate-200">
               <span className="text-[0.58rem] font-extrabold text-slate-500 uppercase block">N° Serie / Calibración</span>
               <div className="font-bold text-xs text-slate-800">
-                {instrumento?.numeroSerie ? `S/N: ${instrumento.numeroSerie}` : '-'} | Cal: {instrumento?.fechaCalibracion || 'Vigente (< 24 meses)'}
+                {instrumento?.numeroSerie ? `S/N: ${instrumento.numeroSerie}` : '-'} | Cal:{' '}
+                {instrumento?.fechaCalibracion ? formatLightingDateAr(instrumento.fechaCalibracion) : 'No informada'}
+                {results?.calibracionVencida && (
+                  <span className="text-red-600 font-black ml-1">(VENCIDA &gt; 24m)</span>
+                )}
               </div>
             </div>
             <div className="p-2">
@@ -239,9 +244,11 @@ export default function LightingPdfGenerator({ data, customId = 'pdf-content' }:
             </div>
 
             <div style={{ borderLeft: `1px solid ${cumple ? '#bbf7d0' : '#fecaca'}` }} className="px-3">
-              <div className="text-[0.68rem] text-slate-600">Emin / Emax: <strong>{results?.iluminanciaMinima || 0} / {results?.iluminanciaMaxima || 0} Lux</strong></div>
               <div className="text-[0.68rem] text-slate-600">
-                Factor Uniformidad (U = Emin/Emed): <strong className={uniformidadOk ? 'text-emerald-700' : 'text-amber-700'}>{uniformidad.toFixed(2)}</strong> (U ≥ 0.50)
+                Emin / Emax: <strong>{results?.iluminanciaMinima ?? results?.minLux ?? 0} / {results?.iluminanciaMaxima ?? results?.maxLux ?? 0} Lux</strong>
+              </div>
+              <div className="text-[0.68rem] text-slate-600">
+                Factor Uniformidad (U = Emin/Emed): <strong className={uniformidadOk ? 'text-emerald-700' : 'text-amber-700'}>{Number(uniformidad).toFixed(2)}</strong> (U ≥ 0.50)
               </div>
             </div>
 

@@ -27,7 +27,7 @@ import { printElementAsDocument } from '../utils/pdfHelper';
 const NOISE_LIMITS = {
   actionLevel: 80,
   actionLevelHigh: 85,
-  limitValue: 87,
+  limitValue: 85,
   peakAction: 135,
   peakLimit: 140
 };
@@ -317,6 +317,15 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
         title={isEdit ? 'Editar Protocolo de Ruido' : 'Nuevo Protocolo de Ruido'}
         subtitle="Resolución S.R.T. N° 85/12 • Dec. 351/79 Anexo V"
         icon={<Volume2 size={32} color="#ffffff" />}
+        complianceStatus={{
+          level: evalMetrics.ruidoFondoInvalido || evalMetrics.derivaCalibracionInSituExcedida || evalMetrics.limiteExcedido
+            ? 'critical'
+            : evalMetrics.nivelAccionAlcanzado || evalMetrics.calibracionLaboratorioVencida
+            ? 'warning'
+            : 'ok',
+          label: evalMetrics.dictamenGeneral,
+          detail: `LEX,8h: ${evalMetrics.lex8h} dBA · Dosis: ${evalMetrics.dosisDiariaPercent}%`
+        }}
       />
 
       <ModuleFormDocument>
@@ -329,7 +338,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
                 type="text"
                 value={measurement.empresa}
                 onChange={(e) => setMeasurement({ ...measurement, empresa: e.target.value, razonSocial: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-sm focus:border-amber-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm focus:border-amber-500"
                 placeholder="Nombre de la empresa..."
               />
             </div>
@@ -339,7 +348,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
                 type="text"
                 value={measurement.cuit}
                 onChange={(e) => setMeasurement({ ...measurement, cuit: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-sm focus:border-amber-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm focus:border-amber-500"
                 placeholder="Ej: 30-12345678-9"
               />
             </div>
@@ -352,7 +361,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
                 type="text"
                 value={measurement.sector}
                 onChange={(e) => setMeasurement({ ...measurement, sector: e.target.value, location: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-sm focus:border-amber-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm focus:border-amber-500"
                 placeholder="Ej: Sala de Compresores, Taller..."
               />
             </div>
@@ -362,7 +371,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
                 type="text"
                 value={measurement.puestoTrabajo}
                 onChange={(e) => setMeasurement({ ...measurement, puestoTrabajo: e.target.value, task: e.target.value, tarea: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-sm focus:border-amber-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm focus:border-amber-500"
                 placeholder="Ej: Operador de Torno, Amolador..."
               />
             </div>
@@ -372,7 +381,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
                 type="text"
                 value={measurement.workerName}
                 onChange={(e) => setMeasurement({ ...measurement, workerName: e.target.value, trabajadorNombre: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-sm focus:border-amber-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm focus:border-amber-500"
                 placeholder="Nombre y Apellido del operario..."
               />
             </div>
@@ -385,7 +394,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
                 type="text"
                 value={measurement.trabajadorCuil}
                 onChange={(e) => setMeasurement({ ...measurement, trabajadorCuil: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-sm focus:border-amber-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm focus:border-amber-500"
                 placeholder="Ej: 20-35123456-7"
               />
             </div>
@@ -396,7 +405,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
                 min="1"
                 value={measurement.trabajadoresExpuestosPuesto}
                 onChange={(e) => setMeasurement({ ...measurement, trabajadoresExpuestosPuesto: Number(e.target.value) })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-sm text-center focus:border-amber-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm text-center focus:border-amber-500"
               />
             </div>
             <div>
@@ -408,7 +417,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
                 max="24"
                 value={measurement.duracionJornadaHoras}
                 onChange={(e) => setMeasurement({ ...measurement, duracionJornadaHoras: Number(e.target.value), duration: Number(e.target.value) })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-sm text-center focus:border-amber-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm text-center focus:border-amber-500"
               />
             </div>
           </div>
@@ -422,7 +431,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
               <select
                 value={measurement.instrument.tipo}
                 onChange={(e) => setMeasurement({ ...measurement, instrument: { ...measurement.instrument, tipo: e.target.value } })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-sm focus:border-amber-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm focus:border-amber-500"
               >
                 <option value="Sonómetro Integrador Clase 1">Sonómetro Integrador Clase 1</option>
                 <option value="Sonómetro Integrador Clase 2">Sonómetro Integrador Clase 2</option>
@@ -435,7 +444,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
                 type="text"
                 value={measurement.instrument.model}
                 onChange={(e) => setMeasurement({ ...measurement, instrument: { ...measurement.instrument, model: e.target.value } })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-sm focus:border-amber-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm focus:border-amber-500"
                 placeholder="Ej: Casella CEL-630 / Quest Edge"
               />
             </div>
@@ -445,7 +454,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
                 type="text"
                 value={measurement.instrument.serial}
                 onChange={(e) => setMeasurement({ ...measurement, instrument: { ...measurement.instrument, serial: e.target.value } })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-sm focus:border-amber-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm focus:border-amber-500"
                 placeholder="S/N: 123456"
               />
             </div>
@@ -458,7 +467,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
                 type="date"
                 value={measurement.instrument.lastCalibration}
                 onChange={(e) => setMeasurement({ ...measurement, instrument: { ...measurement.instrument, lastCalibration: e.target.value } })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-sm focus:border-amber-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm focus:border-amber-500"
               />
             </div>
             <div>
@@ -468,7 +477,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
                 step="0.1"
                 value={measurement.instrument.verificacionInicialDb}
                 onChange={(e) => setMeasurement({ ...measurement, instrument: { ...measurement.instrument, verificacionInicialDb: Number(e.target.value) } })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-sm text-center focus:border-amber-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm text-center focus:border-amber-500"
               />
             </div>
             <div>
@@ -478,7 +487,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
                 step="0.1"
                 value={measurement.instrument.verificacionFinalDb}
                 onChange={(e) => setMeasurement({ ...measurement, instrument: { ...measurement.instrument, verificacionFinalDb: Number(e.target.value) } })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-sm text-center focus:border-amber-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm text-center focus:border-amber-500"
               />
             </div>
           </div>
@@ -507,7 +516,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
               <select
                 value={measurement.type}
                 onChange={(e) => setMeasurement({ ...measurement, type: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-sm focus:border-amber-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm focus:border-amber-500"
               >
                 <option value="personal">Dosimetría Personal</option>
                 <option value="area">Medición de Área / Puesto Fijo</option>
@@ -519,7 +528,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
               <select
                 value={measurement.tipoRuido}
                 onChange={(e) => setMeasurement({ ...measurement, tipoRuido: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-sm focus:border-amber-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm focus:border-amber-500"
               >
                 <option value="Continuo">Continuo</option>
                 <option value="Intermitente">Intermitente</option>
@@ -533,7 +542,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
                 step="0.1"
                 value={measurement.levels.lavg}
                 onChange={(e) => setMeasurement({ ...measurement, levels: { ...measurement.levels, lavg: e.target.value } })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-amber-400 font-black text-base text-center focus:border-amber-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 font-black text-base text-center focus:border-amber-500"
                 placeholder="Ej: 87.5"
               />
             </div>
@@ -544,7 +553,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
                 step="0.1"
                 value={measurement.ruidoFondoDb || measurement.backgroundNoise}
                 onChange={(e) => setMeasurement({ ...measurement, ruidoFondoDb: e.target.value, backgroundNoise: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-sm text-center focus:border-amber-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm text-center focus:border-amber-500"
                 placeholder="Con fuente apagada"
               />
             </div>
@@ -558,7 +567,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
                 step="0.1"
                 value={measurement.levels.lpeak || ''}
                 onChange={(e) => setMeasurement({ ...measurement, levels: { ...measurement.levels, lpeak: e.target.value } })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-sm text-center focus:border-amber-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm text-center focus:border-amber-500"
                 placeholder="Límite 140 dBC Peak"
               />
             </div>
@@ -569,7 +578,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
                 step="0.1"
                 value={measurement.levels.lmax || ''}
                 onChange={(e) => setMeasurement({ ...measurement, levels: { ...measurement.levels, lmax: e.target.value } })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-sm text-center focus:border-amber-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm text-center focus:border-amber-500"
                 placeholder="dB(A)"
               />
             </div>
@@ -580,7 +589,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
                 step="0.1"
                 value={measurement.levels.lmin || ''}
                 onChange={(e) => setMeasurement({ ...measurement, levels: { ...measurement.levels, lmin: e.target.value } })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-sm text-center focus:border-amber-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm text-center focus:border-amber-500"
                 placeholder="dB(A)"
               />
             </div>
@@ -661,7 +670,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
                     }
                   });
                 }}
-                className="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-sm focus:border-amber-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm focus:border-amber-500"
               >
                 <option value="Tapones de espuma / silicona">Tapones de espuma / silicona</option>
                 <option value="Orejeras / Auriculares de copa">Orejeras / Auriculares de copa</option>
@@ -678,7 +687,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
                   ...measurement,
                   hearingProtection: { ...measurement.hearingProtection, marcaModelo: e.target.value }
                 })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-sm focus:border-amber-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm focus:border-amber-500"
                 placeholder="Ej: 3M 1110 / Libus L-320"
               />
             </div>
@@ -691,7 +700,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
                   ...measurement,
                   hearingProtection: { ...measurement.hearingProtection, nrr_snr: Number(e.target.value) }
                 })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-sm text-center focus:border-amber-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm text-center focus:border-amber-500"
               />
             </div>
           </div>
@@ -721,7 +730,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
             <textarea
               value={measurement.observations}
               onChange={(e) => setMeasurement({ ...measurement, observations: e.target.value })}
-              className="w-full p-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-sm min-h-[90px] focus:border-amber-500"
+              className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm min-h-[90px] focus:border-amber-500"
               placeholder="Describa particularidades de la operación, ciclos de marcha, fuentes de ruido acústico secundario..."
             />
           </div>
@@ -745,7 +754,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
               type="text"
               value={measurement.technician}
               onChange={(e) => setMeasurement({ ...measurement, technician: e.target.value })}
-              className="w-full px-3 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-sm focus:border-amber-500"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm focus:border-amber-500"
               placeholder="Nombre y Apellido del profesional actuante"
             />
           </div>

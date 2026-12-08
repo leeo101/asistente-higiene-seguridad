@@ -6,6 +6,10 @@ import PdfSignatures from './PdfSignatures';
 import PdfBrandingFooter from './PdfBrandingFooter';
 import ReportContentRenderer from './reports/ReportContentRenderer';
 import { evaluateFullFireLoadProtocol } from '../utils/srtProtocols';
+import {
+  buildFireLoadConditionsSummary,
+  type ExtinguisherCoverageResult,
+} from '../utils/fireLoadHelpers';
 import type { FireLoadAssessmentProtocol } from '../types/fireload';
 
 export default function FireLoadPdfGenerator({ data, customId = "pdf-content" }: { data: any; customId?: string }): React.ReactElement | null {
@@ -53,6 +57,20 @@ export default function FireLoadPdfGenerator({ data, customId = "pdf-content" }:
 
   const totalPesoKg = materiales.reduce((acc: number, m: any) => acc + (Number(m.peso) || 0), 0);
   const poderMedioPonderado = totalPesoKg > 0 ? Math.round(totalKcal / totalPesoKg) : 0;
+  const coverage: ExtinguisherCoverageResult | null = report.extinguisherCoverage || null;
+  const conditionsSummary = buildFireLoadConditionsSummary(
+    {
+      resistenciaFuegoRequerida: rf,
+      minExtintores,
+      potencialExtintorNominal: potNominal,
+      distanciaMaximaRecorridoMetros: maxDistance,
+      requiereRedHidrantes: reqHidrantes,
+      requiereRociadoresAutomaticos: reqSprinklers,
+    },
+    riesgo
+  );
+  const profName = report.professionalName || report.fullName || 'Profesional Actuante';
+  const profLicense = report.professionalLicense || report.matricula || 'Matrícula Profesional H&S';
 
   const getRiesgoDescription = (r: string) => {
     switch (r) {
@@ -297,8 +315,39 @@ export default function FireLoadPdfGenerator({ data, customId = "pdf-content" }:
                   )}
                 </td>
               </tr>
+              {coverage && coverage.status !== 'sin_inventario' && (
+                <tr>
+                  <td className="bg-slate-100 p-1.5 font-bold border border-slate-300">Cruce Dotación Real:</td>
+                  <td colSpan={3} className="p-1.5 border border-slate-300">
+                    <span className={coverage.cumple ? 'text-emerald-700 font-black' : 'text-rose-700 font-black'}>
+                      {coverage.cumple
+                        ? `✓ CUMPLE (${coverage.operativos} operativos vigentes / ${coverage.exigidos} exigidos)`
+                        : coverage.deficit > 0
+                          ? `⚠️ DÉFICIT DE ${coverage.deficit} EXTINTOR(ES) (Instalados vigentes: ${coverage.operativos} / Exigidos: ${coverage.exigidos}${coverage.vencidos > 0 ? ` • ${coverage.vencidos} vencido(s)` : ''})`
+                          : `⚠️ REVISAR VENCIMIENTOS (${coverage.operativos} vigentes • ${coverage.vencidos} vencido(s) o fuera de servicio)`}
+                    </span>
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
+
+          {/* Cuadro compacto de Condiciones S / C / E */}
+          <div className="mt-1.5 border border-slate-300 rounded overflow-hidden">
+            <div className="bg-slate-100 px-2 py-1 text-[7pt] font-black uppercase text-slate-700 border-b border-slate-300">
+              Resumen de Condiciones de Situación (S), Construcción (C) y Extinción (E) — Dec. 351/79 Anexo VII
+            </div>
+            <div className="divide-y divide-slate-200 text-[7pt]">
+              {conditionsSummary.map((cond, idx) => (
+                <div key={idx} className="px-2 py-1 flex items-start gap-2 bg-white">
+                  <span className={`font-black uppercase whitespace-nowrap min-w-[115px] ${cond.obligatoria ? 'text-slate-900' : 'text-slate-500'}`}>
+                    {cond.categoria} • {cond.codigo}:
+                  </span>
+                  <span className="text-slate-700">{cond.requisito}</span>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
 
         {/* 5. Memoria Técnica y Conclusiones */}
@@ -358,11 +407,11 @@ export default function FireLoadPdfGenerator({ data, customId = "pdf-content" }:
             } : null}
             box2={report.showSignatures?.professional !== false ? {
               title: 'PROFESIONAL DE HIGIENE Y SEGURIDAD',
-              subtitle: (report.professionalName || 'Profesional Actuante').toUpperCase(),
+              subtitle: String(profName).toUpperCase(),
               signatureUrl: report.professionalSignature || null,
               stampUrl: report.professionalStamp || null,
               isProfessional: true,
-              license: report.professionalLicense || 'Matrícula Profesional H&S'
+              license: profLicense
             } : null}
             box3={report.showSignatures?.supervisor !== false ? {
               title: 'DIRECCIÓN DE LA EMPRESA',

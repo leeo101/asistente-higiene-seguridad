@@ -56,16 +56,16 @@ function calcMetrics(entry: KPIEntry): KPIMetrics {
     indiceFrecuencia: horas > 0 ? parseFloat((total * millon / horas).toFixed(2)) : 0,
     indiceGravedad: horas > 0 ? parseFloat((dias * mil / horas).toFixed(2)) : 0,
     indiceFrecuenciaAusentismo: horas > 0 ? parseFloat((conBaja * millon / horas).toFixed(2)) : 0,
-    tasaIncidencia: parseFloat((total / trabajadores * 100).toFixed(2)),
+    tasaIncidencia: parseFloat((conBaja * mil / trabajadores).toFixed(2)),
     diasSinAccidentes: 0
   };
 }
 
 const infoTexts: Record<string, string> = {
-  indiceFrecuencia: 'Índice de Frecuencia (IF): Total de accidentes × 1.000.000 / horas trabajadas. Oficial SRT.',
-  indiceFrecuenciaAusentismo: 'Índice de Frecuencia con Ausentismo (IFCA): Accidentes con baja × 1.000.000 / horas trabajadas.',
-  indiceGravedad: 'Índice de Gravedad (IG): Días perdidos × 1.000 / horas trabajadas. Mide la gravedad oficial.',
-  tasaIncidencia: 'Total de accidentes / Número de trabajadores × 100. Indica cuántos trabajadores de cada 100 se accidentan.'
+  indiceFrecuencia: 'Índice de Frecuencia Total (IF): Total de accidentes (con y sin baja) × 1.000.000 / horas trabajadas.',
+  indiceFrecuenciaAusentismo: 'Índice de Frecuencia Oficial SRT (IFCA): Accidentes con baja × 1.000.000 / horas trabajadas.',
+  indiceGravedad: 'Índice de Gravedad (IG): Días perdidos × 1.000 / horas trabajadas. Fórmula oficial SRT/OIT.',
+  tasaIncidencia: 'Índice de Incidencia Oficial SRT (II): Accidentes con baja × 1.000 / Número de trabajadores expuestos (cada 1.000 trabajadores).'
 };
 
 function KPICard({ title, value, unit, icon: Icon, color, gradient, infoKey, trend
@@ -517,7 +517,7 @@ export default function SafetyKPIs(): React.ReactElement {
               gradient={colorScheme.indiceGravedad.gradient} color={colorScheme.indiceGravedad.color} />
             
                         <KPICard
-              title="Tasa de Incidencia" value={`${latestMetrics.tasaIncidencia}%`} unit="por cada 100 trabajadores"
+              title="Índice de Incidencia (II)" value={`${latestMetrics.tasaIncidencia}‰`} unit="por cada 1.000 trabajadores (SRT)"
               icon={Users} infoKey="tasaIncidencia"
               gradient={colorScheme.incidencia.gradient} color={colorScheme.incidencia.color} />
             
@@ -778,7 +778,7 @@ export default function SafetyKPIs(): React.ReactElement {
                                         <div className="flex flex-col"><span className="text-xs font-semibold uppercase">IF</span> <strong className="text-red-500 text-2xl">{m.indiceFrecuencia}</strong></div>
                                         <div className="flex flex-col"><span className="text-xs font-semibold uppercase">IFCA</span> <strong className="text-amber-500 text-2xl">{m.indiceFrecuenciaAusentismo}</strong></div>
                                         <div className="flex flex-col"><span className="text-xs font-semibold uppercase">IG</span> <strong className="text-purple-500 text-2xl">{m.indiceGravedad}</strong></div>
-                                        <div className="flex flex-col"><span className="text-xs font-semibold uppercase">Incidencia</span> <strong className="text-blue-500 text-2xl">{m.tasaIncidencia}%</strong></div>
+                                        <div className="flex flex-col"><span className="text-xs font-semibold uppercase">Incidencia (‰)</span> <strong className="text-blue-500 text-2xl">{m.tasaIncidencia}‰</strong></div>
                                     </div>);
 
             })()}

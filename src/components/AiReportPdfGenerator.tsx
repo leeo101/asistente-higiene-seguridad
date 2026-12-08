@@ -14,6 +14,26 @@ interface AiReportPdfGeneratorProps {
   };
 }
 
+function getDeadlineForSeverity(sevLower: string): string {
+  if (sevLower.includes('crít') || sevLower.includes('crit')) return 'Inmediato (< 24 hs)';
+  if (sevLower.includes('alt')) return 'Urgente (48–72 hs)';
+  if (sevLower.includes('med')) return 'Corto plazo (7 días)';
+  return 'Programado (15 días)';
+}
+
+function normalizeBoxPercent(box: number[]): { top: number; left: number; width: number; height: number } | null {
+  if (!Array.isArray(box) || box.length !== 4) return null;
+  const [y1, x1, y2, x2] = box.map(Number);
+  if ([y1, x1, y2, x2].some((v) => Number.isNaN(v))) return null;
+  const maxVal = Math.max(y1, x1, y2, x2);
+  const scale = maxVal > 100 ? 10 : maxVal <= 1 ? 0.01 : 1;
+  const top = Math.max(0, Math.min(98, y1 / scale));
+  const left = Math.max(0, Math.min(98, x1 / scale));
+  const bottom = Math.max(top + 2, Math.min(100, y2 / scale));
+  const right = Math.max(left + 2, Math.min(100, x2 / scale));
+  return { top, left, width: right - left, height: bottom - top };
+}
+
 export default function AiReportPdfGenerator({
   data: propData,
   item: propItem,
@@ -24,36 +44,58 @@ export default function AiReportPdfGenerator({
 
   const profile = safeGetLocalStorage<any>('personalData', null);
   const signature = safeGetLocalStorage<any>('signatureStampData', null);
+  const profName = profile?.fullName || profile?.name || data.professionalName || 'Servicio de Higiene y Seguridad';
+  const profLicense = profile?.license || profile?.matricula || data.professionalLicense || '';
 
   const isGeneralRisks = data.type === 'general_risks';
   const company = data.company || 'Establecimiento / Empresa Local';
   const location = data.location || 'Sector Operativo Principal';
-  const workerName = data.workerName || data.operator || (isGeneralRisks ? 'Responsable de Sector' : 'Operario Auditado');
-  const taskDescription = data.taskDescription || (isGeneralRisks ? 'Inspección general de condiciones y medio ambiente de trabajo (CyMAT)' : 'Verificación en puesto de uso obligatorio de Elementos de Protección Personal');
-  const formattedDate = data.date ? new Date(data.date).toLocaleString('es-AR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  }) : new Date().toLocaleString('es-AR');
+  const workerName =
+    data.workerName ||
+    data.operator ||
+    (isGeneralRisks ? 'Responsable de Sector' : 'Operario Auditado');
+  const taskDescription =
+    data.taskDescription ||
+    (isGeneralRisks
+      ? 'Inspección general de condiciones y medio ambiente de trabajo (CyMAT)'
+      : 'Verificación en puesto de uso obligatorio de Elementos de Protección Personal');
+  const formattedDate = data.date
+    ? new Date(data.date).toLocaleString('es-AR', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      })
+    : new Date().toLocaleString('es-AR');
 
-  const rawRisk = (data.analysis?.riskLevel || (isGeneralRisks
-    ? ((data.analysis?.detections?.length || 0) > 0 ? 'Alto' : 'Bajo')
-    : (data.analysis?.ppeComplete ? 'Bajo' : 'Alto'))).toString();
+  const rawRisk = (
+    data.analysis?.riskLevel ||
+    (isGeneralRisks
+      ? (data.analysis?.detections?.length || 0) > 0
+        ? 'Alto'
+        : 'Bajo'
+      : data.analysis?.ppeComplete
+      ? 'Bajo'
+      : 'Alto')
+  ).toString();
   const riskLower = rawRisk.toLowerCase();
 
   const riskBadgeStyle =
     riskLower === 'crítico' || riskLower === 'critico'
       ? { bg: '#fef2f2', text: '#b91c1c', border: '#fecaca', solid: '#dc2626', label: 'CRÍTICO' }
       : riskLower === 'alto'
-        ? { bg: '#fff7ed', text: '#c2410c', border: '#fed7aa', solid: '#ea580c', label: 'ALTO' }
-        : riskLower === 'medio'
-          ? { bg: '#fefce8', text: '#a16207', border: '#fde047', solid: '#ca8a04', label: 'MEDIO' }
-          : { bg: '#f0fdf4', text: '#15803d', border: '#bbf7d0', solid: '#16a34a', label: 'BAJO / CONTROLADO' };
+      ? { bg: '#fff7ed', text: '#c2410c', border: '#fed7aa', solid: '#ea580c', label: 'ALTO' }
+      : riskLower === 'medio'
+      ? { bg: '#fefce8', text: '#a16207', border: '#fde047', solid: '#ca8a04', label: 'MEDIO' }
+      : { bg: '#f0fdf4', text: '#15803d', border: '#bbf7d0', solid: '#16a34a', label: 'BAJO / CONTROLADO' };
 
   const detections: any[] = Array.isArray(data.analysis?.detections) ? data.analysis.detections : [];
   const foundRisks: string[] = Array.isArray(data.analysis?.foundRisks) ? data.analysis.foundRisks : [];
+  const isLocalEngine =
+    Boolean(data.analysis?.isFallback) ||
+    Boolean(data.analysis?.localAnalysis) ||
+    data.analysis?.source === 'local';
 
   const ppeItems = [
     {
@@ -64,7 +106,7 @@ export default function AiReportPdfGenerator({
       pass: Boolean(data.analysis?.helmetUsed),
       required: true,
       actionOk: 'Uso correcto verificado en escena.',
-      actionFail: 'Proveer y exigir colocación inmediata de casco dieléctrico/industrial con barbijos según tarea.'
+      actionFail: 'Proveer y exigir colocación inmediata de casco industrial/dieléctrico con barbijo según tarea.'
     },
     {
       code: 'EPP-02',
@@ -101,7 +143,10 @@ export default function AiReportPdfGenerator({
       label: 'Protección Ocular y/o Facial',
       norm: 'IRAM 3630 / ANSI Z87.1',
       legal: 'Art. 193 Dec. 351/79 · Res. SIyC 18/25',
-      pass: data.analysis?.glassesUsed !== undefined ? Boolean(data.analysis.glassesUsed) : Boolean(data.analysis?.ppeComplete),
+      pass:
+        data.analysis?.glassesUsed !== undefined
+          ? Boolean(data.analysis.glassesUsed)
+          : Boolean(data.analysis?.ppeComplete),
       required: false,
       actionOk: 'Conforme / Sin proyección activa sin protección.',
       actionFail: 'Verificar uso obligatorio de gafas de seguridad ante proyección de partículas o salpicaduras.'
@@ -111,27 +156,45 @@ export default function AiReportPdfGenerator({
       label: 'Protección Auditiva / Respiratoria (según puesto)',
       norm: 'IRAM 4126 / IRAM 3648',
       legal: 'Arts. 194-201 Dec. 351/79 · Res. SRT 299/11',
-      pass: data.analysis?.hearingUsed !== undefined ? Boolean(data.analysis.hearingUsed) : Boolean(data.analysis?.ppeComplete),
+      pass:
+        data.analysis?.hearingUsed !== undefined
+          ? Boolean(data.analysis.hearingUsed)
+          : Boolean(data.analysis?.ppeComplete),
       required: false,
       actionOk: 'Conforme a condiciones observadas.',
       actionFail: 'Controlar uso de protector auditivo (>85 dBA) o semimáscara si existe material particulado.'
     }
   ];
 
-  const corePpeChecked = ppeItems.filter(i => i.required);
-  const corePpePassed = corePpeChecked.filter(i => i.pass).length;
+  const corePpeChecked = ppeItems.filter((i) => i.required);
+  const corePpePassed = corePpeChecked.filter((i) => i.pass).length;
   const ppeCompliancePct = Math.round((corePpePassed / corePpeChecked.length) * 100);
+  const totalFindings = detections.length || foundRisks.length;
+  const generalCompliancePct = totalFindings === 0 ? 100 : Math.max(15, 100 - totalFindings * 20);
+  const scorePct = isGeneralRisks ? generalCompliancePct : ppeCompliancePct;
+  const scoreBarColor = scorePct >= 85 ? '#16a34a' : scorePct >= 50 ? '#d97706' : '#dc2626';
+
   const isCompliant = isGeneralRisks
     ? detections.length === 0 && foundRisks.length === 0
     : Boolean(data.analysis?.ppeComplete) || corePpePassed === corePpeChecked.length;
 
-  const applicableLegislation: string[] = Array.isArray(data.analysis?.applicableLegislation) && data.analysis.applicableLegislation.length > 0
-    ? data.analysis.applicableLegislation
-    : isGeneralRisks
+  const annotatedBoxes = detections
+    .map((det: any, idx: number) => ({
+      index: idx + 1,
+      label: det.label || `Hallazgo #${idx + 1}`,
+      coords: normalizeBoxPercent(det.box_2d || det.box)
+    }))
+    .filter((b) => b.coords !== null);
+
+  const applicableLegislation: string[] =
+    Array.isArray(data.analysis?.applicableLegislation) && data.analysis.applicableLegislation.length > 0
+      ? data.analysis.applicableLegislation
+      : isGeneralRisks
       ? [
           'Ley Nacional Nº 19.587 de Higiene y Seguridad en el Trabajo (Arts. 4, 8 y 9)',
           'Decreto Reglamentario Nº 351/79 (Anexo I — Condiciones de Higiene y Seguridad)',
-          'Resolución SRT Nº 905/15 (Funciones del Servicio de Higiene y Seguridad)'
+          'Resolución SRT Nº 905/15 (Funciones del Servicio de Higiene y Seguridad)',
+          'Norma ISO 45001:2018 (Sistema de Gestión de Seguridad y Salud en el Trabajo)'
         ]
       : [
           'Ley Nacional Nº 19.587 de Higiene y Seguridad en el Trabajo (Arts. 8 inc. c y 10 inc. a)',
@@ -140,35 +203,35 @@ export default function AiReportPdfGenerator({
           'Resolución SIyC Nº 18/25 (Reglamento Técnico de Elementos de Protección Personal)'
         ];
 
-  const immediateActionText = data.analysis?.immediateAction || (
-    isGeneralRisks
-      ? (detections.length > 0
-          ? 'Delimitar el sector afectado, implementar las medidas correctivas detalladas en la matriz de hallazgos y verificar condiciones seguras antes de reanudar tareas.'
-          : 'Mantener las condiciones de orden, limpieza y señalización preventiva observadas en el sector.')
-      : (isCompliant
-          ? 'Mantener el uso permanente de los Elementos de Protección Personal (EPP) durante toda la jornada y registrar entrega en planilla Res. SRT 299/11.'
-          : 'Suspender momentáneamente la tarea del operario hasta completar la colocación de la totalidad de los EPP obligatorios certificados (Res. SRT 299/11).')
-  );
+  const immediateActionText =
+    data.analysis?.immediateAction ||
+    (isGeneralRisks
+      ? totalFindings > 0
+        ? 'Delimitar el sector afectado, implementar las medidas correctivas detalladas en la matriz de hallazgos y verificar condiciones seguras antes de reanudar tareas.'
+        : 'Mantener las condiciones de orden, limpieza y señalización preventiva observadas en el sector.'
+      : isCompliant
+      ? 'Mantener el uso permanente de los Elementos de Protección Personal (EPP) durante toda la jornada y registrar entrega en planilla Res. SRT 299/11.'
+      : 'Suspender momentáneamente la tarea del operario hasta completar la colocación de la totalidad de los EPP obligatorios certificados (Res. SRT 299/11).');
 
-  const generalAssessmentText = data.analysis?.generalAssessment || (
-    isGeneralRisks
-      ? (detections.length > 0
-          ? `El motor de Visión Artificial EHS identificó ${detections.length} desvío(s) / condición(es) insegura(s) en el entorno inspeccionado que requieren intervención preventiva bajo el marco de la Ley 19.587 y Dec. 351/79.`
-          : 'Relevamiento visual asistido por IA sin detección de condiciones inseguras críticas evidentes en la escena capturada.')
-      : (isCompliant
-          ? `Verificación positiva de Elementos de Protección Personal (EPP). Se constata un cumplimiento del ${ppeCompliancePct}% sobre los equipos primarios exigidos para el puesto.`
-          : `Se detecta incumplimiento parcial o falta de Elementos de Protección Personal obligatorios (${corePpePassed}/${corePpeChecked.length} elementos básicos verificados). Requiere regularización inmediata antes de continuar la exposición al riesgo.`)
-  );
+  const generalAssessmentText =
+    data.analysis?.generalAssessment ||
+    (isGeneralRisks
+      ? totalFindings > 0
+        ? `El relevamiento por Visión Artificial EHS identificó ${totalFindings} desvío(s) / condición(es) insegura(s) en el entorno inspeccionado que requieren intervención preventiva bajo el marco de la Ley 19.587 y Dec. 351/79.`
+        : 'Relevamiento visual asistido por IA sin detección de condiciones inseguras críticas evidentes en la escena capturada.'
+      : isCompliant
+      ? `Verificación positiva de Elementos de Protección Personal (EPP). Se constata un cumplimiento del ${ppeCompliancePct}% sobre los equipos primarios exigidos para el puesto.`
+      : `Se detecta incumplimiento parcial o falta de Elementos de Protección Personal obligatorios (${corePpePassed}/${corePpeChecked.length} elementos básicos verificados). Requiere regularización inmediata antes de continuar la exposición al riesgo.`);
 
   return (
     <div
       id="pdf-content"
-      className="card report-print bg-white text-slate-900 box-border"
+      className="card report-print ai-camera-pdf-root bg-white text-slate-900 box-border"
       style={{
         width: '100%',
         maxWidth: '210mm',
         margin: '0 auto',
-        padding: '10mm 12mm',
+        padding: '9mm 11mm',
         backgroundColor: '#ffffff',
         color: '#0f172a',
         fontFamily: "'Inter', 'Segoe UI', Arial, sans-serif",
@@ -176,6 +239,19 @@ export default function AiReportPdfGenerator({
         border: 'none'
       }}
     >
+      <style type="text/css" media="print">{`
+        @page { size: A4 portrait; margin: 7mm 8mm; }
+        body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        .ai-camera-pdf-root, .ai-camera-pdf-root * {
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+        }
+        .no-break, .pdf-signatures-wrapper, .pdf-brand-container {
+          page-break-inside: avoid !important;
+          break-inside: avoid !important;
+        }
+      `}</style>
+
       {/* 1. ENCABEZADO INSTITUCIONAL */}
       <DualPdfHeader
         title={
@@ -190,17 +266,12 @@ export default function AiReportPdfGenerator({
         }
       />
 
-      {/* 2. DICTAMEN EJECUTIVO Y KPI BANNER */}
+      {/* 2. DICTAMEN EJECUTIVO, KPI Y BARRA DE CUMPLIMIENTO */}
       <div
         className="no-break"
         style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '10px',
           padding: '10px 14px',
-          marginBottom: '12px',
+          marginBottom: '10px',
           borderRadius: '8px',
           backgroundColor: isCompliant ? '#f0fdf4' : '#fef2f2',
           border: `1.5px solid ${isCompliant ? '#86efac' : '#fca5a5'}`,
@@ -209,89 +280,129 @@ export default function AiReportPdfGenerator({
           breakInside: 'avoid'
         }}
       >
-        <div style={{ flex: '1 1 260px' }}>
-          <div
-            style={{
-              fontSize: '0.62rem',
-              fontWeight: 900,
-              textTransform: 'uppercase',
-              letterSpacing: '0.08em',
-              color: isCompliant ? '#15803d' : '#b91c1c',
-              marginBottom: '2px'
-            }}
-          >
-            DICTAMEN TÉCNICO DE INSPECCIÓN OCULAR IA · ACTA #{String(data.id || Date.now()).slice(-6)}
-          </div>
-          <div
-            style={{
-              fontSize: '0.92rem',
-              fontWeight: 900,
-              color: isCompliant ? '#14532d' : '#7f1d1d',
-              letterSpacing: '-0.01em'
-            }}
-          >
-            {isGeneralRisks
-              ? isCompliant
-                ? '✓ ENTORNO OPERATIVO CONFORME — SIN DESVÍOS CRÍTICOS EVIDENTES'
-                : `⚠️ CONDICIÓN INSEGURA DETECTADA (${detections.length || foundRisks.length} HALLAZGO/S)`
-              : isCompliant
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '10px'
+          }}
+        >
+          <div style={{ flex: '1 1 260px' }}>
+            <div
+              style={{
+                fontSize: '0.6rem',
+                fontWeight: 900,
+                textTransform: 'uppercase',
+                letterSpacing: '0.07em',
+                color: isCompliant ? '#15803d' : '#b91c1c',
+                marginBottom: '2px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                flexWrap: 'wrap'
+              }}
+            >
+              <span>DICTAMEN TÉCNICO DE INSPECCIÓN OCULAR · ACTA #{String(data.id || Date.now()).slice(-6)}</span>
+              <span
+                style={{
+                  backgroundColor: isLocalEngine ? '#fef3c7' : '#e0e7ff',
+                  color: isLocalEngine ? '#92400e' : '#3730a3',
+                  padding: '1px 6px',
+                  borderRadius: '4px',
+                  fontSize: '0.54rem'
+                }}
+              >
+                {isLocalEngine ? 'ANÁLISIS LOCAL EHS' : 'VISIÓN IA CLOUD'}
+              </span>
+            </div>
+            <div
+              style={{
+                fontSize: '0.9rem',
+                fontWeight: 900,
+                color: isCompliant ? '#14532d' : '#7f1d1d',
+                letterSpacing: '-0.01em'
+              }}
+            >
+              {isGeneralRisks
+                ? isCompliant
+                  ? '✓ ENTORNO OPERATIVO CONFORME — SIN DESVÍOS CRÍTICOS EVIDENTES'
+                  : `⚠️ CONDICIÓN INSEGURA DETECTADA (${totalFindings} HALLAZGO/S)`
+                : isCompliant
                 ? '✓ CUMPLIMIENTO DE EPP CONFORME A NORMATIVA VIGENTE'
                 : '⚠️ INCUMPLIMIENTO DE EPP — REQUIERE REGULARIZACIÓN INMEDIATA'}
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <div
+              style={{
+                padding: '5px 10px',
+                borderRadius: '6px',
+                backgroundColor: '#ffffff',
+                border: `1px solid ${riskBadgeStyle.border}`,
+                textAlign: 'center'
+              }}
+            >
+              <div style={{ fontSize: '0.54rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>
+                Nivel de Riesgo
+              </div>
+              <div style={{ fontSize: '0.75rem', fontWeight: 900, color: riskBadgeStyle.text }}>
+                {riskBadgeStyle.label}
+              </div>
+            </div>
+
+            <div
+              style={{
+                padding: '5px 10px',
+                borderRadius: '6px',
+                backgroundColor: '#ffffff',
+                border: '1px solid #cbd5e1',
+                textAlign: 'center'
+              }}
+            >
+              <div style={{ fontSize: '0.54rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>
+                {isGeneralRisks ? 'Hallazgos IA' : 'Índice EPP'}
+              </div>
+              <div style={{ fontSize: '0.75rem', fontWeight: 900, color: '#0f172a' }}>
+                {isGeneralRisks
+                  ? `${totalFindings} Detectados`
+                  : `${ppeCompliancePct}% (${corePpePassed}/${corePpeChecked.length})`}
+              </div>
+            </div>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+        {/* Barra visual de cumplimiento */}
+        <div style={{ marginTop: '8px' }}>
           <div
             style={{
-              padding: '5px 10px',
-              borderRadius: '6px',
-              backgroundColor: '#ffffff',
-              border: `1px solid ${riskBadgeStyle.border}`,
-              textAlign: 'center'
+              display: 'flex',
+              justifyContent: 'space-between',
+              fontSize: '0.58rem',
+              fontWeight: 800,
+              color: '#475569',
+              marginBottom: '3px'
             }}
           >
-            <div style={{ fontSize: '0.55rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>
-              Nivel de Riesgo
-            </div>
-            <div style={{ fontSize: '0.76rem', fontWeight: 900, color: riskBadgeStyle.text }}>
-              {riskBadgeStyle.label}
-            </div>
+            <span>ÍNDICE DE CONFORMIDAD DEL RELEVAMIENTO</span>
+            <span style={{ color: scoreBarColor }}>{scorePct}%</span>
           </div>
-
-          <div
-            style={{
-              padding: '5px 10px',
-              borderRadius: '6px',
-              backgroundColor: '#ffffff',
-              border: '1px solid #cbd5e1',
-              textAlign: 'center'
-            }}
-          >
-            <div style={{ fontSize: '0.55rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>
-              {isGeneralRisks ? 'Hallazgos IA' : 'Índice EPP'}
-            </div>
-            <div style={{ fontSize: '0.76rem', fontWeight: 900, color: '#0f172a' }}>
-              {isGeneralRisks ? `${detections.length || foundRisks.length} Detectados` : `${ppeCompliancePct}% (${corePpePassed}/${corePpeChecked.length})`}
-            </div>
+          <div style={{ width: '100%', height: '6px', backgroundColor: '#e2e8f0', borderRadius: '999px', overflow: 'hidden' }}>
+            <div style={{ width: `${scorePct}%`, height: '100%', backgroundColor: scoreBarColor, borderRadius: '999px' }} />
           </div>
         </div>
       </div>
 
       {/* 3. SECCIÓN I: DATOS TÉCNICOS DEL RELEVAMIENTO */}
-      <div
-        className="no-break"
-        style={{
-          marginBottom: '12px',
-          pageBreakInside: 'avoid',
-          breakInside: 'avoid'
-        }}
-      >
+      <div className="no-break" style={{ marginBottom: '10px', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
         <div
           style={{
             backgroundColor: '#0f172a',
             color: '#ffffff',
             padding: '5px 10px',
-            fontSize: '0.68rem',
+            fontSize: '0.67rem',
             fontWeight: 900,
             textTransform: 'uppercase',
             letterSpacing: '0.06em',
@@ -301,76 +412,62 @@ export default function AiReportPdfGenerator({
         >
           I. IDENTIFICACIÓN DEL ESTABLECIMIENTO Y TRAZABILIDAD DEL ESCANEO
         </div>
-        <table
-          style={{
-            width: '100%',
-            borderCollapse: 'collapse',
-            fontSize: '0.72rem',
-            border: '1px solid #cbd5e1'
-          }}
-        >
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.71rem', border: '1px solid #cbd5e1' }}>
           <tbody>
             <tr>
-              <td style={{ padding: '6px 8px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 800, color: '#475569', width: '18%' }}>
+              <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 800, color: '#475569', width: '18%' }}>
                 EMPRESA / CLIENTE:
               </td>
-              <td style={{ padding: '6px 8px', border: '1px solid #cbd5e1', fontWeight: 800, color: '#0f172a', width: '32%' }}>
+              <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', fontWeight: 800, color: '#0f172a', width: '32%' }}>
                 {company}
               </td>
-              <td style={{ padding: '6px 8px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 800, color: '#475569', width: '18%' }}>
+              <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 800, color: '#475569', width: '18%' }}>
                 FECHA Y HORA:
               </td>
-              <td style={{ padding: '6px 8px', border: '1px solid #cbd5e1', fontWeight: 700, color: '#0f172a', width: '32%' }}>
+              <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', fontWeight: 700, color: '#0f172a', width: '32%' }}>
                 {formattedDate}
               </td>
             </tr>
             <tr>
-              <td style={{ padding: '6px 8px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 800, color: '#475569' }}>
+              <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 800, color: '#475569' }}>
                 SECTOR / UBICACIÓN:
               </td>
-              <td style={{ padding: '6px 8px', border: '1px solid #cbd5e1', fontWeight: 700, color: '#0f172a' }}>
+              <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', fontWeight: 700, color: '#0f172a' }}>
                 {location}
               </td>
-              <td style={{ padding: '6px 8px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 800, color: '#475569' }}>
+              <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 800, color: '#475569' }}>
                 {isGeneralRisks ? 'RESPONSABLE SECTOR:' : 'OPERARIO AUDITADO:'}
               </td>
-              <td style={{ padding: '6px 8px', border: '1px solid #cbd5e1', fontWeight: 700, color: '#0f172a' }}>
+              <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', fontWeight: 700, color: '#0f172a' }}>
                 {workerName}
               </td>
             </tr>
             <tr>
-              <td style={{ padding: '6px 8px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 800, color: '#475569' }}>
+              <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 800, color: '#475569' }}>
                 ALCANCE / TAREA:
               </td>
-              <td style={{ padding: '6px 8px', border: '1px solid #cbd5e1', color: '#1e293b' }}>
+              <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', color: '#1e293b' }}>
                 {taskDescription}
               </td>
-              <td style={{ padding: '6px 8px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 800, color: '#475569' }}>
+              <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 800, color: '#475569' }}>
                 PROFESIONAL ACTUANTE:
               </td>
-              <td style={{ padding: '6px 8px', border: '1px solid #cbd5e1', fontWeight: 700, color: '#0f172a' }}>
-                {profile?.name || 'Servicio de Higiene y Seguridad'} {profile?.license ? `(Mat. ${profile.license})` : ''}
+              <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', fontWeight: 700, color: '#0f172a' }}>
+                {profName} {profLicense ? `(Mat. ${profLicense})` : ''}
               </td>
             </tr>
           </tbody>
         </table>
       </div>
 
-      {/* 4. SECCIÓN II: EVIDENCIA FOTOGRÁFICA Y DIAGNÓSTICO EJECUTIVO */}
-      <div
-        className="no-break"
-        style={{
-          marginBottom: '12px',
-          pageBreakInside: 'avoid',
-          breakInside: 'avoid'
-        }}
-      >
+      {/* 4. SECCIÓN II: EVIDENCIA FOTOGRÁFICA ANOTADA Y DIAGNÓSTICO EJECUTIVO */}
+      <div className="no-break" style={{ marginBottom: '10px', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
         <div
           style={{
             backgroundColor: '#0f172a',
             color: '#ffffff',
             padding: '5px 10px',
-            fontSize: '0.68rem',
+            fontSize: '0.67rem',
             fontWeight: 900,
             textTransform: 'uppercase',
             letterSpacing: '0.06em',
@@ -384,7 +481,7 @@ export default function AiReportPdfGenerator({
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: '230px 1fr',
+            gridTemplateColumns: '250px 1fr',
             gap: '12px',
             padding: '10px',
             border: '1px solid #cbd5e1',
@@ -392,51 +489,87 @@ export default function AiReportPdfGenerator({
             backgroundColor: '#ffffff'
           }}
         >
-          {/* Fotografía */}
+          {/* Fotografía con overlays numerados si existen box_2d */}
           <div
             style={{
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: '#0f172a',
+              justifyContent: 'space-between',
+              backgroundColor: '#f8fafc',
               borderRadius: '6px',
               overflow: 'hidden',
-              border: '1px solid #334155',
-              position: 'relative',
-              minHeight: '175px'
+              border: '1.5px solid #cbd5e1',
+              minHeight: '190px'
             }}
           >
-            {data.image ? (
-              <img
-                src={data.image}
-                alt="Evidencia fotográfica IA"
-                crossOrigin="anonymous"
-                style={{
-                  maxHeight: '195px',
-                  width: '100%',
-                  objectFit: 'contain',
-                  display: 'block'
-                }}
-              />
-            ) : (
-              <div style={{ padding: '20px', color: '#94a3b8', fontSize: '0.7rem', textAlign: 'center' }}>
-                Registro fotográfico archivado en historial digital
-              </div>
-            )}
+            <div style={{ position: 'relative', width: '100%', flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              {data.image ? (
+                <div style={{ position: 'relative', display: 'inline-block', width: '100%' }}>
+                  <img
+                    src={data.image}
+                    alt="Evidencia fotográfica IA"
+                    crossOrigin="anonymous"
+                    style={{
+                      maxHeight: '220px',
+                      width: '100%',
+                      objectFit: 'contain',
+                      display: 'block'
+                    }}
+                  />
+                  {annotatedBoxes.map((b) => (
+                    <div
+                      key={b.index}
+                      style={{
+                        position: 'absolute',
+                        top: `${b.coords!.top}%`,
+                        left: `${b.coords!.left}%`,
+                        width: `${b.coords!.width}%`,
+                        height: `${b.coords!.height}%`,
+                        border: '2px solid #dc2626',
+                        borderRadius: '3px',
+                        boxSizing: 'border-box',
+                        pointerEvents: 'none'
+                      }}
+                    >
+                      <span
+                        style={{
+                          position: 'absolute',
+                          top: '-1px',
+                          left: '-1px',
+                          backgroundColor: '#dc2626',
+                          color: '#ffffff',
+                          fontSize: '0.52rem',
+                          fontWeight: 900,
+                          padding: '1px 4px',
+                          lineHeight: 1.1,
+                          borderBottomRightRadius: '3px'
+                        }}
+                      >
+                        #{b.index}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div style={{ padding: '20px', color: '#64748b', fontSize: '0.7rem', textAlign: 'center' }}>
+                  Registro fotográfico archivado en historial digital
+                </div>
+              )}
+            </div>
             <div
               style={{
                 width: '100%',
-                backgroundColor: '#1e293b',
-                color: '#e2e8f0',
-                fontSize: '0.58rem',
-                fontWeight: 700,
+                backgroundColor: '#e2e8f0',
+                color: '#1e293b',
+                fontSize: '0.56rem',
+                fontWeight: 800,
                 padding: '4px 6px',
                 textAlign: 'center',
-                borderTop: '1px solid #334155'
+                borderTop: '1px solid #cbd5e1'
               }}
             >
-              EVIDENCIA ÓPTICA · {formattedDate}
+              EVIDENCIA ÓPTICA{annotatedBoxes.length > 0 ? ` · ${annotatedBoxes.length} ZONA(S) MARCADAS` : ''} · {formattedDate}
             </div>
           </div>
 
@@ -450,10 +583,10 @@ export default function AiReportPdfGenerator({
                 border: '1px solid #e2e8f0'
               }}
             >
-              <div style={{ fontSize: '0.62rem', fontWeight: 900, color: '#1e40af', textTransform: 'uppercase', marginBottom: '3px' }}>
+              <div style={{ fontSize: '0.61rem', fontWeight: 900, color: '#1e40af', textTransform: 'uppercase', marginBottom: '3px' }}>
                 DIAGNÓSTICO TÉCNICO AUTOMATIZADO
               </div>
-              <p style={{ margin: 0, fontSize: '0.73rem', color: '#1e293b', lineHeight: 1.45 }}>
+              <p style={{ margin: 0, fontSize: '0.72rem', color: '#1e293b', lineHeight: 1.45 }}>
                 {generalAssessmentText}
               </p>
             </div>
@@ -469,16 +602,18 @@ export default function AiReportPdfGenerator({
             >
               <div
                 style={{
-                  fontSize: '0.62rem',
+                  fontSize: '0.61rem',
                   fontWeight: 900,
                   color: isCompliant ? '#166534' : '#be123c',
                   textTransform: 'uppercase',
                   marginBottom: '3px'
                 }}
               >
-                {isCompliant ? 'MEDIDA DE MANTENIMIENTO PREVENTIVO' : '⚠️ ACCIÓN CORRECTIVA INMEDIATA (PLAZO: INMEDIATO / < 24 HS)'}
+                {isCompliant
+                  ? 'MEDIDA DE MANTENIMIENTO PREVENTIVO'
+                  : '⚠️ ACCIÓN CORRECTIVA INMEDIATA (PLAZO: INMEDIATO / < 24 HS)'}
               </div>
-              <p style={{ margin: 0, fontSize: '0.73rem', fontWeight: 700, color: isCompliant ? '#14532d' : '#881337', lineHeight: 1.4 }}>
+              <p style={{ margin: 0, fontSize: '0.72rem', fontWeight: 700, color: isCompliant ? '#14532d' : '#881337', lineHeight: 1.4 }}>
                 {immediateActionText}
               </p>
             </div>
@@ -492,10 +627,10 @@ export default function AiReportPdfGenerator({
                   border: '1px solid #fde68a'
                 }}
               >
-                <div style={{ fontSize: '0.6rem', fontWeight: 900, color: '#92400e', textTransform: 'uppercase', marginBottom: '2px' }}>
+                <div style={{ fontSize: '0.59rem', fontWeight: 900, color: '#92400e', textTransform: 'uppercase', marginBottom: '2px' }}>
                   OBSERVACIONES DEL PROFESIONAL ACTUANTE
                 </div>
-                <p style={{ margin: 0, fontSize: '0.71rem', color: '#78350f', lineHeight: 1.35 }}>
+                <p style={{ margin: 0, fontSize: '0.7rem', color: '#78350f', lineHeight: 1.35 }}>
                   {data.notes || data.observations}
                 </p>
               </div>
@@ -505,20 +640,13 @@ export default function AiReportPdfGenerator({
       </div>
 
       {/* 5. SECCIÓN III: MATRIZ TÉCNICA DE EVALUACIÓN (EPP O RIESGOS GENERALES) */}
-      <div
-        className="no-break"
-        style={{
-          marginBottom: '12px',
-          pageBreakInside: 'avoid',
-          breakInside: 'avoid'
-        }}
-      >
+      <div className="no-break" style={{ marginBottom: '10px', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
         <div
           style={{
             backgroundColor: '#0f172a',
             color: '#ffffff',
             padding: '5px 10px',
-            fontSize: '0.68rem',
+            fontSize: '0.67rem',
             fontWeight: 900,
             textTransform: 'uppercase',
             letterSpacing: '0.06em',
@@ -532,21 +660,14 @@ export default function AiReportPdfGenerator({
         </div>
 
         {!isGeneralRisks ? (
-          <table
-            style={{
-              width: '100%',
-              borderCollapse: 'collapse',
-              fontSize: '0.68rem',
-              border: '1px solid #cbd5e1'
-            }}
-          >
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.67rem', border: '1px solid #cbd5e1' }}>
             <thead>
               <tr style={{ backgroundColor: '#f1f5f9', color: '#1e293b', textAlign: 'left' }}>
-                <th style={{ padding: '6px 7px', border: '1px solid #cbd5e1', width: '9%', fontWeight: 900 }}>CÓD.</th>
-                <th style={{ padding: '6px 7px', border: '1px solid #cbd5e1', width: '25%', fontWeight: 900 }}>ELEMENTO DE PROTECCIÓN (EPP)</th>
-                <th style={{ padding: '6px 7px', border: '1px solid #cbd5e1', width: '17%', fontWeight: 900 }}>CERTIFICACIÓN / IRAM</th>
-                <th style={{ padding: '6px 7px', border: '1px solid #cbd5e1', width: '14%', fontWeight: 900, textAlign: 'center' }}>ESTADO IA</th>
-                <th style={{ padding: '6px 7px', border: '1px solid #cbd5e1', width: '35%', fontWeight: 900 }}>PRESCRIPCIÓN TÉCNICA / ACCIÓN</th>
+                <th style={{ padding: '5px 7px', border: '1px solid #cbd5e1', width: '9%', fontWeight: 900 }}>CÓD.</th>
+                <th style={{ padding: '5px 7px', border: '1px solid #cbd5e1', width: '25%', fontWeight: 900 }}>ELEMENTO DE PROTECCIÓN (EPP)</th>
+                <th style={{ padding: '5px 7px', border: '1px solid #cbd5e1', width: '17%', fontWeight: 900 }}>CERTIFICACIÓN / IRAM</th>
+                <th style={{ padding: '5px 7px', border: '1px solid #cbd5e1', width: '14%', fontWeight: 900, textAlign: 'center' }}>ESTADO IA</th>
+                <th style={{ padding: '5px 7px', border: '1px solid #cbd5e1', width: '35%', fontWeight: 900 }}>PRESCRIPCIÓN TÉCNICA / ACCIÓN</th>
               </tr>
             </thead>
             <tbody>
@@ -557,7 +678,7 @@ export default function AiReportPdfGenerator({
                   </td>
                   <td style={{ padding: '5px 7px', border: '1px solid #cbd5e1', fontWeight: 800, color: '#0f172a' }}>
                     {item.label}
-                    <div style={{ fontSize: '0.58rem', fontWeight: 600, color: '#64748b' }}>{item.legal}</div>
+                    <div style={{ fontSize: '0.57rem', fontWeight: 600, color: '#64748b' }}>{item.legal}</div>
                   </td>
                   <td style={{ padding: '5px 7px', border: '1px solid #cbd5e1', fontWeight: 700, color: '#334155' }}>
                     {item.norm}
@@ -568,14 +689,14 @@ export default function AiReportPdfGenerator({
                         display: 'inline-block',
                         padding: '2px 7px',
                         borderRadius: '999px',
-                        fontSize: '0.6rem',
+                        fontSize: '0.59rem',
                         fontWeight: 900,
-                        backgroundColor: item.pass ? '#dcfce7' : (item.required ? '#fee2e2' : '#fef3c7'),
-                        color: item.pass ? '#166534' : (item.required ? '#991b1b' : '#92400e'),
-                        border: `1px solid ${item.pass ? '#86efac' : (item.required ? '#fca5a5' : '#fde68a')}`
+                        backgroundColor: item.pass ? '#dcfce7' : item.required ? '#fee2e2' : '#fef3c7',
+                        color: item.pass ? '#166534' : item.required ? '#991b1b' : '#92400e',
+                        border: `1px solid ${item.pass ? '#86efac' : item.required ? '#fca5a5' : '#fde68a'}`
                       }}
                     >
-                      {item.pass ? '✓ CUMPLE' : (item.required ? '✕ FALTA EPP' : 'VERIFICAR')}
+                      {item.pass ? '✓ CUMPLE' : item.required ? '✕ FALTA EPP' : 'VERIFICAR'}
                     </span>
                   </td>
                   <td style={{ padding: '5px 7px', border: '1px solid #cbd5e1', color: '#1e293b', lineHeight: 1.35 }}>
@@ -586,20 +707,14 @@ export default function AiReportPdfGenerator({
             </tbody>
           </table>
         ) : (
-          <table
-            style={{
-              width: '100%',
-              borderCollapse: 'collapse',
-              fontSize: '0.69rem',
-              border: '1px solid #cbd5e1'
-            }}
-          >
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.68rem', border: '1px solid #cbd5e1' }}>
             <thead>
               <tr style={{ backgroundColor: '#f1f5f9', color: '#1e293b', textAlign: 'left' }}>
-                <th style={{ padding: '6px 7px', border: '1px solid #cbd5e1', width: '7%', textAlign: 'center', fontWeight: 900 }}>N°</th>
-                <th style={{ padding: '6px 7px', border: '1px solid #cbd5e1', width: '28%', fontWeight: 900 }}>PELIGRO / DESVÍO DETECTADO EN IMAGEN</th>
-                <th style={{ padding: '6px 7px', border: '1px solid #cbd5e1', width: '13%', textAlign: 'center', fontWeight: 900 }}>SEVERIDAD</th>
-                <th style={{ padding: '6px 7px', border: '1px solid #cbd5e1', width: '52%', fontWeight: 900 }}>MEDIDA CORRECTIVA / PREVENTIVA OBLIGATORIA</th>
+                <th style={{ padding: '5px 6px', border: '1px solid #cbd5e1', width: '6%', textAlign: 'center', fontWeight: 900 }}>N°</th>
+                <th style={{ padding: '5px 7px', border: '1px solid #cbd5e1', width: '25%', fontWeight: 900 }}>PELIGRO / DESVÍO DETECTADO</th>
+                <th style={{ padding: '5px 6px', border: '1px solid #cbd5e1', width: '12%', textAlign: 'center', fontWeight: 900 }}>SEVERIDAD</th>
+                <th style={{ padding: '5px 6px', border: '1px solid #cbd5e1', width: '15%', textAlign: 'center', fontWeight: 900 }}>PLAZO SUGERIDO</th>
+                <th style={{ padding: '5px 7px', border: '1px solid #cbd5e1', width: '42%', fontWeight: 900 }}>MEDIDA CORRECTIVA / PREVENTIVA</th>
               </tr>
             </thead>
             <tbody>
@@ -611,26 +726,26 @@ export default function AiReportPdfGenerator({
                     sevLower.includes('crít') || sevLower.includes('crit')
                       ? { bg: '#fee2e2', text: '#991b1b', border: '#fca5a5' }
                       : sevLower.includes('alt')
-                        ? { bg: '#ffedd5', text: '#9a3412', border: '#fdba74' }
-                        : sevLower.includes('med')
-                          ? { bg: '#fef9c3', text: '#854d0e', border: '#fde047' }
-                          : { bg: '#dcfce7', text: '#166534', border: '#86efac' };
+                      ? { bg: '#ffedd5', text: '#9a3412', border: '#fdba74' }
+                      : sevLower.includes('med')
+                      ? { bg: '#fef9c3', text: '#854d0e', border: '#fde047' }
+                      : { bg: '#dcfce7', text: '#166534', border: '#86efac' };
 
                   return (
                     <tr key={i} style={{ backgroundColor: i % 2 === 0 ? '#ffffff' : '#f8fafc' }}>
-                      <td style={{ padding: '6px 7px', border: '1px solid #cbd5e1', textAlign: 'center', fontWeight: 900, color: '#dc2626' }}>
+                      <td style={{ padding: '5px 6px', border: '1px solid #cbd5e1', textAlign: 'center', fontWeight: 900, color: '#dc2626' }}>
                         #{i + 1}
                       </td>
-                      <td style={{ padding: '6px 7px', border: '1px solid #cbd5e1', fontWeight: 800, color: '#0f172a' }}>
+                      <td style={{ padding: '5px 7px', border: '1px solid #cbd5e1', fontWeight: 800, color: '#0f172a' }}>
                         {det.label || 'Condición insegura detectada'}
                       </td>
-                      <td style={{ padding: '6px 7px', border: '1px solid #cbd5e1', textAlign: 'center' }}>
+                      <td style={{ padding: '5px 6px', border: '1px solid #cbd5e1', textAlign: 'center' }}>
                         <span
                           style={{
                             display: 'inline-block',
-                            padding: '2px 8px',
+                            padding: '2px 7px',
                             borderRadius: '999px',
-                            fontSize: '0.6rem',
+                            fontSize: '0.58rem',
                             fontWeight: 900,
                             textTransform: 'uppercase',
                             backgroundColor: sevColor.bg,
@@ -641,7 +756,10 @@ export default function AiReportPdfGenerator({
                           {sev}
                         </span>
                       </td>
-                      <td style={{ padding: '6px 7px', border: '1px solid #cbd5e1', color: '#1e293b', lineHeight: 1.35 }}>
+                      <td style={{ padding: '5px 6px', border: '1px solid #cbd5e1', textAlign: 'center', fontWeight: 700, color: '#334155', fontSize: '0.62rem' }}>
+                        {getDeadlineForSeverity(sevLower)}
+                      </td>
+                      <td style={{ padding: '5px 7px', border: '1px solid #cbd5e1', color: '#1e293b', lineHeight: 1.35 }}>
                         {det.recommendation || 'Implementar control de ingeniería/administrativo y señalizar el área conforme Ley 19.587 / Dec. 351/79.'}
                       </td>
                     </tr>
@@ -650,23 +768,26 @@ export default function AiReportPdfGenerator({
               ) : foundRisks.length > 0 ? (
                 foundRisks.map((riskText: string, i: number) => (
                   <tr key={i} style={{ backgroundColor: i % 2 === 0 ? '#ffffff' : '#f8fafc' }}>
-                    <td style={{ padding: '6px 7px', border: '1px solid #cbd5e1', textAlign: 'center', fontWeight: 900, color: '#dc2626' }}>
+                    <td style={{ padding: '5px 6px', border: '1px solid #cbd5e1', textAlign: 'center', fontWeight: 900, color: '#dc2626' }}>
                       #{i + 1}
                     </td>
-                    <td style={{ padding: '6px 7px', border: '1px solid #cbd5e1', fontWeight: 800, color: '#0f172a' }}>
+                    <td style={{ padding: '5px 7px', border: '1px solid #cbd5e1', fontWeight: 800, color: '#0f172a' }}>
                       {riskText}
                     </td>
-                    <td style={{ padding: '6px 7px', border: '1px solid #cbd5e1', textAlign: 'center', fontWeight: 800, color: '#c2410c' }}>
+                    <td style={{ padding: '5px 6px', border: '1px solid #cbd5e1', textAlign: 'center', fontWeight: 800, color: '#c2410c' }}>
                       ALTO / MEDIO
                     </td>
-                    <td style={{ padding: '6px 7px', border: '1px solid #cbd5e1', color: '#1e293b' }}>
+                    <td style={{ padding: '5px 6px', border: '1px solid #cbd5e1', textAlign: 'center', fontWeight: 700, color: '#334155', fontSize: '0.62rem' }}>
+                      Urgente (48–72 hs)
+                    </td>
+                    <td style={{ padding: '5px 7px', border: '1px solid #cbd5e1', color: '#1e293b' }}>
                       Regularizar condición observada y verificar cumplimiento conforme Decreto 351/79.
                     </td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan={4} style={{ padding: '10px', border: '1px solid #cbd5e1', textAlign: 'center', color: '#15803d', fontWeight: 700 }}>
+                  <td colSpan={5} style={{ padding: '10px', border: '1px solid #cbd5e1', textAlign: 'center', color: '#15803d', fontWeight: 700 }}>
                     ✓ No se registraron desvíos ni condiciones inseguras críticas en la escena relevada.
                   </td>
                 </tr>
@@ -679,11 +800,11 @@ export default function AiReportPdfGenerator({
         {!isGeneralRisks && (foundRisks.length > 0 || detections.some((d: any) => d.recommendation)) && (
           <div
             style={{
-              padding: '8px 10px',
+              padding: '7px 10px',
               border: '1px solid #cbd5e1',
               borderTop: 'none',
               backgroundColor: '#fffbeb',
-              fontSize: '0.68rem'
+              fontSize: '0.67rem'
             }}
           >
             <div style={{ fontWeight: 900, color: '#92400e', textTransform: 'uppercase', marginBottom: '3px' }}>
@@ -693,31 +814,26 @@ export default function AiReportPdfGenerator({
               {foundRisks.map((r, idx) => (
                 <li key={`fr-${idx}`}>{r}</li>
               ))}
-              {detections.filter((d: any) => d.recommendation).map((d: any, idx: number) => (
-                <li key={`dr-${idx}`}>
-                  <strong>{d.label}:</strong> {d.recommendation}
-                </li>
-              ))}
+              {detections
+                .filter((d: any) => d.recommendation)
+                .map((d: any, idx: number) => (
+                  <li key={`dr-${idx}`}>
+                    <strong>{d.label}:</strong> {d.recommendation}
+                  </li>
+                ))}
             </ul>
           </div>
         )}
       </div>
 
       {/* 6. SECCIÓN IV: ENCUADRE LEGAL Y NORMATIVO APLICABLE */}
-      <div
-        className="no-break"
-        style={{
-          marginBottom: '10px',
-          pageBreakInside: 'avoid',
-          breakInside: 'avoid'
-        }}
-      >
+      <div className="no-break" style={{ marginBottom: '10px', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
         <div
           style={{
             backgroundColor: '#1e293b',
             color: '#ffffff',
             padding: '4px 10px',
-            fontSize: '0.64rem',
+            fontSize: '0.63rem',
             fontWeight: 900,
             textTransform: 'uppercase',
             letterSpacing: '0.06em',
@@ -733,13 +849,15 @@ export default function AiReportPdfGenerator({
             border: '1px solid #cbd5e1',
             borderTop: 'none',
             backgroundColor: '#f8fafc',
-            fontSize: '0.67rem',
+            fontSize: '0.66rem',
             color: '#334155'
           }}
         >
           <ul style={{ margin: 0, paddingLeft: '16px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '3px 14px' }}>
             {applicableLegislation.map((leg, i) => (
-              <li key={i} style={{ fontWeight: 600 }}>{leg}</li>
+              <li key={i} style={{ fontWeight: 600 }}>
+                {leg}
+              </li>
             ))}
           </ul>
         </div>
@@ -751,8 +869,8 @@ export default function AiReportPdfGenerator({
           ...data,
           professionalSignature: signature?.signature || data.professionalSignature,
           professionalStamp: signature?.stamp || data.professionalStamp,
-          professionalName: profile?.name || data.professionalName,
-          professionalLicense: profile?.license || data.professionalLicense
+          professionalName: profName,
+          professionalLicense: profLicense
         }}
         box1={
           showSignatures.operator !== false

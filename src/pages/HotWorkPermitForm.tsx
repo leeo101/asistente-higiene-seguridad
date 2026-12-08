@@ -32,7 +32,7 @@ export default function HotWorkPermitForm(): React.ReactElement | null {
   const [operatorCuil, setOperatorCuil] = useState('');
   const [supervisorName, setSupervisorName] = useState('');
   const [fireWatchName, setFireWatchName] = useState('');
-  const [fireWatchPostCheckTime, setFireWatchPostCheckTime] = useState<number>(30);
+  const [fireWatchPostCheckTime, setFireWatchPostCheckTime] = useState<number>(60);
 
   // Atmósfera
   const [gasRequired, setGasRequired] = useState(false);
@@ -43,16 +43,16 @@ export default function HotWorkPermitForm(): React.ReactElement | null {
   const [testerName, setTesterName] = useState('');
   const [equipmentModel, setEquipmentModel] = useState('');
 
-  // Checklist NFPA 51B
+  // Checklist NFPA 51B (inicia sin tildar para forzar verificación real en campo)
   const [checklist, setChecklist] = useState<Record<string, boolean>>({
-    combustiblesCleared11m: true,
-    floorsProtected: true,
-    wallHolesCovered: true,
-    pipesPurgedInerted: true,
-    extinguisherOnSite: true,
-    fireScreensInstalled: true,
-    ventilationActive: true,
-    fireWatchAssigned: true,
+    combustiblesCleared11m: false,
+    floorsProtected: false,
+    wallHolesCovered: false,
+    pipesPurgedInerted: false,
+    extinguisherOnSite: false,
+    fireScreensInstalled: false,
+    ventilationActive: false,
+    fireWatchAssigned: false,
     sprinklersProtected: false
   });
   const [extinguisherType, setExtinguisherType] = useState('ABC 5kg');
@@ -278,8 +278,8 @@ export default function HotWorkPermitForm(): React.ReactElement | null {
       return;
     }
 
-    if (gasRequired && lelPercent >= 10) {
-      toast.error('¡Peligro! El LEL medido supera el 10%. No se puede habilitar trabajo en caliente.');
+    if (gasRequired && lelPercent > 0) {
+      toast.error('¡Peligro! Para trabajo en caliente se exige 0% LEL (NFPA 51B / Dec. 351/79). No se puede habilitar.');
       return;
     }
 

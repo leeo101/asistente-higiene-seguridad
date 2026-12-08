@@ -5,11 +5,13 @@ import {
   Download, QrCode, Info, Footprints, Hand, Glasses, Ear, Shirt,
   Wind, Eye, Flame, Activity, HelpCircle, User, Calendar, ShieldCheck, Award, X,
   Zap, Snowflake, Droplets, Briefcase, Pencil, Tag, AlertTriangle, Printer,
-  Sparkles, Check, Building, FileSignature, RefreshCw
+  Sparkles, Check, Building, FileSignature, RefreshCw, Search, Layers, Loader2
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import ConfirmModal from '../components/ConfirmModal';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import { useSync } from '../contexts/SyncContext';
+import { useCompany } from '../contexts/CompanyContext';
 import { downloadCSV } from '../services/exportCsv';
 import { usePaywall } from '../hooks/usePaywall';
 import PPEReceiptPdfGenerator from '../components/PPEReceiptPdfGenerator';
@@ -20,7 +22,17 @@ import QRSignatureModal from '../components/QRSignatureModal';
 import type { PPEItem } from '../types/ppe';
 import { OFFICIAL_PPE_USEFUL_LIFE, CRITICAL_PPE_TYPES } from '../types/ppe';
 import { evaluatePPEFleetCompliance, calculatePPEExpiryDays } from '../utils/srtProtocols';
-import { printElementAsDocument } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
+import {
+  PPE_KIT_PRESETS,
+  filterPPEItems,
+  mergePPEWorkerSuggestions,
+  buildPPERenewalDraft,
+  buildPPEKitItems,
+  buildExpiredPPECapaPayload,
+  type PPEStatusFilter,
+  type PPEKitPreset,
+} from '../utils/ppeHelpers';
 
 const EPP_TYPES = [
   'Casco de seguridad', 'Calzado de seguridad', 'Guantes de trabajo',
@@ -187,11 +199,16 @@ const EMPTY_FORM = {
 export default function PPETracker(): React.ReactElement | null {
   const { requirePro } = usePaywall();
   const navigate = useNavigate();
-  const { syncCollection } = useSync();
+  const { syncCollection, syncPulse } = useSync();
+  const { activeCompany } = useCompany();
   const [items, setItems] = useState<PPEItem[]>([]);
   const [isFormVisible, setIsFormVisible] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [selectedEppCategory, setSelectedEppCategory] = useState<string>('todos');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<PPEStatusFilter>('all');
+  const [deleteTarget, setDeleteTarget] = useState<any>(null);
+  const [downloadingReceiptPdf, setDownloadingReceiptPdf] = useState(false);
   const [isReceiptModalOpen, setIsReceiptModalOpen] = useState(false);
   const [receiptFilterWorker, setReceiptFilterWorker] = useState<string>('all');
   const [receiptMeta, setReceiptMeta] = useState({
@@ -213,38 +230,28 @@ export default function PPETracker(): React.ReactElement | null {
   useEffect(() => {
     try {
       const saved = localStorage.getItem('personalData');
-      if (saved) {
-        const pd = JSON.parse(saved);
-        if (pd.company && !form.company) {
-          setForm(prev => ({ ...prev, company: pd.company }));
-        }
+      const pd = saved ? JSON.parse(saved) : {};
+      const defaultCompany = activeCompany?.name || pd.company || '';
+      if (defaultCompany && !form.company) {
+        setForm(prev => ({ ...prev, company: defaultCompany }));
       }
     } catch {}
-  }, []);
+  }, [activeCompany?.name]);
 
   useEffect(() => {
     setItems(safeGetLocalStorage<PPEItem[]>('ppe_items', []));
-  }, []);
+  }, [syncPulse]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [isFormVisible]);
 
-  // Lista de trabajadores registrados previamente para sugerencias rápidas
+  // Lista unificada de trabajadores (EPPs previos + Aptitudes Médicas + Nómina)
   const existingWorkers = useMemo(() => {
-    const map = new Map<string, { name: string; dni: string; puesto: string; company?: string }>();
-    items.forEach(i => {
-      if (i.responsible && !map.has(i.responsible.toLowerCase().trim())) {
-        map.set(i.responsible.toLowerCase().trim(), {
-          name: i.responsible,
-          dni: i.workerDni || '',
-          puesto: i.puesto || '',
-          company: i.company || ''
-        });
-      }
-    });
-    return Array.from(map.values());
-  }, [items]);
+    const med = safeGetLocalStorage<any[]>('ehs_medical_db', []);
+    const roster = safeGetLocalStorage<any[]>('ehs_workers_roster', []);
+    return mergePPEWorkerSuggestions(items, med, roster);
+  }, [items, syncPulse]);
 
   const save = async (updated: PPEItem[]) => {
     setItems(updated);
@@ -375,8 +382,94 @@ export default function PPETracker(): React.ReactElement | null {
   };
 
   const handleDelete = (id: any) => {
-    save(items.filter((i) => i.id !== id));
+    setDeleteTarget(id);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (deleteTarget === null) return;
+    await save(items.filter((i) => i.id !== deleteTarget));
+    setDeleteTarget(null);
     toast.success('EPP eliminado del inventario');
+  };
+
+  const handleRenew = (item: PPEItem) => {
+    const draft = buildPPERenewalDraft(item);
+    const isStandard = EPP_TYPES.includes(item.type);
+    setForm({
+      ...EMPTY_FORM,
+      ...draft,
+      type: isStandard ? item.type : 'Otro',
+      custom: isStandard ? '' : item.type,
+    });
+    setWorkerSignature(null);
+    setIsFormVisible(true);
+    toast.success(`Reposición preparada para ${item.type} (${item.responsible})`);
+  };
+
+  const handleApplyKit = async (kit: PPEKitPreset) => {
+    if (!form.responsible?.trim()) {
+      toast.error('Primero ingresá el nombre del trabajador receptor (Bloque 2) para asignar el kit.');
+      return;
+    }
+    const kitItems = buildPPEKitItems({
+      kit,
+      responsible: form.responsible,
+      workerDni: form.workerDni,
+      puesto: form.puesto,
+      company: form.company || activeCompany?.name || '',
+      purchaseDate: form.purchaseDate || getTodayDate(),
+      deliveryReason: form.deliveryReason || 'Dotación Inicial / Ingreso',
+      trained: form.trained ?? true,
+      signature: form.signature || workerSignature || null,
+    });
+    const updated = [...kitItems, ...items];
+    await save(updated);
+    toast.success(`${kit.label} (${kitItems.length} EPPs) registrado para ${form.responsible} ✅`);
+    setForm({ ...EMPTY_FORM, company: activeCompany?.name || form.company || '' });
+    setWorkerSignature(null);
+    setIsFormVisible(false);
+  };
+
+  const handleCreateExpiredCapa = () => {
+    const payload = buildExpiredPPECapaPayload({
+      expiredItems: expiredItemsList,
+      company: activeCompany?.name || expiredItemsList[0]?.company || 'Empresa',
+    });
+    if (!payload) {
+      toast('No hay EPPs vencidos para escalar a CAPA.');
+      return;
+    }
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success(`Acción CAPA creada por ${expiredItemsList.length} EPP vencido(s) ✅`);
+  };
+
+  const handleDownloadReceiptPdf = async (elementId: string = 'ppe-receipt-pdf') => {
+    requirePro(async () => {
+      setDownloadingReceiptPdf(true);
+      const toastId = toast.loading('Generando PDF Constancia Res. SRT 299/11...');
+      try {
+        const blob = await generatePdfBlob(elementId, true);
+        const safeWorker = String(receiptMeta.trabajadorNombre || 'Trabajador').replace(/[^a-zA-Z0-9_-]+/g, '_');
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Constancia_EPP_Res299_${safeWorker}_${todayStr}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        toast.success('Constancia PDF descargada correctamente', { id: toastId });
+      } catch (err) {
+        console.error('[PPETracker] Error descargando PDF:', err);
+        toast.error('Error al generar el PDF. Probá con Imprimir.', { id: toastId });
+      } finally {
+        setDownloadingReceiptPdf(false);
+      }
+    });
   };
 
   const handleExport = () => {
@@ -467,13 +560,22 @@ export default function PPETracker(): React.ReactElement | null {
 
   // Cálculos estadísticos para el panel de salud superior
   const total = items.length;
-  const expired = items.filter((i) => getDaysUntilExpiry(i.purchaseDate, i.lifeMonths) !== null && getDaysUntilExpiry(i.purchaseDate, i.lifeMonths)! < 0).length;
+  const expiredItemsList = useMemo(
+    () => items.filter((i) => getDaysUntilExpiry(i.purchaseDate, i.lifeMonths) !== null && getDaysUntilExpiry(i.purchaseDate, i.lifeMonths)! < 0),
+    [items]
+  );
+  const expired = expiredItemsList.length;
   const expiring = items.filter((i) => {
     const d = getDaysUntilExpiry(i.purchaseDate, i.lifeMonths);
     return d !== null && d >= 0 && d <= 30;
   }).length;
   const active = total - expired - expiring;
   const protectionScore = total > 0 ? Math.round((active + expiring) / total * 100) : 100;
+
+  const filteredItems = useMemo(
+    () => filterPPEItems(items, { search: searchTerm, status: statusFilter }),
+    [items, searchTerm, statusFilter]
+  );
 
   // Motor normativo Res. SRT 299/11 — evaluación de cumplimiento
   const fleetCompliance = useMemo(() => {
@@ -603,18 +705,88 @@ export default function PPETracker(): React.ReactElement | null {
                     </div>
 
                     <div className="grid grid-cols-3 gap-3">
-                      <div className="bg-emerald-500/5 border border-emerald-500/15 rounded-2xl p-3 text-center">
+                      <button
+                        type="button"
+                        onClick={() => setStatusFilter((s) => (s === 'active' ? 'all' : 'active'))}
+                        className={`bg-emerald-500/5 border rounded-2xl p-3 text-center cursor-pointer transition-all ${
+                          statusFilter === 'active' ? 'border-emerald-500 ring-2 ring-emerald-500/30' : 'border-emerald-500/15 hover:border-emerald-400'
+                        }`}
+                      >
                         <div className="text-2xl font-black text-emerald-600">{active}</div>
                         <div className="text-[0.65rem] text-slate-500 font-bold uppercase tracking-wider mt-0.5">Vigentes</div>
-                      </div>
-                      <div className="bg-amber-500/5 border border-amber-500/15 rounded-2xl p-3 text-center">
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setStatusFilter((s) => (s === 'expiring' ? 'all' : 'expiring'))}
+                        className={`bg-amber-500/5 border rounded-2xl p-3 text-center cursor-pointer transition-all ${
+                          statusFilter === 'expiring' ? 'border-amber-500 ring-2 ring-amber-500/30' : 'border-amber-500/15 hover:border-amber-400'
+                        }`}
+                      >
                         <div className="text-2xl font-black text-amber-600">{expiring}</div>
                         <div className="text-[0.65rem] text-slate-500 font-bold uppercase tracking-wider mt-0.5">Por Vencer</div>
-                      </div>
-                      <div className="bg-red-500/5 border border-red-500/15 rounded-2xl p-3 text-center">
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setStatusFilter((s) => (s === 'expired' ? 'all' : 'expired'))}
+                        className={`bg-red-500/5 border rounded-2xl p-3 text-center cursor-pointer transition-all ${
+                          statusFilter === 'expired' ? 'border-red-500 ring-2 ring-red-500/30' : 'border-red-500/15 hover:border-red-400'
+                        }`}
+                      >
                         <div className="text-2xl font-black text-red-600">{expired}</div>
                         <div className="text-[0.65rem] text-slate-500 font-bold uppercase tracking-wider mt-0.5">Vencidos</div>
+                      </button>
+                    </div>
+
+                    {expired > 0 && (
+                      <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between flex-wrap gap-2">
+                        <span className="text-xs font-bold text-red-600 dark:text-red-400 flex items-center gap-1.5">
+                          <TriangleAlert size={15} /> Hay {expired} EPP vencido(s) que requieren reposición inmediata (Res. SRT 299/11).
+                        </span>
+                        <button
+                          type="button"
+                          onClick={handleCreateExpiredCapa}
+                          className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold border-none cursor-pointer flex items-center gap-1.5 transition-colors"
+                        >
+                          <TriangleAlert size={13} /> Crear CAPA por vencidos
+                        </button>
                       </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Buscador y filtros rápidos de estado */}
+                {items.length > 0 && (
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 mb-4">
+                    <div className="relative flex-1">
+                      <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                      <input
+                        type="text"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        placeholder="Buscar por trabajador, DNI, tipo de EPP, puesto o marca..."
+                        className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-800 dark:text-slate-100 outline-none focus:border-emerald-500"
+                      />
+                    </div>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {([
+                        { id: 'all', label: `Todos (${total})` },
+                        { id: 'active', label: `Vigentes (${active})` },
+                        { id: 'expiring', label: `Por vencer (${expiring})` },
+                        { id: 'expired', label: `Vencidos (${expired})` },
+                      ] as const).map((tab) => (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setStatusFilter(tab.id)}
+                          className={`px-3 py-2 rounded-xl text-[11px] font-extrabold border cursor-pointer transition-colors ${
+                            statusFilter === tab.id
+                              ? 'bg-emerald-600 text-white border-emerald-600'
+                              : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-emerald-400'
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
                     </div>
                   </div>
                 )}
@@ -639,16 +811,21 @@ export default function PPETracker(): React.ReactElement | null {
                       + Cargar Primera Entrega
                     </button>
                   </div>
+                ) : filteredItems.length === 0 ? (
+                  <div className="text-center py-10 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-500">
+                    No se encontraron EPPs que coincidan con el filtro actual.
+                  </div>
                 ) : (
                   <div className="grid grid-cols-1 gap-3">
-                    {items.map((item) => {
+                    {filteredItems.map((item) => {
                       const days = getDaysUntilExpiry(item.purchaseDate, item.lifeMonths);
                       const isExpired = days !== null && days < 0;
+                      const isExpiring = days !== null && days >= 0 && days <= 30;
                       const config = getPPEConfig(item.type);
                       const IconComponent = config.icon;
                       const maxDays = Number(item.lifeMonths || 12) * 30.4;
                       const pct = days !== null ? Math.max(0, Math.min(100, (days / maxDays) * 100)) : 100;
-                      const statusColor = isExpired ? '#ef4444' : days !== null && days <= 30 ? '#f59e0b' : '#10b981';
+                      const statusColor = isExpired ? '#ef4444' : isExpiring ? '#f59e0b' : '#10b981';
 
                       return (
                         <div
@@ -707,7 +884,18 @@ export default function PPETracker(): React.ReactElement | null {
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-2 self-end md:self-center shrink-0">
+                          <div className="flex items-center gap-2 self-end md:self-center shrink-0 flex-wrap">
+                            {(isExpired || isExpiring) && (
+                              <button
+                                type="button"
+                                onClick={() => handleRenew(item)}
+                                title="Registrar reposición por vencimiento con fecha de hoy"
+                                className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold border-none cursor-pointer flex items-center gap-1"
+                              >
+                                <RefreshCw size={13} />
+                                <span>Renovar</span>
+                              </button>
+                            )}
                             {item.responsible && (
                               <button
                                 type="button"
@@ -768,6 +956,33 @@ export default function PPETracker(): React.ReactElement | null {
                     </button>
                   </div>
                 </div>
+
+                {/* KITS RÁPIDOS DE ENTREGA POR PUESTO (solo en nueva entrega) */}
+                {!form.id && (
+                  <div className="bg-indigo-50/70 dark:bg-indigo-950/20 border border-indigo-200/80 dark:border-indigo-900/50 rounded-3xl p-4 sm:p-5 space-y-2.5">
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wide text-indigo-800 dark:text-indigo-300">
+                        <Layers size={15} /> Kits Rápidos por Puesto (Carga Múltiple en 1 Clic)
+                      </div>
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                        Ingresá el nombre del trabajador abajo y tocá un kit para asignarle toda la dotación básica.
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {PPE_KIT_PRESETS.map((kit) => (
+                        <button
+                          key={kit.id}
+                          type="button"
+                          onClick={() => handleApplyKit(kit)}
+                          className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 text-xs font-extrabold text-slate-700 dark:text-slate-200 hover:bg-indigo-600 hover:text-white hover:border-indigo-600 transition-colors cursor-pointer"
+                          title={`Asignar ${kit.items.map((i) => i.type).join(', ')}`}
+                        >
+                          {kit.shortLabel} <span className="opacity-75">({kit.items.length} EPPs)</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {/* BLOQUE 1: SELECTOR DE EPP AGRUPADO */}
                 <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
@@ -1498,6 +1713,14 @@ export default function PPETracker(): React.ReactElement | null {
               </button>
               <button
                 type="button"
+                disabled={downloadingReceiptPdf}
+                onClick={() => handleDownloadReceiptPdf('ppe-receipt-pdf')}
+                className="px-4 py-2.5 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white shadow-md border-none cursor-pointer flex items-center gap-1.5 transition-all"
+              >
+                {downloadingReceiptPdf ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} DESCARGAR PDF
+              </button>
+              <button
+                type="button"
                 onClick={handlePrintReceipt}
                 style={{ background: 'linear-gradient(135deg, #2563eb, #1d4ed8)' }}
                 className="px-5 py-2.5 rounded-xl text-xs font-extrabold text-white shadow-lg border-none cursor-pointer flex items-center gap-1.5 hover:scale-[1.02] active:scale-[0.98] transition-all"
@@ -1545,10 +1768,18 @@ export default function PPETracker(): React.ReactElement | null {
 
               <div className="flex items-center gap-2">
                 <button
+                  type="button"
+                  disabled={downloadingReceiptPdf}
+                  onClick={() => handleDownloadReceiptPdf('ppe-receipt-pdf-preview')}
+                  className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 rounded-xl shadow-lg transition-all cursor-pointer border-0"
+                >
+                  {downloadingReceiptPdf ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} Descargar PDF
+                </button>
+                <button
                   onClick={handlePrintReceipt}
                   className="flex items-center gap-2 px-4 py-2 text-xs font-bold text-slate-950 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 rounded-xl shadow-lg shadow-amber-500/20 transition-all cursor-pointer"
                 >
-                  <Printer size={16} /> Imprimir / PDF
+                  <Printer size={16} /> Imprimir
                 </button>
                 <button
                   onClick={() => setIsPreviewModalOpen(false)}
@@ -1583,10 +1814,22 @@ export default function PPETracker(): React.ReactElement | null {
         </div>
       )}
 
-      <div className="ats-pdf-offscreen" id="ppe-receipt-pdf">
+      {deleteTarget !== null && (
+        <ConfirmModal
+          isOpen={true}
+          onClose={() => setDeleteTarget(null)}
+          onConfirm={handleConfirmDelete}
+          title="¿Eliminar entrega de EPP?"
+          message="Esta acción eliminará el registro de entrega del inventario y no se puede deshacer."
+          iconEmoji="🗑️"
+        />
+      )}
+
+      <div className="ats-pdf-offscreen">
         <PPEReceiptPdfGenerator
           items={receiptFilterWorker === 'all' ? items : items.filter((i) => i.responsible === receiptFilterWorker)}
           receiptData={{ ...receiptMeta, workerSignature }}
+          customId="ppe-receipt-pdf"
         />
       </div>
     </div>

@@ -1,16 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { safeJsonParse } from '../utils/storageHelper';
 import ConfirmModal from '../components/ConfirmModal';
 import { useNavigate, useLocation } from 'react-router-dom';
-
 import {
-  ArrowLeft, Send, ShieldAlert, HardHat,
-  Lightbulb, Gavel, ClipboardList, Copy,
-  Check, Download, Sparkles, Loader2,
-  Mic, MicOff, History, ChevronDown, ChevronUp,
-  RotateCcw, Clock, Database, Zap, Plus, Trash2, Calendar, FileText, QrCode, Share2, Search,
-  Layers, CheckSquare, ArrowRight, ExternalLink } from
-'lucide-react';
+  Send, ShieldAlert, HardHat, Lightbulb, Gavel, Copy, Check, Download, Sparkles, Loader2,
+  Mic, MicOff, History, ChevronDown, ChevronUp, RotateCcw, Clock, Database, Zap, Plus,
+  Trash2, Calendar, FileText, Share2, Search, Layers, CheckSquare, ArrowRight,
+  Cloud, Cpu, RefreshCw, MessageSquarePlus, ClipboardCheck, ShieldCheck, Building2
+} from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { API_BASE_URL } from '../config';
@@ -29,9 +26,16 @@ import { downloadCSV } from '../services/exportCsv';
 import { getErrorMessage } from '../utils/errorUtils';
 import { usePaywall } from '../hooks/usePaywall';
 import { useLanguage } from '../contexts/LanguageContext';
-import { enrichAdvisorResponse } from '../utils/aiAdvisorEnricher';
+import {
+  enrichAdvisorResponse,
+  ADVISOR_SECTORS,
+  ADVISOR_RESPONSE_MODES,
+  type AdvisorSector,
+  type AdvisorResponseMode,
+  type AdvisorSource
+} from '../utils/aiAdvisorEnricher';
 
-function DeleteConfirm({ onConfirm, onCancel }: any) {
+function DeleteConfirm({ onConfirm, onCancel }: { onConfirm: () => void; onCancel: () => void }) {
   return (
     <ConfirmModal
       isOpen={true}
@@ -39,15 +43,15 @@ function DeleteConfirm({ onConfirm, onCancel }: any) {
       onConfirm={onConfirm}
       title="¿Eliminar registro?"
       message="Esta acción no se puede deshacer."
-      iconEmoji="🗑️" />);
-
-
+      iconEmoji="🗑️"
+    />
+  );
 }
 
 // ── Subcomponent for history panel ─────────────────────────────────────────
-function HistoryPanel({ onLoad }) {
+function HistoryPanel({ onLoad }: { onLoad: (item: any) => void }) {
   const [open, setOpen] = useState(false);
-  let history = [];
+  let history: any[] = [];
   try {
     const raw = localStorage.getItem('ai_advisor_history');
     if (raw) {
@@ -57,95 +61,100 @@ function HistoryPanel({ onLoad }) {
       }
     }
   } catch (err) {
-    console.error("Error loading ai_advisor_history:", err);
+    console.error('Error loading ai_advisor_history:', err);
   }
 
   if (history.length === 0) return null;
 
   return (
     <div className="mb-6">
-            <button
+      <button
+        type="button"
         onClick={() => setOpen((o) => !o)}
-        style={{
-
-
-          borderRadius: open ? '14px 14px 0 0' : '14px'
-
-        }} className="w-[100%] flex items-center justify-between bg-[var(--color-surface)] border-[1px_solid_var(--color-border)] p-[0.85rem_1.2rem] cursor-pointer transition-[all_0.2s]">
-        
-                <span className="flex items-center gap-[0.6rem] font-[700] text-[0.9rem]">
-                    <History size={16} color="var(--color-primary)" />
-                    Consultas anteriores ({history.length})
-                </span>
-                {open ? <ChevronUp size={16} color="var(--color-text-muted)" /> : <ChevronDown size={16} color="var(--color-text-muted)" />}
-            </button>
-            {open &&
-      <div className="border-[1px_solid_var(--color-border)] border-top-[none] rounded-[0_0_14px_14px] overflow-[hidden]">
-
-
-        
-                    {history.map((item, i) =>
-        <div
-          key={item.id}
-          style={{
-
-            borderBottom: i < history.length - 1 ? '1px solid var(--color-border)' : 'none'
-
-
-
-          }}
-          onMouseOver={(e) => e.currentTarget.style.background = 'var(--color-surface-hover)'}
-          onMouseOut={(e) => e.currentTarget.style.background = 'var(--color-surface)'} className="p-[0.9rem_1.2rem] flex items-center gap-[1rem] bg-[var(--color-surface)] transition-[background_0.15s]">
-          
-                            <div className="flex-[1] min-w-0">
-                                <div className="font-[600] text-[0.88rem] truncate">
-                                    {item.task}
-                                </div>
-                                <div className="text-[0.72rem] text-[var(--color-text-muted)] flex items-center gap-[0.3rem] mt-[0.2rem]">
-                                    <Clock size={11} />
-                                    {new Date(item.date).toLocaleString(undefined, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                                </div>
-                            </div>
-                            <button
-            onClick={() => onLoad(item)}
-            title="Cargar esta consulta" className="bg-[rgba(59,130,246,0.1)] border-[1px_solid_rgba(59,130,246,0.2)] rounded-[8px] p-[0.4rem_0.7rem] text-[var(--color-primary)] cursor-pointer text-[0.75rem] font-[700] flex items-center gap-[0.3rem] whitespace-nowrap shrink-0">
-
-
-
-
-
-
-
-
-            
-                                <RotateCcw size={12} /> Cargar
-                            </button>
-                        </div>
+        className={`w-full flex items-center justify-between bg-[var(--color-surface)] border border-[var(--color-border)] px-5 py-3.5 cursor-pointer transition-all ${
+          open ? 'rounded-t-2xl' : 'rounded-2xl'
+        }`}
+      >
+        <span className="flex items-center gap-2.5 font-bold text-sm text-[var(--color-text)]">
+          <History size={16} className="text-[var(--color-primary)]" />
+          Consultas anteriores ({history.length})
+        </span>
+        {open ? (
+          <ChevronUp size={16} className="text-[var(--color-text-muted)]" />
+        ) : (
+          <ChevronDown size={16} className="text-[var(--color-text-muted)]" />
         )}
+      </button>
+      {open && (
+        <div className="border border-t-0 border-[var(--color-border)] rounded-b-2xl overflow-hidden divide-y divide-[var(--color-border)]">
+          {history.map((item) => (
+            <div
+              key={item.id}
+              className="px-5 py-3.5 flex items-center gap-4 bg-[var(--color-surface)] hover:bg-[var(--color-surface-hover)] transition-colors"
+            >
+              <div className="flex-1 min-w-0">
+                <div className="font-semibold text-sm text-[var(--color-text)] truncate">
+                  {item.task}
                 </div>
-      }
-        </div>);
-
+                <div className="text-xs text-[var(--color-text-muted)] flex items-center gap-2 mt-0.5 flex-wrap">
+                  <span className="inline-flex items-center gap-1">
+                    <Clock size={11} />
+                    {new Date(item.date).toLocaleString(undefined, {
+                      day: '2-digit',
+                      month: '2-digit',
+                      year: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit'
+                    })}
+                  </span>
+                  {item.sector && item.sector !== 'general' && (
+                    <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-bold uppercase">
+                      {item.sector}
+                    </span>
+                  )}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => onLoad(item)}
+                title="Cargar esta consulta"
+                className="bg-blue-500/10 border border-blue-500/20 rounded-lg px-3 py-1.5 text-[var(--color-primary)] cursor-pointer text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 hover:bg-blue-500/20 transition-colors"
+              >
+                <RotateCcw size={12} /> Cargar
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 const LOADING_MESSAGES = [
-"Analizando contexto de la tarea...",
-"Identificando riesgos potenciales...",
-"Seleccionando Elementos de Protección Personal...",
-"Redactando medidas preventivas...",
-"Consultando la normativa local aplicable...",
-"Dando los toques finales al reporte..."];
-
-
-const QUICK_PROMPTS = [
-  "Necesito hacer un plano de evacuación, ¿qué hago y qué módulo uso?",
-  "Me piden hacer un ATS para montaje y soldadura en altura",
-  "Tengo que hacer un permiso de trabajo con tensión en un tablero",
-  "¿Cómo armo el Programa de Seguridad para una obra?",
-  "Me pidieron medir puesta a tierra, iluminación y carga de fuego",
-  "Limpieza e ingreso a tanque de combustible (espacio confinado)"
+  'Analizando contexto de la tarea...',
+  'Cruzando alertas activas del establecimiento...',
+  'Identificando riesgos potenciales...',
+  'Seleccionando Elementos de Protección Personal...',
+  'Redactando medidas preventivas...',
+  'Consultando la normativa aplicable...',
+  'Preparando módulos y recomendaciones...'
 ];
 
+const QUICK_PROMPTS = [
+  'Necesito hacer un plano de evacuación, ¿qué hago y qué módulo uso?',
+  'Me piden hacer un ATS para montaje y soldadura en altura',
+  'Tengo que hacer un permiso de trabajo con tensión en un tablero',
+  '¿Cómo armo el Programa de Seguridad para una obra?',
+  'Me pidieron medir puesta a tierra, iluminación y carga de fuego',
+  'Limpieza e ingreso a tanque de combustible (espacio confinado)'
+];
+
+const FOLLOWUP_CHIPS = [
+  '¿Y si el trabajo supera los 4 metros de altura?',
+  'Agregá controles para lluvia, viento o intemperie',
+  'Armame un checklist rápido de verificación previa',
+  'Redactá un guion de charla de 5 minutos para la cuadrilla'
+];
 
 export default function AIChatAdvisor(): React.ReactElement | null {
   const { isPro, loading: loadingPaywall } = usePaywall();
@@ -155,20 +164,26 @@ export default function AIChatAdvisor(): React.ReactElement | null {
   const location = useLocation();
   const [showForm, setShowForm] = useState(location.pathname.includes('/nueva'));
   const [task, setTask] = useState('');
+  const [sector, setSector] = useState<AdvisorSector>('general');
+  const [mode, setMode] = useState<AdvisorResponseMode>('completo');
   const [loading, setLoading] = useState(false);
+  const [loadingFollowUp, setLoadingFollowUp] = useState(false);
+  const [followUpInput, setFollowUpInput] = useState('');
   const [loadingTextIndex, setLoadingTextIndex] = useState(0);
-  const [result, setResult] = useState(null);
+  const [result, setResult] = useState<any>(null);
   const [copied, setCopied] = useState(false);
   const [userCountry, setUserCountry] = useState(selectedFramework || 'argentina');
 
   const { syncCollection, syncPulse } = useSync();
-  const [history, setHistory] = useState([]);
+  const [history, setHistory] = useState<any[]>([]);
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [shareItem, setShareItem] = useState(null);
-  const [qrTarget, setQrTarget] = useState(null);
-  const [deleteTarget, setDeleteTarget] = useState(null);
-  const currentUser = auth.currentUser;
+  const [shareItem, setShareItem] = useState<any>(null);
+  const [qrTarget, setQrTarget] = useState<any>(null);
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+
+  const [isListening, setIsListening] = useState(false);
+  const recognitionRef = useRef<any>(null);
 
   useEffect(() => {
     if (!loadingPaywall && !isPro) {
@@ -198,7 +213,7 @@ export default function AIChatAdvisor(): React.ReactElement | null {
         setHistory([]);
       }
     } catch (err) {
-      console.error("Error parsing AI history:", err);
+      console.error('Error parsing AI history:', err);
       setHistory([]);
     }
   }, [showForm, syncPulse]);
@@ -210,7 +225,7 @@ export default function AIChatAdvisor(): React.ReactElement | null {
   }, [selectedFramework]);
 
   useEffect(() => {
-    let interval: NodeJS.Timeout;
+    let interval: ReturnType<typeof setInterval>;
     if (loading) {
       interval = setInterval(() => {
         setLoadingTextIndex((prev) => (prev + 1) % LOADING_MESSAGES.length);
@@ -221,167 +236,231 @@ export default function AIChatAdvisor(): React.ReactElement | null {
     return () => clearInterval(interval);
   }, [loading]);
 
-  const [isListening, setIsListening] = useState(false);
+  // Detener micrófono al desmontar
+  useEffect(() => {
+    return () => {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // ignore
+      }
+    };
+  }, []);
 
   const toggleListening = () => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      toast.error('Tu navegador no soporta reconocimiento de voz. Prueba con Chrome.');
+      toast.error('Tu navegador no soporta reconocimiento de voz. Probá con Chrome o Edge.');
       return;
     }
 
-    if (isListening) {
+    if (isListening && recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch {
+        // ignore
+      }
       setIsListening(false);
       return;
     }
 
     const recognition = new SpeechRecognition();
     const langMap: Record<string, string> = {
-      chile: 'es-CL', bolivia: 'es-BO', paraguay: 'es-PY', uruguay: 'es-UY', argentina: 'es-AR'
+      chile: 'es-CL',
+      bolivia: 'es-BO',
+      paraguay: 'es-PY',
+      uruguay: 'es-UY',
+      argentina: 'es-AR'
     };
     recognition.lang = langMap[userCountry] || 'es-AR';
     recognition.continuous = false;
     recognition.interimResults = false;
 
     recognition.onstart = () => setIsListening(true);
-    recognition.onend = () => setIsListening(false);
-    recognition.onerror = () => setIsListening(false);
+    recognition.onend = () => {
+      setIsListening(false);
+      recognitionRef.current = null;
+    };
+    recognition.onerror = () => {
+      setIsListening(false);
+      recognitionRef.current = null;
+    };
 
-    recognition.onresult = (event) => {
-      const transcript = event.results[0][0].transcript;
-      setTask((prev) => prev ? `${prev} ${transcript}` : transcript);
+    recognition.onresult = (event: any) => {
+      const transcript = event.results?.[0]?.[0]?.transcript || '';
+      if (transcript) {
+        setTask((prev) => (prev ? `${prev} ${transcript}` : transcript));
+      }
       setIsListening(false);
     };
 
+    recognitionRef.current = recognition;
     recognition.start();
   };
 
   const getRecentContext = () => {
-    const safeParse = (key) => {
+    const safeParse = (key: string) => {
       try {
         const raw = localStorage.getItem(key);
         if (!raw || raw === 'undefined') return [];
         const parsed = JSON.parse(raw);
         return Array.isArray(parsed) ? parsed : [];
-      } catch (err) {
-        console.error(`[Advisor IA] Error parsing ${key}:`, err);
+      } catch {
         return [];
       }
     };
 
     try {
-      const ats = safeParse('atsHistory').
-      sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()).
-      slice(0, 3).
-      map((a) => `- Fecha: ${a.fecha}, Tarea: ${a.tarea}, Ubicación: ${a.ubicacion}`);
+      const atsRaw = safeParse('ats_history');
+      const atsLegacy = atsRaw.length > 0 ? atsRaw : safeParse('atsHistory');
+      const ats = atsLegacy
+        .sort((a: any, b: any) => new Date(b.fecha || 0).getTime() - new Date(a.fecha || 0).getTime())
+        .slice(0, 3)
+        .map((a: any) => `- Fecha: ${a.fecha}, Tarea: ${a.tarea}, Ubicación: ${a.ubicacion || a.obra || '-'}`);
 
-      const insp = safeParse('inspections_history').
-      sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).
-      slice(0, 3).
-      map((i) => `- Fecha: ${i.date}, Sector: ${i.sector}, Resultado: ${i.score}%`);
+      const insp = safeParse('inspections_history')
+        .sort((a: any, b: any) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime())
+        .slice(0, 3)
+        .map((i: any) => `- Fecha: ${i.date}, Sector: ${i.sector}, Resultado: ${i.score}%`);
 
-      const risk = safeParse('risk_assessment_history').
-      sort((a, b) => new Date(b.date || b.createdAt).getTime() - new Date(a.date || a.createdAt).getTime()).
-      slice(0, 3).
-      map((r) => `- Fecha: ${r.date || r.createdAt && r.createdAt.split('T')[0]}, Tarea: ${r.name}, Nivel de Riesgo: ${r.riskLevel}`);
+      const risk = safeParse('risk_assessment_history')
+        .sort((a: any, b: any) => new Date(b.date || b.createdAt || 0).getTime() - new Date(a.date || a.createdAt || 0).getTime())
+        .slice(0, 3)
+        .map((r: any) => `- Fecha: ${r.date || (r.createdAt && r.createdAt.split('T')[0])}, Tarea: ${r.name}, Nivel: ${r.riskLevel}`);
 
-      let ctx = [];
-      if (ats.length) ctx.push("ÚLTIMOS ATS CREADOS:\n" + ats.join("\n"));
-      if (insp.length) ctx.push("ÚLTIMAS INSPECCIONES REALIZADAS:\n" + insp.join("\n"));
-      if (risk.length) ctx.push("ÚLTIMAS EVALUACIONES DE RIESGO:\n" + risk.join("\n"));
-      return ctx.join("\n\n");
+      const openCapas = safeParse('ehs_capa_db')
+        .filter((c: any) => c.status && c.status !== 'closed' && c.status !== 'completed')
+        .slice(0, 3)
+        .map((c: any) => `- CAPA [${c.priority || 'media'}]: ${c.title || c.description || 'Sin título'}`);
+
+      const now = Date.now();
+      const medicalAlerts = safeParse('ehs_medical_db')
+        .filter((m: any) => {
+          if (m.status === 'no_apto') return true;
+          if (m.expiryDate && new Date(m.expiryDate).getTime() < now) return true;
+          return false;
+        })
+        .slice(0, 3)
+        .map((m: any) => `- Aptitud vencida/no apta: ${m.workerName || m.name || 'Operario'} (${m.role || 'General'})`);
+
+      const activeArcFlash = safeParse('ehs_arc_flash_permits')
+        .filter((p: any) => p.status === 'active')
+        .slice(0, 2)
+        .map((p: any) => `- Permiso Arco Eléctrico activo: ${p.equipment || 'Tablero'} (${p.voltage || '-'} V)`);
+
+      const ctx: string[] = [];
+      if (ats.length) ctx.push('ÚLTIMOS ATS CREADOS:\n' + ats.join('\n'));
+      if (insp.length) ctx.push('ÚLTIMAS INSPECCIONES REALIZADAS:\n' + insp.join('\n'));
+      if (risk.length) ctx.push('ÚLTIMAS EVALUACIONES DE RIESGO:\n' + risk.join('\n'));
+      if (openCapas.length) ctx.push('HALLAZGOS CAPA ABIERTOS:\n' + openCapas.join('\n'));
+      if (medicalAlerts.length) ctx.push('ALERTAS DE APTITUD MÉDICA:\n' + medicalAlerts.join('\n'));
+      if (activeArcFlash.length) ctx.push('PERMISOS ELÉCTRICOS ACTIVOS:\n' + activeArcFlash.join('\n'));
+      return ctx.join('\n\n');
     } catch (err) {
-      console.error("[Advisor IA] Error getting context:", err);
-      return "";
+      console.error('[Advisor IA] Error getting context:', err);
+      return '';
     }
   };
 
   const handleNewQuery = () => {
     setResult(null);
     setTask('');
+    setFollowUpInput('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleLoadHistory = (item) => {
-    const enriched = enrichAdvisorResponse(item, item?.task || '');
+  const handleLoadHistory = (item: any) => {
+    const enriched = enrichAdvisorResponse(item, item?.task || '', item?.country || userCountry, {
+      sector: item?.sector || 'general',
+      mode: item?.mode || 'completo',
+      source: item?.source
+    });
     setTask(enriched.task);
+    setSector(enriched.sector || 'general');
+    setMode(enriched.mode || 'completo');
     setResult(enriched);
     setShowForm(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleDownloadPDF = () => {
-    if (!result) return;
-    setLoading(true);
+  const handleDownloadPDF = (targetResult: any = result) => {
+    if (!targetResult) return;
+    const isCurrent = targetResult === result;
+    if (isCurrent) setLoading(true);
 
     try {
       const doc = new jsPDF();
       const pageWidth = doc.internal.pageSize.getWidth();
 
-      // Color Palette
       const colors = {
-        primary: [37, 99, 235] as [number, number, number], // blue-600
-        danger: [239, 68, 68] as [number, number, number], // red-500
-        success: [16, 185, 129] as [number, number, number], // emerald-500
-        warning: [249, 115, 22] as [number, number, number], // orange-500
+        primary: [37, 99, 235] as [number, number, number],
+        danger: [239, 68, 68] as [number, number, number],
+        success: [16, 185, 129] as [number, number, number],
+        warning: [249, 115, 22] as [number, number, number],
         text: [31, 41, 55] as [number, number, number],
         muted: [107, 114, 128] as [number, number, number],
         border: [229, 231, 235] as [number, number, number]
       };
 
-      // Enterprise Header
+      // Header
       doc.setFillColor(colors.primary[0], colors.primary[1], colors.primary[2]);
       doc.rect(0, 0, pageWidth, 40, 'F');
 
-      // Logo Placeholder or Text Left
       doc.setTextColor(255, 255, 255);
-      doc.setFontSize(24);
+      doc.setFontSize(22);
       doc.setFont('helvetica', 'bold');
-      doc.text('REPORTE IA H&S', 15, 18);
+      doc.text('REPORTE ASESOR IA H&S', 15, 18);
 
       doc.setFontSize(10);
       doc.setFont('helvetica', 'normal');
-      doc.text('Análisis Estadístico y Preventivo Inteligente', 15, 25);
+      const sourceLabel = targetResult.source === 'local-engine'
+        ? 'Motor Experto EHS Local (Offline)'
+        : 'Análisis Preventivo y Normativo con IA';
+      doc.text(sourceLabel, 15, 25);
 
-      // Right side details
       doc.setFontSize(9);
-      const dateStr = `Generado: ${new Date().toLocaleDateString()}`;
-      const timeStr = `Hora: ${new Date().toLocaleTimeString()}`;
-      const countryStr = `Contexto legal: ${userCountry.toUpperCase()}`;
+      const dateVal = targetResult.date ? new Date(targetResult.date) : new Date();
+      const countryVal = (targetResult.country || userCountry || 'argentina').toUpperCase();
+      doc.text(`Fecha: ${dateVal.toLocaleDateString()}`, pageWidth - 15, 14, { align: 'right' });
+      doc.text(`Contexto legal: ${countryVal}`, pageWidth - 15, 20, { align: 'right' });
+      if (targetResult.sector && targetResult.sector !== 'general') {
+        doc.text(`Rubro: ${String(targetResult.sector).toUpperCase()}`, pageWidth - 15, 26, { align: 'right' });
+      }
 
-      doc.text(dateStr, pageWidth - 15, 15, { align: 'right' });
-      doc.text(timeStr, pageWidth - 15, 21, { align: 'right' });
-      doc.text(countryStr, pageWidth - 15, 27, { align: 'right' });
-
-      // Beautiful Underline in Header (Light white/blue tint, mixed manually)
-      doc.setDrawColor(Math.round(255 * 0.3 + 37 * 0.7), Math.round(255 * 0.3 + 99 * 0.7), Math.round(255 * 0.3 + 235 * 0.7));
+      doc.setDrawColor(102, 146, 241);
       doc.line(15, 32, pageWidth - 15, 32);
 
-      // Task Description Area
-      let currentY = 50;
-      doc.setFillColor(249, 250, 251); // gray-50
-      doc.roundedRect(15, currentY, pageWidth - 30, 25, 3, 3, 'F');
+      let currentY = 48;
+      const taskLines = doc.splitTextToSize(targetResult.task || 'Consulta H&S', pageWidth - 40);
+      const boxHeight = Math.max(22, 16 + taskLines.length * 5);
+
+      doc.setFillColor(249, 250, 251);
+      doc.roundedRect(15, currentY, pageWidth - 30, boxHeight, 3, 3, 'F');
       doc.setDrawColor(colors.border[0], colors.border[1], colors.border[2]);
-      doc.roundedRect(15, currentY, pageWidth - 30, 25, 3, 3, 'S');
+      doc.roundedRect(15, currentY, pageWidth - 30, boxHeight, 3, 3, 'S');
 
       doc.setTextColor(...colors.text);
-      doc.setFontSize(11);
+      doc.setFontSize(10.5);
       doc.setFont('helvetica', 'bold');
-      doc.text('Descripción de la Tarea/Situación:', 20, currentY + 8);
+      doc.text('Descripción de la Tarea / Consulta:', 20, currentY + 8);
 
-      doc.setFontSize(10);
+      doc.setFontSize(9.5);
       doc.setFont('helvetica', 'normal');
-      const taskLines = doc.splitTextToSize(result.task, pageWidth - 40);
-      doc.text(taskLines, 20, currentY + 15);
+      doc.text(taskLines, 20, currentY + 14);
 
-      currentY += 35 + taskLines.length * 5 - 5;
+      currentY += boxHeight + 10;
 
-      // Sections
-      const createSection = (title, items, color, iconContext = '') => {
-        // Section Title Box
+      const ensurePageSpace = (needed = 25) => {
+        if (currentY > doc.internal.pageSize.getHeight() - needed) {
+          doc.addPage();
+          currentY = 20;
+        }
+      };
+
+      const createSection = (title: string, items: string[], color: [number, number, number]) => {
+        ensurePageSpace(30);
         doc.setFillColor(color[0], color[1], color[2]);
         doc.rect(15, currentY, 5, 8, 'F');
-        // Calculate 10% tint mixed with 90% white background
         const bgR = Math.round(color[0] * 0.1 + 255 * 0.9);
         const bgG = Math.round(color[1] * 0.1 + 255 * 0.9);
         const bgB = Math.round(color[2] * 0.1 + 255 * 0.9);
@@ -389,15 +468,15 @@ export default function AIChatAdvisor(): React.ReactElement | null {
         doc.rect(20, currentY, pageWidth - 35, 8, 'F');
 
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(11);
+        doc.setFontSize(10.5);
         doc.setTextColor(color[0], color[1], color[2]);
-        doc.text(title.toUpperCase(), 23, currentY + 6);
+        doc.text(title.toUpperCase(), 23, currentY + 5.8);
         currentY += 12;
 
         if (!items || items.length === 0) {
           doc.setTextColor(...colors.muted);
           doc.setFont('helvetica', 'italic');
-          doc.setFontSize(10);
+          doc.setFontSize(9.5);
           doc.text('No se detectaron elementos en esta sección.', 20, currentY + 2);
           currentY += 10;
           return;
@@ -409,61 +488,73 @@ export default function AIChatAdvisor(): React.ReactElement | null {
           columns: [{ header: '', dataKey: 'item' }],
           theme: 'plain',
           styles: {
-            fontSize: 9.5,
+            fontSize: 9.2,
             cellPadding: { top: 2, right: 4, bottom: 2, left: 2 },
             textColor: colors.text
           },
           columnStyles: { 0: { cellWidth: pageWidth - 35 } },
           margin: { left: 20 },
           didDrawCell: (data) => {
-            // Drawing a tiny bullet point for each item
             doc.setFillColor(color[0], color[1], color[2]);
             doc.circle(18, data.cell.y + data.cell.height / 2, 0.8, 'F');
           },
-          didDrawPage: (data) => {currentY = data.cursor.y;}
+          didDrawPage: (data) => {
+            currentY = data.cursor ? data.cursor.y : currentY;
+          }
         });
         currentY += 8;
       };
 
-      if ((result as any).planDeAccion?.length) {
-        createSection('Plan de Acción y Procedimientos', (result as any).planDeAccion, [14, 165, 233]); // sky-500
-      }
-      createSection('Riesgos Detectados', result.riesgos, colors.danger);
-      createSection('EPP Recomendado', result.epp, colors.primary);
-      createSection('Medidas Preventivas', result.recomendaciones, colors.success);
-
-      const countryLabel = userCountry.charAt(0).toUpperCase() + userCountry.slice(1);
-      createSection(`Marco Legal (${countryLabel})`, result.normativa, [139, 92, 246]); // violet-500
-
-      if ((result as any).modulosRecomendados?.length) {
-        const modItems = (result as any).modulosRecomendados.map((m: any) => `${m.nombre} (${m.ruta}): ${m.motivo}`);
-        createSection('Módulos Recomendados de la Plataforma', modItems, [13, 148, 136]); // teal-600
+      if (targetResult.chatResponse) {
+        const cleanNarrative = String(targetResult.chatResponse)
+          .replace(/[#*`]/g, '')
+          .split('\n')
+          .map((l) => l.trim())
+          .filter(Boolean)
+          .slice(0, 12);
+        if (cleanNarrative.length > 0) {
+          createSection('Guía del Asesor H&S', cleanNarrative, [79, 70, 229]);
+        }
       }
 
-      // Professional Signature Section
+      if (targetResult.planDeAccion?.length) {
+        createSection('Plan de Acción y Procedimientos', targetResult.planDeAccion, [14, 165, 233]);
+      }
+      createSection('Riesgos Detectados', targetResult.riesgos, colors.danger);
+      createSection('EPP Recomendado', targetResult.epp, colors.primary);
+      createSection('Medidas Preventivas', targetResult.recomendaciones, colors.success);
+
+      const countryLabel = countryVal.charAt(0) + countryVal.slice(1).toLowerCase();
+      createSection(`Marco Legal (${countryLabel})`, targetResult.normativa, [139, 92, 246]);
+
+      if (targetResult.modulosRecomendados?.length) {
+        const modItems = targetResult.modulosRecomendados.map((m: any) => `${m.nombre} (${m.ruta}): ${m.motivo}`);
+        createSection('Módulos Recomendados de la Plataforma', modItems, [13, 148, 136]);
+      }
+
+      if (targetResult.followUps?.length) {
+        const fuItems = targetResult.followUps.map((f: any) => `Pregunta: ${f.question} -> ${f.summary}`);
+        createSection('Profundizaciones / Repreguntas', fuItems, [234, 88, 12]);
+      }
+
+      // Signature block
       const personalData = safeJsonParse<any>(localStorage.getItem('personalData'), {});
       const profName = personalData.fullName || 'Profesional de HyS';
-      const profMat = personalData.matricula || '---';
-      const profTitle = personalData.profesion || 'Higiene y Seguridad';
-      const userSignature = localStorage.getItem('userSignature'); // Base64 image
-      const userStamp = localStorage.getItem('userStamp'); // Optional stamp
+      const profMat = personalData.matricula || personalData.license || '---';
+      const profTitle = personalData.profesion || personalData.profession || 'Higiene y Seguridad';
+      const userSignature = localStorage.getItem('userSignature');
 
-      currentY += 25;
-      if (currentY > doc.internal.pageSize.getHeight() - 60) {
-        doc.addPage();
-        currentY = 25;
-      }
+      currentY += 16;
+      ensurePageSpace(60);
 
       const signBoxWidth = 80;
       const signX = pageWidth - signBoxWidth - 15;
       const signBoxHeight = 45;
 
-      // Optional: Draw a subtle box for the signature
       doc.setDrawColor(colors.border[0], colors.border[1], colors.border[2]);
       doc.setLineWidth(0.3);
       doc.roundedRect(signX, currentY, signBoxWidth, signBoxHeight, 2, 2, 'S');
 
-      // Insert Signature Image if available
       try {
         if (userSignature) {
           doc.addImage(userSignature, 'PNG', signX + 15, currentY + 2, 50, 20);
@@ -477,7 +568,6 @@ export default function AIChatAdvisor(): React.ReactElement | null {
         console.warn('Could not insert signature image', e);
       }
 
-      // Divider line for Name
       doc.setDrawColor(colors.muted[0], colors.muted[1], colors.muted[2]);
       doc.setLineWidth(0.4);
       doc.line(signX + 10, currentY + 26, signX + signBoxWidth - 10, currentY + 26);
@@ -493,35 +583,109 @@ export default function AIChatAdvisor(): React.ReactElement | null {
       doc.text(profTitle, signX + signBoxWidth / 2, currentY + 36, { align: 'center' });
       doc.text(`Mat: ${profMat}`, signX + signBoxWidth / 2, currentY + 41, { align: 'center' });
 
-      // Add stamp text if needed (manually blended 20% blue over white background)
-      if (!userStamp && profName !== 'Profesional de HyS') {
-        const stampR = Math.round(37 * 0.2 + 255 * 0.8);
-        const stampG = Math.round(99 * 0.2 + 255 * 0.8);
-        const stampB = Math.round(235 * 0.2 + 255 * 0.8);
-        doc.setTextColor(stampR, stampG, stampB);
-        doc.setFontSize(8);
-        doc.setFont('helvetica', 'bolditalic');
-        doc.text('VALIDADO POR H&S', signX + 15, currentY + 12, { angle: -15 });
-      }
-
-      // Footer
       const pageHeight = doc.internal.pageSize.getHeight();
       doc.setFontSize(7);
       doc.setTextColor(...colors.muted);
-      doc.text('Generado por Asistente de Higiene y Seguridad Profesional - Todos los derechos reservados', pageWidth / 2, pageHeight - 10, { align: 'center' });
+      doc.text('Generado por Asistente de Higiene y Seguridad Profesional', pageWidth / 2, pageHeight - 10, { align: 'center' });
 
-      doc.save(`Analisis_HYS_${new Date().getTime()}.pdf`);
+      const slug = (targetResult.task || 'consulta')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_|_$/g, '')
+        .slice(0, 32);
+      const isoDate = dateVal.toISOString().split('T')[0];
+      doc.save(`Analisis_HYS_${slug}_${isoDate}.pdf`);
+      toast.success('PDF descargado correctamente');
     } catch (error) {
       console.error('[PDF ERROR]', error);
-      toast.error('Error al generar el PDF. Revisa que el navegador no esté bloqueando las descargas.');
+      toast.error('Error al generar el PDF. Revisá que el navegador no esté bloqueando descargas.');
     } finally {
-      setLoading(false);
+      if (isCurrent) setLoading(false);
     }
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!task.trim()) return;
+  const fetchFromBackend = async (queryText: string, extraContext = ''): Promise<{ rawData: any; source: AdvisorSource }> => {
+    if (!auth.currentUser) {
+      return { rawData: {}, source: 'local-engine' };
+    }
+
+    let token = '';
+    try {
+      token = await auth.currentUser.getIdToken(false);
+    } catch {
+      try {
+        token = await auth.currentUser.getIdToken(true);
+      } catch (tokErr) {
+        console.warn('[Advisor IA] Error obteniendo token:', tokErr);
+      }
+    }
+
+    if (!token) {
+      return { rawData: {}, source: 'local-engine' };
+    }
+
+    const sectorInfo = ADVISOR_SECTORS.find((s) => s.id === sector);
+    const modeInfo = ADVISOR_RESPONSE_MODES.find((m) => m.id === mode);
+    const contextHeader = [
+      sectorInfo && sector !== 'general' ? `RUBRO SELECCIONADO: ${sectorInfo.label} (${sectorInfo.norm})` : '',
+      modeInfo ? `FORMATO SOLICITADO: ${modeInfo.label} (${modeInfo.desc})` : '',
+      extraContext,
+      getRecentContext()
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+
+    const payload = JSON.stringify({
+      taskDescription: queryText,
+      contextData: contextHeader,
+      country: userCountry,
+      sector,
+      responseMode: mode
+    });
+
+    const executeRequest = async (authToken: string) => {
+      return await fetch(`${API_BASE_URL}/api/ai-advisor`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`
+        },
+        body: payload
+      });
+    };
+
+    try {
+      let response = await executeRequest(token);
+
+      if (response.status === 503 || response.status === 504) {
+        await new Promise((r) => setTimeout(r, 1500));
+        try {
+          const freshToken = await auth.currentUser?.getIdToken(true);
+          if (freshToken) response = await executeRequest(freshToken);
+        } catch {
+          // ignore
+        }
+      }
+
+      if (response.ok) {
+        const json = await response.json().catch(() => ({}));
+        const hasContent = Boolean(
+          json &&
+          ((typeof json.chatResponse === 'string' && json.chatResponse.trim().length > 20) ||
+            (Array.isArray(json.riesgos) && json.riesgos.length > 0))
+        );
+        return { rawData: json, source: hasContent ? 'cloud-ai' : 'local-engine' };
+      }
+      return { rawData: {}, source: 'local-engine' };
+    } catch {
+      return { rawData: {}, source: 'local-engine' };
+    }
+  };
+
+  const executeMainQuery = async (queryText: string) => {
+    if (!queryText.trim()) return;
 
     setLoading(true);
     setResult(null);
@@ -534,92 +698,39 @@ export default function AIChatAdvisor(): React.ReactElement | null {
         return;
       }
 
-      // Obtención segura de token sin forzar refresh innecesario
-      let token = '';
-      try {
-        token = await auth.currentUser.getIdToken(false);
-      } catch {
-        try {
-          token = await auth.currentUser.getIdToken(true);
-        } catch (tokErr) {
-          console.warn('[Advisor IA] Error obteniendo token:', tokErr);
-        }
-      }
-
-      if (!token) {
-        toast.error('Sesión no válida o expirada. Por favor, reingresa a tu cuenta.');
-        setLoading(false);
-        return;
-      }
-
-      const contextData = getRecentContext();
-      const payload = JSON.stringify({ taskDescription: task, contextData, country: userCountry });
-
-      const executeRequest = async (authToken: string) => {
-        return await fetch(`${API_BASE_URL}/api/ai-advisor`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${authToken}`
-          },
-          body: payload
-        });
+      const { rawData, source } = await fetchFromBackend(queryText);
+      const data = enrichAdvisorResponse(rawData, queryText, userCountry, { sector, mode, source });
+      const newRecord = {
+        id: Date.now().toString(),
+        date: new Date().toISOString(),
+        followUps: [],
+        ...data
       };
 
-      let rawData: any = {};
-      try {
-        let response = await executeRequest(token);
+      setResult(newRecord);
 
-        // Auto-reintento una vez si el servidor o servicio de tokens devuelve 503 (sobrecarga temporal)
-        if (response.status === 503 || response.status === 504) {
-          console.warn('[Advisor IA] Servidor ocupado (503). Reintentando en 1.5s...');
-          await new Promise(r => setTimeout(r, 1500));
-          try {
-            const freshToken = await auth.currentUser?.getIdToken(true);
-            if (freshToken) response = await executeRequest(freshToken);
-          } catch (e) {
-            console.warn('[Advisor IA] Falló refresh en reintento:', e);
-          }
-        }
-
-        if (response.ok) {
-          rawData = await response.json().catch(() => ({}));
-        } else {
-          console.warn(`[Advisor IA] Backend devolvió ${response.status}. Activando motor experto EHS local...`);
-          rawData = {};
-        }
-      } catch (netErr) {
-        console.warn('[Advisor IA] Error de red con backend, activando motor experto EHS local:', netErr);
-        rawData = {};
+      if (source === 'local-engine') {
+        toast('Respondido con Motor Experto EHS Local (sin conexión con IA en la nube)', { icon: '⚡' });
       }
 
-      const data = enrichAdvisorResponse(rawData, task, userCountry);
-      setResult(data);
-
-      let history = [];
+      let existing: any[] = [];
       try {
         const raw = localStorage.getItem('ai_advisor_history');
         if (raw && raw !== 'undefined' && raw !== '') {
           const parsed = JSON.parse(raw);
-          history = Array.isArray(parsed) ? parsed : [];
+          existing = Array.isArray(parsed) ? parsed : [];
         }
-      } catch (err) {
-        console.error("[Advisor IA] Error parsing history for save:", err);
-        history = [];
+      } catch {
+        existing = [];
       }
 
-      const newRecord = {
-        id: Date.now().toString(),
-        date: new Date().toISOString(),
-        ...data
-      };
       try {
-        const updatedHistory = [newRecord, ...history].slice(0, 50); // Keep more items now
+        const updatedHistory = [newRecord, ...existing].slice(0, 50);
         localStorage.setItem('ai_advisor_history', JSON.stringify(updatedHistory));
         setHistory(updatedHistory);
         syncCollection('ai_advisor_history', updatedHistory);
       } catch (err) {
-        console.error("[Advisor IA] Error saving to history:", err);
+        console.error('[Advisor IA] Error saving to history:', err);
       }
     } catch (error) {
       console.error('Error:', error);
@@ -629,18 +740,84 @@ export default function AIChatAdvisor(): React.ReactElement | null {
     }
   };
 
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await executeMainQuery(task);
+  };
+
+  const handleFollowUp = async (questionText: string) => {
+    const q = questionText.trim();
+    if (!q || !result || loadingFollowUp) return;
+
+    setLoadingFollowUp(true);
+    try {
+      const priorCtx = `CONSULTA PREVIA: ${result.task}\nRIESGOS YA IDENTIFICADOS: ${(result.riesgos || []).slice(0, 4).join('; ')}`;
+      const combinedQuery = `${result.task}. Profundización solicitada: ${q}`;
+      const { rawData, source } = await fetchFromBackend(combinedQuery, priorCtx);
+      const enriched = enrichAdvisorResponse(rawData, combinedQuery, userCountry, { sector, mode, source });
+
+      const mergeUnique = (base: string[] = [], extra: string[] = []) => {
+        const set = new Set<string>(base);
+        extra.forEach((item) => {
+          if (item && !set.has(item)) set.add(item);
+        });
+        return Array.from(set);
+      };
+
+      const summary =
+        (enriched.recomendaciones?.[0] || enriched.planDeAccion?.[0] || 'Se actualizaron riesgos, EPP y controles.');
+
+      const newFollowUp = {
+        id: Date.now().toString(),
+        date: new Date().toISOString(),
+        question: q,
+        answer: enriched.chatResponse,
+        summary,
+        source
+      };
+
+      const updatedResult = {
+        ...result,
+        riesgos: mergeUnique(result.riesgos, enriched.riesgos).slice(0, 10),
+        epp: mergeUnique(result.epp, enriched.epp).slice(0, 10),
+        recomendaciones: mergeUnique(result.recomendaciones, enriched.recomendaciones).slice(0, 10),
+        normativa: mergeUnique(result.normativa, enriched.normativa).slice(0, 10),
+        followUps: [...(result.followUps || []), newFollowUp]
+      };
+
+      setResult(updatedResult);
+      setFollowUpInput('');
+
+      // Persistir en historial
+      const updatedHistory = history.map((h) => (h.id === updatedResult.id ? updatedResult : h));
+      if (updatedHistory.some((h) => h.id === updatedResult.id)) {
+        setHistory(updatedHistory);
+        localStorage.setItem('ai_advisor_history', JSON.stringify(updatedHistory));
+        syncCollection('ai_advisor_history', updatedHistory);
+      }
+
+      toast.success('Análisis actualizado con tu repregunta');
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setLoadingFollowUp(false);
+    }
+  };
+
   const handleCopy = () => {
     if (!result) return;
-    let text = `ANÁLISIS DE SEGURIDAD IA\nTarea: ${(result as any).task}\n\n`;
-    if ((result as any).planDeAccion?.length) {
-      text += `PLAN DE ACCIÓN Y PROCEDIMIENTOS:\n- ${(result as any).planDeAccion.join('\n- ')}\n\n`;
+    let text = `ANÁLISIS DE SEGURIDAD IA\nTarea: ${result.task}\n\n`;
+    if (result.planDeAccion?.length) {
+      text += `PLAN DE ACCIÓN Y PROCEDIMIENTOS:\n- ${result.planDeAccion.join('\n- ')}\n\n`;
     }
-    text += `RIESGOS:\n- ${((result as any).riesgos || []).join('\n- ')}\n\n`;
-    text += `EPP RECOMENDADO:\n- ${((result as any).epp || []).join('\n- ')}\n\n`;
-    text += `RECOMENDACIONES:\n- ${((result as any).recomendaciones || []).join('\n- ')}\n\n`;
-    text += `NORMATIVA:\n- ${((result as any).normativa || []).join('\n- ')}\n\n`;
-    if ((result as any).modulosRecomendados?.length) {
-      text += `MÓDULOS RECOMENDADOS DEL SISTEMA:\n- ${(result as any).modulosRecomendados.map((m: any) => `${m.nombre} (${m.ruta}): ${m.motivo}`).join('\n- ')}\n`;
+    text += `RIESGOS:\n- ${(result.riesgos || []).join('\n- ')}\n\n`;
+    text += `EPP RECOMENDADO:\n- ${(result.epp || []).join('\n- ')}\n\n`;
+    text += `RECOMENDACIONES:\n- ${(result.recomendaciones || []).join('\n- ')}\n\n`;
+    text += `NORMATIVA:\n- ${(result.normativa || []).join('\n- ')}\n\n`;
+    if (result.modulosRecomendados?.length) {
+      text += `MÓDULOS RECOMENDADOS DEL SISTEMA:\n- ${result.modulosRecomendados
+        .map((m: any) => `${m.nombre} (${m.ruta}): ${m.motivo}`)
+        .join('\n- ')}\n`;
     }
     navigator.clipboard.writeText(text);
     setCopied(true);
@@ -656,56 +833,124 @@ export default function AIChatAdvisor(): React.ReactElement | null {
   };
 
   const handleExportCSV = () => {
-    downloadCSV(history.map((i: any) => ({
-      fecha: new Date(i.date).toLocaleDateString(),
-      tarea: i.task || '',
-      riesgos: (i.riesgos || []).join(', '),
-      epp: (i.epp || []).join(', ')
-    })), 'asesor_ia_historial', {
-      fecha: 'Fecha', tarea: 'Tarea Consultada', riesgos: 'Riesgos Detectados', epp: 'EPP Recomendado'
-    });
+    downloadCSV(
+      history.map((i: any) => ({
+        fecha: new Date(i.date).toLocaleDateString(),
+        tarea: i.task || '',
+        rubro: i.sector || 'general',
+        origen: i.source === 'local-engine' ? 'Motor Local EHS' : 'IA Nube',
+        riesgos: (i.riesgos || []).join(' | '),
+        epp: (i.epp || []).join(' | '),
+        normativa: (i.normativa || []).join(' | ')
+      })),
+      'asesor_ia_historial',
+      {
+        fecha: 'Fecha',
+        tarea: 'Tarea Consultada',
+        rubro: 'Rubro',
+        origen: 'Origen',
+        riesgos: 'Riesgos Detectados',
+        epp: 'EPP Recomendado',
+        normativa: 'Normativa Aplicable'
+      }
+    );
   };
 
   const columns = [
-  {
-    header: 'Fecha',
-    accessor: 'date',
-    sortable: true,
-    render: (item: any) =>
-    <span className="flex items-center gap-[0.4rem] text-[var(--color-text-muted)] whitespace-nowrap">
-                    <Calendar size={14} /> {new Date(item.date).toLocaleDateString()}
+    {
+      header: 'Fecha',
+      accessor: 'date',
+      sortable: true,
+      render: (item: any) => (
+        <span className="flex items-center gap-1.5 text-[var(--color-text-muted)] whitespace-nowrap text-xs font-medium">
+          <Calendar size={14} /> {new Date(item.date).toLocaleDateString()}
+        </span>
+      )
+    },
+    {
+      header: 'Tarea Analizada',
+      accessor: 'task',
+      sortable: true,
+      render: (item: any) => (
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="bg-blue-500/10 p-2 rounded-lg text-[var(--color-primary)] shrink-0">
+            <Sparkles size={16} />
+          </div>
+          <div className="min-w-0">
+            <div className="font-bold text-sm text-[var(--color-text)] max-w-[300px] truncate">
+              {item.task || 'Sin nombre'}
+            </div>
+            <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+              {item.sector && item.sector !== 'general' && (
+                <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                  {item.sector}
                 </span>
-
-  },
-  {
-    header: 'Tarea Analizada',
-    accessor: 'task',
-    sortable: true,
-    render: (item: any) =>
-    <div className="flex items-center gap-[0.8rem]">
-                    <div className="bg-[rgba(59,130,246,0.1)] p-[0.5rem] rounded-[8px] text-[var(--color-primary)]">
-                        
-                    </div>
-                    <div className="font-[700] max-w-[300px] truncate">{item.task || 'Sin nombre'}</div>
-                </div>
-
-  },
-  {
-    header: 'Acciones',
-    accessor: 'id',
-    render: (item: any) =>
-    <div className="flex gap-[0.4rem]">
-                    <button onClick={() => {handleLoadHistory(item);}} className="p-[0.4rem_0.8rem] bg-[var(--color-background)] border-[1px_solid_var(--color-border)] rounded-[8px] cursor-pointer text-[0.75rem] font-[700] text-[var(--color-text)] flex items-center gap-[4px]"><FileText size={15} /> Ver</button>
-                    <button onClick={() => {setShareItem(item);}} title="Compartir" className="p-[0.4rem] bg-[rgba(22,163,74,0.08)] border-[1px_solid_rgba(22,163,74,0.2)] rounded-[8px] text-[#16a34a] cursor-pointer"><Share2 size={15} /></button>
-                    <button onClick={() => setDeleteTarget(item.id)} className="p-[0.4rem] bg-[rgba(239,68,68,0.08)] border-[1px_solid_rgba(239,68,68,0.2)] rounded-[8px] text-[#ef4444] cursor-pointer"><Trash2 size={15} /></button>
-                </div>
-
-  }];
-
+              )}
+              <span className="text-[10px] text-[var(--color-text-muted)]">
+                {(item.riesgos || []).length} riesgos • {(item.epp || []).length} EPP
+              </span>
+            </div>
+          </div>
+        </div>
+      )
+    },
+    {
+      header: 'Acciones',
+      accessor: 'id',
+      render: (item: any) => (
+        <div className="flex gap-1.5 flex-wrap">
+          <button
+            type="button"
+            onClick={() => handleLoadHistory(item)}
+            className="px-2.5 py-1.5 bg-[var(--color-background)] border border-[var(--color-border)] rounded-lg cursor-pointer text-xs font-bold text-[var(--color-text)] flex items-center gap-1 hover:border-blue-500 transition-colors"
+          >
+            <FileText size={14} /> Ver
+          </button>
+          <button
+            type="button"
+            onClick={() => handleDownloadPDF(item)}
+            title="Descargar PDF"
+            style={{ padding: '0.45rem' }}
+            className="!p-1.5 bg-violet-500/10 border border-violet-500/20 rounded-lg text-violet-600 dark:text-violet-400 cursor-pointer hover:bg-violet-500/20 transition-colors"
+          >
+            <Download size={14} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setShareItem(item)}
+            title="Compartir"
+            style={{ padding: '0.45rem' }}
+            className="!p-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-lg text-emerald-600 dark:text-emerald-400 cursor-pointer hover:bg-emerald-500/20 transition-colors"
+          >
+            <Share2 size={14} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setDeleteTarget(item.id)}
+            title="Eliminar"
+            style={{ padding: '0.45rem' }}
+            className="!p-1.5 bg-red-500/10 border border-red-500/20 rounded-lg text-red-500 cursor-pointer hover:bg-red-500/20 transition-colors"
+          >
+            <Trash2 size={14} />
+          </button>
+        </div>
+      )
+    }
+  ];
 
   const filteredHistory = history.filter((e: any) => {
-    const query = searchTerm.toLowerCase();
-    return (e.task || '').toLowerCase().includes(query);
+    const query = searchTerm.trim().toLowerCase();
+    if (!query) return true;
+    const haystack = [
+      e.task || '',
+      e.sector || '',
+      ...(e.riesgos || []),
+      ...(e.epp || []),
+      ...(e.normativa || [])
+    ]
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(query);
   });
 
   if (loadingPaywall) {
@@ -719,421 +964,598 @@ export default function AIChatAdvisor(): React.ReactElement | null {
   if (!isPro) return null;
 
   return (
-    <div className="container max-w-[1200px] pb-[12rem]">
-            <Breadcrumbs />
+    <div className="container max-w-[1200px] pb-32">
+      <Breadcrumbs />
 
-            <PremiumHeader onBack={showForm ? () => {setShowForm(false);} : undefined}
-      title="Asesor de Seguridad IA"
-      subtitle="Análisis predictivo, normativo y preventivo con Inteligencia Artificial"
-      icon={null} />
-      
+      <PremiumHeader
+        onBack={showForm ? () => setShowForm(false) : undefined}
+        title="Asesor de Seguridad IA"
+        subtitle="Análisis predictivo, normativo y preventivo con Inteligencia Artificial"
+        icon={<Sparkles size={28} />}
+      />
 
-            {!showForm ?
-      <>
-                    <div className="mb-[1.5rem] flex gap-[1rem] flex-wrap items-center">
-                        <button
-            onClick={() => {
-              handleNewQuery();
-              setShowForm(true);
-              navigate('/ai-advisor/nueva');
-            }} className="flex-[0_1_auto] px-[1rem] py-[0.6rem] rounded-[10px] text-white border-none font-[700] text-[0.85rem] cursor-pointer flex items-center gap-[0.5rem] whitespace-nowrap transition-transform hover:scale-[1.02]" style={{ backgroundColor: '#10b981', boxShadow: '0 4px 15px rgba(16,185,129,0.3)', zIndex: 10, position: 'relative' }}>
-
-            
-                            <Plus size={20} /> Nueva Consulta
-                        </button>
-                        <div className="flex-[1_1_300px] relative h-[50px]">
-                            <Search 
-                              size={20} 
-                              className="pointer-events-none z-10" 
-                              style={{ 
-                                position: 'absolute', 
-                                left: '1rem', 
-                                top: 0, 
-                                bottom: 0, 
-                                marginTop: 'auto', 
-                                marginBottom: 'auto', 
-                                color: '#64748b', 
-                                display: 'block' 
-                              }} 
-                            />
-                            <input
-                              type="text"
-                              placeholder="Buscar en consultas..."
-                              value={searchTerm}
-                              onChange={(e) => setSearchTerm(e.target.value)} 
-                              style={{ width: '100%', height: '50px', paddingLeft: '3rem', paddingRight: '1rem', outline: 'none', boxSizing: 'border-box' }}
-                              className="rounded-[12px] border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-sm font-medium focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all shadow-sm" 
-                            />
-                        </div>
-                        {history.length > 0 &&
-          <button onClick={handleExportCSV} className="flex-[0_1_auto] flex items-center gap-[0.4rem] bg-[var(--color-primary)] border-none rounded-[16px] p-[1rem_1.5rem] text-[1rem] font-[800] cursor-pointer text-[#ffffff] shadow-sm">
-                                <Download size={20} /> Excel
-                            </button>
-          }
-                    </div>
-
-                    <DataTable
-          data={filteredHistory}
-          columns={columns}
-          searchPlaceholder="Buscar..."
-          emptyMessage="No hay consultas registradas."
-          emptyIcon={null} />
-        
-
-                    {qrTarget && <QRModal text={(qrTarget as any).text} title={(qrTarget as any).title} onClose={() => setQrTarget(null)} />}
-                    {deleteTarget && <DeleteConfirm onConfirm={confirmDelete} onCancel={() => setDeleteTarget(null)} />}
-                    
-                    <ShareModal
-          isOpen={!!shareItem}
-          open={!!shareItem}
-          onClose={() => setShareItem(null)}
-          title={`Análisis IA - ${(shareItem as any)?.task || ''}`}
-          text={shareItem ? `✨ Análisis de Seguridad (IA)\n📋 Tarea: ${(shareItem as any).task}\n🚨 Riesgos: ${((shareItem as any).riesgos || []).slice(0, 2).join(', ')}...\n🛡️ EPP: ${((shareItem as any).epp || []).slice(0, 2).join(', ')}...\n📚 Normativa: ${((shareItem as any).normativa || []).join(', ')}` : ''}
-          rawMessage={shareItem ? `✨ Análisis de Seguridad (IA)\n📋 Tarea: ${(shareItem as any).task}\n🚨 Riesgos: ${((shareItem as any).riesgos || []).slice(0, 2).join(', ')}...\n🛡️ EPP: ${((shareItem as any).epp || []).slice(0, 2).join(', ')}...\n📚 Normativa: ${((shareItem as any).normativa || []).join(', ')}` : ''}
-          elementIdToPrint="pdf-content-ai"
-          fileName={`Analisis_IA_${(shareItem as any)?.task?.replace(/\s+/g, '_') || 'Sin_Nombre'}.pdf`} />
-        
-                    <div className="absolute left-[0] opacity-[0.01] top-[-12000px] pointer-events-">
-                        {shareItem && <AiAdvisorPdfGenerator data={shareItem} />}
-                    </div>
-                </> :
-
-      <>
-                    <div className="no-print flex items-center gap-[0.5rem] mb-[1.5rem]">
-                        <></>
-                    </div>
-
-            {/* History Panel */}
-            <HistoryPanel onLoad={handleLoadHistory} />
-
-            {/* Input Section */}
-            <div className="p-[2rem] mb-[2rem] rounded-[16px] bg-[var(--color-surface)] border-[1px_solid_var(--color-border)] shadow-sm">
-                <div className="flex items-center gap-[0.75rem] mb-[0.5rem]">
-                    <div className="w-[40px] h-[40px] rounded-[12px] bg-[rgba(16,185,129,0.15)] flex items-center justify-center text-[#10b981]">
-                        
-                    </div>
-                    <h3 className="m-[0] text-[1.25rem] font-[800] text-[var(--color-text)]">¿Qué necesitás hacer o qué te pidieron hoy?</h3>
-                </div>
-                <p className="m-[0_0_1.5rem_0] text-[var(--color-text-muted)] text-[0.95rem] font-[500] pl-[3.25rem]">
-                    Preguntale con total libertad (ej.: <em>"necesito hacer un plano de evacuación"</em>, <em>"me piden un ATS para tal tarea"</em> o <em>"¿cómo armo un programa de seguridad?"</em>). El Asesor IA te explicará <strong>qué hacer, cómo hacerlo paso a paso y qué módulo de la aplicación usar para cada cosa</strong>.
-                </p>
-                <form onSubmit={handleSubmit} className="flex flex-col gap-[1.2rem]">
-                    <div className="relative group">
-                        <textarea
-                placeholder="Ej: Necesito hacer un plano de evacuación para un depósito, o me piden hacer un ATS para soldadura en altura..."
-                value={task}
-                onChange={(e) => setTask(e.target.value)}
-                disabled={loading}
-                style={{ opacity: loading ? 0.7 : 1 }}
-                className="w-full min-h-[140px] p-[1.2rem] pr-[4.5rem] rounded-[16px] border-[2px] border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-[1rem] resize-y transition-all focus:border-[#10b981] focus:ring-4 focus:ring-[#10b981]/20 outline-none leading-relaxed" />
-
-                        <button
-                type="button"
-                onClick={toggleListening}
-                disabled={loading}
-                style={{
-                  background: isListening ? '#ef4444' : 'rgba(16,185,129,0.15)',
-                  color: isListening ? 'white' : '#047857',
-                  cursor: loading ? 'not-allowed' : 'pointer',
-                  boxShadow: isListening ? '0 0 16px rgba(239,68,68,0.5)' : '0 2px 6px rgba(0,0,0,0.06)',
-                  animation: isListening ? 'pulse 1.5s infinite' : 'none'
-                }}
-                title={isListening ? 'Escuchando...' : 'Dictar por voz'}
-                className="absolute right-[0.75rem] top-[0.75rem] border border-[rgba(16,185,129,0.3)] rounded-full w-[42px] h-[42px] flex items-center justify-center p-0 transition-all duration-300 z-10 hover:scale-105 hover:bg-[rgba(16,185,129,0.25)]">
-                            {isListening ? <MicOff size={20} /> : <Mic size={20} />}
-                        </button>
-                    </div>
-
-                    {/* Quick Prompts (Chips) */}
-                    {!task && !loading && (
-                      <div className="flex flex-wrap gap-[0.5rem] items-center">
-                        <span className="text-[0.78rem] text-[var(--color-text-muted)] flex items-center gap-[0.3rem] font-[600]">
-                          <Zap size={13} color="#eab308" /> Sugerencias:
-                        </span>
-                        {QUICK_PROMPTS.map((prompt, idx) => (
-                          <button
-                            key={idx}
-                            type="button"
-                            onClick={() => setTask(prompt)}
-                            className="bg-[var(--color-background)] border border-[var(--color-border)] rounded-full px-[0.75rem] py-[0.35rem] text-[0.78rem] text-[var(--color-text)] cursor-pointer transition-all hover:border-[#10b981] hover:text-[#047857] hover:bg-[rgba(16,185,129,0.07)]"
-                          >
-                            {prompt}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-
-                    <div className="flex items-center gap-[0.5rem] text-[#059669] text-[0.78rem] font-[600] bg-[rgba(5,150,105,0.08)] px-[0.9rem] py-[0.55rem] rounded-[8px] border border-[rgba(5,150,105,0.18)] w-fit">
-                      <Database size={13} /> Optimizando con el contexto reciente de tu dispositivo
-                    </div>
-
-                    <button
-              type="submit"
-              disabled={loading || !task.trim()}
-              className="flex items-center justify-center gap-[0.6rem] py-[0.9rem] px-[2.5rem] text-[1rem] font-[800] rounded-[12px] transition-all hover:scale-[1.02] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 disabled:transform-none w-full sm:w-fit sm:self-center"
-              style={{ background: 'linear-gradient(135deg, #10b981 0%, #047857 100%)', boxShadow: '0 4px 16px rgba(16,185,129,0.35)', color: '#ffffff' }}>
-                        {loading ?
-              <>
-                                <Loader2 size={22} className="animate-spin" />
-                                <span className="min-w-0 text-left">{LOADING_MESSAGES[loadingTextIndex]}</span>
-                            </> :
-
-              <>
-                                <Send size={22} />
-                                Generar Análisis IA
-                            </>
-              }
-                    </button>
-                </form>
-            </div>
-
-            {/* Results Section */}
-            {result && !loading &&
-        <div className="animation-[fadeIn_0.6s_ease-out]">
-                    <div className="flex justify-between items-center mb-[1.8rem] flex-wrap gap-[1rem]">
-                        <h2 className="m-[0] text-[1.4rem] font-[800]">Resultados del Análisis</h2>
-                        <div className="flex gap-[0.8rem]">
-                            <button
-                onClick={handleDownloadPDF}
-                className="btn-secondary flex items-center gap-[0.5rem] p-[0.6rem_1.2rem] rounded-[10px] mt-[0] w-[auto] bg-[linear-gradient(135deg,_#8b5cf6,_#7c3aed)] text-[#ffffff] border-none text-[0.9rem] font-[600] shadow-sm">
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                
-                                <Download size={18} />
-                                Exportar PDF
-                            </button>
-                            <button
-                onClick={handleCopy}
-                style={{
-
-
-
-                  background: copied ? 'rgba(16, 185, 129, 0.1)' : 'var(--color-surface)',
-                  border: `1px solid ${copied ? '#10b981' : 'var(--color-border)'}`,
-
-
-                  color: copied ? '#10b981' : 'var(--color-text)'
-
-
-
-
-                }} className="flex items-center gap-[0.6rem] p-[0.6rem_1.2rem] rounded-[10px] cursor-pointer text-[0.9rem] font-[600] transition-[all_0.2s]">
-                
-                                {copied ? <Check size={18} /> : <Copy size={18} />}
-                                {copied ? 'Copiado al Portapapeles' : 'Copiar Todo'}
-                            </button>
-                        </div>
-                    </div>
-
-                    {/* Módulos Recomendados de la Plataforma: ¿Qué módulo usar para cada cosa y cómo hacerlo? */}
-                    {(result as any).modulosRecomendados?.length > 0 && (
-                        <div className="card mb-[1.5rem] p-[1.5rem] rounded-[16px] bg-[var(--color-surface)] border border-[var(--color-border)] border-t-[4px] border-t-emerald-500 shadow-sm transition-all">
-                            <div className="flex items-center justify-between gap-[0.8rem] mb-[1.2rem] flex-wrap">
-                                <div className="flex items-center gap-[0.8rem] text-emerald-600 dark:text-emerald-400 bg-[rgba(16,185,129,0.1)] p-[0.8rem] rounded-[10px]">
-                                    <Layers size={22} />
-                                    <h4 className="m-[0] font-[700] text-[1.1rem]">¿Qué Módulos usar para cada cosa y cómo hacerlo?</h4>
-                                </div>
-                                <span className="text-[0.8rem] text-[var(--color-text-muted)] font-medium">
-                                    Hacé clic en cualquier módulo para abrirlo directamente y confeccionar el documento
-                                </span>
-                            </div>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-[1rem]">
-                                {((result as any).modulosRecomendados || []).map((mod: any, i: number) => (
-                                    <div
-                                        key={i}
-                                        className="p-[1.15rem] rounded-[14px] bg-[var(--color-background)] border border-[var(--color-border)] hover:border-emerald-500 transition-all flex flex-col justify-between gap-[0.85rem] group shadow-xs"
-                                    >
-                                        <div className="space-y-2">
-                                            <div className="flex items-center justify-between gap-2">
-                                                <span className="font-extrabold text-[1rem] text-[var(--color-text)] group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
-                                                    {mod.nombre}
-                                                </span>
-                                                <span className="text-[0.7rem] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-2.5 py-0.5 rounded-full font-mono font-bold flex-shrink-0">
-                                                    {mod.ruta}
-                                                </span>
-                                            </div>
-                                            <p className="text-[0.85rem] text-[var(--color-text)] m-0 leading-relaxed">
-                                                <strong className="text-emerald-600 dark:text-emerald-400">¿Para qué sirve?: </strong>
-                                                {mod.motivo}
-                                            </p>
-                                            {mod.comoUsarlo && (
-                                                <div className="p-2.5 rounded-lg bg-emerald-500/5 border border-emerald-500/15 text-[0.82rem] text-[var(--color-text-muted)] leading-relaxed">
-                                                    <strong className="text-[var(--color-text)]">¿Cómo hacerlo en este módulo?: </strong>
-                                                    {mod.comoUsarlo}
-                                                </div>
-                                            )}
-                                        </div>
-                                        <button
-                                            type="button"
-                                            onClick={() => navigate(mod.ruta)}
-                                            className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white border-none text-xs font-extrabold transition-all cursor-pointer shadow-sm"
-                                        >
-                                            <span>Ir al Módulo ({mod.nombre})</span>
-                                            <ArrowRight size={14} />
-                                        </button>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Explicación Libre y Guía Completa del Asesor IA (chatResponse) */}
-                    {(result as any).chatResponse && (
-                        <div className="card mb-[1.5rem] p-[1.5rem] rounded-[16px] bg-[var(--color-surface)] border border-[var(--color-border)] border-t-[4px] border-t-indigo-500 shadow-sm transition-all">
-                            <div className="flex items-center gap-[0.8rem] text-indigo-600 dark:text-indigo-400 bg-[rgba(99,102,241,0.1)] p-[0.8rem] rounded-[10px] mb-[1.2rem]">
-                                
-                                <h4 className="m-[0] font-[700] text-[1.1rem]">Guía del Asesor IA: ¿Qué hacer y cómo hacerlo?</h4>
-                            </div>
-                            <div className="text-[0.94rem] leading-[1.7] text-[var(--color-text)] space-y-1.5">
-                                {String((result as any).chatResponse).split('\n').map((line: string, idx: number) => {
-                                    const trimmed = line.trim();
-                                    if (!trimmed) return <div key={idx} className="h-2" />;
-                                    if (trimmed.startsWith('## ')) {
-                                        return (
-                                            <h3 key={idx} className="text-[1.05rem] font-extrabold text-indigo-600 dark:text-indigo-400 mt-3 mb-1">
-                                                {trimmed.replace(/^##\s+/, '')}
-                                            </h3>
-                                        );
-                                    }
-                                    if (trimmed.startsWith('### ')) {
-                                        return (
-                                            <h4 key={idx} className="text-[0.96rem] font-bold text-[var(--color-text)] mt-2.5 mb-1">
-                                                {trimmed.replace(/^###\s+/, '')}
-                                            </h4>
-                                        );
-                                    }
-                                    const parts = line.split(/(\*\*.*?\*\*)/g);
-                                    return (
-                                        <p key={idx} className="m-0 leading-relaxed">
-                                            {parts.map((part, pIdx) =>
-                                                part.startsWith('**') && part.endsWith('**') ? (
-                                                    <strong key={pIdx} className="font-bold text-[var(--color-text)]">
-                                                        {part.slice(2, -2)}
-                                                    </strong>
-                                                ) : (
-                                                    part
-                                                )
-                                            )}
-                                        </p>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Plan de Acción Paso a Paso */}
-                    {(result as any).planDeAccion?.length > 0 && (
-                        <div className="card mb-[1.5rem] p-[1.5rem] rounded-[16px] bg-[var(--color-surface)] border border-[var(--color-border)] border-t-[4px] border-t-sky-500 shadow-sm transition-all">
-                            <div className="flex items-center gap-[0.8rem] text-sky-600 dark:text-sky-400 bg-[rgba(14,165,233,0.1)] p-[0.8rem] rounded-[10px] mb-[1.2rem]">
-                                <CheckSquare size={22} />
-                                <h4 className="m-[0] font-[700] text-[1.1rem]">Paso a Paso Operativo y de Gestión</h4>
-                            </div>
-                            <div className="flex flex-col gap-[0.75rem]">
-                                {((result as any).planDeAccion || []).map((step: string, i: number) => (
-                                    <div key={i} className="flex items-start gap-[0.75rem] p-[0.75rem] rounded-[10px] bg-[var(--color-background)] border border-[var(--color-border)]">
-                                        <span className="w-[24px] h-[24px] rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-400 font-bold text-xs flex items-center justify-center flex-shrink-0 mt-0.5">
-                                            {i + 1}
-                                        </span>
-                                        <p className="m-0 text-[0.92rem] text-[var(--color-text)] leading-relaxed flex-1">
-                                            {step.replace(/^(Paso\s*\d+\s*[:.-]?\s*|\d+[.)-]\s*)/i, '')}
-                                        </p>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-
-                    <div className="grid grid-template-columns-[repeat(auto-fit,_minmax(300px,_1fr))] gap-[1.5rem]">
-                        {/* Risks */}
-                        <div className="card hover-scale flex flex-col gap-[1rem] border-top-[4px_solid_#ef4444] transition-[transform_0.2s,_box-shadow_0.2s]">
-                            <div className="flex items-center gap-[0.8rem] text-[#ef4444] bg-[rgba(239,68,68,0.1)] p-[0.8rem] rounded-[10px]">
-                                <ShieldAlert size={22} />
-                                <h4 className="m-[0] font-[700] text-[1.1rem]">Riesgos Detectados</h4>
-                            </div>
-                            <ul className="m-[0] pl-[1.2rem] text-[0.95rem] leading-tight text-[var(--color-text)]">
-                                {(result.riesgos || []).map((item, i) => <li key={i} className="mb-[0.5rem]">{item}</li>)}
-                                {(!result.riesgos || result.riesgos.length === 0) && <li>No hay riesgos detectados</li>}
-                            </ul>
-                        </div>
-
-                        {/* PPE */}
-                        <div className="card hover-scale flex flex-col gap-[1rem] border-top-[4px_solid_#3b82f6] transition-[transform_0.2s,_box-shadow_0.2s]">
-                            <div className="flex items-center gap-[0.8rem] text-[#3b82f6] bg-[rgba(59,130,246,0.1)] p-[0.8rem] rounded-[10px]">
-                                <HardHat size={22} />
-                                <h4 className="m-[0] font-[700] text-[1.1rem]">EPP Recomendado</h4>
-                            </div>
-                            <ul className="m-[0] pl-[1.2rem] text-[0.95rem] leading-tight text-[var(--color-text)]">
-                                {(result.epp || []).map((item, i) => <li key={i} className="mb-[0.5rem]">{item}</li>)}
-                                {(!result.epp || result.epp.length === 0) && <li>No hay EPP recomendados</li>}
-                            </ul>
-                        </div>
-
-                        {/* Recommendations */}
-                        <div className="card hover-scale flex flex-col gap-[1rem] border-top-[4px_solid_#10b981] transition-[transform_0.2s,_box-shadow_0.2s]">
-                            <div className="flex items-center gap-[0.8rem] text-[#10b981] bg-[rgba(16,185,129,0.1)] p-[0.8rem] rounded-[10px]">
-                                <Lightbulb size={22} />
-                                <h4 className="m-[0] font-[700] text-[1.1rem]">Medidas Preventivas</h4>
-                            </div>
-                            <ul className="m-[0] pl-[1.2rem] text-[0.95rem] leading-tight text-[var(--color-text)]">
-                                {(result.recomendaciones || []).map((item, i) => <li key={i} className="mb-[0.5rem]">{item}</li>)}
-                                {(!result.recomendaciones || result.recomendaciones.length === 0) && <li>No hay medidas preventivas</li>}
-                            </ul>
-                        </div>
-
-                        {/* Legislation */}
-                        <div className="card hover-scale flex flex-col gap-[1rem] border-top-[4px_solid_#8b5cf6] transition-[transform_0.2s,_box-shadow_0.2s]">
-                            <div className="flex items-center gap-[0.8rem] text-[#8b5cf6] bg-[rgba(139,92,246,0.1)] p-[0.8rem] rounded-[10px]">
-                                <Gavel size={22} />
-                                <h4 className="m-[0] font-[700] text-[1.1rem]">Marco Legal ({userCountry.charAt(0).toUpperCase() + userCountry.slice(1)})</h4>
-                            </div>
-                            <ul className="m-[0] pl-[1.2rem] text-[0.95rem] leading-tight list-style-type-[disc] text-[var(--color-text)]">
-                                {(result.normativa || []).map((item, i) => <li key={i} className="mb-[0.5rem] pl-[0.2rem]">{item}</li>)}
-                                {(!result.normativa || result.normativa.length === 0) && <li>No hay normativa registrada</li>}
-                            </ul>
-                        </div>
-                    </div>
-
-                    {/* Nueva Consulta Button */}
-                    <div className="mt-[3rem] text-center">
-                        <button
+      {!showForm ? (
+        <>
+          <div className="mb-6 flex gap-3 flex-wrap items-center">
+            <button
+              type="button"
               onClick={() => {
                 handleNewQuery();
+                setShowForm(true);
                 navigate('/ai-advisor/nueva');
               }}
+              className="flex-[0_1_auto] px-4 py-3 rounded-xl text-white border-none font-bold text-sm cursor-pointer flex items-center gap-2 whitespace-nowrap transition-transform hover:scale-[1.02] bg-emerald-500 hover:bg-emerald-600 shadow-md"
+            >
+              <Plus size={18} /> Nueva Consulta
+            </button>
+            <div className="flex-[1_1_280px] relative h-[48px]">
+              <Search
+                size={18}
+                className="pointer-events-none z-10 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+              <input
+                type="text"
+                placeholder="Buscar por tarea, riesgo, EPP o normativa..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full h-[48px] pl-10 pr-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-sm font-medium focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all shadow-xs"
+              />
+            </div>
+            {history.length > 0 && (
+              <button
+                type="button"
+                onClick={handleExportCSV}
+                className="flex-[0_1_auto] flex items-center gap-2 bg-[var(--color-primary)] border-none rounded-xl px-4 py-3 text-sm font-bold cursor-pointer text-white shadow-sm hover:opacity-95 transition-opacity"
+              >
+                <Download size={18} /> Excel
+              </button>
+            )}
+          </div>
 
+          <DataTable
+            data={filteredHistory}
+            columns={columns}
+            searchPlaceholder="Buscar..."
+            emptyMessage="No hay consultas registradas."
+            emptyIcon={<Sparkles size={32} className="text-slate-400" />}
+          />
 
+          {qrTarget && <QRModal text={qrTarget.text} title={qrTarget.title} onClose={() => setQrTarget(null)} />}
+          {deleteTarget && <DeleteConfirm onConfirm={confirmDelete} onCancel={() => setDeleteTarget(null)} />}
 
+          <ShareModal
+            isOpen={!!shareItem}
+            open={!!shareItem}
+            onClose={() => setShareItem(null)}
+            title={`Análisis IA - ${shareItem?.task || ''}`}
+            text={
+              shareItem
+                ? `✨ Análisis de Seguridad (IA)\n📋 Tarea: ${shareItem.task}\n🚨 Riesgos: ${(shareItem.riesgos || []).slice(0, 2).join(', ')}...\n🛡️ EPP: ${(shareItem.epp || []).slice(0, 2).join(', ')}...\n📚 Normativa: ${(shareItem.normativa || []).join(', ')}`
+                : ''
+            }
+            rawMessage={
+              shareItem
+                ? `✨ Análisis de Seguridad (IA)\n📋 Tarea: ${shareItem.task}\n🚨 Riesgos: ${(shareItem.riesgos || []).slice(0, 2).join(', ')}...\n🛡️ EPP: ${(shareItem.epp || []).slice(0, 2).join(', ')}...\n📚 Normativa: ${(shareItem.normativa || []).join(', ')}`
+                : ''
+            }
+            elementIdToPrint="pdf-content-ai"
+            fileName={`Analisis_IA_${shareItem?.task?.replace(/\s+/g, '_') || 'Sin_Nombre'}.pdf`}
+          />
 
+          <div className="absolute left-0 opacity-[0.01] top-[-12000px] pointer-events-none">
+            {shareItem && <AiAdvisorPdfGenerator data={shareItem} elementId="pdf-content-ai" />}
+          </div>
+        </>
+      ) : (
+        <>
+          {/* History Panel */}
+          <HistoryPanel onLoad={handleLoadHistory} />
 
+          {/* Input Section */}
+          <div className="p-5 sm:p-7 mb-8 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] shadow-sm">
+            <div className="flex items-center gap-3 mb-2">
+              <div className="w-10 h-10 rounded-xl bg-emerald-500/15 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
+                <Sparkles size={20} />
+              </div>
+              <h3 className="m-0 text-lg sm:text-xl font-extrabold text-[var(--color-text)]">
+                ¿Qué necesitás hacer o qué te pidieron hoy?
+              </h3>
+            </div>
+            <p className="m-0 mb-5 text-[var(--color-text-muted)] text-sm font-medium sm:pl-[52px]">
+              Preguntale con total libertad (ej.: <em>&ldquo;necesito hacer un plano de evacuación&rdquo;</em>,{' '}
+              <em>&ldquo;me piden un ATS para soldadura en altura&rdquo;</em>). El Asesor IA te indica{' '}
+              <strong>qué hacer paso a paso, qué normativa aplica y te permite crear el documento en 1 clic</strong>.
+            </p>
 
-
-
-
-              onMouseOver={(e) => {e.currentTarget.style.background = 'var(--color-primary-light)';}}
-              onMouseOut={(e) => {e.currentTarget.style.background = 'var(--color-surface)';}} className="inline-flex items-center gap-[0.8rem] p-[1rem_2.5rem] bg-[var(--color-surface)] text-[var(--color-primary)] border-[2px_solid_var(--color-primary)] rounded-[16px] font-[800] text-[1.05rem] cursor-pointer transition-[all_0.2s]">
-              
-                            <RotateCcw size={20} /> Realizar Nueva Consulta
-                        </button>
-                    </div>
-
-                    <AdBanner />
+            {/* Selectores de Rubro y Formato */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+              <div>
+                <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-1.5">
+                  <Building2 size={13} /> Rubro Normativo
+                </label>
+                <select
+                  value={sector}
+                  onChange={(e) => setSector(e.target.value as AdvisorSector)}
+                  disabled={loading}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-xs font-semibold outline-none focus:border-emerald-500"
+                >
+                  {ADVISOR_SECTORS.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.label} — {s.norm}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-1.5">
+                  <FileText size={13} /> Formato de Respuesta
+                </label>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {ADVISOR_RESPONSE_MODES.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      disabled={loading}
+                      onClick={() => setMode(m.id)}
+                      className={`px-2 py-2 rounded-xl text-[11px] font-bold border transition-all cursor-pointer truncate ${
+                        mode === m.id
+                          ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                          : 'bg-[var(--color-background)] text-[var(--color-text)] border-[var(--color-border)] hover:border-emerald-500'
+                      }`}
+                      title={m.desc}
+                    >
+                      {m.id === 'completo' ? 'Completo' : m.id === 'campo' ? 'Campo' : 'Charla 5m'}
+                    </button>
+                  ))}
                 </div>
-        }
-                </>
-      }
-        </div>);
+              </div>
+            </div>
 
+            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+              <div className="relative group">
+                <textarea
+                  placeholder="Ej: Necesito hacer un plano de evacuación para un depósito, o me piden hacer un ATS para soldadura en altura..."
+                  value={task}
+                  onChange={(e) => setTask(e.target.value)}
+                  disabled={loading}
+                  className="w-full min-h-[130px] p-4 pr-16 rounded-2xl border-2 border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-sm sm:text-base resize-y transition-all focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/20 outline-none leading-relaxed disabled:opacity-70"
+                />
+
+                <button
+                  type="button"
+                  onClick={toggleListening}
+                  disabled={loading}
+                  title={isListening ? 'Detener dictado' : 'Dictar por voz'}
+                  style={{
+                    padding: 0,
+                    width: '42px',
+                    height: '42px',
+                    minWidth: '42px',
+                    minHeight: '42px',
+                    borderRadius: '9999px'
+                  }}
+                  className={`absolute right-3 top-3 !p-0 flex items-center justify-center transition-all z-10 cursor-pointer border ${
+                    isListening
+                      ? 'bg-red-500 text-white border-red-500 animate-pulse shadow-md'
+                      : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/25'
+                  }`}
+                >
+                  {isListening ? <MicOff size={18} className="shrink-0" /> : <Mic size={18} className="shrink-0" />}
+                </button>
+              </div>
+
+              {/* Quick Prompts */}
+              {!task && !loading && (
+                <div className="flex flex-wrap gap-2 items-center">
+                  <span className="text-xs text-[var(--color-text-muted)] flex items-center gap-1 font-semibold">
+                    <Zap size={13} className="text-amber-500" /> Sugerencias:
+                  </span>
+                  {QUICK_PROMPTS.map((prompt, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setTask(prompt)}
+                      className="bg-[var(--color-background)] border border-[var(--color-border)] rounded-full px-3 py-1.5 text-xs text-[var(--color-text)] cursor-pointer transition-all hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 hover:bg-emerald-500/5 text-left"
+                    >
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 text-xs font-semibold bg-emerald-500/10 px-3.5 py-2 rounded-lg border border-emerald-500/20 w-fit">
+                <Database size={13} /> Cruzando contexto real del establecimiento (ATS, CAPAs, aptitudes y permisos)
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading || !task.trim()}
+                className="flex items-center justify-center gap-2.5 py-3.5 px-8 text-base font-extrabold rounded-xl transition-all hover:scale-[1.01] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 w-full sm:w-fit sm:self-center text-white border-none cursor-pointer shadow-md"
+                style={{
+                  background: 'linear-gradient(135deg, #10b981 0%, #047857 100%)',
+                  boxShadow: '0 4px 16px rgba(16,185,129,0.35)'
+                }}
+              >
+                {loading ? (
+                  <>
+                    <Loader2 size={20} className="animate-spin" />
+                    <span className="min-w-0 text-left">{LOADING_MESSAGES[loadingTextIndex]}</span>
+                  </>
+                ) : (
+                  <>
+                    <Send size={20} />
+                    Generar Análisis IA
+                  </>
+                )}
+              </button>
+            </form>
+          </div>
+
+          {/* Results Section */}
+          {result && !loading && (
+            <div className="space-y-6">
+              {/* Header + Source Badge + Export Buttons */}
+              <div className="flex justify-between items-start sm:items-center flex-wrap gap-3">
+                <div>
+                  <h2 className="m-0 text-xl sm:text-2xl font-extrabold text-[var(--color-text)]">
+                    Resultados del Análisis
+                  </h2>
+                  <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                    {result.source === 'local-engine' ? (
+                      <>
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                          <Cpu size={13} /> Motor Experto EHS Local (Offline)
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => executeMainQuery(result.task || task)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 cursor-pointer hover:bg-blue-500/20 transition-colors"
+                        >
+                          <RefreshCw size={12} /> Reintentar con IA en la Nube
+                        </button>
+                      </>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30">
+                        <Cloud size={13} /> IA en la Nube + Enriquecedor Normativo
+                      </span>
+                    )}
+                    {result.sector && result.sector !== 'general' && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 uppercase">
+                        {result.sector}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => handleDownloadPDF(result)}
+                    className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-br from-violet-500 to-violet-700 text-white border-none text-sm font-bold shadow-sm cursor-pointer hover:opacity-95 transition-opacity"
+                  >
+                    <Download size={16} /> Exportar PDF
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCopy}
+                    className={`flex items-center gap-2 px-4 py-2.5 rounded-xl cursor-pointer text-sm font-bold transition-all border ${
+                      copied
+                        ? 'bg-emerald-500/10 border-emerald-500 text-emerald-600'
+                        : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text)] hover:border-blue-500'
+                    }`}
+                  >
+                    {copied ? <Check size={16} /> : <Copy size={16} />}
+                    {copied ? 'Copiado' : 'Copiar Todo'}
+                  </button>
+                </div>
+              </div>
+
+              {/* Barra de Acciones Directas: Convertir en Documento en 1 clic */}
+              <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-500/10 via-blue-500/10 to-indigo-500/10 border border-emerald-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                    <Zap size={14} /> Convertir este análisis en documento oficial (1 clic)
+                  </div>
+                  <p className="m-0 text-xs text-[var(--color-text-muted)] mt-0.5">
+                    Transferí automáticamente la tarea, riesgos, EPP y medidas sin volver a tipear.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => navigate('/ats/nuevo', { state: { prefillFromAI: result } })}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold border-none cursor-pointer shadow-xs transition-colors"
+                  >
+                    <ShieldCheck size={14} /> Crear ATS Pre-cargado
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/toolbox-talk', { state: { prefillFromAI: result } })}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold border-none cursor-pointer shadow-xs transition-colors"
+                  >
+                    <MessageSquarePlus size={14} /> Charla de 5 Min
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/capa', { state: { prefillFromAI: result } })}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold border-none cursor-pointer shadow-xs transition-colors"
+                  >
+                    <ClipboardCheck size={14} /> Hallazgo CAPA
+                  </button>
+                </div>
+              </div>
+
+              {/* Módulos Recomendados */}
+              {result.modulosRecomendados?.length > 0 && (
+                <div className="card p-5 sm:p-6 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] border-t-4 border-t-emerald-500 shadow-sm">
+                  <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
+                    <div className="flex items-center gap-2.5 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-3 py-2 rounded-xl">
+                      <Layers size={20} />
+                      <h4 className="m-0 font-bold text-base sm:text-lg">
+                        ¿Qué Módulos usar para cada cosa y cómo hacerlo?
+                      </h4>
+                    </div>
+                    <span className="text-xs text-[var(--color-text-muted)] font-medium">
+                      Hacé clic para abrir directamente la herramienta correspondiente
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {(result.modulosRecomendados || []).map((mod: any, i: number) => (
+                      <div
+                        key={i}
+                        className="p-4 rounded-xl bg-[var(--color-background)] border border-[var(--color-border)] hover:border-emerald-500 transition-all flex flex-col justify-between gap-3 group shadow-xs"
+                      >
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-extrabold text-sm sm:text-base text-[var(--color-text)] group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                              {mod.nombre}
+                            </span>
+                            <span className="text-[11px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 rounded-full font-mono font-bold shrink-0">
+                              {mod.ruta}
+                            </span>
+                          </div>
+                          <p className="text-xs sm:text-sm text-[var(--color-text)] m-0 leading-relaxed">
+                            <strong className="text-emerald-600 dark:text-emerald-400">¿Para qué sirve?: </strong>
+                            {mod.motivo}
+                          </p>
+                          {mod.comoUsarlo && (
+                            <div className="p-2.5 rounded-lg bg-emerald-500/5 border border-emerald-500/15 text-xs text-[var(--color-text-muted)] leading-relaxed">
+                              <strong className="text-[var(--color-text)]">¿Cómo hacerlo?: </strong>
+                              {mod.comoUsarlo}
+                            </div>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => navigate(mod.ruta)}
+                          className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white border-none text-xs font-extrabold transition-all cursor-pointer shadow-xs"
+                        >
+                          <span>Ir al Módulo ({mod.nombre})</span>
+                          <ArrowRight size={14} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Guía Narrativa */}
+              {result.chatResponse && (
+                <div className="card p-5 sm:p-6 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] border-t-4 border-t-indigo-500 shadow-sm">
+                  <div className="flex items-center gap-2.5 text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 px-3 py-2 rounded-xl mb-4 w-fit">
+                    <Sparkles size={20} />
+                    <h4 className="m-0 font-bold text-base sm:text-lg">
+                      Guía del Asesor IA: ¿Qué hacer y cómo hacerlo?
+                    </h4>
+                  </div>
+                  <div className="text-sm sm:text-[0.95rem] leading-relaxed text-[var(--color-text)] space-y-1.5">
+                    {String(result.chatResponse)
+                      .split('\n')
+                      .map((line: string, idx: number) => {
+                        const trimmed = line.trim();
+                        if (!trimmed) return <div key={idx} className="h-2" />;
+                        if (trimmed.startsWith('## ')) {
+                          return (
+                            <h3 key={idx} className="text-base font-extrabold text-indigo-600 dark:text-indigo-400 mt-3 mb-1">
+                              {trimmed.replace(/^##\s+/, '')}
+                            </h3>
+                          );
+                        }
+                        if (trimmed.startsWith('### ')) {
+                          return (
+                            <h4 key={idx} className="text-sm font-bold text-[var(--color-text)] mt-2.5 mb-1">
+                              {trimmed.replace(/^###\s+/, '')}
+                            </h4>
+                          );
+                        }
+                        const parts = line.split(/(\*\*.*?\*\*)/g);
+                        return (
+                          <p key={idx} className="m-0 leading-relaxed">
+                            {parts.map((part, pIdx) =>
+                              part.startsWith('**') && part.endsWith('**') ? (
+                                <strong key={pIdx} className="font-bold text-[var(--color-text)]">
+                                  {part.slice(2, -2)}
+                                </strong>
+                              ) : (
+                                part
+                              )
+                            )}
+                          </p>
+                        );
+                      })}
+                  </div>
+                </div>
+              )}
+
+              {/* Plan de Acción Paso a Paso */}
+              {result.planDeAccion?.length > 0 && (
+                <div className="card p-5 sm:p-6 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] border-t-4 border-t-sky-500 shadow-sm">
+                  <div className="flex items-center gap-2.5 text-sky-600 dark:text-sky-400 bg-sky-500/10 px-3 py-2 rounded-xl mb-4 w-fit">
+                    <CheckSquare size={20} />
+                    <h4 className="m-0 font-bold text-base sm:text-lg">Paso a Paso Operativo y de Gestión</h4>
+                  </div>
+                  <div className="flex flex-col gap-2.5">
+                    {(result.planDeAccion || []).map((step: string, i: number) => (
+                      <div
+                        key={i}
+                        className="flex items-start gap-3 p-3 rounded-xl bg-[var(--color-background)] border border-[var(--color-border)]"
+                      >
+                        <span className="w-6 h-6 rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-400 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                          {i + 1}
+                        </span>
+                        <p className="m-0 text-sm text-[var(--color-text)] leading-relaxed flex-1">
+                          {step.replace(/^(Paso\s*\d+\s*[:.-]?\s*|\d+[.)-]\s*)/i, '')}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Grilla 2x2: Riesgos, EPP, Medidas, Normativa */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="card p-5 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] border-t-4 border-t-red-500 flex flex-col gap-3 shadow-sm">
+                  <div className="flex items-center gap-2.5 text-red-500 bg-red-500/10 px-3 py-2 rounded-xl">
+                    <ShieldAlert size={20} />
+                    <h4 className="m-0 font-bold text-base">Riesgos Detectados</h4>
+                  </div>
+                  <ul className="m-0 pl-5 text-sm leading-relaxed text-[var(--color-text)] list-disc space-y-1.5">
+                    {(result.riesgos || []).map((item: string, i: number) => (
+                      <li key={i}>{item}</li>
+                    ))}
+                    {(!result.riesgos || result.riesgos.length === 0) && <li>No hay riesgos detectados</li>}
+                  </ul>
+                </div>
+
+                <div className="card p-5 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] border-t-4 border-t-blue-500 flex flex-col gap-3 shadow-sm">
+                  <div className="flex items-center gap-2.5 text-blue-500 bg-blue-500/10 px-3 py-2 rounded-xl">
+                    <HardHat size={20} />
+                    <h4 className="m-0 font-bold text-base">EPP Recomendado</h4>
+                  </div>
+                  <ul className="m-0 pl-5 text-sm leading-relaxed text-[var(--color-text)] list-disc space-y-1.5">
+                    {(result.epp || []).map((item: string, i: number) => (
+                      <li key={i}>{item}</li>
+                    ))}
+                    {(!result.epp || result.epp.length === 0) && <li>No hay EPP recomendados</li>}
+                  </ul>
+                </div>
+
+                <div className="card p-5 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] border-t-4 border-t-emerald-500 flex flex-col gap-3 shadow-sm">
+                  <div className="flex items-center gap-2.5 text-emerald-500 bg-emerald-500/10 px-3 py-2 rounded-xl">
+                    <Lightbulb size={20} />
+                    <h4 className="m-0 font-bold text-base">Medidas Preventivas</h4>
+                  </div>
+                  <ul className="m-0 pl-5 text-sm leading-relaxed text-[var(--color-text)] list-disc space-y-1.5">
+                    {(result.recomendaciones || []).map((item: string, i: number) => (
+                      <li key={i}>{item}</li>
+                    ))}
+                    {(!result.recomendaciones || result.recomendaciones.length === 0) && (
+                      <li>No hay medidas preventivas</li>
+                    )}
+                  </ul>
+                </div>
+
+                <div className="card p-5 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] border-t-4 border-t-violet-500 flex flex-col gap-3 shadow-sm">
+                  <div className="flex items-center gap-2.5 text-violet-500 bg-violet-500/10 px-3 py-2 rounded-xl">
+                    <Gavel size={20} />
+                    <h4 className="m-0 font-bold text-base">
+                      Marco Legal ({(result.country || userCountry).charAt(0).toUpperCase() + (result.country || userCountry).slice(1)})
+                    </h4>
+                  </div>
+                  <ul className="m-0 pl-5 text-sm leading-relaxed text-[var(--color-text)] list-disc space-y-1.5">
+                    {(result.normativa || []).map((item: string, i: number) => (
+                      <li key={i}>{item}</li>
+                    ))}
+                    {(!result.normativa || result.normativa.length === 0) && <li>No hay normativa registrada</li>}
+                  </ul>
+                </div>
+              </div>
+
+              {/* Historial de Repreguntas + Caja de Profundización */}
+              <div className="card p-5 sm:p-6 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] shadow-sm space-y-4">
+                <div className="flex items-center gap-2 text-base font-extrabold text-[var(--color-text)]">
+                  <MessageSquarePlus size={18} className="text-indigo-500" />
+                  Profundizar o repreguntar sobre este análisis
+                </div>
+
+                {result.followUps?.length > 0 && (
+                  <div className="space-y-3">
+                    {result.followUps.map((fu: any) => (
+                      <div
+                        key={fu.id}
+                        className="p-3.5 rounded-xl bg-[var(--color-background)] border border-[var(--color-border)] space-y-1.5"
+                      >
+                        <div className="text-xs font-extrabold text-indigo-600 dark:text-indigo-400">
+                          Tu repregunta: &ldquo;{fu.question}&rdquo;
+                        </div>
+                        <div className="text-xs sm:text-sm text-[var(--color-text)] whitespace-pre-line leading-relaxed">
+                          {String(fu.answer || fu.summary).replace(/[#*`]/g, '')}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="flex flex-wrap gap-1.5">
+                  {FOLLOWUP_CHIPS.map((chip, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      disabled={loadingFollowUp}
+                      onClick={() => handleFollowUp(chip)}
+                      className="text-xs px-3 py-1.5 rounded-full bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] hover:border-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer transition-colors"
+                    >
+                      + {chip}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={followUpInput}
+                    onChange={(e) => setFollowUpInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleFollowUp(followUpInput);
+                      }
+                    }}
+                    disabled={loadingFollowUp}
+                    placeholder="Ej: ¿Qué cambia si trabajan 2 contratistas a la vez o hay tensión cerca?"
+                    className="flex-1 px-4 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-sm outline-none focus:border-indigo-500"
+                  />
+                  <button
+                    type="button"
+                    disabled={loadingFollowUp || !followUpInput.trim()}
+                    onClick={() => handleFollowUp(followUpInput)}
+                    className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold border-none cursor-pointer disabled:opacity-50 flex items-center gap-1.5 shrink-0"
+                  >
+                    {loadingFollowUp ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
+                    Repreguntar
+                  </button>
+                </div>
+              </div>
+
+              {/* Nueva Consulta Button */}
+              <div className="pt-4 text-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleNewQuery();
+                    navigate('/ai-advisor/nueva');
+                  }}
+                  className="inline-flex items-center gap-2.5 px-7 py-3.5 bg-[var(--color-surface)] hover:bg-blue-500/10 text-[var(--color-primary)] border-2 border-[var(--color-primary)] rounded-2xl font-extrabold text-sm sm:text-base cursor-pointer transition-all"
+                >
+                  <RotateCcw size={18} /> Realizar Nueva Consulta
+                </button>
+              </div>
+
+              <AdBanner />
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
 }

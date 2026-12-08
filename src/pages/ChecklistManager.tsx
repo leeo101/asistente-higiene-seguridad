@@ -18,6 +18,7 @@ import QRModal from '../components/QRModal';
 import Sidebar from '../components/Sidebar';
 import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
+import { useCompany } from '../contexts/CompanyContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import ShareModal from '../components/ShareModal';
 import CompanyLogo from '../components/CompanyLogo';
@@ -36,6 +37,13 @@ import IndustryChecklistModal from '../components/IndustryChecklistModal';
 import type { IndustryChecklistTemplate } from '../data/industryChecklists';
 import { compressImage } from '../utils/imageCompressor';
 import { safeSetLocalStorage, safeGetLocalStorage, safeJsonParse } from '../utils/storageHelper';
+import {
+  markPendingItemsOkInSection,
+  resetClonedChecklistSections,
+  computeChecklistHistoryKpis,
+  countChecklistNcItems,
+  buildChecklistCapaPayloads,
+} from '../utils/checklistHelpers';
 
 interface DefaultTemplateItem {
   title: string;
@@ -461,7 +469,7 @@ const DEFAULT_TEMPLATES: Record<string, DefaultTemplateItem> = {
 const MANDATORY_SECTIONS = [
 {
   id: 'epp', title: 'Elementos de Protección Personal (EPP)', items: [
-  'Casco de seguridad con barbijofle',
+  'Casco de seguridad con barbijo/mentonera',
   'Proteccion ocular / facial',
   'Calzado de seguridad con puntera',
   'Proteccion auditiva',
@@ -667,6 +675,7 @@ export default function ChecklistManager(): React.ReactElement | null {
   const navigate = useNavigate();
   const { currentUser } = useAuth();
   const { syncCollection, syncPulse } = useSync();
+  const { activeCompany } = useCompany();
   const { selectedFramework } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -794,11 +803,17 @@ export default function ChecklistManager(): React.ReactElement | null {
       let sig = lg || null;
       let stamp = null as string | null;
       if (sd) {const p = JSON.parse(sd);sig = p.signature || sig;stamp = p.stamp || null;}
-      const name = pd ? JSON.parse(pd).name || '' : '';
-      const license = pd ? JSON.parse(pd).license || '' : '';
+      const parsedPd = pd ? JSON.parse(pd) : {};
+      const name = parsedPd.fullName || parsedPd.name || '';
+      const license = parsedPd.matricula || parsedPd.license || '';
       setProfessional({ name, license, signature: sig, stamp });
+      setCompanyInfo((prev) => ({
+        ...prev,
+        name: prev.name || activeCompany?.name || '',
+        inspector: prev.inspector || name,
+      }));
     } catch {}
-  }, []);
+  }, [activeCompany?.name]);
   const [newAction, setNewAction] = useState({ action: '', responsible: '', dueDate: '', priority: 'medio' });
   const [checklistTitle, setChecklistTitle] = useState('CHECKLIST');
   const [selectedNorms, setSelectedNorms] = useState([]);
@@ -817,7 +832,12 @@ export default function ChecklistManager(): React.ReactElement | null {
     setNextReview('');
     setSelectedNorms([]);
     setChecklistTitle('CHECKLIST');
-    setCompanyInfo({ name: '', inspector: '', address: '', responsable: '' });
+    setCompanyInfo({
+      name: activeCompany?.name || '',
+      inspector: professional.name || '',
+      address: (activeCompany as any)?.address || '',
+      responsable: ''
+    });
     setInspectionInfo({
       item: '', serial: '',
       date: new Date().toISOString().split('T')[0],
@@ -990,8 +1010,8 @@ export default function ChecklistManager(): React.ReactElement | null {
   }, [searchParams]);
 
   const handleDuplicateChecklist = (item: any) => {
-    const saved = safeGetLocalStorage(`checklist_data_${item.id}`, '');
-    const parsed = saved ? safeJsonParse(saved, null) : item;
+    const saved = safeGetLocalStorage(`checklist_${item.id}`, '') || safeGetLocalStorage(`checklist_data_${item.id}`, '');
+    const parsed = saved ? (typeof saved === 'string' ? safeJsonParse(saved, item) : saved) : item;
     if (!parsed) {
       toast.error('No se pudo duplicar este checklist.');
       return;
@@ -999,8 +1019,8 @@ export default function ChecklistManager(): React.ReactElement | null {
     const today = new Date().toISOString().split('T')[0];
     setChecklistTitle(parsed.checklistTitle || item.title || 'CHECKLIST');
     setCompanyInfo({
-      name: parsed.companyInfo?.name || parsed.empresa || '',
-      inspector: parsed.companyInfo?.inspector || parsed.inspector || '',
+      name: parsed.companyInfo?.name || parsed.empresa || activeCompany?.name || '',
+      inspector: parsed.companyInfo?.inspector || parsed.inspector || professional.name || '',
       address: parsed.companyInfo?.address || parsed.ubicacion || '',
       responsable: parsed.companyInfo?.responsable || parsed.responsable || ''
     });
@@ -1021,14 +1041,7 @@ export default function ChecklistManager(): React.ReactElement | null {
       sgcValidityDate: parsed.inspectionInfo?.sgcValidityDate || today,
       includeSgcCoding: parsed.inspectionInfo?.includeSgcCoding !== false && parsed.includeSgcCoding !== false
     });
-    const clonedSections = (parsed.activeSections || []).map((sec: any) => ({
-      ...sec,
-      items: (sec.items || []).map((it: any) => ({
-        ...it,
-        status: '',
-        obs: ''
-      }))
-    }));
+    const clonedSections = resetClonedChecklistSections(parsed.activeSections || []);
     setActiveSections(clonedSections);
     setObservations('');
     setActionPlan([]);
@@ -1043,7 +1056,61 @@ export default function ChecklistManager(): React.ReactElement | null {
     setSearchParams({});
     setShowForm(true);
     setCurrentStep(1);
-    toast.success('Checklist duplicado con fecha de hoy (estados reiniciados para nueva inspección).');
+    toast.success('Checklist duplicado con fecha de hoy (estados y observaciones reiniciados).');
+  };
+
+  const handleMarkPendingOk = (sectionId: string) => {
+    const { sections: next, updatedCount } = markPendingItemsOkInSection(activeSections, sectionId);
+    setActiveSections(next as any);
+    if (updatedCount > 0) {
+      toast.success(`${updatedCount} punto(s) pendiente(s) marcados como OK`);
+    } else {
+      toast('No había puntos pendientes en esta sección');
+    }
+  };
+
+  const handleEscalateChecklistToCapa = (source?: {
+    id?: string;
+    checklistTitle?: string;
+    empresa?: string;
+    equipo?: string;
+    responsable?: string;
+    activeSections?: any[];
+    actionPlan?: any[];
+  }) => {
+    const targetId = source?.id || searchParams.get('id') || Date.now().toString();
+    const targetTitle = source?.checklistTitle || checklistTitle || 'Checklist';
+    const targetEmpresa = source?.empresa || companyInfo.name || activeCompany?.name || 'Empresa';
+    const targetEquipo = source?.equipo || inspectionInfo.item || 'General';
+    const targetResp = source?.responsable || companyInfo.responsable || professional.name || 'Responsable de Sector';
+    const targetSections = source?.activeSections || activeSections;
+    const targetActionPlan = source?.actionPlan || actionPlan;
+
+    const existingCapas = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const { payloads, skippedCount } = buildChecklistCapaPayloads({
+      checklistId: targetId,
+      checklistTitle: targetTitle,
+      empresa: targetEmpresa,
+      sectorOrEquipo: targetEquipo,
+      responsible: targetResp,
+      sections: targetSections,
+      actionPlan: targetActionPlan,
+      existingCapas,
+    });
+
+    if (payloads.length === 0) {
+      if (skippedCount > 0) {
+        toast('Esos desvíos ya fueron enviados a CAPA anteriormente.');
+      } else {
+        toast.error('No hay No Conformidades (NC) ni acciones cargadas para enviar a CAPA.');
+      }
+      return;
+    }
+
+    const updated = [...payloads, ...existingCapas];
+    safeSetLocalStorage('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success(`${payloads.length} desvío(s) escalado(s) al módulo CAPA ✅`);
   };
 
   const handleSave = async () => {
@@ -1079,6 +1146,8 @@ export default function ChecklistManager(): React.ReactElement | null {
       operatorSignature,
       signature,
       supervisorSignature,
+      professionalName: professional.name || companyInfo.inspector || '',
+      professionalLicense: professional.license || '',
       updatedAt: new Date().toISOString()
     };
 
@@ -1578,6 +1647,29 @@ export default function ChecklistManager(): React.ReactElement | null {
           <QrCode size={12} /> QR
         </button>
 
+        {(() => {
+          const parsedItem = safeGetLocalStorage(`checklist_${item.id}`, item);
+          const ncCount = countChecklistNcItems(parsedItem?.activeSections || []);
+          if (ncCount === 0 && !(parsedItem?.actionPlan?.length > 0)) return null;
+          return (
+            <button
+              onClick={() =>
+                handleEscalateChecklistToCapa({
+                  id: item.id,
+                  checklistTitle: parsedItem?.checklistTitle || item.title || 'Checklist',
+                  empresa: parsedItem?.companyInfo?.name || item.empresa || 'Empresa',
+                  equipo: parsedItem?.inspectionInfo?.item || item.equipo || 'General',
+                  responsable: parsedItem?.companyInfo?.responsable || professional.name,
+                  activeSections: parsedItem?.activeSections || [],
+                  actionPlan: parsedItem?.actionPlan || [],
+                })
+              }
+              title={`Enviar ${ncCount} No Conformidad(es) al módulo CAPA`}
+              style={{ backgroundColor: '#e11d48', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              <TriangleAlert size={12} /> CAPA ({ncCount || parsedItem?.actionPlan?.length})
+            </button>
+          );
+        })()}
         <button
           onClick={() => handleShareFromHistory(item)}
           title="Compartir Informe"
@@ -1598,13 +1690,19 @@ export default function ChecklistManager(): React.ReactElement | null {
 
 
   const uniqueEmpresas = [...new Set(history.map((e: any) => e.empresa).filter(Boolean))];
+  const historyKpis = computeChecklistHistoryKpis(history, (h: any) => safeGetLocalStorage(`checklist_${h.id}`, h));
 
   const filteredHistory = history.filter((e: any) => {
-    const matchesSearch = (e.equipo || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (e.serial || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (e.marca || '').toLowerCase().includes(searchTerm.toLowerCase());
+    const q = searchTerm.toLowerCase();
+    const matchesSearch =
+      !q ||
+      (e.equipo || '').toLowerCase().includes(q) ||
+      (e.serial || '').toLowerCase().includes(q) ||
+      (e.marca || '').toLowerCase().includes(q) ||
+      (e.empresa || '').toLowerCase().includes(q) ||
+      (e.title || e.checklistTitle || '').toLowerCase().includes(q);
     const matchesEmpresa = filterEmpresa === '' || e.empresa === filterEmpresa;
-    const stLabel = getChecklistStatus(e.id).label;
+    const stLabel = getChecklistStatus(e.id, e).label;
     const matchesNc = !onlyNcFilter || stLabel === 'Rechazado' || stLabel === 'Con Obs.';
     return matchesSearch && matchesEmpresa && matchesNc;
   });
@@ -1674,13 +1772,15 @@ export default function ChecklistManager(): React.ReactElement | null {
 
                         <div className="p-4 rounded-2xl border transition-all bg-white dark:bg-slate-800/90 border-slate-200 dark:border-slate-700/80 shadow-xs">
                             <div className="flex items-center justify-between text-indigo-600 dark:text-indigo-400 mb-1.5">
-                                <span className="text-[11px] font-black uppercase tracking-wider">Últimos 7 Días</span>
+                                <span className="text-[11px] font-black uppercase tracking-wider">Conformidad Media</span>
                                 <Activity size={19} />
                             </div>
                             <div className="text-2xl font-black text-indigo-600 dark:text-indigo-400">
-                                {history.filter((h: any) => new Date(h.fecha) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).length}
+                                {historyKpis.promedioConformidad}%
                             </div>
-                            <span className="text-[11px] font-semibold text-slate-500">Relevamientos recientes</span>
+                            <span className="text-[11px] font-semibold text-slate-500">
+                                {history.filter((h: any) => new Date(h.fecha) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).length} en últimos 7 días
+                            </span>
                         </div>
                     </div>
 
@@ -2411,6 +2511,14 @@ export default function ChecklistManager(): React.ReactElement | null {
                           </span>
                           <button
                             type="button"
+                            onClick={() => handleMarkPendingOk(section.id)}
+                            title="Marca como OK solo los puntos sin responder, sin modificar NC ni N/A"
+                            className="px-3 py-1.5 text-[11px] font-black uppercase bg-teal-600 hover:bg-teal-500 text-white border-none rounded-xl cursor-pointer flex items-center gap-1"
+                          >
+                            <CheckCircle2 size={13} /> Pendientes → OK
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => checkAllOk(section.id)}
                             className="px-3 py-1.5 text-[11px] font-black uppercase bg-emerald-600 hover:bg-emerald-500 text-white border-none rounded-xl cursor-pointer flex items-center gap-1"
                           >
@@ -2763,6 +2871,13 @@ export default function ChecklistManager(): React.ReactElement | null {
                             className="px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 hover:bg-amber-500 hover:text-white text-xs font-extrabold uppercase flex items-center gap-1.5 cursor-pointer transition-all"
                           >
                              Autocompletar desde Desvíos (NC)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleEscalateChecklistToCapa()}
+                            className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold uppercase flex items-center gap-1.5 cursor-pointer transition-all border-0 shadow-xs"
+                          >
+                            <TriangleAlert size={13} /> Enviar NCs a CAPA
                           </button>
                           <SpeechButton onTranscript={(text) => setNewAction((prev) => ({ ...prev, action: prev.action ? `${prev.action} ${text}` : text }))} />
                         </div>

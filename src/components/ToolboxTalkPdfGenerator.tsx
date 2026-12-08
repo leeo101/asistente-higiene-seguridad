@@ -10,6 +10,7 @@ interface Attendee {
   nombre: string;
   dni: string;
   firma: boolean;
+  firmaImagen?: string;
 }
 
 interface ToolboxTalkData {
@@ -45,31 +46,33 @@ interface Props {
 export default function ToolboxTalkPdfGenerator({ data, professional, customId }: Props) {
   if (!data) return null;
 
-  // Obtención segura de firma profesional desde localStorage
-  let actSignature = (data as any).professionalSignature || (data as any).signature || (data as any).auditorSignature || null;
-  let actStamp = (data as any).professionalStamp || null;
-  let actName = (data as any).professionalName || (data as any).responsable || (data as any).expositor || null;
-  let actLic = (data as any).professionalLicense || (data as any).license || null;
+  // Obtención segura de firma profesional desde props o localStorage
+  let actSignature = (data as any).professionalSignature || (data as any).signature || (data as any).auditorSignature || professional?.signature || null;
+  let actStamp = (data as any).professionalStamp || professional?.stamp || null;
+  let actName = (data as any).professionalName || (data as any).responsable || (data as any).expositor || professional?.name || null;
+  let actLic = (data as any).professionalLicense || (data as any).license || (data as any).matricula || professional?.license || null;
 
   // Si no trae firmas directas, intentar heredar de localStorage (fallback global pro)
-  if (!actSignature) {
+  if (!actSignature || !actName || !actLic) {
     try {
       const lsPersonal = typeof window !== 'undefined' ? localStorage.getItem('personalData') : null;
       const lsStamp = typeof window !== 'undefined' ? localStorage.getItem('signatureStampData') : null;
       const legacySig = typeof window !== 'undefined' ? localStorage.getItem('capturedSignature') : null;
 
-      if (lsStamp) {
-        const parsed = JSON.parse(lsStamp);
-        actSignature = parsed.signature;
-        actStamp = parsed.stamp;
-      } else if (legacySig) {
-        actSignature = legacySig;
+      if (!actSignature) {
+        if (lsStamp) {
+          const parsed = JSON.parse(lsStamp);
+          actSignature = parsed.signature || legacySig || null;
+          actStamp = actStamp || parsed.stamp || null;
+        } else if (legacySig) {
+          actSignature = legacySig;
+        }
       }
 
       if (lsPersonal) {
         const pd = JSON.parse(lsPersonal);
-        actName = actName || pd.name;
-        actLic = actLic || pd.license;
+        actName = actName || pd.fullName || pd.name || null;
+        actLic = actLic || pd.matricula || pd.license || null;
       }
     } catch (e) {}
   }
@@ -259,7 +262,15 @@ export default function ToolboxTalkPdfGenerator({ data, professional, customId }
                       {att.dni || ''}
                     </td>
                     <td className="p-2 text-center">
-                      {att.firma ? (
+                      {att.firmaImagen ? (
+                        <div className="flex flex-col items-center justify-center">
+                          <img
+                            src={att.firmaImagen}
+                            alt={`Firma ${att.nombre || 'Asistente'}`}
+                            style={{ maxHeight: '28px', maxWidth: '110px', objectFit: 'contain' }}
+                          />
+                        </div>
+                      ) : att.firma ? (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[7pt] font-black bg-emerald-100 text-emerald-800 border border-emerald-300">
                           <CheckCircle2 size={10} /> FIRMADO DIGITAL
                         </span>

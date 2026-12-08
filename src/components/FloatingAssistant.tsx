@@ -190,14 +190,9 @@ export default function FloatingAssistant() {
       navigate('/subscribe');
       return;
     }
-
-    // Simulación de selección de foto
-    toast.loading('Analizando imagen con Visión IA...', { id: 'vision' });
-
-    setTimeout(() => {
-      setMessages((prev) => [...prev, { role: 'ai', text: '📸 Análisis de Visión IA finalizado:\n\n• ✅ Casco detectado.\n• ⚠️ Falta protección ocular.\n• ⚠️ Andamio sin rodapié visible.\n\nRecomendación: Frenar tarea hasta colocar rodapié.', timestamp: Date.now() }]);
-      toast.success('Análisis finalizado', { id: 'vision' });
-    }, 2000);
+    setIsOpen(false);
+    toast.success('Abriendo Cámara de Visión IA real...');
+    navigate('/ai-general-camera');
   };
 
   const handleVoiceDictation = () => {
@@ -206,18 +201,38 @@ export default function FloatingAssistant() {
       navigate('/subscribe');
       return;
     }
-
-    setIsListening(true);
-    toast('🎤 Escuchando dictado de riesgo...', { icon: '🎙️' });
-
-    setTimeout(() => {
+    const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRec) {
+      toast.error('Tu navegador no soporta dictado por voz. Escribí tu consulta en el chat.');
+      return;
+    }
+    try {
+      const recognition = new SpeechRec();
+      recognition.lang = 'es-AR';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+      setIsListening(true);
+      toast('🎤 Escuchando dictado en español...', { id: 'voice-assistant' });
+      recognition.onresult = (event: any) => {
+        const transcript = event?.results?.[0]?.[0]?.transcript?.trim();
+        setIsListening(false);
+        toast.dismiss('voice-assistant');
+        if (transcript) {
+          setChatInput(transcript);
+          setActiveTab('chat');
+          toast.success('Dictado capturado. Revisá y enviá tu consulta.');
+        }
+      };
+      recognition.onerror = () => {
+        setIsListening(false);
+        toast.error('No se pudo captar el audio. Verificá los permisos del micrófono.', { id: 'voice-assistant' });
+      };
+      recognition.onend = () => setIsListening(false);
+      recognition.start();
+    } catch {
       setIsListening(false);
-      const transcript = "En el sector 4 hay un operario soldando sin biombo";
-      setMessages((prev) => [...prev,
-      { role: 'user', text: transcript, timestamp: Date.now() },
-      { role: 'ai', text: `🧠 Entendido. Analizando dictado: "Soldadura sin biombo".\n\nRIESGO: Proyecciones e IR/UV para terceros.\nACCION: Colocación de biombo inmediata. ¿Querés que genere una observación preventiva?`, timestamp: Date.now() }]
-      );
-    }, 3000);
+      toast.error('No se pudo iniciar el micrófono.');
+    }
   };
 
   const handleWeeklyReport = () => {
@@ -423,7 +438,7 @@ export default function FloatingAssistant() {
             right: '2rem',
             width: '360px'
           })
-        }} className="fixed z-[10000] pointer-events- flex flex-col">
+        }} className="fixed z-[10000] pointer-events-none flex flex-col">
         
                     <div
           ref={menuRef}
@@ -440,7 +455,7 @@ export default function FloatingAssistant() {
                     <div className="flex items-center justify-between mb-[1.2rem] px-1">
                         <div className="flex items-center gap-[0.9rem]">
                                 <div className="w-[56px] h-[52px] bg-transparent flex flex-col items-center justify-center p-[2px]">
-                                    <img src="/logo-short.png?v=3" alt="HYS" className="w-[48px] h-[28px] object-" />
+                                    <img src="/logo-short.png?v=3" alt="HYS" className="w-[48px] h-[28px] object-contain" />
                                     <span className="text-[7.5px] font-[900] tracking-[0.6px] text-[var(--color-text)] uppercase leading-none mt-[2px]">ASISTENTE</span>
                                 </div>
                             <div>
@@ -539,7 +554,7 @@ export default function FloatingAssistant() {
 
                     
                                             {currentUser?.photoURL ?
-                    <img src={currentUser.photoURL} alt="Profile" className="w-[100%] h-[100%] object-" /> :
+                    <img src={currentUser.photoURL} alt="Profile" className="w-full h-full object-cover" /> :
 
                     <div className="text-[white] font-[800] text-[1.4rem]">
                                                     {currentUser?.displayName?.charAt(0) || 'P'}
@@ -788,11 +803,11 @@ export default function FloatingAssistant() {
             {isOpen && isMobile &&
       <div
 
-        onClick={() => setIsOpen(false)} className="fixed inset-[0] bg-[rgba(0,0,0,0.4)] z-[9998] backdrop-filter-[blur(2px)]" />
+        onClick={() => setIsOpen(false)} className="fixed inset-0 bg-[rgba(0,0,0,0.4)] z-[9998] backdrop-blur-xs" />
 
       }
 
-            <div style={{ bottom: isMobile ? '5.5rem' : '2rem', right: isMobile ? '1rem' : '2rem' }} className="fixed z-[9999] pointer-events- transition-[bottom_0.3s_ease]">
+            <div style={{ bottom: isMobile ? (/\/(new|edit|nuevo)/.test(location.pathname) ? '9rem' : '5.5rem') : '2rem', right: isMobile ? '0.75rem' : '2rem' }} className="fixed z-[9999] pointer-events-none transition-[bottom_0.3s_ease]">
                 {/* Main Trigger Button - Sin fondo blanco, solo las letras HYS + ASISTENTE abajo */}
                 <button
           onClick={toggleAssistant}

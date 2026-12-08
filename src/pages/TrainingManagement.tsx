@@ -12,7 +12,7 @@ import {
   ArrowLeft, Save, Users, Calendar, Clock, BookOpen,
   UserPlus, Trash2, CheckCircle2, FileText, Briefcase,
   Plus, Share2, Printer, Pencil, QrCode, Timer, Download, Filter, Eye,
-  Sparkles, Camera, ScanLine
+  Sparkles, Camera, ScanLine, Copy, RotateCcw
 } from 'lucide-react';
 import ShareModal from '../components/ShareModal';
 import TrainingPdfGenerator from '../components/TrainingPdfGenerator';
@@ -21,7 +21,15 @@ import TrainingScannerModal, { ExtractedTrainingData } from '../components/Train
 import TrainingExamAiGeneratorModal, { GeneratedExamData } from '../components/TrainingExamAiGeneratorModal';
 
 import { useAuth } from '../contexts/AuthContext';
+import { useCompany } from '../contexts/CompanyContext';
 import { useSync } from '../contexts/SyncContext';
+import { printElementAsDocument } from '../utils/pdfHelper';
+import {
+  buildTrainingDraftFromMandatoryTopic,
+  cloneTrainingForNewShift,
+  buildRetrainingDraftForFailed,
+  loadCombinedWorkersForTraining
+} from '../utils/trainingHelpers';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import PremiumHeader from '../components/PremiumHeader';
 import toast from 'react-hot-toast';
@@ -149,6 +157,7 @@ export default function TrainingManagement(): React.ReactElement | null {
   const navigate = useNavigate();
   const location = useLocation();
   const { currentUser } = useAuth();
+  const { activeCompany } = useCompany();
   const { syncCollection, syncing } = useSync();
 
   // Core state
@@ -252,7 +261,11 @@ export default function TrainingManagement(): React.ReactElement | null {
       const stamp = localStorage.getItem('signatureStampData');
       if (personal) {
         const p = JSON.parse(personal);
-        setProfessional((prev) => ({ ...prev, name: p.name || '', license: p.license || '' }));
+        setProfessional((prev) => ({
+          ...prev,
+          name: p.fullName || p.name || '',
+          license: p.matricula || p.license || ''
+        }));
       }
       if (stamp) {
         const s = JSON.parse(stamp);
@@ -289,23 +302,92 @@ export default function TrainingManagement(): React.ReactElement | null {
     }
   }, [location.state, showForm]);
 
-  const handlePrint = (type: 'asistencia' | 'examen' = 'asistencia') => requirePro(() => {
-    setPrintType(type);
-    setTimeout(() => {
-      document.body.classList.add('printing-isolated');
-      const element = document.getElementById('pdf-content');
-      if (element) {
-        element.classList.add('isolated-print-target');
-        window.print();
-        setTimeout(() => {
-          document.body.classList.remove('printing-isolated');
-          element.classList.remove('isolated-print-target');
-        }, 8000);
-      } else {
+  const availableWorkers = useMemo(() => loadCombinedWorkersForTraining(), [showForm]);
+
+  const buildFreshForm = () => ({
+    ...initialFormState,
+    expositor: professional.name || currentUser?.displayName || '',
+    matriculaExpositor: professional.license || '',
+    empresa: activeCompany?.name || '',
+    ubicacion: activeCompany?.establishment || activeCompany?.address || ''
+  });
+
+  const handleStartMandatoryTopic = (topicKey: any) => {
+    const draft = buildTrainingDraftFromMandatoryTopic(topicKey, {
+      expositor: professional.name || currentUser?.displayName || '',
+      matriculaExpositor: professional.license || '',
+      empresa: activeCompany?.name || ''
+    });
+    setEditingId(null);
+    setFormData({
+      ...buildFreshForm(),
+      ...draft
+    });
+    setShowForm(true);
+    toast.success(`Temática obligatoria precargada: ${draft.tema}`);
+  };
+
+  const handleCloneTraining = (item: any) => {
+    const cloned = cloneTrainingForNewShift(item);
+    setEditingId(null);
+    setFormData({ ...buildFreshForm(), ...cloned });
+    setShowSignatures(item.showSignatures || initialFormState.showSignatures);
+    setShowForm(true);
+    toast.success('Capacitación clonada para nuevo turno (firmas y asistentes reiniciados)');
+  };
+
+  const handleRetrainFailed = (item: any) => {
+    const { failedCount, draft } = buildRetrainingDraftForFailed(item, 7);
+    if (!draft || failedCount === 0) {
+      toast('No hay asistentes desaprobados (< 7) en esta capacitación.', { icon: 'ℹ️' });
+      return;
+    }
+    setEditingId(null);
+    setFormData({ ...buildFreshForm(), ...draft });
+    setShowForm(true);
+    toast.success(`Re-capacitación precargada con ${failedCount} asistente(s) desaprobado(s)`);
+  };
+
+  const handleImportWorker = (workerDniOrName: string) => {
+    const found = availableWorkers.find((w) => (w.dni || w.nombre) === workerDniOrName);
+    if (!found) return;
+    setFormData((prev) => {
+      const exists = prev.asistentes.some(
+        (a) =>
+          (found.dni && a.dni === found.dni) ||
+          (found.nombre && a.nombre.toLowerCase() === found.nombre.toLowerCase())
+      );
+      if (exists) {
+        toast('Ese trabajador ya está en la planilla.', { icon: 'ℹ️' });
+        return prev;
+      }
+      const cleaned = prev.asistentes.filter((a) => a.nombre.trim() !== '' || a.dni.trim() !== '');
+      return {
+        ...prev,
+        asistentes: [
+          ...cleaned,
+          { nombre: found.nombre, dni: found.dni, puesto: found.puesto, nota: '', firma: '', showSignatureModal: false }
+        ]
+      };
+    });
+    toast.success(`${found.nombre} agregado a la planilla`);
+  };
+
+  const handlePrint = (type: 'asistencia' | 'examen' = 'asistencia') =>
+    requirePro(async () => {
+      setPrintType(type);
+      await new Promise((r) => setTimeout(r, 120));
+      const targetId = 'pdf-content';
+      const title =
+        type === 'examen'
+          ? `Examen_${formData.tema || 'Capacitacion'}`
+          : `Planilla_Capacitacion_${formData.tema || 'EHS'}`;
+      try {
+        await printElementAsDocument(targetId, title, false);
+      } catch {
         window.print();
       }
-    }, 50);
-  });
+    });
 
   const handleInputChange = (field: string, value: any) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -555,6 +637,23 @@ export default function TrainingManagement(): React.ReactElement | null {
           </button>
 
           <button 
+            onClick={() => handleCloneTraining(item)} 
+            title="Clonar Capacitación para otro turno" 
+            style={{ backgroundColor: '#4f46e5', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+            <Copy size={12} /> Clonar
+          </button>
+
+          {buildRetrainingDraftForFailed(item, 7).failedCount > 0 && (
+            <button
+              onClick={() => handleRetrainFailed(item)}
+              title="Generar Re-capacitación para asistentes desaprobados (< 7)"
+              style={{ backgroundColor: '#e11d48', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+            >
+              <RotateCcw size={12} /> Re-capacitar ({buildRetrainingDraftForFailed(item, 7).failedCount})
+            </button>
+          )}
+
+          <button 
             onClick={() => requirePro(() => { const url = `${window.location.origin}/v/${currentUser?.uid}/training/${item.id}?print=true`; setQrTarget({ text: url, title: `Capacitación — ${item.tema}` }); })} 
             title="Ver Código QR" 
             style={{ backgroundColor: '#2563eb', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
@@ -649,7 +748,7 @@ export default function TrainingManagement(): React.ReactElement | null {
                 <button
                   onClick={() => {
                     setEditingId(null);
-                    setFormData(initialFormState);
+                    setFormData(buildFreshForm());
                     setShowForm(true);
                   }}
                   style={{
@@ -786,11 +885,20 @@ export default function TrainingManagement(): React.ReactElement | null {
                         }`}
                       >
                         <span className="font-bold truncate" title={topic.title}>{topic.title}</span>
-                        <span className={`px-2 py-0.5 rounded-md text-[10px] font-black shrink-0 ${
-                          isCovered ? 'bg-emerald-600 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-400'
-                        }`}>
-                          {isCovered ? '✓ CUBIERTO' : 'PENDIENTE'}
-                        </span>
+                        {isCovered ? (
+                          <span className="px-2 py-0.5 rounded-md text-[10px] font-black shrink-0 bg-emerald-600 text-white">
+                            ✓ CUBIERTO
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleStartMandatoryTopic(topic.key)}
+                            style={{ padding: '3px 8px', margin: 0 }}
+                            className="px-2 py-0.5 rounded-md text-[10px] font-black shrink-0 bg-blue-600 hover:bg-blue-700 text-white border-none cursor-pointer transition-colors"
+                          >
+                            + Dictar
+                          </button>
+                        )}
                       </div>
                     );
                   })}
@@ -1069,7 +1177,26 @@ export default function TrainingManagement(): React.ReactElement | null {
                         <h2 className="m-0 text-lg font-extrabold flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
                           <Users size={20} /> Planilla de Asistentes
                         </h2>
-                        <div className="flex gap-[1rem] items-center">
+                        <div className="flex gap-2.5 items-center flex-wrap">
+                          {availableWorkers.length > 0 && (
+                            <select
+                              defaultValue=""
+                              onChange={(e) => {
+                                if (e.target.value) {
+                                  handleImportWorker(e.target.value);
+                                  e.target.value = '';
+                                }
+                              }}
+                              className="px-3 py-1.5 rounded-xl border border-emerald-500/40 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
+                            >
+                              <option value="">+ Importar trabajador del padrón ({availableWorkers.length})</option>
+                              {availableWorkers.map((w, idx) => (
+                                <option key={`${w.dni || w.nombre}-${idx}`} value={w.dni || w.nombre}>
+                                  {w.nombre} {w.dni ? `(${w.dni})` : ''} — {w.puesto}
+                                </option>
+                              ))}
+                            </select>
+                          )}
                           <span className="text-xs font-extrabold bg-emerald-600 text-white px-3 py-1 rounded-full shadow-lg shadow-emerald-500/30">
                             {formData.asistentes.length} {formData.asistentes.length === 1 ? 'asistente' : 'asistentes'}
                           </span>

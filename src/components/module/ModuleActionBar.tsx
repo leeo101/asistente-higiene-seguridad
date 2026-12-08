@@ -12,7 +12,7 @@ export function ModuleActionBar({ actions, className = '' }: ModuleActionBarProp
   return (
     <div
       style={{ pointerEvents: 'none' }}
-      className={`fixed bottom-4 sm:bottom-6 left-0 right-0 px-3 py-2 flex justify-center z-[100] no-print ${className}`.trim()}
+      className={`fixed bottom-[calc(78px+env(safe-area-inset-bottom))] sm:bottom-6 left-0 right-0 px-3 py-2 flex justify-center z-[910] no-print ${className}`.trim()}
     >
       <div
         style={{ pointerEvents: 'auto' }}

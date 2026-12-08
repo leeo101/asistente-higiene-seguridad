@@ -15,6 +15,8 @@ import { usePaywall } from '../hooks/usePaywall';
 import AdBanner from './AdBanner';
 import SidebarUserProfile from './sidebar/SidebarUserProfile';
 import { safeGetLocalStorage } from '../utils/storageHelper';
+import { MODULE_NAVIGATION_CATEGORIES } from '../data/navigationCatalog';
+import { ChevronDown, Search } from 'lucide-react';
 
 // Tipos
 interface NavItem {
@@ -61,10 +63,19 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps): React.ReactE
   const { t, adaptText } = useLanguage();
 
   const [theme, setTheme] = useState(localStorage.getItem('theme') || 'dark');
+  const [sidebarFilter, setSidebarFilter] = useState('');
+  const [openCategories, setOpenCategories] = useState<Record<string, boolean>>({ srt: true });
+
+  const toggleCategory = (id: string) => {
+    setOpenCategories((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
   const toggleTheme = () => {
     const newTheme = theme === 'dark' ? 'light' : 'dark';
     setTheme(newTheme);
     localStorage.setItem('theme', newTheme);
+    localStorage.setItem('fieldMode', 'false');
+    document.documentElement.classList.remove('field-mode', 'high-contrast');
     document.documentElement.classList.toggle('dark', newTheme === 'dark');
   };
 
@@ -130,61 +141,39 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps): React.ReactE
       {/* Backdrop */}
       {isOpen &&
       <div
-        onClick={onClose} className="fixed inset-[0] bg-[rgba(0,0,0,0.55)] backdrop-filter-[blur(4px)] z-[999] animation-[fadeIn_0.2s_ease]" />
-
-
-
-
-
-
-
-
+        onClick={onClose} className="fixed inset-0 bg-[rgba(0,0,0,0.55)] backdrop-blur-xs z-[999] animate-[fadeIn_0.2s_ease]" />
       }
 
       <div
         style={{
-
-
-
-
           transform: isOpen ? 'translateX(0)' : 'translateX(-100%)',
           visibility: isOpen ? 'visible' : 'hidden',
-
           pointerEvents: isOpen ? 'all' : 'none',
-
-
-
-
           boxShadow: isOpen ? '20px 0 60px rgba(0,0,0,0.15)' : 'none'
-
-
-        }} className="fixed top-[0] left-[0] w-[285px] h-[100%] z-[1000] transition-[transform_0.3s_cubic-bezier(0.4,0,0.2,1),_visibility_0.3s] flex flex-col bg-[var(--color-surface)] border-r border-[var(--color-border)] max-h-[85vh] overflow-[hidden] backdrop-filter-[blur(20px)] webkit-backdrop-filter-[blur(20px)]">
+        }} className="fixed top-0 left-0 w-[285px] h-dvh z-[1000] transition-[transform_0.3s_cubic-bezier(0.4,0,0.2,1),_visibility_0.3s] flex flex-col bg-[var(--color-surface)] border-r border-[var(--color-border)] overflow-hidden backdrop-blur-xl">
         
         {/* ── HEADER ── */}
-        <div className="p-[1.5rem_1.2rem] relative overflow-[hidden] shrink-0 border-b border-[var(--color-border)]">
-
-
-
-
-          
+        <div className="p-[1.5rem_1.2rem] relative overflow-hidden shrink-0 border-b border-[var(--color-border)]">
           {/* Top row: Logo + close */}
           <div className="flex items-center justify-between w-full">
             <div className="flex items-center gap-[0.6rem]">
-              <img src="/logo.png?v=3" alt="Logo" className="h-[34px] w-auto object- shrink-0 filter-[drop-shadow(0_2px_6px_rgba(0,0,0,0.3))]" />
+              <img src="/logo.png?v=3" alt="Logo" className="h-[34px] w-auto object-contain shrink-0 drop-shadow-[0_2px_6px_rgba(0,0,0,0.3)]" />
               <span className="text-[0.95rem] font-[900] text-[var(--color-text)] tracking-wider">{t('app.short_name')}</span>
             </div>
             
             <div className="flex items-center gap-[0.5rem]">
               <button onClick={toggleTheme}
+                aria-label="Cambiar tema de color"
                 onMouseOver={(e) => {e.currentTarget.style.background = 'var(--color-border)';e.currentTarget.style.color = 'var(--color-text)';}}
                 onMouseOut={(e) => {e.currentTarget.style.background = 'var(--color-background)';e.currentTarget.style.color = 'var(--color-text-muted)';}} 
-                className="p-[0] bg-[var(--color-background)] border-[1px_solid_var(--color-border)] w-[42px] h-[42px] rounded-[10px] flex items-center justify-center cursor-pointer text-[var(--color-text-muted)] transition-[all_0.2s_ease]">
+                className="p-0 bg-[var(--color-background)] border border-[var(--color-border)] w-[42px] h-[42px] rounded-[10px] flex items-center justify-center cursor-pointer text-[var(--color-text-muted)] transition-all duration-200">
                   {theme === 'dark' ? <Moon weight="duotone" size={24} /> : <Sun weight="duotone" size={24} />}
               </button>
               <button onClick={onClose}
+                aria-label="Cerrar menú lateral"
                 onMouseOver={(e) => {e.currentTarget.style.background = 'var(--color-border)';e.currentTarget.style.color = 'var(--color-text)';}}
                 onMouseOut={(e) => {e.currentTarget.style.background = 'var(--color-background)';e.currentTarget.style.color = 'var(--color-text-muted)';}} 
-                className="p-[0] bg-[var(--color-background)] border-[1px_solid_var(--color-border)] w-[42px] h-[42px] rounded-[10px] flex items-center justify-center cursor-pointer text-[var(--color-text-muted)] transition-[all_0.2s_ease]">
+                className="p-0 bg-[var(--color-background)] border border-[var(--color-border)] w-[42px] h-[42px] rounded-[10px] flex items-center justify-center cursor-pointer text-[var(--color-text-muted)] transition-all duration-200">
                 <X weight="bold" size={28} />
               </button>
             </div>
@@ -260,7 +249,90 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps): React.ReactE
 
           })}
 
-          <div className="h-[1px] bg-[var(--color-border)] m-[1rem_0.5rem]" />
+          <div className="h-[1px] bg-[var(--color-border)] m-[0.75rem_0.5rem]" />
+
+          {/* ── MÓDULOS POR CATEGORÍA ── */}
+          {currentUser && (
+            <div className="px-1.5 mb-2">
+              <div className="relative mb-2.5">
+                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] pointer-events-none" />
+                <input
+                  type="text"
+                  value={sidebarFilter}
+                  onChange={(e) => setSidebarFilter(e.target.value)}
+                  placeholder="Filtrar módulos o normas..."
+                  aria-label="Filtrar módulos en menú lateral"
+                  style={{ marginBottom: 0, paddingLeft: '2rem', paddingTop: '0.45rem', paddingBottom: '0.45rem', fontSize: '0.78rem' }}
+                  className="w-full rounded-xl bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)]"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                {MODULE_NAVIGATION_CATEGORIES.map((cat) => {
+                  const q = sidebarFilter.trim().toLowerCase();
+                  const filtered = q
+                    ? cat.items.filter(
+                        (m) =>
+                          m.label.toLowerCase().includes(q) ||
+                          (m.norm && m.norm.toLowerCase().includes(q))
+                      )
+                    : cat.items;
+                  if (q && filtered.length === 0) return null;
+                  const isExpanded = q ? true : Boolean(openCategories[cat.id]);
+
+                  return (
+                    <div key={cat.id} className="rounded-xl border border-[var(--color-border)] overflow-hidden bg-[var(--color-background)]/40">
+                      <button
+                        type="button"
+                        onClick={() => toggleCategory(cat.id)}
+                        aria-expanded={isExpanded}
+                        style={{ marginBottom: 0, padding: '0.55rem 0.75rem' }}
+                        className="w-full flex items-center justify-between text-left bg-transparent border-0 cursor-pointer text-[0.76rem] font-extrabold uppercase tracking-wider text-[var(--color-text)]"
+                      >
+                        <span className="flex items-center gap-2">
+                          <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: cat.accent }} />
+                          {cat.title}
+                        </span>
+                        <ChevronDown
+                          size={15}
+                          className={`transition-transform duration-200 text-[var(--color-text-muted)] ${isExpanded ? 'rotate-180' : ''}`}
+                        />
+                      </button>
+
+                      {isExpanded && (
+                        <div className="flex flex-col pb-1.5 px-1.5 gap-0.5">
+                          {filtered.map((mod) => {
+                            const active = isActive(mod.to);
+                            return (
+                              <Link
+                                key={mod.to}
+                                to={mod.to}
+                                onClick={onClose}
+                                className={`no-underline flex items-center justify-between px-2.5 py-2 rounded-lg text-[0.8rem] transition-colors ${
+                                  active
+                                    ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400 font-bold'
+                                    : 'text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)] font-medium'
+                                }`}
+                              >
+                                <span className="truncate pr-2">{mod.label}</span>
+                                {mod.norm && (
+                                  <span className="text-[0.65rem] font-bold px-1.5 py-0.5 rounded bg-[var(--color-surface)] border border-[var(--color-border)] shrink-0">
+                                    {mod.norm}
+                                  </span>
+                                )}
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <div className="h-[1px] bg-[var(--color-border)] m-[0.75rem_0.5rem]" />
 
           <a href="mailto:asistente.hs.soporte@gmail.com?subject=Sugerencia - Asistente HYS" onClick={onClose} className="no-underline p-[0_0.5rem]">
             <div

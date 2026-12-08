@@ -1,7 +1,7 @@
 export interface SafetyKPIs {
   indiceFrecuencia: number; // IF = (Accidentes * 1.000.000) / Horas Hombre
-  indiceGravedad: number;   // IG = (Días Perdidos * 1.000.000) / Horas Hombre
-  tasaIncidencia: number;   // TI = (Accidentes * 1.000) / N° Trabajadores
+  indiceGravedad: number;   // IG = (Días Perdidos * 1.000) / Horas Hombre (Oficial SRT/OIT)
+  tasaIncidencia: number;   // II = (Accidentes * 1.000) / N° Trabajadores (Oficial SRT)
   daysWithoutAccidents: number;
   totalAccidents: number;
   totalDaysLost: number;
@@ -40,19 +40,21 @@ export function calculateExecutiveKPIs(params: {
   // Índice de Frecuencia (IF) = (Accidentes con Baja * 1.000.000) / Horas Hombre
   const IF = Number(((accidentsCount * 1000000) / (manHoursWorked || 1)).toFixed(2));
 
-  // Índice de Gravedad (IG) = (Días Perdidos * 1.000.000) / Horas Hombre
-  const IG = Number(((daysLostCount * 1000000) / (manHoursWorked || 1)).toFixed(2));
+  // Índice de Gravedad (IG) = (Días Perdidos * 1.000) / Horas Hombre (Oficial SRT / OIT)
+  const IG = Number(((daysLostCount * 1000) / (manHoursWorked || 1)).toFixed(2));
 
-  // Tasa de Incidencia = (Accidentes * 1.000) / N° Trabajadores
+  // Índice de Incidencia (II) = (Accidentes * 1.000) / N° Trabajadores (Oficial SRT)
   const TI = Number(((accidentsCount * 1000) / (totalWorkersCount || 1)).toFixed(2));
 
-  // Días sin accidentes
-  let daysWithoutAccidents = 365;
+  // Días sin accidentes (evita positivos falsos ante fechas futuras)
+  let daysWithoutAccidents = accidentsCount > 0 ? 0 : 365;
   if (lastAccidentDateStr) {
     const lastDate = new Date(lastAccidentDateStr);
     const today = new Date();
-    const diffTime = Math.abs(today.getTime() - lastDate.getTime());
-    daysWithoutAccidents = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+    if (!isNaN(lastDate.getTime())) {
+      const diffTime = today.getTime() - lastDate.getTime();
+      daysWithoutAccidents = Math.max(0, Math.floor(diffTime / (1000 * 60 * 60 * 24)));
+    }
   }
 
   // Cumplimientos

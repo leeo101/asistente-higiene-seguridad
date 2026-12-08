@@ -18,7 +18,12 @@ import {
   RotateCcw,
   Truck,
   User,
-  MapPin
+  MapPin,
+  Download,
+  Eye,
+  Copy,
+  ShieldAlert,
+  X
 } from 'lucide-react';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import PremiumHeader from '../components/PremiumHeader';
@@ -26,12 +31,22 @@ import { toast } from 'react-hot-toast';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import ShareModal from '../components/ShareModal';
 import { usePaywall } from '../hooks/usePaywall';
+import { useSync } from '../contexts/SyncContext';
+import { useCompany } from '../contexts/CompanyContext';
 import SignatureCanvas from '../components/SignatureCanvas';
 import PdfSignatures from '../components/PdfSignatures';
 import FleetPdfGenerator from '../components/FleetPdfGenerator';
 import ConfirmModal from '../components/ConfirmModal';
 import PdfBrandingFooter from '../components/PdfBrandingFooter';
 import { ModuleFormLayout, ModuleFormDocument, ModuleFormSection, ModuleActionBar } from '../components/module';
+import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
+import {
+  evaluateFleetInspectionStatus,
+  summarizeFleetHistory,
+  cloneFleetInspectionForShift,
+  buildFleetCapaPayload,
+  formatFleetCsv
+} from '../utils/fleetHelpers';
 
 const BASE_CHECKLIST_ITEMS = [
   { category: 'Documentación', id: 'docs_vtv', label: 'VTV / RTO y Documentación de la unidad y chofer completa' },
@@ -278,10 +293,15 @@ const CARGO_MODE_PRESETS: Record<
 
 export default function FleetForm(): React.ReactElement | null {
   const { requirePro } = usePaywall();
+  const { syncCollection, syncPulse } = useSync();
+  const { activeCompany } = useCompany();
   const navigate = useNavigate();
   const location = useLocation();
   const [showShareModal, setShowShareModal] = useState(false);
   const [isEdit, setIsEdit] = useState(false);
+  const [filterStatus, setFilterStatus] = useState<'all' | 'apto' | 'no_apto'>('all');
+  const [previewItem, setPreviewItem] = useState<any>(null);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
   useDocumentTitle(isEdit ? 'Editar Inspección de Vehículo' : 'Control de Flota y Transporte de Cargas');
 
@@ -297,9 +317,14 @@ export default function FleetForm(): React.ReactElement | null {
   }, []);
 
   useEffect(() => {
-    const saved = safeGetLocalStorage<any[]>('fleet_inspections_db', []);
-    setInspections(saved);
-  }, [isFormVisible]);
+    const load = () => {
+      const saved = safeGetLocalStorage<any[]>('fleet_inspections_db', []);
+      setInspections(saved);
+    };
+    load();
+    window.addEventListener('storage', load);
+    return () => window.removeEventListener('storage', load);
+  }, [isFormVisible, syncPulse]);
 
   const handleDelete = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -310,19 +335,88 @@ export default function FleetForm(): React.ReactElement | null {
     if (confirmModal.payload) {
       const updated = inspections.filter((p: any) => p.id !== confirmModal.payload);
       localStorage.setItem('fleet_inspections_db', JSON.stringify(updated));
+      syncCollection('fleet_inspections_db', updated);
       setInspections(updated);
       toast.success('Registro eliminado');
     }
     setConfirmModal({ isOpen: false, payload: null });
   };
 
-  const filteredInspections = inspections.filter(
-    (p: any) =>
-      p.plate?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.driver?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.brandModel?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.sgcCode?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const companyInspections = useMemo(() => {
+    if (!activeCompany) return inspections;
+    const compName = (activeCompany.name || '').trim().toLowerCase();
+    return inspections.filter((p: any) => {
+      if (p.companyId) return p.companyId === activeCompany.id;
+      const pName = String(p.companyName || '').trim().toLowerCase();
+      return !pName || !compName || pName.includes(compName);
+    });
+  }, [inspections, activeCompany]);
+
+  const fleetSummary = useMemo(() => summarizeFleetHistory(companyInspections), [companyInspections]);
+
+  const filteredInspections = useMemo(() => {
+    return companyInspections.filter((p: any) => {
+      if (filterStatus === 'apto' && p.status !== 'Apto') return false;
+      if (filterStatus === 'no_apto' && p.status === 'Apto') return false;
+      if (!searchTerm.trim()) return true;
+      const q = searchTerm.toLowerCase();
+      return (
+        p.plate?.toLowerCase().includes(q) ||
+        p.driver?.toLowerCase().includes(q) ||
+        p.brandModel?.toLowerCase().includes(q) ||
+        p.sgcCode?.toLowerCase().includes(q) ||
+        p.cargoSubstance?.toLowerCase().includes(q)
+      );
+    });
+  }, [companyInspections, filterStatus, searchTerm]);
+
+  const handleExportCsv = () => {
+    if (companyInspections.length === 0) {
+      toast.error('No hay inspecciones de flota para exportar.');
+      return;
+    }
+    const csvContent = formatFleetCsv(companyInspections);
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Control_Flota_Inspecciones_${new Date().toISOString().split('T')[0]}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    toast.success('Historial de flota exportado a CSV.');
+  };
+
+  const handleDownloadPreviewPdf = async (item: any) => {
+    if (!item || isDownloadingPdf) return;
+    requirePro(async () => {
+      setIsDownloadingPdf(true);
+      try {
+        const plateSlug = (item.plate || 'Vehiculo').replace(/[^a-zA-Z0-9_-]/g, '_');
+        const fileName = `Checklist_${item.sgcCode || 'HHPG-01-01'}_${plateSlug}.pdf`;
+        const blob = await generatePdfBlob('pdf-preview-fleet');
+        if (!blob) {
+          toast.error('No se pudo generar el PDF. Probá con Imprimir A4.');
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        toast.success('PDF descargado correctamente');
+      } catch (e) {
+        console.error(e);
+        toast.error('Error al descargar el PDF');
+      } finally {
+        setIsDownloadingPdf(false);
+      }
+    });
+  };
 
   // Ítems editables por el usuario (migración limpia a v2 con preguntas completas sin códigos por fila)
   const [customChecklistItems, setCustomChecklistItems] = useState<
@@ -447,8 +541,8 @@ export default function FleetForm(): React.ReactElement | null {
 
     if (savedData && typeof savedData === 'object') {
       setProfessional({
-        name: savedData.name || '',
-        license: savedData.license || '',
+        name: savedData.fullName || savedData.name || '',
+        license: savedData.matricula || savedData.license || '',
         signature: signature,
         stamp: stamp
       });
@@ -494,17 +588,52 @@ export default function FleetForm(): React.ReactElement | null {
     });
   };
 
+  const handleClone = (item: any, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const cloned = cloneFleetInspectionForShift(item);
+    setForm({
+      sgcCode: 'HHPG-01-01',
+      sgcProcedure: 'Procedimiento de Gestión 01',
+      sgcRevision: '00',
+      ...cloned,
+      showSignatures: item.showSignatures || { operator: true, professional: true, supervisor: true }
+    });
+    setIsEdit(false);
+    setIsFormVisible(true);
+    window.scrollTo(0, 0);
+    toast.success('Inspección clonada para nueva jornada (firmas y observaciones reiniciadas)');
+  };
+
+  const handleCreateCapa = (item: any, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const itemsForCard = activeItemsForMode(item.cargoMode);
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const payload = buildFleetCapaPayload(item, itemsForCard, activeCompany?.name);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success(`CAPA creada por bloqueo preventivo de unidad ${item.plate || ''}`);
+  };
+
   const handleSave = () => {
-    if (!form.plate || !form.driver) {
+    const cleanPlate = String(form.plate || '').trim().toUpperCase();
+    const cleanDriver = String(form.driver || '').trim();
+    if (!cleanPlate || !cleanDriver) {
       toast.error('Completá el Dominio/Patente y el Conductor Asignado');
       return;
     }
 
     const saved = safeGetLocalStorage<any[]>('fleet_inspections_db', []);
     let updated;
+    const evalStatus = evaluateFleetInspectionStatus(form.checklist, activeItems);
 
     const formWithSignatures = {
       ...form,
+      plate: cleanPlate,
+      driver: cleanDriver,
+      status: evalStatus.status,
+      companyId: form.companyId || activeCompany?.id,
+      companyName: form.companyName || activeCompany?.name || '',
       professionalSignature: form.professionalSignature || professional.signature,
       professionalName: form.professionalName || professional.name,
       professionalLicense: form.professionalLicense || professional.license,
@@ -529,6 +658,8 @@ export default function FleetForm(): React.ReactElement | null {
     }
 
     localStorage.setItem('fleet_inspections_db', JSON.stringify(updated));
+    syncCollection('fleet_inspections_db', updated);
+    setInspections(updated);
 
     setIsFormVisible(false);
     setIsEdit(false);
@@ -615,30 +746,102 @@ export default function FleetForm(): React.ReactElement | null {
               </button>
             </div>
 
-            {/* Barra de búsqueda y botón Nueva Inspección */}
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-              <div className="relative flex-1">
-                <Search
-                  size={18}
-                  style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)' }}
-                  className="text-slate-400 pointer-events-none"
-                />
-                <input
-                  type="text"
-                  placeholder="Buscar por patente, conductor, modelo o código SGC (ej. HHPG-01-01)..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  style={{ paddingLeft: '2.6rem' }}
-                  className="w-full pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm font-medium focus:border-blue-500 focus:outline-none"
-                />
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsFormVisible(true)}
-                className="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm border-none cursor-pointer shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 shrink-0"
+            {/* 4 Tarjetas KPI de Flota */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div
+                onClick={() => setFilterStatus('all')}
+                className={`p-4 rounded-2xl border cursor-pointer transition-all ${
+                  filterStatus === 'all'
+                    ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-500 shadow-sm'
+                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-blue-400'
+                }`}
               >
-                <Plus size={18} strokeWidth={2.5} /> Nueva Inspección Vehicular
-              </button>
+                <div className="text-[11px] font-bold uppercase text-slate-500">Total Inspecciones</div>
+                <div className="text-2xl font-black text-slate-900 dark:text-white mt-1">{fleetSummary.total}</div>
+              </div>
+              <div
+                onClick={() => setFilterStatus('apto')}
+                className={`p-4 rounded-2xl border cursor-pointer transition-all ${
+                  filterStatus === 'apto'
+                    ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 shadow-sm'
+                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-emerald-400'
+                }`}
+              >
+                <div className="text-[11px] font-bold uppercase text-emerald-700 dark:text-emerald-400">Unidades Aptas</div>
+                <div className="text-2xl font-black text-emerald-700 dark:text-emerald-300 mt-1">{fleetSummary.aptas}</div>
+              </div>
+              <div
+                onClick={() => setFilterStatus('no_apto')}
+                className={`p-4 rounded-2xl border cursor-pointer transition-all ${
+                  filterStatus === 'no_apto'
+                    ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-500 shadow-sm'
+                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-rose-400'
+                }`}
+              >
+                <div className="text-[11px] font-bold uppercase text-rose-700 dark:text-rose-400">No Aptas / Bloqueadas</div>
+                <div className="text-2xl font-black text-rose-700 dark:text-rose-300 mt-1">{fleetSummary.noAptas}</div>
+              </div>
+              <div className="p-4 rounded-2xl border bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-xs">
+                <div className="text-[11px] font-bold uppercase text-slate-500">Cumplimiento Flota</div>
+                <div className="text-2xl font-black text-slate-900 dark:text-white mt-1">{fleetSummary.compliancePct}%</div>
+              </div>
+            </div>
+
+            {/* Barra de búsqueda, filtros y botones */}
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                <div className="relative flex-1">
+                  <Search
+                    size={18}
+                    style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)' }}
+                    className="text-slate-400 pointer-events-none"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Buscar por patente, conductor, modelo o código SGC (ej. HHPG-01-01)..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    style={{ paddingLeft: '2.6rem' }}
+                    className="w-full pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm font-medium focus:border-blue-500 focus:outline-none"
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleExportCsv}
+                    className="px-4 py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-xs border-none cursor-pointer flex items-center justify-center gap-1.5 shrink-0"
+                  >
+                    <Download size={16} /> Exportar CSV
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsFormVisible(true)}
+                    className="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm border-none cursor-pointer shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 shrink-0"
+                  >
+                    <Plus size={18} strokeWidth={2.5} /> Nueva Inspección Vehicular
+                  </button>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 flex-wrap">
+                {([
+                  { id: 'all', label: `Todas (${fleetSummary.total})` },
+                  { id: 'apto', label: `Aptas (${fleetSummary.aptas})` },
+                  { id: 'no_apto', label: `No Aptas (${fleetSummary.noAptas})` },
+                ] as const).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setFilterStatus(tab.id)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer border transition-all ${
+                      filterStatus === tab.id
+                        ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white'
+                        : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             {/* Grilla de registros */}
@@ -731,7 +934,36 @@ export default function FleetForm(): React.ReactElement | null {
                         </div>
                       </div>
 
-                      <div className="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                      <div className="flex flex-wrap justify-end gap-1.5 pt-3 border-t border-slate-200 dark:border-slate-800">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setPreviewItem(item);
+                          }}
+                          title="Vista Previa A4 y Descargar PDF"
+                          className="py-2 px-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold border-none flex items-center justify-center gap-1 cursor-pointer"
+                        >
+                          <Eye size={13} /> PDF A4
+                        </button>
+                        {!isApto && (
+                          <button
+                            type="button"
+                            onClick={(e) => handleCreateCapa(item, e)}
+                            title="Crear CAPA por unidad No Apta"
+                            className="py-2 px-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold border-none flex items-center justify-center gap-1 cursor-pointer"
+                          >
+                            <ShieldAlert size={13} /> CAPA
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={(e) => handleClone(item, e)}
+                          title="Clonar inspección para nueva jornada"
+                          className="p-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white border-none cursor-pointer flex items-center justify-center"
+                        >
+                          <Copy size={14} />
+                        </button>
                         <button
                           type="button"
                           onClick={(e) => {
@@ -752,7 +984,7 @@ export default function FleetForm(): React.ReactElement | null {
                           }}
                           className="flex-1 py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold border-none flex items-center justify-center gap-1.5 cursor-pointer"
                         >
-                          <FileText size={14} /> Ver / Editar
+                          <FileText size={14} /> Editar
                         </button>
                         <button
                           type="button"
@@ -770,6 +1002,73 @@ export default function FleetForm(): React.ReactElement | null {
             </div>
           </main>
         </div>
+
+        {/* Modal de Vista Previa A4 */}
+        {previewItem && (
+          <div className="fixed inset-0 z-[1050] flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md">
+            <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
+              <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-700/80 bg-slate-800/90">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-amber-500/20 text-amber-400 rounded-xl">
+                    <FileText size={20} />
+                  </div>
+                  <div>
+                    <h2 className="text-sm sm:text-base font-bold text-white leading-tight m-0">
+                      Vista Previa A4 • Checklist Pre-Operacional de Flota
+                    </h2>
+                    <p className="text-xs text-slate-400 m-0">
+                      {previewItem.plate || 'Vehículo'} • {previewItem.sgcCode || 'HHPG-01-01'} Rev.{previewItem.sgcRevision ?? '00'}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleDownloadPreviewPdf(previewItem)}
+                    disabled={isDownloadingPdf}
+                    className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-sky-600 hover:bg-sky-500 disabled:opacity-60 rounded-xl transition-colors cursor-pointer"
+                  >
+                    <Download size={15} /> {isDownloadingPdf ? 'Generando...' : 'Descargar PDF'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => requirePro(() => printElementAsDocument('pdf-preview-fleet', `Checklist_${previewItem.plate || 'Flota'}`))}
+                    className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-slate-950 bg-emerald-400 hover:bg-emerald-500 rounded-xl transition-colors cursor-pointer"
+                  >
+                    <Printer size={15} /> Imprimir A4
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewItem(null)}
+                    className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer"
+                    title="Cerrar vista previa"
+                  >
+                    <X size={20} />
+                  </button>
+                </div>
+              </div>
+              <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-slate-950/70 flex justify-center">
+                <div className="w-full max-w-[210mm] bg-white rounded-lg shadow-2xl overflow-hidden border border-slate-300">
+                  <FleetPdfGenerator
+                    customId="pdf-preview-fleet"
+                    data={{
+                      ...previewItem,
+                      professionalSignature: previewItem.professionalSignature || professional.signature,
+                      professionalName: previewItem.professionalName || professional.name,
+                      professionalLicense: previewItem.professionalLicense || professional.license,
+                      professionalStamp: previewItem.professionalStamp || professional.stamp,
+                      signatures: {
+                        driver: previewItem.driverSignature || previewItem.signatures?.driver || '',
+                        inspector: previewItem.supervisorSignature || previewItem.signatures?.inspector || ''
+                      }
+                    }}
+                    checklistItems={activeItemsForMode(previewItem.cargoMode)}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         <ConfirmModal
           isOpen={confirmModal.isOpen}
@@ -1599,6 +1898,13 @@ export default function FleetForm(): React.ReactElement | null {
       <ModuleActionBar
         actions={[
           {
+            id: 'preview',
+            label: 'PREVIA A4',
+            icon: <Eye size={18} />,
+            variant: 'secondary',
+            onClick: () => setPreviewItem(form)
+          },
+          {
             id: 'share',
             label: 'COMPARTIR',
             icon: <Share2 size={18} />,
@@ -1610,7 +1916,7 @@ export default function FleetForm(): React.ReactElement | null {
             label: 'IMPRIMIR PDF',
             icon: <Printer size={18} />,
             variant: 'warning',
-            onClick: () => requirePro(() => window.print())
+            onClick: () => requirePro(() => printElementAsDocument('pdf-share-fleet', `Checklist_${form.plate || 'Flota'}`))
           },
           {
             id: 'save',
@@ -1625,19 +1931,86 @@ export default function FleetForm(): React.ReactElement | null {
         ]}
       />
 
+      {previewItem && (
+        <div className="fixed inset-0 z-[1050] flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md">
+          <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-700/80 bg-slate-800/90">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-amber-500/20 text-amber-400 rounded-xl">
+                  <FileText size={20} />
+                </div>
+                <div>
+                  <h2 className="text-sm sm:text-base font-bold text-white leading-tight m-0">
+                    Vista Previa A4 • Checklist Pre-Operacional de Flota
+                  </h2>
+                  <p className="text-xs text-slate-400 m-0">
+                    {previewItem.plate || 'Vehículo'} • {previewItem.sgcCode || 'HHPG-01-01'} Rev.{previewItem.sgcRevision ?? '00'}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleDownloadPreviewPdf(previewItem)}
+                  disabled={isDownloadingPdf}
+                  className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-sky-600 hover:bg-sky-500 disabled:opacity-60 rounded-xl transition-colors cursor-pointer"
+                >
+                  <Download size={15} /> {isDownloadingPdf ? 'Generando...' : 'Descargar PDF'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => requirePro(() => printElementAsDocument('pdf-preview-fleet', `Checklist_${previewItem.plate || 'Flota'}`))}
+                  className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-slate-950 bg-emerald-400 hover:bg-emerald-500 rounded-xl transition-colors cursor-pointer"
+                >
+                  <Printer size={15} /> Imprimir A4
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewItem(null)}
+                  className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer"
+                  title="Cerrar vista previa"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-slate-950/70 flex justify-center">
+              <div className="w-full max-w-[210mm] bg-white rounded-lg shadow-2xl overflow-hidden border border-slate-300">
+                <FleetPdfGenerator
+                  customId="pdf-preview-fleet"
+                  data={{
+                    ...previewItem,
+                    professionalSignature: previewItem.professionalSignature || professional.signature,
+                    professionalName: previewItem.professionalName || professional.name,
+                    professionalLicense: previewItem.professionalLicense || professional.license,
+                    professionalStamp: previewItem.professionalStamp || professional.stamp,
+                    signatures: {
+                      driver: previewItem.driverSignature || previewItem.signatures?.driver || '',
+                      inspector: previewItem.supervisorSignature || previewItem.signatures?.inspector || ''
+                    }
+                  }}
+                  checklistItems={activeItems}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       <ShareModal
         isOpen={showShareModal}
         open={showShareModal}
         onClose={() => setShowShareModal(false)}
-        elementIdToPrint="pdf-content"
+        elementIdToPrint="pdf-share-fleet"
         title="Inspección Vehicular"
         text={`Inspección Vehículo ${form.plate} (${form.sgcCode || 'HHPG-01-01'}) - Estado: ${form.status}`}
         rawMessage={`Inspección Vehículo ${form.plate} (${form.sgcCode || 'HHPG-01-01'}) - Estado: ${form.status}`}
         fileName={`Checklist_${form.sgcCode || 'HHPG-01-01'}_${form.plate || 'Vehiculo'}.pdf`}
       />
 
-      <div className="print-only fixed left-[0] opacity-[0.01] top-[0]">
+      <div className="ats-pdf-offscreen" aria-hidden="true">
         <FleetPdfGenerator
+          customId="pdf-share-fleet"
           data={{
             ...form,
             professionalSignature: form.professionalSignature || professional.signature,

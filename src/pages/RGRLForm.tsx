@@ -29,6 +29,7 @@ import {
   OFFICIAL_RGRL_REGULATORY_CRITERIA
 } from '../utils/srtProtocols';
 import { useCompany } from '../contexts/CompanyContext';
+import { detectActiveModuleCompliance } from '../utils/moduleCrossLinks';
 
 export default function RGRLForm(): React.ReactElement | null {
   const navigate = useNavigate();
@@ -388,6 +389,58 @@ export default function RGRLForm(): React.ReactElement | null {
               ))}
             </div>
           )}
+
+          <div className="mt-3 pt-3 border-t border-slate-700/40 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+              Interconexión inteligente: sincronizá los ítems con tus protocolos vigentes (PAT, Iluminación, Ruido, Incendio, EPP).
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                const snap = detectActiveModuleCompliance();
+                let synced = 0;
+                setSurvey((prev) => {
+                  const nextItems = prev.items.map((item) => {
+                    const txt = `${item.seccion || ''} ${item.normativa || ''} ${item.pregunta || ''}`.toLowerCase();
+                    if (snap.hasValidPAT && (txt.includes('puesta a tierra') || txt.includes('900/15') || txt.includes('disyuntor'))) {
+                      synced++;
+                      return { ...item, estado: 'CUMPLE' as RGRLItemStatus, observacion: item.observacion || 'Verificado automáticamente desde Protocolo PAT Res. 900/15 vigente.' };
+                    }
+                    if (snap.hasValidLighting && (txt.includes('iluminaci') || txt.includes('84/12'))) {
+                      synced++;
+                      return { ...item, estado: 'CUMPLE' as RGRLItemStatus, observacion: item.observacion || 'Verificado automáticamente desde Protocolo Iluminación Res. 84/12 vigente.' };
+                    }
+                    if (snap.hasValidNoise && (txt.includes('ruido') || txt.includes('85/12') || txt.includes('sonor'))) {
+                      synced++;
+                      return { ...item, estado: 'CUMPLE' as RGRLItemStatus, observacion: item.observacion || 'Verificado automáticamente desde Protocolo Ruido Res. 85/12 vigente.' };
+                    }
+                    if ((snap.hasValidFireLoad || snap.hasValidExtinguishers) && (txt.includes('extintor') || txt.includes('carga de fuego') || txt.includes('incendio'))) {
+                      synced++;
+                      return { ...item, estado: 'CUMPLE' as RGRLItemStatus, observacion: item.observacion || 'Verificado automáticamente desde módulos de Carga de Fuego / Extintores.' };
+                    }
+                    if (snap.hasValidPPE && (txt.includes('epp') || txt.includes('299/11') || txt.includes('protección personal'))) {
+                      synced++;
+                      return { ...item, estado: 'CUMPLE' as RGRLItemStatus, observacion: item.observacion || 'Verificado automáticamente desde Planilla EPP Res. 299/11.' };
+                    }
+                    if (snap.hasValidErgonomics && (txt.includes('ergonom') || txt.includes('886/15'))) {
+                      synced++;
+                      return { ...item, estado: 'CUMPLE' as RGRLItemStatus, observacion: item.observacion || 'Verificado automáticamente desde Evaluación Ergonomía Res. 886/15.' };
+                    }
+                    return item;
+                  });
+                  return { ...prev, items: nextItems };
+                });
+                if (snap.details.length === 0) {
+                  toast('No se encontraron protocolos vigentes cargados aún en los otros módulos.');
+                } else {
+                  toast.success(`Sincronizados ${synced} ítems desde: ${snap.details.join(', ')}`);
+                }
+              }}
+              className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer border-0 shadow-sm"
+            >
+              <Sparkles size={14} /> Autocompletar desde Módulos Vigentes
+            </button>
+          </div>
         </div>
 
         <div className="space-y-6">

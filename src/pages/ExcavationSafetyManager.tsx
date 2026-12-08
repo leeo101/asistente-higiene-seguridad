@@ -3,21 +3,34 @@ import { useNavigate } from 'react-router-dom';
 import {
   Pickaxe, Plus, Search, Calendar, FileText, Download,
   Trash2, AlertTriangle, CheckCircle2, Clock, Ruler, ShieldAlert,
-  FileSpreadsheet, Eye, X, ShieldCheck, Layers, MapPin, Loader2
+  FileSpreadsheet, Eye, X, ShieldCheck, Layers, MapPin, Loader2,
+  Pencil, Copy, PauseCircle, PlayCircle
 } from 'lucide-react';
 import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
 import PremiumHeader from '../components/PremiumHeader';
 import AnimatedPage from '../components/AnimatedPage';
 import ConfirmModal from '../components/ConfirmModal';
 import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
 import ExcavationPdf from '../components/ExcavationPdf';
-import { printElementAsDocument } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
+import { safeGetLocalStorage } from '../utils/storageHelper';
 import { ExcavationPermitData, SOIL_TYPES_INFO } from '../data/excavationData';
+import {
+  getShoringLabel,
+  EXCAVATION_STATUS_LABELS,
+  formatExcavationDateAr,
+  cloneExcavationPermitForNextDay,
+  buildExcavationCapaPayload,
+  hasExcavationSafetyAlert,
+  formatExcavationCsv
+} from '../utils/excavationHelpers';
 import toast from 'react-hot-toast';
 
 export default function ExcavationSafetyManager(): React.ReactElement | null {
   const navigate = useNavigate();
   const { activeCompany } = useCompany();
+  const { syncCollection, syncPulse } = useSync();
   const [permits, setPermits] = useState<ExcavationPermitData[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('all');
@@ -28,29 +41,45 @@ export default function ExcavationSafetyManager(): React.ReactElement | null {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    const raw = localStorage.getItem('excavation_permits_db');
-    if (raw) {
-      try {
-        setPermits(JSON.parse(raw));
-      } catch (e) {
-        console.error('Error loading excavation permits', e);
+    const load = () => {
+      const raw = localStorage.getItem('excavation_permits_db');
+      if (raw) {
+        try {
+          setPermits(JSON.parse(raw));
+        } catch (e) {
+          console.error('Error loading excavation permits', e);
+        }
+      } else {
+        setPermits([]);
       }
-    }
-  }, []);
+    };
+    load();
+    window.addEventListener('storage', load);
+    return () => window.removeEventListener('storage', load);
+  }, [syncPulse]);
 
-  // Métricas para las 4 KPI cards estilo Aptitudes Médicas
+  const companyPermits = useMemo(() => {
+    if (!activeCompany) return permits;
+    const compName = (activeCompany.name || '').trim().toLowerCase();
+    return permits.filter((p) => {
+      if (p.companyId) return p.companyId === activeCompany.id;
+      const pName = (p.companyName || p.projectOrSite || '').toLowerCase();
+      return !pName || !compName || pName.includes(compName);
+    });
+  }, [permits, activeCompany]);
+
+  // Métricas para las 4 KPI cards (filtradas por empresa activa)
   const metrics = useMemo(() => {
-    const total = permits.length;
-    const active = permits.filter(p => p.status === 'active').length;
-    const deep = permits.filter(p => p.depthMeters > 1.20).length;
-    const completed = permits.filter(p => p.status === 'completed').length;
+    const total = companyPermits.length;
+    const active = companyPermits.filter(p => p.status === 'active').length;
+    const deep = companyPermits.filter(p => p.depthMeters > 1.20).length;
+    const completed = companyPermits.filter(p => p.status === 'completed').length;
 
     return { total, active, deep, completed };
-  }, [permits]);
+  }, [companyPermits]);
 
   const filteredPermits = useMemo(() => {
-    return permits.filter(p => {
-      if (activeCompany && p.companyId && p.companyId !== activeCompany.id) return false;
+    return companyPermits.filter(p => {
       if (filterStatus === 'deep') {
         if (p.depthMeters <= 1.20) return false;
       } else if (filterStatus !== 'all') {
@@ -60,65 +89,62 @@ export default function ExcavationSafetyManager(): React.ReactElement | null {
       if (searchTerm) {
         const q = searchTerm.toLowerCase();
         return (
-          p.permitNumber.toLowerCase().includes(q) ||
-          p.location.toLowerCase().includes(q) ||
-          p.projectOrSite.toLowerCase().includes(q) ||
-          p.competentPersonName.toLowerCase().includes(q) ||
-          p.supervisorName.toLowerCase().includes(q)
+          (p.permitNumber || '').toLowerCase().includes(q) ||
+          (p.location || '').toLowerCase().includes(q) ||
+          (p.projectOrSite || '').toLowerCase().includes(q) ||
+          (p.competentPersonName || '').toLowerCase().includes(q) ||
+          (p.supervisorName || '').toLowerCase().includes(q)
         );
       }
       return true;
     });
-  }, [permits, activeCompany, filterStatus, searchTerm]);
+  }, [companyPermits, filterStatus, searchTerm]);
+
+  const persistPermits = (updated: ExcavationPermitData[]) => {
+    setPermits(updated);
+    localStorage.setItem('excavation_permits_db', JSON.stringify(updated));
+    syncCollection('excavation_permits_db', updated);
+  };
 
   const handleDelete = () => {
     if (!deleteId) return;
-    const updated = permits.filter(p => p.id !== deleteId);
-    setPermits(updated);
-    localStorage.setItem('excavation_permits_db', JSON.stringify(updated));
+    persistPermits(permits.filter(p => p.id !== deleteId));
     setDeleteId(null);
     toast.success('Permiso de excavación eliminado');
   };
 
+  const updatePermitStatus = (permit: ExcavationPermitData, nextStatus: ExcavationPermitData['status']) => {
+    const updated = permits.map(p => (p.id === permit.id ? { ...p, status: nextStatus } : p));
+    persistPermits(updated);
+    if (viewPermit?.id === permit.id) {
+      setViewPermit({ ...permit, status: nextStatus });
+    }
+    const label = EXCAVATION_STATUS_LABELS[nextStatus] || nextStatus;
+    toast.success(`Permiso ${permit.permitNumber} marcado como ${label}`);
+  };
+
+  const handleClone = (permit: ExcavationPermitData) => {
+    const cloned = cloneExcavationPermitForNextDay(permit);
+    navigate('/excavations/new', { state: { cloneData: cloned } });
+    toast.success('Permiso clonado para nueva jornada (re-verificar controles diarios)');
+  };
+
+  const handleCreateCapa = (permit: ExcavationPermitData) => {
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const payload = buildExcavationCapaPayload(permit, activeCompany?.name);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success('CAPA creada por desvío en Excavaciones y Zanjas');
+  };
+
   const exportToCsv = () => {
-    if (permits.length === 0) {
+    if (companyPermits.length === 0) {
       toast.error('No hay permisos de excavación para exportar.');
       return;
     }
 
-    const headers = [
-      'Nro Permiso',
-      'Fecha',
-      'Ubicacion',
-      'Obra / Proyecto',
-      'Profundidad (m)',
-      'Ancho (m)',
-      'Longitud (m)',
-      'Tipo Suelo',
-      'Entibado Requerido',
-      'Tipo Entibado',
-      'Persona Competente',
-      'Supervisor',
-      'Estado'
-    ];
-
-    const rows = permits.map(p => [
-      `"${p.permitNumber || ''}"`,
-      `"${p.date || ''}"`,
-      `"${(p.location || '').replace(/"/g, '""')}"`,
-      `"${(p.projectOrSite || '').replace(/"/g, '""')}"`,
-      p.depthMeters,
-      p.widthMeters,
-      p.lengthMeters,
-      `"Tipo ${p.soilType}"`,
-      p.depthMeters > 1.20 ? 'SI' : 'NO',
-      `"${p.shoringType || 'none'}"`,
-      `"${(p.competentPersonName || '').replace(/"/g, '""')}"`,
-      `"${(p.supervisorName || '').replace(/"/g, '""')}"`,
-      `"${p.status || 'active'}"`
-    ]);
-
-    const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const csvContent = formatExcavationCsv(companyPermits);
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -127,7 +153,40 @@ export default function ExcavationSafetyManager(): React.ReactElement | null {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
     toast.success('Padrón de permisos de excavación exportado en CSV.');
+  };
+
+  const handleDownloadPdf = (permit: ExcavationPermitData) => {
+    setIsPrinting(true);
+    setPrintPermit(permit);
+    const toastId = toast.loading('Generando archivo PDF A4...');
+
+    setTimeout(async () => {
+      try {
+        const blob = await generatePdfBlob('pdf-sheet-manager-excavation');
+        toast.dismiss(toastId);
+        if (!blob) {
+          toast.error('No se pudo generar el PDF. Probá con Imprimir A4.');
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Permiso_Excavacion_${permit.permitNumber}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        toast.success('PDF descargado correctamente');
+      } catch (e) {
+        console.error(e);
+        toast.dismiss(toastId);
+        toast.error('Error al generar el PDF del permiso');
+      } finally {
+        setIsPrinting(false);
+      }
+    }, 250);
   };
 
   const handlePrint = (permit: ExcavationPermitData) => {
@@ -415,9 +474,11 @@ export default function ExcavationSafetyManager(): React.ReactElement | null {
                         <span className={`text-[10px] font-black px-2.5 py-1 rounded-lg uppercase tracking-wider ${
                           permit.status === 'active'
                             ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                            : 'bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300'
+                            : permit.status === 'suspended'
+                              ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                              : 'bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300'
                         }`}>
-                          {permit.status}
+                          {EXCAVATION_STATUS_LABELS[permit.status] || permit.status}
                         </span>
                       </div>
 
@@ -432,27 +493,75 @@ export default function ExcavationSafetyManager(): React.ReactElement | null {
                         </div>
                         <div className="flex items-center gap-2">
                           <Calendar size={14} className="text-slate-400 shrink-0" />
-                          <span>Habilitado: {permit.competentPersonName} ({permit.date})</span>
+                          <span>Habilitado: {permit.competentPersonName} ({formatExcavationDateAr(permit.date)})</span>
                         </div>
                       </div>
 
-                      <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between text-xs">
-                        <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
+                      <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between text-xs gap-2">
+                        <span className={`px-2 py-0.5 rounded text-[11px] font-bold shrink-0 ${
                           isDeep
                             ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-900'
                             : 'bg-slate-100 text-slate-700 dark:bg-slate-700'
                         }`}>
                           {isDeep ? 'Entibado Requerido (>1.2m)' : 'Zanja superficial'}
                         </span>
-                        <span className="text-slate-500 text-[11px] font-medium">
-                          {permit.shoringType !== 'none' ? permit.shoringType : 'Sin entibado'}
+                        <span className="text-slate-500 text-[11px] font-medium truncate" title={getShoringLabel(permit.shoringType)}>
+                          {getShoringLabel(permit.shoringType)}
                         </span>
                       </div>
                     </div>
 
-                    {/* Acciones con Botones Sólidos estilo Aptitudes Médicas */}
-                    <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-700 flex justify-end items-center gap-2 flex-wrap">
-                      {/* Botón PDF */}
+                    {/* Acciones con Botones Sólidos */}
+                    <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-700 flex justify-end items-center gap-1.5 flex-wrap">
+                      {permit.status === 'active' && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => updatePermitStatus(permit, 'completed')}
+                            title="Finalizar y cerrar excavación"
+                            style={{ backgroundColor: '#0f766e', color: '#ffffff', border: 'none', padding: '5px 9px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', minHeight: 'unset' }}
+                          >
+                            <CheckCircle2 size={12} /> Finalizar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => updatePermitStatus(permit, 'suspended')}
+                            title="Suspender por lluvia o inestabilidad"
+                            style={{ backgroundColor: '#b45309', color: '#ffffff', border: 'none', padding: '5px 9px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', minHeight: 'unset' }}
+                          >
+                            <PauseCircle size={12} /> Suspender
+                          </button>
+                        </>
+                      )}
+                      {permit.status === 'suspended' && (
+                        <button
+                          type="button"
+                          onClick={() => updatePermitStatus(permit, 'active')}
+                          title="Reactivar permiso"
+                          style={{ backgroundColor: '#16a34a', color: '#ffffff', border: 'none', padding: '5px 9px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', minHeight: 'unset' }}
+                        >
+                          <PlayCircle size={12} /> Reactivar
+                        </button>
+                      )}
+                      {hasExcavationSafetyAlert(permit) && (
+                        <button
+                          type="button"
+                          onClick={() => handleCreateCapa(permit)}
+                          title="Crear CAPA por incumplimiento o suspensión"
+                          style={{ backgroundColor: '#be123c', color: '#ffffff', border: 'none', padding: '5px 9px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', minHeight: 'unset' }}
+                        >
+                          <ShieldAlert size={12} /> CAPA
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadPdf(permit)}
+                        disabled={isPrinting}
+                        title="Descargar PDF Oficial A4"
+                        style={{ backgroundColor: '#0284c7', color: '#ffffff', border: 'none', padding: '5px 9px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: isPrinting ? 'not-allowed' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', minHeight: 'unset', opacity: isPrinting ? 0.7 : 1 }}
+                      >
+                        <Download size={12} /> PDF
+                      </button>
                       <button
                         type="button"
                         onClick={() => handlePrint(permit)}
@@ -462,7 +571,7 @@ export default function ExcavationSafetyManager(): React.ReactElement | null {
                           backgroundColor: '#059669',
                           color: '#ffffff',
                           border: 'none',
-                          padding: '5px 12px',
+                          padding: '5px 9px',
                           fontSize: '11px',
                           fontWeight: '800',
                           borderRadius: '6px',
@@ -476,10 +585,24 @@ export default function ExcavationSafetyManager(): React.ReactElement | null {
                         }}
                       >
                         {isPrinting ? <Loader2 size={12} className="animate-spin" /> : <FileText size={12} />}
-                        <span>Imprimir A4</span>
+                        <span>Imprimir</span>
                       </button>
-
-                      {/* Botón Ver */}
+                      <button
+                        type="button"
+                        onClick={() => navigate('/excavations/new', { state: { editData: permit } })}
+                        title="Editar Permiso"
+                        style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '5px 9px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', minHeight: 'unset' }}
+                      >
+                        <Pencil size={12} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleClone(permit)}
+                        title="Clonar para nueva jornada"
+                        style={{ backgroundColor: '#7c3aed', color: '#ffffff', border: 'none', padding: '5px 9px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', minHeight: 'unset' }}
+                      >
+                        <Copy size={12} />
+                      </button>
                       <button
                         type="button"
                         onClick={() => setViewPermit(permit)}
@@ -488,7 +611,7 @@ export default function ExcavationSafetyManager(): React.ReactElement | null {
                           backgroundColor: '#2563eb',
                           color: '#ffffff',
                           border: 'none',
-                          padding: '5px 12px',
+                          padding: '5px 9px',
                           fontSize: '11px',
                           fontWeight: '800',
                           borderRadius: '6px',
@@ -502,8 +625,6 @@ export default function ExcavationSafetyManager(): React.ReactElement | null {
                       >
                         <Eye size={12} /> Ver
                       </button>
-
-                      {/* Botón Eliminar */}
                       <button
                         type="button"
                         onClick={() => setDeleteId(permit.id)}
@@ -512,7 +633,7 @@ export default function ExcavationSafetyManager(): React.ReactElement | null {
                           backgroundColor: '#dc2626',
                           color: '#ffffff',
                           border: 'none',
-                          padding: '5px 12px',
+                          padding: '5px 9px',
                           fontSize: '11px',
                           fontWeight: '800',
                           borderRadius: '6px',
@@ -524,7 +645,7 @@ export default function ExcavationSafetyManager(): React.ReactElement | null {
                           boxShadow: '0 2px 4px rgba(220, 38, 38, 0.2)'
                         }}
                       >
-                        <Trash2 size={12} /> Eliminar
+                        <Trash2 size={12} />
                       </button>
                     </div>
                   </div>
@@ -548,7 +669,7 @@ export default function ExcavationSafetyManager(): React.ReactElement | null {
                       Permiso: {viewPermit.permitNumber}
                     </h3>
                     <span className="text-xs text-slate-400 font-mono">
-                      {viewPermit.location} • Fecha: {viewPermit.date}
+                      {viewPermit.location} • Fecha: {formatExcavationDateAr(viewPermit.date)}
                     </span>
                   </div>
                 </div>
@@ -577,7 +698,7 @@ export default function ExcavationSafetyManager(): React.ReactElement | null {
                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
                   <span className="text-slate-400 block text-[10px] uppercase font-bold">Entibado</span>
                   <span className="text-sm font-bold text-slate-800 dark:text-slate-100">
-                    {viewPermit.shoringType}
+                    {getShoringLabel(viewPermit.shoringType)}
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
@@ -595,7 +716,7 @@ export default function ExcavationSafetyManager(): React.ReactElement | null {
                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
                   <span className="text-slate-400 block text-[10px] uppercase font-bold">Estado</span>
                   <span className="text-sm font-bold text-slate-800 dark:text-slate-100">
-                    {viewPermit.status.toUpperCase()}
+                    {EXCAVATION_STATUS_LABELS[viewPermit.status] || viewPermit.status.toUpperCase()}
                   </span>
                 </div>
               </div>
@@ -627,7 +748,31 @@ export default function ExcavationSafetyManager(): React.ReactElement | null {
               </div>
 
               {/* Botones del Modal */}
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => handleDownloadPdf(viewPermit)}
+                  disabled={isPrinting}
+                  style={{
+                    backgroundColor: '#0284c7',
+                    color: '#ffffff',
+                    border: 'none',
+                    padding: '8px 16px',
+                    fontSize: '12px',
+                    fontWeight: '800',
+                    borderRadius: '8px',
+                    cursor: isPrinting ? 'not-allowed' : 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    minHeight: 'unset',
+                    boxShadow: '0 2px 6px rgba(2, 132, 199, 0.3)',
+                    opacity: isPrinting ? 0.7 : 1
+                  }}
+                >
+                  <Download size={14} />
+                  <span>Descargar PDF</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => handlePrint(viewPermit)}

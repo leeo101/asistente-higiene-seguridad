@@ -67,7 +67,7 @@ export const DEFAULT_LEGAL_REQUIREMENTS: LegalRequirement[] = [
     obligationDescription: 'Medición anual del valor de resistencia de puesta a tierra (máx 40 Ω / AEA 10 Ω), verificación de disyuntores diferenciales y continuidad de masas.',
     requiredEvidence: 'Protocolo oficial Res. 900/15 firmado con encomienda del colegio profesional y certificado de calibración del telurímetro.',
     periodicity: 'anual',
-    status: 'conforme',
+    status: 'en_proceso',
     evidenceNotes: `Medición realizada conforme a Res. SRT 900/15. Protocolo N° PAT-${new Date().getFullYear()}-01 con jabalinas conformes (<5 Ω).`,
     responsiblePerson: 'Servicio de Higiene y Seguridad'
   },
@@ -82,7 +82,7 @@ export const DEFAULT_LEGAL_REQUIREMENTS: LegalRequirement[] = [
     obligationDescription: 'Tableros cerrados con cerradura o traba, contratapa o cubre-bornes de material aislante/policarbonato, señalización de peligro y puesta a tierra de puertas metálicas.',
     requiredEvidence: 'Relevamiento visual técnico e informe fotográfico en legajo de tableros.',
     periodicity: 'semestral',
-    status: 'conforme',
+    status: 'en_proceso',
     evidenceNotes: 'Todos los tableros principales y seccionales cuentan con contratapa reglamentaria y señal de advertencia de 380V/220V.',
     responsiblePerson: 'Mantenimiento Eléctrico'
   },
@@ -99,7 +99,7 @@ export const DEFAULT_LEGAL_REQUIREMENTS: LegalRequirement[] = [
     obligationDescription: 'Dotación de matafuegos según carga de fuego y potencial extintor (mínimo 1 cada 200 m² o distancia máxima de 20 m). Recarga anual y prueba hidráulica quinquenal con tarjeta reglamentaria.',
     requiredEvidence: 'Marbetes de recarga vigentes, planilla de inventario con número de fabricación y sello IRAM de empresa recargadora habilitada.',
     periodicity: 'anual',
-    status: 'conforme',
+    status: 'en_proceso',
     evidenceNotes: '100% de la dotación recargada con marbete vigente y control trimestral al día.',
     responsiblePerson: 'Responsable HyS'
   },
@@ -114,7 +114,7 @@ export const DEFAULT_LEGAL_REQUIREMENTS: LegalRequirement[] = [
     obligationDescription: 'Plan de autoprotección y evacuación documentado, roles de brigadistas definidos, planos de evacuación visibles y realización de al menos dos simulacros anuales.',
     requiredEvidence: 'Actas de simulacro de evacuación firmadas con tiempos de salida registrados y plano de evacuación con salidas de emergencia y punto de encuentro.',
     periodicity: 'semestral',
-    status: 'conforme',
+    status: 'en_proceso',
     evidenceNotes: 'Último simulacro realizado con tiempo de evacuación de 2 min 40 seg para 85 personas.',
     responsiblePerson: 'Comité de Emergencias'
   },
@@ -129,7 +129,7 @@ export const DEFAULT_LEGAL_REQUIREMENTS: LegalRequirement[] = [
     obligationDescription: 'Cálculo de madera equivalente (kg/m²) por sector de incendio para determinar la resistencia al fuego de muros portantes (RF) y demanda de agua contra incendios.',
     requiredEvidence: 'Memoria técnica de carga de fuego firmada por profesional matriculado con firma intervenida por colegio profesional.',
     periodicity: 'por_evento',
-    status: 'conforme',
+    status: 'en_proceso',
     evidenceNotes: 'Estudio vigente en legajo técnico. Sector productivo q = 24 kg/m² (Riesgo 3).',
     responsiblePerson: 'Asesor HyS'
   },
@@ -146,7 +146,7 @@ export const DEFAULT_LEGAL_REQUIREMENTS: LegalRequirement[] = [
     obligationDescription: 'Medición anual de los niveles de iluminancia en puestos y áreas de trabajo, comparación contra valores mínimos de tabla y cálculo de uniformidad ($E_m / E_{min}$).',
     requiredEvidence: 'Protocolo oficial Res. 84/12 con croquis de puntos medidos y certificado de calibración vigente del luxómetro.',
     periodicity: 'anual',
-    status: 'conforme',
+    status: 'en_proceso',
     evidenceNotes: 'Protocolo anual 84/12 realizado. Todos los sectores superan el umbral de 300/500 lux exigido.',
     responsiblePerson: 'Servicio HyS'
   },
@@ -161,7 +161,7 @@ export const DEFAULT_LEGAL_REQUIREMENTS: LegalRequirement[] = [
     obligationDescription: 'Sistemas autónomos de iluminación de emergencia en vías de escape y puertas de egreso (autonomía mínima de 1.5 horas). Salidas señalizadas con pictogramas fotoluminiscentes.',
     requiredEvidence: 'Planilla de verificación mensual de accionamiento de luces de emergencia y corte de energía.',
     periodicity: 'mensual',
-    status: 'conforme',
+    status: 'en_proceso',
     evidenceNotes: 'Chequeo mensual de baterías de equipos autónomos realizado en fecha.',
     responsiblePerson: 'Mantenimiento'
   },
@@ -178,7 +178,7 @@ export const DEFAULT_LEGAL_REQUIREMENTS: LegalRequirement[] = [
     obligationDescription: 'Evaluación anual de exposición a ruido en puestos donde se supere 80 dBA. Cálculo de dosis diaria de ruido (Límite: 85 dBA para 8 horas con tasa de intercambio de 3 dB).',
     requiredEvidence: 'Protocolo oficial Res. 85/12 con sonómetro integrador / dosímetro calibrado acústicamente antes y después de cada medición.',
     periodicity: 'anual',
-    status: 'conforme',
+    status: 'en_proceso',
     evidenceNotes: 'Medición anual efectuada. Puestos con Leq > 82 dBA identificados y provistos de EPP auditivo NRR 27.',
     responsiblePerson: 'Servicio HyS'
   },
@@ -195,7 +195,7 @@ export const DEFAULT_LEGAL_REQUIREMENTS: LegalRequirement[] = [
     obligationDescription: 'Relevamiento anual inicial de factores de riesgo ergonómico (levantamiento manual de cargas, empuje/tracción, movimientos repetitivos, posturas forzadas, bipedestación).',
     requiredEvidence: 'Planilla 1 y Planillas 2.A a 2.E oficiales de la Res. 886/15 suscriptas por profesional con posgrado o capacitación en ergonomía.',
     periodicity: 'anual',
-    status: 'conforme',
+    status: 'en_proceso',
     evidenceNotes: 'Planillas 1 y 2 completadas e incorporadas al legajo técnico anual.',
     responsiblePerson: 'Ergónomo / Servicio HyS'
   },
@@ -210,7 +210,7 @@ export const DEFAULT_LEGAL_REQUIREMENTS: LegalRequirement[] = [
     obligationDescription: 'Medición de Índice de Temperatura de Globo y Bulbo Húmedo (TGBH) en épocas estivales o puestos con fuentes radiantes. Régimen de trabajo-descanso y suministro de agua.',
     requiredEvidence: 'Protocolo oficial de estrés térmico con cálculo de gasto metabólico (kcal/h) y comprobante de provisión de agua fresca.',
     periodicity: 'semestral',
-    status: 'conforme',
+    status: 'en_proceso',
     evidenceNotes: 'Mediciones realizadas en sala de hornos y calderas con régimen de descanso 75/25 reglamentario.',
     responsiblePerson: 'Servicio HyS'
   },
@@ -227,7 +227,7 @@ export const DEFAULT_LEGAL_REQUIREMENTS: LegalRequirement[] = [
     obligationDescription: 'Registro individualizado por trabajador de cada EPP entregado con marca, modelo y certificación de seguridad (Sello IRAM / Marca de Conformidad).',
     requiredEvidence: 'Planillas individuales Res. 299/11 firmadas por cada operario ante cada entrega o reposición de EPP.',
     periodicity: 'por_evento',
-    status: 'conforme',
+    status: 'en_proceso',
     evidenceNotes: 'Trazabilidad digital activa con firmas registradas para el 100% de la nómina.',
     responsiblePerson: 'Responsable HyS'
   },
@@ -244,7 +244,7 @@ export const DEFAULT_LEGAL_REQUIREMENTS: LegalRequirement[] = [
     obligationDescription: 'Cumplimiento de la carga horaria profesional obligatoria mensual según categoría del establecimiento (A, B o C) y cantidad de trabajadores equivalentes.',
     requiredEvidence: 'Libro de Actas foliado del Servicio de Higiene y Seguridad rubricado por la autoridad laboral con constancia de visitas y tareas.',
     periodicity: 'mensual',
-    status: 'conforme',
+    status: 'en_proceso',
     evidenceNotes: 'Horas mensuales profesionales cumplimentadas y asentadas en el Libro de Actas foliado.',
     responsiblePerson: 'Dirección / Asesor HyS'
   },
@@ -278,7 +278,7 @@ export const DEFAULT_LEGAL_REQUIREMENTS: LegalRequirement[] = [
     obligationDescription: 'Confección y ejecución de un cronograma anual de capacitaciones en temas generales y específicos (extintores y evacuación, primeros auxilios, EPP, ergonomía, riesgos específicos).',
     requiredEvidence: 'Programa anual aprobado, actas de asistencia con temario, fecha, duración, evaluación y firma de los participantes.',
     periodicity: 'mensual',
-    status: 'conforme',
+    status: 'en_proceso',
     evidenceNotes: `Cronograma anual ${new Date().getFullYear()} en ejecución al 82% de cumplimiento acumulado.`,
     responsiblePerson: 'Capacitador HyS'
   },
@@ -295,7 +295,7 @@ export const DEFAULT_LEGAL_REQUIREMENTS: LegalRequirement[] = [
     obligationDescription: 'Confección y presentación anual ante la ART del formulario oficial de relevamiento de condiciones de higiene y seguridad de todos los establecimientos activos.',
     requiredEvidence: 'Formulario RGRL oficial presentado con sello de recepción o acuse electrónico de la ART.',
     periodicity: 'anual',
-    status: 'conforme',
+    status: 'en_proceso',
     evidenceNotes: 'Presentado ante la ART en término. Constancia archivada en legajo.',
     responsiblePerson: 'Responsable HyS'
   },
@@ -310,7 +310,7 @@ export const DEFAULT_LEGAL_REQUIREMENTS: LegalRequirement[] = [
     obligationDescription: 'Identificación y declaración anual de los trabajadores expuestos a agentes físicos, químicos, biológicos o ergonómicos según código de agente oficial de la SRT.',
     requiredEvidence: 'Planilla RAR con CUIL de trabajadores expuestos, código de agente, nivel de exposición y constancia de recepción de la ART.',
     periodicity: 'anual',
-    status: 'conforme',
+    status: 'en_proceso',
     evidenceNotes: 'Nómina RAR vigente presentada con códigos 80001 (Ruido), 90001 (Posiciones forzadas).',
     responsiblePerson: 'Responsable HyS'
   },
@@ -327,7 +327,7 @@ export const DEFAULT_LEGAL_REQUIREMENTS: LegalRequirement[] = [
     obligationDescription: 'Capacitación teórico-práctica mínima de 10 hs, credencial habilitante anual para conductores, verificación preoperacional diaria obligatoria y mantenimiento preventivo.',
     requiredEvidence: 'Registro de credenciales habilitantes vigentes, planillas de check pre-operacional diario y libro de mantenimiento por horómetro.',
     periodicity: 'anual',
-    status: 'conforme',
+    status: 'en_proceso',
     evidenceNotes: 'Conductores habilitados con credencial SRT 960/15 al día y check pre-operacional digital implementado.',
     responsiblePerson: 'Jefe de Operaciones / HyS'
   },
@@ -344,7 +344,7 @@ export const DEFAULT_LEGAL_REQUIREMENTS: LegalRequirement[] = [
     obligationDescription: 'Permiso de trabajo seguro en altura (PTSA), aptitud médica psicofísica específica para altura, arnés de cuerpo completo con absorbedor de impacto y puntos de anclaje certificados (22 kN).',
     requiredEvidence: 'Permisos PTSA firmados antes de cada tarea, certificados de arneses y líneas de vida, aptitudes médicas vigentes.',
     periodicity: 'por_evento',
-    status: 'conforme',
+    status: 'en_proceso',
     evidenceNotes: 'Procedimiento operativo vigente. Inspección previa de arneses y cabo de vida registrada.',
     responsiblePerson: 'Supervisor de Tarea / HyS'
   },
@@ -359,7 +359,7 @@ export const DEFAULT_LEGAL_REQUIREMENTS: LegalRequirement[] = [
     obligationDescription: 'Medición atmosférica previa y continua (O2, LEL, CO, H2S), vigía exterior permanente, bloqueo LOTO de energías y plan de rescate asistido sin ingreso.',
     requiredEvidence: 'Permiso de trabajo seguro en espacio confinado (PTSEC) con registro de valores de gases y firma del vigía y supervisor.',
     periodicity: 'por_evento',
-    status: 'conforme',
+    status: 'en_proceso',
     evidenceNotes: 'Detector multigás calibrado disponible con bomba de muestreo para trabajos en tanques y fosas.',
     responsiblePerson: 'Servicio HyS'
   },
@@ -376,7 +376,7 @@ export const DEFAULT_LEGAL_REQUIREMENTS: LegalRequirement[] = [
     obligationDescription: 'Inscripción como generador, libro foliado de movimientos, acopio en sector estanco con contención de derrames y disposición final con manifiestos y certificados de destrucción.',
     requiredEvidence: 'Certificado de aptitud ambiental / número de generador vigente y manifiestos de retiro de operador habilitado con certificado de disposición final.',
     periodicity: 'semestral',
-    status: 'conforme',
+    status: 'en_proceso',
     evidenceNotes: 'Libro de residuos peligrosos al día (Corrientes Y8, Y9 e Y48). Último retiro con manifiesto oficial certificado.',
     responsiblePerson: 'Gestión Ambiental / HyS'
   }

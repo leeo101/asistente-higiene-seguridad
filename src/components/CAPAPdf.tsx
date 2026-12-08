@@ -7,14 +7,22 @@ import CompanyLogo from './CompanyLogo';
 import PdfBrandingFooter from './PdfBrandingFooter';
 import PdfSignatures from './PdfSignatures';
 import ReportContentRenderer from './reports/ReportContentRenderer';
+import {
+  normalizeCapaRecord,
+  isCapaOverdue,
+  CAPA_STATUS_ES,
+  CAPA_SOURCE_ES,
+  CAPA_PRIORITY_ES
+} from '../utils/capaWorkflow';
 
 interface CAPAPdfProps {
   data: any;
   customId?: string;
 }
 
-export default function CAPAPdf({ data, customId }: CAPAPdfProps): React.ReactElement | null {
-  if (!data) return null;
+export default function CAPAPdf({ data: rawData, customId }: CAPAPdfProps): React.ReactElement | null {
+  if (!rawData) return null;
+  const data = normalizeCapaRecord(rawData);
 
   // Obtención segura de firma desde personalData o del dato en sí
   let actSignature = data.signature || data.professionalSignature || null;
@@ -23,29 +31,35 @@ export default function CAPAPdf({ data, customId }: CAPAPdfProps): React.ReactEl
   let actStamp = data.stamp || data.professionalStamp || null;
 
   // Si no trae firmas directas, intentar heredar de localStorage (fallback global pro)
-  if (!actSignature) {
+  if (!actSignature || !actName) {
     try {
       const lsPersonal = localStorage.getItem('personalData');
       const lsStamp = localStorage.getItem('signatureStampData');
       const legacySig = localStorage.getItem('capturedSignature');
 
-      if (lsStamp) {
-        const parsed = JSON.parse(lsStamp);
-        actSignature = parsed.signature || null;
-        actStamp = parsed.stamp || null;
-      } else if (legacySig) {
-        actSignature = legacySig;
+      if (!actSignature) {
+        if (lsStamp) {
+          const parsed = JSON.parse(lsStamp);
+          actSignature = parsed.signature || null;
+          actStamp = actStamp || parsed.stamp || null;
+        } else if (legacySig) {
+          actSignature = legacySig;
+        }
       }
 
       if (lsPersonal) {
         const pd = JSON.parse(lsPersonal);
-        actName = actName || pd.name;
-        actLic = actLic || pd.license;
+        actName = actName || pd.fullName || pd.name;
+        actLic = actLic || pd.matricula || pd.license;
       }
-    } catch (e) {}
+    } catch {}
   }
 
   const isCritical = data.priority === 'critical';
+  const overdueInfo = isCapaOverdue(data);
+  const statusLabel = CAPA_STATUS_ES[data.status] || String(data.status || 'ABIERTA').toUpperCase();
+  const sourceLabel = CAPA_SOURCE_ES[data.source] || data.source || 'Inspección / Auditoría';
+  const priorityLabel = CAPA_PRIORITY_ES[data.priority] || 'MEDIA';
   const elementId = customId || 'pdf-content';
 
   // Métodos de Causa Raíz
@@ -73,10 +87,10 @@ export default function CAPAPdf({ data, customId }: CAPAPdfProps): React.ReactEl
   const actionsList = Array.isArray(data.actions) && data.actions.length > 0 ? data.actions : null;
 
   return (
-    <div className="w-[100%] flex justify-center">
+    <div className="w-full flex justify-center">
       <div
         id={elementId}
-        className="pdf-container print-area w-[100%] max-w-[210mm] min-h-0 h-auto p-[10mm_12mm] bg-[#ffffff] text-[#1e293b] shadow-sm rounded-[8px] box-sizing-[border-box] m-[0_auto] text-[9pt]"
+        className="pdf-container print-area w-full max-w-[210mm] min-h-0 h-auto p-[10mm_12mm] bg-white text-[#1e293b] shadow-sm rounded-lg box-border mx-auto text-[9pt]"
         style={{
           borderTop: isCritical ? '12px solid #dc2626' : '12px solid #2563eb'
         }}
@@ -96,29 +110,29 @@ export default function CAPAPdf({ data, customId }: CAPAPdfProps): React.ReactEl
         </style>
 
         {/* Encabezado Principal Oficial */}
-        <div className="flex flex-row justify-between items-start border-bottom-[3px_solid_#e2e8f0] pb-[1rem] mb-[1.2rem] w-[100%]">
-          <div className="flex-[1] text-left">
-            <p className="m-[0] font-[800] text-[0.65rem] uppercase text-[#64748b] tracking-wider">
+        <div className="flex flex-row justify-between items-start border-b-[3px] border-[#e2e8f0] pb-4 mb-5 w-full">
+          <div className="flex-1 text-left">
+            <p className="m-0 font-extrabold text-[0.65rem] uppercase text-[#64748b] tracking-wider">
               Sistema Integrado de Gestión EHS
             </p>
-            <p style={{ color: isCritical ? '#dc2626' : '#2563eb' }} className="m-[0] font-[900] text-[0.8rem] uppercase">
+            <p style={{ color: isCritical ? '#dc2626' : '#2563eb' }} className="m-0 font-black text-[0.8rem] uppercase">
               ISO 45001 / ISO 9001 • Mejora Continua
             </p>
           </div>
 
           <div className="flex-[2] flex flex-col items-center justify-center text-center">
-            <h1 className="m-[0] font-[900] text-[2.2rem] tracking-wider uppercase leading-tight text-[#0f172a]">
+            <h1 className="m-0 font-black text-[2.2rem] tracking-wider uppercase leading-tight text-[#0f172a]">
               CAPA
             </h1>
             <div
               style={{ background: isCritical ? '#dc2626' : '#3b82f6' }}
-              className="mt-[0.3rem] text-[white] p-[0.2rem_0.8rem] rounded-[12px] text-[0.65rem] font-[800] tracking-wider"
+              className="mt-1 text-white px-3 py-1 rounded-xl text-[0.65rem] font-extrabold tracking-wider"
             >
-              PLAN DE ACCIÓN CORRECTIVA Y PREVENTIVA
+              PLAN DE ACCIÓN CORRECTIVA Y PREVENTIVA · PRIORIDAD {priorityLabel}
             </div>
           </div>
 
-          <div className="flex-[1] text-right flex flex-col items-end gap-[0.5rem]">
+          <div className="flex-1 text-right flex flex-col items-end gap-2">
             <CompanyLogo style={{ maxHeight: '38px', maxWidth: '120px', objectFit: 'contain' }} />
           </div>
         </div>
@@ -126,72 +140,77 @@ export default function CAPAPdf({ data, customId }: CAPAPdfProps): React.ReactEl
         {/* Ficha Técnica y Metadatos de la Acción */}
         <div
           style={{ border: isCritical ? '2px solid #fecaca' : '1px solid #cbd5e1' }}
-          className="rounded-[6px] mb-[1.2rem] w-[100%] overflow-[hidden]"
+          className="rounded-md mb-5 w-full overflow-hidden"
         >
           <div
             style={{
               background: isCritical ? '#fef2f2' : '#f8fafc',
               borderBottom: isCritical ? '2px solid #fecaca' : '1px solid #cbd5e1'
             }}
-            className="p-[0.8rem_1rem] flex justify-between items-center"
+            className="px-4 py-3 flex justify-between items-center gap-3 flex-wrap"
           >
             <div>
               <span
                 style={{ color: isCritical ? '#dc2626' : '#3b82f6' }}
-                className="text-[0.65rem] font-[800] uppercase tracking-wider flex items-center gap-[0.4rem]"
+                className="text-[0.65rem] font-extrabold uppercase tracking-wider flex items-center gap-1.5"
               >
                 <RefreshCw size={14} /> IDENTIFICADOR ÚNICO: #{data.id || 'CAPA-REG'}
               </span>
-              <div className="font-[900] text-[1.2rem] text-[#0f172a] mt-[0.2rem]">
+              <div className="font-black text-[1.15rem] text-[#0f172a] mt-1">
                 {data.title || data.problemStatement || 'Sin título especificado'}
               </div>
             </div>
-            <div className="text-right">
+            <div className="text-right flex items-center gap-2 flex-wrap justify-end">
+              {overdueInfo.overdue && (
+                <span className="px-2.5 py-1 rounded-md text-[0.7rem] font-black uppercase bg-red-600 text-white">
+                  VENCIDA (+{overdueInfo.daysOverdue}d)
+                </span>
+              )}
               <span
                 style={{
                   background: data.status === 'completed' || data.status === 'closed' ? '#dcfce7' : isCritical ? '#fee2e2' : '#eff6ff',
                   color: data.status === 'completed' || data.status === 'closed' ? '#16a34a' : isCritical ? '#b91c1c' : '#1d4ed8'
                 }}
-                className="p-[0.35rem_0.85rem] rounded-[6px] text-[0.75rem] font-[800] uppercase inline-block border border-current"
+                className="px-3 py-1 rounded-md text-[0.72rem] font-extrabold uppercase inline-block border border-current"
               >
-                ESTADO: {data.status?.toUpperCase() || 'ABIERTA'}
+                ESTADO: {statusLabel}
               </span>
             </div>
           </div>
 
-          <div className="flex bg-[#ffffff] divide-x divide-slate-200">
-            <div className="flex-[1] p-[0.6rem_0.8rem]">
-              <span className="text-[0.6rem] font-[800] text-[#64748b] uppercase flex items-center gap-[0.3rem]">
+          <div className="flex bg-white divide-x divide-slate-200">
+            <div className="flex-1 px-3 py-2.5">
+              <span className="text-[0.6rem] font-extrabold text-[#64748b] uppercase flex items-center gap-1">
                 <AlertTriangle size={12} /> ORIGEN / FUENTE
               </span>
-              <div className="font-[700] text-[0.82rem] text-[#334155] mt-[0.1rem]">
-                {data.source || 'Inspección / Auditoría'}
+              <div className="font-bold text-[0.82rem] text-[#334155] mt-0.5">
+                {sourceLabel}
               </div>
             </div>
-            <div className="flex-[1] p-[0.6rem_0.8rem]">
-              <span className="text-[0.6rem] font-[800] text-[#64748b] uppercase flex items-center gap-[0.3rem]">
+            <div className="flex-1 px-3 py-2.5">
+              <span className="text-[0.6rem] font-extrabold text-[#64748b] uppercase flex items-center gap-1">
                 <Calendar size={12} /> FECHA APERTURA
               </span>
-              <div className="font-[700] text-[0.82rem] text-[#334155] mt-[0.1rem]">
+              <div className="font-bold text-[0.82rem] text-[#334155] mt-0.5">
                 {data.date || data.originDate || (data.createdAt ? new Date(data.createdAt).toLocaleDateString('es-AR') : '-')}
               </div>
             </div>
-            <div className="flex-[1] p-[0.6rem_0.8rem] bg-[#f8fafc]">
-              <span className="text-[0.6rem] font-[800] text-[#64748b] uppercase flex items-center gap-[0.3rem]">
+            <div className="flex-1 px-3 py-2.5 bg-[#f8fafc]">
+              <span className="text-[0.6rem] font-extrabold text-[#64748b] uppercase flex items-center gap-1">
                 <Clock size={12} /> FECHA LÍMITE
               </span>
               <div
-                style={{ color: isCritical ? '#dc2626' : '#0f172a' }}
-                className="font-[900] text-[0.82rem] mt-[0.1rem]"
+                style={{ color: overdueInfo.overdue || isCritical ? '#dc2626' : '#0f172a' }}
+                className="font-black text-[0.82rem] mt-0.5"
               >
-                {data.dueDate ? new Date(data.dueDate).toLocaleDateString('es-AR') : 'Sin fecha límite'}
+                {data.dueDate ? new Date(`${String(data.dueDate).split('T')[0]}T12:00:00`).toLocaleDateString('es-AR') : 'Sin fecha límite'}
               </div>
             </div>
-            <div className="flex-[1] p-[0.6rem_0.8rem]">
-              <span className="text-[0.6rem] font-[800] text-[#64748b] uppercase flex items-center gap-[0.3rem]">
+            <div className="flex-1 px-3 py-2.5">
+              <span className="text-[0.6rem] font-extrabold text-[#64748b] uppercase flex items-center gap-1">
                 <User size={12} /> RESPONSABLE
               </span>
-              <div className="font-[700] text-[0.82rem] text-[#334155] mt-[0.1rem]">
+              <div className="font-bold text-[0.82rem] text-[#334155] mt-0.5">
                 {data.responsible || 'No asignado'}
               </div>
             </div>
@@ -266,7 +285,7 @@ export default function CAPAPdf({ data, customId }: CAPAPdfProps): React.ReactEl
         )}
 
         {/* Sección 4: Plan de Acción Definitivo */}
-        <div className="mb-[1.2rem] bg-[#ecfdf5] border-[1px_solid_#a7f3d0] p-[1rem] rounded-[6px]">
+        <div className="mb-5 bg-[#ecfdf5] border border-[#a7f3d0] p-4 rounded-md">
           <h3 className="m-[0_0_0.5rem_0] text-[0.78rem] font-[900] text-[#065f46] flex items-center gap-[0.5rem] uppercase">
             <ShieldCheck size={16} /> 4. PLAN DE ACCIÓN DEFINITIVO (RESOLUCIÓN DE RAÍZ)
           </h3>

@@ -6,10 +6,12 @@ import PdfBrandingFooter from './PdfBrandingFooter';
 
 export default function FleetPdfGenerator({
   data,
-  checklistItems
+  checklistItems,
+  customId = 'pdf-content'
 }: {
   data: any;
   checklistItems: Array<{ id: string; category: string; code?: string; label: string }>;
+  customId?: string;
 }): React.ReactElement | null {
   if (!data) return null;
 
@@ -36,7 +38,7 @@ export default function FleetPdfGenerator({
   return (
     <div className="w-full flex justify-center">
       <div
-        id="pdf-content"
+        id={customId}
         className="pdf-container print-area w-full max-w-[210mm] bg-white text-slate-900 p-[6mm_8mm] shadow-xl rounded-xl border border-slate-200 box-border text-[8pt] font-sans"
         style={{ margin: '0 auto', boxSizing: 'border-box', backgroundColor: '#ffffff', color: '#0f172a' }}
       >

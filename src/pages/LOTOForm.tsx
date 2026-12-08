@@ -110,35 +110,35 @@ export default function LOTOForm(): React.ReactElement | null {
       lotoDevices: ['padlock', 'breaker_lock', 'tagout'],
       hasElectricalRisk: true,
       fiveGoldenRulesElectrical: {
-        corteEfectivo: true,
-        bloqueoEnclavamiento: true,
-        verificacionAusencia: true,
-        puestaATierraCorto: true,
-        senalizacionZona: true
+        corteEfectivo: false,
+        bloqueoEnclavamiento: false,
+        verificacionAusencia: false,
+        puestaATierraCorto: false,
+        senalizacionZona: false
       },
       isolationPointsList: [
-        { id: 1, name: 'Interruptor Termomagnético Q1', energyType: 'electrical', device: 'breaker_lock', location: 'Tablero Principal TG-01', lockNumber: 'C-01', verified: true }
+        { id: 1, name: 'Interruptor Termomagnético Q1', energyType: 'electrical', device: 'breaker_lock', location: 'Tablero Principal TG-01', lockNumber: 'C-01', verified: false }
       ],
       isolationPoints: '',
       zeroEnergyVerification: {
-        tested: true,
+        tested: false,
         method: 'try_start',
-        result: 'safe',
-        notes: 'Verificado con intento de arranque local en tablero de mando y multímetro (0 V).'
+        result: 'pending',
+        notes: ''
       },
       restorationChecklist: {
-        guardsReinstalled: true,
-        toolsRemoved: true,
-        personnelClear: true,
-        locksRemoved: true,
-        authorizedRestart: true
+        guardsReinstalled: false,
+        toolsRemoved: false,
+        personnelClear: false,
+        locksRemoved: false,
+        authorizedRestart: false
       },
       supervisor: '',
       authorizedOperator: '',
       operatorDni: '',
       observations: '',
       status: 'pending',
-      isAuthorized: true,
+      isAuthorized: false,
       signature: '',
       operatorSignature: '',
       supervisorSignature: '',

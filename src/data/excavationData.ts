@@ -1,6 +1,7 @@
 export interface ExcavationPermitData {
   id: string;
   companyId?: string;
+  companyName?: string;
   permitNumber: string;
   date: string;
   location: string;
@@ -10,7 +11,7 @@ export interface ExcavationPermitData {
   lengthMeters: number;
   soilType: 'A' | 'B' | 'C';
   slopeRatio: string; // ej. 1:1, 1.5:1
-  shoringType: 'none' | 'timber_shoring' | 'trench_box' | 'sheet_piling' | 'hydraulic';
+  shoringType: 'none' | 'timber_shoring' | 'trench_box' | 'sheet_piling' | 'hydraulic' | 'sloped_only';
   requiresShoring: boolean; // true si depth > 1.20m y no hay talud adecuado
   
   checklist: {
@@ -30,6 +31,15 @@ export interface ExcavationPermitData {
   competentPersonSignature?: string;
   supervisorSignature?: string;
   operatorSignature?: string;
+  professionalName?: string;
+  professionalLicense?: string;
+  professionalRole?: string;
+  professionalStamp?: string;
+  showSignatures?: {
+    operator: boolean;
+    professional: boolean;
+    supervisor: boolean;
+  };
   status: 'active' | 'completed' | 'suspended';
   notes?: string;
   createdAt: string;

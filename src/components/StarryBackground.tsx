@@ -30,8 +30,26 @@ export default function StarryBackground() {
   const rafRef = useRef(null);
   const target = useRef({ x: 0, y: 0 });
   const current = useRef({ x: 0, y: 0 });
+  const [lowPowerMode, setLowPowerMode] = React.useState(() => {
+    if (typeof window === 'undefined') return false;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const isField = document.documentElement.classList.contains('field-mode');
+    return Boolean(reduced || isField);
+  });
 
   useEffect(() => {
+    const checkPowerMode = () => {
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      const isField = document.documentElement.classList.contains('field-mode');
+      setLowPowerMode(Boolean(reduced || isField));
+    };
+    const observer = new MutationObserver(checkPowerMode);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (lowPowerMode) return;
     const lerp = (a, b, t) => a + (b - a) * t;
 
     // Animate loop — smooth interpolation towards target
@@ -97,7 +115,17 @@ export default function StarryBackground() {
         el.removeEventListener('touchend', resetTarget);
       }
     };
-  }, []);
+  }, [lowPowerMode]);
+
+  if (lowPowerMode) {
+    return (
+      <div
+        ref={containerRef}
+        className="hero-stars-bg pointer-events-none"
+        style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%)' }}
+      />
+    );
+  }
 
   // Wrapper style: full-size, GPU composited, parallax applied here
   const wrapStyle: React.CSSProperties = {
@@ -128,10 +156,10 @@ export default function StarryBackground() {
             </div>
 
             {/* Glowing orbs */}
-            <div style={{ position: 'absolute' as const }} className="inset-[0] bg-[radial-gradient(circle_at_top_right,_rgba(255,255,255,0.05)_0%,_transparent_60%)] pointer-events- z-[1]" />
+            <div style={{ position: 'absolute' as const }} className="inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(255,255,255,0.05)_0%,_transparent_60%)] pointer-events-none z-[1]" />
             <div className="hero-orb-right z-[1] opacity-[0.6]" />
-            <div style={{ position: 'absolute' as const }} className="top-[-40px] right-[-40px] w-[180px] h-[180px] rounded-[50%] bg-[rgba(37,99,235,0.1)] pointer-events- z-[1]" />
-            <div style={{ position: 'absolute' as const }} className="bottom-[-60px] left-[60px] w-[220px] h-[220px] rounded-[50%] bg-[rgba(37,99,235,0.15)] pointer-events- z-[1]" />
+            <div style={{ position: 'absolute' as const }} className="top-[-40px] right-[-40px] w-[180px] h-[180px] rounded-full bg-[rgba(37,99,235,0.1)] pointer-events-none z-[1]" />
+            <div style={{ position: 'absolute' as const }} className="bottom-[-60px] left-[60px] w-[220px] h-[220px] rounded-full bg-[rgba(37,99,235,0.15)] pointer-events-none z-[1]" />
 
             {/* Shooting star */}
             <div className="shooting-star" />

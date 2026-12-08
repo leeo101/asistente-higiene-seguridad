@@ -3,14 +3,16 @@ import {
   Shield, Plus, Search, Calendar, HeartPulse, UserCheck, AlertTriangle, 
   FileText, CheckCircle2, XCircle, QrCode, ExternalLink, Trash2, Filter, 
   Building2, User, HardHat, FileSpreadsheet, Sparkles, Zap, Truck, ArrowUpRight, ArrowLeft, X,
-  Download, Clock, AlertOctagon, Info, Pencil, Printer, Eye
+  Download, Clock, AlertOctagon, Info, Pencil, Printer, Eye, EyeOff, RefreshCw, Camera, Moon, Paperclip
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
+import { useCompany } from '../contexts/CompanyContext';
 import PremiumHeader from '../components/PremiumHeader';
 import { DataTable } from '../components/DataTable';
 import AnimatedPage from '../components/AnimatedPage';
+import ConfirmModal from '../components/ConfirmModal';
 import toast from 'react-hot-toast';
 import { QRCodeSVG } from 'qrcode.react';
 import ShareModal from '../components/ShareModal';
@@ -23,17 +25,40 @@ import {
   evaluateMedicalFitnessCompliance, 
   OFFICIAL_MEDICAL_APTITUDE_REGULATORY_CRITERIA 
 } from '../utils/srtProtocols';
+import {
+  detectRarSuggestedStudiesForDni,
+  exportMedicalAptitudesExcel,
+  getMedicalDaysRemaining,
+  getMedicalStatusCategory
+} from '../utils/medicalExcelExporter';
+
+const STANDARD_MEDICAL_STUDIES = [
+  'Audiometría Tonal',
+  'Electrocardiograma (ECG)',
+  'Electroencefalograma (EEG)',
+  'Espirometría',
+  'Rx Tórax',
+  'Rx Columna Lumbosacra',
+  'Laboratorio Completo',
+  'Agudeza y Campo Visual',
+  'Psicotécnico',
+  'Ergometría'
+];
 
 export default function MedicalAptitudes() {
   const { currentUser } = useAuth();
   const { syncCollection } = useSync();
+  const { activeCompany } = useCompany();
   const navigate = useNavigate();
   
   const [exams, setExams] = useState<MedicalRecord[]>([]);
   const [legajos, setLegajos] = useState<any[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'valid' | 'preexistencia' | 'expired' | 'no_apto'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'valid' | 'expiring' | 'preexistencia' | 'expired' | 'no_apto'>('all');
+  const [confidentialMode, setConfidentialMode] = useState(true);
+  const [confirmDelete, setConfirmDelete] = useState<{ open: boolean; id?: string }>({ open: false });
+  const [attachmentPreview, setAttachmentPreview] = useState<string | null>(null);
   const [isMobile, setIsMobile] = useState(false);
   const [qrModal, setQrModal] = useState<any>(null);
   const [shareItem, setShareItem] = useState<any>(null);
@@ -82,6 +107,9 @@ export default function MedicalAptitudes() {
     allowConfined: boolean;
     allowMachinery: boolean;
     allowElectrical: boolean;
+    allowNightShift: boolean;
+    estudiosRealizados: string[];
+    certificateAttachment: string;
     operatorSignature: string;
     supervisorSignature: string;
     professionalSignature: string;
@@ -111,6 +139,9 @@ export default function MedicalAptitudes() {
     allowConfined: false,
     allowMachinery: false,
     allowElectrical: false,
+    allowNightShift: false,
+    estudiosRealizados: [],
+    certificateAttachment: '',
     operatorSignature: '',
     supervisorSignature: '',
     professionalSignature: '',
@@ -139,13 +170,26 @@ export default function MedicalAptitudes() {
       }
     }
 
-    // Load Legajos for autocomplete
-    const legajosCache = localStorage.getItem('legajos_cache');
-    if (legajosCache) {
-      try {
-        setLegajos(JSON.parse(legajosCache));
-      } catch (e) {}
-    }
+    // Load Legajos + Alcoholemia payroll for autocomplete (deduplicated by DNI)
+    try {
+      const merged: any[] = [];
+      const seen = new Set<string>();
+      const pushCandidate = (name: string, dni: string, jobTitle?: string, company?: string) => {
+        const clean = String(dni || '').replace(/\D/g, '');
+        if (!name || !clean || seen.has(clean)) return;
+        seen.add(clean);
+        merged.push({ name, dni, jobTitle: jobTitle || '', company: company || '' });
+      };
+      const legajosCache = JSON.parse(localStorage.getItem('legajos_cache') || '[]');
+      if (Array.isArray(legajosCache)) {
+        legajosCache.forEach((l: any) => pushCandidate(l.name || l.fullName, l.dni, l.jobTitle || l.puesto, l.company || l.empresa));
+      }
+      const psaDb = JSON.parse(localStorage.getItem('ehs_alcohol_drug_db') || '[]');
+      if (Array.isArray(psaDb)) {
+        psaDb.forEach((w: any) => pushCandidate(w.fullName, w.dni, w.sector, activeCompany?.name));
+      }
+      setLegajos(merged);
+    } catch {}
 
     // Load Professional Profile & Digitized Signature/Stamp
     try {
@@ -184,18 +228,90 @@ export default function MedicalAptitudes() {
     } catch (e) {}
   }, []);
 
-  // Auto-calculate 1 year expiration when examDate changes
+  // Auto-calculate 1 year expiration whenever examDate changes
   const handleExamDateChange = (newDate: string) => {
     if (!newDate) {
       setFormData(prev => ({ ...prev, examDate: newDate }));
       return;
     }
-    const exp = new Date(new Date(newDate).getTime() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+    const base = new Date(newDate + 'T12:00:00Z');
+    if (isNaN(base.getTime())) {
+      setFormData(prev => ({ ...prev, examDate: newDate }));
+      return;
+    }
+    const exp = new Date(base.getTime() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
     setFormData(prev => ({
       ...prev,
       examDate: newDate,
-      expirationDate: prev.expirationDate ? prev.expirationDate : exp
+      expirationDate: exp
     }));
+  };
+
+  // Adjuntar certificado escaneado (foto comprimida)
+  const handleAttachmentUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 900;
+        const scale = Math.min(1, maxW / img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          setFormData(prev => ({ ...prev, certificateAttachment: canvas.toDataURL('image/jpeg', 0.72) }));
+          toast.success('Certificado médico adjuntado');
+        }
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  // Renovar examen en 1 clic conservando el anterior como historial
+  const handleRenew = (item: MedicalRecord) => {
+    const today = new Date().toISOString().split('T')[0];
+    const nextYear = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+    setShowSignatures(item.showSignatures || { operator: true, supervisor: true, professional: true });
+    setFormData({
+      id: '', // Nuevo ID para conservar el examen previo en historial
+      workerName: item.workerName,
+      dni: item.dni,
+      jobTitle: item.jobTitle || '',
+      company: item.company || activeCompany?.name || '',
+      cuitEmpresa: item.cuitEmpresa || activeCompany?.cuit || '',
+      artNombre: item.artNombre || activeCompany?.art || '',
+      examType: 'periodico',
+      examDate: today,
+      expirationDate: nextYear,
+      result: item.result === 'no_apto' ? 'apto' : item.result,
+      clinic: item.clinic || '',
+      doctor: item.doctor || '',
+      doctorLicense: item.doctorLicense || '',
+      preexistencias: item.preexistencias || '',
+      restricciones: item.restricciones || '',
+      notes: `Renovación del examen realizado el ${item.examDate}.`,
+      allowHeight: Boolean(item.allowHeight),
+      allowConfined: Boolean(item.allowConfined),
+      allowMachinery: Boolean(item.allowMachinery),
+      allowElectrical: Boolean(item.allowElectrical),
+      allowNightShift: Boolean(item.allowNightShift),
+      estudiosRealizados: item.estudiosRealizados || [],
+      certificateAttachment: '',
+      operatorSignature: '',
+      supervisorSignature: '',
+      professionalSignature: professional.signature || '',
+      professionalStamp: professional.stamp || '',
+      professionalName: professional.name || '',
+      professionalLicense: professional.license || '',
+      professionalTitle: professional.title || ''
+    });
+    setShowForm(true);
+    toast.success(`Renovando aptitud de ${item.workerName} (el examen previo se conserva en historial)`);
   };
 
   // Autocomplete worker details when selecting from legajos
@@ -230,6 +346,7 @@ export default function MedicalAptitudes() {
     const newRecord: MedicalRecord = {
       ...formData,
       id: formData.id || `MED-${Date.now()}`,
+      companyId: activeCompany?.id,
       professionalSignature: formData.professionalSignature || professional.signature || '',
       professionalStamp: formData.professionalStamp || professional.stamp || '',
       professionalName: formData.professionalName || professional.name || '',
@@ -255,13 +372,17 @@ export default function MedicalAptitudes() {
   };
 
   const handleDelete = (id: string) => {
-    if (window.confirm('¿Está seguro de eliminar este registro de examen médico?')) {
-      const updated = exams.filter(e => e.id !== id);
-      setExams(updated);
-      localStorage.setItem('ehs_medical_db', JSON.stringify(updated));
-      syncCollection('ehs_medical_db', updated);
-      toast.success('Registro eliminado.');
-    }
+    setConfirmDelete({ open: true, id });
+  };
+
+  const executeDelete = () => {
+    if (!confirmDelete.id) return;
+    const updated = exams.filter(e => e.id !== confirmDelete.id);
+    setExams(updated);
+    localStorage.setItem('ehs_medical_db', JSON.stringify(updated));
+    syncCollection('ehs_medical_db', updated);
+    setConfirmDelete({ open: false });
+    toast.success('Registro eliminado.');
   };
 
   const resetForm = () => {
@@ -271,9 +392,9 @@ export default function MedicalAptitudes() {
       workerName: '',
       dni: '',
       jobTitle: '',
-      company: '',
-      cuitEmpresa: '',
-      artNombre: '',
+      company: activeCompany?.name || '',
+      cuitEmpresa: activeCompany?.cuit || '',
+      artNombre: activeCompany?.art || '',
       examType: 'periodico',
       examDate: new Date().toISOString().split('T')[0],
       expirationDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
@@ -288,6 +409,9 @@ export default function MedicalAptitudes() {
       allowConfined: false,
       allowMachinery: false,
       allowElectrical: false,
+      allowNightShift: false,
+      estudiosRealizados: [],
+      certificateAttachment: '',
       operatorSignature: '',
       supervisorSignature: '',
       professionalSignature: professional.signature || '',
@@ -298,38 +422,53 @@ export default function MedicalAptitudes() {
     });
   };
 
-  // Metrics (Res. SRT 37/10)
+  // Filtrado por empresa activa
+  const companyExams = useMemo(() => {
+    if (!activeCompany?.id) return exams;
+    return exams.filter((e) => !e.companyId || e.companyId === activeCompany.id);
+  }, [exams, activeCompany?.id]);
+
+  // Metrics (Res. SRT 37/10 incluyendo Por Vencer <= 30 días)
   const metrics = useMemo(() => {
-    const total = exams.length;
-    const now = new Date();
-    
+    const total = companyExams.length;
     let valid = 0;
+    let expiring = 0;
     let preexistencia = 0;
     let expired = 0;
     let noApto = 0;
 
-    exams.forEach(e => {
-      const isExp = e.expirationDate && new Date(e.expirationDate) < now;
-      if (e.result === 'no_apto' || e.result === 'no_apto_temporario') {
-        noApto++;
-      } else if (isExp) {
-        expired++;
-      } else if (e.result === 'apto_con_preexistencias' || (e.result as any) === 'preexistencias' || e.result === 'apto_con_restricciones') {
-        preexistencia++;
-      } else {
-        valid++;
-      }
+    companyExams.forEach(e => {
+      const cat = getMedicalStatusCategory(e);
+      if (cat === 'no_apto') noApto++;
+      else if (cat === 'expired') expired++;
+      else if (cat === 'expiring') expiring++;
+      else if (cat === 'preexistencia') preexistencia++;
+      else valid++;
     });
 
-    return { total, valid, preexistencia, expired, noApto };
-  }, [exams]);
+    return { total, valid, expiring, preexistencia, expired, noApto };
+  }, [companyExams]);
+
+  const rarSuggestion = useMemo(
+    () => detectRarSuggestedStudiesForDni(formData.dni),
+    [formData.dni]
+  );
 
   const getResultBadge = (result: string, expirationDate?: string) => {
-    const isExpired = expirationDate && new Date(expirationDate) < new Date();
+    const days = getMedicalDaysRemaining(expirationDate);
+    const isExpired = days !== null && days < 0;
+    const isExpiring = days !== null && days >= 0 && days <= 30;
     if (isExpired && result !== 'no_apto' && result !== 'no_apto_temporario') {
       return (
-        <span style={{ backgroundColor: '#fef2f2', color: '#dc2626', border: '1px solid #fecdd3', padding: '4px 10px', borderRadius: '6px', fontWeight: '900', fontSize: '11px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <XCircle size={14} /> Vencido
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-black bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-300 border border-red-300 dark:border-red-500/40">
+          <XCircle size={13} /> Vencido ({Math.abs(days || 0)}d)
+        </span>
+      );
+    }
+    if (isExpiring && result !== 'no_apto' && result !== 'no_apto_temporario') {
+      return (
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-black bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40">
+          <Clock size={13} /> Por vencer ({days}d)
         </span>
       );
     }
@@ -413,8 +552,8 @@ export default function MedicalAptitudes() {
 • ${heightText} | ${confinedText}
 • ${machineryText} | ${electricalText}
 
-${item.preexistencias ? `⚠️ *Preexistencias Registradas:* ${item.preexistencias}\n` : ''}${item.restricciones ? `⚠️ *Restricciones Operativas:* ${item.restricciones}\n` : ''}${item.notes ? `📝 *Observaciones:* ${item.notes}\n` : ''}
-_Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Ley 19.587_`;
+${!confidentialMode && item.preexistencias ? `⚠️ *Preexistencias Registradas:* ${item.preexistencias}\n` : ''}${item.restricciones ? `⚠️ *Restricciones Operativas:* ${item.restricciones}\n` : ''}${!confidentialMode && item.notes ? `📝 *Observaciones:* ${item.notes}\n` : ''}
+_Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 26.529_`;
   };
 
   const exportToCsv = () => {
@@ -497,7 +636,7 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Ley 19.587_`;
       header: 'Fecha',
       accessor: 'examDate',
       render: (item: any) => (
-        <span style={{ color: '#000000', fontWeight: '900', fontSize: '13px', display: 'block' }}>
+        <span className="text-slate-900 dark:text-slate-100 font-black text-xs block whitespace-nowrap">
           {new Date(item.examDate).toLocaleDateString('es-AR')}
         </span>
       )
@@ -507,12 +646,12 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Ley 19.587_`;
       accessor: 'workerName',
       render: (item: any) => (
         <div>
-          <div style={{ color: '#000000', fontWeight: '900', fontSize: '14px', lineHeight: '1.2' }}>{item.workerName}</div>
-          <div style={{ color: '#1e293b', fontWeight: '800', fontSize: '12px', marginTop: '2px' }}>
+          <div className="text-slate-900 dark:text-white font-black text-sm leading-tight">{item.workerName}</div>
+          <div className="text-slate-700 dark:text-slate-300 font-bold text-xs mt-0.5">
             DNI: {item.dni} {item.jobTitle ? `• ${item.jobTitle}` : ''}
           </div>
           {item.company && (
-            <div style={{ color: '#64748b', fontSize: '11px', fontWeight: '600', marginTop: '1px' }}>
+            <div className="text-slate-500 dark:text-slate-400 text-[11px] font-semibold mt-0.5">
               {item.company}
             </div>
           )}
@@ -525,9 +664,16 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Ley 19.587_`;
       render: (item: any) => {
         const label = OFFICIAL_MEDICAL_APTITUDE_REGULATORY_CRITERIA.examTypesMap[item.examType as MedicalExamType] || item.examType.replace('_', ' ');
         return (
-          <span style={{ color: '#0f172a', fontWeight: '800', fontSize: '12px', display: 'block' }}>
-            {label}
-          </span>
+          <div>
+            <span className="text-slate-800 dark:text-slate-200 font-extrabold text-xs block">
+              {label}
+            </span>
+            {item.estudiosRealizados && item.estudiosRealizados.length > 0 && (
+              <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400">
+                {item.estudiosRealizados.length} estudio(s)
+              </span>
+            )}
+          </div>
         );
       }
     },
@@ -537,9 +683,14 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Ley 19.587_`;
       render: (item: any) => (
         <div>
           {getResultBadge(item.result, item.expirationDate)}
-          {(item.preexistencias || item.restricciones) && (
-            <div style={{ fontSize: '11px', color: '#64748b', marginTop: '4px', maxWidth: '200px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={item.preexistencias || item.restricciones}>
-              {item.preexistencias ? `Preex: ${item.preexistencias}` : `Restric: ${item.restricciones}`}
+          {item.restricciones && (
+            <div className="text-[11px] text-orange-700 dark:text-orange-300 mt-1 max-w-[200px] truncate font-semibold" title={item.restricciones}>
+              Restric: {item.restricciones}
+            </div>
+          )}
+          {item.preexistencias && (
+            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 max-w-[200px] truncate" title={confidentialMode ? 'Oculto por Modo Confidencial (Ley 26.529)' : item.preexistencias}>
+              {confidentialMode ? '🔒 Preexistencia (Confidencial)' : `Preex: ${item.preexistencias}`}
             </div>
           )}
         </div>
@@ -549,30 +700,35 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Ley 19.587_`;
       header: 'Habilitaciones Especiales',
       accessor: 'clearances',
       render: (item: any) => {
-        const hasAny = item.allowHeight || item.allowConfined || item.allowMachinery || item.allowElectrical;
+        const hasAny = item.allowHeight || item.allowConfined || item.allowMachinery || item.allowElectrical || item.allowNightShift;
         if (!hasAny) {
-          return <span style={{ color: '#94a3b8', fontSize: '11px', fontStyle: 'italic' }}>Sin habilitaciones críticas</span>;
+          return <span className="text-slate-400 text-[11px] italic">Sin habilitaciones críticas</span>;
         }
         return (
-          <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', maxWidth: '210px' }}>
+          <div className="flex gap-1 flex-wrap max-w-[220px]">
             {item.allowHeight && (
-              <span style={{ backgroundColor: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe', padding: '2px 6px', borderRadius: '4px', fontSize: '10px', fontWeight: '800' }}>
+              <span className="bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-500/30 px-1.5 py-0.5 rounded text-[10px] font-extrabold">
                 🏗️ Altura
               </span>
             )}
             {item.allowConfined && (
-              <span style={{ backgroundColor: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0', padding: '2px 6px', borderRadius: '4px', fontSize: '10px', fontWeight: '800' }}>
+              <span className="bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 px-1.5 py-0.5 rounded text-[10px] font-extrabold">
                 🛡️ Confinados
               </span>
             )}
             {item.allowMachinery && (
-              <span style={{ backgroundColor: '#fff7ed', color: '#c2410c', border: '1px solid #fed7aa', padding: '2px 6px', borderRadius: '4px', fontSize: '10px', fontWeight: '800' }}>
+              <span className="bg-orange-50 dark:bg-orange-500/20 text-orange-700 dark:text-orange-300 border border-orange-200 dark:border-orange-500/30 px-1.5 py-0.5 rounded text-[10px] font-extrabold">
                 🚜 Clark
               </span>
             )}
             {item.allowElectrical && (
-              <span style={{ backgroundColor: '#fdf4ff', color: '#86198f', border: '1px solid #f5d0fe', padding: '2px 6px', borderRadius: '4px', fontSize: '10px', fontWeight: '800' }}>
+              <span className="bg-purple-50 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-500/30 px-1.5 py-0.5 rounded text-[10px] font-extrabold">
                 ⚡ Eléctrico
+              </span>
+            )}
+            {item.allowNightShift && (
+              <span className="bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30 px-1.5 py-0.5 rounded text-[10px] font-extrabold">
+                🌙 Nocturno
               </span>
             )}
           </div>
@@ -583,12 +739,14 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Ley 19.587_`;
       header: 'Vencimiento',
       accessor: 'expirationDate',
       render: (item: any) => {
-        if (!item.expirationDate) return <span style={{ color: '#94a3b8', fontSize: '12px' }}>-</span>;
-        const exp = new Date(item.expirationDate);
-        const isExpired = exp < new Date();
+        if (!item.expirationDate) return <span className="text-slate-400 text-xs">-</span>;
+        const days = getMedicalDaysRemaining(item.expirationDate);
+        const isExpired = days !== null && days < 0;
+        const isExpiring = days !== null && days >= 0 && days <= 30;
         return (
-          <span style={{ color: isExpired ? '#dc2626' : '#000000', fontWeight: '900', fontSize: '13px' }}>
-            {exp.toLocaleDateString('es-AR')} {isExpired && '(Vencido)'}
+          <span className={`font-black text-xs whitespace-nowrap ${isExpired ? 'text-red-600 dark:text-red-400' : isExpiring ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-slate-100'}`}>
+            {new Date(item.expirationDate).toLocaleDateString('es-AR')}
+            {isExpired ? ' (Vencido)' : isExpiring ? ` (${days}d)` : ''}
           </span>
         );
       }
@@ -596,72 +754,84 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Ley 19.587_`;
     {
       header: 'Acciones',
       accessor: 'id',
-      render: (item: any) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-          {/* Botón Vista Previa A4 */}
-          <button 
-            onClick={() => setPreviewItem(item)} 
-            title="Vista Previa e Impresión A4"
-            style={{ backgroundColor: '#0284c7', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Eye size={12} /> Previa
-          </button>
-
-          {/* Botón PDF Certificado */}
-          <button 
-            onClick={() => setShareItem(item)} 
-            title="Ver / Exportar Certificado PDF"
-            style={{ backgroundColor: '#059669', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <FileText size={12} /> PDF
-          </button>
-
-          {/* Botón Editar con fondo Amarillo/Ámbar sólido */}
-          <button 
-            onClick={() => {
-              setShowSignatures(item.showSignatures || { operator: true, supervisor: true, professional: true });
-              setFormData({
-                ...item,
-                operatorSignature: item.operatorSignature || '',
-                supervisorSignature: item.supervisorSignature || '',
-                professionalSignature: item.professionalSignature || professional.signature || '',
-                professionalStamp: item.professionalStamp || professional.stamp || '',
-                professionalName: item.professionalName || professional.name || '',
-                professionalLicense: item.professionalLicense || professional.license || '',
-                professionalTitle: item.professionalTitle || professional.title || ''
-              });
-              setShowForm(true);
-            }} 
-            style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <FileText size={12} /> Editar
-          </button>
-          
-          {/* Botón QR con fondo Azul sólido */}
-          <button 
-            onClick={() => setQrModal(item)} 
-            style={{ backgroundColor: '#2563eb', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <QrCode size={12} /> QR
-          </button>
-
-          {/* Botón Portal con fondo Índigo sólido */}
-          <button 
-            onClick={() => navigate(`/worker-portal/${item.dni}`)} 
-            title="Ver en Portal del Trabajador"
-            style={{ backgroundColor: '#4f46e5', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <ExternalLink size={12} /> Portal
-          </button>
-
-          {/* Botón Eliminar con fondo Rojo sólido */}
-          <button 
-            onClick={() => handleDelete(item.id)} 
-            title="Eliminar registro"
-            style={{ backgroundColor: '#dc2626', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Trash2 size={12} /> Eliminar
-          </button>
-        </div>
-      )
+      render: (item: any) => {
+        const cat = getMedicalStatusCategory(item);
+        return (
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {(cat === 'expired' || cat === 'expiring') && (
+              <button
+                onClick={() => handleRenew(item)}
+                title="Renovar examen conservando historial previo"
+                className="px-2 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+              >
+                <RefreshCw size={12} /> Renovar
+              </button>
+            )}
+            {item.certificateAttachment && (
+              <button
+                onClick={() => setAttachmentPreview(item.certificateAttachment)}
+                title="Ver certificado médico escaneado"
+                className="px-2 py-1 rounded-md bg-slate-700 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+              >
+                <Paperclip size={12} /> Adj.
+              </button>
+            )}
+            <button
+              onClick={() => setPreviewItem(item)}
+              title="Vista Previa e Impresión A4"
+              className="px-2 py-1 rounded-md bg-sky-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+            >
+              <Eye size={12} /> Previa
+            </button>
+            <button
+              onClick={() => setShareItem(item)}
+              title="Ver / Compartir PDF"
+              className="px-2 py-1 rounded-md bg-teal-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+            >
+              <FileText size={12} /> PDF
+            </button>
+            <button
+              onClick={() => {
+                setShowSignatures(item.showSignatures || { operator: true, supervisor: true, professional: true });
+                setFormData({
+                  ...item,
+                  allowNightShift: Boolean(item.allowNightShift),
+                  estudiosRealizados: item.estudiosRealizados || [],
+                  certificateAttachment: item.certificateAttachment || '',
+                  operatorSignature: item.operatorSignature || '',
+                  supervisorSignature: item.supervisorSignature || '',
+                  professionalSignature: item.professionalSignature || professional.signature || '',
+                  professionalStamp: item.professionalStamp || professional.stamp || '',
+                  professionalName: item.professionalName || professional.name || '',
+                  professionalLicense: item.professionalLicense || professional.license || '',
+                  professionalTitle: item.professionalTitle || professional.title || ''
+                });
+                setShowForm(true);
+              }}
+              className="px-2 py-1 rounded-md bg-amber-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+            >
+              <Pencil size={12} /> Editar
+            </button>
+            <button
+              onClick={() => setQrModal(item)}
+              className="px-2 py-1 rounded-md bg-blue-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+            >
+              <QrCode size={12} /> QR
+            </button>
+            <button
+              onClick={() => handleDelete(item.id)}
+              title="Eliminar registro"
+              className="px-2 py-1 rounded-md bg-red-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+            >
+              <Trash2 size={12} />
+            </button>
+          </div>
+        );
+      }
     }
   ];
 
-  const filtered = exams.filter((e) => {
+  const filtered = companyExams.filter((e) => {
     const name = String(e?.workerName || '').toLowerCase();
     const term = String(searchTerm || '').toLowerCase();
     const dniStr = String(e?.dni || '');
@@ -669,14 +839,8 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Ley 19.587_`;
     const matchesSearch = name.includes(term) || dniStr.includes(term) || companyStr.includes(term);
 
     if (!matchesSearch) return false;
-
-    const isExp = e.expirationDate && new Date(e.expirationDate) < new Date();
-    if (statusFilter === 'valid') return !isExp && e.result === 'apto';
-    if (statusFilter === 'preexistencia') return !isExp && (e.result === 'apto_con_preexistencias' || (e.result as any) === 'preexistencias' || e.result === 'apto_con_restricciones');
-    if (statusFilter === 'expired') return isExp && e.result !== 'no_apto' && e.result !== 'no_apto_temporario';
-    if (statusFilter === 'no_apto') return e.result === 'no_apto' || e.result === 'no_apto_temporario';
-
-    return true;
+    if (statusFilter === 'all') return true;
+    return getMedicalStatusCategory(e) === statusFilter;
   });
 
   return (
@@ -690,7 +854,7 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Ley 19.587_`;
 
         {/* Top Summary Cards (KPIs) */}
         {!showForm && (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mt-6">
             <div 
               onClick={() => setStatusFilter('all')}
               className={`p-4 rounded-2xl border transition-all cursor-pointer ${
@@ -699,8 +863,8 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Ley 19.587_`;
                   : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-blue-400'
               }`}>
               <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 mb-2">
-                <span className="text-xs font-bold uppercase tracking-wider">Total Registrados</span>
-                <HeartPulse size={20} />
+                <span className="text-[11px] font-bold uppercase tracking-wider">Total</span>
+                <HeartPulse size={18} />
               </div>
               <div className="text-2xl font-black text-slate-900 dark:text-white">{metrics.total}</div>
               <span className="text-[11px] text-slate-500">Exámenes cargados</span>
@@ -714,41 +878,56 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Ley 19.587_`;
                   : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-emerald-400'
               }`}>
               <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 mb-2">
-                <span className="text-xs font-bold uppercase tracking-wider">Aptos Vigentes</span>
-                <CheckCircle2 size={20} />
+                <span className="text-[11px] font-bold uppercase tracking-wider">Aptos Vigentes</span>
+                <CheckCircle2 size={18} />
               </div>
               <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{metrics.valid}</div>
               <span className="text-[11px] text-slate-500">Personal habilitado</span>
             </div>
 
             <div 
-              onClick={() => setStatusFilter('preexistencia')}
+              onClick={() => setStatusFilter('expiring')}
               className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-                statusFilter === 'preexistencia' 
+                statusFilter === 'expiring' 
                   ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 shadow-md' 
                   : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-amber-400'
               }`}>
               <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-2">
-                <span className="text-xs font-bold uppercase tracking-wider">Con Preexistencia</span>
-                <AlertTriangle size={20} />
+                <span className="text-[11px] font-bold uppercase tracking-wider">Por Vencer (≤30d)</span>
+                <Clock size={18} />
               </div>
-              <div className="text-2xl font-black text-amber-600 dark:text-amber-400">{metrics.preexistencia}</div>
-              <span className="text-[11px] text-slate-500">Habilitados con observación</span>
+              <div className="text-2xl font-black text-amber-600 dark:text-amber-400">{metrics.expiring}</div>
+              <span className="text-[11px] text-slate-500">Programar turno</span>
+            </div>
+
+            <div 
+              onClick={() => setStatusFilter('preexistencia')}
+              className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+                statusFilter === 'preexistencia' 
+                  ? 'bg-orange-50 dark:bg-orange-950/40 border-orange-500 shadow-md' 
+                  : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-orange-400'
+              }`}>
+              <div className="flex items-center justify-between text-orange-600 dark:text-orange-400 mb-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider">Con Observación</span>
+                <AlertTriangle size={18} />
+              </div>
+              <div className="text-2xl font-black text-orange-600 dark:text-orange-400">{metrics.preexistencia}</div>
+              <span className="text-[11px] text-slate-500">Preex. / Restricciones</span>
             </div>
 
             <div 
               onClick={() => setStatusFilter('expired')}
-              className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+              className={`col-span-2 md:col-span-1 p-4 rounded-2xl border transition-all cursor-pointer ${
                 statusFilter === 'expired' || statusFilter === 'no_apto'
                   ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-500 shadow-md' 
                   : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-rose-400'
               }`}>
               <div className="flex items-center justify-between text-rose-600 dark:text-rose-400 mb-2">
-                <span className="text-xs font-bold uppercase tracking-wider">Vencidos / No Aptos</span>
-                <XCircle size={20} />
+                <span className="text-[11px] font-bold uppercase tracking-wider">Vencidos / No Aptos</span>
+                <XCircle size={18} />
               </div>
               <div className="text-2xl font-black text-rose-600 dark:text-rose-400">{metrics.expired + metrics.noApto}</div>
-              <span className="text-[11px] text-slate-500">Requiere renovación</span>
+              <span className="text-[11px] text-slate-500">Requiere acción</span>
             </div>
           </div>
         )}
@@ -775,13 +954,13 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Ley 19.587_`;
                 </div>
               </div>
 
-              {/* Autocomplete Selector from Legajos */}
+              {/* Autocomplete Selector from Legajos / Alcoholemia */}
               {legajos.length > 0 && !formData.id && (
-                <div className="hidden sm:block">
+                <div className="w-full sm:w-auto">
                   <select 
                     onChange={(e) => handleSelectWorkerFromLegajo(e.target.value)}
-                    className="p-2 rounded-xl bg-slate-100 dark:bg-slate-700 border border-slate-300 dark:border-slate-600 text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer">
-                    <option value="">-- Cargar datos desde Legajo --</option>
+                    className="w-full sm:w-auto p-2 rounded-xl bg-slate-100 dark:bg-slate-700 border border-slate-300 dark:border-slate-600 text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer">
+                    <option value="">-- Cargar desde Legajo / Nómina --</option>
                     {legajos.map((l: any, i: number) => (
                       <option key={i} value={l.dni}>{l.name} (DNI: {l.dni})</option>
                     ))}
@@ -883,30 +1062,100 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Ley 19.587_`;
                 />
               </div>
 
-              {/* 🏥 Matriz Res. SRT 37/10 - Exámenes Sugeridos por Riesgo del Puesto */}
-              <div className="col-span-full p-4 rounded-2xl bg-gradient-to-r from-blue-900/10 to-indigo-900/10 border border-blue-500/20">
-                <div className="flex items-center gap-2 mb-2 font-black text-xs text-blue-600 dark:text-blue-400 uppercase tracking-wider">
-                   Guía Oficial Res. SRT 37/10 — Estudios Médicos Exigidos según Puesto
+              {/* 🏥 Matriz Res. SRT 37/10 Interactiva - Exámenes Sugeridos + Batería Realizada */}
+              <div className="col-span-full p-4 rounded-2xl bg-gradient-to-r from-blue-900/10 to-indigo-900/10 border border-blue-500/20 space-y-3">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <div className="font-black text-xs text-blue-600 dark:text-blue-400 uppercase tracking-wider">
+                    Guía Interactiva Res. SRT 37/10 — Presets por Riesgo (clic para autocompletar estudios)
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-2 mb-3">
+                <div className="flex flex-wrap gap-2">
                   {[
-                    { id: 'altura', label: '🏗️ Altura (h > 2m)', studies: 'EEG, ECG, Audiometría, Agudeza Visual, Glucemia' },
-                    { id: 'chofer', label: '🚚 Chofer / Flota', studies: 'Psicotécnico, EEG, Campo Visual, Audiometría, ECG' },
-                    { id: 'electricista', label: '⚡ Riesgo Eléctrico', studies: 'ECG, EEG, Laboratorio Sangre, Evaluación Psicológica' },
-                    { id: 'clarkista', label: '🚜 Autoelevador', studies: 'Psicotécnico Maquinaria, Profundidad Visual, Audiometría' },
-                    { id: 'ruido', label: '🎧 Ruido > 85 dBA', studies: 'Audiometría Tonal Bilateral Vía Aérea/Ósea + Otoscopia' }
+                    { id: 'altura', label: '🏗️ Altura (>2m)', studies: ['Electroencefalograma (EEG)', 'Electrocardiograma (ECG)', 'Audiometría Tonal', 'Agudeza y Campo Visual', 'Laboratorio Completo'], flag: 'allowHeight' },
+                    { id: 'chofer', label: '🚚 Chofer / Flota', studies: ['Psicotécnico', 'Electroencefalograma (EEG)', 'Agudeza y Campo Visual', 'Audiometría Tonal', 'Electrocardiograma (ECG)'], flag: 'allowMachinery' },
+                    { id: 'electricista', label: '⚡ Riesgo Eléctrico', studies: ['Electrocardiograma (ECG)', 'Electroencefalograma (EEG)', 'Laboratorio Completo', 'Psicotécnico'], flag: 'allowElectrical' },
+                    { id: 'clarkista', label: '🚜 Autoelevador', studies: ['Psicotécnico', 'Agudeza y Campo Visual', 'Audiometría Tonal'], flag: 'allowMachinery' },
+                    { id: 'ruido', label: '🎧 Ruido > 85 dBA', studies: ['Audiometría Tonal'], flag: null }
                   ].map(puesto => (
-                    <div 
-                      key={puesto.id} 
-                      className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-extrabold text-slate-800 dark:text-slate-200 shadow-sm cursor-default"
-                      title={puesto.studies}>
-                      {puesto.label}
-                    </div>
+                    <button
+                      type="button"
+                      key={puesto.id}
+                      onClick={() => {
+                        setFormData(prev => {
+                          const mergedStudies = Array.from(new Set([...(prev.estudiosRealizados || []), ...puesto.studies]));
+                          const isNoApto = prev.result === 'no_apto' || prev.result === 'no_apto_temporario';
+                          return {
+                            ...prev,
+                            estudiosRealizados: mergedStudies,
+                            ...(puesto.flag && !isNoApto ? { [puesto.flag]: true } : {})
+                          };
+                        });
+                        toast.success(`Estudios de ${puesto.label} agregados`);
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-900/30 border border-slate-200 dark:border-slate-700 text-xs font-extrabold text-slate-800 dark:text-slate-200 shadow-xs cursor-pointer transition-colors"
+                      title={puesto.studies.join(', ')}>
+                      + {puesto.label}
+                    </button>
                   ))}
                 </div>
-                <p className="m-0 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                  💡 Tip: Seleccioná las habilitaciones de riesgo abajo para registrar las autorizaciones en el Legajo.
-                </p>
+
+                {/* Sugerencia automática desde RAR (Res. SRT 37/10) */}
+                {rarSuggestion.agents.length > 0 && (
+                  <div className="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/30 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div>
+                      <strong className="text-indigo-700 dark:text-indigo-300">🔗 Detectado en RAR para este DNI:</strong>{' '}
+                      <span className="text-slate-700 dark:text-slate-300">{rarSuggestion.agents.slice(0, 3).join(', ')}</span>
+                    </div>
+                    {rarSuggestion.studies.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFormData(prev => ({
+                            ...prev,
+                            estudiosRealizados: Array.from(new Set([...(prev.estudiosRealizados || []), ...rarSuggestion.studies]))
+                          }));
+                          toast.success('Estudios periódicos sugeridos por RAR agregados');
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-extrabold border-none cursor-pointer"
+                      >
+                        + Aplicar estudios ESOP ({rarSuggestion.studies.length})
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {/* Batería de Estudios Realizados (multi-selección) */}
+                <div className="pt-2 border-t border-blue-500/15">
+                  <div className="text-[11px] font-extrabold text-slate-600 dark:text-slate-300 uppercase mb-2">
+                    Batería de Estudios Realizados ({formData.estudiosRealizados.length} seleccionados):
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {STANDARD_MEDICAL_STUDIES.map((study) => {
+                      const active = formData.estudiosRealizados.includes(study);
+                      return (
+                        <button
+                          key={study}
+                          type="button"
+                          onClick={() =>
+                            setFormData(prev => ({
+                              ...prev,
+                              estudiosRealizados: active
+                                ? prev.estudiosRealizados.filter(s => s !== study)
+                                : [...prev.estudiosRealizados, study]
+                            }))
+                          }
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer transition-colors ${
+                            active
+                              ? 'bg-blue-600 text-white border-blue-600'
+                              : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700'
+                          }`}
+                        >
+                          {active ? '✓ ' : '+ '}{study}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
 
               <div>
@@ -1231,6 +1480,84 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Ley 19.587_`;
                   </div>
                 </div>
 
+                {/* Turno Nocturno / Trabajo Solitario */}
+                <div 
+                  onClick={() => {
+                    if (formData.result === 'no_apto' || formData.result === 'no_apto_temporario') {
+                      toast.error('Contradicción clínica: Operario NO APTO no puede habilitarse para turno nocturno.');
+                      return;
+                    }
+                    setFormData(prev => ({ ...prev, allowNightShift: !prev.allowNightShift }));
+                  }}
+                  style={{
+                    backgroundColor: formData.allowNightShift ? '#dcfce7' : '#fff5f5',
+                    border: formData.allowNightShift ? '2px solid #16a34a' : '1px solid #fca5a5',
+                    color: formData.allowNightShift ? '#15803d' : '#991b1b',
+                    padding: '12px 14px',
+                    borderRadius: '12px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    cursor: (formData.result === 'no_apto' || formData.result === 'no_apto_temporario') ? 'not-allowed' : 'pointer',
+                    userSelect: 'none',
+                    opacity: (formData.result === 'no_apto' || formData.result === 'no_apto_temporario') ? 0.6 : 1
+                  }}>
+                  <div className="flex items-center gap-2.5">
+                    <Moon size={18} style={{ color: formData.allowNightShift ? '#16a34a' : '#dc2626' }} />
+                    <span style={{ fontSize: '12px', fontWeight: '800' }}>Turno Nocturno / Solitario</span>
+                  </div>
+                  <div style={{
+                    width: '22px',
+                    height: '22px',
+                    borderRadius: '6px',
+                    backgroundColor: formData.allowNightShift ? '#16a34a' : '#ef4444',
+                    color: '#ffffff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '13px',
+                    fontWeight: '900'
+                  }}>
+                    {formData.allowNightShift ? '✓' : '✕'}
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+            {/* Adjuntar Certificado Médico Escaneado (Foto / Cámara) */}
+            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="text-xs font-black text-slate-800 dark:text-slate-100 uppercase">
+                  Certificado Médico Original (Clínica / ART)
+                </div>
+                <p className="m-0 text-[11px] text-slate-500 dark:text-slate-400">
+                  Adjuntá una foto del certificado sellado por el médico laboral como respaldo documental.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <label className="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-slate-700 text-white text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5">
+                  <Camera size={14} /> {formData.certificateAttachment ? 'Cambiar Foto' : 'Adjuntar Foto / Escaneo'}
+                  <input type="file" accept="image/*" capture="environment" onChange={handleAttachmentUpload} className="hidden" />
+                </label>
+                {formData.certificateAttachment && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setAttachmentPreview(formData.certificateAttachment)}
+                      className="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold border-none cursor-pointer"
+                    >
+                      Ver
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFormData(prev => ({ ...prev, certificateAttachment: '' }))}
+                      className="p-2 rounded-xl bg-red-100 dark:bg-red-500/20 text-red-600 border-none cursor-pointer"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </>
+                )}
               </div>
             </div>
 
@@ -1418,162 +1745,202 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Ley 19.587_`;
         ) : (
 
           /* Table & Search History Section */
-          <div className="mt-8 space-y-4">
-            <div className="flex flex-row items-center justify-between gap-3">
+          <div className="mt-6 space-y-4">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               {/* Input de Busqueda */}
-              <div className="relative flex-1 max-w-xs h-[38px]">
+              <div className="relative flex-1 max-w-md">
                 <Search 
                   size={16} 
-                  className="text-slate-400 pointer-events-none z-10" 
-                  style={{ 
-                    position: 'absolute', 
-                    left: '0.75rem', 
-                    top: 0, 
-                    bottom: 0, 
-                    marginTop: 'auto', 
-                    marginBottom: 'auto', 
-                    display: 'block' 
-                  }} 
+                  className="text-slate-400 pointer-events-none z-10 absolute left-3 top-1/2 -translate-y-1/2" 
                 />
                 <input 
                   type="text" 
-                  placeholder="Buscar trabajador o DNI..." 
+                  placeholder="Buscar trabajador, DNI o empresa..." 
                   value={searchTerm} 
                   onChange={(e) => setSearchTerm(e.target.value)} 
-                  style={{ paddingLeft: '2.25rem', paddingRight: '0.75rem', height: '38px', width: '100%', boxSizing: 'border-box', outline: 'none' }}
-                  className="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-semibold text-slate-900 dark:text-white shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all" 
+                  style={{ paddingLeft: '2.25rem', marginBottom: 0 }}
+                  className="w-full py-2 pr-3 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-900 dark:text-white shadow-xs focus:border-blue-500 outline-none transition-all" 
                 />
               </div>
 
-              <div className="flex items-center gap-2">
-                {/* Botón Exportar CSV Res. SRT 37/10 */}
-                <button 
-                  onClick={exportToCsv}
-                  title="Exportar base de aptitudes médicas en formato CSV oficial"
-                  style={{
-                    backgroundColor: '#0284c7',
-                    color: '#ffffff',
-                    border: 'none',
-                    padding: '6px 14px',
-                    fontSize: '12px',
-                    fontWeight: '800',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    whiteSpace: 'nowrap',
-                    height: '34px',
-                    boxShadow: '0 2px 6px rgba(2, 132, 199, 0.3)'
-                  }}>
-                  <FileSpreadsheet size={14} />
-                  <span>Exportar CSV</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfidentialMode(v => !v)}
+                  title="Ocultar preexistencias y diagnósticos sensibles (Ley 26.529)"
+                  className={`px-3 py-2 rounded-xl border text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5 ${
+                    confidentialMode
+                      ? 'bg-slate-900 text-amber-300 border-amber-400'
+                      : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700'
+                  }`}
+                >
+                  {confidentialMode ? <EyeOff size={14} /> : <Eye size={14} />}
+                  <span>{confidentialMode ? 'Confidencial ON' : 'Confidencial'}</span>
                 </button>
 
-                {/* Botón Nuevo Examen SUPER COMPACTO FORZADO INLINE */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!filtered.length) {
+                      toast.error('No hay exámenes para exportar.');
+                      return;
+                    }
+                    exportMedicalAptitudesExcel(filtered, activeCompany?.name || 'Empresa', confidentialMode)
+                      .then(() => toast.success('Excel de aptitudes médicas descargado'))
+                      .catch(() => toast.error('Error al exportar Excel'));
+                  }}
+                  className="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-extrabold border-none cursor-pointer inline-flex items-center gap-1.5"
+                >
+                  <Download size={14} /> Excel
+                </button>
+
                 <button 
+                  type="button"
+                  onClick={exportToCsv}
+                  className="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold border-none cursor-pointer inline-flex items-center gap-1.5">
+                  <FileSpreadsheet size={14} /> CSV
+                </button>
+
+                <button 
+                  type="button"
                   onClick={() => { resetForm(); setShowForm(true); }} 
-                  style={{
-                    backgroundColor: '#059669',
-                    color: '#ffffff',
-                    border: 'none',
-                    padding: '6px 14px',
-                    fontSize: '12px',
-                    fontWeight: '800',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    whiteSpace: 'nowrap',
-                    height: '34px',
-                    boxShadow: '0 2px 6px rgba(5, 150, 105, 0.3)'
-                  }}>
-                  <Plus size={14} />
-                  <span>Nuevo Examen Médico</span>
+                  className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold border-none cursor-pointer inline-flex items-center gap-1.5 shadow-sm">
+                  <Plus size={14} /> Nuevo Examen
                 </button>
               </div>
             </div>
 
-            {/* Filter Tabs */}
+            {/* Filter Tabs (Dark Mode Safe) */}
             <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
-              <button
-                onClick={() => setStatusFilter('all')}
-                style={{
-                  backgroundColor: statusFilter === 'all' ? '#2563eb' : '#ffffff',
-                  color: statusFilter === 'all' ? '#ffffff' : '#334155',
-                  border: statusFilter === 'all' ? '1px solid #2563eb' : '1px solid #cbd5e1',
-                  padding: '6px 12px',
-                  borderRadius: '8px',
-                  fontWeight: '800',
-                  cursor: 'pointer'
-                }}>
-                Todos ({metrics.total})
-              </button>
-              <button
-                onClick={() => setStatusFilter('valid')}
-                style={{
-                  backgroundColor: statusFilter === 'valid' ? '#059669' : '#ffffff',
-                  color: statusFilter === 'valid' ? '#ffffff' : '#334155',
-                  border: statusFilter === 'valid' ? '1px solid #059669' : '1px solid #cbd5e1',
-                  padding: '6px 12px',
-                  borderRadius: '8px',
-                  fontWeight: '800',
-                  cursor: 'pointer'
-                }}>
-                Aptos ({metrics.valid})
-              </button>
-              <button
-                onClick={() => setStatusFilter('preexistencia')}
-                style={{
-                  backgroundColor: statusFilter === 'preexistencia' ? '#d97706' : '#ffffff',
-                  color: statusFilter === 'preexistencia' ? '#ffffff' : '#334155',
-                  border: statusFilter === 'preexistencia' ? '1px solid #d97706' : '1px solid #cbd5e1',
-                  padding: '6px 12px',
-                  borderRadius: '8px',
-                  fontWeight: '800',
-                  cursor: 'pointer'
-                }}>
-                Preexistencias / Restricciones ({metrics.preexistencia})
-              </button>
-              <button
-                onClick={() => setStatusFilter('expired')}
-                style={{
-                  backgroundColor: statusFilter === 'expired' ? '#dc2626' : '#ffffff',
-                  color: statusFilter === 'expired' ? '#ffffff' : '#334155',
-                  border: statusFilter === 'expired' ? '1px solid #dc2626' : '1px solid #cbd5e1',
-                  padding: '6px 12px',
-                  borderRadius: '8px',
-                  fontWeight: '800',
-                  cursor: 'pointer'
-                }}>
-                Vencidos ({metrics.expired})
-              </button>
-              <button
-                onClick={() => setStatusFilter('no_apto')}
-                style={{
-                  backgroundColor: statusFilter === 'no_apto' ? '#7f1d1d' : '#ffffff',
-                  color: statusFilter === 'no_apto' ? '#ffffff' : '#334155',
-                  border: statusFilter === 'no_apto' ? '1px solid #7f1d1d' : '1px solid #cbd5e1',
-                  padding: '6px 12px',
-                  borderRadius: '8px',
-                  fontWeight: '800',
-                  cursor: 'pointer'
-                }}>
-                No Aptos ({metrics.noApto})
-              </button>
+              {[
+                { id: 'all', label: `Todos (${metrics.total})`, activeCls: 'bg-blue-600 text-white border-blue-600' },
+                { id: 'valid', label: `Aptos (${metrics.valid})`, activeCls: 'bg-emerald-600 text-white border-emerald-600' },
+                { id: 'expiring', label: `Por Vencer (${metrics.expiring})`, activeCls: 'bg-amber-500 text-white border-amber-500' },
+                { id: 'preexistencia', label: `Observación (${metrics.preexistencia})`, activeCls: 'bg-orange-600 text-white border-orange-600' },
+                { id: 'expired', label: `Vencidos (${metrics.expired})`, activeCls: 'bg-red-600 text-white border-red-600' },
+                { id: 'no_apto', label: `No Aptos (${metrics.noApto})`, activeCls: 'bg-rose-800 text-white border-rose-800' }
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setStatusFilter(tab.id as any)}
+                  className={`px-3 py-1.5 rounded-lg border font-extrabold whitespace-nowrap cursor-pointer transition-colors ${
+                    statusFilter === tab.id
+                      ? tab.activeCls
+                      : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
 
-            {/* Data Table with hideHeader to avoid duplications */}
-            <div className="glass-card p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
-              <DataTable
-                data={filtered}
-                columns={columns}
-                hideHeader={true}
-                emptyMessage="No hay registros médicos cargados."
-                emptyIcon={<HeartPulse size={48} />} 
-              />
-            </div>
+            {/* Vista Móvil en Tarjetas vs DataTable Desktop */}
+            {isMobile ? (
+              <div className="space-y-3">
+                {filtered.length === 0 ? (
+                  <div className="p-8 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center text-xs font-bold text-slate-500">
+                    No hay registros médicos cargados para este filtro.
+                  </div>
+                ) : (
+                  filtered.map((item) => {
+                    const cat = getMedicalStatusCategory(item);
+                    const days = getMedicalDaysRemaining(item.expirationDate);
+                    return (
+                      <div key={item.id} className="p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xs space-y-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <h3 className="m-0 text-sm font-black text-slate-900 dark:text-white truncate">{item.workerName}</h3>
+                            <p className="m-0 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                              DNI: <strong className="text-slate-800 dark:text-slate-200">{item.dni}</strong>{item.jobTitle ? ` · ${item.jobTitle}` : ''}
+                            </p>
+                          </div>
+                          <div className="shrink-0">{getResultBadge(item.result, item.expirationDate)}</div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900/60 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                          <span>Examen: <strong>{item.examDate}</strong></span>
+                          <span className={days !== null && days < 0 ? 'text-red-600 dark:text-red-400 font-black' : days !== null && days <= 30 ? 'text-amber-600 dark:text-amber-400 font-black' : 'font-bold'}>
+                            Vence: {item.expirationDate || '-'}
+                          </span>
+                        </div>
+
+                        {(item.restricciones || item.preexistencias) && (
+                          <div className="text-[11px] space-y-0.5">
+                            {item.restricciones && <div className="text-orange-700 dark:text-orange-300 font-semibold">Restricciones: {item.restricciones}</div>}
+                            {item.preexistencias && (
+                              <div className="text-slate-500 dark:text-slate-400">
+                                {confidentialMode ? '🔒 Preexistencia registrada (oculta por Ley 26.529)' : `Preexistencias: ${item.preexistencias}`}
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200 dark:border-slate-700">
+                          {(cat === 'expired' || cat === 'expiring') && (
+                            <button type="button" onClick={() => handleRenew(item)} className="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-extrabold border-none cursor-pointer inline-flex items-center gap-1">
+                              <RefreshCw size={13} /> Renovar
+                            </button>
+                          )}
+                          <button type="button" onClick={() => setPreviewItem(item)} className="px-2.5 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-extrabold border-none cursor-pointer inline-flex items-center gap-1">
+                            <Eye size={13} /> Previa
+                          </button>
+                          <button type="button" onClick={() => setShareItem(item)} className="px-2.5 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-extrabold border-none cursor-pointer inline-flex items-center gap-1">
+                            <FileText size={13} /> PDF
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowSignatures(item.showSignatures || { operator: true, supervisor: true, professional: true });
+                              setFormData({
+                                ...item,
+                                cuitEmpresa: item.cuitEmpresa || '',
+                                artNombre: item.artNombre || '',
+                                doctorLicense: item.doctorLicense || '',
+                                preexistencias: item.preexistencias || '',
+                                restricciones: item.restricciones || '',
+                                notes: item.notes || '',
+                                allowNightShift: Boolean(item.allowNightShift),
+                                estudiosRealizados: item.estudiosRealizados || [],
+                                certificateAttachment: item.certificateAttachment || '',
+                                operatorSignature: item.operatorSignature || '',
+                                supervisorSignature: item.supervisorSignature || '',
+                                professionalSignature: item.professionalSignature || professional.signature || '',
+                                professionalStamp: item.professionalStamp || professional.stamp || '',
+                                professionalName: item.professionalName || professional.name || '',
+                                professionalLicense: item.professionalLicense || professional.license || '',
+                                professionalTitle: item.professionalTitle || professional.title || ''
+                              });
+                              setShowForm(true);
+                            }}
+                            className="p-1.5 rounded-lg bg-amber-600 text-white border-none cursor-pointer"
+                            aria-label="Editar"
+                          >
+                            <Pencil size={13} />
+                          </button>
+                          <button type="button" onClick={() => setQrModal(item)} className="p-1.5 rounded-lg bg-blue-600 text-white border-none cursor-pointer" aria-label="QR">
+                            <QrCode size={13} />
+                          </button>
+                          <button type="button" onClick={() => handleDelete(item.id)} className="p-1.5 rounded-lg bg-red-600 text-white border-none cursor-pointer ml-auto" aria-label="Eliminar">
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            ) : (
+              <div className="glass-card p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
+                <DataTable
+                  data={filtered}
+                  columns={columns}
+                  hideHeader={true}
+                  emptyMessage="No hay registros médicos cargados."
+                  emptyIcon={<HeartPulse size={48} />} 
+                />
+              </div>
+            )}
           </div>
         )}
 
@@ -1685,6 +2052,32 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Ley 19.587_`;
         <div className="ats-pdf-offscreen" style={{ position: 'absolute', left: '-9999px', top: '-9999px' }} aria-hidden="true">
           <MedicalPdfGenerator medicalData={shareItem} pdfElementId="pdf-content" />
         </div>
+
+        {/* Modal de Vista Previa de Certificado Escaneado */}
+        {attachmentPreview && (
+          <div
+            onClick={() => setAttachmentPreview(null)}
+            className="fixed inset-0 z-[10000] bg-black/80 backdrop-blur-xs flex items-center justify-center p-4"
+          >
+            <div onClick={(e) => e.stopPropagation()} className="relative max-w-2xl w-full bg-white dark:bg-slate-900 rounded-2xl p-4 space-y-3 shadow-2xl">
+              <div className="flex items-center justify-between">
+                <h3 className="m-0 text-sm font-black text-slate-900 dark:text-white">Certificado Médico Adjunto</h3>
+                <button type="button" onClick={() => setAttachmentPreview(null)} aria-label="Cerrar" className="p-1.5 rounded-lg bg-transparent border-none text-slate-500 cursor-pointer">
+                  <X size={18} />
+                </button>
+              </div>
+              <img src={attachmentPreview} alt="Certificado médico" className="w-full max-h-[75vh] object-contain rounded-xl border border-slate-200 dark:border-slate-700" />
+            </div>
+          </div>
+        )}
+
+        <ConfirmModal
+          isOpen={confirmDelete.open}
+          title="Eliminar examen médico"
+          message="¿Está seguro de eliminar este registro de aptitud médica? Esta acción no se puede deshacer."
+          onConfirm={executeDelete}
+          onClose={() => setConfirmDelete({ open: false })}
+        />
 
       </div>
     </AnimatedPage>

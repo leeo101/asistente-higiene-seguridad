@@ -3,14 +3,21 @@ import { useNavigate } from 'react-router-dom';
 import {
   Factory, Plus, Search, Calendar, FileText, Download,
   Trash2, AlertTriangle, CheckCircle2, Wind, Droplets, ShieldAlert,
-  FileSpreadsheet, Eye, X, ShieldCheck, Activity
+  FileSpreadsheet, Eye, X, ShieldCheck, Activity, Edit3
 } from 'lucide-react';
 import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
 import PremiumHeader from '../components/PremiumHeader';
 import AnimatedPage from '../components/AnimatedPage';
 import ConfirmModal from '../components/ConfirmModal';
 import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
-import { EmissionSampleRecord, LEGAL_LIMITS } from '../data/industrialEnvironmentData';
+import {
+  EmissionSampleRecord,
+  LEGAL_LIMITS,
+  getLiquidLimitsForDestination,
+  buildEnvironmentalCapaPayload,
+} from '../data/industrialEnvironmentData';
+import { safeGetLocalStorage } from '../utils/storageHelper';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import toast from 'react-hot-toast';
@@ -18,6 +25,7 @@ import toast from 'react-hot-toast';
 export default function IndustrialEnvironmentManager(): React.ReactElement | null {
   const navigate = useNavigate();
   const { activeCompany } = useCompany();
+  const { syncCollection, syncPulse } = useSync();
   const [records, setRecords] = useState<EmissionSampleRecord[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState<string>('all');
@@ -34,22 +42,27 @@ export default function IndustrialEnvironmentManager(): React.ReactElement | nul
         console.error('Error loading environmental samples', e);
       }
     }
-  }, []);
+  }, [syncPulse]);
 
-  // Métricas para las 4 KPI cards estilo Aptitudes Médicas
+  // Registros filtrados por empresa activa (base para KPIs y listado)
+  const companyRecords = useMemo(() => {
+    if (!activeCompany) return records;
+    return records.filter((r) => !r.companyId || r.companyId === activeCompany.id);
+  }, [records, activeCompany]);
+
+  // Métricas para las 4 KPI cards estilo Aptitudes Médicas (filtradas por empresa activa)
   const metrics = useMemo(() => {
-    const total = records.length;
-    const compliant = records.filter(r => r.complianceOverall === 'compliant').length;
-    const exceeded = records.filter(r => r.complianceOverall === 'exceeded_limits').length;
-    const liquid = records.filter(r => r.sampleType === 'liquid_effluent').length;
-    const gas = records.filter(r => r.sampleType === 'gas_emission').length;
+    const total = companyRecords.length;
+    const compliant = companyRecords.filter(r => r.complianceOverall === 'compliant').length;
+    const exceeded = companyRecords.filter(r => r.complianceOverall === 'exceeded_limits').length;
+    const liquid = companyRecords.filter(r => r.sampleType === 'liquid_effluent').length;
+    const gas = companyRecords.filter(r => r.sampleType === 'gas_emission').length;
 
     return { total, compliant, exceeded, liquid, gas };
-  }, [records]);
+  }, [companyRecords]);
 
   const filtered = useMemo(() => {
-    return records.filter(r => {
-      if (activeCompany && r.companyId && r.companyId !== activeCompany.id) return false;
+    return companyRecords.filter(r => {
       if (filterType === 'compliant') {
         if (r.complianceOverall !== 'compliant') return false;
       } else if (filterType === 'exceeded') {
@@ -69,15 +82,29 @@ export default function IndustrialEnvironmentManager(): React.ReactElement | nul
       }
       return true;
     });
-  }, [records, activeCompany, filterType, searchTerm]);
+  }, [companyRecords, filterType, searchTerm]);
 
   const handleDelete = () => {
     if (!deleteId) return;
     const updated = records.filter(r => r.id !== deleteId);
     setRecords(updated);
     localStorage.setItem('industrial_environment_db', JSON.stringify(updated));
+    syncCollection('industrial_environment_db', updated);
     setDeleteId(null);
     toast.success('Monitoreo ambiental eliminado');
+  };
+
+  const handleCreateCapaFromRecord = (record: EmissionSampleRecord) => {
+    const payload = buildEnvironmentalCapaPayload(record, activeCompany?.name);
+    if (!payload) {
+      toast('Este monitoreo se encuentra dentro de los límites legales.');
+      return;
+    }
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success(`Acción CAPA creada para ${record.reportNumber} ✅`);
   };
 
   const exportToCsv = () => {
@@ -182,22 +209,31 @@ export default function IndustrialEnvironmentManager(): React.ReactElement | nul
         currentY = (doc as any).lastAutoTable.finalY + 12;
       } else if (record.liquidParameters) {
         const l = record.liquidParameters;
+        const lim = getLiquidLimitsForDestination(record.dischargeDestination);
         autoTable(doc, {
           startY: currentY,
           theme: 'striped',
           head: [['Parámetro Físico-Químico', 'Valor Medido', 'Límite Admisible', 'Estado']],
           headStyles: { fillColor: [13, 148, 136], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 },
           body: [
-            ['pH', `${l.ph}`, `${LEGAL_LIMITS.liquid.phMin} - ${LEGAL_LIMITS.liquid.phMax}`, l.ph >= LEGAL_LIMITS.liquid.phMin && l.ph <= LEGAL_LIMITS.liquid.phMax ? 'CONFORME' : 'EXCEDIDO'],
-            ['Temperatura', `${l.tempC} °C`, `< ${LEGAL_LIMITS.liquid.tempMax} °C`, l.tempC <= LEGAL_LIMITS.liquid.tempMax ? 'CONFORME' : 'EXCEDIDO'],
-            ['Demanda Bioquímica Oxígeno (DBO5)', `${l.dbo5MgL} mg/L`, `${LEGAL_LIMITS.liquid.dbo5Max} mg/L`, l.dbo5MgL <= LEGAL_LIMITS.liquid.dbo5Max ? 'CONFORME' : 'EXCEDIDO'],
-            ['Demanda Química Oxígeno (DQO)', `${l.dqoMgL} mg/L`, `${LEGAL_LIMITS.liquid.dqoMax} mg/L`, l.dqoMgL <= LEGAL_LIMITS.liquid.dqoMax ? 'CONFORME' : 'EXCEDIDO'],
-            ['Sólidos Sedimentables 2h', `${l.settleableSolidsMlL} ml/L`, `${LEGAL_LIMITS.liquid.settleableMax} ml/L`, l.settleableSolidsMlL <= LEGAL_LIMITS.liquid.settleableMax ? 'CONFORME' : 'EXCEDIDO'],
-            ['Aceites y Grasas', `${l.oilsAndGreaseMgL} mg/L`, `${LEGAL_LIMITS.liquid.oilsMax} mg/L`, l.oilsAndGreaseMgL <= LEGAL_LIMITS.liquid.oilsMax ? 'CONFORME' : 'EXCEDIDO']
+            ['Destino de Vuelco', lim.label, lim.normRef, 'REFERENCIA'],
+            ['pH', `${l.ph}`, `${lim.phMin} - ${lim.phMax}`, l.ph >= lim.phMin && l.ph <= lim.phMax ? 'CONFORME' : 'EXCEDIDO'],
+            ['Temperatura', `${l.tempC} °C`, `≤ ${lim.tempMax} °C`, l.tempC <= lim.tempMax ? 'CONFORME' : 'EXCEDIDO'],
+            ['Demanda Bioquímica Oxígeno (DBO5)', `${l.dbo5MgL} mg/L`, `≤ ${lim.dbo5Max} mg/L`, l.dbo5MgL <= lim.dbo5Max ? 'CONFORME' : 'EXCEDIDO'],
+            ['Demanda Química Oxígeno (DQO)', `${l.dqoMgL} mg/L`, `≤ ${lim.dqoMax} mg/L`, l.dqoMgL <= lim.dqoMax ? 'CONFORME' : 'EXCEDIDO'],
+            ['Sólidos Sedimentables 2h', `${l.settleableSolidsMlL} ml/L`, `≤ ${lim.settleableMax} ml/L`, l.settleableSolidsMlL <= lim.settleableMax ? 'CONFORME' : 'EXCEDIDO'],
+            ['Aceites y Grasas', `${l.oilsAndGreaseMgL} mg/L`, `≤ ${lim.oilsMax} mg/L`, l.oilsAndGreaseMgL <= lim.oilsMax ? 'CONFORME' : 'EXCEDIDO'],
+            ['Caudal Diario de Vuelco', `${l.dailyFlowM3Day} m³/día`, 'Referencia operativa', 'NORMAL']
           ],
           styles: { fontSize: 7.5, cellPadding: 2 }
         });
         currentY = (doc as any).lastAutoTable.finalY + 12;
+      }
+
+      if (record.auditorSignature) {
+        try {
+          doc.addImage(record.auditorSignature, 'PNG', 125, Math.max(currentY - 14, 150), 55, 14);
+        } catch {}
       }
 
       doc.setFontSize(7.5);
@@ -568,6 +604,48 @@ export default function IndustrialEnvironmentManager(): React.ReactElement | nul
 
                   {/* Acciones con Botones Sólidos estilo Aptitudes Médicas */}
                   <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-700 flex justify-end items-center gap-2 flex-wrap">
+                    {r.complianceOverall === 'exceeded_limits' && (
+                      <button
+                        type="button"
+                        onClick={() => handleCreateCapaFromRecord(r)}
+                        title="Escalar desvío ambiental a CAPA"
+                        style={{
+                          backgroundColor: '#e11d48',
+                          color: '#ffffff',
+                          border: 'none',
+                          padding: '5px 10px',
+                          fontSize: '11px',
+                          fontWeight: '800',
+                          borderRadius: '8px',
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px'
+                        }}
+                      >
+                        <AlertTriangle size={12} /> CAPA
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => navigate('/industrial-environment/new', { state: { editRecord: r } })}
+                      title="Editar monitoreo"
+                      style={{
+                        backgroundColor: '#d97706',
+                        color: '#ffffff',
+                        border: 'none',
+                        padding: '5px 10px',
+                        fontSize: '11px',
+                        fontWeight: '800',
+                        borderRadius: '8px',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px'
+                      }}
+                    >
+                      <Edit3 size={12} /> Editar
+                    </button>
                     {/* Botón PDF */}
                     <button
                       type="button"

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import {
   HardHat, AlertTriangle, Plus, Search,
   FileText, Eye, Edit3, Trash2, CheckCircle2, Printer,
@@ -55,7 +56,7 @@ const FALL_PROTECTION = [
 
 // Factores de riesgo
 const RISK_FACTORS = [
-{ id: 'wind', name: 'Viento Fuerte', icon: '💨', threshold: '≥ 40 km/h' },
+{ id: 'wind', name: 'Viento Fuerte', icon: '💨', threshold: '≥ 35 km/h' },
 { id: 'rain', name: 'Lluvia', icon: '🌧️', threshold: 'Superficie mojada' },
 { id: 'ice', name: 'Hielo/Nieve', icon: '❄️', threshold: 'Superficie resbaladiza' },
 { id: 'heat', name: 'Calor Extremo', icon: '🔥', threshold: '≥ 35°C' },
@@ -178,6 +179,15 @@ export default function WorkingAtHeight(): React.ReactElement | null {
   const authorizePermit = (permitId) => {
     const p = permits.find((p) => p.id === permitId);
     if (!p) return;
+
+    if (p.safetyAudit?.isAuthorized === false || p.liveSafety?.isAuthorized === false) {
+      toast.error('Permiso bloqueado: existen condiciones inseguras o DLC insuficiente (Res. SRT 61/23).');
+      return;
+    }
+    if (p.weather?.windSpeedKmh && Number(p.weather.windSpeedKmh) > 35) {
+      toast.error('Permiso bloqueado: velocidad de viento superior a 35 km/h (Res. SRT 61/23).');
+      return;
+    }
 
     const now = new Date().toISOString();
     const validUntil = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString();
@@ -1318,7 +1328,7 @@ function CreatePermitModal({ permit, setPermit, onSave, onClose, WORK_TYPES, FAL
                 {/* Factores de Riesgo */}
                 <div className="mt-6">
                     <label className="block mb-2 text-sm font-semibold text-slate-400">Factores de Riesgo Presentes</label>
-                    <div className="grid grid-template-columns-[repeat(4,_1fr)] gap-[0.5rem]">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                         {RISK_FACTORS.map((factor) =>
             <button
               key={factor.id}
@@ -1354,7 +1364,7 @@ function CreatePermitModal({ permit, setPermit, onSave, onClose, WORK_TYPES, FAL
                 {/* Equipamiento de Protección */}
                 <div className="mt-6">
                     <label className="block mb-2 text-sm font-semibold text-slate-400">Equipamiento de Protección Contra Caídas</label>
-                    <div className="grid grid-template-columns-[repeat(3,_1fr)] gap-[0.5rem]">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         {FALL_PROTECTION.map((fp) =>
             <label
               key={fp.id}
@@ -1393,7 +1403,7 @@ function CreatePermitModal({ permit, setPermit, onSave, onClose, WORK_TYPES, FAL
                 {/* Verificaciones */}
                 <div className="mt-6">
                     <label className="block mb-2 text-sm font-semibold text-slate-400">Verificaciones Previas</label>
-                    <div className="grid grid-template-columns-[1fr_1fr_1fr] gap-[0.75rem]">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <label style={{
 
               background: permit.weatherCheck ? '#f0fdf4' : 'var(--color-background)',
@@ -1599,7 +1609,7 @@ function PermitDetailModal({ permit, statusConfig, onClose, WORK_TYPES, FALL_PRO
                     <h3 className="text-sm font-extrabold mb-3 uppercase">
                         Equipamiento de Protección
                     </h3>
-                    <div className="grid grid-template-columns-[repeat(3,_1fr)] gap-[0.5rem]">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         {permit.fallProtection?.map((fpId) => {
               const fp = FALL_PROTECTION.find((f) => f.id === fpId);
               return (

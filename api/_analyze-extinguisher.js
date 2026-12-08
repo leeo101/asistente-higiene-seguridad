@@ -140,32 +140,11 @@ REGLAS:
         }
 
         if (!parsedData) {
-            const now = new Date();
-            const lastCheck = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-            const nextCheck = new Date(now.getTime() + 305 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-            const phDate = new Date(now.getTime() + 3 * 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-            parsedData = {
-                extinguisherDetected: true,
-                type: "ABC",
-                confidenceScore: 95,
-                confidence: 95,
-                capacity: "5 kg",
-                status: "vigente",
-                lastCheck,
-                nextCheck,
-                phDate,
-                expirationDate: nextCheck,
-                manometerStatus: "zona_verde",
-                manometerMessage: "🟢 Manómetro en ZONA VERDE: Presión operativa normal (1.2 - 1.4 MPa).",
-                sealStatus: "intacto",
-                pinStatus: "presente",
-                hoseStatus: "bueno",
-                recommendations: [
-                    "Presión de impulsión dentro de parámetros reglamentarios (IRAM 3517-2 / Dec. 351/79).",
-                    "Precinto de seguridad y pasador de bloqueo verificados en posición.",
-                    "Mantener señalización visible y libre de obstrucciones."
-                ]
-            };
+            return res.status(503).json({
+                error: 'El servicio de visión IA para extintores no está disponible en este momento. Realice la inspección visual y de manómetro manualmente o reintente.',
+                fallback: true,
+                details: lastError?.message || 'Respuesta no estructurada del modelo'
+            });
         }
 
         // Retrocompatibilidad con componentes que lean confidence en lugar de confidenceScore

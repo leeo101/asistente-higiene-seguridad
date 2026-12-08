@@ -1,12 +1,19 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import type { ModuleFormProgress } from './types';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, AlertTriangle, ShieldAlert } from 'lucide-react';
+
+export interface LiveComplianceStatus {
+  level: 'ok' | 'warning' | 'critical';
+  label: string;
+  detail?: string;
+}
 
 interface ModuleFormToolbarProps {
   title: string;
   subtitle?: string;
   icon?: ReactNode;
   progress?: ModuleFormProgress;
+  complianceStatus?: LiveComplianceStatus;
   steps?: string[];
   currentStep?: number;
   onBack?: () => void;
@@ -18,11 +25,26 @@ export function ModuleFormToolbar({
   subtitle,
   icon,
   progress,
+  complianceStatus,
   steps,
   currentStep = 1,
   onBack,
   onStepClick,
 }: ModuleFormToolbarProps) {
+  const prevLevelRef = useRef<LiveComplianceStatus['level'] | undefined>(undefined);
+
+  useEffect(() => {
+    if (
+      complianceStatus?.level === 'critical' &&
+      prevLevelRef.current !== 'critical' &&
+      typeof navigator !== 'undefined' &&
+      navigator.vibrate
+    ) {
+      navigator.vibrate([35, 30, 35]);
+    }
+    prevLevelRef.current = complianceStatus?.level;
+  }, [complianceStatus?.level]);
+
   const stepProgress = steps?.length
     ? Math.round((currentStep / steps.length) * 100)
     : undefined;
@@ -64,17 +86,45 @@ export function ModuleFormToolbar({
           </div>
         </div>
 
-        {progress && (
-          <div className="module-form-toolbar__progress-meta">
-            <span
-              className="module-form-toolbar__percent"
-              style={{ color: progress.color }}
+        <div className="flex items-center gap-3 flex-wrap">
+          {complianceStatus && (
+            <div
+              role="status"
+              aria-live="polite"
+              className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-extrabold tracking-wide transition-all ${
+                complianceStatus.level === 'critical'
+                  ? 'bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/40 shadow-sm'
+                  : complianceStatus.level === 'warning'
+                  ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/40'
+                  : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/40'
+              }`}
             >
-              {progress.percent}%
-            </span>
-            <span className="module-form-toolbar__progress-label">{progress.label}</span>
-          </div>
-        )}
+              {complianceStatus.level === 'critical' ? (
+                <ShieldAlert size={15} className="shrink-0" />
+              ) : complianceStatus.level === 'warning' ? (
+                <AlertTriangle size={15} className="shrink-0" />
+              ) : (
+                <CheckCircle2 size={15} className="shrink-0" />
+              )}
+              <span>{complianceStatus.label}</span>
+              {complianceStatus.detail && (
+                <span className="opacity-80 font-bold hidden sm:inline">· {complianceStatus.detail}</span>
+              )}
+            </div>
+          )}
+
+          {progress && (
+            <div className="module-form-toolbar__progress-meta">
+              <span
+                className="module-form-toolbar__percent"
+                style={{ color: progress.color }}
+              >
+                {progress.percent}%
+              </span>
+              <span className="module-form-toolbar__progress-label">{progress.label}</span>
+            </div>
+          )}
+        </div>
       </div>
 
       {(steps?.length || progress) && (

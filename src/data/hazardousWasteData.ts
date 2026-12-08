@@ -45,12 +45,23 @@ export const HAZARDOUS_Y_STREAMS = [
   { code: 'Y1', name: 'Y1 - Desechos clínicos resultantes de atención médica en centros o enfermería' }
 ];
 
-export const HAZARD_R_CODES = [
-  { code: 'R1', label: 'R1 - Explosivo' },
-  { code: 'R3', label: 'R3 - Líquidos Inflamables' },
-  { code: 'R4', label: 'R4 - Sólidos Inflamables' },
-  { code: 'R5', label: 'R5 - Sustancias propensas a combustión espontánea' },
-  { code: 'R6', label: 'R6 - Sustancias tóxicas (venenosas)' },
-  { code: 'R8', label: 'R8 - Sustancias corrosivas' },
-  { code: 'R9', label: 'R9 - Ecotóxicos (peligrosos para el medio ambiente acuático)' }
+// Códigos de Características Peligrosas según Anexo II de la Ley 24.051 (H1 - H13)
+export const HAZARD_H_CODES = [
+  { code: 'H1', label: 'H1 - Explosivos' },
+  { code: 'H3', label: 'H3 - Líquidos inflamables' },
+  { code: 'H4.1', label: 'H4.1 - Sólidos inflamables' },
+  { code: 'H4.2', label: 'H4.2 - Sustancias propensas a combustión espontánea' },
+  { code: 'H4.3', label: 'H4.3 - Emiten gases inflamables en contacto con agua' },
+  { code: 'H5.1', label: 'H5.1 - Oxidantes' },
+  { code: 'H5.2', label: 'H5.2 - Peróxidos orgánicos' },
+  { code: 'H6.1', label: 'H6.1 - Tóxicos (venenos) agudos' },
+  { code: 'H6.2', label: 'H6.2 - Sustancias infecciosas' },
+  { code: 'H8', label: 'H8 - Corrosivos' },
+  { code: 'H10', label: 'H10 - Liberación de gases tóxicos en contacto con aire/agua' },
+  { code: 'H11', label: 'H11 - Sustancias tóxicas (efectos retardados o crónicos)' },
+  { code: 'H12', label: 'H12 - Ecotóxicos' },
+  { code: 'H13', label: 'H13 - Capaces de producir lixiviados peligrosos' }
 ];
+
+// Alias de compatibilidad hacia atrás
+export const HAZARD_R_CODES = HAZARD_H_CODES;

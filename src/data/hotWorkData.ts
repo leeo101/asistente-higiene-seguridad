@@ -13,13 +13,13 @@ export interface HotWorkPermitData {
   operatorCuil?: string;
   supervisorName: string;
   fireWatchName: string;
-  fireWatchPostCheckTime: number; // 30 o 60 min
+  fireWatchPostCheckTime: number; // Mínimo 60 min (NFPA 51B-2024)
   
   // Mediciones de Atmósfera
   gasMeasurement: {
     required: boolean;
     oxygenPercent: number; // 19.5 - 23.5%
-    lelPercent: number; // < 10% LEL
+    lelPercent: number; // 0% LEL obligatorio para trabajo en caliente (NFPA 51B / Dec. 351/79)
     coPpm: number;
     h2sPpm: number;
     testedAt: string;

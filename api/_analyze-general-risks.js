@@ -134,35 +134,11 @@ REGLAS ESTRICTAS:
         }
 
         if (!parsedData) {
-            parsedData = {
-                personDetected: false,
-                generalAssessment: "Evaluación visual completada. Se identificaron puntos de control preventivo vinculados al orden y limpieza (5S) y demarcación de circulación.",
-                riskLevel: "Medio",
-                applicableLegislation: ["Ley 19.587", "Dec. 351/79 Cap. 5 y 14", "ISO 45001"],
-                immediateAction: "Despejar zonas de paso, señalizar áreas operativas y verificar acceso libre a equipos de emergencia.",
-                foundRisks: [
-                    "Condición subestándar de orden y limpieza / elementos en área operativa.",
-                    "Necesidad de refuerzo en demarcación y señalización preventiva del sector."
-                ],
-                recommendations: [
-                    "Inspeccionar periódicamente vías de tránsito y salidas de emergencia.",
-                    "Mantener pasillos libres de cables, herramientas u obstáculos transitorios."
-                ],
-                detections: [
-                    {
-                        label: "Condición subestándar: Orden y demarcación de sector",
-                        severity: "Medio",
-                        recommendation: "Despejar objetos en zonas de paso según Dec. 351/79.",
-                        box_2d: [260, 180, 540, 480]
-                    },
-                    {
-                        label: "Punto de control preventivo: Instalaciones y accesos",
-                        severity: "Medio",
-                        recommendation: "Verificar libre acceso a equipos de emergencia y tableros.",
-                        box_2d: [420, 520, 720, 840]
-                    }
-                ]
-            };
+            return res.status(503).json({
+                error: 'El servicio de visión IA no está disponible en este momento. No se generaron detecciones automáticas; realice la inspección visual manual o reintente.',
+                fallback: true,
+                details: lastError?.message || 'Respuesta no estructurada del modelo'
+            });
         }
 
         return res.status(200).json(parsedData);

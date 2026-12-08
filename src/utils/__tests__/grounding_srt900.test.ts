@@ -13,7 +13,7 @@ describe('Res. S.R.T. 900/15 - Protocolo de Puesta a Tierra y Continuidad de Mas
     expect(OFFICIAL_GROUNDING_REGULATORY_CRITERIA.limiteContinuidadMasasOhms).toBe(1.0);
     expect(OFFICIAL_GROUNDING_REGULATORY_CRITERIA.diferencialMaxTiempoDisparoMs).toBe(200);
     expect(OFFICIAL_GROUNDING_REGULATORY_CRITERIA.vigenciaProtocoloMeses).toBe(12);
-    expect(OFFICIAL_GROUNDING_REGULATORY_CRITERIA.vigenciaCalibracionMeses).toBe(24);
+    expect(OFFICIAL_GROUNDING_REGULATORY_CRITERIA.vigenciaCalibracionMeses).toBe(12);
   });
 
   it('debe evaluar exitosamente una medición individual con evaluatePATMeasurement', () => {
@@ -186,7 +186,7 @@ describe('Res. S.R.T. 900/15 - Protocolo de Puesta a Tierra y Continuidad de Mas
     expect(evalResult.autoRecommendations.some(r => r.includes('botón de test no funciona'))).toBe(true);
   });
 
-  it('debe alertar por certificado de calibración del telurímetro mayor a 24 meses', () => {
+  it('debe alertar por certificado de calibración del telurímetro mayor a 12 meses', () => {
     const protocol: Partial<GroundingProtocol> = {
       instrumentoFechaCalibracion: '2020-01-01',
       jabalinas: [],
@@ -197,7 +197,7 @@ describe('Res. S.R.T. 900/15 - Protocolo de Puesta a Tierra y Continuidad de Mas
     const evalResult = evaluateFullGroundingProtocol(protocol);
     expect(evalResult.calibracionVencida).toBe(true);
     expect(evalResult.isFullyCompliant).toBe(false);
-    expect(evalResult.autoRecommendations.some(r => r.includes('más de 24 meses'))).toBe(true);
+    expect(evalResult.autoRecommendations.some(r => r.includes('12 meses'))).toBe(true);
   });
 
   it('debe calcular la tensión presunta de contacto Uc y advertir si excede los 24V en obra/ambiente húmedo', () => {

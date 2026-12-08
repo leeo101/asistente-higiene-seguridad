@@ -1,14 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { usePaywall } from '../hooks/usePaywall';
+import { useSync } from '../contexts/SyncContext';
+import { useCompany } from '../contexts/CompanyContext';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'react-hot-toast';
 import {
   Tent, AlertTriangle, Plus, Search,
   FileText, Eye, Edit3, Trash2, CheckCircle2,
   XCircle, Clock, User, Users, Calendar,
   Shield, Wind, Droplets, Thermometer, Activity,
-  BarChart3, AlertCircle, CheckSquare, XSquare, Share2, ArrowLeft, Download, Printer } from
+  BarChart3, AlertCircle, CheckSquare, XSquare, Share2, ArrowLeft, Download, Printer,
+  Copy, ShieldAlert } from
 'lucide-react';
-import { printElementAsDocument } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
 import ShareModal from '../components/ShareModal';
 import ConfinedSpacePdf from '../components/ConfinedSpacePdf';
 import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
@@ -16,6 +20,12 @@ import Breadcrumbs from '../components/Breadcrumbs';
 import PremiumHeader from '../components/PremiumHeader';
 import ConfirmModal from '../components/ConfirmModal';
 import { safeGetLocalStorage } from '../utils/storageHelper';
+import {
+  evaluateConfinedAtmosphereSafety,
+  canAuthorizeConfinedPermit,
+  cloneConfinedPermitForShift,
+  buildConfinedSpaceCapaPayload
+} from '../utils/confinedSpaceHelpers';
 
 // Límites atmosféricos según Resolución S.R.T. N° 953/10 y Res. MTEySS 295/03 Anexo IV
 const ATMOSPHERIC_LIMITS = {
@@ -86,6 +96,8 @@ const POTENTIAL_HAZARDS = [
 
 export default function ConfinedSpace(): React.ReactElement | null {
   const { requirePro } = usePaywall();
+  const { syncCollection, syncPulse } = useSync();
+  const { activeCompany } = useCompany();
 
   const navigate = useNavigate();
   const [permits, setPermits] = useState([]);
@@ -100,6 +112,7 @@ export default function ConfinedSpace(): React.ReactElement | null {
   const [confirmModal, setConfirmModal] = useState({ isOpen: false, payload: null as any });
   const [previewItem, setPreviewItem] = useState<any>(null);
   const [directPrintItem, setDirectPrintItem] = useState<any>(null);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
   const handleDirectPrint = (item: any) => {
     requirePro(() => {
@@ -112,6 +125,36 @@ export default function ConfinedSpace(): React.ReactElement | null {
 
   const handlePreview = (item: any) => {
     setPreviewItem(item);
+  };
+
+  const handleDownloadPreviewPdf = async (item: any) => {
+    if (!item || isDownloadingPdf) return;
+    requirePro(async () => {
+      setIsDownloadingPdf(true);
+      try {
+        const safeName = (item.spaceName || 'Recinto').replace(/[^a-zA-Z0-9_-]/g, '_');
+        const fileName = `PTSEC_${safeName}_${new Date().toISOString().split('T')[0]}.pdf`;
+        const blob = await generatePdfBlob('confined-space-table-preview');
+        if (!blob) {
+          toast.error('No se pudo generar el PDF. Probá con Imprimir / PDF.');
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        toast.success('PDF descargado correctamente');
+      } catch (e) {
+        console.error(e);
+        toast.error('Error al descargar el PDF');
+      } finally {
+        setIsDownloadingPdf(false);
+      }
+    });
   };
 
   // --- Pre-Entry Checklist State ---
@@ -164,22 +207,30 @@ export default function ConfinedSpace(): React.ReactElement | null {
     return () => {
       window.removeEventListener('storage', handleStorageChange);
     };
-  }, []);
+  }, [syncPulse]);
 
   const savePermits = (data) => {
     localStorage.setItem('confined_space_permits_db', JSON.stringify(data));
     setPermits(data);
+    syncCollection('confined_space_permits_db', data);
   };
 
   const saveActivePermits = (data) => {
     localStorage.setItem('confined_space_active_db', JSON.stringify(data));
     setActivePermits(data);
+    syncCollection('confined_space_active_db', data);
   };
 
 
   const authorizePermit = (permitId) => {
     const permit = permits.find((p) => p.id === permitId);
     if (!permit) return;
+
+    const authCheck = canAuthorizeConfinedPermit(permit);
+    if (!authCheck.allowed) {
+      toast.error(authCheck.reason || 'Atmósfera peligrosa: no se puede autorizar el ingreso.');
+      return;
+    }
 
     const now = new Date().toISOString();
     const validUntil = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString(); // 8 horas
@@ -197,8 +248,9 @@ export default function ConfinedSpace(): React.ReactElement | null {
     );
     savePermits(updatedPermits);
 
-    const updatedActive = [authorizedPermit, ...activePermits];
+    const updatedActive = [authorizedPermit, ...activePermits.filter((p) => p.id !== permitId)];
     saveActivePermits(updatedActive);
+    toast.success('Permiso autorizado por 8 horas');
   };
 
   const suspendPermit = (permitId) => {
@@ -207,6 +259,7 @@ export default function ConfinedSpace(): React.ReactElement | null {
     );
     savePermits(updatedPermits);
     saveActivePermits(activePermits.filter((p) => p.id !== permitId));
+    toast('Permiso suspendido', { icon: '⚠️' });
   };
 
   const completePermit = (permitId) => {
@@ -219,6 +272,22 @@ export default function ConfinedSpace(): React.ReactElement | null {
     );
     savePermits(updatedPermits);
     saveActivePermits(activePermits.filter((p) => p.id !== permitId));
+    toast.success('Permiso completado y cerrado');
+  };
+
+  const clonePermit = (permit: any) => {
+    const cloned = cloneConfinedPermitForShift(permit);
+    navigate('/confined-space/new', { state: { cloneData: cloned } });
+    toast.success('Permiso clonado para nuevo turno (requiere re-medición de gases)');
+  };
+
+  const createCapaForPermit = (permit: any, reading?: any) => {
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const capaPayload = buildConfinedSpaceCapaPayload(permit, reading, activeCompany?.name);
+    const updated = [capaPayload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success('CAPA creada por desvío crítico en Espacio Confinado');
   };
 
   const deletePermit = (id) => {
@@ -234,48 +303,70 @@ export default function ConfinedSpace(): React.ReactElement | null {
   };
 
   const addAtmosphericReading = (reading) => {
+    if (!currentPermitForReading) return;
+    const prevReadings = Array.isArray(currentPermitForReading.atmosphericReadings)
+      ? currentPermitForReading.atmosphericReadings
+      : [];
+    const evalRes = evaluateConfinedAtmosphereSafety(reading);
+    const isDanger = evalRes.status === 'danger';
+    const nextStatus =
+      isDanger && currentPermitForReading.status === 'active'
+        ? 'suspended'
+        : currentPermitForReading.status;
+
     const updatedPermit = {
       ...currentPermitForReading,
-      atmosphericReadings: [...currentPermitForReading.atmosphericReadings, {
-        ...reading,
-        timestamp: new Date().toISOString(),
-        status: evaluateAtmosphere(reading)
-      }]
+      status: nextStatus,
+      atmosphericStatus: evalRes.status,
+      isSafeToEnter: evalRes.isSafeToEnter,
+      atmosphericReadings: [
+        ...prevReadings,
+        {
+          ...reading,
+          timestamp: new Date().toISOString(),
+          status: evalRes.status
+        }
+      ]
     };
 
     // Update in permits
     const updatedPermits = permits.map((p) =>
-    p.id === updatedPermit.id ? updatedPermit : p
+      p.id === updatedPermit.id ? updatedPermit : p
     );
     savePermits(updatedPermits);
 
-    // Update in active
-    const updatedActive = activePermits.map((p) =>
-    p.id === updatedPermit.id ? updatedPermit : p
-    );
-    saveActivePermits(updatedActive);
+    // Si es peligroso, remover de permisos activos inmediatamente
+    if (isDanger) {
+      saveActivePermits(activePermits.filter((p) => p.id !== updatedPermit.id));
+      toast.error(
+        `¡PELIGRO ATMOSFÉRICO! Permiso suspendido automáticamente: ${evalRes.reasons.join(' | ')}`,
+        { duration: 6000 }
+      );
+    } else {
+      const updatedActive = activePermits.map((p) =>
+        p.id === updatedPermit.id ? updatedPermit : p
+      );
+      saveActivePermits(updatedActive);
+      toast.success('Lectura atmosférica registrada');
+    }
 
     setCurrentPermitForReading(updatedPermit);
   };
 
-  const evaluateAtmosphere = (reading) => {
-    const limits = ATMOSPHERIC_LIMITS;
-
-    if (reading.oxygen < limits.oxygen.min || reading.oxygen > limits.oxygen.max) return 'danger';
-    if (reading.lel > limits.lel.max) return 'danger';
-    if (reading.h2s > limits.h2s.max) return 'danger';
-    if (reading.co > limits.co.max) return 'danger';
-
-    if (reading.oxygen < 20.9 || reading.lel > 0 || reading.h2s > 0 || reading.co > 0) return 'warning';
-
-    return 'safe';
-  };
+  const activeCompanyName = activeCompany?.name?.trim().toLowerCase() || '';
+  const activeCompanyCuit = activeCompany?.cuit?.trim() || '';
 
   const filteredPermits = permits.filter((p) => {
-    const matchesSearch = p.spaceName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    p.location?.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesCompany = !activeCompany || (
+      (!p.companyName && !p.cuit) ||
+      (activeCompanyCuit && p.cuit === activeCompanyCuit) ||
+      (activeCompanyName && (p.companyName || '').toLowerCase().includes(activeCompanyName))
+    );
+    const matchesSearch = (p.spaceName || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (p.location || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (p.companyName || '').toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus = filterStatus === 'all' || p.status === filterStatus;
-    return matchesSearch && matchesStatus;
+    return matchesCompany && matchesSearch && matchesStatus;
   });
 
   // Estadísticas
@@ -292,7 +383,7 @@ export default function ConfinedSpace(): React.ReactElement | null {
 
   const exportToCsv = () => {
     if (permits.length === 0) {
-      alert('No hay permisos registrados para exportar');
+      toast.error('No hay permisos registrados para exportar');
       return;
     }
 
@@ -366,6 +457,13 @@ export default function ConfinedSpace(): React.ReactElement | null {
 
               <div className="flex items-center gap-2">
                 <button
+                  onClick={() => handleDownloadPreviewPdf(previewItem)}
+                  disabled={isDownloadingPdf}
+                  className="flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-white bg-sky-600 hover:bg-sky-500 disabled:opacity-60 rounded-xl shadow-lg transition-all cursor-pointer"
+                >
+                  <Download size={16} /> {isDownloadingPdf ? 'Generando...' : 'Descargar PDF'}
+                </button>
+                <button
                   onClick={() => requirePro(() => printElementAsDocument('confined-space-table-preview'))}
                   className="flex items-center gap-2 px-4 py-2 text-xs font-bold text-slate-950 bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-500 hover:to-teal-600 rounded-xl shadow-lg shadow-emerald-500/20 transition-all cursor-pointer"
                 >
@@ -404,7 +502,7 @@ export default function ConfinedSpace(): React.ReactElement | null {
       )}
 
       {/* Contenedor Offscreen para Impresión Directa */}
-      <div className="ats-pdf-offscreen" id="confined-space-direct-print" aria-hidden="true">
+      <div className="ats-pdf-offscreen" aria-hidden="true">
         {directPrintItem && (
           <ConfinedSpacePdf
             data={directPrintItem}
@@ -423,7 +521,7 @@ export default function ConfinedSpace(): React.ReactElement | null {
         fileName={`Espacio_Confinado_${shareItem?.spaceName || 'Sin_Nombre'}.pdf`}
       />
 
-      <div id="pdf-content-confined" className="fixed left-[0] opacity-[0.01] top-[0] pointer-events-">
+      <div className="fixed left-[0] opacity-[0.01] top-[0] pointer-events-none" aria-hidden="true">
         {shareItem && <ConfinedSpacePdf data={shareItem} customId="pdf-content-confined" />}
       </div>
 
@@ -606,6 +704,10 @@ export default function ConfinedSpace(): React.ReactElement | null {
             onComplete={() => completePermit(permit.id)}
             onView={() => setSelectedPermit(permit)}
             onEdit={() => navigate('/confined-space/new', { state: { editData: permit } })}
+            onClone={() => clonePermit(permit)}
+            onCreateCapa={() => createCapaForPermit(permit)}
+            onPreview={() => handlePreview(permit)}
+            onDirectPrint={() => handleDirectPrint(permit)}
             onShare={() => setShareItem(permit)}
             onDelete={() => deletePermit(permit.id)} />
 
@@ -718,6 +820,11 @@ export default function ConfinedSpace(): React.ReactElement | null {
         permit={selectedPermit}
         statusConfig={PERMIT_STATUS[selectedPermit.status] || PERMIT_STATUS.draft}
         onClose={() => setSelectedPermit(null)}
+        onPreview={(p: any) => {
+          setSelectedPermit(null);
+          handlePreview(p);
+        }}
+        onDirectPrint={(p: any) => handleDirectPrint(p)}
         CONFINED_SPACE_TYPES={CONFINED_SPACE_TYPES}
         POTENTIAL_HAZARDS={POTENTIAL_HAZARDS}
         EQUIPMENT_CHECKLIST={EQUIPMENT_CHECKLIST}
@@ -850,9 +957,10 @@ function TabButton({ active, onClick, icon, label, count, badge }) {
 
 }
 
-function PermitCard({ permit, statusConfig, onAuthorize, onSuspend, onComplete, onView, onEdit, onShare, onDelete, onPreview, onDirectPrint }: any) {
+function PermitCard({ permit, statusConfig, onAuthorize, onSuspend, onComplete, onView, onEdit, onClone, onCreateCapa, onShare, onDelete, onPreview, onDirectPrint }: any) {
   const spaceType = CONFINED_SPACE_TYPES.find((t) => t.id === permit.spaceType);
   const isExpired = permit.validUntil && new Date(permit.validUntil) < new Date();
+  const hasAtmosphereAlert = permit.status === 'suspended' || permit.isSafeToEnter === false || permit.atmosphericStatus === 'danger';
 
   return (
     <div className="card p-[1.25rem] flex flex-wrap items-center gap-[1rem] transition-[all_var(--transition-fast)]" style={{
@@ -921,6 +1029,30 @@ function PermitCard({ permit, statusConfig, onAuthorize, onSuspend, onComplete, 
                                 <CheckSquare size={18} />
                             </button>
                         </>
+                    }
+                    {hasAtmosphereAlert && onCreateCapa &&
+                        <button
+                            onClick={onCreateCapa}
+                            title="Crear CAPA por atmósfera peligrosa o suspensión"
+                            style={{ backgroundColor: '#b91c1c', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                            <ShieldAlert size={12} /> CAPA
+                        </button>
+                    }
+                    {onPreview &&
+                        <button
+                            onClick={onPreview}
+                            title="Vista Previa A4 y Descargar PDF"
+                            style={{ backgroundColor: '#0284c7', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                            <FileText size={12} /> PDF A4
+                        </button>
+                    }
+                    {onClone &&
+                        <button
+                            onClick={onClone}
+                            title="Clonar permiso para nuevo turno"
+                            style={{ backgroundColor: '#7c3aed', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                            <Copy size={12} /> Clonar
+                        </button>
                     }
                     <button
                         onClick={onEdit}
@@ -1364,7 +1496,7 @@ function PermitDetailModal({ permit, statusConfig, onClose, onPreview, onDirectP
                     <h3 className="text-sm font-extrabold mb-3 uppercase">
                         Equipamiento
                     </h3>
-                    <div className="grid grid-template-columns-[repeat(3,_1fr)] gap-[0.5rem]">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         {permit.equipment?.filter((e) => e.checked).map((equip) =>
             <span key={equip.id} className="p-[0.5rem] bg-[#f0fdf4] border-[1px_solid_#16a34a] rounded-[var(--radius-lg)] text-[0.8rem] font-[600] flex items-center gap-[0.35rem]">
 
@@ -1445,7 +1577,7 @@ function PermitDetailModal({ permit, statusConfig, onClose, onPreview, onDirectP
                                             {reading.status === 'safe' ? 'SEGURO' : reading.status === 'warning' ? 'PRECAUCIÓN' : 'PELIGRO'}
                                         </span>
                                     </div>
-                                    <div className="grid grid-template-columns-[repeat(4,_1fr)] gap-[0.5rem] text-[0.85rem]">
+                                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[0.85rem]">
                                         <div>O₂: <strong>{reading.oxygen}%</strong></div>
                                         <div>LEL: <strong>{reading.lel}%</strong></div>
                                         <div>H₂S: <strong>{reading.h2s} ppm</strong></div>

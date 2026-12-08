@@ -5,7 +5,8 @@ import {
   ArrowLeft, Save, Plus, Trash2, Lightbulb, Calculator,
   FileText, Printer, Building2, Layout, Maximize2,
   Info, TriangleAlert, ShieldCheck, History, Share2, Sun, Sparkles, Loader2, Check,
-  CheckCircle2, XCircle, Pencil, QrCode, Download, Eye, X, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
+  CheckCircle2, XCircle, Pencil, QrCode, Download, Eye, X, ZoomIn, ZoomOut, RotateCcw,
+  Copy, ShieldAlert } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
 import { useCompany } from '../contexts/CompanyContext';
@@ -15,11 +16,17 @@ import QRModal from '../components/QRModal';
 import AnimatedPage from '../components/AnimatedPage';
 import { DataTable } from '../components/DataTable';
 import LightingPdfGenerator from '../components/LightingPdfGenerator';
-import { printElementAsDocument } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
 import { formatLocalDate } from '../utils/dateHelper';
 import { downloadCSV } from '../services/exportCsv';
 import toast from 'react-hot-toast';
 import { safeGetLocalStorage } from '../utils/storageHelper';
+import {
+  validateLightingReportInput,
+  isLightingNonCompliant,
+  cloneLightingStudyForRemeasure,
+  buildLightingCapaPayload
+} from '../utils/lightingHelpers';
 import PdfBrandingFooter from '../components/PdfBrandingFooter';
 import CompanyLogo from '../components/CompanyLogo';
 import PdfSignatures from '../components/PdfSignatures';
@@ -33,6 +40,7 @@ import { Search } from 'lucide-react';
 import ConfirmModal from '../components/ConfirmModal';
 import { ModuleActionBar } from '../components/module';
 import { evaluateLightingLevel } from '../utils/hygieneCalculators';
+import { calculateLightingGridMinimumPoints } from '../utils/srtProtocols';
 import { OFFICIAL_SRT_VISUAL_TASKS, evaluateFullLightingProtocolSRT84 } from '../utils/srtProtocols';
 import LightingCalculatorWidget from '../components/LightingCalculatorWidget';
 import MeasurementTrendChart from '../components/MeasurementTrendChart';
@@ -64,8 +72,11 @@ export default function LightingReport(): React.ReactElement | null {
   const navigate = useNavigate();
   const location = useLocation();
   const { currentUser } = useAuth();
-  const { syncCollection } = useSync();
+  const { syncCollection, syncPulse } = useSync();
   const { activeCompany } = useCompany();
+  const [editingId, setEditingId] = useState<string | null>(location.state?.editData?.id || null);
+  const [editingDate, setEditingDate] = useState<string | null>(location.state?.editData?.date || null);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const [formData, setFormData] = useState({
     empresa: activeCompany?.name || '',
     cuit: activeCompany?.cuit || '',
@@ -119,13 +130,27 @@ export default function LightingReport(): React.ReactElement | null {
   const [qrTarget, setQrTarget] = useState<any>(null);
   const [shareItem, setShareItem] = useState<any>(null);
 
+  const companyHistory = React.useMemo(() => {
+    if (!activeCompany) return history;
+    const compName = (activeCompany.name || '').trim().toLowerCase();
+    const compCuit = (activeCompany.cuit || '').trim();
+    return history.filter((item: any) => {
+      if (item.companyId) return item.companyId === activeCompany.id;
+      const itemName = String(item.empresa || item.datos?.empresa || '').trim().toLowerCase();
+      const itemCuit = String(item.datos?.cuit || item.cuit || '').trim();
+      if (!itemName && !itemCuit) return true;
+      if (compCuit && itemCuit === compCuit) return true;
+      return !compName || itemName.includes(compName);
+    });
+  }, [history, activeCompany]);
+
   const metrics = React.useMemo(() => {
-    const total = history.length;
+    const total = companyHistory.length;
     let cumple = 0;
     let noCumple = 0;
     let sumaLux = 0;
 
-    history.forEach((item: any) => {
+    companyHistory.forEach((item: any) => {
       const isApto = item.results?.cumplePromedio;
       if (isApto) cumple++;
       else noCumple++;
@@ -134,40 +159,45 @@ export default function LightingReport(): React.ReactElement | null {
 
     const promedioGeneral = total > 0 ? Math.round(sumaLux / total) : 0;
     return { total, cumple, noCumple, promedioGeneral };
-  }, [history]);
+  }, [companyHistory]);
 
   const [showTrendChart, setShowTrendChart] = useState(false);
 
   const trendChartData = React.useMemo(() => {
-    return history
+    return companyHistory
       .filter((h: any) => h.date && h.results?.promedioLux)
       .map((h: any) => ({
         date: h.date,
         value: Number(h.results?.promedioLux) || 0,
         label: `${h.empresa || ''} - ${h.sector || ''}`
       }));
-  }, [history]);
+  }, [companyHistory]);
 
   const filteredHistoryData = React.useMemo(() => {
-    return history.filter((item: any) => {
+    return companyHistory.filter((item: any) => {
       const isApto = item.results?.cumplePromedio;
       if (statusFilter === 'cumple') return isApto;
       if (statusFilter === 'noCumple') return !isApto;
       return true;
     });
-  }, [history, statusFilter]);
+  }, [companyHistory, statusFilter]);
 
   const handleExportCSV = () => {
+    if (companyHistory.length === 0) {
+      toast.error('No hay estudios de iluminación para exportar.');
+      return;
+    }
     requirePro(() => {
-      downloadCSV(history.map((i: any) => ({
+      downloadCSV(companyHistory.map((i: any) => ({
         empresa: i.empresa || i.datos?.empresa,
         sector: i.sector || i.datos?.sector,
         fecha: i.date ? new Date(i.date).toLocaleDateString('es-AR') : '',
         promedioLux: i.results?.promedioLux || 0,
+        uniformidad: i.results?.factorUniformidad ? Number(i.results.factorUniformidad).toFixed(2) : '',
         cumplimiento: i.results?.cumplePromedio ? 'CUMPLE' : 'NO CUMPLE'
       })), 'historial_estudios_iluminacion', {
         empresa: 'Empresa / Cliente', sector: 'Sector Evaluado', fecha: 'Fecha de Medición',
-        promedioLux: 'Promedio Lux Medido', cumplimiento: 'Dictamen Normativo'
+        promedioLux: 'Promedio Lux Medido', uniformidad: 'Factor Uniformidad (U)', cumplimiento: 'Dictamen Normativo'
       });
     });
   };
@@ -177,8 +207,13 @@ export default function LightingReport(): React.ReactElement | null {
   }, []);
 
   useEffect(() => {
-    setHistory(safeGetLocalStorage<any[]>('lighting_history', []));
-  }, [isFormVisible]);
+    const load = () => {
+      setHistory(safeGetLocalStorage<any[]>('lighting_history', []));
+    };
+    load();
+    window.addEventListener('storage', load);
+    return () => window.removeEventListener('storage', load);
+  }, [isFormVisible, syncPulse]);
 
   const handleDelete = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -189,10 +224,60 @@ export default function LightingReport(): React.ReactElement | null {
     if (confirmModal.payload) {
       const updated = history.filter((p: any) => p.id !== confirmModal.payload);
       localStorage.setItem('lighting_history', JSON.stringify(updated));
+      syncCollection('lighting_history', updated);
       setHistory(updated);
       toast.success('Estudio eliminado');
     }
     setConfirmModal({ isOpen: false, payload: null });
+  };
+
+  const handleCloneStudy = (item: any) => {
+    const cloned = cloneLightingStudyForRemeasure(item);
+    setEditingId(null);
+    setEditingDate(null);
+    setFormData(cloned);
+    setIsFormVisible(true);
+    window.scrollTo(0, 0);
+    toast.success('Estudio clonado para nueva medición (lux y firmas reiniciados)');
+  };
+
+  const handleCreateCapa = (item: any) => {
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const payload = buildLightingCapaPayload(item, activeCompany?.name);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success('CAPA creada por desvío lumínico (Res. SRT 84/12)');
+  };
+
+  const handleDownloadPreviewPdf = async (report: any) => {
+    if (!report || isDownloadingPdf) return;
+    requirePro(async () => {
+      setIsDownloadingPdf(true);
+      try {
+        const safeEmp = (report.empresa || 'Estudio').replace(/[^a-zA-Z0-9_-]/g, '_');
+        const fileName = `Protocolo_Iluminacion_SRT84_${safeEmp}_${new Date().toISOString().split('T')[0]}.pdf`;
+        const blob = await generatePdfBlob('lighting-preview-modal');
+        if (!blob) {
+          toast.error('No se pudo generar el PDF. Probá con Imprimir / PDF.');
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        toast.success('PDF descargado correctamente');
+      } catch (err) {
+        console.error(err);
+        toast.error('Error al descargar el PDF');
+      } finally {
+        setIsDownloadingPdf(false);
+      }
+    });
   };
 
   const filteredHistory = history.filter((item: any) =>
@@ -274,24 +359,27 @@ export default function LightingReport(): React.ReactElement | null {
       const legacySignature = localStorage.getItem('capturedSignature');
 
       let signature = legacySignature || null;
+      let stamp = null;
       if (savedSigData) {
         try {
           const parsed = JSON.parse(savedSigData);
           signature = parsed.signature || signature;
+          stamp = parsed.stamp || null;
         } catch (e) {}
       }
 
       let profData = {
         name: 'Profesional',
         license: '',
-        signature: signature
+        signature: signature,
+        stamp: stamp
       };
 
       if (savedData) {
         try {
           const data = JSON.parse(savedData);
-          profData.name = data.name || 'Profesional';
-          profData.license = data.license || '';
+          profData.name = data.fullName || data.name || 'Profesional';
+          profData.license = data.matricula || data.license || '';
         } catch (e) {}
       }
 
@@ -303,6 +391,8 @@ export default function LightingReport(): React.ReactElement | null {
 
   useEffect(() => {
     if (location.state?.editData) {
+      setEditingId(location.state.editData.id || null);
+      setEditingDate(location.state.editData.date || null);
       setFormData(location.state.editData.datos || location.state.editData);
       setIsFormVisible(true);
     }
@@ -427,11 +517,25 @@ export default function LightingReport(): React.ReactElement | null {
   };
 
   const saveReport = async () => {
+    const validation = validateLightingReportInput(formData, results);
+    if (!validation.valid) {
+      toast.error(validation.errors[0]);
+      return;
+    }
+    if (validation.warnings.length > 0) {
+      toast(validation.warnings[0], { icon: '⚠️', duration: 5000 });
+    }
+
     try {
+      const targetId = editingId || location.state?.editData?.id || Date.now().toString();
+      const targetDate = editingDate || location.state?.editData?.date || new Date().toISOString();
+      const isUpdating = Boolean(editingId || location.state?.editData?.id);
+
       const reportData = {
-        id: location.state?.editData?.id || Date.now().toString(),
-        date: location.state?.editData?.date || new Date().toISOString(),
-        empresa: formData.empresa || 'Empresa Sin Nombre',
+        id: targetId,
+        date: targetDate,
+        companyId: activeCompany?.id,
+        empresa: formData.empresa || activeCompany?.name || 'Empresa Sin Nombre',
         sector: formData.sector || 'Sin Sector',
         results: results,
         datos: formData,
@@ -446,19 +550,23 @@ export default function LightingReport(): React.ReactElement | null {
         }
       } catch (e) {}
 
-      if (location.state?.editData) {
-        existingHistory = existingHistory.map((item) => item.id === location.state.editData.id ? reportData : item);
+      if (isUpdating) {
+        const exists = existingHistory.some((item: any) => item.id === targetId);
+        existingHistory = exists
+          ? existingHistory.map((item: any) => (item.id === targetId ? reportData : item))
+          : [reportData, ...existingHistory];
       } else {
-        existingHistory.push(reportData);
+        existingHistory = [reportData, ...existingHistory];
       }
 
       localStorage.setItem('lighting_history', JSON.stringify(existingHistory));
+      setHistory(existingHistory);
 
-      if (currentUser) {
-        await syncCollection('lighting_history', existingHistory);
-      }
+      await syncCollection('lighting_history', existingHistory);
 
-      toast.success(location.state?.editData ? 'Informe actualizado correctamente.' : 'Informe guardado en el Historial');
+      toast.success(isUpdating ? 'Informe actualizado correctamente.' : 'Informe guardado en el Historial');
+      setEditingId(null);
+      setEditingDate(null);
       setIsFormVisible(false);
       window.scrollTo(0, 0);
     } catch (err) {
@@ -579,13 +687,30 @@ export default function LightingReport(): React.ReactElement | null {
             
             <button 
               onClick={() => {
+                setEditingId(item.id);
+                setEditingDate(item.date);
                 setFormData(item.datos || item);
                 setIsFormVisible(true);
-                window.history.replaceState({ editData: item }, '');
               }} 
               style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '5px 11px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(217, 119, 6, 0.2)' }}>
               <Pencil size={12} /> Editar
             </button>
+
+            <button 
+              onClick={() => handleCloneStudy(item)} 
+              title="Clonar estudio para nueva medición anual"
+              style={{ backgroundColor: '#7c3aed', color: '#ffffff', border: 'none', padding: '5px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              <Copy size={12} /> Clonar
+            </button>
+
+            {isLightingNonCompliant(item) && (
+              <button 
+                onClick={() => handleCreateCapa(item)} 
+                title="Crear CAPA por desvío lumínico (Res. SRT 84/12)"
+                style={{ backgroundColor: '#be123c', color: '#ffffff', border: 'none', padding: '5px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                <ShieldAlert size={12} /> CAPA
+              </button>
+            )}
 
             <button 
               onClick={() => requirePro(() => {
@@ -702,7 +827,7 @@ export default function LightingReport(): React.ReactElement | null {
             fileName={`Iluminacion_${shareItem?.empresa || 'Estudio'}.pdf`} 
           />
 
-          <div id="lighting-history-share" className="ats-pdf-offscreen" aria-hidden="true">
+          <div className="ats-pdf-offscreen" aria-hidden="true">
             {shareItem && <LightingPdfGenerator data={shareItem} customId="lighting-history-share" />}
           </div>
 
@@ -713,7 +838,7 @@ export default function LightingReport(): React.ReactElement | null {
                 Historial de Estudios de Luxometría
               </h3>
               <div className="flex gap-3 items-center">
-                {history.length > 0 && (
+                {companyHistory.length > 0 && (
                   <>
                     <button 
                       onClick={handleExportCSV} 
@@ -732,9 +857,11 @@ export default function LightingReport(): React.ReactElement | null {
                 )}
                 <button 
                   onClick={() => {
+                    setEditingId(null);
+                    setEditingDate(null);
                     setFormData({
-                      empresa: '',
-                      cuit: '',
+                      empresa: activeCompany?.name || '',
+                      cuit: activeCompany?.cuit || '',
                       sector: '',
                       descripcionActividad: '',
                       tipoTarea: 'Oficinas, tareas administrativas, lectura y computación',
@@ -838,6 +965,15 @@ export default function LightingReport(): React.ReactElement | null {
                       <RotateCcw size={14} />
                     </button>
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() => handleDownloadPreviewPdf(a4PreviewReport)}
+                    disabled={isDownloadingPdf}
+                    className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 disabled:opacity-60 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <Download size={15} /> {isDownloadingPdf ? 'Generando...' : 'Descargar PDF'}
+                  </button>
 
                   <button
                     type="button"
@@ -1080,6 +1216,32 @@ export default function LightingReport(): React.ReactElement | null {
                                       className="w-full px-2 py-2 rounded-lg border border-slate-700 bg-slate-900 text-slate-100 text-xs text-center" />
                                 </div>
                             </div>
+                            {(() => {
+                              const grid = calculateLightingGridMinimumPoints(
+                                Number(formData.largoLocalM),
+                                Number(formData.anchoLocalM),
+                                Number(formData.alturaMontajeM)
+                              );
+                              if (!grid.valido) return null;
+                              const actuales = formData.mediciones?.length || 0;
+                              const cumplePuntos = actuales >= grid.minimoPuntosRequeridos;
+                              return (
+                                <div className={`mt-3 p-3 rounded-xl border text-xs flex flex-wrap items-center justify-between gap-2 ${
+                                  cumplePuntos
+                                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+                                    : 'bg-amber-500/10 border-amber-500/30 text-amber-800 dark:text-amber-300'
+                                }`}>
+                                  <span className="font-bold">
+                                    IRAM-AADL J 20-06 · Índice de Local K = <strong>{grid.indiceLocalK}</strong> → Mínimo reglamentario: <strong>{grid.minimoPuntosRequeridos} puntos</strong>
+                                  </span>
+                                  <span className="font-extrabold">
+                                    {cumplePuntos
+                                      ? `✓ Grilla cumplida (${actuales}/${grid.minimoPuntosRequeridos})`
+                                      : `⚠ Faltan ${grid.minimoPuntosRequeridos - actuales} puntos (${actuales}/${grid.minimoPuntosRequeridos})`}
+                                  </span>
+                                </div>
+                              );
+                            })()}
                         </div>
 
                         <h3 className="flex items-center gap-[0.5rem] mb-[1rem] text-amber-500 dark:text-amber-400 font-extrabold text-[1.1rem] border-b border-slate-700/40 pb-[0.5rem]">

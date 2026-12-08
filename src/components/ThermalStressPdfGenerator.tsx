@@ -7,15 +7,18 @@ import PdfSignatures from './PdfSignatures';
 import PdfBrandingFooter from './PdfBrandingFooter';
 import CompanyLogo from './CompanyLogo';
 import { CLOTHING_CAV_OPTIONS } from '../utils/srtProtocols';
+import { isThermalCalibrationExpired } from '../utils/thermalHelpers';
 
 export default function ThermalStressPdfGenerator({ 
   data, 
   onBack = () => window.history.back(), 
-  isHeadless = false 
+  isHeadless = false,
+  customId
 }: {
   data: any;
   onBack?: () => void;
   isHeadless?: boolean;
+  customId?: string;
 }): React.ReactElement | null {
   const report = data || {};
   const [logoData, setLogoData] = useState({ companyLogo: null, showLogo: true });
@@ -52,10 +55,13 @@ export default function ThermalStressPdfGenerator({
   const instMarca = report.instrumento?.marca || 'Quest Technologies / 3M';
   const instModelo = report.instrumento?.modelo || 'QUESTemp° 34';
   const instSerie = report.instrumento?.numeroSerie || 'QT-34-8841';
-  const instCalib = report.instrumento?.fechaCalibracionLaboratorio || report.fechaCalibracion || new Date(Date.now() - 120 * 86400000).toISOString().slice(0, 10);
+  const instCalib = report.instrumento?.fechaCalibracionLaboratorio || report.fechaCalibracion || '';
+  const isCalibExpired =
+    report.metricas?.calibracionLaboratorioVencida ?? isThermalCalibrationExpired(instCalib, report.fecha);
   const verifPre = report.instrumento?.verificacionInSituPre ?? 25.0;
   const verifPost = report.instrumento?.verificacionInSituPost ?? 25.1;
-  const derivaInst = Math.abs(Number(verifPost) - Number(verifPre)).toFixed(1);
+  const derivaInstNum = Math.abs(Number(verifPost) - Number(verifPre));
+  const derivaInst = derivaInstNum.toFixed(1);
 
   // Exigencia y Ropa
   const ritmo = report.trabajador?.ritmo || report.ritmo || 'moderado';
@@ -89,22 +95,24 @@ export default function ThermalStressPdfGenerator({
   let actName = report?.professionalName || null;
   let actLic = report?.professionalLicense || null;
 
-  if (!actSignature) {
+  if (!actSignature || !actName || !actLic) {
     try {
       const lsPersonal = localStorage.getItem('personalData');
       const lsStamp = localStorage.getItem('signatureStampData');
       const legacySig = localStorage.getItem('capturedSignature');
-      if (lsStamp) {
-        const parsed = JSON.parse(lsStamp);
-        actSignature = parsed.signature;
-        actStamp = parsed.stamp;
-      } else if (legacySig) {
-        actSignature = legacySig;
+      if (!actSignature) {
+        if (lsStamp) {
+          const parsed = JSON.parse(lsStamp);
+          actSignature = parsed.signature || null;
+          actStamp = actStamp || parsed.stamp || null;
+        } else if (legacySig) {
+          actSignature = legacySig;
+        }
       }
       if (lsPersonal) {
         const pd = JSON.parse(lsPersonal);
-        actName = actName || pd.name;
-        actLic = actLic || pd.license;
+        actName = actName || pd.fullName || pd.name || null;
+        actLic = actLic || pd.matricula || pd.license || null;
       }
     } catch (e) {}
   }
@@ -132,7 +140,7 @@ export default function ThermalStressPdfGenerator({
   return (
     <div className="w-[100%] flex justify-center bg-slate-100 p-2 sm:p-6 print:p-0 print:bg-white">
       <div
-        id="pdf-content"
+        id={customId || "pdf-content"}
         className="pdf-container print-area w-[100%] max-w-[210mm] min-h-[297mm] p-[12mm_15mm] bg-[#ffffff] text-[#0f172a] shadow-2xl print:shadow-none rounded-none sm:rounded-xl box-border m-[0_auto] font-sans"
         ref={componentRef}
       >
@@ -231,11 +239,21 @@ export default function ThermalStressPdfGenerator({
               <tr>
                 <td className="bg-slate-100 p-1.5 font-bold border border-slate-300">Calibración Lab.:</td>
                 <td className="p-1.5 border border-slate-300">
-                  {instCalib} <span className="text-emerald-700 font-bold">(Vigente ≤ 24 meses)</span>
+                  {instCalib || 'No informada'}{' '}
+                  {instCalib && (
+                    isCalibExpired ? (
+                      <span className="text-red-700 font-bold">(VENCIDA &gt; 24 meses)</span>
+                    ) : (
+                      <span className="text-emerald-700 font-bold">(Vigente ≤ 24 meses)</span>
+                    )
+                  )}
                 </td>
                 <td className="bg-slate-100 p-1.5 font-bold border border-slate-300">Deriva In-Situ:</td>
                 <td className="p-1.5 border border-slate-300">
-                  Pre: {verifPre}°C | Post: {verifPost}°C | <strong className="text-slate-800">Δ = {derivaInst}°C</strong>
+                  Pre: {verifPre}°C | Post: {verifPost}°C |{' '}
+                  <strong className={derivaInstNum > 0.5 ? 'text-red-700' : 'text-slate-800'}>
+                    Δ = {derivaInst}°C{derivaInstNum > 0.5 ? ' (ALERTA)' : ''}
+                  </strong>
                 </td>
               </tr>
             </tbody>

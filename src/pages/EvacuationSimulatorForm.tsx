@@ -11,6 +11,7 @@ import PdfSignatures from '../components/PdfSignatures';
 import EvacuationPdfGenerator from '../components/EvacuationPdfGenerator';
 import PdfBrandingFooter from '../components/PdfBrandingFooter';
 import AnimatedPage from '../components/AnimatedPage';
+import { calculateEvacuationUASAndRSET } from '../utils/srtProtocols';
 
 const sanitizeDateInput = (val: any): string => {
   if (!val) return new Date().toISOString().split('T')[0];
@@ -43,6 +44,9 @@ export default function EvacuationSimulatorForm(): React.ReactElement | null {
     maxDistance: 30, // metros
     walkingSpeed: 1.2, // m/s
     specificFlow: 1.3, // pers/(m*s)
+    buildingType: 'nuevo', // 'nuevo' | 'existente' (Dec. 351/79 Anexo VII)
+    isBasement: false,
+    preMovementSec: 60, // Tiempo de detección + reacción (NFPA 101)
 
     observations: '',
     signatures: {
@@ -161,6 +165,16 @@ export default function EvacuationSimulatorForm(): React.ReactElement | null {
   };
 
   const results = calculateEvacuationTime();
+  const uasEval = calculateEvacuationUASAndRSET({
+    occupants: Number(form?.peopleCount) || 1,
+    exitWidthM: Number(form?.exitWidth) || 1.2,
+    distanceM: Number(form?.maxDistance) || 30,
+    buildingType: form?.buildingType || 'nuevo',
+    isBasement: Boolean(form?.isBasement),
+    preMovementSec: Number(form?.preMovementSec ?? 60),
+    flowRate: Number(form?.specificFlow) || 1.3,
+    walkSpeed: Number(form?.walkingSpeed) || 1.2
+  });
 
   const handleSave = () => {
     if (!form?.sector || !form?.evaluator) {
@@ -398,6 +412,35 @@ export default function EvacuationSimulatorForm(): React.ReactElement | null {
 
               <div>
                 <label className="block mb-1 text-[10px] font-extrabold uppercase text-slate-700 dark:text-slate-300">
+                  Pre-movimiento (NFPA)
+                </label>
+                <div className="flex items-center gap-1">
+                  <input
+                    type="number"
+                    min="0"
+                    value={form?.preMovementSec ?? 60}
+                    onChange={(e) => setForm({ ...form, preMovementSec: Number(e.target.value) })}
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-bold text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  />
+                  <span className="text-[10px] font-bold text-slate-500 shrink-0">seg</span>
+                </div>
+              </div>
+
+              <div>
+                <label className="block mb-1 text-[10px] font-extrabold uppercase text-slate-700 dark:text-slate-300">
+                  Edificio (Dec. 351/79)
+                </label>
+                <select
+                  value={form?.buildingType || 'nuevo'}
+                  onChange={(e) => setForm({ ...form, buildingType: e.target.value })}
+                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-bold text-xs"
+                >
+                  <option value="nuevo">Nuevo (1.10 m / 2 UAS)</option>
+                  <option value="existente">Existente (0.96 m / 2 UAS)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block mb-1 text-[10px] font-extrabold uppercase text-slate-700 dark:text-slate-300">
                   Flujo (k)
                 </label>
                 <div className="flex items-center gap-1">
@@ -409,6 +452,28 @@ export default function EvacuationSimulatorForm(): React.ReactElement | null {
                     className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-bold text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
                   <span className="text-[9px] font-bold text-slate-500 shrink-0">p/(m·s)</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Panel Normativo UAS Dec. 351/79 Anexo VII + RSET */}
+            <div className="mt-4 mb-4 p-3.5 rounded-2xl border border-blue-500/30 bg-blue-500/5 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div>
+                <div className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">Ancho Mínimo (UAS)</div>
+                <div className={`font-black text-sm mt-0.5 ${uasEval.cumpleAnchoSalida ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+                  {uasEval.uasRequeridas} UAS · ≥ {uasEval.anchoMinimoReglamentarioM} m {uasEval.cumpleAnchoSalida ? '✓' : '✗'}
+                </div>
+              </div>
+              <div>
+                <div className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">Recorrido Máximo</div>
+                <div className={`font-black text-sm mt-0.5 ${uasEval.cumpleDistanciaRecorrido ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+                  {form?.maxDistance} m / {uasEval.distanciaMaximaAdmisibleM} m {uasEval.cumpleDistanciaRecorrido ? '✓' : '✗'}
+                </div>
+              </div>
+              <div>
+                <div className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">RSET Total (con pre-mov.)</div>
+                <div className="font-black text-sm mt-0.5 text-blue-600 dark:text-blue-400">
+                  {uasEval.rsetTotalSeg} seg ({(uasEval.rsetTotalSeg / 60).toFixed(1)} min)
                 </div>
               </div>
             </div>

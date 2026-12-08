@@ -77,7 +77,7 @@ describe('Safety Executive KPIs & CAPA Workflow', () => {
       workedHoursMonth: 16000
     });
     expect(kpis.indiceFrecuencia).toBe(125); // (2 * 1000000) / 16000 = 125
-    expect(kpis.indiceGravedad).toBe(625);   // (10 * 1000000) / 16000 = 625
+    expect(kpis.indiceGravedad).toBe(0.63);  // (10 * 1000) / 16000 = 0.625 -> 0.63 (Oficial SRT/OIT)
   });
 
   it('debe generar una CAPA desde un hallazgo', () => {
@@ -383,8 +383,8 @@ describe('Protocolo Oficial de Carga Térmica y Frío — Res. MTEySS 295/03 & R
 
     expect(resInterior.tgbhMedido).toBe(25.8);
     expect(resInterior.tgbhEfectivo).toBe(25.8);
-    expect(resInterior.vlePermisible).toBe(26.7);
-    expect(resInterior.vlaAccion).toBe(25.2);
+    expect(resInterior.vlePermisible).toBe(28.0);
+    expect(resInterior.vlaAccion).toBe(25.0);
     expect(resInterior.nivelAccionAlcanzado).toBe(true);
     expect(resInterior.limiteExcedido).toBe(false);
     expect(resInterior.dictamenGeneral).toBe('ZONA DE ACCIÓN (VLA)');
@@ -409,11 +409,11 @@ describe('Protocolo Oficial de Carga Térmica y Frío — Res. MTEySS 295/03 & R
     expect(resExteriorTyvek.tasaHidratacionMlPorHora).toBeGreaterThanOrEqual(1000);
   });
 
-  it('debe penalizar con -2.0 °C el VLE para trabajadores no aclimatados', async () => {
+  it('debe penalizar con -3.0 °C el VLE para trabajadores no aclimatados (Res. SRT 30/2023)', async () => {
     const { evaluateFullThermalStressProtocol } = await import('../srtProtocols');
 
-    // Moderado continuo aclimatado: VLE = 26.7 °C
-    // No aclimatado: VLE = 26.7 - 2.0 = 24.7 °C
+    // Moderado continuo aclimatado: VLE = 28.0 °C (Res. SRT 30/2023)
+    // No aclimatado: VLE = 28.0 - 3.0 = 25.0 °C
     const resNoAclimatado = evaluateFullThermalStressProtocol({
       ambiental: { tbh: 23, tg: 27, cargaSolar: false }, // TGBH = 0.7*23 + 0.3*27 = 24.2 °C
       trabajador: {
@@ -423,8 +423,8 @@ describe('Protocolo Oficial de Carga Térmica y Frío — Res. MTEySS 295/03 & R
       }
     });
 
-    expect(resNoAclimatado.vlePermisible).toBe(24.7);
-    expect(resNoAclimatado.vlaAccion).toBe(23.2);
+    expect(resNoAclimatado.vlePermisible).toBe(25.0);
+    expect(resNoAclimatado.vlaAccion).toBe(22.0);
     expect(resNoAclimatado.tgbhEfectivo).toBe(24.2);
     expect(resNoAclimatado.nivelAccionAlcanzado).toBe(true);
     expect(resNoAclimatado.recomendacionesAutomaticas.some(r => r.includes('ACLIMATACIÓN'))).toBe(true);
@@ -468,8 +468,8 @@ describe('Estudio Técnico de Carga de Fuego — Decreto 351/79 Anexo VII', () =
     expect(res.resistenciaFuegoRequerida).toBe('F30');
     expect(res.minExtintores).toBe(2);
     expect(res.potencialExtintorClaseA).toBe('1A');
-    expect(res.potencialExtintorClaseB).toBe('6B');
-    expect(res.potencialExtintorNominal).toBe('1A-6B:C');
+    expect(res.potencialExtintorClaseB).toBe('—');
+    expect(res.potencialExtintorNominal).toBe('1A / —');
     expect(res.requiereRedHidrantes).toBe(false);
   });
 

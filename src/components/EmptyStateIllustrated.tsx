@@ -45,7 +45,7 @@ export default function EmptyStateIllustrated({
 
         background: `radial-gradient(circle, ${color}12 0%, transparent 70%)`
 
-      }} className="absolute top-[50%] left-[50%] transform-[translate(-50%,_-50%)] w-[280px] h-[280px] rounded-[50%] pointer-events-" />
+      }} className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[280px] h-[280px] rounded-full pointer-events-none" />
             <div style={{
 
 
@@ -56,7 +56,7 @@ export default function EmptyStateIllustrated({
 
         background: `radial-gradient(circle, ${color}18 0%, transparent 70%)`
 
-      }} className="absolute top-[50%] left-[50%] transform-[translate(-50%,_-50%)] w-[180px] h-[180px] rounded-[50%] pointer-events-" />
+      }} className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[180px] h-[180px] rounded-full pointer-events-none" />
 
             {/* SVG Illustration */}
             <div className="relative mb-[1.75rem] z-[1]">
@@ -75,7 +75,7 @@ export default function EmptyStateIllustrated({
 
 
 
-        }} className="w-[100px] h-[100px] rounded-[50%] flex items-center justify-center animation-[pulse-soft_3s_ease-in-out_infinite]">
+        }} className="w-[100px] h-[100px] rounded-full flex items-center justify-center animate-pulse">
                     {/* Inner icon circle */}
                     <div style={{
 

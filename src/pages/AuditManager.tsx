@@ -5,13 +5,21 @@ import {
   FileText, Eye, Edit3, Trash2, CheckCircle2,
   XCircle, Clock, User, Calendar,
   Shield, TrendingUp, AlertTriangle, BarChart3,
-  Activity, CheckSquare, XSquare, Star, Target, Share2, ArrowLeft } from
+  Activity, CheckSquare, XSquare, Star, Target, Share2, ArrowLeft, Copy, Download, ArrowUpRight } from
 'lucide-react';
 import ShareModal from '../components/ShareModal';
 import { printElementAsDocument } from '../utils/pdfHelper';
 import { toast } from 'react-hot-toast';
 import { safeGetLocalStorage } from '../utils/storageHelper';
+import { useSync } from '../contexts/SyncContext';
+import { downloadCSV } from '../services/exportCsv';
+import {
+  isFindingOverdue,
+  buildCapaFromAuditFinding,
+  cloneAuditForFollowUp
+} from '../utils/auditHelpers';
 import AuditPdf from '../components/AuditPdf';
+import AuditFindingsList from '../components/AuditFindingsList';
 import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
 import ConfirmModal from '../components/ConfirmModal';
 import PremiumHeader from '../components/PremiumHeader';
@@ -116,10 +124,13 @@ const ISO_CHECKLIST = {
 
 export default function AuditManager(): React.ReactElement | null {
   const navigate = useNavigate();
+  const { syncCollection, syncPulse } = useSync();
   const [audits, setAudits] = useState<any[]>([]);
   const [findings, setFindings] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
+  const [findingSeverityFilter, setFindingSeverityFilter] = useState('all');
+  const [findingStateFilter, setFindingStateFilter] = useState('all');
   const [activeTab, setActiveTab] = useState('audits');
   const [showFindingModal, setShowFindingModal] = useState(false);
   const [currentAuditForFinding, setCurrentAuditForFinding] = useState<any>(null);
@@ -186,16 +197,103 @@ export default function AuditManager(): React.ReactElement | null {
   useEffect(() => {
     setAudits(safeGetLocalStorage<any[]>('ehs_audits_db', []));
     setFindings(safeGetLocalStorage<any[]>('ehs_audit_findings_db', []));
-  }, []);
+  }, [syncPulse]);
 
   const saveAudits = (data: any) => {
     localStorage.setItem('ehs_audits_db', JSON.stringify(data));
     setAudits(data);
+    syncCollection('ehs_audits_db', data);
   };
 
   const saveFindings = (data: any) => {
     localStorage.setItem('ehs_audit_findings_db', JSON.stringify(data));
     setFindings(data);
+    syncCollection('ehs_audit_findings_db', data);
+  };
+
+  const escalateFindingToCapa = (finding: any) => {
+    const parentAudit = audits.find((a: any) => a.id === finding.auditId);
+    const capaRecord = buildCapaFromAuditFinding(finding, parentAudit?.title || 'Auditoría EHS');
+    const existingCapas = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const updatedCapas = [capaRecord, ...existingCapas];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updatedCapas));
+    syncCollection('ehs_capa_db', updatedCapas);
+
+    const updatedFindings = findings.map((f: any) =>
+      f.id === finding.id ? { ...f, capaId: capaRecord.id, status: f.status === 'open' ? 'in_progress' : f.status } : f
+    );
+    saveFindings(updatedFindings);
+    toast.success('Hallazgo escalado a CAPA correctamente ✅');
+  };
+
+  const handleCloneAudit = (auditItem: any) => {
+    const cloned = cloneAuditForFollowUp(auditItem);
+    navigate('/audit/new', { state: { cloneData: cloned } });
+  };
+
+  const handleExportCSV = () => {
+    if (activeTab === 'findings') {
+      if (findings.length === 0) {
+        toast.error('No hay hallazgos para exportar.');
+        return;
+      }
+      downloadCSV(
+        findings.map((f: any) => {
+          const parent = audits.find((a: any) => a.id === f.auditId);
+          const ov = isFindingOverdue(f);
+          return {
+            auditoria: parent?.title || 'N/A',
+            titulo: f.title || '',
+            severidad: (FINDING_SEVERITY as any)[f.severity]?.label || f.severity,
+            estado: ov.overdue ? `VENCIDO (+${ov.daysOverdue}d)` : (FINDING_STATUS as any)[f.status]?.label || f.status,
+            responsable: f.responsible || '',
+            vencimiento: f.dueDate || '',
+            capa: f.capaId || ''
+          };
+        }),
+        'auditorias_hallazgos',
+        {
+          auditoria: 'Auditoría',
+          titulo: 'Hallazgo',
+          severidad: 'Severidad',
+          estado: 'Estado',
+          responsable: 'Responsable',
+          vencimiento: 'Vencimiento',
+          capa: 'CAPA Vinculada'
+        }
+      );
+      return;
+    }
+
+    if (audits.length === 0) {
+      toast.error('No hay auditorías para exportar.');
+      return;
+    }
+    downloadCSV(
+      audits.map((a: any) => ({
+        fecha: a.date || a.scheduledDate || '',
+        titulo: a.title || '',
+        empresa: a.facilityName || '',
+        ubicacion: a.location || '',
+        auditor: a.auditor || a.leadAuditor || '',
+        norma: a.standard || '',
+        estado: (AUDIT_STATUS as any)[a.status]?.label || a.status,
+        cumplimiento: `${a.complianceRate ?? 0}%`,
+        desvios: a.nonConformities ?? 0
+      })),
+      'auditorias_ehs_padron',
+      {
+        fecha: 'Fecha',
+        titulo: 'Título',
+        empresa: 'Empresa',
+        ubicacion: 'Ubicación',
+        auditor: 'Auditor',
+        norma: 'Norma',
+        estado: 'Estado',
+        cumplimiento: 'Cumplimiento',
+        desvios: 'Desvíos'
+      }
+    );
   };
 
   const handleCreateAudit = () => {
@@ -316,6 +414,8 @@ export default function AuditManager(): React.ReactElement | null {
     return Math.round(rates.reduce((acc, r) => acc + r, 0) / rates.length);
   }, [audits]);
 
+  const overdueFindingsCount = findings.filter((f: any) => isFindingOverdue(f).overdue).length;
+
   // Estadísticas
   const stats = {
     total: audits.length,
@@ -323,6 +423,7 @@ export default function AuditManager(): React.ReactElement | null {
     completed: audits.filter((a: any) => a.status === 'completed').length,
     findings: findings.length,
     openFindings: findings.filter((f: any) => f.status === 'open').length,
+    overdueFindings: overdueFindingsCount,
     criticalFindings: findings.filter((f: any) => f.severity === 'critical').length,
     complianceRate: avgChecklistCompliance
   };
@@ -343,7 +444,7 @@ export default function AuditManager(): React.ReactElement | null {
         elementIdToPrint="pdf-content-audit"
         fileName={`Auditoria_${(shareItem?.auditTitle || shareItem?.title || 'Reporte').replace(/\s+/g, '_')}.pdf`} />
 
-            <div id="pdf-content-audit" className="fixed left-[0] opacity-[0] top-[0] pointer-events-">
+            <div id="pdf-content-audit" className="fixed left-0 opacity-0 top-0 pointer-events-none">
                 {shareItem && <AuditPdf data={shareItem} />}
             </div>
 
@@ -448,7 +549,7 @@ export default function AuditManager(): React.ReactElement | null {
                         {stats.findings}
                     </div>
                     <div style={{ fontSize: isMobile ? '0.75rem' : '0.85rem' }} className="text-[var(--color-text-muted)] mt-[0.5rem]">
-                        {stats.criticalFindings} críticos
+                        {stats.criticalFindings} críticos{stats.overdueFindings > 0 ? ` • ${stats.overdueFindings} vencidos` : ''}
                     </div>
                 </div>
             </div>
@@ -541,6 +642,36 @@ export default function AuditManager(): React.ReactElement | null {
                                 )}
                             </select>
 
+                            <button
+                              type="button"
+                              onClick={handleExportCSV}
+                              title="Exportar Auditorías a Excel/CSV"
+                              style={{
+                                backgroundColor: '#0284c7',
+                                color: '#ffffff',
+                                border: 'none',
+                                padding: '0 14px',
+                                fontSize: '12px',
+                                fontWeight: 800,
+                                borderRadius: '8px',
+                                cursor: 'pointer',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: '6px',
+                                whiteSpace: 'nowrap',
+                                height: '38px',
+                                minHeight: '38px',
+                                maxHeight: '38px',
+                                margin: 0,
+                                boxSizing: 'border-box',
+                                boxShadow: '0 2px 6px rgba(2, 132, 199, 0.3)'
+                              }}
+                            >
+                              <Download size={14} />
+                              <span>CSV</span>
+                            </button>
+
                             {/* Botón Nueva Auditoría perfectamente alineado */}
                             <button 
                               onClick={() => navigate('/audit/new')} 
@@ -630,6 +761,7 @@ export default function AuditManager(): React.ReactElement | null {
             onComplete={() => completeAudit(audit.id)}
             onView={() => navigate(`/audit/${audit.id}`)}
             onEdit={() => navigate('/audit/new', { state: { editData: audit } })}
+            onClone={() => handleCloneAudit(audit)}
             onShare={() => setShareItem(audit)}
             onPrint={() => handleDirectPrintFromManager(audit)}
             onPreview={() => setPreviewAudit(audit)}
@@ -647,10 +779,17 @@ export default function AuditManager(): React.ReactElement | null {
       }
 
             {activeTab === 'findings' &&
-      <FindingsList
+      <AuditFindingsList
         findings={findings}
         audits={audits}
         onUpdateStatus={updateFindingStatus}
+        onEscalateCapa={escalateFindingToCapa}
+        onOpenCapa={() => navigate('/capa')}
+        onExportCsv={handleExportCSV}
+        severityFilter={findingSeverityFilter}
+        onSeverityFilterChange={setFindingSeverityFilter}
+        stateFilter={findingStateFilter}
+        onStateFilterChange={setFindingStateFilter}
         severityConfig={FINDING_SEVERITY}
         statusConfig={FINDING_STATUS}
         isMobile={isMobile} />
@@ -908,7 +1047,7 @@ function TabButton({ active, onClick, icon, label, count, badge, isMobile }: any
 
 }
 
-function AuditCard({ audit, findings, statusConfig, onEdit, onStart, onComplete, onView, onShare, onAddFinding, onDelete, onPrint, onPreview, isMobile }: any) {
+function AuditCard({ audit, findings, statusConfig, onEdit, onClone, onStart, onComplete, onView, onShare, onAddFinding, onDelete, onPrint, onPreview, isMobile }: any) {
   const auditType = AUDIT_TYPES.find((t: any) => t.id === audit.auditType);
   const auditFindings = findings.filter((f: any) => f.auditId === audit.id);
   const openFindings = auditFindings.filter((f: any) => f.status === 'open').length;
@@ -916,7 +1055,7 @@ function AuditCard({ audit, findings, statusConfig, onEdit, onStart, onComplete,
 
   return (
     <div
-      className="card premium-glow-card flex bg-[var(--gradient-card)] border-[1px_solid_var(--glass-border)] rounded-[var(--radius-xl)] transition-[all_0.3s_cubic-bezier(0.16,_1,_0.3,_1)] relative overflow-[hidden]"
+      className="card premium-glow-card flex bg-[var(--gradient-card)] border border-[var(--glass-border)] rounded-[var(--radius-xl)] transition-all duration-300 relative overflow-hidden"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       style={{
@@ -948,7 +1087,7 @@ function AuditCard({ audit, findings, statusConfig, onEdit, onStart, onComplete,
         opacity: isHovered ? 1 : 0
 
 
-      }} className="absolute top-[0] left-[0] w-[100%] h-[100%] transition-[opacity_0.4s_ease] pointer-events-" />
+      }} className="absolute top-0 left-0 w-full h-full transition-opacity duration-300 pointer-events-none" />
 
             {/* Top row: Icon + Info */}
             <div style={{ gap: isMobile ? '0.75rem' : '1rem' }} className="flex flex-[1] min-w-0 items-center">
@@ -1093,6 +1232,17 @@ function AuditCard({ audit, findings, statusConfig, onEdit, onStart, onComplete,
         >
           <Edit3 size={14} /> Editar
         </button>
+
+        {onClone && (
+          <button
+            onClick={onClone}
+            title="Clonar como Auditoría de Seguimiento"
+            style={{ backgroundColor: '#4f46e5', color: '#ffffff', border: 'none', padding: '0 10px', fontSize: '12px', fontWeight: '800', borderRadius: '8px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '4px', height: '32px', boxSizing: 'border-box' }}
+            className="flex-1 sm:flex-initial"
+          >
+            <Copy size={13} /> Clonar
+          </button>
+        )}
 
         <button
           onClick={onPreview}

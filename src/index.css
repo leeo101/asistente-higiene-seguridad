@@ -3223,7 +3223,7 @@ body.printing-isolated #pdf-content.ats-pdf-root,
 
 /* Fix for very small screens */
 @media (max-width: 480px) {
-  .btn-primary, .btn-secondary, button {
+  .btn-primary, .btn-secondary {
     padding-left: 1rem !important;
     padding-right: 1rem !important;
     font-size: 0.85rem !important;
@@ -4957,4 +4957,63 @@ body > div[style*="visibility: hidden"] > img,
 body > div[style*="nowrap"] > img {
   display: inline !important;
   vertical-align: baseline !important;
+}
+
+/* ── MODO OBRA / SOL DIRECTO (Alto contraste luz-día + touch ≥48px para guantes + ahorro de batería) ── */
+:root.field-mode {
+  --color-background: #FFFFFF;
+  --color-background-gradient: #FFFFFF;
+  --color-surface: #FFFFFF;
+  --color-surface-solid: #FFFFFF;
+  --color-text: #000000;
+  --color-text-muted: #1E293B;
+  --color-text-light: #334155;
+  --color-border: #000000;
+  --color-border-hover: #000000;
+  --color-surface-hover: #F1F5F9;
+  --color-primary: #1D4ED8;
+  --color-primary-dark: #1E3A8A;
+  --gradient-surface: #FFFFFF;
+  --gradient-card: #FFFFFF;
+  --glass-bg: #FFFFFF;
+  --glass-bg-header: #FFFFFF;
+  --glass-border: #000000;
+  --glass-shadow: 0 2px 0 #000000;
+  color-scheme: light;
+}
+
+:root.field-mode * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+:root.field-mode button,
+:root.field-mode input,
+:root.field-mode select,
+:root.field-mode textarea {
+  min-height: 48px;
+  font-weight: 700;
+}
+
+:root.field-mode .card,
+:root.field-mode .glass-panel {
+  border: 2px solid #000000 !important;
+  box-shadow: 0 3px 0 #000000 !important;
+  background: #FFFFFF !important;
+  color: #000000 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ── Protección global contra desborde horizontal en móvil ── */
+html, body, #root {
+  max-width: 100%;
+  overflow-x: clip;
 }

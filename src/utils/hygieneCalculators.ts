@@ -58,17 +58,15 @@ export function calculateAdvancedNoiseAttenuation(
     };
   }
 
-  // NRR Dual calculation according to OSHA standard: max(NRR1, NRR2) + 5
-  let effectiveNrr = nrr;
-  if (isDual) {
-    const mainNrr = Math.max(nrr, secondaryNrr);
-    effectiveNrr = mainNrr + 5;
-  }
+  // NRR Dual calculation according to OSHA standard: ((max(NRR1, NRR2) - 7) / 2) + 5
+  const mainNrr = isDual ? Math.max(nrr, secondaryNrr) : nrr;
+  const effectiveNrr = isDual ? mainNrr + 5 : mainNrr;
 
   let attenuationDb = 0;
   if (method === 'nrr_osha') {
-    // OSHA / Res SRT 295/03 formula: Derating = (NRR - 7) / 2
-    attenuationDb = effectiveNrr > 7 ? (effectiveNrr - 7) / 2 : 0;
+    // OSHA / Res SRT 295/03 formula: Derating = (NRR - 7) / 2; +5 dB AFTER derating for dual protection
+    const baseAttenuation = mainNrr > 7 ? (mainNrr - 7) / 2 : 0;
+    attenuationDb = isDual ? baseAttenuation + 5 : baseAttenuation;
   } else {
     // ISO 4869-2 SNR formula with 3 dB safety derating factor
     attenuationDb = snr > 3 ? (snr - 3) : 0;
@@ -245,12 +243,12 @@ export function evaluateThermalStressWBGT(
     };
   }
 
-  // Res. SRT 30/2023 límites por carga de trabajo
+  // Res. SRT 30/2023 (ACGIH 2017+) límites por carga de trabajo (100% continuo: VLE aclimatado / VLA no aclimatado)
   const limits = {
-    liviano: { vle: 29.0, vla: 27.5 },
-    moderado: { vle: 26.7, vla: 25.2 },
-    pesado: { vle: 25.0, vla: 23.5 }
-  }[workload] || { vle: 26.7, vla: 25.2 };
+    liviano: { vle: 31.0, vla: 28.0 },
+    moderado: { vle: 28.0, vla: 25.0 },
+    pesado: { vle: 26.0, vla: 22.5 }
+  }[workload] || { vle: 28.0, vla: 25.0 };
 
   const { vle, vla } = limits;
 

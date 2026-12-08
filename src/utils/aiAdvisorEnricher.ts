@@ -1,3 +1,63 @@
+export type AdvisorSector = 'general' | 'industria' | 'construccion' | 'agro' | 'mineria';
+export type AdvisorResponseMode = 'completo' | 'campo' | 'charla';
+export type AdvisorSource = 'cloud-ai' | 'local-engine';
+
+export interface AdvisorEnrichOptions {
+  sector?: AdvisorSector;
+  mode?: AdvisorResponseMode;
+  source?: AdvisorSource;
+}
+
+export const ADVISOR_SECTORS: { id: AdvisorSector; label: string; norm: string }[] = [
+  { id: 'general', label: 'General / Multisector', norm: 'Ley 19.587 / Dec. 351/79' },
+  { id: 'industria', label: 'Industria y Depósitos', norm: 'Dec. 351/79 y Res. SRT 900/15, 84/12, 85/12' },
+  { id: 'construccion', label: 'Construcción / Obra', norm: 'Dec. 911/96, Res. SRT 51/97, 35/98 y 319/99' },
+  { id: 'agro', label: 'Agro / Actividad Agraria', norm: 'Dec. 617/97 (Reglamento de H&S para el Agro)' },
+  { id: 'mineria', label: 'Minería / Canteras', norm: 'Dec. 249/07 (Reglamento de H&S para Minería)' }
+];
+
+export const ADVISOR_RESPONSE_MODES: { id: AdvisorResponseMode; label: string; desc: string }[] = [
+  { id: 'completo', label: 'Análisis Técnico Completo', desc: 'Plan de acción, riesgos, EPP, normativa y módulos' },
+  { id: 'campo', label: 'Guía Rápida de Campo', desc: 'Directo al grano para supervisar en planta u obra' },
+  { id: 'charla', label: 'Guion Charla de 5 Min', desc: 'Listo para leerle a la cuadrilla antes de empezar' }
+];
+
+const COUNTRY_CORE_NORMS: Record<string, string[]> = {
+  chile: [
+    'Ley N° 16.744 (Seguro Social contra Riesgos de Accidentes del Trabajo y Enfermedades Profesionales).',
+    'Decreto Supremo N° 594 (Condiciones Sanitarias y Ambientales Básicas en los Lugares de Trabajo) y DS N° 44.'
+  ],
+  uruguay: [
+    'Decreto 406/88 (Reglamento de Seguridad e Higiene Ocupacional) y Decreto 125/14 (Industria de la Construcción).',
+    'Ley 19.196 (Responsabilidad Penal Empresarial) y Decreto 291/07.'
+  ],
+  paraguay: [
+    'Decreto N° 14.390/92 (Reglamento General Técnico de Seguridad, Higiene y Medicina en el Trabajo).',
+    'Código Laboral Paraguayo — Libro II (Condiciones de Seguridad e Higiene).'
+  ],
+  bolivia: [
+    'Ley General de Higiene, Seguridad Ocupacional y Bienestar N° 16.998.',
+    'Normas Técnicas de Seguridad (NTS) del Ministerio de Trabajo.'
+  ]
+};
+
+const SECTOR_CORE_NORMS: Record<AdvisorSector, string[]> = {
+  general: [],
+  industria: [
+    'Decreto 351/79 (Reglamentación General de Higiene y Seguridad Industrial) y Res. SRT 905/15.'
+  ],
+  construccion: [
+    'Decreto 911/96 (Reglamento de Higiene y Seguridad para la Industria de la Construcción).',
+    'Res. SRT 51/97, 35/98 y 319/99 (Programas de Seguridad en Obra y Aviso de Inicio).'
+  ],
+  agro: [
+    'Decreto 617/97 (Reglamento de Higiene y Seguridad para la Actividad Agraria).'
+  ],
+  mineria: [
+    'Decreto 249/07 (Reglamento de Higiene y Seguridad para la Actividad Minera).'
+  ]
+};
+
 export interface RecommendedModule {
   nombre: string;
   ruta: string;
@@ -66,7 +126,7 @@ export const PLATFORM_MODULES_CATALOG: CatalogModule[] = [
     keywords: ['simulacion de evacuacion', 'ancho de salida', 'factor de ocupacion', 'unidades de ancho', 'salida de emergencia', 'escape', 'evacuacion', 'evacuación'],
     pasosGuia: [
       'Medir la superficie de piso libre (m²) de cada planta o sector del establecimiento.',
-      'Ingresar a "/evacuation-form" para determinar el Factor de Ocupación ($m^2$ por persona) y las Unidades de Ancho de Salida ($n = N / 100$).',
+      'Ingresar a "/evacuation-form" para determinar el Factor de Ocupación (m² por persona) y las Unidades de Ancho de Salida (n = N / 100).',
       'Complementar el cálculo técnico con el diseño gráfico del plano en "/risk-maps" y el protocolo de brigada en "/emergency-plan".'
     ],
     riesgosTipicos: [
@@ -1109,11 +1169,28 @@ export function matchModulesForQuery(query: string, existingModules?: Recommende
  * Genera una respuesta experta completa (o enriquece una parcial) para CUALQUIER consulta del usuario,
  * funcionando tanto cuando la API de Gemini responde como cuando los créditos prepagos de la API Key están agotados (402/500).
  */
-export function enrichAdvisorResponse(rawResponse: any, userQuery: string, country: string = 'argentina'): any {
+export function enrichAdvisorResponse(
+  rawResponse: any,
+  userQuery: string,
+  country: string = 'argentina',
+  options: AdvisorEnrichOptions = {}
+): any {
   const data = rawResponse && typeof rawResponse === 'object' ? { ...rawResponse } : {};
+  const sector: AdvisorSector = options.sector || data.sector || 'general';
+  const mode: AdvisorResponseMode = options.mode || data.mode || 'completo';
+  const hasCloudContent = Boolean(
+    rawResponse &&
+    typeof rawResponse === 'object' &&
+    (
+      (typeof rawResponse.chatResponse === 'string' && rawResponse.chatResponse.trim().length > 20) ||
+      (Array.isArray(rawResponse.riesgos) && rawResponse.riesgos.length > 0) ||
+      (Array.isArray(rawResponse.planDeAccion) && rawResponse.planDeAccion.length > 0)
+    )
+  );
+  const source: AdvisorSource = options.source || data.source || (hasCloudContent ? 'cloud-ai' : 'local-engine');
+
   const cleanQuery = (userQuery || data.task || 'Consulta de Higiene y Seguridad').trim();
   const matchedCatalog = matchCatalogModulesForQuery(cleanQuery);
-  const primaryCatalog = matchedCatalog[0] || PLATFORM_MODULES_CATALOG[4]; // ATS por defecto
 
   const taskTitle =
     data.task && data.task.length > 3
@@ -1177,49 +1254,96 @@ export function enrichAdvisorResponse(rawResponse: any, userQuery: string, count
     recomendaciones = Array.from(setRec).slice(0, 6);
   }
 
-  // Construir Normativa aplicable
+  // Construir Normativa aplicable (respetando país + rubro seleccionado)
   let normativa: string[] = Array.isArray(data.normativa) && data.normativa.length > 0 ? [...data.normativa] : [];
+  const normalizedCountry = (country || 'argentina').toLowerCase();
   if (normativa.length === 0) {
     const setN = new Set<string>();
+    if (normalizedCountry !== 'argentina' && COUNTRY_CORE_NORMS[normalizedCountry]) {
+      COUNTRY_CORE_NORMS[normalizedCountry].forEach((n) => setN.add(n));
+    } else if (SECTOR_CORE_NORMS[sector]?.length) {
+      SECTOR_CORE_NORMS[sector].forEach((n) => setN.add(n));
+    }
     for (const mod of matchedCatalog.slice(0, 3)) {
       mod.normativaTipica.forEach((n) => setN.add(n));
     }
-    normativa = Array.from(setN).slice(0, 6);
+    normativa = Array.from(setN).slice(0, 7);
+  } else {
+    // Asegurar que la norma del rubro esté incluida si el usuario seleccionó un rubro específico en Argentina
+    if (normalizedCountry === 'argentina' && SECTOR_CORE_NORMS[sector]?.length) {
+      const lowerNorms = normativa.map((n) => n.toLowerCase());
+      for (const sectorNorm of SECTOR_CORE_NORMS[sector]) {
+        const keyToken = sectorNorm.split('(')[0].trim().toLowerCase();
+        if (!lowerNorms.some((ln) => ln.includes(keyToken))) {
+          normativa.unshift(sectorNorm);
+        }
+      }
+    }
   }
 
   // Construir chatResponse completo y pedagógico si no vino del servidor
   let chatResponse: string = typeof data.chatResponse === 'string' ? data.chatResponse.trim() : '';
 
   if (!chatResponse) {
+    const sectorInfo = ADVISOR_SECTORS.find((s) => s.id === sector);
     const sections: string[] = [];
-    sections.push(`## 📋 Guía del Asesor H&S: ${taskTitle}`);
-    sections.push(
-      `Para resolver **"${cleanQuery}"** de forma profesional y reglamentaria, acá tenés exactamente **qué tenés que hacer en campo**, **cómo confeccionarlo paso a paso** y **qué módulo(s) de la plataforma usar para cada parte**:`
-    );
 
-    sections.push(`### 🛠️ 1. ¿Qué tenés que hacer y cómo realizarlo paso a paso?`);
-    planDeAccion.forEach((step, idx) => {
-      const cleanStep = step.replace(/^(Paso\s*\d+[:.-]?\s*|\d+[.)-]\s*)/i, '');
-      sections.push(`${idx + 1}. ${cleanStep}`);
-    });
-
-    if (modulosRecomendados.length > 0) {
-      sections.push(`### 🧩 2. ¿Qué módulos de la aplicación usar para cada cosa y cómo cargarlos?`);
-      modulosRecomendados.forEach((mod) => {
-        sections.push(
-          `• **${mod.nombre}** (ruta \`${mod.ruta}\`): **¿Para qué sirve?:** ${mod.motivo}${
-            mod.comoUsarlo ? ` **¿Cómo hacerlo en la app?:** ${mod.comoUsarlo}` : ''
-          }`
-        );
+    if (mode === 'charla') {
+      sections.push(`## 🗣️ Guion de Charla de 5 Minutos: ${taskTitle}`);
+      sections.push(
+        `**Apertura:** "Buen día equipo. Antes de arrancar con **${cleanQuery}**, nos tomamos 5 minutos para repasar los peligros principales y cómo cuidarnos hoy${sectorInfo && sector !== 'general' ? ` bajo el encuadre de ${sectorInfo.label}` : ''}."`
+      );
+      sections.push(`### ⚠️ 1. ¿Qué nos puede lastimar hoy?`);
+      riesgos.slice(0, 4).forEach((r) => sections.push(`• ${r}`));
+      sections.push(`### 🦺 2. EPP obligatorio antes de empezar`);
+      epp.slice(0, 4).forEach((e) => sections.push(`• ${e}`));
+      sections.push(`### ✅ 3. Reglas clave en el frente de trabajo`);
+      recomendaciones.slice(0, 4).forEach((rec) => sections.push(`• ${rec}`));
+      sections.push(
+        `### 🤝 4. Pregunta de cierre para la cuadrilla\n"¿Alguien detectó alguna condición insegura, herramienta dañada o interferencia antes de comenzar? Si algo cambia durante la tarea, frenamos y avisamos."`
+      );
+    } else if (mode === 'campo') {
+      sections.push(`## ⚡ Guía Rápida de Campo: ${taskTitle}`);
+      if (sectorInfo && sector !== 'general') {
+        sections.push(`**Encuadre normativo:** ${sectorInfo.label} (${sectorInfo.norm}).`);
+      }
+      sections.push(`### ✅ Checklist inmediato antes de autorizar la tarea`);
+      planDeAccion.slice(0, 4).forEach((step, idx) => {
+        const cleanStep = step.replace(/^(Paso\s*\d+[:.-]?\s*|\d+[.)-]\s*)/i, '');
+        sections.push(`${idx + 1}. ${cleanStep}`);
       });
+      sections.push(`### 🚨 Controles críticos (Stop Work si falta alguno)`);
+      recomendaciones.slice(0, 3).forEach((rec) => sections.push(`• ${rec}`));
+    } else {
+      sections.push(`## 📋 Guía del Asesor H&S: ${taskTitle}`);
+      sections.push(
+        `Para resolver **"${cleanQuery}"** de forma profesional y reglamentaria${sectorInfo && sector !== 'general' ? ` (${sectorInfo.label} — ${sectorInfo.norm})` : ''}, acá tenés **qué hacer en campo**, **cómo confeccionarlo paso a paso** y **qué módulo(s) de la plataforma usar**:`
+      );
+
+      sections.push(`### 🛠️ 1. ¿Qué tenés que hacer y cómo realizarlo paso a paso?`);
+      planDeAccion.forEach((step, idx) => {
+        const cleanStep = step.replace(/^(Paso\s*\d+[:.-]?\s*|\d+[.)-]\s*)/i, '');
+        sections.push(`${idx + 1}. ${cleanStep}`);
+      });
+
+      if (modulosRecomendados.length > 0) {
+        sections.push(`### 🧩 2. ¿Qué módulos de la aplicación usar para cada cosa y cómo cargarlos?`);
+        modulosRecomendados.forEach((mod) => {
+          sections.push(
+            `• **${mod.nombre}** (ruta \`${mod.ruta}\`): **¿Para qué sirve?:** ${mod.motivo}${
+              mod.comoUsarlo ? ` **¿Cómo hacerlo en la app?:** ${mod.comoUsarlo}` : ''
+            }`
+          );
+        });
+      }
+
+      sections.push(`### 🚨 3. Puntos críticos de control y prevención`);
+      recomendaciones.slice(0, 4).forEach((rec) => sections.push(`• ${rec}`));
+
+      sections.push(
+        `💡 **Tip rápido:** Usá los botones **"Convertir en ATS / Charla / CAPA"** para pasar este análisis directamente a un documento oficial sin volver a tipear.`
+      );
     }
-
-    sections.push(`### 🚨 3. Puntos críticos de control y prevención`);
-    recomendaciones.slice(0, 4).forEach((rec) => sections.push(`• ${rec}`));
-
-    sections.push(
-      `💡 **Tip rápido:** Podés tocar cualquiera de los botones **"Ir al Módulo"** de arriba para abrir directamente la herramienta correspondiente y emitir el PDF firmado.`
-    );
 
     chatResponse = sections.join('\n');
   }
@@ -1227,6 +1351,10 @@ export function enrichAdvisorResponse(rawResponse: any, userQuery: string, count
   return {
     ...data,
     task: taskTitle,
+    country: normalizedCountry,
+    sector,
+    mode,
+    source,
     chatResponse,
     planDeAccion,
     riesgos,

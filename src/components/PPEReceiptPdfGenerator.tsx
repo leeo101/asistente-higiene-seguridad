@@ -57,29 +57,31 @@ export default function PPEReceiptPdfGenerator({ items = [], receiptData, custom
 
   const firstItem = items.length > 0 ? items[0] : null;
   const workerName = receiptData?.trabajadorNombre || firstItem?.responsible || '-';
-  const workerDni = receiptData?.trabajadorDni || '-';
-  const workerPosition = receiptData?.puestoTrabajo || '-';
-  const workerSignature = receiptData?.workerSignature || null;
+  const workerDni = receiptData?.trabajadorDni || firstItem?.workerDni || '-';
+  const workerPosition = receiptData?.puestoTrabajo || firstItem?.puesto || '-';
+  const workerSignature = receiptData?.workerSignature || firstItem?.signature || null;
 
   let actSignature = receiptData?.professionalSignature || null;
   let actName = receiptData?.professionalName || null;
   let actLic = receiptData?.professionalLicense || null;
 
-  if (!actSignature || !actName) {
+  if (!actSignature || !actName || !actLic) {
     try {
       const lsPersonal = typeof window !== 'undefined' ? localStorage.getItem('personalData') : null;
       const lsStamp = typeof window !== 'undefined' ? localStorage.getItem('signatureStampData') : null;
       const legacySig = typeof window !== 'undefined' ? localStorage.getItem('capturedSignature') : null;
-      if (lsStamp) {
-        const parsed = JSON.parse(lsStamp);
-        actSignature = actSignature || parsed.signature;
-      } else if (legacySig) {
-        actSignature = actSignature || legacySig;
+      if (!actSignature) {
+        if (lsStamp) {
+          const parsed = JSON.parse(lsStamp);
+          actSignature = parsed.signature || legacySig || null;
+        } else if (legacySig) {
+          actSignature = legacySig;
+        }
       }
       if (lsPersonal) {
         const pd = JSON.parse(lsPersonal);
-        actName = actName || pd.name;
-        actLic = actLic || pd.license;
+        actName = actName || pd.fullName || pd.name || null;
+        actLic = actLic || pd.matricula || pd.license || null;
       }
     } catch {}
   }

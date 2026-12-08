@@ -4,7 +4,7 @@ import {
   Calculator, Info, RefreshCw, Printer, Search, Settings2, CheckCircle2, 
   TriangleAlert, Share2, Save, ArrowLeft, ThermometerSun, Pencil, MapPin, 
   Trash2, QrCode, Plus, Download, Building2, Wrench, Shirt, Wind, Droplets,
-  ShieldAlert, Clock, AlertCircle
+  ShieldAlert, Clock, AlertCircle, Eye, Copy, XCircle, FileText
 } from 'lucide-react';
 import AnimatedPage from '../components/AnimatedPage';
 import ShareModal from '../components/ShareModal';
@@ -23,6 +23,16 @@ import { usePaywall } from '../hooks/usePaywall';
 import AdBanner from '../components/AdBanner';
 import PdfBrandingFooter from '../components/PdfBrandingFooter';
 import ThermalStressRegimenCalculator from '../components/ThermalStressRegimenCalculator';
+import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
+import { safeGetLocalStorage } from '../utils/storageHelper';
+import {
+  validateThermalProtocolInput,
+  summarizeThermalHistory,
+  cloneThermalRecordForRemeasure,
+  buildThermalCapaPayload,
+  formatThermalCsv,
+  isThermalNonCompliant
+} from '../utils/thermalHelpers';
 import { 
   CLOTHING_CAV_OPTIONS, 
   evaluateFullThermalStressProtocol, 
@@ -47,7 +57,7 @@ export default function ThermalStress(): React.ReactElement | null {
   const navigate = useNavigate();
   const location = useLocation();
   const { currentUser } = useAuth();
-  const { syncCollection, syncing } = useSync();
+  const { syncCollection, syncing, syncPulse } = useSync();
   const { activeCompany } = useCompany();
   const [currentEditItem, setCurrentEditItem] = useState(location.state?.editData || null);
 
@@ -56,6 +66,8 @@ export default function ThermalStress(): React.ReactElement | null {
   const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' ? window.innerWidth < 768 : false);
   const [isFormVisible, setIsFormVisible] = useState(!!currentEditItem);
   const [selectedForPrint, setSelectedForPrint] = useState<any>(null);
+  const [previewItem, setPreviewItem] = useState<any>(null);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
   const [history, setHistory] = useState<any[]>([]);
   const [deleteTarget, setDeleteTarget] = useState<any>(null);
@@ -73,7 +85,7 @@ export default function ThermalStress(): React.ReactElement | null {
     loadHistory();
     window.addEventListener('storage', loadHistory);
     return () => window.removeEventListener('storage', loadHistory);
-  }, [syncing]);
+  }, [syncing, syncPulse]);
 
   const confirmDelete = () => {
     const updated = history.filter((item) => item.id !== deleteTarget);
@@ -228,8 +240,8 @@ export default function ThermalStress(): React.ReactElement | null {
       try {
         const data = JSON.parse(savedData);
         setProfessional({
-          name: data.name || '',
-          license: data.license || '',
+          name: data.fullName || data.name || '',
+          license: data.matricula || data.license || '',
           signature: signature,
           stamp: stamp
         });
@@ -319,13 +331,23 @@ export default function ThermalStress(): React.ReactElement | null {
   ]);
 
   const doSave = () => {
-    if (!formData.puesto?.trim()) {
-      toast.error('Debe indicar el nombre del puesto evaluado.');
+    const validation = validateThermalProtocolInput({
+      puesto: formData.puesto,
+      tbh: formData.tbh,
+      tg: formData.tg,
+      tbs: formData.tbs,
+      cargaSolar: formData.cargaSolar,
+      verifPre: formData.verifPre,
+      verifPost: formData.verifPost,
+      fechaCalibracion: formData.fechaCalibracion,
+      fecha: formData.fecha,
+    });
+    if (!validation.valid) {
+      toast.error(validation.errors[0]);
       return;
     }
-    if (!formData.tbh || !formData.tg) {
-      toast.error('Faltan temperaturas ambientales (Tbh y Tg) para el cálculo.');
-      return;
+    if (validation.warnings.length > 0) {
+      toast(validation.warnings[0], { icon: '⚠️', duration: 5000 });
     }
 
     let coldData = undefined;
@@ -437,79 +459,144 @@ export default function ThermalStress(): React.ReactElement | null {
     window.scrollTo(0, 0);
   };
 
+  const buildDraftReportForPreview = () => ({
+    id: currentEditItem?.id || Date.now(),
+    fecha: formData.fecha,
+    ...formData,
+    instrumento: {
+      marca: formData.instMarca,
+      modelo: formData.instModelo,
+      numeroSerie: formData.instSerie,
+      fechaCalibracionLaboratorio: formData.fechaCalibracion,
+      verificacionInSituPre: parseFloat(formData.verifPre) || undefined,
+      verificacionInSituPost: parseFloat(formData.verifPost) || undefined,
+    },
+    ambiental: {
+      tbh: parseFloat(formData.tbh) || 0,
+      tg: parseFloat(formData.tg) || 0,
+      tbs: formData.cargaSolar ? (parseFloat(formData.tbs) || 0) : undefined,
+      cargaSolar: formData.cargaSolar,
+      velocidadViento: parseFloat(formData.viento) || 0,
+    },
+    trabajador: {
+      puesto: formData.puesto,
+      sector: formData.sector,
+      tarea: formData.tarea,
+      ritmo: formData.ritmo,
+      ciclo: formData.ciclo,
+      indumentariaId: formData.indumentariaId,
+      cav: parseFloat(formData.cav) || 0,
+      aclimatado: formData.aclimatado,
+      aptaMedica: formData.aptaMedica,
+      cantTrabajadoresExpuestos: parseInt(formData.cantTrabajadores) || 1,
+    },
+    metricas: evalResult,
+    resultados: {
+      tgbh: evalResult.tgbhEfectivo,
+      vle: evalResult.vlePermisible,
+      vla: evalResult.vlaAccion,
+      limite: evalResult.vlePermisible,
+      admisible: !evalResult.limiteExcedido,
+      enVLA: evalResult.nivelAccionAlcanzado,
+    },
+    professionalName: professional.name,
+    professionalLicense: professional.license,
+    professionalSignature: formData.professionalSignature || professional.signature,
+    professionalStamp: formData.professionalStamp || professional.stamp,
+  });
+
+  const handlePreview = (itemToPreview?: any) => {
+    setPreviewItem(itemToPreview || buildDraftReportForPreview());
+  };
+
   const handlePrint = (itemToPrint?: any) => {
-    const target = itemToPrint || {
-      id: Date.now(),
-      fecha: formData.fecha,
-      ...formData,
-      metricas: evalResult,
-      resultados: {
-        tgbh: evalResult.tgbhEfectivo,
-        vle: evalResult.vlePermisible,
-        vla: evalResult.vlaAccion,
-        limite: evalResult.vlePermisible,
-        admisible: !evalResult.limiteExcedido,
-        enVLA: evalResult.nivelAccionAlcanzado
-      }
-    };
+    const target = itemToPrint || buildDraftReportForPreview();
     setSelectedForPrint(target);
     requirePro(() => {
       setTimeout(() => {
-        window.print();
+        printElementAsDocument('thermal-print-pdf');
       }, 150);
     });
   };
 
+  const handleDownloadPreviewPdf = async (item: any) => {
+    if (!item || isDownloadingPdf) return;
+    requirePro(async () => {
+      setIsDownloadingPdf(true);
+      try {
+        const puestoSlug = (item.trabajador?.puesto || item.puesto || 'Protocolo').replace(/[^a-zA-Z0-9_-]/g, '_');
+        const fileName = `Estres_Termico_${puestoSlug}_${item.fecha || new Date().toISOString().slice(0, 10)}.pdf`;
+        const blob = await generatePdfBlob('thermal-preview-pdf');
+        if (!blob) {
+          toast.error('No se pudo generar el PDF. Probá con Imprimir / PDF.');
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        toast.success('PDF descargado correctamente.');
+      } catch (e) {
+        console.error(e);
+        toast.error('Error al descargar el PDF.');
+      } finally {
+        setIsDownloadingPdf(false);
+      }
+    });
+  };
+
+  const handleClone = (item: any) => {
+    const cloned = cloneThermalRecordForRemeasure(item);
+    setCurrentEditItem(null);
+    setFormData(cloned);
+    setIsFormVisible(true);
+    window.scrollTo(0, 0);
+    toast.success('Relevamiento clonado para nueva medición (fecha y firmas reiniciadas).');
+  };
+
+  const handleCreateCapa = (item: any) => {
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const payload = buildThermalCapaPayload(item, activeCompany?.name);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success('CAPA creada por desvío térmico en el gestor de acciones correctivas.');
+  };
+
+  const activeCompanyName = activeCompany?.name?.trim().toLowerCase() || '';
+  const activeCompanyCuit = activeCompany?.cuit?.trim() || '';
+
+  const filteredHistory = history.filter((item) => {
+    if (!activeCompany) return true;
+    const itemName = (item.razonSocial || item.empresa || item.companyName || '').toLowerCase();
+    const itemCuit = (item.cuit || item.empresaCuit || '').trim();
+    if (!itemName && !itemCuit) return true;
+    if (activeCompanyCuit && itemCuit === activeCompanyCuit) return true;
+    if (activeCompanyName && itemName.includes(activeCompanyName)) return true;
+    return false;
+  });
+
+  const kpiSummary = summarizeThermalHistory(filteredHistory);
+
   const exportCsv = () => {
-    if (!history.length) {
+    if (!filteredHistory.length) {
       toast.error('No hay datos registrados para exportar.');
       return;
     }
-    const headers = [
-      'Fecha', 'CUIT', 'Razon Social', 'Puesto', 'Sector', 'Tarea',
-      'Tbh (°C)', 'Tg (°C)', 'Tbs (°C)', 'Carga Solar', 'Viento (m/s)',
-      'TGBH Medido (°C)', 'Indumentaria', 'CAV (°C)', 'TGBH Efectivo (°C)',
-      'VLE (°C)', 'VLA (°C)', 'Aclimatado', 'Apto Medico', 'Dictamen',
-      'Regimen', 'Hidratacion (ml/h)'
-    ];
-    const rows = history.map((item) => {
-      const amb = item.ambiental || item;
-      const wrk = item.trabajador || item;
-      const met = item.metricas || item.resultados || {};
-      return [
-        item.fecha || item.date || '',
-        `"${item.cuit || item.empresaCuit || ''}"`,
-        `"${item.razonSocial || item.empresa || ''}"`,
-        `"${wrk.puesto || item.puesto || ''}"`,
-        `"${wrk.sector || item.sector || ''}"`,
-        `"${wrk.tarea || item.tarea || ''}"`,
-        amb.tbh ?? '',
-        amb.tg ?? '',
-        amb.tbs ?? '',
-        amb.cargaSolar ? 'SI' : 'NO',
-        amb.velocidadViento || amb.viento || '',
-        met.tgbhMedido ?? amb.tbh ?? '',
-        `"${wrk.indumentariaId || ''}"`,
-        wrk.cav ?? item.cav ?? 0,
-        met.tgbhEfectivo ?? met.tgbh ?? '',
-        met.vlePermisible ?? met.vle ?? met.limite ?? '',
-        met.vlaAccion ?? met.vla ?? '',
-        wrk.aclimatado ? 'SI' : 'NO',
-        wrk.aptaMedica ? 'SI' : 'NO',
-        `"${met.dictamenGeneral || (met.admisible ? 'CONFORME' : 'SUPERA LMPE')}"`,
-        `"${met.regimenRecomendado || wrk.ciclo || ''}"`,
-        met.tasaHidratacionMlPorHora || ''
-      ].join(';');
-    });
-
-    const csvContent = 'data:text/csv;charset=utf-8,\uFEFF' + [headers.join(';'), ...rows].join('\n');
-    const encodedUri = encodeURI(csvContent);
+    const csvContent = formatThermalCsv(filteredHistory);
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
+    link.href = url;
     link.setAttribute('download', `Protocolo_Estres_Termico_SRT30_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
     toast.success('Archivo CSV oficial exportado.');
   };
 
@@ -658,12 +745,35 @@ export default function ThermalStress(): React.ReactElement | null {
             <Pencil size={15} />
           </button>
           <button
+            onClick={() => handlePreview(item)}
+            title="Vista Previa A4 / Descargar PDF"
+            className="p-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white transition-colors"
+          >
+            <Eye size={15} />
+          </button>
+          <button
             onClick={() => handlePrint(item)}
             title="Imprimir / PDF Oficial"
             className="p-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
           >
             <Printer size={15} />
           </button>
+          <button
+            onClick={() => handleClone(item)}
+            title="Clonar para nueva medición"
+            className="p-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white transition-colors"
+          >
+            <Copy size={15} />
+          </button>
+          {isThermalNonCompliant(item) && (
+            <button
+              onClick={() => handleCreateCapa(item)}
+              title="Crear CAPA por desvío térmico"
+              className="p-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white transition-colors"
+            >
+              <ShieldAlert size={15} />
+            </button>
+          )}
           <button
             onClick={() => requirePro(() => {
               const url = `${window.location.origin}/v/${currentUser?.uid}/thermal/${item.id}?print=true`;
@@ -725,6 +835,56 @@ export default function ThermalStress(): React.ReactElement | null {
           </div>
         )}
 
+        {/* Modal de Vista Previa A4 */}
+        {previewItem && (
+          <div className="fixed inset-0 z-[1050] flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md">
+            <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
+              <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-700/80 bg-slate-800/90">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-amber-500/20 text-amber-400 rounded-xl">
+                    <FileText size={20} />
+                  </div>
+                  <div>
+                    <h2 className="text-sm sm:text-base font-bold text-white leading-tight m-0">
+                      Vista Previa A4 • Protocolo de Carga Térmica
+                    </h2>
+                    <p className="text-xs text-slate-400 m-0">
+                      {previewItem.trabajador?.puesto || previewItem.puesto || 'Puesto'} • Res. MTEySS 295/03 &amp; Res. SRT 30/2023
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => handleDownloadPreviewPdf(previewItem)}
+                    disabled={isDownloadingPdf}
+                    className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-sky-600 hover:bg-sky-500 disabled:opacity-60 rounded-xl transition-colors cursor-pointer"
+                  >
+                    <Download size={15} /> {isDownloadingPdf ? 'Generando...' : 'Descargar PDF'}
+                  </button>
+                  <button
+                    onClick={() => requirePro(() => printElementAsDocument('thermal-preview-pdf'))}
+                    className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-slate-950 bg-emerald-400 hover:bg-emerald-500 rounded-xl transition-colors cursor-pointer"
+                  >
+                    <Printer size={15} /> Imprimir
+                  </button>
+                  <button
+                    onClick={() => setPreviewItem(null)}
+                    className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer"
+                    title="Cerrar vista previa"
+                  >
+                    <XCircle size={20} />
+                  </button>
+                </div>
+              </div>
+              <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-slate-950/70 flex justify-center">
+                <div className="w-full max-w-[210mm] bg-white rounded-lg shadow-2xl overflow-hidden border border-slate-300">
+                  <ThermalStressPdfGenerator data={previewItem} customId="thermal-preview-pdf" onBack={() => setPreviewItem(null)} />
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Modal Compartir */}
         <ShareModal
           isOpen={!!shareItem}
@@ -733,30 +893,52 @@ export default function ThermalStress(): React.ReactElement | null {
           title="Compartir Protocolo Oficial de Estrés Térmico"
           text={shareItem ? `🌡️ Protocolo Oficial Estrés Térmico (Res. MTEySS 295/03 & Res. SRT 30/2023)\n🏢 Empresa: ${shareItem.razonSocial || shareItem.empresa || 'S/N'}\n📍 Puesto: ${shareItem.trabajador?.puesto || shareItem.puesto}\n📊 TGBH Efectivo: ${shareItem.metricas?.tgbhEfectivo ?? shareItem.resultados?.tgbh}°C | VLE: ${shareItem.metricas?.vlePermisible ?? shareItem.resultados?.vle}°C\n✅ Dictamen: ${shareItem.metricas?.dictamenGeneral || (shareItem.resultados?.admisible ? 'CONFORME' : 'SUPERA LMPE')}\n\nGenerado con Asistente de Higiene y Seguridad` : ''}
           rawMessage={shareItem ? `🌡️ Protocolo Oficial Estrés Térmico (Res. MTEySS 295/03 & Res. SRT 30/2023)\n🏢 Empresa: ${shareItem.razonSocial || shareItem.empresa || 'S/N'}\n📍 Puesto: ${shareItem.trabajador?.puesto || shareItem.puesto}\n📊 TGBH Efectivo: ${shareItem.metricas?.tgbhEfectivo ?? shareItem.resultados?.tgbh}°C | VLE: ${shareItem.metricas?.vlePermisible ?? shareItem.resultados?.vle}°C\n✅ Dictamen: ${shareItem.metricas?.dictamenGeneral || (shareItem.resultados?.admisible ? 'CONFORME' : 'SUPERA LMPE')}\n\nGenerado con Asistente de Higiene y Seguridad` : ''}
-          elementIdToPrint="pdf-content"
+          elementIdToPrint="thermal-share-pdf"
           fileName={`Protocolo_Termico_${shareItem?.trabajador?.puesto || shareItem?.puesto || 'report'}.pdf`}
         />
 
         {/* Elemento Oculto para Renderizar ShareModal */}
-        <div className="absolute left-0 opacity-[0.001] top-[-9999px] pointer-events-none">
-          {shareItem && <ThermalStressPdfGenerator data={shareItem} isHeadless={true} onBack={() => {}} />}
+        <div className="absolute left-0 opacity-[0.001] top-[-9999px] pointer-events-none" aria-hidden="true">
+          {shareItem && <ThermalStressPdfGenerator data={shareItem} customId="thermal-share-pdf" isHeadless={true} onBack={() => {}} />}
         </div>
 
         {/* Elemento para Imprimir Seleccionado */}
-        {selectedForPrint && (
-          <div className="print-only">
-            <ThermalStressPdfGenerator data={selectedForPrint} onBack={() => {}} />
-          </div>
-        )}
+        <div className="ats-pdf-offscreen" aria-hidden="true">
+          {selectedForPrint && (
+            <ThermalStressPdfGenerator data={selectedForPrint} customId="thermal-print-pdf" onBack={() => {}} />
+          )}
+        </div>
 
         {!isFormVisible ? (
           /* ─── VISTA 1: LISTADO DE HISTORIAL Y BOTÓN NUEVO ─── */
           <div className="animate-fade-in w-full max-w-6xl mx-auto space-y-6">
             <PremiumHeader
               title="Protocolos de Carga Térmica y Frío"
-              subtitle={`Res. MTEySS 295/03 Anexo II & Res. SRT 30/2023 • ${history.length} relevamientos`}
+              subtitle={`Res. MTEySS 295/03 Anexo II & Res. SRT 30/2023 • ${filteredHistory.length} relevamientos`}
               icon={<ThermometerSun size={36} className="text-white" />}
             />
+
+            {/* Tarjetas KPI de Estado Térmico */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
+                <div className="text-[11px] font-bold uppercase text-slate-500">Total Relevamientos</div>
+                <div className="text-2xl font-black text-slate-900 dark:text-white mt-1">{kpiSummary.total}</div>
+              </div>
+              <div className="p-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/40 shadow-sm">
+                <div className="text-[11px] font-bold uppercase text-emerald-700 dark:text-emerald-400">Conformes</div>
+                <div className="text-2xl font-black text-emerald-800 dark:text-emerald-300 mt-1">{kpiSummary.conformes}</div>
+              </div>
+              <div className="p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/40 shadow-sm">
+                <div className="text-[11px] font-bold uppercase text-amber-700 dark:text-amber-400">Zona de Acción (VLA)</div>
+                <div className="text-2xl font-black text-amber-800 dark:text-amber-300 mt-1">{kpiSummary.zonaAccion}</div>
+              </div>
+              <div className="p-4 rounded-2xl bg-rose-50/70 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-800/40 shadow-sm">
+                <div className="text-[11px] font-bold uppercase text-rose-700 dark:text-rose-400">Supera LMPE / Críticos</div>
+                <div className="text-2xl font-black text-rose-800 dark:text-rose-300 mt-1">
+                  {kpiSummary.superaLmpe + kpiSummary.criticos}
+                </div>
+              </div>
+            </div>
 
             {/* Barra de Acciones */}
             <div className="flex gap-3 flex-wrap justify-between items-center bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
@@ -829,7 +1011,7 @@ export default function ThermalStress(): React.ReactElement | null {
 
             {/* Tabla de Historial */}
             <DataTable
-              data={history}
+              data={filteredHistory}
               columns={columns}
               searchPlaceholder="Buscar por puesto, empresa o sector..."
               searchFields={['puesto', 'sector', 'tarea', 'razonSocial', 'cuit']}
@@ -1344,13 +1526,20 @@ export default function ThermalStress(): React.ReactElement | null {
                 <ArrowLeft size={16} /> Volver al Listado
               </button>
 
-              <div className="flex gap-2.5">
+              <div className="flex gap-2.5 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => handlePreview()}
+                  className="flex items-center gap-2 px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs rounded-xl shadow-md transition-colors"
+                >
+                  <Eye size={16} /> Previa A4 / PDF
+                </button>
                 <button
                   type="button"
                   onClick={() => handlePrint()}
                   className="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-xl shadow-md transition-colors"
                 >
-                  <Printer size={16} /> Imprimir / PDF
+                  <Printer size={16} /> Imprimir
                 </button>
                 <button
                   type="button"

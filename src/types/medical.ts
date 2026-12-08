@@ -27,6 +27,7 @@ export interface HighRiskClearance {
 
 export interface MedicalRecord extends HighRiskClearance {
   id: string;
+  companyId?: string;           // Vinculación con empresa activa
   workerName: string;
   dni: string;                  // DNI o CUIL
   jobTitle: string;             // Puesto de trabajo / Tarea
@@ -44,6 +45,7 @@ export interface MedicalRecord extends HighRiskClearance {
   preexistencias?: string;      // Patologías preexistentes asentadas (para deslinde ART)
   restricciones?: string;       // Restricciones operativas específicas indicadas
   estudiosRealizados?: string[]; // Batería de estudios (Rx Tórax, ECG, Espirometría, etc.)
+  certificateAttachment?: string; // Foto/escaneo del certificado médico original (base64)
   operatorSignature?: string;   // Firma digital del trabajador notificado (opcional en campo)
   supervisorSignature?: string; // Firma digital del médico evaluador laboral (opcional)
   professionalSignature?: string; // Firma digitalizada del profesional H&S

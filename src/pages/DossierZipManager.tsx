@@ -8,12 +8,14 @@ import {
   Info, Lock
 } from 'lucide-react';
 import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import PremiumHeader from '../components/PremiumHeader';
 import AnimatedPage from '../components/AnimatedPage';
 import toast from 'react-hot-toast';
 import {
   generateDossierZipArchive,
+  collectDossierData,
   DossierGenerationProgress
 } from '../utils/dossierZipGenerator';
 
@@ -29,6 +31,7 @@ const STORAGE_DOSSIER_KEY = 'hys_dossier_history';
 
 export default function DossierZipManager(): React.ReactElement | null {
   const { activeCompany } = useCompany();
+  const { syncCollection, syncPulse } = useSync();
   const navigate = useNavigate();
 
   // Opciones de auditoría
@@ -68,6 +71,19 @@ export default function DossierZipManager(): React.ReactElement | null {
     }
 
     try {
+      const pdRaw = localStorage.getItem('personalData');
+      if (pdRaw) {
+        const pd = JSON.parse(pdRaw);
+        const profName = pd.fullName || pd.name;
+        const profMat = pd.matricula || pd.license;
+        if (profName) setInspectorName(profName);
+        if (profMat) setInspectorReg(profMat);
+      }
+    } catch {
+      // Ignorar error de parsing
+    }
+
+    try {
       const stored = localStorage.getItem(STORAGE_DOSSIER_KEY);
       if (stored) {
         setHistory(JSON.parse(stored));
@@ -75,7 +91,7 @@ export default function DossierZipManager(): React.ReactElement | null {
     } catch {
       // Ignorar error de parsing
     }
-  }, [activeCompany]);
+  }, [activeCompany, syncPulse]);
 
   // Aplicar perfiles de auditoría preconfigurados
   const handleSelectAuditProfile = (profile: string) => {
@@ -125,50 +141,26 @@ export default function DossierZipManager(): React.ReactElement | null {
 
   const activeSectionsCount = Object.values(sections).filter(Boolean).length;
 
-  // Diagnóstico en vivo de la Carpeta de Inspección SRT filtrado por empresa activa
-  const srtReadiness = useMemo(() => {
-    const filterKey = (activeCompany?.name || '').trim().toLowerCase();
-    const countMatching = (keys: string[]) => {
-      let total = 0;
-      for (const k of keys) {
-        const arr = safeGetLocalStorage<any[]>(k, []);
-        if (!Array.isArray(arr)) continue;
-        if (!filterKey) {
-          total += arr.length;
-        } else {
-          total += arr.filter((item) => {
-            if (!item || typeof item !== 'object') return false;
-            const text = [
-              item.empresa,
-              item.companyName,
-              item.company,
-              item.razonSocial,
-              item.facilityName,
-              item.establecimiento,
-              item.client,
-            ]
-              .filter(Boolean)
-              .join(' ')
-              .toLowerCase();
-            return !text || text.includes(filterKey);
-          }).length;
-        }
-      }
-      return total;
-    };
+  // Recolección real de todos los módulos filtrada por empresa activa
+  const dossierSnapshot = useMemo(
+    () => collectDossierData(activeCompany?.name || ''),
+    [activeCompany?.name, syncPulse]
+  );
 
+  // Diagnóstico en vivo de la Carpeta de Inspección SRT basado en claves reales
+  const srtReadiness = useMemo(() => {
     const items = [
-      { id: 'rgrl', label: 'RGRL (Res. 463/09)', count: countMatching(['rgrl_history', 'rgrl_records']), route: '/rgrl' },
-      { id: 'rar', label: 'RAR (Res. 37/10)', count: countMatching(['rar_history', 'rar_records']), route: '/rar' },
-      { id: 'epp', label: 'Entrega EPP (Res. 299/11)', count: countMatching(['ppe_history', 'ppe_deliveries', 'epp_history']), route: '/ppe-tracker' },
-      { id: 'cap', label: 'Capacitaciones', count: countMatching(['training_history', 'training_sessions', 'capacitaciones_history']), route: '/training-management' },
-      { id: 'ext', label: 'Extintores / Carga de Fuego', count: countMatching(['extintores_inventory', 'extintores_list', 'fireload_history']), route: '/extintores' },
-      { id: 'med', label: 'Mediciones (PAT / Lux / Ruido)', count: countMatching(['lighting_history', 'noise_measurements', 'grounding_history', 'thermal_history']), route: '/lighting' },
+      { id: 'rgrl', label: 'RGRL (Res. 463/09)', count: dossierSnapshot.rgrl.length, route: '/rgrl' },
+      { id: 'rar', label: 'RAR (Res. 37/10)', count: dossierSnapshot.rar.length, route: '/rar' },
+      { id: 'epp', label: 'Entrega EPP (Res. 299/11)', count: dossierSnapshot.ppe.length, route: '/ppe-tracker' },
+      { id: 'cap', label: 'Capacitaciones y Charlas', count: dossierSnapshot.trainings.length + dossierSnapshot.toolboxTalks.length, route: '/training-management' },
+      { id: 'ext', label: 'Extintores / Carga de Fuego', count: dossierSnapshot.extinguishers.length + dossierSnapshot.fireLoad.length, route: '/extintores' },
+      { id: 'med', label: 'Mediciones (PAT / Lux / Ruido)', count: dossierSnapshot.lighting.length + dossierSnapshot.noise.length + dossierSnapshot.grounding.length + dossierSnapshot.ventilation.length, route: '/lighting' },
     ];
     const readyCount = items.filter((i) => i.count > 0).length;
     const pct = Math.round((readyCount / items.length) * 100);
     return { items, readyCount, total: items.length, pct };
-  }, [activeCompany]);
+  }, [dossierSnapshot]);
 
   const handleOneClickSrtZip = async () => {
     setSelectedAuditProfile('srt');
@@ -190,7 +182,13 @@ export default function DossierZipManager(): React.ReactElement | null {
         companyAddress,
         allSections,
         auditLabel,
-        (p) => setProgress(p)
+        (p) => setProgress(p),
+        {
+          inspectorName,
+          inspectorReg,
+          companyFilter: activeCompany?.name || '',
+          snapshot: dossierSnapshot,
+        }
       );
       const newHistoryItem: HistoricalDossier = {
         id: `dos-${Date.now()}`,
@@ -202,7 +200,8 @@ export default function DossierZipManager(): React.ReactElement | null {
       const updatedHistory = [newHistoryItem, ...history.slice(0, 9)];
       setHistory(updatedHistory);
       localStorage.setItem(STORAGE_DOSSIER_KEY, JSON.stringify(updatedHistory));
-      toast.success('¡Carpeta de Inspección SRT descargada en ZIP!');
+      syncCollection(STORAGE_DOSSIER_KEY, updatedHistory);
+      toast.success(`¡Carpeta SRT descargada (${dossierSnapshot.totalRecords} registros reales)!`);
     } catch (error) {
       console.error('Error generando carpeta SRT:', error);
       toast.error('Ocurrió un error al compilar la Carpeta SRT');
@@ -237,7 +236,13 @@ export default function DossierZipManager(): React.ReactElement | null {
         companyAddress,
         sections,
         auditLabel,
-        p => setProgress(p)
+        p => setProgress(p),
+        {
+          inspectorName,
+          inspectorReg,
+          companyFilter: activeCompany?.name || '',
+          snapshot: dossierSnapshot,
+        }
       );
 
       // Guardar en historial
@@ -252,8 +257,9 @@ export default function DossierZipManager(): React.ReactElement | null {
       const updatedHistory = [newHistoryItem, ...history.slice(0, 9)];
       setHistory(updatedHistory);
       localStorage.setItem(STORAGE_DOSSIER_KEY, JSON.stringify(updatedHistory));
+      syncCollection(STORAGE_DOSSIER_KEY, updatedHistory);
 
-      toast.success('¡Dossier ZIP compilado y descargado exitosamente!');
+      toast.success(`¡Dossier ZIP compilado con ${dossierSnapshot.totalRecords} registros reales!`);
     } catch (error) {
       console.error('Error generando dossier ZIP:', error);
       toast.error('Ocurrió un error al compilar el archivo ZIP');
@@ -481,35 +487,40 @@ export default function DossierZipManager(): React.ReactElement | null {
                     key: 'programas',
                     folder: '01_Programas_y_Matriz_Legal/',
                     title: 'Programas de Gestión y Matriz Legal',
-                    desc: 'Matriz ISO 45001 & Ley 19.587, Procedimientos de Trabajo Seguro (PTS/SOP) y RGRL Anual.',
+                    desc: 'Matriz ISO 45001 & Ley 19.587, RGRL, RAR, Auditorías Internas y Acciones CAPA.',
+                    count: dossierSnapshot.folderCounts.programas,
                     icon: '📜'
                   },
                   {
                     key: 'mediciones',
                     folder: '02_Protocolos_Mediciones_Dec351/',
                     title: 'Protocolos Oficiales de Medición (Dec. 351/79)',
-                    desc: 'Ventilación y Renovaciones (Anexo III), Puesta a Tierra (Res. 900), Iluminación (Res. 84) y Carga de Fuego.',
+                    desc: 'Carga de Fuego (Anexo VII), Iluminación (Res. 84), Ruido (Res. 85), PAT (Res. 900) y Ventilación.',
+                    count: dossierSnapshot.folderCounts.mediciones,
                     icon: '💨'
                   },
                   {
                     key: 'equipos',
                     folder: '03_Equipos_y_Maquinarias_Criticas/',
-                    title: 'Maquinarias y Equipos Críticos',
-                    desc: 'Autoelevadores Res. SRT 960/15 (Carnets Anexo I y Pre-op) e Inspección de Racks y Estanterías IRAM 38500.',
+                    title: 'Maquinarias, Extintores y Checklists',
+                    desc: 'Inventario de Extintores, Autoelevadores (Res. SRT 960/15) y Checklists de Inspección.',
+                    count: dossierSnapshot.folderCounts.equipos,
                     icon: '🚜'
                   },
                   {
                     key: 'permisos',
                     folder: '04_Permisos_Alto_Riesgo_y_ATS/',
                     title: 'Permisos de Trabajo de Alto Riesgo y ATS',
-                    desc: 'Permisos PTAR (Altura, Caliente NFPA 51B, Espacios Confinados PTSEC, LOTO) y Análisis de Trabajo Seguro.',
+                    desc: 'Análisis de Trabajo Seguro (ATS) y Permisos PTAR (Altura, Caliente, Confinados, LOTO).',
+                    count: dossierSnapshot.folderCounts.permisos,
                     icon: '🛡️'
                   },
                   {
                     key: 'personal',
                     folder: '05_Personal_Capacitacion_y_EPP/',
-                    title: 'Personal, Capacitaciones y Difusión',
-                    desc: 'Constancias de Entrega de EPP Res. SRT 299/11, Charlas de 5 Minutos y Planillas de Notificación con Firma.',
+                    title: 'Personal, Capacitaciones y EPP',
+                    desc: 'Constancias EPP Res. SRT 299/11, Capacitaciones Res. 905/15, Charlas 5\' y Aptitudes Médicas.',
+                    count: dossierSnapshot.folderCounts.personal,
                     icon: '👷'
                   }
                 ].map(sec => (
@@ -525,9 +536,12 @@ export default function DossierZipManager(): React.ReactElement | null {
                     <div className="flex items-start gap-3">
                       <span className="text-xl shrink-0 mt-0.5">{sec.icon}</span>
                       <div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-mono text-xs text-indigo-400 font-bold">{sec.folder}</span>
                           <span className="font-bold text-xs">{sec.title}</span>
+                          <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${sec.count > 0 ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-slate-800 text-slate-400'}`}>
+                            {sec.count} reg.
+                          </span>
                         </div>
                         <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">{sec.desc}</p>
                       </div>
@@ -593,40 +607,38 @@ export default function DossierZipManager(): React.ReactElement | null {
             <p className="text-indigo-400 font-bold mb-2">
               📦 Dossier_Inspeccion_HyS_{companyName.replace(/[^a-zA-Z0-9]/g, '_')}_{new Date().toISOString().split('T')[0]}.zip
             </p>
-            <p className="text-amber-300 ml-4">├── 📄 00_INDICE_Y_ACTA_DEL_DOSSIER.pdf (Carátula pericial oficial)</p>
+            <p className="text-amber-300 ml-4">├── 📄 00_INDICE_Y_ACTA_DEL_DOSSIER.pdf (Carátula pericial firmada por {inspectorName})</p>
             {sections['programas'] && (
               <>
-                <p className="text-indigo-300 ml-4">├── 📁 01_Programas_y_Matriz_Legal/</p>
-                <p className="text-slate-400 ml-8">│   ├── 📄 Matriz_Cumplimiento_Legal_ISO45001.pdf</p>
-                <p className="text-slate-400 ml-8">│   └── 📄 LEAME_PROCEDIMIENTOS.txt</p>
+                <p className="text-indigo-300 ml-4">├── 📁 01_Programas_y_Matriz_Legal/ ({dossierSnapshot.folderCounts.programas} reg.)</p>
+                <p className="text-slate-400 ml-8">│   └── 📄 Matriz_Cumplimiento_Legal_y_CAPA.pdf</p>
               </>
             )}
             {sections['mediciones'] && (
               <>
-                <p className="text-indigo-300 ml-4">├── 📁 02_Protocolos_Mediciones_Dec351/</p>
-                <p className="text-slate-400 ml-8">│   ├── 📄 Protocolo_Ventilacion_Dec351_Cap11.pdf</p>
-                <p className="text-slate-400 ml-8">│   └── 📄 RESUMEN_CALIBRACION_INSTRUMENTAL.txt</p>
+                <p className="text-indigo-300 ml-4">├── 📁 02_Protocolos_Mediciones_Dec351/ ({dossierSnapshot.folderCounts.mediciones} reg.)</p>
+                <p className="text-slate-400 ml-8">│   └── 📄 Protocolos_Mediciones_y_Carga_Fuego.pdf</p>
               </>
             )}
             {sections['equipos'] && (
               <>
-                <p className="text-indigo-300 ml-4">├── 📁 03_Equipos_y_Maquinarias_Criticas/</p>
-                <p className="text-slate-400 ml-8">│   ├── 📄 Registro_Autoelevadores_Res_SRT_960_15.pdf</p>
-                <p className="text-slate-400 ml-8">│   └── 📄 Informe_Inspeccion_Racks_IRAM38500.pdf</p>
+                <p className="text-indigo-300 ml-4">├── 📁 03_Equipos_y_Maquinarias_Criticas/ ({dossierSnapshot.folderCounts.equipos} reg.)</p>
+                <p className="text-slate-400 ml-8">│   └── 📄 Registro_Extintores_Equipos_y_Checklists.pdf</p>
               </>
             )}
             {sections['permisos'] && (
               <>
-                <p className="text-indigo-300 ml-4">├── 📁 04_Permisos_Alto_Riesgo_y_ATS/</p>
-                <p className="text-slate-400 ml-8">│   └── 📄 REGISTRO_PERMISOS_VALIDADOS.txt</p>
+                <p className="text-indigo-300 ml-4">├── 📁 04_Permisos_Alto_Riesgo_y_ATS/ ({dossierSnapshot.folderCounts.permisos} reg.)</p>
+                <p className="text-slate-400 ml-8">│   └── 📄 Registro_ATS_y_Permisos_PTAR.pdf</p>
               </>
             )}
             {sections['personal'] && (
               <>
-                <p className="text-indigo-300 ml-4">└── 📁 05_Personal_Capacitacion_y_EPP/</p>
-                <p className="text-slate-400 ml-8">    └── 📄 PLANILLA_RES_SRT_299_11.txt</p>
+                <p className="text-indigo-300 ml-4">├── 📁 05_Personal_Capacitacion_y_EPP/ ({dossierSnapshot.folderCounts.personal} reg.)</p>
+                <p className="text-slate-400 ml-8">│   └── 📄 Registro_EPP_Capacitaciones_y_Charlas.pdf</p>
               </>
             )}
+            <p className="text-emerald-400 ml-4">└── 📄 RESUMEN_DATOS_DOSSIER.json (Manifiesto de trazabilidad — {dossierSnapshot.totalRecords} registros)</p>
           </div>
         </div>
 

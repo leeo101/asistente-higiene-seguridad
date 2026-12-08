@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Zap,
   ArrowLeft,
@@ -17,7 +17,9 @@ import {
   Download,
   User,
   Award,
-  X
+  X,
+  FlaskConical,
+  Wand2
 } from 'lucide-react';
 import { useCompany } from '../contexts/CompanyContext';
 import PremiumHeader from '../components/PremiumHeader';
@@ -25,84 +27,149 @@ import AnimatedPage from '../components/AnimatedPage';
 import SignatureCanvas from '../components/SignatureCanvas';
 import PdfSignatures from '../components/PdfSignatures';
 import ATEXPdfGenerator from '../components/ATEXPdfGenerator';
+import ATEXSignModal from '../components/ATEXSignModal';
 import {
   ATEXZoneAssessment,
   ATEXEquipmentItem,
   ATEXSafetyControls,
   ATEX_ZONES_GUIDE,
-  ATEX_MANDATORY_CONTROLS
+  ATEX_MANDATORY_CONTROLS,
+  ATEX_SUBSTANCES_PRESETS,
+  suggestATEXZone,
+  validateATEXEquipment,
+  evaluateATEXAssessmentStatus,
+  getRequiredTempClass,
+  type ReleaseGrade
 } from '../data/atexData';
 import { generatePdfBlob, printElementAsDocument } from '../utils/pdfHelper';
 import toast from 'react-hot-toast';
 
 export default function ATEXAssessmentForm(): React.ReactElement | null {
   const navigate = useNavigate();
+  const location = useLocation();
+  const editAssessment = (location.state as any)?.editAssessment as ATEXZoneAssessment | undefined;
   const { activeCompany } = useCompany();
   const printRef = useRef<HTMLDivElement>(null);
 
-  const [assessmentNumber] = useState(`ATEX-${Date.now().toString().slice(-6)}`);
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
-  const [facilityName, setFacilityName] = useState(activeCompany?.name || '');
-  const [areaName, setAreaName] = useState('');
-  const [substanceType, setSubstanceType] = useState<'gas_vapor' | 'combustible_dust' | 'hybrid'>('gas_vapor');
-  const [substanceName, setSubstanceName] = useState('');
-  const [flashPointC, setFlashPointC] = useState<string>('');
-  const [lelPercent, setLelPercent] = useState<string>('');
-  const [ignitionTempC, setIgnitionTempC] = useState<string>('');
+  const [assessmentNumber] = useState(editAssessment?.assessmentNumber || `ATEX-${Date.now().toString().slice(-6)}`);
+  const [date, setDate] = useState(editAssessment?.date || new Date().toISOString().split('T')[0]);
+  const [facilityName, setFacilityName] = useState(editAssessment?.facilityName || activeCompany?.name || '');
+  const [areaName, setAreaName] = useState(editAssessment?.areaName || '');
+  const [substanceType, setSubstanceType] = useState<'gas_vapor' | 'combustible_dust' | 'hybrid'>(
+    editAssessment?.substanceType || 'gas_vapor'
+  );
+  const [substanceName, setSubstanceName] = useState(editAssessment?.substanceName || '');
+  const [flashPointC, setFlashPointC] = useState<string>(
+    editAssessment?.flashPointC !== undefined ? String(editAssessment.flashPointC) : ''
+  );
+  const [lelPercent, setLelPercent] = useState<string>(
+    editAssessment?.lelPercent !== undefined ? String(editAssessment.lelPercent) : ''
+  );
+  const [ignitionTempC, setIgnitionTempC] = useState<string>(
+    editAssessment?.ignitionTempC !== undefined ? String(editAssessment.ignitionTempC) : ''
+  );
 
-  const [assignedZone, setAssignedZone] = useState<'0' | '1' | '2' | '20' | '21' | '22'>('1');
-  const [ventilationType, setVentilationType] = useState<'natural' | 'forced_mechanical' | 'none'>('forced_mechanical');
-  const [ventilationDegree, setVentilationDegree] = useState<'high' | 'medium' | 'low'>('medium');
+  const [assignedZone, setAssignedZone] = useState<'0' | '1' | '2' | '20' | '21' | '22'>(
+    (editAssessment?.assignedZone && editAssessment.assignedZone !== 'unclassified'
+      ? editAssessment.assignedZone
+      : '1') as '0' | '1' | '2' | '20' | '21' | '22'
+  );
+  const [releaseGrade, setReleaseGrade] = useState<ReleaseGrade>('primary');
+  const [ventilationType, setVentilationType] = useState<'natural' | 'forced_mechanical' | 'none'>(
+    editAssessment?.ventilationType || 'forced_mechanical'
+  );
+  const [ventilationDegree, setVentilationDegree] = useState<'high' | 'medium' | 'low'>(
+    editAssessment?.ventilationDegree || 'medium'
+  );
 
-  const [safetyControls, setSafetyControls] = useState<ATEXSafetyControls>({
-    groundingBonding: true,
-    gasDetectionSystem: true,
-    nonSparkingTools: true,
-    antistaticFootwearRequired: true,
-    hotWorkPermitMandatory: true,
-    exConduitSealsVerified: true,
-    explosionReliefVenting: true,
-    areaSignageAtExPosted: true
-  });
+  const [safetyControls, setSafetyControls] = useState<ATEXSafetyControls>(
+    editAssessment?.safetyControls || {
+      groundingBonding: false,
+      gasDetectionSystem: false,
+      nonSparkingTools: false,
+      antistaticFootwearRequired: false,
+      hotWorkPermitMandatory: false,
+      exConduitSealsVerified: false,
+      explosionReliefVenting: false,
+      areaSignageAtExPosted: false
+    }
+  );
 
   // Equipos Ex
-  const [equipmentList, setEquipmentList] = useState<ATEXEquipmentItem[]>([
-    {
-      id: 'eq_1',
-      tag: 'MOT-01',
-      description: 'Motor de bomba de trasvase de solventes inflamables',
-      exMarking: 'II 2G Ex d IIC T4 Gb',
-      protectionMode: 'Ex_d',
-      gasGroup: 'IIC',
-      tempClass: 'T4',
-      ipRating: 'IP66',
-      certificateNumber: 'INTI-ATEX-2024-014',
-      complianceStatus: 'compliant'
-    }
-  ]);
+  const [equipmentList, setEquipmentList] = useState<ATEXEquipmentItem[]>(
+    editAssessment?.equipmentList || [
+      {
+        id: 'eq_1',
+        tag: 'MOT-01',
+        description: 'Motor de bomba de trasvase de solventes inflamables',
+        exMarking: 'II 2G Ex d IIC T4 Gb',
+        protectionMode: 'Ex_d',
+        gasGroup: 'IIC',
+        tempClass: 'T4',
+        ipRating: 'IP66',
+        certificateNumber: 'INTI-ATEX-2024-014',
+        complianceStatus: 'compliant'
+      }
+    ]
+  );
 
   // Personal Responsable y Firmas Digitalizadas (estilo ATS)
-  const [operatorName, setOperatorName] = useState('');
-  const [operatorLicense, setOperatorLicense] = useState('');
-  const [plantResponsible, setPlantResponsible] = useState('');
-  const [plantResponsibleRole, setPlantResponsibleRole] = useState('Jefatura de Planta / Mantenimiento');
-  const [auditorName, setAuditorName] = useState('');
-  const [auditorEnrollment, setAuditorEnrollment] = useState('');
-  const [professionalTitle, setProfessionalTitle] = useState('ESPECIALISTA EN HIGIENE Y SEGURIDAD LABORAL');
+  const [operatorName, setOperatorName] = useState(editAssessment?.operatorName || '');
+  const [operatorLicense, setOperatorLicense] = useState(editAssessment?.operatorLicense || '');
+  const [plantResponsible, setPlantResponsible] = useState(editAssessment?.plantResponsible || '');
+  const [plantResponsibleRole, setPlantResponsibleRole] = useState(
+    editAssessment?.plantResponsibleRole || 'Jefatura de Planta / Mantenimiento'
+  );
+  const [auditorName, setAuditorName] = useState(editAssessment?.auditorName || '');
+  const [auditorEnrollment, setAuditorEnrollment] = useState(editAssessment?.auditorEnrollment || '');
+  const [professionalTitle, setProfessionalTitle] = useState(
+    editAssessment?.professionalTitle || 'ESPECIALISTA EN HIGIENE Y SEGURIDAD LABORAL'
+  );
 
-  const [operatorSig, setOperatorSig] = useState<string | null>(null);
-  const [plantResponsibleSig, setPlantResponsibleSig] = useState<string | null>(null);
-  const [auditorSig, setAuditorSig] = useState<string | null>(null);
-  const [professionalStamp, setProfessionalStamp] = useState<string | null>(null);
+  const [operatorSig, setOperatorSig] = useState<string | null>(editAssessment?.operatorSignature || null);
+  const [plantResponsibleSig, setPlantResponsibleSig] = useState<string | null>(
+    editAssessment?.plantResponsibleSignature || null
+  );
+  const [auditorSig, setAuditorSig] = useState<string | null>(editAssessment?.auditorSignature || null);
+  const [professionalStamp, setProfessionalStamp] = useState<string | null>(editAssessment?.professionalStamp || null);
 
-  const [showSignatures, setShowSignatures] = useState({
-    operator: true,
-    supervisor: true,
-    professional: true
-  });
+  const [showSignatures, setShowSignatures] = useState(
+    editAssessment?.showSignatures || {
+      operator: true,
+      supervisor: true,
+      professional: true
+    }
+  );
 
-  const [notes, setNotes] = useState('');
+  const [notes, setNotes] = useState(editAssessment?.notes || '');
   const [showPreviewModal, setShowPreviewModal] = useState(false);
+  const [showSignModal, setShowSignModal] = useState(false);
+
+  const parsedIgnitionC = ignitionTempC !== '' ? parseFloat(ignitionTempC) : undefined;
+  const zoneSuggestion = useMemo(
+    () => suggestATEXZone(substanceType, releaseGrade, ventilationDegree),
+    [substanceType, releaseGrade, ventilationDegree]
+  );
+  const assessmentEval = useMemo(
+    () => evaluateATEXAssessmentStatus(equipmentList, safetyControls, assignedZone, parsedIgnitionC),
+    [equipmentList, safetyControls, assignedZone, parsedIgnitionC]
+  );
+
+  const applySubstancePreset = (presetId: string) => {
+    const preset = ATEX_SUBSTANCES_PRESETS.find((p) => p.id === presetId);
+    if (!preset) return;
+    setSubstanceType(preset.substanceType);
+    setSubstanceName(preset.name);
+    setFlashPointC(preset.flashPointC !== undefined ? String(preset.flashPointC) : '');
+    setLelPercent(preset.lelPercent !== undefined ? String(preset.lelPercent) : '');
+    setIgnitionTempC(String(preset.ignitionTempC));
+    if (preset.substanceType === 'combustible_dust' && ['0', '1', '2'].includes(assignedZone)) {
+      setAssignedZone('21');
+    } else if (preset.substanceType === 'gas_vapor' && ['20', '21', '22'].includes(assignedZone)) {
+      setAssignedZone('1');
+    }
+    toast.success(`Datos físico-químicos de ${preset.name} precargados`);
+  };
 
   // Precargar datos del profesional H&S desde Configuración (igual que en ATS y Arc Flash)
   useEffect(() => {
@@ -184,12 +251,20 @@ export default function ATEXAssessmentForm(): React.ReactElement | null {
       prev.map(e => {
         if (e.id !== id) return e;
         const updated = { ...e, [field]: value };
-        // Actualizar marcado Ex sugerido automáticamente si cambia modo, grupo o clase T
+        // Actualizar marcado Ex sugerido automáticamente según Zona asignada (IEC 60079-14)
         if (field === 'protectionMode' || field === 'gasGroup' || field === 'tempClass') {
           const modeLabel = updated.protectionMode.replace('_', ' ');
-          const isDust = updated.gasGroup.startsWith('III');
-          const cat = isDust ? 'II 2D' : 'II 2G';
-          const epl = isDust ? 'Db' : 'Gb';
+          const isDust = updated.gasGroup.startsWith('III') || ['20', '21', '22'].includes(assignedZone);
+          const zoneMap: Record<string, { cat: string; epl: string }> = {
+            '0':  { cat: 'II 1G', epl: 'Ga' },
+            '1':  { cat: 'II 2G', epl: 'Gb' },
+            '2':  { cat: 'II 3G', epl: 'Gc' },
+            '20': { cat: 'II 1D', epl: 'Da' },
+            '21': { cat: 'II 2D', epl: 'Db' },
+            '22': { cat: 'II 3D', epl: 'Dc' }
+          };
+          const fallback = isDust ? { cat: 'II 2D', epl: 'Db' } : { cat: 'II 2G', epl: 'Gb' };
+          const { cat, epl } = zoneMap[assignedZone] || fallback;
           updated.exMarking = `${cat} ${modeLabel} ${updated.gasGroup} ${updated.tempClass} ${epl}`;
         }
         return updated;
@@ -227,9 +302,9 @@ export default function ATEXAssessmentForm(): React.ReactElement | null {
     professionalStamp,
     professionalTitle,
     showSignatures,
-    status: 'valid',
+    status: assessmentEval.status,
     notes: notes.trim() || undefined,
-    createdAt: new Date().toISOString()
+    createdAt: editAssessment?.createdAt || new Date().toISOString()
   }), [
     activeCompany,
     assessmentNumber,
@@ -258,6 +333,8 @@ export default function ATEXAssessmentForm(): React.ReactElement | null {
     professionalStamp,
     professionalTitle,
     showSignatures,
+    assessmentEval.status,
+    editAssessment?.createdAt,
     notes
   ]);
 
@@ -296,13 +373,14 @@ export default function ATEXAssessmentForm(): React.ReactElement | null {
       return;
     }
 
-    const newAssessment: ATEXZoneAssessment = {
+    const savedAssessment: ATEXZoneAssessment = {
       ...currentAssessmentObject,
-      id: `atex_${Date.now()}`,
+      id: editAssessment?.id || `atex_${Date.now()}`,
       areaName: areaName.trim(),
       substanceName: substanceName.trim(),
       auditorName: auditorName.trim(),
-      createdAt: new Date().toISOString()
+      status: assessmentEval.status,
+      createdAt: editAssessment?.createdAt || new Date().toISOString()
     };
 
     const raw = localStorage.getItem('atex_assessments_db');
@@ -310,14 +388,33 @@ export default function ATEXAssessmentForm(): React.ReactElement | null {
     if (raw) {
       try {
         list = JSON.parse(raw);
-      } catch (err) {
+      } catch {
         // ignore
       }
     }
-    list.unshift(newAssessment);
+
+    if (editAssessment?.id) {
+      const idx = list.findIndex((item) => item.id === editAssessment.id);
+      if (idx >= 0) {
+        list[idx] = savedAssessment;
+      } else {
+        list.unshift(savedAssessment);
+      }
+    } else {
+      list.unshift(savedAssessment);
+    }
+
     localStorage.setItem('atex_assessments_db', JSON.stringify(list));
 
-    toast.success('Estudio de clasificación de área ATEX guardado exitosamente');
+    if (assessmentEval.status === 'action_required') {
+      toast('Estudio guardado con estado ACCIÓN REQUERIDA (revisá equipos no conformes o controles pendientes)', {
+        icon: '⚠️'
+      });
+    } else {
+      toast.success(
+        editAssessment ? 'Estudio ATEX actualizado exitosamente' : 'Estudio de clasificación de área ATEX guardado exitosamente'
+      );
+    }
     navigate('/atex');
   };
 
@@ -360,7 +457,63 @@ export default function ATEXAssessmentForm(): React.ReactElement | null {
             >
               <ArrowLeft size={16} /> Volver al padrón de estudios ATEX
             </button>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => setShowSignModal(true)}
+                style={{
+                  backgroundColor: '#eab308',
+                  color: '#0f172a',
+                  border: 'none',
+                  borderRadius: '8px',
+                  padding: '6px 14px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  cursor: 'pointer',
+                  fontWeight: 900,
+                  fontSize: '12px',
+                  minHeight: 'unset'
+                }}
+              >
+                <Zap size={14} /> Emitir Cartel EX
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/hot-work')}
+                style={{
+                  backgroundColor: '#dc2626',
+                  color: '#ffffff',
+                  border: 'none',
+                  borderRadius: '8px',
+                  padding: '6px 14px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  cursor: 'pointer',
+                  fontWeight: 800,
+                  fontSize: '12px',
+                  minHeight: 'unset'
+                }}
+              >
+                <Flame size={14} /> Permiso Trabajo en Caliente
+              </button>
+            </div>
           </div>
+
+          {/* Alerta global de estado técnico del estudio */}
+          {assessmentEval.nonCompliantCount > 0 && (
+            <div className="mb-5 p-4 rounded-2xl bg-red-50 dark:bg-red-950/40 border border-red-300 dark:border-red-800 flex items-start gap-3">
+              <AlertTriangle size={20} className="text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+              <div className="text-xs text-red-800 dark:text-red-200">
+                <strong className="block font-black uppercase tracking-wide">
+                  Atención: {assessmentEval.nonCompliantCount} equipo(s) con incompatibilidad IEC 60079
+                </strong>
+                El estudio se guardará con estado <strong>ACCIÓN REQUERIDA</strong> hasta adecuar los equipos no conformes a la Zona {assignedZone} y temperatura de autoignición.
+              </div>
+            </div>
+          )}
 
           <form onSubmit={handleSave} className="space-y-6">
             {/* ========================================================
@@ -379,6 +532,29 @@ export default function ATEXAssessmentForm(): React.ReactElement | null {
                     Datos del establecimiento, sector operativo y propiedades físico-químicas de la sustancia (FDS / SGA)
                   </p>
                 </div>
+              </div>
+
+              {/* Biblioteca rápida de Sustancias ATEX */}
+              <div className="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-800/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-xs font-bold text-amber-900 dark:text-amber-300">
+                  <FlaskConical size={16} className="shrink-0" />
+                  <span>Cargar sustancia típica (autocompleta Flash Point, LEL, Autoignición y Grupo Ex):</span>
+                </div>
+                <select
+                  defaultValue=""
+                  onChange={(e) => {
+                    if (e.target.value) applySubstancePreset(e.target.value);
+                  }}
+                  style={{ backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#f59e0b' }}
+                  className="text-xs font-bold px-3 py-2 border rounded-lg outline-none sm:w-72"
+                >
+                  <option value="">-- Seleccionar sustancia de referencia --</option>
+                  {ATEX_SUBSTANCES_PRESETS.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} ({p.gasGroup} / {p.recommendedTempClass})
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
@@ -548,6 +724,53 @@ export default function ATEXAssessmentForm(): React.ReactElement | null {
                 >
                   ZONA {assignedZone} · {zoneInfo.epl} ({zoneInfo.category})
                 </span>
+              </div>
+
+              {/* Asistente de Zonificación IEC 60079-10-1 / 10-2 */}
+              <div className="p-4 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/60 space-y-3">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <div className="flex items-center gap-2 text-xs font-extrabold text-indigo-900 dark:text-indigo-200 uppercase tracking-wide">
+                    <Wand2 size={15} /> Asistente de Zonificación (IEC 60079-10-1 / 10-2)
+                  </div>
+                  <span className="text-[11px] font-bold text-indigo-700 dark:text-indigo-300">
+                    Clase térmica mínima sugerida: <strong>{getRequiredTempClass(parsedIgnitionC)}</strong>
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                      Grado de Escape de la Fuente
+                    </label>
+                    <select
+                      value={releaseGrade}
+                      onChange={(e) => setReleaseGrade(e.target.value as ReleaseGrade)}
+                      style={{ backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#cbd5e1' }}
+                      className="w-full text-xs font-semibold px-3 py-2 border rounded-lg outline-none"
+                    >
+                      <option value="continuous">Continuo (interior tanque / permanente)</option>
+                      <option value="primary">Primario (frecuente en operación normal)</option>
+                      <option value="secondary">Secundario (fuga accidental / falla)</option>
+                    </select>
+                  </div>
+                  <div className="text-xs text-slate-700 dark:text-slate-200 bg-white/80 dark:bg-slate-900/60 p-2.5 rounded-lg border border-indigo-200/70 dark:border-indigo-800">
+                    <div className="font-black text-indigo-700 dark:text-indigo-300">
+                      Sugerencia: ZONA {zoneSuggestion.zone}
+                    </div>
+                    <div className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug mt-0.5">
+                      {zoneSuggestion.rationale}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAssignedZone(zoneSuggestion.zone);
+                      toast.success(`Zona ${zoneSuggestion.zone} aplicada según matriz IEC 60079-10`);
+                    }}
+                    className="w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white border-none text-xs font-extrabold cursor-pointer transition-colors"
+                  >
+                    Aplicar Zona {zoneSuggestion.zone}
+                  </button>
+                </div>
               </div>
 
               {/* Tarjetas Interactivas de Selección de Zona ATEX */}
@@ -885,8 +1108,9 @@ export default function ATEXAssessmentForm(): React.ReactElement | null {
 
               <div className="space-y-4">
                 {equipmentList.map((eq, idx) => {
-                  const isCompliant = eq.complianceStatus === 'compliant';
-                  const isNonCompliant = eq.complianceStatus === 'non_compliant';
+                  const techCheck = validateATEXEquipment(eq, assignedZone, parsedIgnitionC);
+                  const isNonCompliant = eq.complianceStatus === 'non_compliant' || !techCheck.valid;
+                  const isCompliant = eq.complianceStatus === 'compliant' && techCheck.valid;
 
                   return (
                     <div
@@ -901,6 +1125,18 @@ export default function ATEXAssessmentForm(): React.ReactElement | null {
                       }}
                       className="p-4 rounded-2xl space-y-3"
                     >
+                      {!techCheck.valid && (
+                        <div className="p-2.5 rounded-xl bg-red-100 border border-red-300 text-red-900 text-xs space-y-1">
+                          <div className="font-black flex items-center gap-1.5 uppercase text-[11px]">
+                            <AlertTriangle size={14} className="shrink-0" /> Incompatibilidad técnica IEC 60079 detectada:
+                          </div>
+                          <ul className="m-0 pl-4 list-disc space-y-0.5 font-semibold text-[11px]">
+                            {techCheck.errors.map((err, eIdx) => (
+                              <li key={eIdx}>{err}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
                       <div className="flex items-center justify-between flex-wrap gap-2">
                         <div className="flex items-center gap-2">
                           <span
@@ -1499,7 +1735,7 @@ export default function ATEXAssessmentForm(): React.ReactElement | null {
                   }}
                 >
                   <Save size={16} />
-                  <span>Guardar Estudio ATEX</span>
+                  <span>{editAssessment ? 'Actualizar Estudio ATEX' : 'Guardar Estudio ATEX'}</span>
                 </button>
               </div>
             </div>
@@ -1639,6 +1875,14 @@ export default function ATEXAssessmentForm(): React.ReactElement | null {
               />
             </div>
           </div>
+        )}
+
+        {/* MODAL DE CARTEL EX IMPRIMIBLE */}
+        {showSignModal && (
+          <ATEXSignModal
+            assessment={currentAssessmentObject}
+            onClose={() => setShowSignModal(false)}
+          />
         )}
       </div>
     </AnimatedPage>

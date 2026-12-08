@@ -11,14 +11,16 @@ import {
   User,
   FileText,
   ShieldCheck,
-  AlertTriangle
+  AlertTriangle,
+  Download,
+  ClipboardCheck
 } from 'lucide-react';
 import ShareModal from '../components/ShareModal';
 import { usePaywall } from '../hooks/usePaywall';
 import { useSync } from '../contexts/SyncContext';
 import AiReportPdfGenerator from '../components/AiReportPdfGenerator';
 import { toast } from 'react-hot-toast';
-import { printElementAsDocument } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 
 export default function AIReport(): React.ReactElement | null {
@@ -186,6 +188,95 @@ export default function AIReport(): React.ReactElement | null {
       }
     });
 
+  const handleDownloadDirectPdf = () =>
+    requirePro(async () => {
+      handleSaveChanges();
+      const toastId = toast.loading('Generando PDF oficial A4...');
+      try {
+        await new Promise((r) => setTimeout(r, 150));
+        const blob = await generatePdfBlob('pdf-content', false);
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        const slug = (company || 'Inspeccion').replace(/\s+/g, '_').slice(0, 30);
+        const isoDate = new Date().toISOString().split('T')[0];
+        link.href = url;
+        link.download = `Informe_CamaraIA_${slug}_${isoDate}.pdf`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        toast.success('PDF descargado correctamente', { id: toastId });
+      } catch (err) {
+        console.error('[AIReport] Error generando PDF directo:', err);
+        toast.error('No se pudo generar el PDF directo; probá con Imprimir A4.', { id: toastId });
+      }
+    });
+
+  const handleCreateCapaFromReport = () => {
+    const detections: any[] = Array.isArray(data?.analysis?.detections) ? data.analysis.detections : [];
+    const missingPpe: string[] = [];
+    if (!isGeneralRisks) {
+      if (!ppeOverrides.helmetUsed) missingPpe.push('Casco');
+      if (!ppeOverrides.shoesUsed) missingPpe.push('Calzado de seguridad');
+      if (!ppeOverrides.glovesUsed) missingPpe.push('Guantes');
+      if (!ppeOverrides.clothingUsed) missingPpe.push('Ropa de trabajo / Chaleco');
+    }
+
+    const due = new Date();
+    const riskLower = riskLevel.toLowerCase();
+    const priority =
+      riskLower.includes('crít') || riskLower.includes('crit')
+        ? 'critical'
+        : riskLower.includes('alt')
+        ? 'high'
+        : riskLower.includes('med')
+        ? 'medium'
+        : 'low';
+    due.setDate(due.getDate() + (priority === 'critical' ? 3 : priority === 'high' ? 7 : 15));
+
+    const nowIso = new Date().toISOString();
+    const summaryText = isGeneralRisks
+      ? detections.map((d: any) => `${d.label}: ${d.recommendation || 'Corregir desvío'}`).join('\n• ') ||
+        immediateAction ||
+        'Regularizar condición insegura detectada por Cámara IA.'
+      : missingPpe.length > 0
+      ? `Falta de EPP obligatorio detectado en puesto: ${missingPpe.join(', ')}. ${immediateAction || ''}`
+      : immediateAction || 'Verificación preventiva de EPP registrada por Cámara IA.';
+
+    const newCapa = {
+      id: `CAPA-IA-${Date.now()}`,
+      title: `[Cámara IA] ${isGeneralRisks ? 'Desvío en' : 'Incumplimiento EPP en'} ${location || company}`,
+      description: summaryText,
+      capaType: 'corrective',
+      source: 'inspection',
+      priority,
+      originDate: nowIso.split('T')[0],
+      dueDate: due.toISOString().split('T')[0],
+      responsible: workerName || '',
+      team: [],
+      relatedProcess: `${company} — ${location}`,
+      problemStatement: data?.analysis?.generalAssessment || summaryText,
+      rootCauseMethod: '5why',
+      rootCauseAnalysis: '',
+      immediateActions: [],
+      correctiveActions: [],
+      controlType: isGeneralRisks ? 'engineering' : 'ppe',
+      effectivenessCriteria: 'Nueva captura con Cámara IA verificando condición conforme',
+      status: 'open',
+      createdAt: nowIso,
+      openedAt: nowIso,
+      completedAt: '',
+      closedAt: '',
+      observations: notes || 'Escalado en 1 clic desde Informe de Cámara IA.'
+    };
+
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const updated = [newCapa, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success('Hallazgo escalado a CAPA correctamente ✅');
+  };
+
   return (
     <div className="container max-w-5xl mx-auto pt-4 md:pt-8 pb-28 px-3 sm:px-4">
       <ShareModal
@@ -211,7 +302,7 @@ export default function AIReport(): React.ReactElement | null {
           <span>VOLVER AL HISTORIAL</span>
         </button>
 
-        <div className="grid grid-cols-3 sm:flex items-center gap-2 w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
           <button
             type="button"
             onClick={handleSaveChanges}
@@ -220,6 +311,15 @@ export default function AIReport(): React.ReactElement | null {
           >
             <Save size={15} className="shrink-0" />
             <span>Guardar</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleCreateCapaFromReport}
+            style={{ margin: 0, padding: '0 12px', height: '40px', fontSize: '0.76rem' }}
+            className="flex items-center justify-center gap-1.5 rounded-xl font-extrabold text-white bg-amber-600 hover:bg-amber-500 border-none cursor-pointer shadow-sm transition-all whitespace-nowrap"
+          >
+            <ClipboardCheck size={15} className="shrink-0" />
+            <span>Crear CAPA</span>
           </button>
           <button
             type="button"
@@ -235,12 +335,21 @@ export default function AIReport(): React.ReactElement | null {
           </button>
           <button
             type="button"
+            onClick={handleDownloadDirectPdf}
+            style={{ margin: 0, padding: '0 12px', height: '40px', fontSize: '0.76rem' }}
+            className="flex items-center justify-center gap-1.5 rounded-xl font-extrabold text-white bg-violet-600 hover:bg-violet-500 border-none cursor-pointer shadow-sm transition-all whitespace-nowrap"
+          >
+            <Download size={15} className="shrink-0" />
+            <span>Descargar PDF</span>
+          </button>
+          <button
+            type="button"
             onClick={handlePrint}
             style={{ margin: 0, padding: '0 12px', height: '40px', fontSize: '0.76rem' }}
             className="flex items-center justify-center gap-1.5 rounded-xl font-extrabold text-white bg-emerald-600 hover:bg-emerald-500 border-none cursor-pointer shadow-sm transition-all whitespace-nowrap"
           >
             <Printer size={15} className="shrink-0" />
-            <span>PDF A4</span>
+            <span>Imprimir A4</span>
           </button>
         </div>
       </div>

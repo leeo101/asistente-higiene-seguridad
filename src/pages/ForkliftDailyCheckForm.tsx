@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
 import { usePaywall } from '../hooks/usePaywall';
 import toast from 'react-hot-toast';
 import { safeGetLocalStorage } from '../utils/storageHelper';
@@ -29,13 +30,16 @@ import {
   ForkliftDailyCheck,
   DAILY_INSPECTION_ITEMS,
   DEFAULT_FORKLIFT_VEHICLES,
-  DEFAULT_FORKLIFT_DRIVERS
+  DEFAULT_FORKLIFT_DRIVERS,
+  validateForkliftDriverEligibility,
+  validateForkliftVehicleReadiness
 } from '../data/forkliftSrt960Data';
 
 export default function ForkliftDailyCheckForm(): React.ReactElement | null {
   const navigate = useNavigate();
   const location = useLocation();
   const { activeCompany } = useCompany();
+  const { syncCollection } = useSync();
   const { requirePro } = usePaywall();
 
   useDocumentTitle('Checklist Pre-operacional de Autoelevador - Res. SRT 960/15');
@@ -112,42 +116,40 @@ export default function ForkliftDailyCheckForm(): React.ReactElement | null {
     });
     setResponses(initialResponses);
 
-    // Cargar perfil profesional
-    const savedData = safeGetLocalStorage('personalData', null);
-    const savedSigData = safeGetLocalStorage('signature_stamp_data', null);
-    const legacySig = safeGetLocalStorage('digital_signature', null);
+    // Cargar perfil profesional (safeGetLocalStorage ya devuelve objeto parseado)
+    const savedData = safeGetLocalStorage<any>('personalData', null);
+    const savedSigData =
+      safeGetLocalStorage<any>('signatureStampData', null) ||
+      safeGetLocalStorage<any>('signature_stamp_data', null);
+    const legacySig =
+      localStorage.getItem('capturedSignature') ||
+      localStorage.getItem('digital_signature') ||
+      null;
 
-    let sig = legacySig || null;
-    let stp = null;
+    let sig: string | null = legacySig;
+    let stp: string | null = null;
     if (savedSigData) {
-      try {
-        const parsed = JSON.parse(savedSigData);
-        sig = parsed?.signature || sig;
-        stp = parsed?.stamp || null;
-      } catch {
+      if (typeof savedSigData === 'string') {
         if (savedSigData.startsWith('data:')) sig = savedSigData;
+      } else if (typeof savedSigData === 'object') {
+        sig = savedSigData.signature || sig;
+        stp = savedSigData.stamp || null;
       }
     }
 
-    if (savedData) {
-      try {
-        const pd = JSON.parse(savedData);
-        const userProf = pd?.profession || pd?.profesion || '';
-        const defaultRole =
-          userProf && userProf.trim() !== '' && userProf !== 'Técnico' && userProf !== 'PROFESIONAL'
-            ? userProf.trim()
-            : 'Técnico Universitario en Higiene y Seguridad Laboral';
+    if (savedData && typeof savedData === 'object') {
+      const userProf = savedData.profession || savedData.profesion || '';
+      const defaultRole =
+        userProf && userProf.trim() !== '' && userProf !== 'Técnico' && userProf !== 'PROFESIONAL'
+          ? userProf.trim()
+          : 'Técnico Universitario en Higiene y Seguridad Laboral';
 
-        setProfessionalName(pd?.name || pd?.fullName || '');
-        setProfessionalLicense(pd?.license || pd?.matricula || '');
-        setProfessionalRole(defaultRole);
-        setProfessionalSignature(sig);
-        setProfessionalStamp(stp);
-      } catch {}
-    } else {
-      setProfessionalSignature(sig);
-      setProfessionalStamp(stp);
+      setProfessionalName(savedData.name || savedData.fullName || '');
+      setProfessionalLicense(savedData.license || savedData.matricula || '');
+      setProfessionalRole(defaultRole);
     }
+    setProfessionalSignature(sig);
+    setProfessionalStamp(stp);
   }, [location.state]);
 
   // Selección de vehículo actual
@@ -159,6 +161,16 @@ export default function ForkliftDailyCheckForm(): React.ReactElement | null {
   const currentDriver = useMemo(() => {
     return drivers.find(d => d.id === selectedDriverId) || drivers[0];
   }, [drivers, selectedDriverId]);
+
+  const driverEligibility = useMemo(
+    () => (currentDriver ? validateForkliftDriverEligibility(currentDriver) : null),
+    [currentDriver]
+  );
+
+  const vehicleReadiness = useMemo(
+    () => (currentVehicle ? validateForkliftVehicleReadiness(currentVehicle) : null),
+    [currentVehicle]
+  );
 
   // Detección de fallas críticas y cálculo de KPIs
   const kpis = useMemo(() => {
@@ -220,6 +232,16 @@ export default function ForkliftDailyCheckForm(): React.ReactElement | null {
       toast.error('Seleccione un conductor habilitado');
       return;
     }
+    if (driverEligibility && !driverEligibility.eligible) {
+      toast.error(`BLOQUEO RES. SRT 960/15: ${driverEligibility.reasons[0]}`, { duration: 6000 });
+      return;
+    }
+    if (Number(startHours) < (currentVehicle.currentHours || 0)) {
+      toast.error(
+        `El horómetro ingresado (${startHours} hs) no puede ser menor al último registrado (${currentVehicle.currentHours} hs).`
+      );
+      return;
+    }
 
     const checkResult = kpis.hasCriticalFailure 
       ? 'bloqueado_fuera_de_servicio' 
@@ -250,10 +272,11 @@ export default function ForkliftDailyCheckForm(): React.ReactElement | null {
       createdAt: new Date().toISOString()
     };
 
-    // 1. Guardar en checklist db
+    // 1. Guardar en checklist db y sincronizar
     const savedChecks = safeGetLocalStorage<ForkliftDailyCheck[]>('forklift_daily_checks_db', []);
     const updatedChecks = [newCheck, ...savedChecks];
     localStorage.setItem('forklift_daily_checks_db', JSON.stringify(updatedChecks));
+    syncCollection('forklift_daily_checks_db', updatedChecks);
 
     // 2. Si hay falla crítica, inmovilizar el autoelevador en el padrón inmediatamente (Art. 6)
     const savedVehicles = safeGetLocalStorage<ForkliftVehicle[]>('forklift_vehicles_db', vehicles);
@@ -268,6 +291,7 @@ export default function ForkliftDailyCheckForm(): React.ReactElement | null {
       return v;
     });
     localStorage.setItem('forklift_vehicles_db', JSON.stringify(updatedVehicles));
+    syncCollection('forklift_vehicles_db', updatedVehicles);
 
     if (kpis.hasCriticalFailure) {
       toast.error(
@@ -497,6 +521,33 @@ export default function ForkliftDailyCheckForm(): React.ReactElement | null {
                 </div>
               </div>
             </div>
+
+            {/* Alertas en vivo de Habilitación del Conductor (Art. 4) y Estado del Equipo (Art. 6) */}
+            {driverEligibility && !driverEligibility.eligible && (
+              <div className="mt-4 p-4 rounded-2xl bg-red-50 dark:bg-red-950/40 border-2 border-red-400 dark:border-red-700 text-red-900 dark:text-red-200 space-y-1">
+                <div className="text-xs font-black uppercase flex items-center gap-2">
+                  <AlertOctagon size={16} className="shrink-0" /> BLOQUEO ART. 4 RES. SRT 960/15 — CONDUCTOR NO HABILITADO
+                </div>
+                <ul className="m-0 pl-5 list-disc text-xs font-semibold space-y-0.5">
+                  {driverEligibility.reasons.map((r, i) => (
+                    <li key={i}>{r}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {vehicleReadiness && vehicleReadiness.alerts.length > 0 && (
+              <div className="mt-3 p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/35 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 space-y-1">
+                <div className="text-xs font-black uppercase flex items-center gap-2">
+                  <AlertTriangle size={15} className="shrink-0" /> Alertas técnicas del equipo seleccionado
+                </div>
+                <ul className="m-0 pl-5 list-disc text-xs font-semibold space-y-0.5">
+                  {vehicleReadiness.alerts.map((a, i) => (
+                    <li key={i}>{a}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </ModuleFormSection>
 
           {/* Sección 2: Checklist Pre-operacional Táctil */}

@@ -83,13 +83,13 @@ export default function RackInspectionManager(): React.ReactElement | null {
       inspectorRegistration: pro.license || 'Mat. HyS Profesional',
       overallResult: 'conforme',
       generalChecks: {
-        loadPlatesPresent: true,
-        safetyPinsPresent: true,
-        groundAnchorsSecured: true,
-        columnProtectorsPresent: true,
-        verticalityCompliant: true,
-        clearAisles: true,
-        palletConditionGood: true
+        loadPlatesPresent: false,
+        safetyPinsPresent: false,
+        groundAnchorsSecured: false,
+        columnProtectorsPresent: false,
+        verticalityCompliant: false,
+        clearAisles: false,
+        palletConditionGood: false
       },
       damages: [],
       conclusions: 'La estantería inspeccionada cumple satisfactoriamente con los parámetros de la Norma IRAM 38500. Sin deformaciones de riesgo.',
@@ -268,13 +268,13 @@ export default function RackInspectionManager(): React.ReactElement | null {
       inspectorRegistration: pro.license || 'Mat. HyS Profesional',
       overallResult: 'conforme',
       generalChecks: {
-        loadPlatesPresent: true,
-        safetyPinsPresent: true,
-        groundAnchorsSecured: true,
-        columnProtectorsPresent: true,
-        verticalityCompliant: true,
-        clearAisles: true,
-        palletConditionGood: true
+        loadPlatesPresent: false,
+        safetyPinsPresent: false,
+        groundAnchorsSecured: false,
+        columnProtectorsPresent: false,
+        verticalityCompliant: false,
+        clearAisles: false,
+        palletConditionGood: false
       },
       damages: [],
       conclusions: 'La estructura responde a las exigencias normativas IRAM 38500 sin deformaciones críticas.',

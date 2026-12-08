@@ -141,23 +141,11 @@ Evalúa personDetected, helmetUsed, shoesUsed, glovesUsed, clothingUsed, ppeComp
         }
 
         if (!parsedData) {
-            parsedData = {
-                personDetected: true,
-                helmetUsed: true,
-                shoesUsed: true,
-                glovesUsed: false,
-                clothingUsed: true,
-                ppeComplete: false,
-                riskLevel: "Medio",
-                applicableLegislation: ["Ley 19.587", "Dec. 351/79 Cap. 19", "Res. SRT 299/11"],
-                immediateAction: "Verificar dotación de guantes certificados y registrar control de EPP en planilla.",
-                foundRisks: ["Verificación pendiente de protección de manos (IRAM 3607)."],
-                detections: [
-                    { label: "Casco de seguridad detectado", severity: "Bajo", box_2d: [120, 360, 290, 640] },
-                    { label: "Indumentaria de trabajo", severity: "Bajo", box_2d: [310, 300, 650, 700] },
-                    { label: "Riesgo: Verificar guantes de protección", severity: "Medio", box_2d: [520, 220, 690, 420] }
-                ]
-            };
+            return res.status(503).json({
+                error: 'El servicio de visión IA para EPP no está disponible en este momento. No se generaron detecciones automáticas; verifique el EPP manualmente o reintente.',
+                fallback: true,
+                details: lastError?.message || 'Respuesta no estructurada del modelo'
+            });
         }
 
         return res.status(200).json(parsedData);

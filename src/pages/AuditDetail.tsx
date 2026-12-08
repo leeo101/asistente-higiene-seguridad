@@ -9,6 +9,7 @@ import {
   Printer
 } from 'lucide-react';
 import { safeGetLocalStorage } from '../utils/storageHelper';
+import { buildCapaFromAuditFinding, isFindingOverdue } from '../utils/auditHelpers';
 import AuditPdf from '../components/AuditPdf';
 import { printElementAsDocument } from '../utils/pdfHelper';
 import { toast } from 'react-hot-toast';
@@ -334,25 +335,46 @@ export default function AuditDetail(): React.ReactElement | null {
               No hay hallazgos o desvíos abiertos en esta auditoría.
             </p>
           ) : (
-            findings.map((f, i) => (
+            findings.map((f, i) => {
+              const ov = isFindingOverdue(f);
+              const handleEscalate = () => {
+                const capaRecord = buildCapaFromAuditFinding(f, audit.title || 'Auditoría EHS');
+                const existingCapas = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+                localStorage.setItem('ehs_capa_db', JSON.stringify([capaRecord, ...existingCapas]));
+                const allF = safeGetLocalStorage<any[]>('ehs_audit_findings_db', []);
+                const updatedAll = allF.map((item: any) =>
+                  item.id === f.id ? { ...item, capaId: capaRecord.id, status: item.status === 'open' ? 'in_progress' : item.status } : item
+                );
+                localStorage.setItem('ehs_audit_findings_db', JSON.stringify(updatedAll));
+                setFindings(updatedAll.filter((item: any) => item.auditId === id));
+                toast.success('Hallazgo escalado a CAPA correctamente ✅');
+              };
+              return (
               <div
                 key={f.id || i}
                 style={{
-                  background: f.status === 'open' ? 'rgba(239,68,68,0.08)' : 'rgba(22,163,74,0.08)',
-                  border: `1px solid ${f.status === 'open' ? 'rgba(239,68,68,0.3)' : '#16a34a'}`
+                  background: ov.overdue ? 'rgba(220,38,38,0.12)' : f.status === 'open' ? 'rgba(239,68,68,0.08)' : 'rgba(22,163,74,0.08)',
+                  border: `1px solid ${ov.overdue ? '#dc2626' : f.status === 'open' ? 'rgba(239,68,68,0.3)' : '#16a34a'}`
                 }}
                 className="p-4 rounded-xl"
               >
-                <div className="flex justify-between items-center mb-1.5 gap-2">
+                <div className="flex justify-between items-center mb-1.5 gap-2 flex-wrap">
                   <span className="text-sm font-bold">
                     {(FINDING_SEVERITY as any)[f.severity]?.icon} {f.title}
                   </span>
-                  <span
-                    style={{ background: f.status === 'open' ? '#dc2626' : '#16a34a' }}
-                    className="px-2.5 py-0.5 text-white rounded-full text-[10px] font-extrabold shrink-0"
-                  >
-                    {f.status.toUpperCase()}
-                  </span>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {ov.overdue && (
+                      <span className="px-2 py-0.5 bg-red-600 text-white rounded-full text-[10px] font-black">
+                        VENCIDO +{ov.daysOverdue}d
+                      </span>
+                    )}
+                    <span
+                      style={{ background: f.status === 'open' ? '#dc2626' : '#16a34a' }}
+                      className="px-2.5 py-0.5 text-white rounded-full text-[10px] font-extrabold shrink-0"
+                    >
+                      {f.status.toUpperCase()}
+                    </span>
+                  </div>
                 </div>
                 <p className="m-0 mb-1.5 text-xs text-[var(--color-text-muted)]">{f.description}</p>
                 {f.correctiveAction && (
@@ -360,16 +382,36 @@ export default function AuditDetail(): React.ReactElement | null {
                     Acción Correctiva: {f.correctiveAction}
                   </p>
                 )}
-                <div className="text-[11px] text-[var(--color-text-muted)]">
-                  Responsable: {f.responsible || 'N/A'} • Vence:{' '}
-                  {f.dueDate
-                    ? new Date(f.dueDate + (f.dueDate.length === 10 ? 'T12:00:00' : '')).toLocaleDateString(
-                        'es-AR'
-                      )
-                    : 'N/A'}
+                <div className="flex items-center justify-between flex-wrap gap-2 mt-2">
+                  <div className="text-[11px] text-[var(--color-text-muted)]">
+                    Responsable: {f.responsible || 'N/A'} • Vence:{' '}
+                    {f.dueDate
+                      ? new Date(f.dueDate + (f.dueDate.length === 10 ? 'T12:00:00' : '')).toLocaleDateString(
+                          'es-AR'
+                        )
+                      : 'N/A'}
+                  </div>
+                  {f.capaId ? (
+                    <button
+                      type="button"
+                      onClick={() => navigate('/capa')}
+                      className="px-2.5 py-1 rounded-lg bg-emerald-600/15 text-emerald-500 border border-emerald-500/30 text-[11px] font-extrabold cursor-pointer"
+                    >
+                      ✓ Vinculado a CAPA
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleEscalate}
+                      className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white border-none text-[11px] font-extrabold cursor-pointer"
+                    >
+                      + Crear CAPA
+                    </button>
+                  )}
                 </div>
               </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>

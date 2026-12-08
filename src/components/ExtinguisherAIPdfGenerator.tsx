@@ -3,6 +3,11 @@ import DualPdfHeader from './DualPdfHeader';
 import PdfSignatures from './PdfSignatures';
 import PdfBrandingFooter from './PdfBrandingFooter';
 import { safeGetLocalStorage } from '../utils/storageHelper';
+import {
+  evaluateExtinguisherAiAptitude,
+  formatExtDateAr,
+  normalizeExtinguisherStatus
+} from '../utils/extinguisherAiHelpers';
 
 interface ExtinguisherRecord {
   id: string;
@@ -50,12 +55,7 @@ export default function ExtinguisherAIPdfGenerator({
         : Math.round(raw.confidence)
       : 96;
 
-  const normalizedStatus: 'vigente' | 'por_vencer' | 'vencido' =
-    raw.status === 'vencido' || raw.expirationStatus === 'vencido'
-      ? 'vencido'
-      : raw.status === 'por_vencer'
-        ? 'por_vencer'
-        : 'vigente';
+  const normalizedStatus = normalizeExtinguisherStatus(raw);
 
   const record: ExtinguisherRecord = {
     ...raw,
@@ -91,6 +91,22 @@ export default function ExtinguisherAIPdfGenerator({
 
   const profile = safeGetLocalStorage<any>('personalData', null);
   const signature = safeGetLocalStorage<any>('signatureStampData', null);
+  const profName = profile?.fullName || profile?.name || raw.professionalName || 'Servicio de Higiene y Seguridad';
+  const profLicense = profile?.matricula || profile?.license || raw.professionalLicense || '';
+  const evalRes = evaluateExtinguisherAiAptitude(record);
+  const isLocalEngine = Boolean(raw.isFallback) || raw.source === 'local';
+
+  const riskBadgeStyle =
+    evalRes.riskLevel === 'CRÍTICO'
+      ? { bg: '#fef2f2', text: '#b91c1c', border: '#fecaca', solid: '#dc2626', label: 'CRÍTICO' }
+      : evalRes.riskLevel === 'ALTO'
+        ? { bg: '#fff7ed', text: '#c2410c', border: '#fed7aa', solid: '#ea580c', label: 'ALTO' }
+        : evalRes.riskLevel === 'MEDIO'
+          ? { bg: '#fefce8', text: '#a16207', border: '#fde047', solid: '#ca8a04', label: 'MEDIO' }
+          : { bg: '#f0fdf4', text: '#15803d', border: '#bbf7d0', solid: '#16a34a', label: 'BAJO / CONTROLADO' };
+
+  const scoreBarColor =
+    evalRes.compliancePct >= 85 ? '#16a34a' : evalRes.compliancePct >= 60 ? '#d97706' : '#dc2626';
 
   const typeSpecs: Record<
     string,
@@ -283,12 +299,12 @@ export default function ExtinguisherAIPdfGenerator({
   return (
     <div
       id={id}
-      className="card report-print bg-white text-slate-900 box-border"
+      className="card report-print ext-ai-pdf-root bg-white text-slate-900 box-border"
       style={{
         width: '100%',
         maxWidth: '210mm',
         margin: '0 auto',
-        padding: '10mm 12mm',
+        padding: '9mm 11mm',
         backgroundColor: '#ffffff',
         color: '#0f172a',
         fontFamily: "'Inter', 'Segoe UI', Arial, sans-serif",
@@ -296,23 +312,31 @@ export default function ExtinguisherAIPdfGenerator({
         border: 'none'
       }}
     >
+      <style type="text/css" media="print">{`
+        @page { size: A4 portrait; margin: 7mm 8mm; }
+        body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        .ext-ai-pdf-root, .ext-ai-pdf-root * {
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+        }
+        .no-break, .pdf-signatures-wrapper, .pdf-brand-container {
+          page-break-inside: avoid !important;
+          break-inside: avoid !important;
+        }
+      `}</style>
+
       {/* 1. ENCABEZADO INSTITUCIONAL */}
       <DualPdfHeader
         title="ACTA E INFORME TÉCNICO DE INSPECCIÓN DE EXTINTOR POR IA"
-        subtitle="LEY 19.587 · DEC. 351/79 CAP. 18 · NORMA IRAM 3517-2 · NFPA 10"
+        subtitle="LEY 19.587 · DEC. 351/79 CAP. 18 · NORMA IRAM 3517-2 · IRAM 10005 · NFPA 10"
       />
 
-      {/* 2. DICTAMEN EJECUTIVO DE APTITUD OPERATIVA */}
+      {/* 2. DICTAMEN EJECUTIVO, KPI DE RIESGO Y BARRA DE CUMPLIMIENTO (ESTILO CÁMARA IA) */}
       <div
         className="no-break"
         style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '10px',
           padding: '10px 14px',
-          marginBottom: '12px',
+          marginBottom: '10px',
           borderRadius: '8px',
           backgroundColor: isOperational ? '#f0fdf4' : '#fef2f2',
           border: `1.5px solid ${isOperational ? '#86efac' : '#fca5a5'}`,
@@ -321,66 +345,139 @@ export default function ExtinguisherAIPdfGenerator({
           breakInside: 'avoid'
         }}
       >
-        <div style={{ flex: '1 1 260px' }}>
-          <div
-            style={{
-              fontSize: '0.62rem',
-              fontWeight: 900,
-              textTransform: 'uppercase',
-              letterSpacing: '0.08em',
-              color: isOperational ? '#15803d' : '#b91c1c',
-              marginBottom: '2px'
-            }}
-          >
-            DICTAMEN DE PROTECCIÓN CONTRA INCENDIOS · EXTINTOR #{record.extinguisherNumber || String(record.id).slice(-5)}
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '10px'
+          }}
+        >
+          <div style={{ flex: '1 1 260px' }}>
+            <div
+              style={{
+                fontSize: '0.6rem',
+                fontWeight: 900,
+                textTransform: 'uppercase',
+                letterSpacing: '0.07em',
+                color: isOperational ? '#15803d' : '#b91c1c',
+                marginBottom: '2px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                flexWrap: 'wrap'
+              }}
+            >
+              <span>DICTAMEN CONTRA INCENDIOS · EXTINTOR #{record.extinguisherNumber || String(record.id).slice(-5)}</span>
+              <span
+                style={{
+                  backgroundColor: isLocalEngine ? '#fef3c7' : '#e0e7ff',
+                  color: isLocalEngine ? '#92400e' : '#3730a3',
+                  padding: '1px 6px',
+                  borderRadius: '4px',
+                  fontSize: '0.54rem'
+                }}
+              >
+                {isLocalEngine ? 'ANÁLISIS LOCAL EHS' : 'VISIÓN IA CLOUD'}
+              </span>
+            </div>
+            <div
+              style={{
+                fontSize: '0.9rem',
+                fontWeight: 900,
+                color: isOperational ? '#14532d' : '#7f1d1d',
+                letterSpacing: '-0.01em'
+              }}
+            >
+              {isOperational
+                ? '✓ EXTINTOR APTO Y OPERATIVO PARA SERVICIO EN SECTOR'
+                : '⚠️ EXTINTOR NO APTO — RETIRAR PARA RECARGA / MANTENIMIENTO IRAM 3517-2'}
+            </div>
           </div>
-          <div
-            style={{
-              fontSize: '0.92rem',
-              fontWeight: 900,
-              color: isOperational ? '#14532d' : '#7f1d1d'
-            }}
-          >
-            {isOperational
-              ? '✓ EXTINTOR APTO Y OPERATIVO PARA SERVICIO EN SECTOR'
-              : '⚠️ EXTINTOR NO APTO — RETIRAR PARA RECARGA / MANTENIMIENTO IRAM 3517-2'}
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+            <div
+              style={{
+                padding: '4px 9px',
+                borderRadius: '6px',
+                backgroundColor: '#ffffff',
+                border: `1px solid ${riskBadgeStyle.border}`,
+                textAlign: 'center'
+              }}
+            >
+              <div style={{ fontSize: '0.52rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>
+                Nivel de Riesgo
+              </div>
+              <div style={{ fontSize: '0.7rem', fontWeight: 900, color: riskBadgeStyle.text }}>
+                {riskBadgeStyle.label}
+              </div>
+            </div>
+
+            <div
+              style={{
+                padding: '4px 9px',
+                borderRadius: '6px',
+                backgroundColor: statusConfig.bg,
+                border: `1px solid ${statusConfig.border}`,
+                textAlign: 'center'
+              }}
+            >
+              <div style={{ fontSize: '0.52rem', fontWeight: 800, color: statusConfig.text, textTransform: 'uppercase' }}>
+                Estado Marbete
+              </div>
+              <div style={{ fontSize: '0.7rem', fontWeight: 900, color: statusConfig.text }}>
+                {statusConfig.label}
+              </div>
+            </div>
+
+            <div
+              style={{
+                padding: '4px 9px',
+                borderRadius: '6px',
+                backgroundColor: '#ffffff',
+                border: '1px solid #cbd5e1',
+                textAlign: 'center'
+              }}
+            >
+              <div style={{ fontSize: '0.52rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>
+                Plazo de Acción
+              </div>
+              <div style={{ fontSize: '0.7rem', fontWeight: 900, color: '#0f172a' }}>
+                {evalRes.deadline}
+              </div>
+            </div>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          <div
-            style={{
-              padding: '5px 10px',
-              borderRadius: '6px',
-              backgroundColor: statusConfig.bg,
-              border: `1px solid ${statusConfig.border}`,
-              textAlign: 'center'
-            }}
-          >
-            <div style={{ fontSize: '0.54rem', fontWeight: 800, color: statusConfig.text, textTransform: 'uppercase' }}>
-              Estado Marbete
-            </div>
-            <div style={{ fontSize: '0.73rem', fontWeight: 900, color: statusConfig.text }}>
-              {statusConfig.label}
-            </div>
+        {/* Barra de Cumplimiento IRAM 3517-2 */}
+        <div style={{ marginTop: '8px', paddingTop: '7px', borderTop: '1px dashed rgba(100,116,139,0.28)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '3px', fontSize: '0.62rem', fontWeight: 800, color: '#334155' }}>
+            <span>ÍNDICE DE CUMPLIMIENTO NORMATIVO IRAM 3517-2 ({passedCount}/{checklistRows.length} PUNTOS CONFORMES)</span>
+            <span style={{ color: scoreBarColor, fontWeight: 900 }}>{compliancePct}%</span>
           </div>
+          <div style={{ width: '100%', height: '7px', backgroundColor: '#e2e8f0', borderRadius: '999px', overflow: 'hidden' }}>
+            <div style={{ width: `${compliancePct}%`, height: '100%', backgroundColor: scoreBarColor, borderRadius: '999px' }} />
+          </div>
+        </div>
 
-          <div
-            style={{
-              padding: '5px 10px',
-              borderRadius: '6px',
-              backgroundColor: '#ffffff',
-              border: '1px solid #cbd5e1',
-              textAlign: 'center'
-            }}
-          >
-            <div style={{ fontSize: '0.54rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>
-              Checklist IRAM
-            </div>
-            <div style={{ fontSize: '0.73rem', fontWeight: 900, color: '#0f172a' }}>
-              {compliancePct}% ({passedCount}/8 Pts)
-            </div>
-          </div>
+        {/* Acción Inmediata Requerida */}
+        <div
+          style={{
+            marginTop: '7px',
+            padding: '5px 8px',
+            borderRadius: '5px',
+            backgroundColor: 'rgba(255,255,255,0.85)',
+            border: '1px solid rgba(148,163,184,0.35)',
+            fontSize: '0.66rem',
+            color: '#1e293b',
+            lineHeight: 1.35
+          }}
+        >
+          <strong style={{ color: isOperational ? '#15803d' : '#b91c1c', textTransform: 'uppercase' }}>
+            Acción Inmediata Requerida:{' '}
+          </strong>
+          {evalRes.immediateAction}
         </div>
       </div>
 
@@ -464,13 +561,13 @@ export default function ExtinguisherAIPdfGenerator({
                 ÚLTIMA RECARGA:
               </td>
               <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', fontWeight: 700, color: '#334155' }}>
-                {record.lastCharge || 'S/D'}
+                {formatExtDateAr(record.lastCharge)}
               </td>
               <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 800, color: '#475569' }}>
                 VTO. CARGA ANUAL:
               </td>
               <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', fontWeight: 900, color: record.status === 'vencido' ? '#dc2626' : '#15803d' }}>
-                {record.nextCheck || 'S/D'}
+                {formatExtDateAr(record.nextCheck)}
               </td>
             </tr>
             <tr>
@@ -484,7 +581,7 @@ export default function ExtinguisherAIPdfGenerator({
                 PROFESIONAL H&S:
               </td>
               <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', fontWeight: 700, color: '#0f172a' }}>
-                {profile?.name || 'Servicio de Higiene y Seguridad'} {profile?.license ? `(Mat. ${profile.license})` : ''}
+                {profName} {profLicense ? `(Mat. ${profLicense})` : ''}
               </td>
             </tr>
           </tbody>
@@ -750,54 +847,94 @@ export default function ExtinguisherAIPdfGenerator({
         </table>
       </div>
 
-      {/* 6. SECCIÓN IV: PRESCRIPCIONES Y RECOMENDACIONES TÉCNICAS */}
+      {/* 6. SECCIÓN IV: PRESCRIPCIONES TÉCNICAS Y MARCO LEGAL APLICABLE (ESTILO CÁMARA IA) */}
       <div
         className="no-break"
         style={{
+          display: 'grid',
+          gridTemplateColumns: '1.35fr 1fr',
+          gap: '10px',
           marginBottom: '10px',
           pageBreakInside: 'avoid',
           breakInside: 'avoid'
         }}
       >
-        <div
-          style={{
-            backgroundColor: '#1e293b',
-            color: '#ffffff',
-            padding: '5px 10px',
-            fontSize: '0.66rem',
-            fontWeight: 900,
-            textTransform: 'uppercase',
-            letterSpacing: '0.06em',
-            borderTopLeftRadius: '6px',
-            borderTopRightRadius: '6px'
-          }}
-        >
-          IV. PRESCRIPCIONES TÉCNICAS Y PLAN DE ACCIÓN PREVENTIVO / CORRECTIVO
+        <div>
+          <div
+            style={{
+              backgroundColor: '#1e293b',
+              color: '#ffffff',
+              padding: '5px 10px',
+              fontSize: '0.64rem',
+              fontWeight: 900,
+              textTransform: 'uppercase',
+              letterSpacing: '0.06em',
+              borderTopLeftRadius: '6px',
+              borderTopRightRadius: '6px'
+            }}
+          >
+            IV. PRESCRIPCIONES Y PLAN DE ACCIÓN
+          </div>
+          <div
+            style={{
+              padding: '7px 10px',
+              border: '1px solid #cbd5e1',
+              borderTop: 'none',
+              backgroundColor: '#f8fafc',
+              fontSize: '0.66rem',
+              color: '#1e293b'
+            }}
+          >
+            <ul style={{ margin: 0, paddingLeft: '14px', lineHeight: 1.4 }}>
+              {(record.recommendations && record.recommendations.length > 0
+                ? record.recommendations
+                : [
+                    'Mantener el extintor en soporte reglamentario a 1.20–1.50 m del solado.',
+                    'Garantizar acceso libre en radio de 1.00 m y chapa baliza IRAM 10005 visible.',
+                    'Realizar control visual mensual y recarga anual con taller habilitado IRAM 3517-2.'
+                  ]
+              ).map((rec, i) => (
+                <li key={i} style={{ marginBottom: '2px', fontWeight: 600 }}>
+                  {rec}
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
-        <div
-          style={{
-            padding: '8px 10px',
-            border: '1px solid #cbd5e1',
-            borderTop: 'none',
-            backgroundColor: '#f8fafc',
-            fontSize: '0.69rem',
-            color: '#1e293b'
-          }}
-        >
-          <ul style={{ margin: 0, paddingLeft: '16px', lineHeight: 1.45 }}>
-            {(record.recommendations && record.recommendations.length > 0
-              ? record.recommendations
-              : [
-                  'Mantener el extintor colgado en su soporte reglamentario a una altura de 1.20 m a 1.50 m del solado.',
-                  'Garantizar acceso libre de mercaderías u obstrucciones y chapa baliza visible (Norma IRAM 10005).',
-                  'Realizar control visual mensual y recarga anual con taller habilitado según Norma IRAM 3517-2.'
-                ]
-            ).map((rec, i) => (
-              <li key={i} style={{ marginBottom: '2px', fontWeight: 600 }}>
-                {rec}
-              </li>
-            ))}
-          </ul>
+
+        <div>
+          <div
+            style={{
+              backgroundColor: '#0f172a',
+              color: '#ffffff',
+              padding: '5px 10px',
+              fontSize: '0.64rem',
+              fontWeight: 900,
+              textTransform: 'uppercase',
+              letterSpacing: '0.06em',
+              borderTopLeftRadius: '6px',
+              borderTopRightRadius: '6px'
+            }}
+          >
+            V. MARCO LEGAL APLICABLE
+          </div>
+          <div
+            style={{
+              padding: '7px 10px',
+              border: '1px solid #cbd5e1',
+              borderTop: 'none',
+              backgroundColor: '#f8fafc',
+              fontSize: '0.64rem',
+              color: '#334155'
+            }}
+          >
+            <ul style={{ margin: 0, paddingLeft: '14px', lineHeight: 1.4 }}>
+              <li style={{ marginBottom: '2px' }}><strong>Ley 19.587:</strong> Higiene y Seguridad en el Trabajo (Art. 8 y 9).</li>
+              <li style={{ marginBottom: '2px' }}><strong>Dec. 351/79 Cap. 18:</strong> Protección contra Incendios (Arts. 160–187).</li>
+              <li style={{ marginBottom: '2px' }}><strong>IRAM 3517-2:</strong> Control, mantenimiento y recarga anual.</li>
+              <li><strong>IRAM 10005 / NFPA 10:</strong> Señalización y dotación de extintores.</li>
+            </ul>
+          </div>
         </div>
       </div>
 
@@ -807,8 +944,8 @@ export default function ExtinguisherAIPdfGenerator({
           ...record,
           professionalSignature: signature?.signature,
           professionalStamp: signature?.stamp,
-          professionalName: profile?.name,
-          professionalLicense: profile?.license
+          professionalName: profName,
+          professionalLicense: profLicense
         }}
         box1={{
           title: 'RESPONSABLE DEL SECTOR / EMPRESA',

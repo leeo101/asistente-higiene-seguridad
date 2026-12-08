@@ -4,8 +4,15 @@ import { Crane } from '@phosphor-icons/react';
 import CompanyLogo from './CompanyLogo';
 import PdfSignatures from './PdfSignatures';
 import PdfBrandingFooter from './PdfBrandingFooter';
+import { formatLiftingDateAr } from '../utils/liftingHelpers';
 
-export default function LiftingPdfGenerator({ data }: { data: any }): React.ReactElement | null {
+export default function LiftingPdfGenerator({
+  data,
+  customId = 'pdf-content'
+}: {
+  data: any;
+  customId?: string;
+}): React.ReactElement | null {
   if (!data) return null;
 
   const loadWeight = parseFloat(data.loadWeight) || 0;
@@ -13,14 +20,12 @@ export default function LiftingPdfGenerator({ data }: { data: any }): React.Reac
   const loadPercentage = (loadWeight / capacity) * 100;
   const isCritical = loadPercentage >= 75;
 
-  const formattedDate = data.date
-    ? new Date(data.date).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })
-    : '—';
+  const formattedDate = formatLiftingDateAr(data.date);
 
   return (
     <div className="w-full flex justify-center bg-slate-100 p-4 print:p-0 print:bg-transparent">
       <div
-        id="pdf-content"
+        id={customId}
         className="pdf-container print-area w-full max-w-[210mm] min-h-[297mm] p-[15mm_18mm] bg-white text-slate-900 shadow-xl rounded-xl border border-slate-200 box-sizing-border-box m-0-auto font-sans print:shadow-none print:border-none print:m-0 print:p-0"
       >
         <style type="text/css" media="print">

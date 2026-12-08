@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
 import PremiumHeader from '../components/PremiumHeader';
 import AnimatedPage from '../components/AnimatedPage';
 import ConfirmModal from '../components/ConfirmModal';
@@ -24,7 +25,9 @@ import {
   DAILY_INSPECTION_ITEMS,
   DEFAULT_FORKLIFT_VEHICLES,
   DEFAULT_FORKLIFT_DRIVERS,
-  DEFAULT_FORKLIFT_CHECKS
+  DEFAULT_FORKLIFT_CHECKS,
+  validateForkliftDriverEligibility,
+  validateForkliftVehicleReadiness
 } from '../data/forkliftSrt960Data';
 import {
   generateForkliftCredentialPdf,
@@ -41,12 +44,13 @@ const SAFETY_DEVICES = [
   { key: 'hasLoadChart', label: 'Placa de Carga Legible', subtitle: 'Capacidad y centro de gravedad', icon: <FileText size={16} /> },
   { key: 'hasMirrors', label: 'Espejos Retrovisores', subtitle: 'Panorámica lateral y posterior', icon: <Eye size={16} /> },
   { key: 'hasHorn', label: 'Bocina / Claxon Operativo', subtitle: 'Advertencia acústica obligatoria', icon: <Volume2 size={16} /> },
-  { key: 'hasFrontLights', label: 'Luces de Trabajo / Freno', subtitle: 'Focos delanteros y stop', icon: null },
+  { key: 'hasFrontLights', label: 'Luces de Trabajo / Freno', subtitle: 'Focos delanteros y stop', icon: <Sun size={16} /> },
 ];
 
 export default function ForkliftSrt960Manager(): React.ReactElement | null {
   const navigate = useNavigate();
   const { activeCompany } = useCompany();
+  const { syncCollection, syncPulse } = useSync();
 
   // Tabs de navegación
   const [activeTab, setActiveTab] = useState<'vehicles' | 'drivers' | 'checks' | 'maintenance'>('vehicles');
@@ -162,27 +166,31 @@ export default function ForkliftSrt960Manager(): React.ReactElement | null {
     } else {
       setMaintenances([]);
     }
-  }, []);
+  }, [syncPulse]);
 
-  // Guardado en storage
+  // Guardado en storage + sincronización nube
   const saveVehicles = (data: ForkliftVehicle[]) => {
     setVehicles(data);
     localStorage.setItem('forklift_vehicles_db', JSON.stringify(data));
+    syncCollection('forklift_vehicles_db', data);
   };
 
   const saveDrivers = (data: ForkliftDriver[]) => {
     setDrivers(data);
     localStorage.setItem('forklift_drivers_db', JSON.stringify(data));
+    syncCollection('forklift_drivers_db', data);
   };
 
   const saveChecks = (data: ForkliftDailyCheck[]) => {
     setChecks(data);
     localStorage.setItem('forklift_daily_checks_db', JSON.stringify(data));
+    syncCollection('forklift_daily_checks_db', data);
   };
 
   const saveMaintenances = (data: ForkliftMaintenance[]) => {
     setMaintenances(data);
     localStorage.setItem('forklift_maintenance_db', JSON.stringify(data));
+    syncCollection('forklift_maintenance_db', data);
   };
 
   // KPIs
@@ -321,8 +329,22 @@ export default function ForkliftSrt960Manager(): React.ReactElement | null {
       return;
     }
 
+    const eligibility = validateForkliftDriverEligibility(driverForm);
+    if (Number(driverForm.courseHours ?? 0) < 10) {
+      toast.error('Art. 4 Res. SRT 960/15: la capacitación teórico-práctica mínima obligatoria es de 10 horas.');
+      return;
+    }
+    if (driverForm.medicalFitStatus === 'no_apto' && driverForm.status === 'habilitado') {
+      toast.error('No se puede habilitar un conductor con aptitud médica NO APTO (Res. SRT 37/10).');
+      return;
+    }
+
+    const finalStatus = eligibility.computedStatus;
+
     if (editingDriver) {
-      const updated = drivers.map(d => d.id === editingDriver.id ? { ...d, ...driverForm } as ForkliftDriver : d);
+      const updated = drivers.map(d =>
+        d.id === editingDriver.id ? ({ ...d, ...driverForm, status: finalStatus } as ForkliftDriver) : d
+      );
       saveDrivers(updated);
       toast.success('Conductor actualizado con éxito');
     } else {
@@ -330,10 +352,14 @@ export default function ForkliftSrt960Manager(): React.ReactElement | null {
         ...driverForm,
         id: `forklift-d-${Date.now()}`,
         companyId: activeCompany?.id,
-        status: driverForm.status || 'habilitado'
+        status: finalStatus
       } as ForkliftDriver;
       saveDrivers([newD, ...drivers]);
-      toast.success('Conductor habilitado según Res. SRT 960/15');
+      toast.success(
+        finalStatus === 'habilitado'
+          ? 'Conductor habilitado según Res. SRT 960/15'
+          : `Conductor registrado con estado ${finalStatus.toUpperCase()}`
+      );
     }
     setShowDriverModal(false);
   };
@@ -393,6 +419,7 @@ export default function ForkliftSrt960Manager(): React.ReactElement | null {
       if (v.id === veh.id) {
         return {
           ...v,
+          currentHours: Math.max(v.currentHours || 0, newM.operatingHours),
           lastServiceHours: newM.operatingHours,
           nextServiceHours: newM.nextDueHours,
           status: 'operativo' as const
@@ -402,7 +429,16 @@ export default function ForkliftSrt960Manager(): React.ReactElement | null {
     });
     saveVehicles(updatedVehicles);
 
-    toast.success('Registro de mantenimiento guardado. Equipo re-habilitado como operativo.');
+    // Resolver automáticamente checks diarios bloqueados de este equipo
+    const hasPendingBlocked = checks.some(c => c.vehicleId === veh.id && !c.resolved);
+    if (hasPendingBlocked) {
+      const updatedChecks = checks.map(c =>
+        c.vehicleId === veh.id && !c.resolved ? { ...c, resolved: true } : c
+      );
+      saveChecks(updatedChecks);
+    }
+
+    toast.success('Reparación/Service registrado. Equipo liberado y operativo ✅');
     setShowMaintenanceModal(false);
   };
 
@@ -706,6 +742,7 @@ export default function ForkliftSrt960Manager(): React.ReactElement | null {
                     .map((veh) => {
                       const isOutOfService = veh.status === 'fuera_de_servicio';
                       const isMaintenance = veh.status === 'mantenimiento';
+                      const readiness = validateForkliftVehicleReadiness(veh);
 
                       return (
                         <div
@@ -713,11 +750,25 @@ export default function ForkliftSrt960Manager(): React.ReactElement | null {
                           className={`bg-white dark:bg-slate-900 border rounded-2xl p-5 shadow-sm transition-all hover:shadow-md relative overflow-hidden flex flex-col justify-between ${
                             isOutOfService
                               ? 'border-red-400 dark:border-red-800/80 bg-red-50/20 dark:bg-red-950/20'
-                              : isMaintenance
+                              : isMaintenance || readiness.extinguisherExpired || readiness.serviceOverdue
                               ? 'border-amber-400 dark:border-amber-800/80'
                               : 'border-slate-200 dark:border-slate-800'
                           }`}
                         >
+                          {(readiness.extinguisherExpired || readiness.serviceOverdue) && (
+                            <div className="mb-3 flex flex-wrap gap-1.5">
+                              {readiness.extinguisherExpired && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-red-600 text-white">
+                                  <AlertTriangle className="w-3 h-3" /> MATAFUEGO VENCIDO
+                                </span>
+                              )}
+                              {readiness.serviceOverdue && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-600 text-white">
+                                  <Wrench className="w-3 h-3" /> SERVICE VENCIDO (+{readiness.hoursOverdue} hs)
+                                </span>
+                              )}
+                            </div>
+                          )}
                           {/* Banner de estado superior */}
                           <div className="flex items-start justify-between gap-2 mb-3">
                             <div>
@@ -802,6 +853,27 @@ export default function ForkliftSrt960Manager(): React.ReactElement | null {
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               Check Hoy
                             </button>
+
+                            {(isOutOfService || isMaintenance) && (
+                              <button
+                                onClick={() => {
+                                  handleOpenMaintenance(veh.id);
+                                  setMaintenanceForm(prev => ({
+                                    ...prev,
+                                    vehicleId: veh.id,
+                                    type: isOutOfService ? 'correctivo_urgente' : 'preventivo_programado',
+                                    description: isOutOfService
+                                      ? 'Reparación de falla crítica detectada en checklist pre-operacional y liberación operativa (Art. 6 Res. 960/15).'
+                                      : prev.description
+                                  }));
+                                }}
+                                title="Registrar reparación y liberar equipo a estado Operativo"
+                                className="px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
+                              >
+                                <Wrench className="w-3.5 h-3.5" />
+                                Reparar y Liberar
+                              </button>
+                            )}
 
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <button

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   Zap, Plus, Search, FileText, Download,
   Trash2, AlertTriangle, ShieldAlert, Cpu, Activity,
-  FileSpreadsheet, Eye, X, Layers, Printer
+  FileSpreadsheet, Eye, X, Layers, Printer, Edit3, Flame
 } from 'lucide-react';
 import { useCompany } from '../contexts/CompanyContext';
 import PremiumHeader from '../components/PremiumHeader';
@@ -11,7 +11,13 @@ import AnimatedPage from '../components/AnimatedPage';
 import ConfirmModal from '../components/ConfirmModal';
 import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
 import ATEXPdfGenerator from '../components/ATEXPdfGenerator';
-import { ATEXZoneAssessment } from '../data/atexData';
+import ATEXSignModal from '../components/ATEXSignModal';
+import {
+  ATEXZoneAssessment,
+  VENTILATION_TYPE_ES,
+  VENTILATION_DEGREE_ES,
+  evaluateATEXAssessmentStatus
+} from '../data/atexData';
 import { generatePdfBlob, printElementAsDocument } from '../utils/pdfHelper';
 import toast from 'react-hot-toast';
 
@@ -24,6 +30,7 @@ export default function ATEXManager(): React.ReactElement | null {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [viewAssessment, setViewAssessment] = useState<ATEXZoneAssessment | null>(null);
   const [pdfTargetAssessment, setPdfTargetAssessment] = useState<ATEXZoneAssessment | null>(null);
+  const [signTarget, setSignTarget] = useState<ATEXZoneAssessment | null>(null);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -429,19 +436,27 @@ export default function ATEXManager(): React.ReactElement | null {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {filtered.map(item => (
+              {filtered.map(item => {
+                const evalInfo = evaluateATEXAssessmentStatus(
+                  item.equipmentList || [],
+                  item.safetyControls || ({} as any),
+                  item.assignedZone,
+                  item.ignitionTempC
+                );
+                const needsAction = item.status === 'action_required' || evalInfo.nonCompliantCount > 0;
+                return (
                 <div
                   key={item.id}
                   className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-5 flex flex-col justify-between hover:shadow-md transition-shadow"
                 >
                   <div>
                     <div className="flex justify-between items-start gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <span className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 shrink-0">
                           <Zap size={22} />
                         </span>
-                        <div>
-                          <h3 className="font-extrabold text-slate-800 dark:text-slate-100 text-sm m-0">
+                        <div className="min-w-0">
+                          <h3 className="font-extrabold text-slate-800 dark:text-slate-100 text-sm m-0 truncate">
                             {item.areaName}
                           </h3>
                           <p className="text-xs text-slate-500 dark:text-slate-400 font-mono m-0 mt-0.5">
@@ -449,9 +464,20 @@ export default function ATEXManager(): React.ReactElement | null {
                           </p>
                         </div>
                       </div>
-                      <span className="text-xs font-black px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 dark:bg-amber-900/60 dark:text-amber-200 font-mono">
-                        ZONA {item.assignedZone}
-                      </span>
+                      <div className="flex flex-col items-end gap-1 shrink-0">
+                        <span className="text-xs font-black px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 dark:bg-amber-900/60 dark:text-amber-200 font-mono">
+                          ZONA {item.assignedZone}
+                        </span>
+                        <span
+                          className={`text-[10px] font-black px-2 py-0.5 rounded-full uppercase ${
+                            needsAction
+                              ? 'bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300'
+                              : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300'
+                          }`}
+                        >
+                          {needsAction ? 'Acción Requerida' : 'Vigente'}
+                        </span>
+                      </div>
                     </div>
 
                     <div className="mt-4 space-y-2 text-xs text-slate-600 dark:text-slate-300">
@@ -464,23 +490,73 @@ export default function ATEXManager(): React.ReactElement | null {
                       <div className="flex items-center gap-2">
                         <Activity size={14} className="text-slate-400 shrink-0" />
                         <span>
-                          Ventilación: {item.ventilationType} ({item.ventilationDegree})
+                          Ventilación: {VENTILATION_TYPE_ES[item.ventilationType] || item.ventilationType} (
+                          {VENTILATION_DEGREE_ES[item.ventilationDegree] || item.ventilationDegree})
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
                         <Cpu size={14} className="text-slate-400 shrink-0" />
                         <span>
-                          Equipos Ex auditados:{' '}
+                          Equipos Ex:{' '}
                           <strong className="text-slate-800 dark:text-slate-100">
-                            {item.equipmentList?.length || 0} dispositivos
+                            {item.equipmentList?.length || 0} auditados
                           </strong>
+                          {evalInfo.nonCompliantCount > 0 && (
+                            <span className="ml-1.5 text-red-600 dark:text-red-400 font-black">
+                              ({evalInfo.nonCompliantCount} no conforme{evalInfo.nonCompliantCount > 1 ? 's' : ''})
+                            </span>
+                          )}
                         </span>
                       </div>
                     </div>
                   </div>
 
                   {/* Acciones con Botones Sólidos */}
-                  <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-700 flex justify-end items-center gap-2 flex-wrap">
+                  <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-700 flex justify-end items-center gap-1.5 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() => navigate('/atex/new', { state: { editAssessment: item } })}
+                      title="Editar Estudio ATEX"
+                      style={{
+                        backgroundColor: '#475569',
+                        color: '#ffffff',
+                        border: 'none',
+                        padding: '5px 10px',
+                        fontSize: '11px',
+                        fontWeight: '800',
+                        borderRadius: '6px',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        minHeight: 'unset'
+                      }}
+                    >
+                      <Edit3 size={12} /> Editar
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setSignTarget(item)}
+                      title="Emitir Cartel Triangular EX imprimible"
+                      style={{
+                        backgroundColor: '#eab308',
+                        color: '#0f172a',
+                        border: 'none',
+                        padding: '5px 10px',
+                        fontSize: '11px',
+                        fontWeight: '900',
+                        borderRadius: '6px',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        minHeight: 'unset'
+                      }}
+                    >
+                      <Zap size={12} /> Cartel EX
+                    </button>
+
                     <button
                       type="button"
                       onClick={() => exportPDF(item, false)}
@@ -489,7 +565,7 @@ export default function ATEXManager(): React.ReactElement | null {
                         backgroundColor: '#0284c7',
                         color: '#ffffff',
                         border: 'none',
-                        padding: '5px 11px',
+                        padding: '5px 10px',
                         fontSize: '11px',
                         fontWeight: '800',
                         borderRadius: '6px',
@@ -512,7 +588,7 @@ export default function ATEXManager(): React.ReactElement | null {
                         backgroundColor: '#059669',
                         color: '#ffffff',
                         border: 'none',
-                        padding: '5px 11px',
+                        padding: '5px 10px',
                         fontSize: '11px',
                         fontWeight: '800',
                         borderRadius: '6px',
@@ -535,7 +611,7 @@ export default function ATEXManager(): React.ReactElement | null {
                         backgroundColor: '#2563eb',
                         color: '#ffffff',
                         border: 'none',
-                        padding: '5px 11px',
+                        padding: '5px 10px',
                         fontSize: '11px',
                         fontWeight: '800',
                         borderRadius: '6px',
@@ -558,7 +634,7 @@ export default function ATEXManager(): React.ReactElement | null {
                         backgroundColor: '#dc2626',
                         color: '#ffffff',
                         border: 'none',
-                        padding: '5px 11px',
+                        padding: '5px 10px',
                         fontSize: '11px',
                         fontWeight: '800',
                         borderRadius: '6px',
@@ -570,11 +646,12 @@ export default function ATEXManager(): React.ReactElement | null {
                         boxShadow: '0 2px 4px rgba(220, 38, 38, 0.2)'
                       }}
                     >
-                      <Trash2 size={12} /> Eliminar
+                      <Trash2 size={12} />
                     </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
@@ -713,6 +790,11 @@ export default function ATEXManager(): React.ReactElement | null {
               />
             </div>
           </div>
+        )}
+
+        {/* Modal de Cartel EX Imprimible */}
+        {signTarget && (
+          <ATEXSignModal assessment={signTarget} onClose={() => setSignTarget(null)} />
         )}
 
         {/* Modal de confirmación de eliminación */}

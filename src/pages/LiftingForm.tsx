@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft, Save, AlertTriangle, ShieldCheck, Weight, ArrowDownToLine, Users, Printer, Share2, Pencil, Search, Plus, Trash2, Calendar, CheckCircle2, FileText, Building2, Download, ClipboardList, QrCode } from 'lucide-react';
+import { ArrowLeft, Save, AlertTriangle, ShieldCheck, Weight, ArrowDownToLine, Users, Printer, Share2, Pencil, Search, Plus, Trash2, Calendar, CheckCircle2, FileText, Building2, Download, ClipboardList, QrCode, Eye, Copy, ShieldAlert, X } from 'lucide-react';
 import { Crane } from '@phosphor-icons/react';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import PremiumHeader from '../components/PremiumHeader';
@@ -8,6 +8,8 @@ import { toast } from 'react-hot-toast';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import ShareModal from '../components/ShareModal';
 import { usePaywall } from '../hooks/usePaywall';
+import { useSync } from '../contexts/SyncContext';
+import { useCompany } from '../contexts/CompanyContext';
 import SignatureCanvas from '../components/SignatureCanvas';
 import PdfSignatures from '../components/PdfSignatures';
 import LiftingPdfGenerator from '../components/LiftingPdfGenerator';
@@ -17,6 +19,13 @@ import QRModal from '../components/QRModal';
 import { DataTable } from '../components/DataTable';
 import { auth } from '../firebase';
 import { downloadCSV } from '../services/exportCsv';
+import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
+import {
+  formatLiftingDateAr,
+  evaluateLiftingPlanSafety,
+  cloneLiftingPlanForShift,
+  buildLiftingCapaPayload
+} from '../utils/liftingHelpers';
 import {
   ModuleFormLayout,
   ModuleFormToolbar,
@@ -29,13 +38,16 @@ export default function LiftingForm(): React.ReactElement | null {
   const currentUser = auth.currentUser;
   const [qrTarget, setQrTarget] = useState(null);
   const [shareItem, setShareItem] = useState(null);
-  const { requirePro } = usePaywall();
+  const [previewItem, setPreviewItem] = useState<any>(null);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+  const { requirePro, isPro } = usePaywall();
+  const { syncCollection, syncPulse } = useSync();
+  const { activeCompany } = useCompany();
   const navigate = useNavigate();
   const location = useLocation();
   const [isMobile, setIsMobile] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [isEdit, setIsEdit] = useState(false);
-  const { isPro } = usePaywall();
 
   useDocumentTitle(isEdit ? 'Editar Plan de Izaje' : 'Planes de Izaje');
 
@@ -46,9 +58,14 @@ export default function LiftingForm(): React.ReactElement | null {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    const saved = safeGetLocalStorage<any[]>('lifting_plans_db', []);
-    setPlans(saved);
-  }, [isFormVisible]);
+    const load = () => {
+      const saved = safeGetLocalStorage<any[]>('lifting_plans_db', []);
+      setPlans(saved);
+    };
+    load();
+    window.addEventListener('storage', load);
+    return () => window.removeEventListener('storage', load);
+  }, [isFormVisible, syncPulse]);
 
   const handleDelete = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -59,16 +76,25 @@ export default function LiftingForm(): React.ReactElement | null {
     if (confirmModal.payload) {
       const updated = plans.filter((p: any) => p.id !== confirmModal.payload);
       localStorage.setItem('lifting_plans_db', JSON.stringify(updated));
+      syncCollection('lifting_plans_db', updated);
       setPlans(updated);
       toast.success('Registro eliminado');
     }
     setConfirmModal({ isOpen: false, payload: null });
   };
 
-  const filteredPlans = plans.filter((p: any) =>
-  p.location?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-  p.personnel?.operator?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-  p.equipment?.toLowerCase().includes(searchTerm.toLowerCase())
+  const companyPlans = plans.filter((p: any) => {
+    if (!activeCompany) return true;
+    if (p.companyId) return p.companyId === activeCompany.id;
+    const pName = String(p.companyName || '').trim().toLowerCase();
+    const compName = String(activeCompany.name || '').trim().toLowerCase();
+    return !pName || !compName || pName.includes(compName);
+  });
+
+  const filteredPlans = companyPlans.filter((p: any) =>
+    p.location?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    p.personnel?.operator?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    p.equipment?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const [plan, setPlan] = useState<any>({
@@ -139,8 +165,8 @@ export default function LiftingForm(): React.ReactElement | null {
 
     if (savedData && typeof savedData === 'object') {
       setProfessional({
-        name: savedData.name || '',
-        license: savedData.license || '',
+        name: savedData.fullName || savedData.name || '',
+        license: savedData.matricula || savedData.license || '',
         signature: signature,
         stamp: stamp
       });
@@ -178,10 +204,67 @@ export default function LiftingForm(): React.ReactElement | null {
     return (load / capacity * 100).toFixed(1);
   };
 
+  const handleClone = (item: any, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const cloned = cloneLiftingPlanForShift(item);
+    setPlan({
+      ...cloned,
+      showSignatures: item.showSignatures || { operator: true, professional: true, supervisor: true }
+    });
+    setIsEdit(false);
+    setIsFormVisible(true);
+    window.scrollTo(0, 0);
+    toast.success('Plan de izaje clonado para nueva maniobra (firmas reiniciadas)');
+  };
+
+  const handleCreateCapa = (item: any, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const payload = buildLiftingCapaPayload(item, activeCompany?.name);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success('CAPA creada por izaje crítico / desvío de seguridad');
+  };
+
+  const handleDownloadPreviewPdf = async (item: any) => {
+    if (!item || isDownloadingPdf) return;
+    requirePro(async () => {
+      setIsDownloadingPdf(true);
+      try {
+        const locSlug = (item.location || 'Izaje').replace(/[^a-zA-Z0-9_-]/g, '_');
+        const fileName = `Plan_Izaje_${locSlug}_${item.date || new Date().toISOString().split('T')[0]}.pdf`;
+        const blob = await generatePdfBlob('pdf-preview-lifting');
+        if (!blob) {
+          toast.error('No se pudo generar el PDF. Probá con Imprimir A4.');
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        toast.success('PDF descargado correctamente');
+      } catch (err) {
+        console.error(err);
+        toast.error('Error al descargar el PDF');
+      } finally {
+        setIsDownloadingPdf(false);
+      }
+    });
+  };
+
   const handleSave = () => {
-    if (!plan.location || !plan.loadWeight || !plan.equipmentCapacity) {
-      toast.error('Complete la Ubicación y los pesos de carga y capacidad');
+    const safety = evaluateLiftingPlanSafety(plan);
+    if (!safety.validToSave) {
+      toast.error(safety.errors[0]);
       return;
+    }
+    if (safety.warnings.length > 0) {
+      toast(safety.warnings[0], { icon: '⚠️', duration: 5000 });
     }
 
     const saved = safeGetLocalStorage<any[]>('lifting_plans_db', []);
@@ -189,6 +272,9 @@ export default function LiftingForm(): React.ReactElement | null {
 
     const planWithSignatures = {
       ...plan,
+      location: String(plan.location || '').trim(),
+      companyId: plan.companyId || activeCompany?.id,
+      companyName: plan.companyName || activeCompany?.name || '',
       professionalSignature: plan.professionalSignature || professional.signature,
       professionalName: plan.professionalName || professional.name,
       professionalLicense: plan.professionalLicense || professional.license,
@@ -214,12 +300,14 @@ export default function LiftingForm(): React.ReactElement | null {
     }
 
     localStorage.setItem('lifting_plans_db', JSON.stringify(updated));
+    syncCollection('lifting_plans_db', updated);
+    setPlans(updated);
 
     setIsFormVisible(false);
     setIsEdit(false);
     setPlan({
       location: '', date: new Date().toISOString().split('T')[0], time: '',
-      equipment: 'Grua Movil', equipmentCapacity: '', loadWeight: '', maxRadius: '', windSpeed: '',
+      equipment: 'Hidrogrúa', equipmentCapacity: '', loadWeight: '', maxRadius: '', windSpeed: '',
       riggingElements: { slings: false, shackles: false, spreaderBar: false, hooks: false },
       personnel: { operator: '', rigger: '', supervisor: '' },
       checklist: { groundStable: false, areaIsolated: false, weatherGood: false, powerLinesClear: false, elementsInspected: false },
@@ -237,17 +325,46 @@ export default function LiftingForm(): React.ReactElement | null {
     }));
   };
 
+  const toggleRigging = (key: string) => {
+    setPlan((prev: any) => ({
+      ...prev,
+      riggingElements: { ...(prev.riggingElements || {}), [key]: !prev.riggingElements?.[key] }
+    }));
+  };
+
   const loadPercentage = calculateLoadPercentage();
   const isCritical = parseFloat(loadPercentage as string) >= 75;
+  const isOverload = parseFloat(loadPercentage as string) > 100;
 
   const handleExportCSV = () => {
+    if (companyPlans.length === 0) {
+      toast.error('No hay planes de izaje para exportar');
+      return;
+    }
     requirePro(() => {
-      downloadCSV(plans.map((i: any) => ({
-        ubicacion: i.location, fecha: i.date,
-        equipo: i.equipment || '', capacidad: i.equipmentCapacity || '', carga: i.loadWeight || ''
-      })), 'izaje_historial', {
-        ubicacion: 'Ubicación/Maniobra', fecha: 'Fecha',
-        equipo: 'Equipo', capacidad: 'Capacidad (kg)', carga: 'Carga (kg)'
+      downloadCSV(companyPlans.map((i: any) => {
+        const ev = evaluateLiftingPlanSafety(i);
+        return {
+          ubicacion: i.location,
+          fecha: formatLiftingDateAr(i.date),
+          equipo: i.equipment || '',
+          capacidad: i.equipmentCapacity || '',
+          carga: i.loadWeight || '',
+          porcentaje: `${ev.loadPercentage}%`,
+          viento: i.windSpeed ? `${i.windSpeed} km/h` : '',
+          criticidad: ev.isOverload ? 'SOBRECARGA' : ev.isCritical ? 'CRÍTICO' : 'NORMAL',
+          operador: i.personnel?.operator || ''
+        };
+      }), 'izaje_historial', {
+        ubicacion: 'Ubicación/Maniobra',
+        fecha: 'Fecha',
+        equipo: 'Equipo',
+        capacidad: 'Capacidad (kg)',
+        carga: 'Carga (kg)',
+        porcentaje: '% Capacidad',
+        viento: 'Viento',
+        criticidad: 'Criticidad',
+        operador: 'Operador'
       });
     });
   };
@@ -259,7 +376,7 @@ export default function LiftingForm(): React.ReactElement | null {
     sortable: true,
     render: (item: any) =>
     <span className="flex items-center gap-[0.4rem] text-[var(--color-text-muted)] whitespace-nowrap">
-                    <Calendar size={14} /> {new Date(item.date).toLocaleDateString()}
+                    <Calendar size={14} /> {formatLiftingDateAr(item.date)}
                 </span>
   },
   {
@@ -287,11 +404,10 @@ export default function LiftingForm(): React.ReactElement | null {
     header: 'Criticidad',
     accessor: 'id',
     render: (item: any) => {
-        const loadRatio = item.loadWeight && item.equipmentCapacity ? parseFloat(item.loadWeight) / parseFloat(item.equipmentCapacity) * 100 : 0;
-        const isCritical = loadRatio >= 75;
+        const ev = evaluateLiftingPlanSafety(item);
         return (
-            <span style={{ background: isCritical ? '#fef2f2' : '#f0fdf4', color: isCritical ? '#dc2626' : '#16a34a' }} className="p-[0.3rem_0.6rem] rounded-[6px] text-[0.75rem] font-[900] flex items-center gap-[0.25rem] max-w-max">
-                {isCritical ? <AlertTriangle size={14} /> : <CheckCircle2 size={14} />} {isCritical ? 'CRÍTICO' : 'NORMAL'}
+            <span style={{ background: ev.isCritical || ev.isWindUnsafe ? '#fef2f2' : '#f0fdf4', color: ev.isCritical || ev.isWindUnsafe ? '#dc2626' : '#16a34a' }} className="p-[0.3rem_0.6rem] rounded-[6px] text-[0.75rem] font-[900] flex items-center gap-[0.25rem] max-w-max">
+                {ev.isCritical || ev.isWindUnsafe ? <AlertTriangle size={14} /> : <CheckCircle2 size={14} />} {ev.isOverload ? 'SOBRECARGA' : ev.isCritical ? `CRÍTICO (${ev.loadPercentage}%)` : `NORMAL (${ev.loadPercentage}%)`}
             </span>
         );
     }
@@ -299,12 +415,41 @@ export default function LiftingForm(): React.ReactElement | null {
   {
     header: 'Acciones',
     accessor: 'id',
-    render: (item: any) => (
-      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+    render: (item: any) => {
+      const ev = evaluateLiftingPlanSafety(item);
+      const needsCapa = ev.isCritical || ev.isWindUnsafe || ev.missingChecks.length > 0;
+      return (
+      <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
+        <button
+          onClick={(e) => { e.stopPropagation(); setPreviewItem(item); }}
+          title="Vista Previa A4 y Descargar PDF"
+          style={{ backgroundColor: '#0284c7', color: '#ffffff', border: 'none', padding: '5px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+        >
+          <Eye size={12} /> PDF A4
+        </button>
+
+        {needsCapa && (
+          <button
+            onClick={(e) => handleCreateCapa(item, e)}
+            title="Crear CAPA por izaje crítico o controles pendientes"
+            style={{ backgroundColor: '#be123c', color: '#ffffff', border: 'none', padding: '5px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+          >
+            <ShieldAlert size={12} /> CAPA
+          </button>
+        )}
+
+        <button
+          onClick={(e) => handleClone(item, e)}
+          title="Clonar plan para nueva maniobra"
+          style={{ backgroundColor: '#7c3aed', color: '#ffffff', border: 'none', padding: '5px 9px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+        >
+          <Copy size={12} />
+        </button>
+
         <button
           onClick={(e) => { e.stopPropagation(); setPlan({ ...item, showSignatures: item.showSignatures || { operator: true, professional: true, supervisor: true } }); setIsEdit(true); setIsFormVisible(true); }}
           title="Ver / Editar Plan de Izaje"
-          style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '5px 12px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(217, 119, 6, 0.2)' }}
+          style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '5px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(217, 119, 6, 0.2)' }}
         >
           <Pencil size={12} /> Editar
         </button>
@@ -312,28 +457,29 @@ export default function LiftingForm(): React.ReactElement | null {
         <button
           onClick={(e) => { e.stopPropagation(); requirePro(() => { const url = `${window.location.origin}/v/${currentUser?.uid}/lifting/${item.id}?print=true`; setQrTarget({ text: url, title: `Plan Izaje — ${item.location}` } as any); }); }}
           title="Ver Código QR"
-          style={{ backgroundColor: '#4f46e5', color: '#ffffff', border: 'none', padding: '5px 12px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(79, 70, 229, 0.2)' }}
+          style={{ backgroundColor: '#4f46e5', color: '#ffffff', border: 'none', padding: '5px 9px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(79, 70, 229, 0.2)' }}
         >
-          <QrCode size={12} /> QR
+          <QrCode size={12} />
         </button>
 
         <button
           onClick={(e) => { e.stopPropagation(); requirePro(() => setShareItem(item)); }}
           title="Compartir Informe PDF"
-          style={{ backgroundColor: '#059669', color: '#ffffff', border: 'none', padding: '5px 12px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(5, 150, 105, 0.2)' }}
+          style={{ backgroundColor: '#059669', color: '#ffffff', border: 'none', padding: '5px 9px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(5, 150, 105, 0.2)' }}
         >
-          <Share2 size={12} /> Compartir
+          <Share2 size={12} />
         </button>
 
         <button
           onClick={(e) => { e.stopPropagation(); handleDelete(item.id, e); }}
           title="Eliminar Registro"
-          style={{ backgroundColor: '#dc2626', color: '#ffffff', border: 'none', padding: '5px 12px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(220, 38, 38, 0.2)' }}
+          style={{ backgroundColor: '#dc2626', color: '#ffffff', border: 'none', padding: '5px 9px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(220, 38, 38, 0.2)' }}
         >
-          <Trash2 size={12} /> Eliminar
+          <Trash2 size={12} />
         </button>
       </div>
-    )
+      );
+    }
   }];
 
   if (!isFormVisible && !isEdit) {
@@ -356,7 +502,7 @@ export default function LiftingForm(): React.ReactElement | null {
                 <span className="text-xs font-bold uppercase tracking-wider">Total Planes</span>
                 <ClipboardList size={20} />
               </div>
-              <div className="text-2xl font-black text-slate-900 dark:text-white">{plans.length}</div>
+              <div className="text-2xl font-black text-slate-900 dark:text-white">{companyPlans.length}</div>
               <span className="text-[11px] text-slate-500">Documentados ASME</span>
             </div>
 
@@ -366,7 +512,7 @@ export default function LiftingForm(): React.ReactElement | null {
                 <AlertTriangle size={20} />
               </div>
               <div className="text-2xl font-black text-red-600 dark:text-red-400">
-                {plans.filter(p => { const load = parseFloat(p.loadWeight || 0); const cap = parseFloat(p.equipmentCapacity || 1); return (load / cap) * 100 >= 75; }).length}
+                {companyPlans.filter(p => evaluateLiftingPlanSafety(p).isCritical).length}
               </div>
               <span className="text-[11px] text-slate-500">Carga ≥ 75% capacidad</span>
             </div>
@@ -377,7 +523,7 @@ export default function LiftingForm(): React.ReactElement | null {
                 <CheckCircle2 size={20} />
               </div>
               <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
-                {plans.filter(p => { const load = parseFloat(p.loadWeight || 0); const cap = parseFloat(p.equipmentCapacity || 1); return (load / cap) * 100 < 75; }).length}
+                {companyPlans.filter(p => !evaluateLiftingPlanSafety(p).isCritical).length}
               </div>
               <span className="text-[11px] text-slate-500">Operaciones estándar</span>
             </div>
@@ -388,7 +534,7 @@ export default function LiftingForm(): React.ReactElement | null {
                 <Calendar size={20} />
               </div>
               <div className="text-2xl font-black text-purple-600 dark:text-purple-400">
-                {plans.filter(h => new Date(h.createdAt || h.date).getTime() >= new Date().getTime() - 7 * 24 * 60 * 60 * 1000).length}
+                {companyPlans.filter(h => new Date(h.createdAt || h.date).getTime() >= new Date().getTime() - 7 * 24 * 60 * 60 * 1000).length}
               </div>
               <span className="text-[11px] text-slate-500">Últimos 7 días</span>
             </div>
@@ -494,9 +640,75 @@ export default function LiftingForm(): React.ReactElement | null {
           type="danger"
           iconEmoji="🗑️" />
 
-                        <ShareModal isOpen={!!shareItem} open={!!shareItem} onClose={() => setShareItem(null)} title={`Plan Izaje - ${(shareItem as any)?.location || ''}`} rawMessage={shareItem ? `📋 Plan de Izaje\n📍 Ubicación: ${(shareItem as any).location}\n🏗️ Equipo: ${(shareItem as any).equipment}\n📅 Fecha: ${(shareItem as any).date}` : ''} text={shareItem ? `📋 Plan de Izaje\n📍 Ubicación: ${(shareItem as any).location}\n🏗️ Equipo: ${(shareItem as any).equipment}\n📅 Fecha: ${(shareItem as any).date}` : ''} elementIdToPrint="pdf-content" fileName={`Izaje_${(shareItem as any)?.location?.replace(/\s+/g, '_') || 'Reporte'}.pdf`} />
-                        <div className="ats-pdf-offscreen print-only opacity-[0.01] pointer-events-none fixed left-[-9999px]" id="pdf-content">
-                            {shareItem && <LiftingPdfGenerator data={{
+                        {/* Modal de Vista Previa A4 */}
+                        {previewItem && (
+                          <div className="fixed inset-0 z-[1050] flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md">
+                            <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
+                              <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-700/80 bg-slate-800/90">
+                                <div className="flex items-center gap-3">
+                                  <div className="p-2 bg-sky-500/20 text-sky-400 rounded-xl">
+                                    <FileText size={20} />
+                                  </div>
+                                  <div>
+                                    <h2 className="text-sm sm:text-base font-bold text-white leading-tight m-0">
+                                      Vista Previa A4 • Plan de Izaje Seguro
+                                    </h2>
+                                    <p className="text-xs text-slate-400 m-0">
+                                      {previewItem.location || 'Maniobra'} • {previewItem.equipment || 'Hidrogrúa'} • ASME B30.5
+                                    </p>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDownloadPreviewPdf(previewItem)}
+                                    disabled={isDownloadingPdf}
+                                    className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-sky-600 hover:bg-sky-500 disabled:opacity-60 rounded-xl transition-colors cursor-pointer"
+                                  >
+                                    <Download size={15} /> {isDownloadingPdf ? 'Generando...' : 'Descargar PDF'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => requirePro(() => printElementAsDocument('pdf-preview-lifting', `Plan_Izaje_${previewItem.location || 'Maniobra'}`))}
+                                    className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-slate-950 bg-emerald-400 hover:bg-emerald-500 rounded-xl transition-colors cursor-pointer"
+                                  >
+                                    <Printer size={15} /> Imprimir A4
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setPreviewItem(null)}
+                                    className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer"
+                                    title="Cerrar vista previa"
+                                  >
+                                    <X size={20} />
+                                  </button>
+                                </div>
+                              </div>
+                              <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-slate-950/70 flex justify-center">
+                                <div className="w-full max-w-[210mm] bg-white rounded-lg shadow-2xl overflow-hidden border border-slate-300">
+                                  <LiftingPdfGenerator
+                                    customId="pdf-preview-lifting"
+                                    data={{
+                                      ...previewItem,
+                                      professionalSignature: previewItem.professionalSignature || professional.signature,
+                                      professionalName: previewItem.professionalName || professional.name,
+                                      professionalLicense: previewItem.professionalLicense || professional.license,
+                                      professionalStamp: previewItem.professionalStamp || professional.stamp,
+                                      signatures: {
+                                        operator: previewItem.operatorSignature || previewItem.signatures?.operator || '',
+                                        supervisor: previewItem.supervisorSignature || previewItem.signatures?.supervisor || ''
+                                      }
+                                    }}
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        <ShareModal isOpen={!!shareItem} open={!!shareItem} onClose={() => setShareItem(null)} title={`Plan Izaje - ${(shareItem as any)?.location || ''}`} rawMessage={shareItem ? `📋 Plan de Izaje\n📍 Ubicación: ${(shareItem as any).location}\n🏗️ Equipo: ${(shareItem as any).equipment}\n📅 Fecha: ${formatLiftingDateAr((shareItem as any).date)}` : ''} text={shareItem ? `📋 Plan de Izaje\n📍 Ubicación: ${(shareItem as any).location}\n🏗️ Equipo: ${(shareItem as any).equipment}\n📅 Fecha: ${formatLiftingDateAr((shareItem as any).date)}` : ''} elementIdToPrint="pdf-share-lifting" fileName={`Izaje_${(shareItem as any)?.location?.replace(/\s+/g, '_') || 'Reporte'}.pdf`} />
+                        <div className="ats-pdf-offscreen" aria-hidden="true">
+                            {shareItem && <LiftingPdfGenerator customId="pdf-share-lifting" data={{
                               ...(shareItem as any),
                               professionalSignature: (shareItem as any).professionalSignature || professional.signature,
                               professionalName: (shareItem as any).professionalName || professional.name,
@@ -548,12 +760,21 @@ export default function LiftingForm(): React.ReactElement | null {
                         <div>
                             <label className="text-[0.7rem] font-[800] text-[var(--color-text-muted)] uppercase tracking-wider block mb-2">Velocidad Viento (km/h)</label>
                             <input type="number" value={plan.windSpeed} onChange={(e) => setPlan({ ...plan, windSpeed: e.target.value })} className="module-form-input" placeholder="Máx 32 km/h" />
+                            {parseFloat(plan.windSpeed) > 32 && (
+                              <span className="text-[11px] font-bold text-red-600 block mt-1">
+                                ⚠️ Supera límite máximo (32 km/h — suspender izaje)
+                              </span>
+                            )}
+                        </div>
+                        <div>
+                            <label className="text-[0.7rem] font-[800] text-[var(--color-text-muted)] uppercase tracking-wider block mb-2">Radio Máximo de Pluma (metros)</label>
+                            <input type="number" step="0.5" value={plan.maxRadius || ''} onChange={(e) => setPlan({ ...plan, maxRadius: e.target.value })} className="module-form-input" placeholder="Ej: 12 m" />
                         </div>
                     </div>
             </ModuleFormSection>
 
-            <ModuleFormSection title="Cálculos de Carga" icon={<Weight />}>
-                    <div className="p-[1.5rem] rounded-[12px] bg-[var(--color-surface)] border-[1px_solid_var(--color-border)]">
+            <ModuleFormSection title="Cálculos de Carga y Aparejos (Rigging)" icon={<Weight />}>
+                    <div className="p-[1.5rem] rounded-[12px] bg-[var(--color-surface)] border-[1px_solid_var(--color-border)] space-y-5">
                         <div style={{ gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr 1fr' }} className="grid gap-[1rem]">
                             <div>
                                 <label className="text-[0.7rem] font-[800] text-[var(--color-text-muted)] uppercase tracking-wider block mb-2">Peso Total a Izar (kg) *</label>
@@ -566,10 +787,41 @@ export default function LiftingForm(): React.ReactElement | null {
                             <div>
                                 <label className="text-[0.7rem] font-[800] text-[var(--color-text-muted)] uppercase tracking-wider block mb-2">Porcentaje Capacidad</label>
                                 <div style={{
-                                    background: isCritical ? '#dc2626' : '#16a34a'
+                                    background: isOverload ? '#991b1b' : isCritical ? '#dc2626' : '#16a34a'
                                 }} className="p-[0.75rem] rounded-[12px] text-[white] font-[900] text-[1.1rem] text-center mt-[0.2rem]">
-                                    {loadPercentage}%
+                                    {loadPercentage}% {isOverload ? '· SOBRECARGA' : isCritical ? '· CRÍTICO' : ''}
                                 </div>
+                            </div>
+                        </div>
+
+                        <div className="pt-4 border-t border-[var(--color-border)]">
+                            <label className="text-[0.7rem] font-[800] text-[var(--color-text-muted)] uppercase tracking-wider block mb-2.5">
+                              Accesorios de Izaje Inspeccionados (Rigging)
+                            </label>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                              {[
+                                { key: 'slings', label: 'Eslingas (Sintéticas / Acero)' },
+                                { key: 'shackles', label: 'Grilletes Certificados' },
+                                { key: 'spreaderBar', label: 'Percha / Balancín' },
+                                { key: 'hooks', label: 'Ganchos con Traba' }
+                              ].map((el) => {
+                                const active = Boolean(plan.riggingElements?.[el.key]);
+                                return (
+                                  <button
+                                    key={el.key}
+                                    type="button"
+                                    onClick={() => toggleRigging(el.key)}
+                                    className={`p-3 rounded-xl border-2 text-left text-xs font-bold flex items-center gap-2 cursor-pointer transition-all ${
+                                      active
+                                        ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-500 text-emerald-800 dark:text-emerald-300'
+                                        : 'bg-[var(--color-background)] border-[var(--color-border)] text-[var(--color-text-muted)]'
+                                    }`}
+                                  >
+                                    <span>{active ? '✓' : '○'}</span>
+                                    <span>{el.label}</span>
+                                  </button>
+                                );
+                              })}
                             </div>
                         </div>
                     </div>
@@ -751,24 +1003,90 @@ export default function LiftingForm(): React.ReactElement | null {
         <ModuleActionBar
             actions={[
                 { id: 'save', label: 'GUARDAR', icon: <Save />, variant: 'primary', onClick: () => requirePro(handleSave) },
+                { id: 'preview', label: 'PREVIA A4', icon: <Eye />, variant: 'secondary', onClick: () => setPreviewItem(plan) },
                 { id: 'share', label: 'COMPARTIR', icon: <Share2 />, variant: 'info', onClick: () => requirePro(() => setShowShareModal(true)) },
-                { id: 'print', label: 'IMPRIMIR', icon: <Printer />, variant: 'secondary', onClick: () => requirePro(() => window.print()) }
+                { id: 'print', label: 'IMPRIMIR', icon: <Printer />, variant: 'warning', onClick: () => requirePro(() => printElementAsDocument('pdf-share-lifting', `Plan_Izaje_${plan.location || 'Nuevo'}`)) }
             ]}
         />
+
+        {previewItem && (
+          <div className="fixed inset-0 z-[1050] flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md">
+            <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
+              <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-700/80 bg-slate-800/90">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-sky-500/20 text-sky-400 rounded-xl">
+                    <FileText size={20} />
+                  </div>
+                  <div>
+                    <h2 className="text-sm sm:text-base font-bold text-white leading-tight m-0">
+                      Vista Previa A4 • Plan de Izaje Seguro
+                    </h2>
+                    <p className="text-xs text-slate-400 m-0">
+                      {previewItem.location || 'Maniobra'} • {previewItem.equipment || 'Hidrogrúa'} • ASME B30.5
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleDownloadPreviewPdf(previewItem)}
+                    disabled={isDownloadingPdf}
+                    className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-sky-600 hover:bg-sky-500 disabled:opacity-60 rounded-xl transition-colors cursor-pointer"
+                  >
+                    <Download size={15} /> {isDownloadingPdf ? 'Generando...' : 'Descargar PDF'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => requirePro(() => printElementAsDocument('pdf-preview-lifting', `Plan_Izaje_${previewItem.location || 'Maniobra'}`))}
+                    className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-slate-950 bg-emerald-400 hover:bg-emerald-500 rounded-xl transition-colors cursor-pointer"
+                  >
+                    <Printer size={15} /> Imprimir A4
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewItem(null)}
+                    className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer"
+                    title="Cerrar vista previa"
+                  >
+                    <X size={20} />
+                  </button>
+                </div>
+              </div>
+              <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-slate-950/70 flex justify-center">
+                <div className="w-full max-w-[210mm] bg-white rounded-lg shadow-2xl overflow-hidden border border-slate-300">
+                  <LiftingPdfGenerator
+                    customId="pdf-preview-lifting"
+                    data={{
+                      ...previewItem,
+                      professionalSignature: previewItem.professionalSignature || professional.signature,
+                      professionalName: previewItem.professionalName || professional.name,
+                      professionalLicense: previewItem.professionalLicense || professional.license,
+                      professionalStamp: previewItem.professionalStamp || professional.stamp,
+                      signatures: {
+                        operator: previewItem.operatorSignature || previewItem.signatures?.operator || '',
+                        supervisor: previewItem.supervisorSignature || previewItem.signatures?.supervisor || ''
+                      }
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
             <ShareModal
         isOpen={showShareModal}
         open={showShareModal}
         onClose={() => setShowShareModal(false)}
-        elementIdToPrint="pdf-content"
+        elementIdToPrint="pdf-share-lifting"
         title="Plan de Izaje"
         text={`Plan de Izaje en ${plan.location}`}
         rawMessage={`Plan de Izaje en ${plan.location}`}
         fileName={`Izaje_${plan.location?.replace(/\s+/g, '_') || 'Nuevo'}.pdf`} />
       
 
-            <div className="print-only fixed left-[-9999px] top-[0] opacity-[0.01] pointer-events-none" id="pdf-content">
-                <LiftingPdfGenerator data={{
+            <div className="ats-pdf-offscreen" aria-hidden="true">
+                <LiftingPdfGenerator customId="pdf-share-lifting" data={{
           ...plan,
           professionalSignature: plan.professionalSignature || professional.signature,
           professionalName: plan.professionalName || professional.name,

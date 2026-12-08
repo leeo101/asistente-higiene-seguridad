@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { usePaywall } from '../hooks/usePaywall';
 import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   ArrowLeft, Save, Tent, ClipboardCheck, CheckCircle2,
@@ -64,6 +65,7 @@ const STRATA_OPTIONS: { id: GasStratum; label: string; desc: string }[] = [
 export default function ConfinedSpaceForm(): React.ReactElement | null {
   const { requirePro } = usePaywall();
   const { activeCompany } = useCompany();
+  const { syncCollection } = useSync();
   const navigate = useNavigate();
   const location = useLocation();
   const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' ? window.innerWidth < 768 : false);
@@ -78,6 +80,8 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
   const [permit, setPermit] = useState<any>(() => {
     const edit = location.state?.editData;
     if (edit) return edit;
+    const clone = location.state?.cloneData;
+    if (clone) return clone;
 
     let defaultEmpresa = activeCompany?.name || '';
     let defaultCuit = activeCompany?.cuit || '';
@@ -198,8 +202,8 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
       try {
         const data = JSON.parse(savedData);
         setProfessional({
-          name: data.name || '',
-          license: data.license || '',
+          name: data.fullName || data.name || '',
+          license: data.matricula || data.license || '',
           signature: signature,
           stamp: stamp
         });
@@ -307,6 +311,7 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
       art: permit.art || '',
       signature: permit.supervisorSignature || permit.signature || '',
       supervisorSignature: permit.supervisorSignature || permit.signature || '',
+      atmosphericReadings: Array.isArray(permit.atmosphericReadings) ? permit.atmosphericReadings : [],
       atmosphericStatus: currentAtmosphericEvaluation.status,
       isSafeToEnter: currentAtmosphericEvaluation.isSafeToEnter
     };
@@ -315,17 +320,39 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
       updated = saved.map((p: any) => p.id === permit.id ? saveObj : p);
       toast.success('Permiso PTSEC actualizado');
     } else {
+      const nowIso = new Date().toISOString();
+      const isSafe = currentAtmosphericEvaluation.isSafeToEnter;
       const newEntry = {
         ...saveObj,
         id: `CS-${Date.now()}`,
-        createdAt: new Date().toISOString(),
-        status: currentAtmosphericEvaluation.isSafeToEnter ? 'active' : 'pending'
+        createdAt: nowIso,
+        status: isSafe ? 'active' : 'pending',
+        ...(isSafe
+          ? {
+              authorizedAt: nowIso,
+              validFrom: nowIso,
+              validUntil: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString(),
+            }
+          : {}),
       };
       updated = [newEntry, ...saved];
-      toast.success('Permiso PTSEC generado con éxito');
+
+      if (isSafe) {
+        const savedActive = safeGetLocalStorage<any[]>('confined_space_active_db', []);
+        const updatedActive = [newEntry, ...savedActive];
+        localStorage.setItem('confined_space_active_db', JSON.stringify(updatedActive));
+        syncCollection('confined_space_active_db', updatedActive);
+      }
+
+      toast.success(
+        isSafe
+          ? 'Permiso PTSEC generado y activado con éxito'
+          : 'Permiso PTSEC guardado en estado PENDIENTE (atmósfera no apta para ingreso)'
+      );
     }
 
     localStorage.setItem('confined_space_permits_db', JSON.stringify(updated));
+    syncCollection('confined_space_permits_db', updated);
     navigate('/confined-space');
   };
 

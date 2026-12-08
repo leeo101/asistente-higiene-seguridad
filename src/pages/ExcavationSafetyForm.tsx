@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Pickaxe, ArrowLeft, Save, AlertTriangle, ShieldCheck,
   CheckCircle2, Check, Printer, Download, Eye, Share2,
@@ -7,6 +7,7 @@ import {
   Clock, X, Pencil, Award, FileText
 } from 'lucide-react';
 import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
 import PremiumHeader from '../components/PremiumHeader';
 import AnimatedPage from '../components/AnimatedPage';
 import SignatureCanvas from '../components/SignatureCanvas';
@@ -16,45 +17,55 @@ import ShareModal from '../components/ShareModal';
 import { printElementAsDocument } from '../utils/pdfHelper';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import { ExcavationPermitData, SOIL_TYPES_INFO } from '../data/excavationData';
+import { validateExcavationPermit } from '../utils/excavationHelpers';
 import toast from 'react-hot-toast';
 
 export default function ExcavationSafetyForm(): React.ReactElement | null {
   const navigate = useNavigate();
+  const routeLocation = useLocation();
   const { activeCompany } = useCompany();
+  const { syncCollection } = useSync();
+
+  const editData = (routeLocation.state as any)?.editData as ExcavationPermitData | undefined;
+  const cloneData = (routeLocation.state as any)?.cloneData as Partial<ExcavationPermitData> | undefined;
+  const initialData = editData || cloneData;
+  const isEditMode = Boolean(editData?.id);
 
   // Estados del permiso
-  const [permitNumber] = useState(`EXC-${Date.now().toString().slice(-6)}`);
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
-  const [location, setLocation] = useState('');
-  const [projectOrSite, setProjectOrSite] = useState(activeCompany?.name || '');
-  const [depthMeters, setDepthMeters] = useState<number>(1.5);
-  const [widthMeters, setWidthMeters] = useState<number>(1.0);
-  const [lengthMeters, setLengthMeters] = useState<number>(10.0);
-  const [soilType, setSoilType] = useState<'A' | 'B' | 'C'>('B');
-  const [shoringType, setShoringType] = useState<any>('trench_box');
+  const [permitNumber] = useState(
+    editData?.permitNumber || cloneData?.permitNumber || `EXC-${Date.now().toString().slice(-6)}`
+  );
+  const [date, setDate] = useState(initialData?.date || new Date().toISOString().split('T')[0]);
+  const [location, setLocation] = useState(initialData?.location || '');
+  const [projectOrSite, setProjectOrSite] = useState(initialData?.projectOrSite || activeCompany?.name || '');
+  const [depthMeters, setDepthMeters] = useState<number>(initialData?.depthMeters ?? 1.5);
+  const [widthMeters, setWidthMeters] = useState<number>(initialData?.widthMeters ?? 1.0);
+  const [lengthMeters, setLengthMeters] = useState<number>(initialData?.lengthMeters ?? 10.0);
+  const [soilType, setSoilType] = useState<'A' | 'B' | 'C'>(initialData?.soilType || 'B');
+  const [shoringType, setShoringType] = useState<any>(initialData?.shoringType || 'trench_box');
 
-  // Puntos críticos de control en terreno (Dec. 911/96 y Res. SRT 550/11)
+  // Puntos críticos de control en terreno (inician en false para verificación real - Dec. 911/96 y Res. SRT 550/11)
   const [checklist, setChecklist] = useState({
-    utilitiesLocated: true,
-    soilClassificationVerified: true,
-    spoilDistance1m: true,
-    safeAccessLadders7m: true,
-    machineryDistanceSafe: true,
-    perimeterBarricades: true,
-    waterControlInstalled: false,
-    atmosphereTested: false
+    utilitiesLocated: Boolean(initialData?.checklist?.utilitiesLocated),
+    soilClassificationVerified: Boolean(initialData?.checklist?.soilClassificationVerified),
+    spoilDistance1m: Boolean(initialData?.checklist?.spoilDistance1m),
+    safeAccessLadders7m: Boolean(initialData?.checklist?.safeAccessLadders7m),
+    machineryDistanceSafe: Boolean(initialData?.checklist?.machineryDistanceSafe),
+    perimeterBarricades: Boolean(initialData?.checklist?.perimeterBarricades),
+    waterControlInstalled: Boolean(initialData?.checklist?.waterControlInstalled),
+    atmosphereTested: Boolean(initialData?.checklist?.atmosphereTested)
   });
 
   // Datos de responsables
-  const [operatorName, setOperatorName] = useState('');
-  const [supervisorName, setSupervisorName] = useState('');
-  const [competentPersonName, setCompetentPersonName] = useState('');
-  const [notes, setNotes] = useState('');
+  const [operatorName, setOperatorName] = useState(initialData?.operatorName || '');
+  const [supervisorName, setSupervisorName] = useState(initialData?.supervisorName || '');
+  const [competentPersonName, setCompetentPersonName] = useState(initialData?.competentPersonName || '');
+  const [notes, setNotes] = useState(initialData?.notes || '');
 
   // Firmas táctiles / digitales
-  const [operatorSig, setOperatorSig] = useState<string | null>(null);
-  const [supervisorSig, setSupervisorSig] = useState<string | null>(null);
-  const [competentSig, setCompetentSig] = useState<string | null>(null);
+  const [operatorSig, setOperatorSig] = useState<string | null>(editData?.operatorSignature || null);
+  const [supervisorSig, setSupervisorSig] = useState<string | null>(editData?.supervisorSignature || null);
+  const [competentSig, setCompetentSig] = useState<string | null>(editData?.competentPersonSignature || null);
 
   // Perfil del profesional heredado de localStorage (igual que en ATS)
   const [professionalName, setProfessionalName] = useState('');
@@ -202,14 +213,28 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
       e.stopPropagation();
     }
 
+    const validation = validateExcavationPermit({
+      depthMeters: Number(depthMeters) || 0,
+      shoringType,
+      checklist,
+    });
+    if (!validation.valid) {
+      toast.error(validation.errors[0]);
+      return;
+    }
+    if (validation.warnings.length > 0) {
+      toast(validation.warnings[0], { icon: '⚠️', duration: 5000 });
+    }
+
     const finalLocation = location.trim() || 'Obra en Ejecución';
     const finalCompetent = competentPersonName.trim() || professionalName || 'Profesional de Higiene y Seguridad';
     const finalSupervisor = supervisorName.trim() || 'Supervisión de Obra';
     const finalProject = projectOrSite.trim() || activeCompany?.name || 'Obra en Construcción';
 
     const newPermit: ExcavationPermitData = {
-      id: `exc_${Date.now()}`,
-      companyId: activeCompany?.id,
+      id: isEditMode && editData ? editData.id : `exc_${Date.now()}`,
+      companyId: editData?.companyId || activeCompany?.id,
+      companyName: activeCompany?.name || editData?.companyName || finalProject,
       permitNumber,
       date: date || new Date().toISOString().split('T')[0],
       location: finalLocation,
@@ -228,16 +253,25 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
       competentPersonSignature: competentSig || professionalSignature || undefined,
       supervisorSignature: supervisorSig || undefined,
       operatorSignature: operatorSig || undefined,
-      status: 'active',
+      professionalName: professionalName || finalCompetent,
+      professionalLicense: professionalLicense || undefined,
+      professionalRole: professionalRole || undefined,
+      professionalStamp: professionalStamp || undefined,
+      showSignatures,
+      status: isEditMode && editData ? editData.status : 'active',
       notes: notes.trim() || undefined,
-      createdAt: new Date().toISOString()
+      createdAt: isEditMode && editData ? editData.createdAt : new Date().toISOString()
     };
 
     const savedPermits = safeGetLocalStorage<ExcavationPermitData[]>('excavation_permits_db', []);
-    const updatedPermits = [newPermit, ...savedPermits];
-    localStorage.setItem('excavation_permits_db', JSON.stringify(updatedPermits));
+    const updatedPermits = isEditMode
+      ? savedPermits.map((p) => (p.id === newPermit.id ? newPermit : p))
+      : [newPermit, ...savedPermits];
 
-    toast.success('Permiso de excavación guardado exitosamente');
+    localStorage.setItem('excavation_permits_db', JSON.stringify(updatedPermits));
+    syncCollection('excavation_permits_db', updatedPermits);
+
+    toast.success(isEditMode ? 'Permiso de excavación actualizado' : 'Permiso de excavación guardado exitosamente');
     navigate('/excavations');
   };
 

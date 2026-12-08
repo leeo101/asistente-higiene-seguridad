@@ -604,6 +604,15 @@ export default function GroundingProtocolForm(): React.ReactElement | null {
           title={isEdit ? 'Editar Protocolo Res. 900/15' : 'Nuevo Protocolo de Puesta a Tierra'}
           subtitle="Medición de PAT y Continuidad de Masas · Res. SRT 900/15"
           icon={<Zap size={22} className="text-amber-500" />}
+          complianceStatus={{
+            level: evaluation.isFullyCompliant
+              ? 'ok'
+              : evaluation.dictamenGeneral === 'NO CONFORME'
+              ? 'critical'
+              : 'warning',
+            label: evaluation.dictamenGeneral,
+            detail: `R máx: ${evaluation.maxResistenciaMedida} Ω · Uc: ${evaluation.tensionContactoPresuntaMaxVolts} V`
+          }}
         />
       </div>
 

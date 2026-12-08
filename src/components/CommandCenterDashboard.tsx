@@ -249,33 +249,46 @@ export default function CommandCenterDashboard(): React.ReactElement {
     }
   };
 
+  const currentMonthIdx = new Date().getMonth();
+  const monthsShort = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+  const monthlyCounts = useMemo(() => {
+    const counts = Array.from({ length: 12 }, () => ({ expired: 0, upcoming: 0 }));
+    allExpirations.forEach((item) => {
+      const parsed = new Date(item.expirationDate);
+      const monthIdx = !isNaN(parsed.getTime()) ? parsed.getMonth() : currentMonthIdx;
+      if (item.daysRemaining < 0) counts[monthIdx].expired += 1;
+      else counts[monthIdx].upcoming += 1;
+    });
+    return counts;
+  }, [allExpirations, currentMonthIdx]);
+
   return (
-    <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 sm:p-7 backdrop-blur-md shadow-2xl relative overflow-hidden mb-8">
+    <div className="bg-white/95 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-7 backdrop-blur-md shadow-xl dark:shadow-2xl relative overflow-hidden mb-8">
       {/* Background glow */}
       <div className="absolute top-0 right-0 w-80 h-80 bg-blue-600/10 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-0 left-0 w-80 h-80 bg-amber-600/10 rounded-full blur-3xl pointer-events-none" />
 
       {/* Header */}
-      <div className="flex items-center justify-between gap-4 flex-wrap pb-5 border-b border-slate-800 relative z-10">
+      <div className="flex items-center justify-between gap-4 flex-wrap pb-5 border-b border-slate-200 dark:border-slate-800 relative z-10">
         <div className="flex items-center gap-3.5">
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-blue-500/20 shrink-0">
             <ShieldAlert size={26} />
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-lg sm:text-xl font-black text-white m-0 tracking-tight">
+              <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white m-0 tracking-tight">
                 {t('cmd.title')}
               </h2>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
                 {countryNorms.flag} {countryNorms.name} ({countryNorms.general})
               </span>
               {activeCompany && (
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-500/20 text-blue-300 border border-blue-400/30 flex items-center gap-1">
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-500/30 flex items-center gap-1">
                   <Building2 size={12} /> {activeCompany.name}
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-400 m-0 mt-0.5 font-medium">
+            <p className="text-xs text-slate-600 dark:text-slate-400 m-0 mt-0.5 font-medium">
               {t('cmd.subtitle')} ({countryNorms.lighting}, {countryNorms.noise}, {countryNorms.grounding})
             </p>
           </div>
@@ -289,9 +302,9 @@ export default function CommandCenterDashboard(): React.ReactElement {
             className={`px-3 py-1.5 rounded-xl border text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer ${
               expiredCount > 0
                 ? selectedFilter === 'expired'
-                  ? 'bg-red-500 text-white border-red-400 shadow-lg shadow-red-500/30'
-                  : 'bg-red-500/10 text-red-400 border-red-500/30 hover:bg-red-500/20'
-                : 'bg-slate-800 text-slate-500 border-slate-700'
+                  ? 'bg-red-600 text-white border-red-500 shadow-lg shadow-red-500/30'
+                  : 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/30 hover:bg-red-500/20'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-500 border-slate-200 dark:border-slate-700'
             }`}
           >
             <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
@@ -305,8 +318,8 @@ export default function CommandCenterDashboard(): React.ReactElement {
               warningCount > 0
                 ? selectedFilter === 'warning'
                   ? 'bg-amber-500 text-white border-amber-400 shadow-lg shadow-amber-500/30'
-                  : 'bg-amber-500/10 text-amber-400 border-amber-500/30 hover:bg-amber-500/20'
-                : 'bg-slate-800 text-slate-500 border-slate-700'
+                  : 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30 hover:bg-amber-500/20'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-500 border-slate-200 dark:border-slate-700'
             }`}
           >
             <span className="w-2 h-2 rounded-full bg-amber-400" />
@@ -319,11 +332,61 @@ export default function CommandCenterDashboard(): React.ReactElement {
             className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
               selectedFilter === 'all'
                 ? 'bg-blue-600 text-white border-blue-500 shadow-xs'
-                : 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'
             }`}
           >
             {t('cmd.all')} ({allExpirations.length})
           </button>
+        </div>
+      </div>
+
+      {/* Línea de Tiempo Anual de Cumplimiento SRT (12 meses) */}
+      <div className="mt-4 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 relative z-10">
+        <div className="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
+          <span className="text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+            <Calendar size={13} className="text-blue-500" /> Cronograma Anual SRT ({new Date().getFullYear()})
+          </span>
+          <button
+            type="button"
+            onClick={() => navigate('/calendar')}
+            className="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline bg-transparent border-0 p-0 cursor-pointer flex items-center gap-1"
+          >
+            Abrir Calendario <ArrowRight size={12} />
+          </button>
+        </div>
+        <div className="grid grid-cols-6 sm:grid-cols-12 gap-1.5">
+          {monthsShort.map((m, idx) => {
+            const c = monthlyCounts[idx];
+            const isNow = idx === currentMonthIdx;
+            const hasExpired = c.expired > 0;
+            const hasUpcoming = c.upcoming > 0;
+            return (
+              <div
+                key={m}
+                title={`${m}: ${c.expired} vencidos, ${c.upcoming} por vencer`}
+                className={`rounded-xl px-1.5 py-1.5 text-center border transition-all ${
+                  isNow
+                    ? 'border-blue-500 bg-blue-500/10 ring-1 ring-blue-500/30'
+                    : 'border-slate-200 dark:border-slate-700/70 bg-white dark:bg-slate-900/60'
+                }`}
+              >
+                <div className={`text-[10px] font-extrabold ${isNow ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'}`}>
+                  {m}
+                </div>
+                <div className="mt-1 flex items-center justify-center gap-1 min-h-[14px]">
+                  {hasExpired && (
+                    <span className="px-1 rounded text-[9px] font-black bg-red-500 text-white">{c.expired}</span>
+                  )}
+                  {hasUpcoming && (
+                    <span className="px-1 rounded text-[9px] font-black bg-amber-500 text-white">{c.upcoming}</span>
+                  )}
+                  {!hasExpired && !hasUpcoming && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500/60" />
+                  )}
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
 
@@ -332,7 +395,7 @@ export default function CommandCenterDashboard(): React.ReactElement {
         <button
           type="button"
           onClick={() => setIsMobileExpanded((prev) => !prev)}
-          className="w-full py-2 px-3 rounded-xl bg-slate-800/90 hover:bg-slate-800 border border-slate-700 text-slate-200 font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+          className="w-full py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
         >
           <span>
             {isMobileExpanded
@@ -346,12 +409,12 @@ export default function CommandCenterDashboard(): React.ReactElement {
       {/* Grid of Expiration Cards */}
       <div className={`mt-5 relative z-10 ${!isMobileExpanded ? 'hidden sm:block' : 'block'}`}>
         {filteredItems.length === 0 ? (
-          <div className="p-8 text-center bg-slate-800/40 rounded-2xl border border-slate-800 flex flex-col items-center justify-center">
-            <div className="w-12 h-12 rounded-full bg-emerald-500/10 text-emerald-400 flex items-center justify-center mb-2">
+          <div className="p-8 text-center bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center">
+            <div className="w-12 h-12 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-2">
               <ShieldCheck size={26} />
             </div>
-            <h4 className="text-sm font-black text-white m-0">{t('cmd.all_good_title')}</h4>
-            <p className="text-xs text-slate-400 mt-1 max-w-md m-0">
+            <h4 className="text-sm font-black text-slate-900 dark:text-white m-0">{t('cmd.all_good_title')}</h4>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 max-w-md m-0">
               {t('cmd.all_good_sub')}
             </p>
           </div>
@@ -364,21 +427,21 @@ export default function CommandCenterDashboard(): React.ReactElement {
                   key={item.id}
                   className={`p-3.5 rounded-2xl border transition-all flex flex-col justify-between ${
                     isExpired
-                      ? 'bg-red-950/20 border-red-500/40 hover:border-red-500/70 shadow-sm'
-                      : 'bg-slate-800/50 border-slate-700/60 hover:border-slate-600'
+                      ? 'bg-red-50/90 dark:bg-red-950/20 border-red-300 dark:border-red-500/40 hover:border-red-500/70 shadow-sm'
+                      : 'bg-slate-50/90 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700/60 hover:border-slate-400 dark:hover:border-slate-600'
                   }`}
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-1.5">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
                         {getCategoryIcon(item.category)}
                         {adaptText(item.categoryLabel)}
                       </span>
                       <span
                         className={`px-2 py-0.5 text-[10px] font-black rounded-md ${
                           isExpired
-                            ? 'bg-red-500/20 text-red-300 border border-red-500/30'
-                            : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                            ? 'bg-red-500/15 text-red-700 dark:text-red-300 border border-red-500/30'
+                            : 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30'
                         }`}
                       >
                         {isExpired
@@ -387,22 +450,22 @@ export default function CommandCenterDashboard(): React.ReactElement {
                       </span>
                     </div>
 
-                    <h4 className="text-xs sm:text-sm font-black text-white m-0 line-clamp-1">
+                    <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white m-0 line-clamp-1">
                       {item.title}
                     </h4>
-                    <p className="text-[11px] text-slate-400 mt-0.5 m-0 line-clamp-1">
+                    <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 m-0 line-clamp-1">
                       {item.subtitle}
                     </p>
                   </div>
 
-                  <div className="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between gap-2">
+                  <div className="mt-3 pt-2.5 border-t border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-2">
                     <span className="text-[10px] font-medium text-slate-500 flex items-center gap-1">
                       <Calendar size={11} /> {item.expirationDate}
                     </span>
                     <button
                       type="button"
                       onClick={() => navigate(item.actionUrl)}
-                      className="px-2.5 py-1 rounded-lg bg-blue-600/30 hover:bg-blue-600 text-blue-300 hover:text-white text-[11px] font-bold flex items-center gap-1 transition-all cursor-pointer border border-blue-500/30"
+                      className="px-2.5 py-1 rounded-lg bg-blue-600/15 dark:bg-blue-600/30 hover:bg-blue-600 text-blue-700 dark:text-blue-300 hover:text-white text-[11px] font-bold flex items-center gap-1 transition-all cursor-pointer border border-blue-500/30"
                     >
                       {item.actionLabel}
                       <ArrowRight size={12} />

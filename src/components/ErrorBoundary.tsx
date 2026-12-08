@@ -62,7 +62,7 @@ export class ErrorBoundary extends Component<Props, State> {
       }
 
       return (
-        <div className="min-h-[100vh] flex items-center justify-center p-[2rem] bg-[linear-gradient(135deg,_#667eea_0%,_#764ba2_100%)] text-[#ffffff]">
+        <div className="min-h-screen flex items-center justify-center p-8 bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 text-white">
 
 
 
@@ -71,7 +71,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
 
           
-          <div className="max-w-[600px] text-center bg-[rgba(255,_255,_255,_0.1)] backdrop-filter-[blur(10px)] rounded-[20px] p-[3rem] shadow-sm">
+          <div className="max-w-[600px] text-center bg-white/10 backdrop-blur-md rounded-[20px] p-12 shadow-xl border border-white/10">
 
 
 

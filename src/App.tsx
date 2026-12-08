@@ -29,7 +29,7 @@ import SubscriptionRenewalBanner from './components/SubscriptionRenewalBanner';
 import { usePaywall } from './hooks/usePaywall';
 import NativePermissionRequester from './components/NativePermissionRequester';
 import AutoAdsManager from './components/ads/AutoAdsManager';
-import { Building2 } from 'lucide-react';
+import { Building2, HardHat } from 'lucide-react';
 
 // Lazy-load heavy global overlays so initial 4G paint stays fast
 const GlobalSearch = lazy(() => import('./components/GlobalSearch'));
@@ -399,8 +399,29 @@ function TopHeader({ setIsSidebarOpen, setIsSearchOpen }: { setIsSidebarOpen: (v
   const { activeCompany } = useCompany();
   const { t } = useLanguage();
   const [isCompanyModalOpen, setIsCompanyModalOpen] = useState(false);
+  const [fieldMode, setFieldMode] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return localStorage.getItem('fieldMode') === 'true';
+  });
   const location = useLocation();
   const showMenuButton = !!currentUser && location.pathname !== '/login' && location.pathname !== '/ai-camera';
+
+  const toggleFieldMode = () => {
+    const next = !fieldMode;
+    setFieldMode(next);
+    localStorage.setItem('fieldMode', String(next));
+    document.documentElement.classList.toggle('field-mode', next);
+    if (next) {
+      document.documentElement.classList.remove('dark', 'high-contrast');
+      if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(25);
+      toast.success('Modo Obra activado: alto contraste luz-día y ahorro de batería', { duration: 2200 });
+    } else {
+      const savedTheme = localStorage.getItem('theme');
+      document.documentElement.classList.toggle('dark', savedTheme === 'dark');
+      document.documentElement.classList.toggle('high-contrast', savedTheme === 'high-contrast');
+      toast('Modo Obra desactivado', { duration: 1800 });
+    }
+  };
   
   const isDashboard = location.pathname === '/';
 
@@ -409,12 +430,12 @@ function TopHeader({ setIsSidebarOpen, setIsSearchOpen }: { setIsSidebarOpen: (v
   return (
     <>
       <div
-        className="glass-panel top-header-panel no-print"
+        className="glass-panel top-header-panel no-print gap-1.5 sm:gap-2.5"
         style={{
           position: 'fixed',
-          top: '1rem',
-          left: '1rem',
-          right: '1rem',
+          top: 'max(0.6rem, env(safe-area-inset-top))',
+          left: '0.65rem',
+          right: '0.65rem',
           display: 'flex',
           alignItems: 'center',
           zIndex: 40,
@@ -448,9 +469,9 @@ function TopHeader({ setIsSidebarOpen, setIsSearchOpen }: { setIsSidebarOpen: (v
         >
           <Menu weight="bold" size={22} />
         </button>
-        <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', textDecoration: 'none', color: isDashboard ? '#ffffff' : 'var(--color-text)', marginRight: 'auto', flexShrink: 0, transition: 'opacity var(--transition-fast)' }}>
-          <img src={localStorage.getItem('companyLogo') || "/logo.png?v=3"} alt="Logo" className="header-logo-img" style={{ height: '38px', width: 'auto', maxWidth: '110px', flexShrink: 0, objectFit: 'contain', filter: 'drop-shadow(0 2px 8px rgba(0, 0, 0, 0.35))' }} />
-          <h1 className="header-title" style={{ margin: 0, fontSize: '1.35rem', fontWeight: 900, color: isDashboard ? '#ffffff' : 'var(--color-text)', letterSpacing: '-0.5px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t('app.short_name')}</h1>
+        <Link to="/" className="min-w-0 flex-1 sm:flex-initial" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', textDecoration: 'none', color: isDashboard ? '#ffffff' : 'var(--color-text)', marginRight: 'auto', transition: 'opacity var(--transition-fast)' }}>
+          <img src={localStorage.getItem('companyLogo') || "/logo.png?v=3"} alt="Logo" className="header-logo-img" style={{ height: '34px', width: 'auto', maxWidth: '96px', flexShrink: 0, objectFit: 'contain', filter: 'drop-shadow(0 2px 8px rgba(0, 0, 0, 0.35))' }} />
+          <h1 className="header-title hidden sm:block" style={{ margin: 0, fontSize: '1.25rem', fontWeight: 900, color: isDashboard ? '#ffffff' : 'var(--color-text)', letterSpacing: '-0.5px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t('app.short_name')}</h1>
         </Link>
 
         {/* Global Company Selector Chip */}
@@ -480,6 +501,33 @@ function TopHeader({ setIsSidebarOpen, setIsSearchOpen }: { setIsSidebarOpen: (v
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {activeCompany ? activeCompany.name : t('header.all_companies')}
           </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={toggleFieldMode}
+          aria-label={fieldMode ? 'Desactivar Modo Obra' : 'Activar Modo Obra (sol directo)'}
+          aria-pressed={fieldMode}
+          title={fieldMode ? 'Modo Obra activo (clic para desactivar)' : 'Activar Modo Obra (alto contraste sol directo + guantes)'}
+          style={{
+            background: fieldMode ? '#facc15' : (isDashboard ? 'rgba(255, 255, 255, 0.08)' : 'var(--color-background)'),
+            border: fieldMode ? '2px solid #000000' : (isDashboard ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid var(--color-border)'),
+            borderRadius: '12px',
+            height: '42px',
+            padding: '0 0.7rem',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.4rem',
+            color: fieldMode ? '#000000' : (isDashboard ? '#fde047' : '#d97706'),
+            fontSize: '0.78rem',
+            fontWeight: 800,
+            flexShrink: 0,
+            transition: 'all var(--transition-base)'
+          }}
+        >
+          <HardHat size={18} />
+          <span className="hide-on-mobile">{fieldMode ? 'Obra ON' : 'Obra'}</span>
         </button>
 
         <button
@@ -535,8 +583,13 @@ function App() {
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
-      const savedTheme = localStorage.getItem('theme');
-      document.documentElement.classList.toggle('dark', savedTheme === 'dark');
+      const isField = localStorage.getItem('fieldMode') === 'true';
+      document.documentElement.classList.toggle('field-mode', isField);
+      if (!isField) {
+        const savedTheme = localStorage.getItem('theme');
+        document.documentElement.classList.toggle('dark', savedTheme === 'dark');
+        document.documentElement.classList.toggle('high-contrast', savedTheme === 'high-contrast');
+      }
     }
   }, []);
 

@@ -67,6 +67,36 @@ export default function ErgonomicsPdfGenerator({
 
   const borderColor = isHighRisk ? '#dc2626' : isModerateRisk ? '#f59e0b' : '#10b981';
 
+  // Fallback seguro de perfil y firma desde localStorage (fullName / matricula compatible)
+  let resolvedProfName = profile?.fullName || profile?.name || data.profesionalNombre || data.professionalName || '';
+  let resolvedProfLic = profile?.matricula || profile?.license || data.profesionalMatricula || data.professionalLicense || '';
+  let resolvedProfTitle = profile?.profession || 'PROFESIONAL DE HIGIENE Y SEGURIDAD';
+  let resolvedSig = signature?.signature || data.professionalSignature || null;
+  let resolvedStamp = signature?.stamp || data.professionalStamp || null;
+
+  if (!resolvedProfName || !resolvedProfLic || !resolvedSig) {
+    try {
+      const lsPersonal = typeof window !== 'undefined' ? localStorage.getItem('personalData') : null;
+      const lsStamp = typeof window !== 'undefined' ? localStorage.getItem('signatureStampData') : null;
+      const legacySig = typeof window !== 'undefined' ? localStorage.getItem('capturedSignature') : null;
+      if (lsPersonal) {
+        const pd = JSON.parse(lsPersonal);
+        resolvedProfName = resolvedProfName || pd.fullName || pd.name || '';
+        resolvedProfLic = resolvedProfLic || pd.matricula || pd.license || '';
+        if (pd.profession) resolvedProfTitle = pd.profession;
+      }
+      if (!resolvedSig) {
+        if (lsStamp) {
+          const parsed = JSON.parse(lsStamp);
+          resolvedSig = parsed.signature || legacySig || null;
+          resolvedStamp = resolvedStamp || parsed.stamp || null;
+        } else if (legacySig) {
+          resolvedSig = legacySig;
+        }
+      }
+    } catch {}
+  }
+
   return (
     <div
       id={customId}
@@ -166,7 +196,7 @@ export default function ErgonomicsPdfGenerator({
               <User size={11} /> EVALUADOR / MATRÍCULA
             </span>
             <div className="font-bold text-[0.8rem] text-slate-800 mt-0.5">
-              {profile?.name || data.profesionalNombre || 'Especialista HyS'} {profile?.license ? `(${profile.license})` : ''}
+              {resolvedProfName || 'Especialista HyS'} {resolvedProfLic ? `(${resolvedProfLic})` : ''}
             </div>
           </div>
         </div>
@@ -389,10 +419,10 @@ export default function ErgonomicsPdfGenerator({
         data={{
           ...data,
           showSignatures,
-          professionalSignature: signature?.signature || data.professionalSignature,
-          professionalStamp: signature?.stamp || data.professionalStamp,
-          professionalName: profile?.name || data.profesionalNombre,
-          professionalLicense: profile?.license || data.profesionalMatricula
+          professionalSignature: resolvedSig,
+          professionalStamp: resolvedStamp,
+          professionalName: resolvedProfName || 'Profesional H&S',
+          professionalLicense: resolvedProfLic
         }}
         box1={
           showSignatures.operator
@@ -407,12 +437,12 @@ export default function ErgonomicsPdfGenerator({
         box2={
           showSignatures.professional
             ? {
-                title: 'TÉCNICO UNIVERSITARIO EN HIGIENE Y SEGURIDAD LABORAL',
-                subtitle: (profile?.name || data.profesionalNombre || 'Profesional').toUpperCase(),
-                signatureUrl: signature?.signature || data.professionalSignature || null,
-                stampUrl: signature?.stamp || data.professionalStamp || null,
+                title: String(resolvedProfTitle).toUpperCase(),
+                subtitle: (resolvedProfName || 'Profesional H&S').toUpperCase(),
+                signatureUrl: resolvedSig,
+                stampUrl: resolvedStamp,
                 isProfessional: true,
-                license: profile?.license || data.profesionalMatricula
+                license: resolvedProfLic || undefined
               }
             : null
         }

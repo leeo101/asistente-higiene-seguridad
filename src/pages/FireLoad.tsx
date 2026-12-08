@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import ConfirmModal from '../components/ConfirmModal';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   ArrowLeft, Save, Plus, Trash2, Flame, Calculator, X, Eye,
   FileText, Printer, Building2, Layout, Maximize2,
   Info, TriangleAlert, AlertTriangle, ShieldCheck, History, Share2, Sparkles, Loader2, Calendar, QrCode, Search,
-  Download, Droplets, Wind, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
+  Download, Droplets, Wind, ZoomIn, ZoomOut, RotateCcw, Copy, CheckCircle2, ExternalLink, Layers } from 'lucide-react';
 import { fireMaterials, riskActivityGroups } from '../data/fireMaterials';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useAuth } from '../contexts/AuthContext';
@@ -25,7 +25,17 @@ import { getCountryNormativa } from '../data/legislationData';
 import { DataTable } from '../components/DataTable';
 import QRModal from '../components/QRModal';
 import FireLoadPdfGenerator from '../components/FireLoadPdfGenerator';
-import { printElementAsDocument } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
+import { safeGetLocalStorage } from '../utils/storageHelper';
+import {
+  FIRE_SECTOR_PRESETS,
+  evaluateExtinguisherCoverage,
+  validateFireLoadForm,
+  cloneFireLoadForNewSector,
+  buildFireLoadConditionsSummary,
+  buildFireLoadCapaPayload,
+  type FireSectorPreset,
+} from '../utils/fireLoadHelpers';
 import SignatureCanvas from '../components/SignatureCanvas';
 import { ModuleFormLayout, ModuleFormDocument, ModuleFormSection, ModuleActionBar, ModuleFormToolbar, ModuleWizardFooter } from '../components/module';
 import FireLoadCalculatorWidget from '../components/FireLoadCalculatorWidget';
@@ -72,6 +82,10 @@ export default function FireLoad(): React.ReactElement | null {
   const [previewItem, setPreviewItem] = useState<any>(null);
   const [directPrintItem, setDirectPrintItem] = useState<any>(null);
   const [formPreviewOpen, setFormPreviewOpen] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [extinguishers, setExtinguishers] = useState<any[]>(() =>
+    safeGetLocalStorage<any[]>('extinguishers_inventory', [])
+  );
   const [previewZoom, setPreviewZoom] = useState(() => (typeof window !== "undefined" && window.innerWidth < 640 ? 0.45 : 1));
 
   const handleDirectPrint = (item: any) => {
@@ -89,6 +103,31 @@ export default function FireLoad(): React.ReactElement | null {
     });
   };
 
+  const handleDownloadPdf = async (elementId: string, sectorName?: string, fechaStr?: string) => {
+    requirePro(async () => {
+      setDownloadingPdf(true);
+      const toastId = toast.loading('Generando PDF oficial...');
+      try {
+        const blob = await generatePdfBlob(elementId, false);
+        const safeSector = String(sectorName || 'Estudio').replace(/[^a-zA-Z0-9_-]+/g, '_');
+        const safeFecha = fechaStr || new Date().toISOString().slice(0, 10);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Carga_de_Fuego_${safeSector}_${safeFecha}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        toast.success('PDF descargado correctamente', { id: toastId });
+      } catch (err) {
+        toast.error('Error al generar PDF: ' + getErrorMessage(err), { id: toastId });
+      } finally {
+        setDownloadingPdf(false);
+      }
+    });
+  };
+
   useEffect(() => {
     const historyRaw = localStorage.getItem('fireload_history');
     if (historyRaw) {
@@ -98,6 +137,7 @@ export default function FireLoad(): React.ReactElement | null {
         console.error('[FireLoad] Error parsing history:', e);
       }
     }
+    setExtinguishers(safeGetLocalStorage<any[]>('extinguishers_inventory', []));
   }, [syncPulse]);
 
   const confirmDelete = () => {
@@ -243,8 +283,8 @@ export default function FireLoad(): React.ReactElement | null {
 
       if (savedData) {
         const data = JSON.parse(savedData);
-        profData.name = data.name || 'Profesional H&S';
-        profData.license = data.license || '';
+        profData.name = data.fullName || data.name || 'Profesional H&S';
+        profData.license = data.matricula || data.license || '';
       }
 
       setProfessional(profData);
@@ -285,6 +325,59 @@ export default function FireLoad(): React.ReactElement | null {
     });
     setEvalMetrics(res);
   }, [formData.materiales, formData.superficie, formData.riesgo, formData.ventilacion]);
+
+  const extinguisherCoverage = useMemo(
+    () =>
+      evaluateExtinguisherCoverage({
+        extinguishers,
+        minRequired: evalMetrics.minExtintores,
+        sector: formData.sector,
+        empresa: formData.razonSocial || formData.empresa,
+      }),
+    [extinguishers, evalMetrics.minExtintores, formData.sector, formData.razonSocial, formData.empresa]
+  );
+
+  const conditionsSummary = useMemo(
+    () => buildFireLoadConditionsSummary(evalMetrics, formData.riesgo as FireRiskLevel),
+    [evalMetrics, formData.riesgo]
+  );
+
+  const handleApplyPreset = (preset: FireSectorPreset) => {
+    setFormData((prev: any) => ({
+      ...prev,
+      actividadGrupo: preset.actividadGrupo,
+      actividadResumen: preset.actividadResumen,
+      riesgo: preset.riesgo,
+      ventilacion: preset.ventilacion,
+      superficie: prev.superficie && Number(prev.superficie) > 0 ? prev.superficie : preset.superficieSugerida,
+      materiales: preset.materiales.map((m) => ({ ...m })),
+    }));
+    toast.success(`Plantilla "${preset.label}" cargada`);
+  };
+
+  const handleCreateFireCapa = () => {
+    const payload = buildFireLoadCapaPayload({
+      empresa: formData.razonSocial || formData.empresa || 'Empresa',
+      sector: formData.sector || 'Sector de Incendio',
+      metrics: evalMetrics,
+      coverage: extinguisherCoverage,
+      responsible: professional.name || 'Responsable H&S',
+    });
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success('Acción CAPA creada por adecuación de incendio');
+  };
+
+  const handleCloneStudy = (item: any) => {
+    const cloned = cloneFireLoadForNewSector(item);
+    setFormData(cloned);
+    if (item.showSignatures) setShowSignatures(item.showSignatures);
+    setShowForm(true);
+    window.scrollTo(0, 0);
+    toast.success('Estudio clonado. Indicá el nuevo sector y ajustá superficie/materiales.');
+  };
 
   const handleMaterialChange = (idx: number, field: string, value: any) => {
     const updated = [...(formData.materiales || [])];
@@ -367,9 +460,7 @@ ${evalMetrics.requiereRociadoresAutomaticos ? 'Por densidad de carga térmica el
 
   const handlePrint = () => {
     requirePro(() => {
-      setTimeout(() => {
-        window.print();
-      }, 150);
+      printElementAsDocument('fireload-form-print', `Carga_de_Fuego_${formData.sector || 'Estudio'}`);
     });
   };
 
@@ -378,8 +469,9 @@ ${evalMetrics.requiereRociadoresAutomaticos ? 'Por densidad de carga térmica el
       navigate('/login');
       return;
     }
-    if (!formData.sector?.trim()) {
-      toast.error('Debe indicar el nombre del sector de incendio.');
+    const validation = validateFireLoadForm(formData);
+    if (!validation.valid) {
+      toast.error(validation.errors[0]);
       return;
     }
 
@@ -408,6 +500,7 @@ ${evalMetrics.requiereRociadoresAutomaticos ? 'Por densidad de carga térmica el
         riesgo: formData.riesgo,
         materiales: formData.materiales,
         metricas: evalMetrics,
+        extinguisherCoverage,
 
         // Compatibilidad hacia atrás
         results: {
@@ -625,6 +718,13 @@ ${evalMetrics.requiereRociadoresAutomaticos ? 'Por densidad de carga térmica el
             <FileText size={14} />
           </button>
           <button
+            onClick={() => handleCloneStudy(item)}
+            title="Clonar para otro sector"
+            className="p-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-colors cursor-pointer"
+          >
+            <Copy size={14} />
+          </button>
+          <button
             onClick={() => requirePro(() => {
               const url = `${window.location.origin}/v/${currentUser?.uid}/fireload/${item.id}?print=true`;
               setQrTarget({ text: url, title: `Carga de Fuego — ${item.sector}` });
@@ -782,6 +882,7 @@ ${evalMetrics.requiereRociadoresAutomaticos ? 'Por densidad de carga térmica el
               data={{
                 ...formData,
                 metricas: evalMetrics,
+                extinguisherCoverage,
                 results: {
                   cargaTermicaTotal: evalMetrics.cargaTermicaTotalKcal,
                   maderaEquivalente: evalMetrics.maderaEquivalenteKg,
@@ -970,6 +1071,26 @@ ${evalMetrics.requiereRociadoresAutomaticos ? 'Por densidad de carga térmica el
                 {/* 3. Inventario de Materiales Combustibles */}
                 <ModuleFormSection title="3. Inventario de Materiales Combustibles" icon={<Flame size={20} className="text-orange-500" />}>
                   <div className="space-y-3">
+                    {/* Plantillas rápidas de sector */}
+                    <div className="p-3 rounded-2xl bg-orange-50/60 dark:bg-orange-950/20 border border-orange-200/80 dark:border-orange-900/40">
+                      <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-orange-800 dark:text-orange-300 uppercase tracking-wide mb-2">
+                        <Layers size={14} /> Plantillas Rápidas por Tipo de Sector
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {FIRE_SECTOR_PRESETS.map((preset) => (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            onClick={() => handleApplyPreset(preset)}
+                            className="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-white dark:bg-slate-800 border border-orange-200 dark:border-orange-800/60 text-slate-700 dark:text-slate-200 hover:bg-orange-100 dark:hover:bg-orange-900/40 hover:border-orange-400 transition-colors cursor-pointer"
+                            title={`Cargar inventario típico: ${preset.label} (${preset.riesgo})`}
+                          >
+                            {preset.shortLabel} <span className="text-orange-600 dark:text-orange-400 font-black">({preset.riesgo})</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
                     <datalist id="materialList">
                       {(fireMaterials || []).map((fm, i) => <option key={i} value={fm.nombre} />)}
                     </datalist>
@@ -1076,6 +1197,68 @@ ${evalMetrics.requiereRociadoresAutomaticos ? 'Por densidad de carga térmica el
                       <span><strong>Condición E2 Exigida:</strong> Por carga de fuego extrema ({evalMetrics.cargaFuegoKgM2} kg/m²), se exige protección por rociadores automáticos (Sprinklers).</span>
                     </div>
                   )}
+
+                  {/* Cruce real con Inventario de Extintores */}
+                  <div className="p-4 rounded-2xl bg-slate-800/70 border border-slate-700/80 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        {extinguisherCoverage.cumple ? (
+                          <CheckCircle2 size={18} className="text-emerald-400 shrink-0" />
+                        ) : (
+                          <AlertTriangle size={18} className="text-amber-400 shrink-0" />
+                        )}
+                        <div>
+                          <div className="text-xs font-black uppercase tracking-wide text-white">
+                            Cruce con Inventario Real de Extintores
+                          </div>
+                          <div className="text-[11px] text-slate-300">
+                            {extinguisherCoverage.status === 'sin_inventario' ? (
+                              <>Sin extintores cargados en el módulo Extintores. Se exigen <strong>{extinguisherCoverage.exigidos}</strong> unidades ({evalMetrics.potencialExtintorNominal}).</>
+                            ) : extinguisherCoverage.cumple ? (
+                              <>Cumple dotación: <strong>{extinguisherCoverage.operativos}</strong> operativos vigentes de <strong>{extinguisherCoverage.exigidos}</strong> exigidos.</>
+                            ) : extinguisherCoverage.deficit > 0 ? (
+                              <>Déficit de <strong className="text-rose-400">{extinguisherCoverage.deficit} unidad(es)</strong> — Instalados vigentes: <strong>{extinguisherCoverage.operativos}</strong> / Exigidos: <strong>{extinguisherCoverage.exigidos}</strong>{extinguisherCoverage.vencidos > 0 ? ` (${extinguisherCoverage.vencidos} vencido/s)` : ''}.</>
+                            ) : (
+                              <>Dotación numérica cubierta ({extinguisherCoverage.operativos} vigentes), pero hay <strong className="text-amber-400">{extinguisherCoverage.vencidos} equipo(s) vencido(s) o fuera de servicio</strong>.</>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => navigate('/extintores')}
+                          className="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-100 text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                          <ExternalLink size={13} /> Ir a Extintores
+                        </button>
+                        {(!extinguisherCoverage.cumple || evalMetrics.requiereRedHidrantes || evalMetrics.requiereRociadoresAutomaticos) && (
+                          <button
+                            type="button"
+                            onClick={handleCreateFireCapa}
+                            className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-extrabold flex items-center gap-1.5 transition-colors cursor-pointer"
+                          >
+                            <TriangleAlert size={13} /> Crear CAPA por déficit
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Resumen compacto de Condiciones S / C / E */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-700/70">
+                      {conditionsSummary.slice(0, 3).map((cond, idx) => (
+                        <div key={idx} className="p-2.5 rounded-xl bg-slate-900/70 border border-slate-700/60">
+                          <div className="text-[10px] font-black uppercase text-amber-400">
+                            {cond.categoria} • {cond.codigo}
+                          </div>
+                          <div className="text-[11px] text-slate-300 mt-0.5 leading-snug">
+                            {cond.requisito}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 </div>
 
                 {/* 5. Memoria Técnica y Conclusión */}
@@ -1205,20 +1388,28 @@ ${evalMetrics.requiereRociadoresAutomaticos ? 'Por densidad de carga térmica el
                   <ArrowLeft size={16} /> Volver al Listado
                 </button>
 
-                <div className="flex gap-2.5">
+                <div className="flex flex-wrap gap-2.5">
                   <button
                     type="button"
                     onClick={() => setFormPreviewOpen(true)}
-                    className="flex items-center gap-2 px-5 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs rounded-xl shadow-md transition-colors cursor-pointer"
+                    className="flex items-center gap-2 px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs rounded-xl shadow-md transition-colors cursor-pointer"
                   >
                     <Eye size={16} /> Previa A4
                   </button>
                   <button
                     type="button"
-                    onClick={handleFormPrint}
-                    className="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-xl shadow-md transition-colors cursor-pointer"
+                    disabled={downloadingPdf}
+                    onClick={() => handleDownloadPdf('fireload-form-print', formData.sector, formData.fecha)}
+                    className="flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-extrabold text-xs rounded-xl shadow-md transition-colors cursor-pointer"
                   >
-                    <Printer size={16} /> Imprimir / PDF
+                    {downloadingPdf ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />} Descargar PDF
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleFormPrint}
+                    className="flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-xl shadow-md transition-colors cursor-pointer"
+                  >
+                    <Printer size={16} /> Imprimir
                   </button>
                   <button
                     type="button"
@@ -1287,10 +1478,18 @@ ${evalMetrics.requiereRociadoresAutomaticos ? 'Por densidad de carga térmica el
 
                 <div className="flex items-center gap-2">
                   <button
+                    type="button"
+                    disabled={downloadingPdf}
+                    onClick={() => handleDownloadPdf('fireload-preview-modal', previewItem.sector, previewItem.fecha)}
+                    className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-xl shadow-lg transition-all cursor-pointer whitespace-nowrap"
+                  >
+                    {downloadingPdf ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} <span className="hidden sm:inline">Descargar PDF</span>
+                  </button>
+                  <button
                     onClick={() => requirePro(() => printElementAsDocument('fireload-preview-modal', `Carga_de_Fuego_${previewItem.sector || 'Estudio'}`))}
                     className="flex items-center gap-1.5 px-3 sm:px-4 py-2 text-xs font-bold text-slate-950 bg-gradient-to-r from-orange-400 to-amber-500 hover:from-orange-500 hover:to-amber-600 rounded-xl shadow-lg shadow-orange-500/20 transition-all cursor-pointer whitespace-nowrap"
                   >
-                    <Printer size={15} /> <span className="hidden sm:inline">Imprimir / </span>Guardar PDF
+                    <Printer size={15} /> <span className="hidden sm:inline">Imprimir</span>
                   </button>
                   <button
                     onClick={() => setPreviewItem(null)}
@@ -1384,10 +1583,18 @@ ${evalMetrics.requiereRociadoresAutomaticos ? 'Por densidad de carga térmica el
 
                 <div className="flex items-center gap-2">
                   <button
+                    type="button"
+                    disabled={downloadingPdf}
+                    onClick={() => handleDownloadPdf('fireload-form-preview-modal', formData.sector, formData.fecha)}
+                    className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-xl shadow-lg transition-all cursor-pointer whitespace-nowrap"
+                  >
+                    {downloadingPdf ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} <span className="hidden sm:inline">Descargar PDF</span>
+                  </button>
+                  <button
                     onClick={() => requirePro(() => printElementAsDocument('fireload-form-preview-modal', `Carga_de_Fuego_${formData.sector || 'Estudio'}`))}
                     className="flex items-center gap-1.5 px-3 sm:px-4 py-2 text-xs font-bold text-slate-950 bg-gradient-to-r from-orange-400 to-amber-500 hover:from-orange-500 hover:to-amber-600 rounded-xl shadow-lg shadow-orange-500/20 transition-all cursor-pointer whitespace-nowrap"
                   >
-                    <Printer size={15} /> <span className="hidden sm:inline">Imprimir / </span>Guardar PDF
+                    <Printer size={15} /> <span className="hidden sm:inline">Imprimir</span>
                   </button>
                   <button
                     onClick={() => setFormPreviewOpen(false)}
@@ -1411,6 +1618,7 @@ ${evalMetrics.requiereRociadoresAutomaticos ? 'Por densidad de carga térmica el
                   data={{
                     ...formData,
                     metricas: evalMetrics,
+                    extinguisherCoverage,
                     results: {
                       cargaTermicaTotal: evalMetrics.cargaTermicaTotalKcal,
                       maderaEquivalente: evalMetrics.maderaEquivalenteKg,

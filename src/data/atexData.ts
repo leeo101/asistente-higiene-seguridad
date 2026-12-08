@@ -196,3 +196,202 @@ export const ATEX_MANDATORY_CONTROLS: {
     desc: 'Cartelería triangular amarilla EX en todos los ingresos y prohibición de ingreso con celulares o encendedores.'
   }
 ];
+
+export type ReleaseGrade = 'continuous' | 'primary' | 'secondary';
+
+export const VENTILATION_TYPE_ES: Record<string, string> = {
+  natural: 'Natural',
+  forced_mechanical: 'Mecánica forzada',
+  none: 'Sin ventilación / Confinado'
+};
+
+export const VENTILATION_DEGREE_ES: Record<string, string> = {
+  high: 'Alto',
+  medium: 'Medio',
+  low: 'Bajo'
+};
+
+export const ATEX_TEMP_CLASS_MAX_C: Record<ATEXEquipmentItem['tempClass'], number> = {
+  T1: 450,
+  T2: 300,
+  T3: 200,
+  T4: 135,
+  T5: 100,
+  T6: 85
+};
+
+export interface ATEXSubstancePreset {
+  id: string;
+  name: string;
+  substanceType: 'gas_vapor' | 'combustible_dust' | 'hybrid';
+  flashPointC?: number;
+  lelPercent?: number;
+  ignitionTempC: number;
+  gasGroup: ATEXEquipmentItem['gasGroup'];
+  recommendedTempClass: ATEXEquipmentItem['tempClass'];
+}
+
+export const ATEX_SUBSTANCES_PRESETS: ATEXSubstancePreset[] = [
+  { id: 'methane', name: 'Gas Natural (Metano)', substanceType: 'gas_vapor', flashPointC: -188, lelPercent: 4.4, ignitionTempC: 537, gasGroup: 'IIA', recommendedTempClass: 'T1' },
+  { id: 'propane', name: 'GLP (Propano / Butano)', substanceType: 'gas_vapor', flashPointC: -104, lelPercent: 1.7, ignitionTempC: 450, gasGroup: 'IIA', recommendedTempClass: 'T2' },
+  { id: 'gasoline', name: 'Nafta / Gasolina', substanceType: 'gas_vapor', flashPointC: -43, lelPercent: 1.4, ignitionTempC: 280, gasGroup: 'IIA', recommendedTempClass: 'T3' },
+  { id: 'ethanol', name: 'Etanol / Alcohol Etílico', substanceType: 'gas_vapor', flashPointC: 13, lelPercent: 3.1, ignitionTempC: 363, gasGroup: 'IIB', recommendedTempClass: 'T2' },
+  { id: 'acetone', name: 'Acetona / Solventes Cetónicos', substanceType: 'gas_vapor', flashPointC: -20, lelPercent: 2.5, ignitionTempC: 465, gasGroup: 'IIA', recommendedTempClass: 'T1' },
+  { id: 'toluene', name: 'Tolueno / Xileno (Pinturas)', substanceType: 'gas_vapor', flashPointC: 4, lelPercent: 1.1, ignitionTempC: 480, gasGroup: 'IIA', recommendedTempClass: 'T1' },
+  { id: 'hydrogen', name: 'Hidrógeno (H2 — Salas de Baterías)', substanceType: 'gas_vapor', flashPointC: -253, lelPercent: 4.0, ignitionTempC: 500, gasGroup: 'IIC', recommendedTempClass: 'T1' },
+  { id: 'acetylene', name: 'Acetileno (C2H2)', substanceType: 'gas_vapor', flashPointC: -18, lelPercent: 2.3, ignitionTempC: 305, gasGroup: 'IIC', recommendedTempClass: 'T2' },
+  { id: 'grain_dust', name: 'Polvo de Cereales / Harina (Silos)', substanceType: 'combustible_dust', ignitionTempC: 380, gasGroup: 'IIIB', recommendedTempClass: 'T3' },
+  { id: 'wood_dust', name: 'Polvo de Madera / Aserrín', substanceType: 'combustible_dust', ignitionTempC: 320, gasGroup: 'IIIB', recommendedTempClass: 'T3' },
+  { id: 'sugar_dust', name: 'Polvo de Azúcar / Almidón', substanceType: 'combustible_dust', ignitionTempC: 350, gasGroup: 'IIIB', recommendedTempClass: 'T3' },
+  { id: 'aluminum_dust', name: 'Polvo de Aluminio (Polvo Conductor)', substanceType: 'combustible_dust', ignitionTempC: 400, gasGroup: 'IIIC', recommendedTempClass: 'T3' }
+];
+
+/**
+ * Determina la clase térmica mínima requerida (T1-T6) según la temperatura de autoignición (IEC 60079-0).
+ */
+export function getRequiredTempClass(ignitionTempC?: number): ATEXEquipmentItem['tempClass'] {
+  if (ignitionTempC === undefined || Number.isNaN(ignitionTempC)) return 'T4';
+  if (ignitionTempC > 450) return 'T1';
+  if (ignitionTempC > 300) return 'T2';
+  if (ignitionTempC > 200) return 'T3';
+  if (ignitionTempC > 135) return 'T4';
+  if (ignitionTempC > 100) return 'T5';
+  return 'T6';
+}
+
+/**
+ * Asistente de zonificación basado en IEC 60079-10-1 (gases) e IEC 60079-10-2 (polvos).
+ */
+export function suggestATEXZone(
+  substanceType: 'gas_vapor' | 'combustible_dust' | 'hybrid',
+  releaseGrade: ReleaseGrade,
+  ventilationDegree: 'high' | 'medium' | 'low'
+): { zone: '0' | '1' | '2' | '20' | '21' | '22'; rationale: string } {
+  const isDust = substanceType === 'combustible_dust';
+
+  if (releaseGrade === 'continuous') {
+    if (ventilationDegree === 'high') {
+      return {
+        zone: isDust ? '21' : '1',
+        rationale: 'Escape continuo con ventilación de grado ALTO: reduce persistencia a Zona 1 / 21 (verificar disponibilidad continua).'
+      };
+    }
+    return {
+      zone: isDust ? '20' : '0',
+      rationale: 'Escape continuo con ventilación media o baja: presencia permanente de atmósfera explosiva (Zona 0 / 20).'
+    };
+  }
+
+  if (releaseGrade === 'primary') {
+    if (ventilationDegree === 'high') {
+      return {
+        zone: isDust ? '22' : '2',
+        rationale: 'Escape primario (operación normal) con dilución de grado ALTO: clasifica como Zona 2 / 22.'
+      };
+    }
+    if (ventilationDegree === 'low') {
+      return {
+        zone: isDust ? '20' : '0',
+        rationale: 'Escape primario con ventilación BAJA / confinada: acumulación persistente equivalente a Zona 0 / 20.'
+      };
+    }
+    return {
+      zone: isDust ? '21' : '1',
+      rationale: 'Escape primario con ventilación de grado MEDIO: probable en operación normal (Zona 1 / 21).'
+    };
+  }
+
+  // secondary (falla / fuga ocasional)
+  if (ventilationDegree === 'low') {
+    return {
+      zone: isDust ? '21' : '1',
+      rationale: 'Escape secundario (fuga accidental) con ventilación BAJA: la nube persiste, elevando el riesgo a Zona 1 / 21.'
+    };
+  }
+  return {
+    zone: isDust ? '22' : '2',
+    rationale: 'Escape secundario con ventilación media o alta: poco probable y de corta duración (Zona 2 / 22).'
+  };
+}
+
+export interface ATEXEquipmentValidationResult {
+  valid: boolean;
+  errors: string[];
+}
+
+/**
+ * Valida la compatibilidad de un equipo eléctrico Ex con la Zona asignada y temperatura de autoignición (IEC 60079-14).
+ */
+export function validateATEXEquipment(
+  equipment: ATEXEquipmentItem,
+  assignedZone: ATEXZoneAssessment['assignedZone'],
+  ignitionTempC?: number
+): ATEXEquipmentValidationResult {
+  const errors: string[] = [];
+  if (assignedZone === 'unclassified') {
+    return { valid: true, errors };
+  }
+
+  const isDustZone = ['20', '21', '22'].includes(String(assignedZone));
+  const isDustGroup = equipment.gasGroup.startsWith('III');
+
+  if (equipment.protectionMode === 'standard_non_ex') {
+    errors.push(`Equipo NO Ex prohibido en Zona ${assignedZone} (riesgo crítico de ignición).`);
+  }
+
+  if (assignedZone === '0' && equipment.protectionMode !== 'Ex_ia') {
+    errors.push('Zona 0 (EPL Ga) exige obligatoriamente Seguridad Intrínseca Ex ia (Categoría 1G).');
+  }
+
+  if (assignedZone === '20' && !['Ex_t', 'Ex_ia'].includes(equipment.protectionMode)) {
+    errors.push('Zona 20 (EPL Da) exige envolvente estanca Ex ta o seguridad intrínseca Ex ia.');
+  }
+
+  if (isDustZone && !isDustGroup) {
+    errors.push(`Grupo ${equipment.gasGroup} corresponde a Gases; para Zona ${assignedZone} (Polvos) se requiere Grupo IIIA/IIIB/IIIC.`);
+  }
+
+  if (!isDustZone && isDustGroup) {
+    errors.push(`Grupo ${equipment.gasGroup} corresponde a Polvos; para Zona ${assignedZone} (Gases) se requiere Grupo IIA/IIB/IIC.`);
+  }
+
+  if (!isDustZone && equipment.protectionMode === 'Ex_t') {
+    errors.push(`Modo Ex t es exclusivo para polvos combustibles; no es válido para Zona ${assignedZone} de gases.`);
+  }
+
+  if (ignitionTempC !== undefined && !Number.isNaN(ignitionTempC) && ignitionTempC > 0) {
+    const maxSurfaceTemp = ATEX_TEMP_CLASS_MAX_C[equipment.tempClass];
+    if (maxSurfaceTemp >= ignitionTempC) {
+      const reqClass = getRequiredTempClass(ignitionTempC);
+      errors.push(
+        `Clase ${equipment.tempClass} (máx. ${maxSurfaceTemp}°C) iguala o supera la autoignición (${ignitionTempC}°C). Se requiere ${reqClass} o superior.`
+      );
+    }
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors
+  };
+}
+
+/**
+ * Evalúa el estado global del estudio ATEX según conformidad técnica de equipos y controles obligatorios.
+ */
+export function evaluateATEXAssessmentStatus(
+  equipmentList: ATEXEquipmentItem[],
+  safetyControls: ATEXSafetyControls,
+  assignedZone: ATEXZoneAssessment['assignedZone'],
+  ignitionTempC?: number
+): { status: 'valid' | 'action_required'; nonCompliantCount: number; missingControlsCount: number } {
+  const nonCompliantCount = equipmentList.filter((eq) => {
+    const check = validateATEXEquipment(eq, assignedZone, ignitionTempC);
+    return !check.valid || eq.complianceStatus === 'non_compliant';
+  }).length;
+
+  const missingControlsCount = ATEX_MANDATORY_CONTROLS.filter((c) => !safetyControls[c.key]).length;
+  const status: 'valid' | 'action_required' =
+    nonCompliantCount > 0 || missingControlsCount > 0 ? 'action_required' : 'valid';
+
+  return { status, nonCompliantCount, missingControlsCount };
+}

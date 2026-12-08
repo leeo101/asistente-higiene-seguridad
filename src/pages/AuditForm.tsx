@@ -27,6 +27,8 @@ import {
 } from 'lucide-react';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
+import { summarizeAuditDeviations } from '../utils/auditHelpers';
 import { toast } from 'react-hot-toast';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import ShareModal from '../components/ShareModal';
@@ -115,6 +117,7 @@ const getStatusButtonStyles = (status: 'si' | 'no' | 'na', isSelected: boolean):
 export default function AuditForm(): React.ReactElement | null {
   const { requirePro } = usePaywall();
   const { activeCompany } = useCompany();
+  const { syncCollection } = useSync();
   const navigate = useNavigate();
   const location = useLocation();
   const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' ? window.innerWidth < 768 : false);
@@ -300,6 +303,18 @@ export default function AuditForm(): React.ReactElement | null {
   };
 
   useEffect(() => {
+    if (location.state?.cloneData) {
+      const cloneData = location.state.cloneData;
+      setAudit((prev) => ({
+        ...prev,
+        ...cloneData,
+        id: `AUD-${Date.now()}`,
+        createdAt: new Date().toISOString()
+      }));
+      setIsEdit(false);
+      toast.success('Auditoría de seguimiento clonada con checklist reiniciado');
+      return;
+    }
     if (location.state?.editData) {
       const editData = location.state.editData;
       setAudit((prev) => ({
@@ -516,6 +531,15 @@ export default function AuditForm(): React.ReactElement | null {
     }
 
     localStorage.setItem('ehs_audits_db', JSON.stringify(updated));
+    syncCollection('ehs_audits_db', updated);
+
+    const devSummary = summarizeAuditDeviations(normalizedAudit.checklist || []);
+    if (devSummary.missingActionOwner > 0) {
+      toast(
+        `Atención: ${devSummary.missingActionOwner} desvío(s) marcados como NO sin responsable o fecha límite asignada.`,
+        { icon: '⚠️', duration: 4500 }
+      );
+    }
 
     try {
       const existingFindings = safeGetLocalStorage<any[]>('ehs_audit_findings_db', []);
@@ -542,14 +566,14 @@ export default function AuditForm(): React.ReactElement | null {
             responsible: item.responsible || normalizedAudit.auditedPerson || '',
             dueDate: item.dueDate || '',
             status: prevMatch?.status || 'open',
+            capaId: prevMatch?.capaId,
             createdAt: prevMatch?.createdAt || new Date().toISOString()
           };
         });
 
-      localStorage.setItem(
-        'ehs_audit_findings_db',
-        JSON.stringify([...deviationFindings, ...otherFindings])
-      );
+      const syncedFindings = [...deviationFindings, ...otherFindings];
+      localStorage.setItem('ehs_audit_findings_db', JSON.stringify(syncedFindings));
+      syncCollection('ehs_audit_findings_db', syncedFindings);
     } catch (e) {
       console.warn('No se pudieron sincronizar hallazgos automáticos:', e);
     }

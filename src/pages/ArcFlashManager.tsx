@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import {
   Zap, Plus, Search, Calendar, FileText,
   Trash2, AlertTriangle, CheckCircle2, ShieldAlert,
-  FileSpreadsheet, Eye, X, ShieldCheck, Printer, Download
+  FileSpreadsheet, Eye, X, ShieldCheck, Printer, Download,
+  Tag, Pencil, PauseCircle, PlayCircle
 } from 'lucide-react';
 import { useCompany } from '../contexts/CompanyContext';
 import PremiumHeader from '../components/PremiumHeader';
@@ -11,6 +12,7 @@ import AnimatedPage from '../components/AnimatedPage';
 import ConfirmModal from '../components/ConfirmModal';
 import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
 import ArcFlashPdfGenerator from '../components/ArcFlashPdfGenerator';
+import ArcFlashLabelModal from '../components/ArcFlashLabelModal';
 import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
 import { ArcFlashPermitData, PPE_CATEGORY_DESCRIPTIONS } from '../data/arcFlashData';
 import toast from 'react-hot-toast';
@@ -21,8 +23,10 @@ export default function ArcFlashManager(): React.ReactElement | null {
   const [permits, setPermits] = useState<ArcFlashPermitData[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterCategory, setFilterCategory] = useState<string>('all');
+  const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'completed' | 'suspended'>('all');
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [viewPermit, setViewPermit] = useState<ArcFlashPermitData | null>(null);
+  const [labelPermit, setLabelPermit] = useState<ArcFlashPermitData | null>(null);
   const [targetPrintPermit, setTargetPrintPermit] = useState<ArcFlashPermitData | null>(null);
   const printRef = useRef<HTMLDivElement>(null);
 
@@ -59,6 +63,9 @@ export default function ArcFlashManager(): React.ReactElement | null {
     return permits.filter(p => {
       if (activeCompany && p.companyId && p.companyId !== activeCompany.id) return false;
 
+      // Filtro de estado
+      if (filterStatus !== 'all' && (p.status || 'active') !== filterStatus) return false;
+
       // Filtro de categorías
       if (filterCategory === 'low') {
         if (p.ppeCategory !== 1 && p.ppeCategory !== 2) return false;
@@ -79,7 +86,20 @@ export default function ArcFlashManager(): React.ReactElement | null {
       }
       return true;
     });
-  }, [permits, activeCompany, filterCategory, searchTerm]);
+  }, [permits, activeCompany, filterCategory, filterStatus, searchTerm]);
+
+  const updatePermitStatus = (id: string, status: ArcFlashPermitData['status']) => {
+    const updated = permits.map((p) => (p.id === id ? { ...p, status } : p));
+    setPermits(updated);
+    localStorage.setItem('arc_flash_permits_db', JSON.stringify(updated));
+    toast.success(
+      status === 'completed'
+        ? 'Permiso eléctrico cerrado / completado'
+        : status === 'suspended'
+        ? 'Permiso eléctrico suspendido'
+        : 'Permiso eléctrico reactivado'
+    );
+  };
 
   const handleDelete = () => {
     if (!deleteId) return;
@@ -268,88 +288,68 @@ export default function ArcFlashManager(): React.ReactElement | null {
           </div>
         </div>
 
-        {/* Toolbar & Search Bar Section idéntico a Aptitudes Médicas */}
+        {/* Toolbar & Search Bar Section responsive */}
         <div className="mt-8 space-y-4">
-          <div className="flex flex-row items-center justify-between gap-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             {/* Input de Búsqueda */}
-            <div className="relative flex-1 max-w-xs h-[38px]">
+            <div className="relative flex-1 max-w-md">
               <Search
                 size={16}
-                className="text-slate-400 pointer-events-none z-10"
-                style={{
-                  position: 'absolute',
-                  left: '0.75rem',
-                  top: 0,
-                  bottom: 0,
-                  marginTop: 'auto',
-                  marginBottom: 'auto',
-                  display: 'block'
-                }}
+                className="text-slate-400 pointer-events-none z-10 absolute left-3 top-1/2 -translate-y-1/2"
               />
               <input
                 type="text"
                 placeholder="Buscar N°, tablero, electricista..."
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
-                style={{ paddingLeft: '2.25rem', paddingRight: '0.75rem', height: '38px', width: '100%', boxSizing: 'border-box', outline: 'none' }}
-                className="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-semibold text-slate-900 dark:text-white shadow-sm focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all"
+                style={{ paddingLeft: '2.25rem', marginBottom: 0 }}
+                className="w-full py-2 pr-3 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-900 dark:text-white shadow-xs focus:border-amber-500 outline-none transition-all"
               />
             </div>
 
-            <div className="flex items-center gap-2">
-              {/* Botón Exportar CSV Res. SRT 3068/14 */}
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={exportToCsv}
                 title="Exportar base oficial a formato CSV compatible con Excel"
-                style={{
-                  backgroundColor: '#0284c7',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '6px 14px',
-                  fontSize: '12px',
-                  fontWeight: '800',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  whiteSpace: 'nowrap',
-                  height: '34px',
-                  minHeight: 'unset',
-                  boxShadow: '0 2px 6px rgba(2, 132, 199, 0.3)'
-                }}
+                className="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold border-none cursor-pointer inline-flex items-center gap-1.5"
               >
                 <FileSpreadsheet size={14} />
                 <span>Exportar CSV</span>
               </button>
 
-              {/* Botón Nuevo Permiso Eléctrico SUPER COMPACTO INLINE idéntico a Aptitudes Médicas */}
               <button
                 type="button"
                 onClick={() => navigate('/arc-flash/new')}
-                style={{
-                  backgroundColor: '#059669',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '6px 14px',
-                  fontSize: '12px',
-                  fontWeight: '800',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  whiteSpace: 'nowrap',
-                  height: '34px',
-                  minHeight: 'unset',
-                  boxShadow: '0 2px 6px rgba(5, 150, 105, 0.3)'
-                }}
+                className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold border-none cursor-pointer inline-flex items-center gap-1.5 shadow-sm"
               >
                 <Plus size={14} />
                 <span>Nuevo Permiso Eléctrico</span>
               </button>
             </div>
+          </div>
+
+          {/* Filtro por Estado del Permiso */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
+            {[
+              { id: 'all', label: 'Todos los estados' },
+              { id: 'active', label: '🟢 Activos' },
+              { id: 'completed', label: '✅ Completados' },
+              { id: 'suspended', label: '⛔ Suspendidos' }
+            ].map((st) => (
+              <button
+                key={st.id}
+                type="button"
+                onClick={() => setFilterStatus(st.id as any)}
+                className={`px-3 py-1.5 rounded-lg border font-extrabold whitespace-nowrap cursor-pointer transition-colors ${
+                  filterStatus === st.id
+                    ? 'bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 border-slate-900 dark:border-amber-500'
+                    : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700'
+                }`}
+              >
+                {st.label}
+              </button>
+            ))}
           </div>
 
           {/* Filter Tabs idénticos a Aptitudes Médicas */}
@@ -557,26 +557,63 @@ export default function ArcFlashManager(): React.ReactElement | null {
                       <FileText size={12} /> PDF
                     </button>
 
+                    {/* Botón Etiqueta Tablero NFPA 70E */}
+                    <button
+                      type="button"
+                      onClick={() => setLabelPermit(p)}
+                      title="Generar Sticker / Etiqueta de Tablero NFPA 70E"
+                      className="px-2.5 py-1.5 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-black border-none cursor-pointer inline-flex items-center gap-1"
+                    >
+                      <Tag size={12} /> Etiqueta
+                    </button>
+
+                    {/* Botón Editar */}
+                    <button
+                      type="button"
+                      onClick={() => navigate('/arc-flash/new', { state: { editPermit: p } })}
+                      title="Editar permiso"
+                      className="px-2.5 py-1.5 rounded-md bg-slate-700 hover:bg-slate-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                    >
+                      <Pencil size={12} /> Editar
+                    </button>
+
+                    {/* Ciclo de vida: Completar / Suspender / Reactivar */}
+                    {(p.status || 'active') === 'active' ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => updatePermitStatus(p.id, 'completed')}
+                          title="Cerrar / Completar permiso"
+                          className="px-2.5 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                        >
+                          <CheckCircle2 size={12} /> Cerrar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updatePermitStatus(p.id, 'suspended')}
+                          title="Suspender permiso"
+                          className="px-2.5 py-1.5 rounded-md bg-orange-600 hover:bg-orange-500 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                        >
+                          <PauseCircle size={12} /> Suspender
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => updatePermitStatus(p.id, 'active')}
+                        title="Reactivar permiso"
+                        className="px-2.5 py-1.5 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                      >
+                        <PlayCircle size={12} /> Reactivar
+                      </button>
+                    )}
+
                     {/* Botón Ver / Detalles */}
                     <button
                       type="button"
                       onClick={() => setViewPermit(p)}
-                      title="Ver Detalles y Protocolo SRT 3068/14"
-                      style={{
-                        backgroundColor: '#2563eb',
-                        color: '#ffffff',
-                        border: 'none',
-                        padding: '5px 12px',
-                        fontSize: '11px',
-                        fontWeight: '800',
-                        borderRadius: '6px',
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        minHeight: 'unset',
-                        boxShadow: '0 2px 4px rgba(37, 99, 235, 0.2)'
-                      }}
+                      title="Ver Detalles y Protocolo"
+                      className="px-2.5 py-1.5 rounded-md bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
                     >
                       <Eye size={12} /> Ver
                     </button>
@@ -586,23 +623,9 @@ export default function ArcFlashManager(): React.ReactElement | null {
                       type="button"
                       onClick={() => setDeleteId(p.id)}
                       title="Eliminar registro de permiso"
-                      style={{
-                        backgroundColor: '#dc2626',
-                        color: '#ffffff',
-                        border: 'none',
-                        padding: '5px 12px',
-                        fontSize: '11px',
-                        fontWeight: '800',
-                        borderRadius: '6px',
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        minHeight: 'unset',
-                        boxShadow: '0 2px 4px rgba(220, 38, 38, 0.2)'
-                      }}
+                      className="px-2.5 py-1.5 rounded-md bg-red-600 hover:bg-red-500 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
                     >
-                      <Trash2 size={12} /> Eliminar
+                      <Trash2 size={12} />
                     </button>
                   </div>
                 </div>
@@ -758,6 +781,10 @@ export default function ArcFlashManager(): React.ReactElement | null {
           type="danger"
           onConfirm={handleDelete}
           onClose={() => setDeleteId(null)}
+        />
+        <ArcFlashLabelModal
+          permit={labelPermit}
+          onClose={() => setLabelPermit(null)}
         />
       </div>
     </AnimatedPage>

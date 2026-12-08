@@ -106,6 +106,7 @@ export const RootCauseAnalyzer: React.FC<RootCauseAnalyzerProps> = ({
       if (ishikawa.methodology.length > 0) factors.push(`Método (${ishikawa.methodology.join(', ')})`);
       if (ishikawa.machinery.length > 0) factors.push(`Maquinaria/Equipos (${ishikawa.machinery.join(', ')})`);
       if (ishikawa.materials.length > 0) factors.push(`Materiales (${ishikawa.materials.join(', ')})`);
+      if (ishikawa.measurement.length > 0) factors.push(`Medición (${ishikawa.measurement.join(', ')})`);
       if (ishikawa.environment.length > 0) factors.push(`Entorno (${ishikawa.environment.join(', ')})`);
       
       generatedText += `Factores Contribuyentes Identificados (Ishikawa): ${factors.join('; ')}.`;

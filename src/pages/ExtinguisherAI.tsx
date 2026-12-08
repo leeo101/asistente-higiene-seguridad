@@ -4,11 +4,12 @@ import {
   Flame, Calendar, Search, Download, Trash2, Share2, QrCode, 
   Crosshair, Plus, CheckCircle2, AlertTriangle, Layers, BarChart2, 
   FileSpreadsheet, Eye, Gauge, Package, Check, RefreshCw, X, ShieldAlert,
-  ArrowLeft, Clock
+  ArrowLeft, Clock, Printer, FileText
 } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { usePaywall } from '../hooks/usePaywall';
 import { useSync } from '../contexts/SyncContext';
+import { useCompany } from '../contexts/CompanyContext';
 import toast from 'react-hot-toast';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import QRModal from '../components/QRModal';
@@ -22,9 +23,15 @@ import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
 import AnimatedPage from '../components/AnimatedPage';
 import { useAuth } from '../contexts/AuthContext';
 import ExtinguisherManometerAnalyzer, { ManometerAnalysisResult } from '../components/ExtinguisherManometerAnalyzer';
-import { printElementAsDocument } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
+import { safeGetLocalStorage } from '../utils/storageHelper';
 import { compressImage } from '../utils/imageCompressor';
 import { captureFromNativeCamera, isMobileDevice } from '../utils/nativeCamera';
+import {
+  evaluateExtinguisherAiAptitude,
+  buildExtinguisherAiCapaPayload,
+  formatExtDateAr
+} from '../utils/extinguisherAiHelpers';
 
 const EXTINTOR_INFO: Record<string, { name: string; fires: string; color: string; icon: string; usage: string }> = {
   'ABC': {
@@ -77,6 +84,7 @@ export default function ExtinguisherAI() {
   const navigate = useNavigate();
   useDocumentTitle('Matafuegos IA — Reconocimiento y Manómetro');
   const { syncCollection, syncPulse } = useSync();
+  const { activeCompany } = useCompany();
   const { currentUser } = useAuth();
 
   const [history, setHistory] = useState<any[]>([]);
@@ -85,6 +93,8 @@ export default function ExtinguisherAI() {
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [qrTarget, setQrTarget] = useState<{ text: string; title: string } | null>(null);
   const [shareItem, setShareItem] = useState<any>(null);
+  const [previewItem, setPreviewItem] = useState<any>(null);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const [selectedInspection, setSelectedInspection] = useState<any>(null);
 
   // Modo captura / formulario
@@ -93,7 +103,7 @@ export default function ExtinguisherAI() {
   const [analysisResult, setAnalysisResult] = useState<any>(null);
   const [signature, setSignature] = useState<string | null>(null);
   const [inspectorName, setInspectorName] = useState('');
-  const [formCompany, setFormCompany] = useState('Planta Principal');
+  const [formCompany, setFormCompany] = useState(activeCompany?.name || 'Planta Principal');
   const [formLocation, setFormLocation] = useState('Sector Operativo');
   const [formExtinguisherNumber, setFormExtinguisherNumber] = useState('EXT-001');
   const [formCapacity, setFormCapacity] = useState('5 kg');
@@ -103,7 +113,7 @@ export default function ExtinguisherAI() {
     new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
   );
   const [formPhDate, setFormPhDate] = useState(
-    new Date(Date.now() + 4 * 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+    new Date(Date.now() + 5 * 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
   );
   const [formNotes, setFormNotes] = useState('');
 
@@ -206,6 +216,56 @@ export default function ExtinguisherAI() {
     loadHistory();
   }, [syncPulse]);
 
+  useEffect(() => {
+    if (activeCompany?.name) {
+      setFormCompany(activeCompany.name);
+    }
+  }, [activeCompany]);
+
+  const activeCompanyName = (activeCompany?.name || '').trim().toLowerCase();
+  const companyHistory = history.filter((item) => {
+    if (!activeCompanyName) return true;
+    const itemComp = String(item.company || '').trim().toLowerCase();
+    return !itemComp || itemComp.includes(activeCompanyName);
+  });
+
+  const handleDownloadPreviewPdf = async (item: any) => {
+    if (!item || isDownloadingPdf) return;
+    setIsDownloadingPdf(true);
+    try {
+      const safeId = (item.extinguisherNumber || item.type || 'Extintor').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const fileName = `Acta_Extintor_IA_${safeId}_${new Date().toISOString().split('T')[0]}.pdf`;
+      const blob = await generatePdfBlob('pdf-preview-ext-ai');
+      if (!blob) {
+        toast.error('No se pudo generar el PDF. Probá con Imprimir A4.');
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      toast.success('PDF descargado correctamente');
+    } catch (e) {
+      console.error(e);
+      toast.error('Error al descargar el PDF');
+    } finally {
+      setIsDownloadingPdf(false);
+    }
+  };
+
+  const handleCreateCapa = (item: any) => {
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const payload = buildExtinguisherAiCapaPayload(item, activeCompany?.name);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success('CAPA creada por desvío en Extintor IA');
+  };
+
   // Borrado seguro
   const confirmDelete = () => {
     if (!deleteTarget) return;
@@ -218,45 +278,57 @@ export default function ExtinguisherAI() {
 
   // Exportar CSV
   const handleExportCSV = () => {
-    if (history.length === 0) {
+    if (companyHistory.length === 0) {
       toast.error('No hay inspecciones para exportar');
       return;
     }
 
-    const filteredData = history.filter((item) => {
+    const filteredData = companyHistory.filter((item) => {
       const matchesSearch =
         (item.type || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
         (item.company || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
         (item.location || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (item.extinguisherNumber || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
         (item.status || '').toLowerCase().includes(searchTerm.toLowerCase());
-      const isVig = item.status === 'vigente' || item.expirationStatus === 'vigente';
+      const isOp = evaluateExtinguisherAiAptitude(item).isOperational;
       const matchesFilter =
         filterStatus === 'all' ||
-        (filterStatus === 'vigente' && isVig) ||
-        (filterStatus === 'vencido' && !isVig);
+        (filterStatus === 'vigente' && isOp) ||
+        (filterStatus === 'vencido' && !isOp);
       return matchesSearch && matchesFilter;
     });
 
     downloadCSV(
-      filteredData.map((i) => ({
-        fecha: i.date ? new Date(i.date).toLocaleDateString('es-AR') : i.savedAt ? new Date(i.savedAt).toLocaleDateString('es-AR') : '',
-        tipo: formatType(i.type),
-        estado: i.status === 'vigente' || i.expirationStatus === 'vigente' ? 'Vigente' : 'Vencido/Revisión',
-        manometro: i.manometerStatus === 'zona_verde' ? 'Zona Verde (OK)' : i.manometerStatus === 'no_aplica' ? 'No Aplica (CO2)' : 'Fuera de Rango',
-        capacidad: i.capacity || 'N/A',
-        confianza: i.confidence ? `${Math.round(i.confidence * 100)}%` : '95%',
-        proxima_revision: i.nextCheck ? new Date(i.nextCheck).toLocaleDateString('es-AR') : '30 días',
-        inspector: i.inspectorName || 'Técnico H&S'
-      })),
+      filteredData.map((i) => {
+        const ev = evaluateExtinguisherAiAptitude(i);
+        return {
+          fecha: i.date ? new Date(i.date).toLocaleDateString('es-AR') : i.savedAt ? new Date(i.savedAt).toLocaleDateString('es-AR') : '',
+          extintor: i.extinguisherNumber || `EXT-${String(i.id || '').slice(-5)}`,
+          empresa: i.company || '',
+          sector: i.location || '',
+          tipo: formatType(i.type),
+          estado: ev.isOperational ? 'Apto / Operativo' : `No Apto (${ev.riskLevel})`,
+          cumplimiento: `${ev.compliancePct}%`,
+          manometro: i.manometerStatus === 'zona_verde' ? 'Zona Verde (OK)' : i.manometerStatus === 'no_aplica' ? 'No Aplica (CO2)' : 'Fuera de Rango',
+          capacidad: i.capacity || 'N/A',
+          confianza: i.confidence ? `${Math.round((i.confidence <= 1 ? i.confidence * 100 : i.confidence))}%` : '95%',
+          proxima_revision: formatExtDateAr(i.nextCheck),
+          inspector: i.inspectorName || 'Técnico H&S'
+        };
+      }),
       'inspecciones_matafuegos_ia',
       {
         fecha: 'Fecha',
+        extintor: 'N° Extintor',
+        empresa: 'Empresa',
+        sector: 'Sector',
         tipo: 'Tipo Extintor',
-        estado: 'Estado General',
+        estado: 'Aptitud Operativa',
+        cumplimiento: 'Cumplimiento IRAM',
         manometro: 'Estado Manómetro',
         capacidad: 'Capacidad',
         confianza: 'Confianza IA',
-        proxima_revision: 'Próxima Revisión',
+        proxima_revision: 'Vto. Carga Anual',
         inspector: 'Inspector'
       }
     );
@@ -321,8 +393,8 @@ export default function ExtinguisherAI() {
       lastCheck: analysisResult.lastCheck || new Date().toISOString().split('T')[0],
       lastCharge: analysisResult.lastCheck || new Date().toISOString().split('T')[0],
       nextCheck: formNextCheck || analysisResult.nextCheck || new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-      phDate: formPhDate || analysisResult.phDate || new Date(Date.now() + 365 * 4 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-      hydraulicTestExpiry: formPhDate || analysisResult.phDate || new Date(Date.now() + 365 * 4 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      phDate: formPhDate || analysisResult.phDate || new Date(Date.now() + 365 * 5 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      hydraulicTestExpiry: formPhDate || analysisResult.phDate || new Date(Date.now() + 365 * 5 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
       recommendations: analysisResult.recommendations || [
         'Verificar presión mensual en manómetro (Norma IRAM 3517-2)',
         'Mantener chapa baliza y señalización IRAM 10005 visible',
@@ -351,28 +423,30 @@ export default function ExtinguisherAI() {
     setFormNotes('');
   };
 
-  // Métricas KPI
+  // Métricas KPI (evaluación real IRAM 3517-2 + filtro por empresa activa)
+  const operationalCount = companyHistory.filter((i) => evaluateExtinguisherAiAptitude(i).isOperational).length;
   const metrics = {
-    total: history.length,
-    vigente: history.filter((i) => i.status === 'vigente' || i.expirationStatus === 'vigente').length,
-    vencido: history.filter((i) => i.status !== 'vigente' && i.expirationStatus !== 'vigente').length,
-    compliance: history.length > 0
-      ? Math.round((history.filter((i) => i.status === 'vigente' || i.expirationStatus === 'vigente').length / history.length) * 100)
+    total: companyHistory.length,
+    vigente: operationalCount,
+    vencido: companyHistory.length - operationalCount,
+    compliance: companyHistory.length > 0
+      ? Math.round((operationalCount / companyHistory.length) * 100)
       : 100
   };
 
   // Filtrado de elementos
-  const filtered = history.filter((item) => {
+  const filtered = companyHistory.filter((item) => {
     const matchesSearch =
       (item.type || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       (item.company || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       (item.location || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (item.extinguisherNumber || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       (item.status || '').toLowerCase().includes(searchTerm.toLowerCase());
-    const isVig = item.status === 'vigente' || item.expirationStatus === 'vigente';
+    const isOp = evaluateExtinguisherAiAptitude(item).isOperational;
     const matchesFilter =
       filterStatus === 'all' ||
-      (filterStatus === 'vigente' && isVig) ||
-      (filterStatus === 'vencido' && !isVig);
+      (filterStatus === 'vigente' && isOp) ||
+      (filterStatus === 'vencido' && !isOp);
     return matchesSearch && matchesFilter;
   });
 
@@ -406,6 +480,59 @@ export default function ExtinguisherAI() {
             title={qrTarget.title}
             onClose={() => setQrTarget(null)}
           />
+        )}
+
+        {/* Modal de Vista Previa A4 — Acta Oficial Extintor IA */}
+        {previewItem && (
+          <div className="fixed inset-0 z-[1050] flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md">
+            <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
+              <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-700/80 bg-slate-800/90">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-rose-500/20 text-rose-400 rounded-xl">
+                    <FileText size={20} />
+                  </div>
+                  <div>
+                    <h2 className="text-sm sm:text-base font-bold text-white leading-tight m-0">
+                      Vista Previa A4 • Acta de Inspección de Extintor por IA
+                    </h2>
+                    <p className="text-xs text-slate-400 m-0">
+                      {formatType(previewItem.type)} {previewItem.extinguisherNumber ? `· ${previewItem.extinguisherNumber}` : ''} • IRAM 3517-2
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleDownloadPreviewPdf(previewItem)}
+                    disabled={isDownloadingPdf}
+                    className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-sky-600 hover:bg-sky-500 disabled:opacity-60 rounded-xl transition-colors cursor-pointer"
+                  >
+                    <Download size={15} /> {isDownloadingPdf ? 'Generando...' : 'Descargar PDF'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => printElementAsDocument('pdf-preview-ext-ai', `Acta_Extintor_IA_${previewItem.extinguisherNumber || 'Extintor'}`)}
+                    className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-slate-950 bg-emerald-400 hover:bg-emerald-500 rounded-xl transition-colors cursor-pointer"
+                  >
+                    <Printer size={15} /> Imprimir A4
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewItem(null)}
+                    className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer"
+                    title="Cerrar vista previa"
+                  >
+                    <X size={20} />
+                  </button>
+                </div>
+              </div>
+              <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-slate-950/70 flex justify-center">
+                <div className="w-full max-w-[210mm] bg-white rounded-lg shadow-2xl overflow-hidden border border-slate-300">
+                  <ExtinguisherAIPdfGenerator item={previewItem} id="pdf-preview-ext-ai" />
+                </div>
+              </div>
+            </div>
+          </div>
         )}
 
         <ShareModal
@@ -1211,7 +1338,8 @@ Generado con Asistente HYS`
             ) : (
               <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 {filtered.map((item: any) => {
-                  const isVig = item.status === 'vigente' || item.expirationStatus === 'vigente';
+                  const evalRes = evaluateExtinguisherAiAptitude(item);
+                  const isVig = evalRes.isOperational;
 
                   return (
                     <div
@@ -1240,7 +1368,7 @@ Generado con Asistente HYS`
                                 : 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300'
                             }`}
                           >
-                            {isVig ? 'VIGENTE' : 'REVISIÓN'}
+                            {isVig ? `APTO · ${evalRes.compliancePct}%` : `NO APTO · ${evalRes.riskLevel}`}
                           </span>
                         </div>
 
@@ -1279,7 +1407,61 @@ Generado con Asistente HYS`
                         </div>
                       </div>
 
-                      <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-700 grid grid-cols-4 sm:flex sm:justify-end gap-1.5">
+                      <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-700 flex flex-wrap sm:justify-end gap-1.5">
+                        {/* Botón Vista Previa A4 / Descargar PDF */}
+                        <button
+                          type="button"
+                          onClick={() => setPreviewItem(item)}
+                          title="Vista Previa A4 y Descargar PDF"
+                          style={{
+                            margin: 0,
+                            backgroundColor: '#0284c7',
+                            color: '#ffffff',
+                            border: 'none',
+                            padding: '6px 9px',
+                            fontSize: '11px',
+                            fontWeight: '700',
+                            borderRadius: '8px',
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: '4px',
+                            minHeight: 'unset'
+                          }}
+                        >
+                          <FileText size={12} className="shrink-0" />
+                          <span>PDF A4</span>
+                        </button>
+
+                        {/* Botón CAPA (si tiene desvíos) */}
+                        {(!evalRes.isOperational || evalRes.deficiencies.length > 0) && (
+                          <button
+                            type="button"
+                            onClick={() => handleCreateCapa(item)}
+                            title="Crear CAPA por desvío IRAM 3517-2"
+                            style={{
+                              margin: 0,
+                              backgroundColor: '#be123c',
+                              color: '#ffffff',
+                              border: 'none',
+                              padding: '6px 9px',
+                              fontSize: '11px',
+                              fontWeight: '700',
+                              borderRadius: '8px',
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '4px',
+                              minHeight: 'unset'
+                            }}
+                          >
+                            <ShieldAlert size={12} className="shrink-0" />
+                            <span>CAPA</span>
+                          </button>
+                        )}
+
                         {/* Botón Ver */}
                         <button
                           type="button"
@@ -1310,7 +1492,7 @@ Generado con Asistente HYS`
                         <button
                           type="button"
                           onClick={() => setShareItem(item)}
-                          title="Compartir / PDF"
+                          title="Compartir Acta por WhatsApp / Email"
                           style={{
                             margin: 0,
                             backgroundColor: '#059669',
@@ -1329,7 +1511,6 @@ Generado con Asistente HYS`
                           }}
                         >
                           <Share2 size={12} className="shrink-0" />
-                          <span>PDF</span>
                         </button>
 
                         {/* Botón QR */}

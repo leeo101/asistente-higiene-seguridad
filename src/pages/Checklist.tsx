@@ -204,7 +204,7 @@ export default function Checklist(): React.ReactElement | null {
             </div>
 
             {/* ═══ Stats Row ═══ */}
-            <div className="grid grid-template-columns-[repeat(3,_1fr)] gap-[0.75rem] mb-[1.5rem]">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
                 {[
         { label: 'Completados', value: answered, color: '#0052CC', bg: 'rgba(0,82,204,0.08)' },
         { label: 'Conformes ✓', value: okCount, color: '#10b981', bg: 'rgba(16,185,129,0.08)' },

@@ -32,10 +32,20 @@ import { HeartPulse } from 'lucide-react';
 import { Html5Qrcode } from 'html5-qrcode';
 import AnimatedPage from '../components/AnimatedPage';
 import PremiumHeader from '../components/PremiumHeader';
+import ConfirmModal from '../components/ConfirmModal';
 import { QRCodeSVG } from 'qrcode.react';
+import QRCode from 'qrcode';
 import { toast } from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import { usePaywall } from '../hooks/usePaywall';
+import { useSync } from '../contexts/SyncContext';
+import { useCompany } from '../contexts/CompanyContext';
+import { safeGetLocalStorage } from '../utils/storageHelper';
+import {
+  resolveScannedQRCode,
+  mergeRealEquipmentIntoAssets,
+  buildAssetCapaPayload,
+} from '../utils/assetQrHelpers';
 
 export type AssetCategory = 'Extintor' | 'Tablero Eléctrico' | 'Maquinaria' | 'EPP / Arnés' | 'Vehículo';
 export type AssetStatus = 'Operativo' | 'Requiere Mantenimiento' | 'Fuera de Servicio';
@@ -99,6 +109,17 @@ const CATEGORIES: AssetCategory[] = [
 export default function AssetQRScanner() {
   const navigate = useNavigate();
   const { isPro, loading } = usePaywall();
+  const { syncCollection, syncPulse } = useSync();
+  const { activeCompany } = useCompany();
+
+  const defaultInspector = useMemo(() => {
+    try {
+      const pd = safeGetLocalStorage<any>('personalData', null);
+      return pd?.fullName || pd?.name || 'Servicio H&S';
+    } catch {
+      return 'Servicio H&S';
+    }
+  }, []);
 
   // Bloqueo PRO — solo usuarios con suscripción activa pueden usar el Escáner QR
   useEffect(() => {
@@ -121,7 +142,22 @@ export default function AssetQRScanner() {
     }
   });
 
+  useEffect(() => {
+    const saved = safeGetLocalStorage<Asset[]>('ehs_assets', []);
+    if (Array.isArray(saved) && saved.length > 0) {
+      setAssets(saved);
+    }
+  }, [syncPulse]);
+
+  const persistAssets = (updated: Asset[]) => {
+    setAssets(updated);
+    localStorage.setItem('ehs_assets', JSON.stringify(updated));
+    syncCollection('ehs_assets', updated);
+  };
+
   const [selectedAssetId, setSelectedAssetId] = useState<string>(assets[0]?.id || '');
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
+  const [createCapaOnInspect, setCreateCapaOnInspect] = useState(true);
   const selectedAsset = useMemo(
     () => assets.find((a) => a.id === selectedAssetId) || assets[0] || null,
     [assets, selectedAssetId]
@@ -210,7 +246,7 @@ export default function AssetQRScanner() {
       lastInspection: new Date().toISOString().slice(0, 10),
       status: 'Operativo',
       notes: '',
-      inspector: ''
+      inspector: defaultInspector
     });
     setIsModalOpen(true);
   };
@@ -225,7 +261,7 @@ export default function AssetQRScanner() {
       lastInspection: asset.lastInspection,
       status: asset.status,
       notes: asset.notes || '',
-      inspector: asset.inspector || ''
+      inspector: asset.inspector || defaultInspector
     });
     setIsModalOpen(true);
   };
@@ -249,11 +285,11 @@ export default function AssetQRScanner() {
               lastInspection: formData.lastInspection || a.lastInspection,
               status: (formData.status as AssetStatus) || 'Operativo',
               notes: formData.notes?.trim() || '',
-              inspector: formData.inspector?.trim() || a.inspector
+              inspector: formData.inspector?.trim() || a.inspector || defaultInspector
             }
           : a
       );
-      setAssets(updated);
+      persistAssets(updated);
       setSelectedAssetId(editingId);
       toast.success('¡Datos del activo actualizados correctamente!');
     } else {
@@ -268,9 +304,9 @@ export default function AssetQRScanner() {
         lastInspection: formData.lastInspection || new Date().toISOString().slice(0, 10),
         status: (formData.status as AssetStatus) || 'Operativo',
         notes: formData.notes?.trim() || '',
-        inspector: formData.inspector?.trim() || 'Servicio H&S'
+        inspector: formData.inspector?.trim() || defaultInspector
       };
-      setAssets([created, ...assets]);
+      persistAssets([created, ...assets]);
       setSelectedAssetId(created.id);
       toast.success('¡Activo registrado con etiqueta QR oficial generada!');
     }
@@ -280,83 +316,184 @@ export default function AssetQRScanner() {
   };
 
   const handleDeleteAsset = (id: string, name: string) => {
-    if (window.confirm(`¿Desea eliminar el activo "${name}" (${id}) del inventario QR?`)) {
-      const updated = assets.filter((a) => a.id !== id);
-      setAssets(updated);
-      if (selectedAsset?.id === id) {
-        setSelectedAssetId(updated[0]?.id || '');
-      }
-      toast.success('Activo eliminado del inventario');
+    setDeleteTarget({ id, name });
+  };
+
+  const confirmDeleteAsset = () => {
+    if (!deleteTarget) return;
+    const updated = assets.filter((a) => a.id !== deleteTarget.id);
+    persistAssets(updated);
+    if (selectedAsset?.id === deleteTarget.id) {
+      setSelectedAssetId(updated[0]?.id || '');
     }
+    setDeleteTarget(null);
+    toast.success('Activo eliminado del inventario');
+  };
+
+  const handleImportRealEquipment = () => {
+    const extinguishers = safeGetLocalStorage<any[]>('extinguishers_inventory', []);
+    const forklifts = safeGetLocalStorage<any[]>('forklift_vehicles_db', []);
+    const { merged, addedCount } = mergeRealEquipmentIntoAssets({
+      currentAssets: assets,
+      extinguishers,
+      forklifts,
+      defaultInspector,
+    });
+    if (addedCount === 0) {
+      toast('Todos los extintores y autoelevadores ya estaban importados (o no hay equipos cargados).');
+      return;
+    }
+    persistAssets(merged);
+    if (merged[0]) setSelectedAssetId(merged[0].id);
+    toast.success(`${addedCount} equipo(s) reales importados con su código QR ✅`);
+  };
+
+  const handleCreateAssetCapa = (asset: Asset) => {
+    const payload = buildAssetCapaPayload(asset, activeCompany?.name);
+    if (!payload) {
+      toast('Este activo está Operativo y no requiere acción correctiva.');
+      return;
+    }
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success(`Acción CAPA creada para ${asset.name} ✅`);
   };
 
   const openInspectionModal = (asset: Asset) => {
     setInspectingAsset(asset);
     setInspectionStatus(asset.status);
     setInspectionNotes(asset.notes || '');
-    setInspectionInspector(asset.inspector || 'Servicio H&S');
+    setInspectionInspector(asset.inspector || defaultInspector);
+    setCreateCapaOnInspect(true);
   };
 
   const handleConfirmInspection = (e: React.FormEvent) => {
     e.preventDefault();
     if (!inspectingAsset) return;
     const today = new Date().toISOString().slice(0, 10);
-    const updated = assets.map((a) =>
-      a.id === inspectingAsset.id
-        ? {
-            ...a,
-            status: inspectionStatus,
-            lastInspection: today,
-            notes: inspectionNotes.trim(),
-            inspector: inspectionInspector.trim() || 'Servicio H&S'
-          }
-        : a
-    );
-    setAssets(updated);
+    const updatedAsset: Asset = {
+      ...inspectingAsset,
+      status: inspectionStatus,
+      lastInspection: today,
+      notes: inspectionNotes.trim(),
+      inspector: inspectionInspector.trim() || defaultInspector
+    };
+    const updated = assets.map((a) => (a.id === inspectingAsset.id ? updatedAsset : a));
+    persistAssets(updated);
     setSelectedAssetId(inspectingAsset.id);
+
+    if (inspectionStatus !== 'Operativo' && createCapaOnInspect) {
+      handleCreateAssetCapa(updatedAsset);
+    }
+
     setInspectingAsset(null);
     toast.success(`Inspección registrada para ${inspectingAsset.name}`);
   };
 
   // Procesar resultado de escaneo QR (desde cámara, imagen o código manual)
   const handleDecodedQR = (decodedText: string) => {
-    const raw = decodedText.trim();
-    if (!raw) return;
+    const extinguishers = safeGetLocalStorage<any[]>('extinguishers_inventory', []);
+    const res = resolveScannedQRCode(decodedText, assets, extinguishers, window.location.origin);
 
-    // 1. Buscar coincidencia por ID de activo en ehs_assets (ej. AST-1001 dentro de URL o directo)
-    const foundAsset = assets.find(
-      (a) =>
-        raw.toUpperCase() === a.id.toUpperCase() ||
-        raw.toUpperCase() === a.serialNumber.toUpperCase() ||
-        raw.includes(`/asset/${a.id}`) ||
-        raw.includes(encodeURIComponent(a.id))
-    );
-
-    if (foundAsset) {
-      setSelectedAssetId(foundAsset.id);
+    if (res.type === 'asset' && res.asset) {
+      setSelectedAssetId(res.asset.id);
       setIsScannerOpen(false);
-      toast.success(`¡Activo detectado: ${foundAsset.name} (${foundAsset.id})!`);
-      openInspectionModal(foundAsset);
+      toast.success(`¡Activo detectado: ${res.asset.name} (${res.asset.id})!`);
+      openInspectionModal(res.asset);
       return;
     }
 
-    // 2. Si es un QR de extintor específico
-    if (raw.startsWith('app://asset/extinguisher/')) {
-      const extId = raw.split('/').pop();
+    if (res.type === 'extinguisher' && res.extinguisherId) {
       setIsScannerOpen(false);
-      navigate('/extintores?edit=' + extId);
+      toast.success(`Extintor detectado (${res.extinguisherId}). Abriendo módulo Extintores...`);
+      navigate('/extintores?edit=' + encodeURIComponent(res.extinguisherId));
       return;
     }
 
-    // 3. Si es una URL de verificación de este sistema
-    if (raw.startsWith(window.location.origin)) {
+    if (res.type === 'internal_route' && res.routePath) {
       setIsScannerOpen(false);
-      const path = raw.replace(window.location.origin, '');
-      navigate(path);
+      navigate(res.routePath);
       return;
     }
 
-    toast.error(`Código escaneado no encontrado en inventario local: ${raw}`);
+    toast.error(`Código escaneado no encontrado en inventario local: ${res.raw}`);
+  };
+
+  const handlePrintBatchQR = async (targetAssets: Asset[]) => {
+    if (!targetAssets.length) {
+      toast.error('No hay activos filtrados para imprimir en plancha A4.');
+      return;
+    }
+    const toastId = toast.loading(`Preparando plancha A4 con ${targetAssets.length} etiquetas QR...`);
+    try {
+      const esc = (v: unknown) =>
+        String(v ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+
+      const cardsHtml = await Promise.all(
+        targetAssets.map(async (asset) => {
+          const qrUrl = await QRCode.toDataURL(buildAssetPublicUrl(asset), { width: 180, margin: 1 });
+          const statusBg =
+            asset.status === 'Operativo'
+              ? '#059669'
+              : asset.status === 'Requiere Mantenimiento'
+              ? '#d97706'
+              : '#dc2626';
+          return `
+            <div class="tag">
+              <div class="tag-header">ASISTENTE H&S · ${esc(asset.category)}</div>
+              <img src="${qrUrl}" alt="QR ${esc(asset.id)}" />
+              <div class="tag-name">${esc(asset.name)}</div>
+              <div class="tag-meta">${esc(asset.id)} · Serie: ${esc(asset.serialNumber)}</div>
+              <div class="tag-loc">${esc(asset.location)}</div>
+              <div class="tag-status" style="background:${statusBg}">${esc(asset.status)}</div>
+            </div>
+          `;
+        })
+      );
+
+      const printWindow = window.open('', '_blank', 'width=920,height=1050');
+      if (!printWindow) {
+        toast.error('El navegador bloqueó la ventana emergente de impresión.', { id: toastId });
+        return;
+      }
+
+      printWindow.document.write(`
+        <!DOCTYPE html>
+        <html>
+          <head>
+            <title>Plancha A4 Etiquetas QR (${targetAssets.length})</title>
+            <style>
+              @page { size: A4 portrait; margin: 8mm; }
+              body { font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 0; background: #fff; color: #0f172a; }
+              .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8mm; }
+              .tag { border: 2px solid #0f172a; border-radius: 10px; padding: 8px; text-align: center; page-break-inside: avoid; break-inside: avoid; }
+              .tag-header { font-size: 9px; font-weight: 900; text-transform: uppercase; color: #047857; margin-bottom: 4px; }
+              .tag img { width: 115px; height: 115px; display: block; margin: 4px auto; }
+              .tag-name { font-size: 12px; font-weight: 900; margin-top: 4px; line-height: 1.2; }
+              .tag-meta { font-size: 10px; font-weight: 700; color: #334155; margin-top: 2px; }
+              .tag-loc { font-size: 10px; font-weight: 700; color: #047857; margin-top: 2px; }
+              .tag-status { display: inline-block; margin-top: 5px; padding: 2px 10px; border-radius: 999px; color: #fff; font-size: 9px; font-weight: 900; text-transform: uppercase; }
+            </style>
+          </head>
+          <body>
+            <div class="grid">${cardsHtml.join('')}</div>
+            <script>setTimeout(() => { window.print(); }, 350);</script>
+          </body>
+        </html>
+      `);
+      printWindow.document.close();
+      toast.success(`Plancha A4 lista (${targetAssets.length} etiquetas)`, { id: toastId });
+    } catch (err) {
+      console.error('[AssetQRScanner] Error generando plancha A4:', err);
+      toast.error('Error al generar plancha A4', { id: toastId });
+    }
   };
 
   const startLiveScanner = async () => {
@@ -895,7 +1032,59 @@ export default function AssetQRScanner() {
               <span>Escanear Código QR</span>
             </button>
 
-            <div className="grid grid-cols-2 sm:flex items-center gap-2.5">
+            <div className="grid grid-cols-2 sm:flex items-center gap-2.5 flex-wrap">
+              {/* Botón Importar Equipos Reales */}
+              <button
+                type="button"
+                onClick={handleImportRealEquipment}
+                style={{
+                  background: '#0284c7',
+                  color: '#ffffff',
+                  border: 'none',
+                  padding: '10px 14px',
+                  borderRadius: '12px',
+                  fontSize: '0.8rem',
+                  fontWeight: 800,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '6px',
+                  cursor: 'pointer',
+                  boxShadow: '0 4px 12px rgba(2, 132, 199, 0.3)',
+                  whiteSpace: 'nowrap'
+                }}
+                title="Importar extintores y autoelevadores reales al inventario QR"
+              >
+                <UploadSimple size={18} weight="bold" color="#ffffff" />
+                <span>Importar Equipos</span>
+              </button>
+
+              {/* Botón Imprimir Plancha A4 */}
+              <button
+                type="button"
+                onClick={() => handlePrintBatchQR(filteredAssets)}
+                style={{
+                  background: '#0f766e',
+                  color: '#ffffff',
+                  border: 'none',
+                  padding: '10px 14px',
+                  borderRadius: '12px',
+                  fontSize: '0.8rem',
+                  fontWeight: 800,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '6px',
+                  cursor: 'pointer',
+                  boxShadow: '0 4px 12px rgba(15, 118, 110, 0.3)',
+                  whiteSpace: 'nowrap'
+                }}
+                title="Imprimir plancha A4 con todas las etiquetas QR filtradas"
+              >
+                <Printer size={18} weight="bold" color="#ffffff" />
+                <span>Plancha A4 ({filteredAssets.length})</span>
+              </button>
+
               {/* Botón Exportar CSV */}
               <button
                 type="button"
@@ -1743,6 +1932,31 @@ export default function AssetQRScanner() {
 
                   {/* Botones de Acción del QR (Visibilidad 100% garantizada con estilos explícitos) */}
                   <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    {selectedAsset.status !== 'Operativo' && (
+                      <button
+                        type="button"
+                        onClick={() => handleCreateAssetCapa(selectedAsset)}
+                        style={{
+                          width: '100%',
+                          background: 'linear-gradient(135deg, #e11d48, #be123c)',
+                          color: '#ffffff',
+                          border: 'none',
+                          padding: '10px 14px',
+                          borderRadius: '12px',
+                          fontSize: '0.82rem',
+                          fontWeight: 900,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '6px',
+                          cursor: 'pointer',
+                          boxShadow: '0 4px 12px rgba(225, 29, 72, 0.35)'
+                        }}
+                      >
+                        <Warning size={17} weight="bold" color="#ffffff" />
+                        <span>Crear CAPA por desvío ({selectedAsset.status})</span>
+                      </button>
+                    )}
                     <div style={{ display: 'flex', gap: '8px', width: '100%' }}>
                       <button
                         type="button"
@@ -2433,6 +2647,31 @@ export default function AssetQRScanner() {
                     }}
                   />
                 </div>
+
+                {inspectionStatus !== 'Operativo' && (
+                  <label
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      padding: '10px 12px',
+                      borderRadius: '12px',
+                      background: 'rgba(225, 29, 72, 0.08)',
+                      border: '1px solid rgba(225, 29, 72, 0.35)',
+                      fontSize: '0.8rem',
+                      fontWeight: 800,
+                      color: '#be123c',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={createCapaOnInspect}
+                      onChange={(e) => setCreateCapaOnInspect(e.target.checked)}
+                    />
+                    <span>Crear acción correctiva CAPA automáticamente al guardar</span>
+                  </label>
+                )}
               </div>
 
               <div
@@ -2722,6 +2961,16 @@ export default function AssetQRScanner() {
               </div>
             </div>
           </div>
+        )}
+        {deleteTarget && (
+          <ConfirmModal
+            isOpen={true}
+            onClose={() => setDeleteTarget(null)}
+            onConfirm={confirmDeleteAsset}
+            title="¿Eliminar activo del inventario QR?"
+            message={`Se eliminará "${deleteTarget.name}" (${deleteTarget.id}). Esta acción no se puede deshacer.`}
+            iconEmoji="🗑️"
+          />
         )}
       </div>
     </AnimatedPage>

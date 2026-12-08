@@ -126,7 +126,7 @@ export interface PATMeasurement {
 
 export interface PATEvaluationResult {
   isCompliant: boolean;
-  statusText: 'Conforme' | 'No Conforme (Resistencia Alta)' | 'No Conforme (Falta Continuidad)';
+  statusText: 'Conforme' | 'No Conforme (Resistencia Alta)' | 'No Conforme (Falta Continuidad)' | 'No Conforme (Falla Diferencial)';
   recommendations: string[];
 }
 
@@ -150,6 +150,8 @@ export function evaluatePATMeasurement(measurement: PATMeasurement): PATEvaluati
   }
 
   if (!measurement.differentialSwitchTest) {
+    isCompliant = false;
+    statusText = 'No Conforme (Falla Diferencial)';
     recommendations.push('El interruptor diferencial no disparó correctamente durante la prueba de corriente de defecto. Reemplazar disyuntor diferencial de 30mA.');
   }
 
@@ -194,7 +196,7 @@ export const OFFICIAL_GROUNDING_REGULATORY_CRITERIA = {
   pararrayosMaxResistenciaOhms: 10.0,
   diferencialMaxTiempoDisparoMs: 200,
   vigenciaProtocoloMeses: 12,
-  vigenciaCalibracionMeses: 24
+  vigenciaCalibracionMeses: 12
 };
 
 export interface GroundingAuditSummary {
@@ -292,19 +294,25 @@ export function evaluateFullGroundingProtocol(p: Partial<GroundingProtocol>): Gr
     );
   }
 
-  // Verificar fecha de calibración del telurímetro (vigencia 24 meses - Res. SRT 900/15 Anexo I)
+  // Verificar fecha de calibración del telurímetro (vigencia 12 meses - criterio SRT/ART/INTI)
   let calibracionVencida = false;
   if (p.instrumentoFechaCalibracion) {
     const fechaCal = new Date(p.instrumentoFechaCalibracion);
     const ahora = new Date();
-    const difMeses = (ahora.getFullYear() - fechaCal.getFullYear()) * 12 + (ahora.getMonth() - fechaCal.getMonth());
-    if (difMeses > 24) {
+    const difDias = (ahora.getTime() - fechaCal.getTime()) / (1000 * 60 * 60 * 24);
+    if (!isNaN(difDias) && difDias > 365) {
       calibracionVencida = true;
-      recommendations.push('El certificado de calibración del telurímetro tiene más de 24 meses. Se requiere calibración en laboratorio trazable a patrones nacionales (INTI/SAC).');
+      recommendations.push('El certificado de calibración del telurímetro supera los 12 meses de vigencia. Se requiere recalibración trazable a patrones nacionales (INTI/SAC).');
     }
   }
 
-  const isFullyCompliant = 
+  const hasMeasurements = jabalinas.length > 0 || masas.length > 0 || diferenciales.length > 0;
+  if (!hasMeasurements) {
+    recommendations.push('No se registraron mediciones de jabalinas, continuidad ni diferenciales. El protocolo requiere al menos un punto medido.');
+  }
+
+  const isFullyCompliant =
+    hasMeasurements &&
     (jabalinas.length === 0 || jabalinasConformes === jabalinas.length) &&
     (masas.length === 0 || masasConformes === masas.length) &&
     (diferenciales.length === 0 || diferencialesConformes === diferenciales.length) &&
@@ -370,6 +378,99 @@ export const OFFICIAL_SRT_VISUAL_TASKS = [
   { id: 'dibujo_tecnico', label: 'Dibujo técnico, diseño e inspección de piezas finas', minLux: 1000, norma: 'Dec. 351/79 Anexo IV' },
   { id: 'electronica_relojeria', label: 'Montaje electrónico fino, microcirugía y relojería', minLux: 2000, norma: 'Dec. 351/79 Anexo IV' }
 ];
+
+export interface LightingGridResult {
+  indiceLocalK: number;
+  x: number;
+  minimoPuntosRequeridos: number;
+  valido: boolean;
+}
+
+/**
+ * Calcula el Índice de Local (K) y el número mínimo obligatorio de puntos de medición
+ * según Norma IRAM-AADL J 20-06 y Res. SRT 84/12:
+ * K = (L * A) / (H * (L + A))
+ * N = (x + 2)^2 donde x es el entero inmediato superior de K (si K >= 3 -> x = 4).
+ */
+export function calculateLightingGridMinimumPoints(
+  largoM: number,
+  anchoM: number,
+  alturaMontajeM: number
+): LightingGridResult {
+  const L = Number(largoM) || 0;
+  const A = Number(anchoM) || 0;
+  const H = Number(alturaMontajeM) || 0;
+  if (L <= 0 || A <= 0 || H <= 0) {
+    return { indiceLocalK: 0, x: 0, minimoPuntosRequeridos: 0, valido: false };
+  }
+  const K = Number(((L * A) / (H * (L + A))).toFixed(2));
+  const x = K >= 3 ? 4 : Math.max(1, Math.ceil(K));
+  const minimoPuntosRequeridos = Math.pow(x + 2, 2);
+  return { indiceLocalK: K, x, minimoPuntosRequeridos, valido: true };
+}
+
+export interface EvacuationUASResult {
+  uasRequeridas: number;
+  anchoMinimoReglamentarioM: number;
+  cumpleAnchoSalida: boolean;
+  cumpleDistanciaRecorrido: boolean;
+  distanciaMaximaAdmisibleM: number;
+  tiempoPreMovimientoSeg: number;
+  tiempoFlujoSeg: number;
+  tiempoViajeSeg: number;
+  rsetTotalSeg: number;
+}
+
+/**
+ * Calcula Unidades de Ancho de Salida (UAS - Dec. 351/79 Anexo VII Art. 172)
+ * y Tiempo Total de Evacuación Requerido (RSET = Pre-movimiento + Flujo + Viaje, NFPA 101).
+ */
+export function calculateEvacuationUASAndRSET(params: {
+  occupants: number;
+  exitWidthM: number;
+  distanceM: number;
+  buildingType?: 'nuevo' | 'existente';
+  isBasement?: boolean;
+  preMovementSec?: number;
+  flowRate?: number;
+  walkSpeed?: number;
+}): EvacuationUASResult {
+  const N = Math.max(1, Number(params.occupants) || 1);
+  const exitWidthM = Math.max(0.1, Number(params.exitWidthM) || 1.1);
+  const distanceM = Math.max(0, Number(params.distanceM) || 0);
+  const buildingType = params.buildingType || 'nuevo';
+  const preMovementSec = Math.max(0, Number(params.preMovementSec ?? 60));
+  const flowRate = Math.max(0.1, Number(params.flowRate) || 1.3);
+  const walkSpeed = Math.max(0.1, Number(params.walkSpeed) || 1.2);
+
+  // Dec. 351/79 Anexo VII: n = N / 100 (mínimo 2 UAS)
+  const uasRequeridas = Math.max(2, Math.ceil(N / 100));
+  const baseWidth = buildingType === 'existente' ? 0.96 : 1.10;
+  const extraPerUas = buildingType === 'existente' ? 0.45 : 0.55;
+  const anchoMinimoReglamentarioM = Number(
+    (baseWidth + Math.max(0, uasRequeridas - 2) * extraPerUas).toFixed(2)
+  );
+  const cumpleAnchoSalida = exitWidthM >= anchoMinimoReglamentarioM;
+
+  const distanciaMaximaAdmisibleM = params.isBasement ? 30 : 40;
+  const cumpleDistanciaRecorrido = distanceM <= distanciaMaximaAdmisibleM;
+
+  const tiempoFlujoSeg = Math.round(N / (exitWidthM * flowRate));
+  const tiempoViajeSeg = Math.round(distanceM / walkSpeed);
+  const rsetTotalSeg = Math.round(preMovementSec + tiempoFlujoSeg + tiempoViajeSeg);
+
+  return {
+    uasRequeridas,
+    anchoMinimoReglamentarioM,
+    cumpleAnchoSalida,
+    cumpleDistanciaRecorrido,
+    distanciaMaximaAdmisibleM,
+    tiempoPreMovimientoSeg: Math.round(preMovementSec),
+    tiempoFlujoSeg,
+    tiempoViajeSeg,
+    rsetTotalSeg
+  };
+}
 
 export function evaluateLightingMeasurement(
   measuredLuxValues: number[],
@@ -437,13 +538,13 @@ export function evaluateFullLightingProtocolSRT84(
   const deficientes = total - conformes;
   const porcentaje = Math.round((conformes / total) * 100);
 
-  // Calibración de luxómetro (vigencia 24 meses según INTI / Res. 84/12)
+  // Calibración de luxómetro (vigencia 12 meses según criterio SRT/INTI - Res. 84/12)
   let calibracionVencida = false;
   if (instrumentoFechaCalibracion) {
     const fCal = new Date(instrumentoFechaCalibracion);
     const ahora = new Date();
-    const difMeses = (ahora.getFullYear() - fCal.getFullYear()) * 12 + (ahora.getMonth() - fCal.getMonth());
-    if (difMeses > 24) calibracionVencida = true;
+    const difDias = (ahora.getTime() - fCal.getTime()) / (1000 * 60 * 60 * 24);
+    if (!isNaN(difDias) && difDias > 365) calibracionVencida = true;
   }
 
   let dictamen: LightingAuditMetrics['dictamenGeneral'] = 'CONFORME';
@@ -556,13 +657,13 @@ export function evaluateFullNoiseProtocolSRT85(data: {
     }
   }
 
-  // 3. Calibración periódica en laboratorio (máx 24 meses)
+  // 3. Calibración periódica en laboratorio (vigencia 12 meses - criterio SRT/INTI)
   let calibracionLaboratorioVencida = false;
   if (data.instrument?.fechaCalibracionLaboratorio) {
     const fCal = new Date(data.instrument.fechaCalibracionLaboratorio);
     const ahora = new Date();
-    const difMeses = (ahora.getFullYear() - fCal.getFullYear()) * 12 + (ahora.getMonth() - fCal.getMonth());
-    if (difMeses > 24) {
+    const difDias = (ahora.getTime() - fCal.getTime()) / (1000 * 60 * 60 * 24);
+    if (!isNaN(difDias) && difDias > 365) {
       calibracionLaboratorioVencida = true;
     }
   }
@@ -618,7 +719,7 @@ export function evaluateFullNoiseProtocolSRT85(data: {
   }
 
   if (calibracionLaboratorioVencida) {
-    recomendaciones.push('⚠️ El certificado de calibración en laboratorio del sonómetro/dosímetro tiene más de 24 meses. Se requiere calibración periódica con patrones trazables a INTI/SAC (Res. SRT 85/12).');
+    recomendaciones.push('⚠️ El certificado de calibración en laboratorio del sonómetro/dosímetro supera los 12 meses de vigencia. Se requiere calibración periódica trazable a INTI/SAC (Res. SRT 85/12).');
   }
 
   return {
@@ -648,15 +749,16 @@ export const CLOTHING_CAV_OPTIONS: ThermalClothingOption[] = [
   { id: 'barrier', label: 'Traje de Barrera Química / Estanco / PVC', cav: 10.0, description: 'Protección encapsulada o impermeable a vapor' }
 ];
 
+// Valores límite VLE (°C TGBH) para personal aclimatado según Res. SRT 30/2023 (ACGIH 2017+)
 export const VLE_THERMAL_ACCLIMATIZED: Record<WorkRestCycle, Record<MetabolicWorkload, number>> = {
-  'continuo': { 'liviano': 29.0, 'moderado': 26.7, 'pesado': 25.0, 'muy_pesado': 23.5 },
-  '75_25':    { 'liviano': 30.6, 'moderado': 27.5, 'pesado': 25.9, 'muy_pesado': 24.5 },
-  '50_50':    { 'liviano': 31.4, 'moderado': 29.4, 'pesado': 27.9, 'muy_pesado': 26.5 },
-  '25_75':    { 'liviano': 32.2, 'moderado': 31.1, 'pesado': 30.0, 'muy_pesado': 28.5 }
+  'continuo': { 'liviano': 31.0, 'moderado': 28.0, 'pesado': 26.0, 'muy_pesado': 25.0 },
+  '75_25':    { 'liviano': 31.5, 'moderado': 29.0, 'pesado': 27.5, 'muy_pesado': 26.0 },
+  '50_50':    { 'liviano': 32.0, 'moderado': 30.0, 'pesado': 29.0, 'muy_pesado': 27.5 },
+  '25_75':    { 'liviano': 32.5, 'moderado': 31.5, 'pesado': 30.5, 'muy_pesado': 29.5 }
 };
 
-export const ACCLIMATIZATION_PENALTY_C = 2.0; // Descuento de 2.0°C en VLE para personal no aclimatado
-export const VLA_OFFSET_C = 1.5; // VLA = VLE - 1.5°C
+export const ACCLIMATIZATION_PENALTY_C = 3.0; // Diferencia media VLE (aclimatado) vs VLA (no aclimatado) Res. SRT 30/2023
+export const VLA_OFFSET_C = 3.0; // VLA ≈ VLE - 3.0°C (ACGIH / Res. SRT 30/2023)
 
 /**
  * Evalúa el protocolo completo de Carga Térmica por TGBH (Res. 295/03 y Res. SRT 30/2023)
@@ -738,13 +840,13 @@ export function evaluateFullThermalStressProtocol(
   else if (limiteExcedido) tasaHidratacionMlPorHora = 1000;
   else if (nivelAccionAlcanzado) tasaHidratacionMlPorHora = 750;
 
-  // 7. Calibración del Instrumental
+  // 7. Calibración del Instrumental (vigencia 12 meses)
   let calibracionLaboratorioVencida = false;
   if (inst?.fechaCalibracionLaboratorio) {
     const fechaCal = new Date(inst.fechaCalibracionLaboratorio);
     const ahora = new Date();
-    const meses = (ahora.getFullYear() - fechaCal.getFullYear()) * 12 + (ahora.getMonth() - fechaCal.getMonth());
-    if (meses > 24) calibracionLaboratorioVencida = true;
+    const difDias = (ahora.getTime() - fechaCal.getTime()) / (1000 * 60 * 60 * 24);
+    if (!isNaN(difDias) && difDias > 365) calibracionLaboratorioVencida = true;
   }
 
   // 8. Dictamen General
@@ -894,73 +996,86 @@ export function evaluateFullFireLoadProtocol(
   // 4. Resistencia al Fuego Requerida (Tablas 2.2.1 y 2.2.2 Anexo VII Dec. 351/79)
   let resistenciaFuegoRequerida = 'F30';
   if (ventilacion === 'natural') {
-    // TABLA 2.2.1: Sectores con ventilación natural
-    if (cargaFuegoKgM2 <= 15) {
-      // R1, R2: F60 | R3, R4, R5: F30
-      resistenciaFuegoRequerida = (riesgo === 'R1' || riesgo === 'R2') ? 'F60' : 'F30';
+    // TABLA 2.2.1: Sectores con ventilación natural (R1 = NP siempre)
+    if (riesgo === 'R1') {
+      resistenciaFuegoRequerida = 'NP';
+    } else if (cargaFuegoKgM2 <= 15) {
+      // R2: F60 | R3, R4: F30 | R5: — (no requiere)
+      resistenciaFuegoRequerida = riesgo === 'R2' ? 'F60' : riesgo === 'R5' ? '—' : 'F30';
     } else if (cargaFuegoKgM2 <= 30) {
-      // R1, R2: F90 | R3: F60 | R4, R5: F30
-      resistenciaFuegoRequerida = (riesgo === 'R1' || riesgo === 'R2') ? 'F90' : (riesgo === 'R3') ? 'F60' : 'F30';
+      // R2: F90 | R3: F60 | R4, R5: F30
+      resistenciaFuegoRequerida = riesgo === 'R2' ? 'F90' : riesgo === 'R3' ? 'F60' : 'F30';
     } else if (cargaFuegoKgM2 <= 60) {
-      // R1, R2: F120 | R3: F90 | R4: F60 | R5: F30
-      resistenciaFuegoRequerida = (riesgo === 'R1' || riesgo === 'R2') ? 'F120' : (riesgo === 'R3') ? 'F90' : (riesgo === 'R4') ? 'F60' : 'F30';
+      // R2: F120 | R3: F90 | R4: F60 | R5: F30
+      resistenciaFuegoRequerida = riesgo === 'R2' ? 'F120' : riesgo === 'R3' ? 'F90' : riesgo === 'R4' ? 'F60' : 'F30';
     } else if (cargaFuegoKgM2 <= 100) {
-      // R1, R2: F180 | R3: F120 | R4: F90 | R5: F60
-      resistenciaFuegoRequerida = (riesgo === 'R1' || riesgo === 'R2') ? 'F180' : (riesgo === 'R3') ? 'F120' : (riesgo === 'R4') ? 'F90' : 'F60';
+      // R2: F180 | R3: F120 | R4: F90 | R5: F60
+      resistenciaFuegoRequerida = riesgo === 'R2' ? 'F180' : riesgo === 'R3' ? 'F120' : riesgo === 'R4' ? 'F90' : 'F60';
     } else {
-      // > 100 kg/m²: R1, R2: F180* | R3: F180 | R4: F120 | R5: F90
-      resistenciaFuegoRequerida = (riesgo === 'R5') ? 'F90' : (riesgo === 'R4') ? 'F120' : 'F180';
+      // > 100 kg/m²: R2, R3: F180 | R4: F120 | R5: F90
+      resistenciaFuegoRequerida = riesgo === 'R5' ? 'F90' : riesgo === 'R4' ? 'F120' : 'F180';
     }
   } else {
-    // TABLA 2.2.2: Sin ventilación natural / Mecánica / Subsuelo
-    if (cargaFuegoKgM2 <= 15) {
-      // R1, R2: F90 | R3, R4: F60 | R5: F30
-      resistenciaFuegoRequerida = (riesgo === 'R1' || riesgo === 'R2') ? 'F90' : (riesgo === 'R5') ? 'F30' : 'F60';
+    // TABLA 2.2.2: Sin ventilación natural / Mecánica / Subsuelo (R1 y R2 = NP siempre)
+    if (riesgo === 'R1' || riesgo === 'R2') {
+      resistenciaFuegoRequerida = 'NP';
+    } else if (cargaFuegoKgM2 <= 15) {
+      // R3, R4: F60 | R5: F30
+      resistenciaFuegoRequerida = riesgo === 'R5' ? 'F30' : 'F60';
     } else if (cargaFuegoKgM2 <= 30) {
-      // R1, R2: F120 | R3: F90 | R4, R5: F60
-      resistenciaFuegoRequerida = (riesgo === 'R1' || riesgo === 'R2') ? 'F120' : (riesgo === 'R3') ? 'F90' : 'F60';
+      // R3: F90 | R4, R5: F60
+      resistenciaFuegoRequerida = riesgo === 'R3' ? 'F90' : 'F60';
     } else if (cargaFuegoKgM2 <= 60) {
-      // R1, R2: F180 | R3: F120 | R4: F90 | R5: F60
-      resistenciaFuegoRequerida = (riesgo === 'R1' || riesgo === 'R2') ? 'F180' : (riesgo === 'R3') ? 'F120' : (riesgo === 'R4') ? 'F90' : 'F60';
+      // R3: F120 | R4: F90 | R5: F60
+      resistenciaFuegoRequerida = riesgo === 'R3' ? 'F120' : riesgo === 'R4' ? 'F90' : 'F60';
     } else if (cargaFuegoKgM2 <= 100) {
-      // R1, R2: F180* | R3: F180 | R4: F120 | R5: F90
-      resistenciaFuegoRequerida = (riesgo === 'R5') ? 'F90' : (riesgo === 'R4') ? 'F120' : 'F180';
+      // R3: F180 | R4: F120 | R5: F90
+      resistenciaFuegoRequerida = riesgo === 'R5' ? 'F90' : riesgo === 'R4' ? 'F120' : 'F180';
     } else {
-      // > 100 kg/m²: R1, R2, R3: F180* | R4: F180 | R5: F120
-      resistenciaFuegoRequerida = (riesgo === 'R5') ? 'F120' : 'F180';
+      // > 100 kg/m²: R3, R4: F180 | R5: F120
+      resistenciaFuegoRequerida = riesgo === 'R5' ? 'F120' : 'F180';
     }
   }
 
-  // 5. Potencial Extintor Clase A (Cuadro 1 Cap. 18 Anexo VII Dec. 351/79)
+  // 5. Potencial Extintor Clase A (Tabla 1 Cap. 18 Anexo VII Dec. 351/79)
   let potencialClaseA = '1A';
-  if (cargaFuegoKgM2 <= 15) {
-    // R3, R4, R5: 1A
+  if (riesgo === 'R1' || riesgo === 'R2') {
+    potencialClaseA = '—';
+  } else if (cargaFuegoKgM2 > 100) {
+    potencialClaseA = 'A determinar';
+  } else if (cargaFuegoKgM2 <= 15) {
     potencialClaseA = '1A';
   } else if (cargaFuegoKgM2 <= 30) {
-    // R3: 2A | R4, R5: 1A
-    potencialClaseA = (riesgo === 'R3') ? '2A' : '1A';
+    potencialClaseA = riesgo === 'R3' ? '2A' : '1A';
   } else if (cargaFuegoKgM2 <= 60) {
-    // R3: 3A | R4: 2A | R5: 1A | R1/R2: 3A (preventivo)
-    potencialClaseA = (riesgo === 'R1' || riesgo === 'R2' || riesgo === 'R3') ? '3A' : (riesgo === 'R4') ? '2A' : '1A';
-  } else if (cargaFuegoKgM2 <= 100) {
-    // R3: 6A | R4: 4A | R5: 3A | R1/R2: 6A (preventivo)
-    potencialClaseA = (riesgo === 'R1' || riesgo === 'R2' || riesgo === 'R3') ? '6A' : (riesgo === 'R4') ? '4A' : '3A';
+    potencialClaseA = riesgo === 'R3' ? '3A' : riesgo === 'R4' ? '2A' : '1A';
   } else {
-    // > 100 kg/m²: R3: 10A | R4: 6A | R5: 4A
-    potencialClaseA = (riesgo === 'R1' || riesgo === 'R2' || riesgo === 'R3') ? '10A' : (riesgo === 'R4') ? '6A' : '4A';
+    potencialClaseA = riesgo === 'R3' ? '6A' : riesgo === 'R4' ? '4A' : '3A';
   }
 
-  // 6. Potencial Extintor Clase B (Cuadro 2 Cap. 18 Anexo VII Dec. 351/79)
-  let potencialClaseB = '6B';
-  if (riesgo === 'R1' || riesgo === 'R2') {
-    potencialClaseB = cargaFuegoKgM2 > 30 ? '20B' : '10B';
+  // 6. Potencial Extintor Clase B (Tabla 2 Cap. 18 Anexo VII Dec. 351/79)
+  let potencialClaseB = '—';
+  if (riesgo === 'R2') {
+    if (cargaFuegoKgM2 > 100) potencialClaseB = 'A determinar';
+    else if (cargaFuegoKgM2 <= 15) potencialClaseB = '6B';
+    else if (cargaFuegoKgM2 <= 30) potencialClaseB = '8B';
+    else if (cargaFuegoKgM2 <= 60) potencialClaseB = '10B';
+    else potencialClaseB = '20B';
   } else if (riesgo === 'R3') {
-    potencialClaseB = cargaFuegoKgM2 > 30 ? '10B' : '6B';
+    if (cargaFuegoKgM2 > 100) potencialClaseB = 'A determinar';
+    else if (cargaFuegoKgM2 <= 15) potencialClaseB = '4B';
+    else if (cargaFuegoKgM2 <= 30) potencialClaseB = '6B';
+    else if (cargaFuegoKgM2 <= 60) potencialClaseB = '8B';
+    else potencialClaseB = '10B';
   } else {
-    potencialClaseB = cargaFuegoKgM2 > 60 ? '10B' : '6B';
+    // R1, R4 y R5 figuran como '—' en Tabla 2 Dec. 351/79
+    potencialClaseB = '—';
   }
 
-  const potencialExtintorNominal = `${potencialClaseA}-${potencialClaseB}:C`;
+  const potencialExtintorNominal =
+    potencialClaseA === 'A determinar' || potencialClaseB === 'A determinar'
+      ? 'A determinar en cada caso (>100 kg/m²)'
+      : `${potencialClaseA} / ${potencialClaseB}`;
 
   // 7. Dotación Mínima de Extintores Portátiles (IRAM 3517-2 y Dec. 351/79)
   // 1 cada 200 m2 o fracción, con un mínimo absoluto de 2 unidades por sector de incendio
@@ -1878,12 +1993,16 @@ export function calculateFallClearanceDistance(
   const safetyMargin = Math.max(Number(params.safetyMarginM) || OFFICIAL_HEIGHT_REGULATORY_LIMITS.minSafetyMarginM, 0.5);
   const availableHeight = Number(params.availableFallHeightM) || 0;
 
-  // Ajuste por factor de caída (si el anclaje está por encima de la cabeza, factor 0 reduce la caída libre)
-  let factorCorrection = 0;
-  if (anchorFactor === 0) factorCorrection = -0.5; // anclaje elevado sobre la cabeza
-  if (anchorFactor === 2) factorCorrection = 0.5; // anclaje a nivel de los pies (peligro máximo)
+  // Distancia libre de caída física según factor de caída (Res. SRT 61/23 / IRAM 3622-1):
+  // Factor 0 (anclaje sobre cabeza): caída libre reducida (≈ 0.5 * L)
+  // Factor 1 (anclaje a altura dorsal): caída libre ≈ L
+  // Factor 2 (anclaje a pies - máximo riesgo): caída libre ≈ 2 * L (requiere absorbedor Factor 2 hasta 1.75 m)
+  const effectiveFreeFall =
+    anchorFactor === 0 ? lanyard * 0.5 : anchorFactor === 2 ? lanyard * 2.0 : lanyard;
+  const effectiveAbsorber =
+    anchorFactor === 2 ? Math.max(absorber, 1.75) : absorber;
 
-  const requiredClearanceM = Number(Math.max(lanyard + absorber + workerHeight + safetyMargin + factorCorrection, 3.0).toFixed(2));
+  const requiredClearanceM = Number(Math.max(effectiveFreeFall + effectiveAbsorber + workerHeight + safetyMargin, 3.0).toFixed(2));
   const safetyMarginRemainingM = Number((availableHeight - requiredClearanceM).toFixed(2));
   const isClearanceSafe = safetyMarginRemainingM > 0;
 

@@ -501,14 +501,13 @@ export default function ExtintoresManager() {
     }
   };
 
-  // Calculate Recarga expiration status (add 1 year to the performed date)
+  // Calculate Recarga expiration status (direct comparison against expiration date vencimientoRecarga)
   const getRecargaExpirationStatus = (dateStr: any) => {
     if (!dateStr)
       return { color: '#64748b', bg: '#f1f5f9', border: '#cbd5e1', label: 'Sin Datos', icon: <AlertTriangle size={13} />, expirationDate: null };
-    const d = new Date(dateStr + 'T12:00:00Z');
+    const d = new Date(String(dateStr).includes('T') ? dateStr : dateStr + 'T12:00:00Z');
     if (isNaN(d.getTime()))
       return { color: '#64748b', bg: '#f1f5f9', border: '#cbd5e1', label: 'Sin Datos', icon: <AlertTriangle size={13} />, expirationDate: null };
-    d.setFullYear(d.getFullYear() + 1);
     const today = new Date();
     const diffDays = Math.ceil((d.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
     const expDate = d.toLocaleDateString('es-AR');
@@ -540,14 +539,13 @@ export default function ExtintoresManager() {
     };
   };
 
-  // Calculate PH expiration status (add 5 years to the performed date)
+  // Calculate PH expiration status (direct comparison against expiration date vencimientoPH - IRAM 3517-2)
   const getPHExpirationStatus = (dateStr: any) => {
     if (!dateStr)
       return { color: '#64748b', bg: '#f1f5f9', border: '#cbd5e1', label: 'Sin Datos', icon: <AlertTriangle size={13} />, expirationDate: null };
-    const d = new Date(dateStr + 'T12:00:00Z');
+    const d = new Date(String(dateStr).includes('T') ? dateStr : dateStr + 'T12:00:00Z');
     if (isNaN(d.getTime()))
       return { color: '#64748b', bg: '#f1f5f9', border: '#cbd5e1', label: 'Sin Datos', icon: <AlertTriangle size={13} />, expirationDate: null };
-    d.setFullYear(d.getFullYear() + 5);
     const today = new Date();
     const diffDays = Math.ceil((d.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
     const expDate = d.toLocaleDateString('es-AR');
@@ -579,12 +577,15 @@ export default function ExtintoresManager() {
     };
   };
 
-  // Calculate 20 year lifespan status
-  const getLifespanStatus = (fechaFab: any) => {
+  // Calculate lifespan status (IRAM 3517-2: 30 años para CO2 sin costura, 20 años para acero al carbono/resto)
+  const getLifespanStatus = (fechaFab: any, tipo?: string) => {
     if (!fechaFab) return null;
     const d = new Date(fechaFab);
+    if (isNaN(d.getTime())) return null;
+    const isCO2 = Boolean(tipo && /co2|co₂|anh[ií]drido/i.test(tipo));
+    const maxYears = isCO2 ? 30 : 20;
     const limitDate = new Date(d);
-    limitDate.setFullYear(limitDate.getFullYear() + 20);
+    limitDate.setFullYear(limitDate.getFullYear() + maxYears);
 
     const today = new Date();
     const diffDays = Math.ceil((limitDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
@@ -617,7 +618,7 @@ export default function ExtintoresManager() {
   const getExtStatusCategory = (ext: any): 'vencidos' | 'porVencer' | 'operativos' => {
     const stCarga = getRecargaExpirationStatus(ext.vencimientoRecarga);
     const stPH = getPHExpirationStatus(ext.vencimientoPH);
-    const stVida = getLifespanStatus(ext.fechaFabricacion);
+    const stVida = getLifespanStatus(ext.fechaFabricacion, ext.tipo);
     if (
       stVida?.label?.includes('BAJA') ||
       stCarga.label === 'Vencido' ||
@@ -895,7 +896,7 @@ export default function ExtintoresManager() {
   const types = ['ABC(HFCF)', 'BC(CO2)', 'ABC (PQS)', 'AB', 'K', 'Agua', 'Espuma', 'D'];
 
   const expiredLifespans = extintores.filter((ext) => {
-    const st = getLifespanStatus(ext.fechaFabricacion);
+    const st = getLifespanStatus(ext.fechaFabricacion, ext.tipo);
     return st && (st.label.includes('DAR DE BAJA') || st.label.includes('Por vencer vida útil'));
   });
 
@@ -1063,7 +1064,7 @@ export default function ExtintoresManager() {
       accessor: 'fechaFabricacion',
       sortable: true,
       render: (item: any) => {
-        const st = getLifespanStatus(item.fechaFabricacion);
+        const st = getLifespanStatus(item.fechaFabricacion, item.tipo);
         if (!st) return <span className="text-slate-400 dark:text-slate-500 text-xs font-semibold italic">Sin dato</span>;
         return (
           <div className="flex flex-col gap-0.5">
@@ -1867,7 +1868,7 @@ export default function ExtintoresManager() {
               ? getRecargaExpirationStatus(formData.vencimientoRecarga)
               : null;
             const phSt = formData.vencimientoPH ? getPHExpirationStatus(formData.vencimientoPH) : null;
-            const vidaSt = formData.fechaFabricacion ? getLifespanStatus(formData.fechaFabricacion) : null;
+            const vidaSt = formData.fechaFabricacion ? getLifespanStatus(formData.fechaFabricacion, formData.tipo) : null;
 
             return (
               <>
@@ -2581,7 +2582,7 @@ export default function ExtintoresManager() {
                 const isExpired = cat === 'vencidos';
                 const stCarga = getRecargaExpirationStatus(item.vencimientoRecarga);
                 const stPH = getPHExpirationStatus(item.vencimientoPH);
-                const stVida = getLifespanStatus(item.fechaFabricacion);
+                const stVida = getLifespanStatus(item.fechaFabricacion, item.tipo);
                 const lastInspection =
                   item.inspections && item.inspections.length > 0
                     ? item.inspections[item.inspections.length - 1]

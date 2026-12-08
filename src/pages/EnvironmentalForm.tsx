@@ -159,11 +159,29 @@ export default function EnvironmentalForm(): React.ReactElement | null {
     const saved = safeGetLocalStorage<any[]>('environmental_measurements_db', []);
     let updated;
 
+    // Evaluar estado real comparando parámetros medidos contra límite normativo (VLE) si está cargado
+    const computeEnvStatus = (): 'normal' | 'warning' | 'critical' => {
+      const limitMatch = String(measurement.regulatoryLimit || '').match(/[\d.]+/);
+      if (!limitMatch) return measurement.status || 'normal';
+      const limitVal = parseFloat(limitMatch[0]);
+      if (isNaN(limitVal) || limitVal <= 0) return measurement.status || 'normal';
+      const numericValues = Object.values(measurement.parameters || {})
+        .map((v: any) => parseFloat(String(v)))
+        .filter((v) => !isNaN(v) && v > 0);
+      if (numericValues.length === 0) return measurement.status || 'normal';
+      const maxVal = Math.max(...numericValues);
+      if (maxVal > limitVal) return 'critical';
+      if (maxVal >= limitVal * 0.8) return 'warning';
+      return 'normal';
+    };
+
+    const computedStatus = computeEnvStatus();
+
     const newMeasurement = {
       ...measurement,
       id: `ENV-${Date.now()}`,
       createdAt: new Date().toISOString(),
-      status: 'normal',
+      status: computedStatus,
       professionalSignature: measurement.professionalSignature || professional.signature,
       professionalName: measurement.professionalName || professional.name,
       professionalLicense: measurement.professionalLicense || professional.license,
@@ -173,6 +191,7 @@ export default function EnvironmentalForm(): React.ReactElement | null {
     if (isEdit) {
       const entryToSave = {
         ...measurement,
+        status: computedStatus,
         professionalSignature: measurement.professionalSignature || professional.signature,
         professionalName: measurement.professionalName || professional.name,
         professionalLicense: measurement.professionalLicense || professional.license,

@@ -7,6 +7,7 @@ import DualPdfHeader from './DualPdfHeader';
 import PdfSignatures from './PdfSignatures';
 import PdfBrandingFooter from './PdfBrandingFooter';
 import { SOIL_TYPES_INFO } from '../data/excavationData';
+import { formatExcavationDateAr, getShoringLabel } from '../utils/excavationHelpers';
 
 interface ExcavationPdfProps {
   data: any;
@@ -114,7 +115,7 @@ export default function ExcavationPdf({
           normBadgeIcon={<Pickaxe size={12} />}
           documentId={data.permitNumber || data.id || `EXC-${Date.now().toString().slice(-6)}`}
           establishmentName={data.projectOrSite || data.companyName || 'Obra en Construcción'}
-          date={data.date ? new Date(data.date).toLocaleDateString('es-AR') : new Date().toLocaleDateString('es-AR')}
+          date={formatExcavationDateAr(data.date)}
           className="mb-3"
         />
 

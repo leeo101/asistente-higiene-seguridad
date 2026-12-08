@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   ClipboardCheck, Plus, Search,
   FileText, Eye, Edit3, Trash2, CheckCircle2, Printer,
   XCircle, Clock, User, Calendar,
   Shield, TrendingUp, AlertTriangle, BarChart3,
   Activity, CheckSquare, Target, Layers,
-  Zap, AlertCircle, RefreshCw, ThumbsUp, Share2, ArrowLeft } from
+  Zap, AlertCircle, RefreshCw, ThumbsUp, Share2, ArrowLeft, Download } from
 'lucide-react';
 import ShareModal from '../components/ShareModal';
 import CAPAPdf from '../components/CAPAPdf';
@@ -15,6 +15,16 @@ import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
 import PremiumHeader from '../components/PremiumHeader';
 import ConfirmModal from '../components/ConfirmModal';
 import { safeGetLocalStorage } from '../utils/storageHelper';
+import { useSync } from '../contexts/SyncContext';
+import { downloadCSV } from '../services/exportCsv';
+import toast from 'react-hot-toast';
+import {
+  normalizeCapaRecord,
+  isCapaOverdue,
+  CAPA_STATUS_ES,
+  CAPA_SOURCE_ES,
+  CAPA_PRIORITY_ES
+} from '../utils/capaWorkflow';
 
 // Form styles
 const labelStyle = {
@@ -98,10 +108,13 @@ const CONTROL_HIERARCHY = [
 
 export default function CAPAManager(): React.ReactElement | null {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { syncCollection, syncPulse } = useSync();
   const [capas, setCapas] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [filterType, setFilterType] = useState('all');
+  const [filterPriority, setFilterPriority] = useState('all');
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedCapa, setSelectedCapa] = useState(null);
   const [activeTab, setActiveTab] = useState('all');
@@ -155,14 +168,39 @@ export default function CAPAManager(): React.ReactElement | null {
   });
 
   useEffect(() => {
-    const loadCapas = () => {
+    const ai = (location.state as any)?.prefillFromAI;
+    if (!ai) return;
+    const due = new Date();
+    due.setDate(due.getDate() + 7);
+    setNewCapa((prev) => ({
+      ...prev,
+      title: ai.task ? `Control preventivo: ${ai.task}` : prev.title,
+      description: Array.isArray(ai.recomendaciones) && ai.recomendaciones.length > 0
+        ? ai.recomendaciones.slice(0, 4).join('\n• ')
+        : prev.description,
+      problemStatement: Array.isArray(ai.riesgos) && ai.riesgos.length > 0
+        ? `Riesgos detectados por Asesor IA:\n• ${ai.riesgos.slice(0, 4).join('\n• ')}`
+        : prev.problemStatement,
+      capaType: 'preventive',
+      source: 'observation',
+      priority: 'high',
+      dueDate: due.toISOString().split('T')[0],
+      observations: Array.isArray(ai.normativa) && ai.normativa.length > 0
+        ? `Normativa aplicable: ${ai.normativa.slice(0, 2).join(' | ')}`
+        : prev.observations
+    }));
+    setShowAddModal(true);
+  }, [location.state]);
 
-      setCapas(safeGetLocalStorage<any[]>('ehs_capa_db', []));
+  useEffect(() => {
+    const loadCapas = () => {
+      const rawList = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+      setCapas(rawList.map(normalizeCapaRecord));
     };
 
     loadCapas();
 
-    const handleStorageChange = (e) => {
+    const handleStorageChange = (e: StorageEvent) => {
       if (e.key === 'ehs_capa_db') {
         loadCapas();
       }
@@ -179,11 +217,13 @@ export default function CAPAManager(): React.ReactElement | null {
     return () => {
       window.removeEventListener('storage', handleStorageChange);
     };
-  }, []);
+  }, [syncPulse]);
 
-  const saveCapas = (data) => {
-    localStorage.setItem('ehs_capa_db', JSON.stringify(data));
-    setCapas(data);
+  const saveCapas = (data: any[]) => {
+    const normalized = data.map(normalizeCapaRecord);
+    localStorage.setItem('ehs_capa_db', JSON.stringify(normalized));
+    setCapas(normalized);
+    syncCollection('ehs_capa_db', normalized);
   };
 
   const handleCreateCapa = () => {
@@ -219,12 +259,19 @@ export default function CAPAManager(): React.ReactElement | null {
     });
   };
 
-  const updateCapaStatus = (capaId, status) => {
+  const updateCapaStatus = (capaId: string, status: string) => {
+    const target = capas.find((c) => c.id === capaId);
+    if (status === 'closed' && target && !target.effectivenessVerified) {
+      toast('ISO 45001 Cláusula 10.2: Recordá verificar la eficacia de la CAPA antes o al momento del cierre.', {
+        icon: '⚠️',
+        duration: 4500
+      });
+    }
     const updated = capas.map((c) => {
       if (c.id === capaId) {
         const timeline = [...(c.timeline || []), {
           date: new Date().toISOString(),
-          event: `Estado cambiado a ${CAPA_STATUS[status]?.label}`,
+          event: `Estado cambiado a ${(CAPA_STATUS as any)[status]?.label || status}`,
           user: 'Usuario'
         }];
         return {
@@ -307,23 +354,69 @@ export default function CAPAManager(): React.ReactElement | null {
     setConfirmModal({ isOpen: false, payload: null });
   };
 
+  const handleExportCSV = () => {
+    if (capas.length === 0) {
+      toast.error('No hay acciones CAPA para exportar.');
+      return;
+    }
+    downloadCSV(
+      capas.map((c) => {
+        const ov = isCapaOverdue(c);
+        return {
+          id: c.id || '',
+          titulo: c.title || '',
+          origen: CAPA_SOURCE_ES[c.source] || c.source || '',
+          prioridad: CAPA_PRIORITY_ES[c.priority] || c.priority || '',
+          estado: ov.overdue ? `VENCIDA (+${ov.daysOverdue}d)` : CAPA_STATUS_ES[c.status] || c.status || '',
+          responsable: c.responsible || '',
+          apertura: c.originDate || '',
+          vencimiento: c.dueDate || '',
+          eficacia: c.effectivenessVerified ? 'Verificada' : 'Pendiente'
+        };
+      }),
+      'tablero_capa_ehs',
+      {
+        id: 'ID CAPA',
+        titulo: 'Hallazgo / Título',
+        origen: 'Origen',
+        prioridad: 'Prioridad',
+        estado: 'Estado',
+        responsable: 'Responsable',
+        apertura: 'Fecha Apertura',
+        vencimiento: 'Fecha Límite',
+        eficacia: 'Eficacia ISO 45001'
+      }
+    );
+  };
+
   const filteredCapas = capas.filter((c) => {
-    const matchesSearch = c.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    c.responsible?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    c.id.toLowerCase().includes(searchTerm.toLowerCase());
+    const q = searchTerm.toLowerCase();
+    const matchesSearch =
+      (c.title || '').toLowerCase().includes(q) ||
+      (c.responsible || '').toLowerCase().includes(q) ||
+      (c.id || '').toLowerCase().includes(q) ||
+      (c.description || '').toLowerCase().includes(q);
     const matchesStatus = filterStatus === 'all' || c.status === filterStatus;
     const matchesType = filterType === 'all' || c.capaType === filterType;
-    const matchesTab = activeTab === 'all' ? true : activeTab === 'open' ? c.status === 'open' || c.status === 'analysis' || c.status === 'in_progress' : c.status === 'completed' || c.status === 'closed';
-    return matchesSearch && matchesStatus && matchesType && matchesTab;
+    const matchesPriority = filterPriority === 'all' || c.priority === filterPriority;
+    const matchesTab =
+      activeTab === 'all'
+        ? true
+        : activeTab === 'overdue'
+        ? isCapaOverdue(c).overdue
+        : activeTab === 'open'
+        ? c.status === 'open' || c.status === 'analysis' || c.status === 'in_progress' || c.status === 'review' || c.status === 'draft'
+        : c.status === 'completed' || c.status === 'closed';
+    return matchesSearch && matchesStatus && matchesType && matchesPriority && matchesTab;
   });
 
   // Estadísticas
   const stats = {
     total: capas.length,
-    open: capas.filter((c) => c.status === 'open' || c.status === 'analysis' || c.status === 'in_progress').length,
+    open: capas.filter((c) => c.status === 'open' || c.status === 'analysis' || c.status === 'in_progress' || c.status === 'review' || c.status === 'draft').length,
     completed: capas.filter((c) => c.status === 'completed' || c.status === 'closed').length,
-    overdue: capas.filter((c) => c.dueDate && new Date(c.dueDate) < new Date() && c.status !== 'closed').length,
-    critical: capas.filter((c) => c.priority === 'critical' && c.status !== 'closed').length,
+    overdue: capas.filter((c) => isCapaOverdue(c).overdue).length,
+    critical: capas.filter((c) => c.priority === 'critical' && c.status !== 'closed' && c.status !== 'completed').length,
     onTime: capas.filter((c) => c.status === 'completed' && c.dueDate && new Date(c.completedAt) <= new Date(c.dueDate)).length,
     effectivenessRate: capas.filter((c) => c.status === 'closed').length > 0 ?
     Math.round(capas.filter((c) => c.status === 'closed' && c.effectivenessVerified).length / capas.filter((c) => c.status === 'closed').length * 100) :
@@ -353,11 +446,20 @@ export default function CAPAManager(): React.ReactElement | null {
       
 
             <div className="flex items-center justify-between gap-[1rem] mt-[1.5rem] mb-[2rem] flex-wrap relative z-[50]">
-                <div className="flex gap-[1rem] flex-wrap">
-                    <></>
+                <div className="flex gap-3 flex-wrap">
                     <button
-            onClick={() => navigate('/capa/new')} className="flex items-center gap-[0.8rem] p-[0.8rem_1.5rem] bg-[linear-gradient(135deg,_#36B37E_0%,_#2A9365_100%)] text-[white] border-none rounded-[12px] font-[800] text-[0.95rem] cursor-pointer shadow-sm">
-                        <Plus size={20} strokeWidth={2.5} /> NUEVA CAPA
+                      type="button"
+                      onClick={() => navigate('/capa/new')}
+                      className="flex items-center gap-2 px-5 py-3 bg-[linear-gradient(135deg,_#36B37E_0%,_#2A9365_100%)] text-white border-none rounded-xl font-extrabold text-sm cursor-pointer shadow-sm"
+                    >
+                      <Plus size={18} strokeWidth={2.5} /> NUEVA CAPA
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleExportCSV}
+                      className="flex items-center gap-2 px-4 py-3 bg-sky-600 hover:bg-sky-700 text-white border-none rounded-xl font-extrabold text-sm cursor-pointer shadow-sm"
+                    >
+                      <Download size={16} /> Exportar CSV
                     </button>
                 </div>
             </div>
@@ -477,7 +579,14 @@ export default function CAPAManager(): React.ReactElement | null {
           icon={<Clock size={18} />}
           label="Abiertas"
           count={stats.open} />
-        
+
+                <TabButton
+          active={activeTab === 'overdue'}
+          onClick={() => setActiveTab('overdue')}
+          icon={<AlertTriangle size={18} />}
+          label="Vencidas"
+          count={stats.overdue} />
+
                 <TabButton
           active={activeTab === 'completed'}
           onClick={() => setActiveTab('completed')}
@@ -520,22 +629,19 @@ export default function CAPAManager(): React.ReactElement | null {
 
                 <select
           value={filterStatus}
-          onChange={(e) => setFilterStatus(e.target.value)} className="p-[0.85rem_1.25rem] rounded-[var(--radius-lg)] border-[1px_solid_var(--color-input-border)] bg-[var(--color-surface)] text-[var(--color-text)] text-[0.9rem] font-[600] outline-[none] cursor-pointer">
-
-
-
-
-
-
-
-
-
-
-
-          
+          onChange={(e) => setFilterStatus(e.target.value)} className="px-4 py-3 rounded-xl border border-[var(--color-input-border)] bg-[var(--color-surface)] text-[var(--color-text)] text-sm font-semibold outline-none cursor-pointer">
                     <option value="all">Todos los Estados</option>
                     {Object.entries(CAPA_STATUS).map(([key, value]) =>
           <option key={key} value={key}>{value.label}</option>
+          )}
+                </select>
+
+                <select
+          value={filterPriority}
+          onChange={(e) => setFilterPriority(e.target.value)} className="px-4 py-3 rounded-xl border border-[var(--color-input-border)] bg-[var(--color-surface)] text-[var(--color-text)] text-sm font-semibold outline-none cursor-pointer">
+                    <option value="all">Todas las Prioridades</option>
+                    {Object.entries(PRIORITY).map(([key, value]) =>
+          <option key={key} value={key}>{value.icon} {value.label}</option>
           )}
                 </select>
 
@@ -600,9 +706,18 @@ export default function CAPAManager(): React.ReactElement | null {
         capa={newCapa}
         setCapa={setNewCapa}
         onSave={() => {
-          saveCapas(newCapa);
+          const nowIso = new Date().toISOString();
+          const created = normalizeCapaRecord({
+            ...newCapa,
+            id: newCapa.id || `CAPA-${Date.now()}`,
+            status: newCapa.status === 'draft' ? 'open' : newCapa.status || 'open',
+            createdAt: newCapa.createdAt || nowIso,
+            openedAt: newCapa.openedAt || nowIso
+          });
+          saveCapas([created, ...capas]);
           setShowAddModal(false);
           resetForm();
+          toast.success('Acción CAPA creada correctamente ✅');
         }}
         onClose={() => {
           setShowAddModal(false);
@@ -1349,7 +1464,7 @@ function CreateActionModal({ capa, onSave, onClose, CONTROL_HIERARCHY }) {
                 </div>
                 <div className="mb-6">
                     <label className="block mb-2 text-sm font-semibold text-slate-400">Tipo de Control (Jerarquía)</label>
-                    <div className="grid grid-template-columns-[repeat(3,_1fr)] gap-[0.5rem]">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         {CONTROL_HIERARCHY.map((ctrl) => {
               const isActive = action.controlType === ctrl.id;
               return (

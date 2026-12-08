@@ -1,16 +1,25 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import ConfirmModal from '../components/ConfirmModal';
 import { useNavigate } from 'react-router-dom';
 
 import {
   Plus, FileText, ArrowLeft,
   Accessibility, Clock, Trash2, Search, Calendar, Building2, AlertTriangle,
-  Download, Printer, Eye, ShieldCheck, Activity, X, ZoomIn, ZoomOut, RotateCcw
+  Download, Printer, Eye, ShieldCheck, Activity, X, ZoomIn, ZoomOut, RotateCcw, Copy, Loader2
 } from 'lucide-react';
 import { useSync } from '../contexts/SyncContext';
+import { useCompany } from '../contexts/CompanyContext';
 import PremiumHeader from '../components/PremiumHeader';
-import { printElementAsDocument } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
+import { safeGetLocalStorage } from '../utils/storageHelper';
 import ErgonomicsPdfGenerator from '../components/ErgonomicsPdfGenerator';
+import {
+  computeErgonomicsKpis,
+  getErgonomicsRiskTier,
+  cloneErgonomicsForNewPosition,
+  buildErgonomicsCapaPayloads,
+  type ErgonomicsRiskTier,
+} from '../utils/ergonomicsHelpers';
 import toast from 'react-hot-toast';
 
 function DeleteConfirm({ onConfirm, onCancel }: any) {
@@ -29,18 +38,68 @@ function DeleteConfirm({ onConfirm, onCancel }: any) {
 export default function Ergonomics(): React.ReactElement | null {
   const navigate = useNavigate();
   const { syncCollection, syncPulse } = useSync();
+  const { activeCompany } = useCompany();
   const [history, setHistory] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
+  const [riskFilter, setRiskFilter] = useState<'all' | ErgonomicsRiskTier>('all');
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [previewItem, setPreviewItem] = useState<any>(null);
   const [previewZoom, setPreviewZoom] = useState(() => (typeof window !== "undefined" && window.innerWidth < 640 ? 0.45 : 1));
   const [directPrintItem, setDirectPrintItem] = useState<any>(null);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
 
   const handleDirectPrint = (item: any) => {
     setDirectPrintItem(item);
     setTimeout(() => {
       printElementAsDocument('ergonomics-direct-print', `Protocolo_Ergonomia_${item.empresa || 'Empresa'}`);
     }, 150);
+  };
+
+  const handleDownloadPdf = async (elementId: string, item: any) => {
+    setDownloadingPdf(true);
+    const toastId = toast.loading('Generando PDF Protocolo Res. SRT 886/15...');
+    try {
+      const blob = await generatePdfBlob(elementId, false);
+      const safePuesto = String(item?.puesto || item?.empresa || 'Ergonomia').replace(/[^a-zA-Z0-9_-]+/g, '_');
+      const fecha = item?.fechaEvaluacion || new Date().toISOString().slice(0, 10);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Protocolo_Ergonomia_${safePuesto}_${fecha}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast.success('PDF descargado correctamente', { id: toastId });
+    } catch (err) {
+      console.error('[Ergonomics] Error descargando PDF:', err);
+      toast.error('No se pudo generar el PDF', { id: toastId });
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
+
+  const handleCloneStudy = (item: any) => {
+    const cloned = cloneErgonomicsForNewPosition(item);
+    toast.success('Estudio clonado. Ajustá el nuevo puesto y los factores de riesgo.');
+    navigate('/ergonomics-form', { state: { editData: cloned } });
+  };
+
+  const handleCreateErgoCapa = (item: any) => {
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const { payloads, skippedCount } = buildErgonomicsCapaPayloads(item, existing);
+    if (payloads.length === 0) {
+      if (skippedCount > 0) {
+        toast('Las medidas de este estudio ya fueron enviadas a CAPA anteriormente.');
+      } else {
+        toast('Este estudio es Nivel 1 (Aceptable) y no tiene medidas pendientes.');
+      }
+      return;
+    }
+    const updated = [...payloads, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success(`${payloads.length} acción(es) ergonómica(s) enviada(s) a CAPA ✅`);
   };
 
   useEffect(() => {
@@ -117,19 +176,35 @@ export default function Ergonomics(): React.ReactElement | null {
     toast.success('CSV exportado con éxito');
   };
 
-  const filteredHistory = history
+  const companyHistory = useMemo(() => {
+    const filterKey = (activeCompany?.name || '').trim().toLowerCase();
+    if (!filterKey) return history;
+    return history.filter((item) => {
+      const emp = String(item.empresa || '').toLowerCase();
+      return !emp || emp.includes(filterKey) || filterKey.includes(emp);
+    });
+  }, [history, activeCompany?.name]);
+
+  const kpis = useMemo(() => computeErgonomicsKpis(companyHistory), [companyHistory]);
+
+  const filteredHistory = companyHistory
     .slice()
     .sort((a, b) => {
       const idA = Number(a.id) || 0;
       const idB = Number(b.id) || 0;
       return idB - idA;
     })
-    .filter((item) =>
-      (item.empresa || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (item.puesto || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (item.sector || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (item.cuit || '').includes(searchTerm)
-    );
+    .filter((item) => {
+      if (riskFilter !== 'all' && getErgonomicsRiskTier(item) !== riskFilter) return false;
+      const q = searchTerm.toLowerCase();
+      if (!q) return true;
+      return (
+        (item.empresa || '').toLowerCase().includes(q) ||
+        (item.puesto || '').toLowerCase().includes(q) ||
+        (item.sector || '').toLowerCase().includes(q) ||
+        (item.cuit || '').includes(searchTerm)
+      );
+    });
 
   return (
     <div className="container max-w-[1200px] mx-auto pb-32">
@@ -140,6 +215,77 @@ export default function Ergonomics(): React.ReactElement | null {
         subtitle="Resolución S.R.T. N° 886/15 • Planillas 1, 2 y 3 (Identificación, Evaluación Biomecánica y Matriz de Acciones)"
         icon={<Accessibility size={36} color="#ffffff" />}
       />
+
+      {/* 4 Tarjetas KPI Interactivas por Nivel de Riesgo */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-6">
+        <button
+          type="button"
+          onClick={() => setRiskFilter('all')}
+          className={`p-4 rounded-2xl border text-left transition-all cursor-pointer ${
+            riskFilter === 'all'
+              ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-500 ring-2 ring-blue-500/20'
+              : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 hover:border-blue-400'
+          }`}
+        >
+          <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 mb-1.5">
+            <span className="text-[11px] font-black uppercase tracking-wider">Total Estudios</span>
+            <Activity size={18} />
+          </div>
+          <div className="text-2xl font-black text-slate-900 dark:text-white">{kpis.total}</div>
+          <span className="text-[11px] text-slate-500 font-semibold">Protocolos Res. 886/15</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setRiskFilter((f) => (f === 'nivel3' ? 'all' : 'nivel3'))}
+          className={`p-4 rounded-2xl border text-left transition-all cursor-pointer ${
+            riskFilter === 'nivel3'
+              ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-500 ring-2 ring-rose-500/20'
+              : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 hover:border-rose-400'
+          }`}
+        >
+          <div className="flex items-center justify-between text-rose-600 dark:text-rose-400 mb-1.5">
+            <span className="text-[11px] font-black uppercase tracking-wider">Nivel 3 (No Acept.)</span>
+            <AlertTriangle size={18} />
+          </div>
+          <div className="text-2xl font-black text-rose-600 dark:text-rose-400">{kpis.nivel3}</div>
+          <span className="text-[11px] text-slate-500 font-semibold">Intervención prioritaria</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setRiskFilter((f) => (f === 'nivel2' ? 'all' : 'nivel2'))}
+          className={`p-4 rounded-2xl border text-left transition-all cursor-pointer ${
+            riskFilter === 'nivel2'
+              ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 ring-2 ring-amber-500/20'
+              : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 hover:border-amber-400'
+          }`}
+        >
+          <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-1.5">
+            <span className="text-[11px] font-black uppercase tracking-wider">Nivel 2 (Moderado)</span>
+            <Clock size={18} />
+          </div>
+          <div className="text-2xl font-black text-amber-600 dark:text-amber-400">{kpis.nivel2}</div>
+          <span className="text-[11px] text-slate-500 font-semibold">Seguimiento y mejoras</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setRiskFilter((f) => (f === 'nivel1' ? 'all' : 'nivel1'))}
+          className={`p-4 rounded-2xl border text-left transition-all cursor-pointer ${
+            riskFilter === 'nivel1'
+              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 ring-2 ring-emerald-500/20'
+              : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 hover:border-emerald-400'
+          }`}
+        >
+          <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 mb-1.5">
+            <span className="text-[11px] font-black uppercase tracking-wider">Nivel 1 (Aceptable)</span>
+            <ShieldCheck size={18} />
+          </div>
+          <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{kpis.nivel1}</div>
+          <span className="text-[11px] text-slate-500 font-semibold">Condiciones conformes</span>
+        </button>
+      </div>
 
       {/* Barra de Acciones Superior */}
       <div className="flex items-center justify-between gap-4 mb-6 flex-wrap relative z-10">
@@ -289,6 +435,26 @@ export default function Ergonomics(): React.ReactElement | null {
 
                   <button
                     type="button"
+                    onClick={() => handleCloneStudy(item)}
+                    className="flex items-center gap-1 py-1.5 px-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs transition-colors cursor-pointer shadow-sm border-none"
+                    title="Clonar estudio para otro puesto de la misma empresa"
+                  >
+                    <Copy size={13} /> Clonar
+                  </button>
+
+                  {(isHigh || isMod || (item.medidasAccion && item.medidasAccion.length > 0)) && (
+                    <button
+                      type="button"
+                      onClick={() => handleCreateErgoCapa(item)}
+                      className="flex items-center gap-1 py-1.5 px-2.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs transition-colors cursor-pointer shadow-sm border-none"
+                      title="Enviar medidas ergonómicas al módulo CAPA"
+                    >
+                      <AlertTriangle size={13} /> CAPA
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
                     onClick={() => navigate('/ergonomics-form', { state: { editData: item } })}
                     style={{ backgroundColor: 'rgba(59, 130, 246, 0.1)', color: '#2563eb', border: '1px solid rgba(59, 130, 246, 0.2)' }}
                     className="hover:opacity-80 flex-1 min-w-[100px] py-1.5 px-2.5 rounded-lg font-bold text-xs cursor-pointer flex justify-center items-center gap-1.5 transition-opacity"
@@ -381,10 +547,18 @@ export default function Ergonomics(): React.ReactElement | null {
 
                 <div className="flex items-center gap-2">
                   <button
+                    type="button"
+                    disabled={downloadingPdf}
+                    onClick={() => handleDownloadPdf('ergonomics-preview-modal', previewItem)}
+                    className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 rounded-xl shadow-lg transition-all cursor-pointer whitespace-nowrap border-0"
+                  >
+                    {downloadingPdf ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} <span className="hidden sm:inline">Descargar PDF</span>
+                  </button>
+                  <button
                     onClick={() => printElementAsDocument('ergonomics-preview-modal', `Protocolo_Ergonomia_${previewItem.empresa || 'Empresa'}`)}
                     className="flex items-center gap-1.5 px-3 sm:px-4 py-2 text-xs font-bold text-slate-950 bg-gradient-to-r from-blue-400 to-indigo-500 hover:from-blue-500 hover:to-indigo-600 rounded-xl shadow-lg shadow-blue-500/20 transition-all cursor-pointer whitespace-nowrap"
                   >
-                    <Printer size={15} /> <span className="hidden sm:inline">Imprimir / </span>Guardar PDF
+                    <Printer size={15} /> <span className="hidden sm:inline">Imprimir</span>
                   </button>
                   <button
                     onClick={() => setPreviewItem(null)}
@@ -427,7 +601,7 @@ export default function Ergonomics(): React.ReactElement | null {
 
       {/* Contenedor Offscreen para Impresión Directa */}
       {directPrintItem && (
-        <div className="ats-pdf-offscreen" id="ergonomics-direct-print" aria-hidden="true">
+        <div className="ats-pdf-offscreen" aria-hidden="true">
           <ErgonomicsPdfGenerator
             data={directPrintItem}
             customId="ergonomics-direct-print"

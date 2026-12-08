@@ -6,9 +6,10 @@ import {
   ChevronRight, ChevronLeft, Save, Accessibility, AlertCircle, Building2,
   Sparkles, Loader2, Printer, CheckCircle2, Circle, Plus, Trash2, ShieldCheck,
   Activity, Users, FileText, ArrowLeft, RefreshCw, Eye, X,
-  ZoomIn, ZoomOut, RotateCcw
+  ZoomIn, ZoomOut, RotateCcw, Download
 } from 'lucide-react';
-import { printElementAsDocument } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
+import { buildErgonomicsCapaPayloads } from '../utils/ergonomicsHelpers';
 import { useSync } from '../contexts/SyncContext';
 import { useCompany } from '../contexts/CompanyContext';
 import toast from 'react-hot-toast';
@@ -50,6 +51,7 @@ export default function ErgonomicsForm(): React.ReactElement | null {
   const [signature, setSignature] = useState<any>(null);
   const [showSignatures, setShowSignatures] = useState({ operator: true, supervisor: true, professional: true });
   const [isGeneratingConclusion, setIsGeneratingConclusion] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
 
   // Perfil del usuario
   useEffect(() => {
@@ -159,6 +161,54 @@ export default function ErgonomicsForm(): React.ReactElement | null {
     requirePro(() => {
       printElementAsDocument('ergonomics-form-print', `Protocolo_Ergonomia_${formData.empresa || 'Empresa'}`);
     });
+  };
+
+  const handleDownloadFormPdf = async (elementId: string = 'ergonomics-form-print') => {
+    requirePro(async () => {
+      setDownloadingPdf(true);
+      const toastId = toast.loading('Generando PDF Protocolo Res. SRT 886/15...');
+      try {
+        const blob = await generatePdfBlob(elementId, false);
+        const safePuesto = String(formData.puesto || formData.empresa || 'Ergonomia').replace(/[^a-zA-Z0-9_-]+/g, '_');
+        const fecha = formData.fechaEvaluacion || new Date().toISOString().slice(0, 10);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Protocolo_Ergonomia_${safePuesto}_${fecha}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        toast.success('PDF descargado correctamente', { id: toastId });
+      } catch (err) {
+        toast.error('Error al generar PDF: ' + getErrorMessage(err), { id: toastId });
+      } finally {
+        setDownloadingPdf(false);
+      }
+    });
+  };
+
+  const handleEscalateMeasuresToCapa = () => {
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const { payloads, skippedCount } = buildErgonomicsCapaPayloads(
+      {
+        ...formData,
+        nivelRiesgoGlobal: liveEvaluation.nivelRiesgoGlobal,
+      },
+      existing
+    );
+    if (payloads.length === 0) {
+      if (skippedCount > 0) {
+        toast('Las medidas ergonómicas ya fueron enviadas a CAPA anteriormente.');
+      } else {
+        toast('El estudio es Nivel 1 (Aceptable) y no tiene medidas pendientes.');
+      }
+      return;
+    }
+    const updated = [...payloads, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success(`${payloads.length} acción(es) ergonómica(s) enviada(s) a CAPA ✅`);
   };
 
   const handleSave = () => {
@@ -1047,6 +1097,16 @@ export default function ErgonomicsForm(): React.ReactElement | null {
 
               <button
                 type="button"
+                onClick={handleEscalateMeasuresToCapa}
+                style={{ background: 'linear-gradient(135deg, #e11d48, #be123c)', color: 'white', border: 'none' }}
+                className="flex-1 min-w-[110px] px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5 font-extrabold text-xs shadow-lg hover:opacity-90 cursor-pointer"
+                title="Enviar medidas de Planilla 3 o riesgo Nivel 2/3 al módulo CAPA"
+              >
+                <AlertCircle size={16} /> ENVIAR A CAPA
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setPreviewModalOpen(true)}
                 style={{ background: 'linear-gradient(135deg, #0284c7, #0369a1)', color: 'white', border: 'none' }}
                 className="flex-1 min-w-[100px] px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5 font-extrabold text-xs shadow-lg hover:opacity-90 cursor-pointer"
@@ -1056,11 +1116,21 @@ export default function ErgonomicsForm(): React.ReactElement | null {
 
               <button
                 type="button"
+                disabled={downloadingPdf}
+                onClick={() => handleDownloadFormPdf('ergonomics-form-print')}
+                style={{ background: 'linear-gradient(135deg, #2563eb, #1d4ed8)', color: 'white', border: 'none' }}
+                className="flex-1 min-w-[110px] px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5 font-extrabold text-xs shadow-lg hover:opacity-90 disabled:opacity-50 cursor-pointer"
+              >
+                {downloadingPdf ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />} DESCARGAR PDF
+              </button>
+
+              <button
+                type="button"
                 onClick={handlePrint}
                 style={{ background: 'linear-gradient(135deg, #3b82f6, #2563eb)', color: 'white', border: 'none' }}
                 className="flex-1 min-w-[100px] px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5 font-extrabold text-xs shadow-lg hover:opacity-90 cursor-pointer"
               >
-                <Printer size={16} /> IMPRIMIR PDF
+                <Printer size={16} /> IMPRIMIR
               </button>
             </div>
           </ModuleFormSection>
