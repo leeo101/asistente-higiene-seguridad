@@ -1,10 +1,10 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  X, User, House, GearSix, ClockCounterClockwise, SignOut, CalendarBlank,
+  X, User, House, GearSix, SignOut, CalendarBlank,
   ChatText, ShieldCheck, ChartPieSlice, DeviceMobile,
-  Users, Crown, Image as ImageIconPh, ChartBar,
-  CloudSlash, CloudArrowUp, CloudCheck, Plant, Moon, Sun } from
+  Crown, Image as ImageIconPh, ChartBar,
+  CloudSlash, CloudArrowUp, CloudCheck, Moon, Sun } from
 '@phosphor-icons/react';
 import { useNotificationScheduler } from '../hooks/useNotificationScheduler';
 
@@ -13,9 +13,12 @@ import { useSync } from '../contexts/SyncContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { usePaywall } from '../hooks/usePaywall';
 import AdBanner from './AdBanner';
-import SidebarUserProfile from './sidebar/SidebarUserProfile';
-import { safeGetLocalStorage } from '../utils/storageHelper';
-import { MODULE_NAVIGATION_CATEGORIES } from '../data/navigationCatalog';
+import {
+  MODULE_NAVIGATION_CATEGORIES,
+  filterNavigationCategories,
+  findCategoryIdForPath,
+  isSidebarRouteActive
+} from '../data/navigationCatalog';
 import { ChevronDown, Search } from 'lucide-react';
 
 // Tipos
@@ -26,12 +29,6 @@ interface NavItem {
   always?: boolean;
   auth?: boolean;
   adminOnly?: boolean;
-}
-
-interface UserInfo {
-  name: string;
-  photo: string | null;
-  profession: string;
 }
 
 interface SidebarProps {
@@ -58,11 +55,11 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps): React.ReactE
   const location = useLocation();
   const navigate = useNavigate();
   const { currentUser, logout } = useAuth();
-  const { isPro, isAdmin, daysRemaining } = usePaywall();
+  const { isPro, isAdmin } = usePaywall();
   const { isOnline, syncing, pendingCount } = useSync();
   const { t, adaptText } = useLanguage();
 
-  const [theme, setTheme] = useState(localStorage.getItem('theme') || 'dark');
+  const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'dark');
   const [sidebarFilter, setSidebarFilter] = useState('');
   const [openCategories, setOpenCategories] = useState<Record<string, boolean>>({ srt: true });
 
@@ -82,40 +79,43 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps): React.ReactE
   // Dispara notificaciones nativas del sistema una vez al día
   useNotificationScheduler();
 
-  const [userInfo, setUserInfo] = useState<UserInfo>({
-    name: currentUser?.displayName || currentUser?.email || 'Usuario',
-    photo: null,
-    profession: ''
-  });
-
+  // Bloqueo de scroll en móvil, tecla Escape y sincronización de tema al abrir
   useEffect(() => {
-    if (!currentUser) {
-      setUserInfo({
-        name: 'Invitado',
-        photo: null,
-        profession: ''
-      });
-      return;
-    }
-
-    setUserInfo((prev) => ({ ...prev, name: currentUser?.displayName || currentUser?.email || 'Usuario' }));
-    const parsed = safeGetLocalStorage<any>('personalData', null);
-    if (parsed) {
-      setUserInfo((prev) => ({ ...prev, photo: parsed.photo, profession: parsed.profession || '' }));
-    }
-
-    // Lock background scroll when sidebar is open on mobile
     if (isOpen) {
       document.body.classList.add('sidebar-open-lock');
+      const currentTheme = document.documentElement.classList.contains('dark')
+        ? 'dark'
+        : localStorage.getItem('theme') || 'light';
+      setTheme(currentTheme);
     } else {
       document.body.classList.remove('sidebar-open-lock');
     }
 
-    // Cleanup on unmount or close
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isOpen) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+
     return () => {
       document.body.classList.remove('sidebar-open-lock');
+      window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, currentUser]);
+  }, [isOpen, onClose]);
+
+  // Auto-expandir categoría del módulo activo
+  useEffect(() => {
+    const activeCatId = findCategoryIdForPath(MODULE_NAVIGATION_CATEGORIES, location.pathname);
+    if (activeCatId) {
+      setOpenCategories((prev) => (prev[activeCatId] ? prev : { ...prev, [activeCatId]: true }));
+    }
+  }, [location.pathname]);
+
+  const filteredCategories = useMemo(
+    () => filterNavigationCategories(MODULE_NAVIGATION_CATEGORIES, sidebarFilter),
+    [sidebarFilter]
+  );
 
   const handleLogout = async (): Promise<void> => {
     try {
@@ -127,7 +127,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps): React.ReactE
     }
   };
 
-  const isActive = (path: string): boolean => location.pathname === path;
+  const isActive = (path: string): boolean => isSidebarRouteActive(location.pathname, path);
 
   const isUserAdmin = isAdmin || currentUser?.email?.toLowerCase().trim() === 'enzorodriguez31@gmail.com' || currentUser?.email?.toLowerCase().trim() === 'admin@asistentehs.com';
 
@@ -262,72 +262,79 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps): React.ReactE
                   onChange={(e) => setSidebarFilter(e.target.value)}
                   placeholder="Filtrar módulos o normas..."
                   aria-label="Filtrar módulos en menú lateral"
-                  style={{ marginBottom: 0, paddingLeft: '2rem', paddingTop: '0.45rem', paddingBottom: '0.45rem', fontSize: '0.78rem' }}
+                  style={{ marginBottom: 0, paddingLeft: '2rem', paddingRight: sidebarFilter ? '2rem' : '0.75rem', paddingTop: '0.45rem', paddingBottom: '0.45rem', fontSize: '0.78rem' }}
                   className="w-full rounded-xl bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)]"
                 />
+                {sidebarFilter && (
+                  <button
+                    type="button"
+                    onClick={() => setSidebarFilter('')}
+                    aria-label="Limpiar filtro"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-[var(--color-text-muted)] hover:text-[var(--color-text)] bg-transparent border-0 cursor-pointer flex items-center justify-center"
+                  >
+                    <X size={13} weight="bold" />
+                  </button>
+                )}
               </div>
 
               <div className="flex flex-col gap-1.5">
-                {MODULE_NAVIGATION_CATEGORIES.map((cat) => {
-                  const q = sidebarFilter.trim().toLowerCase();
-                  const filtered = q
-                    ? cat.items.filter(
-                        (m) =>
-                          m.label.toLowerCase().includes(q) ||
-                          (m.norm && m.norm.toLowerCase().includes(q))
-                      )
-                    : cat.items;
-                  if (q && filtered.length === 0) return null;
-                  const isExpanded = q ? true : Boolean(openCategories[cat.id]);
+                {filteredCategories.length === 0 ? (
+                  <div className="text-center py-3 px-2 rounded-xl border border-dashed border-[var(--color-border)] text-[0.74rem] text-[var(--color-text-muted)]">
+                    Sin coincidencias para "{sidebarFilter.trim()}"
+                  </div>
+                ) : (
+                  filteredCategories.map((cat) => {
+                    const isExpanded = sidebarFilter.trim() ? true : Boolean(openCategories[cat.id]);
 
-                  return (
-                    <div key={cat.id} className="rounded-xl border border-[var(--color-border)] overflow-hidden bg-[var(--color-background)]/40">
-                      <button
-                        type="button"
-                        onClick={() => toggleCategory(cat.id)}
-                        aria-expanded={isExpanded}
-                        style={{ marginBottom: 0, padding: '0.55rem 0.75rem' }}
-                        className="w-full flex items-center justify-between text-left bg-transparent border-0 cursor-pointer text-[0.76rem] font-extrabold uppercase tracking-wider text-[var(--color-text)]"
-                      >
-                        <span className="flex items-center gap-2">
-                          <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: cat.accent }} />
-                          {cat.title}
-                        </span>
-                        <ChevronDown
-                          size={15}
-                          className={`transition-transform duration-200 text-[var(--color-text-muted)] ${isExpanded ? 'rotate-180' : ''}`}
-                        />
-                      </button>
+                    return (
+                      <div key={cat.id} className="rounded-xl border border-[var(--color-border)] overflow-hidden bg-[var(--color-background)]/40">
+                        <button
+                          type="button"
+                          onClick={() => toggleCategory(cat.id)}
+                          aria-expanded={isExpanded}
+                          style={{ marginBottom: 0, padding: '0.55rem 0.75rem' }}
+                          className="w-full flex items-center justify-between text-left bg-transparent border-0 cursor-pointer text-[0.76rem] font-extrabold uppercase tracking-wider text-[var(--color-text)]"
+                        >
+                          <span className="flex items-center gap-2">
+                            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: cat.accent }} />
+                            {cat.title}
+                          </span>
+                          <ChevronDown
+                            size={15}
+                            className={`transition-transform duration-200 text-[var(--color-text-muted)] ${isExpanded ? 'rotate-180' : ''}`}
+                          />
+                        </button>
 
-                      {isExpanded && (
-                        <div className="flex flex-col pb-1.5 px-1.5 gap-0.5">
-                          {filtered.map((mod) => {
-                            const active = isActive(mod.to);
-                            return (
-                              <Link
-                                key={mod.to}
-                                to={mod.to}
-                                onClick={onClose}
-                                className={`no-underline flex items-center justify-between px-2.5 py-2 rounded-lg text-[0.8rem] transition-colors ${
-                                  active
-                                    ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400 font-bold'
-                                    : 'text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)] font-medium'
-                                }`}
-                              >
-                                <span className="truncate pr-2">{mod.label}</span>
-                                {mod.norm && (
-                                  <span className="text-[0.65rem] font-bold px-1.5 py-0.5 rounded bg-[var(--color-surface)] border border-[var(--color-border)] shrink-0">
-                                    {mod.norm}
-                                  </span>
-                                )}
-                              </Link>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+                        {isExpanded && (
+                          <div className="flex flex-col pb-1.5 px-1.5 gap-0.5">
+                            {cat.items.map((mod) => {
+                              const active = isActive(mod.to);
+                              return (
+                                <Link
+                                  key={mod.to}
+                                  to={mod.to}
+                                  onClick={onClose}
+                                  className={`no-underline flex items-center justify-between px-2.5 py-2 rounded-lg text-[0.8rem] transition-colors ${
+                                    active
+                                      ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400 font-bold'
+                                      : 'text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)] font-medium'
+                                  }`}
+                                >
+                                  <span className="truncate pr-2">{mod.label}</span>
+                                  {mod.norm && (
+                                    <span className="text-[0.65rem] font-bold px-1.5 py-0.5 rounded bg-[var(--color-surface)] border border-[var(--color-border)] shrink-0">
+                                      {mod.norm}
+                                    </span>
+                                  )}
+                                </Link>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
               </div>
             </div>
           )}

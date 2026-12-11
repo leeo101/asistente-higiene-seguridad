@@ -1,74 +1,48 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import {
   Plus, FileText, Download, Trash2, Edit, AlertCircle, Building2,
   Search, Filter, CheckCircle2, Clock, AlertTriangle, ArrowLeft, X, QrCode,
-  Eye, Printer, ZoomIn, ZoomOut, RotateCcw
+  Eye, Printer, ZoomIn, ZoomOut, RotateCcw, ShieldAlert
 } from 'lucide-react';
-import { printElementAsDocument } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
 import { useAuth } from '../contexts/AuthContext';
+import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
 import { usePaywall } from '../hooks/usePaywall';
 import { db } from '../firebase';
 import { QRCodeSVG } from 'qrcode.react';
 import { collection, query, getDocs, deleteDoc, doc, orderBy } from 'firebase/firestore';
 import { useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import AnimatedPage from '../components/AnimatedPage';
 import LegajoPdf from '../components/LegajoPdf';
 import PremiumHeader from '../components/PremiumHeader';
 import ConfirmModal from '../components/ConfirmModal';
 import QRModal from '../components/QRModal';
+import { downloadCSV } from '../services/exportCsv';
+import { safeGetLocalStorage } from '../utils/storageHelper';
+import {
+  type LegajoRecord,
+  getLegajoCompletionPercent,
+  getLegajoStatusInfo,
+  filterLegajosByCompany,
+  summarizeLegajos,
+  buildLegajoCapaPayload,
+  buildLegajoCsvRows,
+} from '../utils/legajoHelpers';
 
-interface Legajo {
-  id: string;
-  companyName: string;
-  cuit: string;
-  date: string;
-  updatedAt: number;
-  empresa?: any;
-  riesgos?: any;
-  incendio?: any;
-  epp?: any;
-  ambiente?: any;
-  firmas?: any;
-}
+type Legajo = LegajoRecord;
 
-const getCompletionPercent = (legajo: Legajo): number => {
-  let filled = 0;
-  let total = 0;
-  const checkObj = (obj: any) => {
-    if (!obj) return;
-    Object.values(obj).forEach((v: any) => {
-      if (typeof v === 'string') { total++; if (v.trim()) filled++; } else
-      if (typeof v === 'boolean') { total++; if (v) filled++; }
-    });
-  };
-  checkObj(legajo.empresa);
-  checkObj(legajo.riesgos);
-  checkObj(legajo.incendio);
-  checkObj(legajo.epp);
-  checkObj(legajo.ambiente);
-  checkObj(legajo.firmas);
-  return total === 0 ? 0 : Math.round((filled / total) * 100);
-};
-
-const getStatusBadge = (percent: number, legajo: Legajo) => {
-  const amb = legajo.ambiente;
-  let hasExpired = false;
-  if (amb) {
-    const now = new Date();
-    const checkDate = (dateStr: string) => {
-      if (!dateStr) return false;
-      const d = new Date(dateStr);
-      const diff = (now.getTime() - d.getTime()) / (1000 * 60 * 60 * 24 * 365);
-      return diff > 1;
-    };
-    hasExpired = checkDate(amb.iluminacionFecha) || checkDate(amb.ruidoFecha) || checkDate(amb.puestaTierraFecha);
-  }
-
-  if (hasExpired) return { text: 'Vencido', color: '#dc2626', bg: 'rgba(220,38,38,0.1)', icon: AlertTriangle };
-  if (percent === 100) return { text: 'Completo', color: '#16a34a', bg: 'rgba(22,163,74,0.1)', icon: CheckCircle2 };
-  if (percent >= 50) return { text: 'En Progreso', color: '#d97706', bg: 'rgba(217,119,6,0.1)', icon: Clock };
-  return { text: 'Pendiente', color: '#64748b', bg: 'rgba(100,116,139,0.1)', icon: Clock };
+const getStatusBadge = (legajo: Legajo) => {
+  const info = getLegajoStatusInfo(legajo);
+  const icon =
+    info.text === 'Vencido'
+      ? AlertTriangle
+      : info.text === 'Completo'
+      ? CheckCircle2
+      : Clock;
+  return { ...info, icon };
 };
 
 export default function Legajos() {
@@ -77,12 +51,15 @@ export default function Legajos() {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const { currentUser } = useAuth();
+  const { activeCompany } = useCompany();
+  const { syncCollection } = useSync();
   const { isPro, isAdmin } = usePaywall();
   const hasAccess = isPro || isAdmin;
   const navigate = useNavigate();
   const [previewLegajo, setPreviewLegajo] = useState<Legajo | null>(null);
   const [previewZoom, setPreviewZoom] = useState(() => (typeof window !== "undefined" && window.innerWidth < 640 ? 0.45 : 1));
   const [directPrintLegajo, setDirectPrintLegajo] = useState<Legajo | null>(null);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const [confirmModal, setConfirmModal] = useState({ isOpen: false, payload: null as any });
   const [qrTarget, setQrTarget] = useState<{ text: string; title: string } | null>(null);
   const [showQRModal, setShowQRModal] = useState(false);
@@ -90,7 +67,7 @@ export default function Legajos() {
   const handleDirectPrint = (e: React.MouseEvent, legajo: Legajo) => {
     e.stopPropagation();
     if (!hasAccess) {
-      alert("La exportación a PDF requiere una suscripción PRO");
+      toast.error('La exportación a PDF requiere una suscripción PRO.');
       navigate('/subscribe');
       return;
     }
@@ -100,9 +77,71 @@ export default function Legajos() {
     }, 150);
   };
 
+  const handleDownloadPreviewPdf = async (legajo: Legajo) => {
+    if (!hasAccess) {
+      toast.error('La exportación a PDF requiere una suscripción PRO.');
+      navigate('/subscribe');
+      return;
+    }
+    setIsDownloadingPdf(true);
+    const toastId = toast.loading('Generando archivo PDF...');
+    try {
+      const blob = await generatePdfBlob('legajo-table-preview', false);
+      if (!blob) throw new Error('No se pudo generar el PDF.');
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const safeName = String(legajo.empresa?.razonSocial || legajo.companyName || 'Legajo').replace(/[^a-zA-Z0-9_-]+/g, '_');
+      a.download = `Legajo_Tecnico_${safeName}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast.success('PDF descargado correctamente', { id: toastId });
+    } catch (err) {
+      console.error('[Legajos] Error descargando PDF:', err);
+      toast.error('No se pudo descargar el PDF.', { id: toastId });
+    } finally {
+      setIsDownloadingPdf(false);
+    }
+  };
+
   const handlePreview = (e: React.MouseEvent, legajo: Legajo) => {
     e.stopPropagation();
     setPreviewLegajo(legajo);
+  };
+
+  const handleCreateCapa = async (legajo: Legajo) => {
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const payload = buildLegajoCapaPayload(legajo, activeCompany?.name);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    await syncCollection('ehs_capa_db', updated);
+    toast.success('Acción CAPA generada desde el Legajo Técnico.');
+  };
+
+  const companyLegajos = useMemo(
+    () => filterLegajosByCompany(legajos, activeCompany),
+    [legajos, activeCompany]
+  );
+
+  const summary = useMemo(() => summarizeLegajos(companyLegajos), [companyLegajos]);
+
+  const handleExportCSV = () => {
+    if (companyLegajos.length === 0) {
+      toast.error('No hay legajos para exportar.');
+      return;
+    }
+    downloadCSV(buildLegajoCsvRows(companyLegajos), 'legajos_tecnicos_dec351', {
+      empresa: 'Razón Social',
+      cuit: 'CUIT',
+      actividad: 'Actividad',
+      responsable: 'Responsable H&S',
+      completitud: 'Completitud',
+      estado: 'Estado',
+      estudiosVencidos: 'Estudios Vencidos',
+      actualizado: 'Última Actualización',
+    });
   };
 
   useEffect(() => {
@@ -138,24 +177,24 @@ export default function Legajos() {
       try {
         await deleteDoc(doc(db, 'users', currentUser.uid, 'legajos', confirmModal.payload));
         setLegajos(legajos.filter((l) => l.id !== confirmModal.payload));
+        toast.success('Legajo eliminado.');
       } catch (error) {
         console.error("Error deleting legajo:", error);
-        alert("Hubo un error al eliminar el legajo.");
+        toast.error('Hubo un error al eliminar el legajo.');
       }
     }
     setConfirmModal({ isOpen: false, payload: null });
   };
 
-  const filteredLegajos = legajos.filter((l) => {
+  const filteredLegajos = companyLegajos.filter((l) => {
     const matchesSearch = !searchTerm ||
-      (l.companyName || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (l.cuit || '').includes(searchTerm);
+      (l.companyName || l.empresa?.razonSocial || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (l.cuit || l.empresa?.cuit || '').includes(searchTerm);
 
     if (!matchesSearch) return false;
     if (!statusFilter) return true;
 
-    const percent = getCompletionPercent(l);
-    const status = getStatusBadge(percent, l);
+    const status = getStatusBadge(l);
     return status.text === statusFilter;
   });
 
@@ -216,9 +255,16 @@ export default function Legajos() {
 
                   <div className="flex items-center gap-2">
                     <button
+                      onClick={() => handleDownloadPreviewPdf(previewLegajo)}
+                      disabled={isDownloadingPdf}
+                      className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 rounded-xl shadow-lg shadow-emerald-600/20 transition-all cursor-pointer whitespace-nowrap"
+                    >
+                      <Download size={15} /> {isDownloadingPdf ? 'Generando...' : 'Descargar PDF'}
+                    </button>
+                    <button
                       onClick={() => {
                         if (!hasAccess) {
-                          alert("La exportación a PDF requiere una suscripción PRO");
+                          toast.error('La exportación a PDF requiere una suscripción PRO.');
                           navigate('/subscribe');
                           return;
                         }
@@ -269,7 +315,7 @@ export default function Legajos() {
 
         {/* Contenedor Offscreen para Impresión Directa */}
         {directPrintLegajo && (
-          <div className="ats-pdf-offscreen" id="legajo-direct-print" aria-hidden="true">
+          <div className="ats-pdf-offscreen" aria-hidden="true">
             <LegajoPdf
               data={{ ...directPrintLegajo, professionalName: currentUser?.displayName || 'Profesional H&S' }}
               customId="legajo-direct-print"
@@ -284,48 +330,76 @@ export default function Legajos() {
           icon={<Building2 size={36} color="#ffffff" />}
         />
 
-        {/* Top Summary Cards (KPIs) idéntico a Aptitudes Médicas */}
+        {/* Top Summary Cards (KPIs) clicables */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
-          <div className="p-4 rounded-2xl border bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80">
+          <div
+            onClick={() => setStatusFilter('')}
+            className={`p-4 rounded-2xl border cursor-pointer transition-all ${
+              statusFilter === ''
+                ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-500 shadow-md'
+                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-blue-400'
+            }`}
+          >
             <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 mb-2">
               <span className="text-xs font-bold uppercase tracking-wider">Total Legajos</span>
               <Building2 size={20} />
             </div>
-            <div className="text-2xl font-black text-slate-900 dark:text-white">{legajos.length}</div>
+            <div className="text-2xl font-black text-slate-900 dark:text-white">{summary.total}</div>
             <span className="text-[11px] text-slate-500">Registrados en sistema</span>
           </div>
 
-          <div className="p-4 rounded-2xl border bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80">
+          <div
+            onClick={() => setStatusFilter('Completo')}
+            className={`p-4 rounded-2xl border cursor-pointer transition-all ${
+              statusFilter === 'Completo'
+                ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 shadow-md'
+                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-emerald-400'
+            }`}
+          >
             <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 mb-2">
               <span className="text-xs font-bold uppercase tracking-wider">Completos</span>
               <CheckCircle2 size={20} />
             </div>
             <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
-              {legajos.filter((l) => getCompletionPercent(l) === 100).length}
+              {summary.completos}
             </div>
             <span className="text-[11px] text-slate-500">Auditables 100%</span>
           </div>
 
-          <div className="p-4 rounded-2xl border bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80">
+          <div
+            onClick={() => setStatusFilter('En Progreso')}
+            className={`p-4 rounded-2xl border cursor-pointer transition-all ${
+              statusFilter === 'En Progreso'
+                ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 shadow-md'
+                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-amber-400'
+            }`}
+          >
             <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-2">
               <span className="text-xs font-bold uppercase tracking-wider">En Progreso</span>
               <Clock size={20} />
             </div>
             <div className="text-2xl font-black text-amber-600 dark:text-amber-400">
-              {legajos.filter((l) => { const p = getCompletionPercent(l); return p > 0 && p < 100; }).length}
+              {summary.enProgreso}
             </div>
             <span className="text-[11px] text-slate-500">Con datos parciales</span>
           </div>
 
-          <div className="p-4 rounded-2xl border bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80">
-            <div className="flex items-center justify-between text-slate-600 dark:text-slate-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Pendientes</span>
-              <Clock size={20} />
+          <div
+            onClick={() => setStatusFilter('Vencido')}
+            className={`p-4 rounded-2xl border cursor-pointer transition-all ${
+              statusFilter === 'Vencido'
+                ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-500 shadow-md'
+                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-rose-400'
+            }`}
+          >
+            <div className="flex items-center justify-between text-rose-600 dark:text-rose-400 mb-2">
+              <span className="text-xs font-bold uppercase tracking-wider">Vencidos</span>
+              <AlertTriangle size={20} />
             </div>
-            <div className="text-2xl font-black text-slate-600 dark:text-slate-400">
-              {legajos.filter((l) => getCompletionPercent(l) === 0).length}
+            <div className="text-2xl font-black text-rose-600 dark:text-rose-400">
+              {summary.vencidos}
             </div>
-            <span className="text-[11px] text-slate-500">Sin comenzar</span>
+            <span className="text-[11px] text-slate-500">Protocolos anuales vencidos</span>
           </div>
         </div>
 
@@ -372,7 +446,32 @@ export default function Legajos() {
 
             {/* Botones de Acción Inline Compactos */}
             {hasAccess && (
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                {companyLegajos.length > 0 && (
+                  <button
+                    onClick={handleExportCSV}
+                    style={{
+                      backgroundColor: '#0284c7',
+                      color: '#ffffff',
+                      border: 'none',
+                      padding: '6px 14px',
+                      fontSize: '12px',
+                      fontWeight: '800',
+                      borderRadius: '8px',
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      whiteSpace: 'nowrap',
+                      height: '34px',
+                      boxShadow: '0 2px 6px rgba(2, 132, 199, 0.3)'
+                    }}
+                  >
+                    <Download size={14} />
+                    <span>Excel</span>
+                  </button>
+                )}
+
                 <button
                   onClick={() => navigate('/legajos/nuevo')}
                   style={{
@@ -514,8 +613,8 @@ export default function Legajos() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
               {filteredLegajos.map((legajo, idx) => {
-                const percent = getCompletionPercent(legajo);
-                const status = getStatusBadge(percent, legajo);
+                const percent = getLegajoCompletionPercent(legajo);
+                const status = getStatusBadge(legajo);
                 const StatusIcon = status.icon;
 
                 return (
@@ -598,6 +697,13 @@ export default function Legajos() {
                         style={{ backgroundColor: '#059669', color: '#ffffff', border: 'none', padding: '5px 12px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(5, 150, 105, 0.2)' }}
                       >
                         <Printer size={12} /> PDF
+                      </button>
+                      <button
+                        onClick={() => handleCreateCapa(legajo)}
+                        title="Generar Acción CAPA desde este Legajo"
+                        style={{ backgroundColor: '#ea580c', color: '#ffffff', border: 'none', padding: '5px 12px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(234, 88, 12, 0.2)' }}
+                      >
+                        <ShieldAlert size={12} /> CAPA
                       </button>
                       <button
                         onClick={() => handleDelete(legajo.id)}

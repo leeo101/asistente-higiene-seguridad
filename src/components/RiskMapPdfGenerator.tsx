@@ -1,5 +1,7 @@
-import React, { useRef, useMemo } from 'react';
-import { ArrowLeft, Printer, Map as MapIcon } from 'lucide-react';
+import React, { useRef, useMemo, useState } from 'react';
+import { ArrowLeft, Printer, Download, Map as MapIcon } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { generatePdfBlob } from '../utils/pdfHelper';
 import CompanyLogo from './CompanyLogo';
 import { getSavedProfessionalData } from '../utils/jsPdfSignatureHelper';
 import { DEFAULT_PROFESSION } from '../data/professionOptions';
@@ -27,8 +29,34 @@ export default function RiskMapPdfGenerator({
   const actTitle: string = savedPro.profession || DEFAULT_PROFESSION;
 
 
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+
   const handlePrint = () => {
     window.print();
+  };
+
+  const handleDownloadPdf = async () => {
+    setIsDownloadingPdf(true);
+    const toastId = toast.loading('Generando archivo PDF A4 apaisado...');
+    try {
+      const blob = await generatePdfBlob('pdf-content', true);
+      if (!blob) throw new Error('No se pudo generar el PDF.');
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const safeName = String(mapData?.empresa || mapData?.sector || 'Mapa_Riesgos').replace(/[^a-zA-Z0-9_-]+/g, '_');
+      a.download = `Mapa_Riesgos_${safeName}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast.success('PDF descargado correctamente', { id: toastId });
+    } catch (err) {
+      console.error('[RiskMapPdfGenerator] Error descargando PDF:', err);
+      toast.error('No se pudo descargar el PDF.', { id: toastId });
+    } finally {
+      setIsDownloadingPdf(false);
+    }
   };
 
   // Determine if it's an Evacuation Diagram based on placed elements
@@ -513,6 +541,9 @@ export default function RiskMapPdfGenerator({
                 <div className="flex gap-[0.8rem]">
                     <button onClick={onShare} className="btn-secondary m-[0] flex items-center gap-[0.5rem]">
                         Compartir PDF
+                    </button>
+                    <button onClick={handleDownloadPdf} disabled={isDownloadingPdf} className="btn-secondary m-[0] flex items-center gap-[0.5rem]" style={{ backgroundColor: '#059669', color: '#ffffff', border: 'none' }}>
+                        <Download size={18} /> {isDownloadingPdf ? 'Generando...' : 'Descargar PDF'}
                     </button>
                     <button onClick={handlePrint} className="btn-primary m-[0] flex items-center gap-[0.5rem]">
                         <Printer size={18} /> Imprimir / Exportar A4

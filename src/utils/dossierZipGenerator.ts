@@ -32,6 +32,13 @@ export interface DossierSnapshot {
   rar: any[];
   audits: any[];
   capas: any[];
+  reports: any[];
+  accidents: any[];
+  riskMaps: any[];
+  legalMatrix: any[];
+  emergencyPlans: any[];
+  pts: any[];
+  constructionPrograms: any[];
   // Carpeta 02
   fireLoad: any[];
   lighting: any[];
@@ -46,17 +53,20 @@ export interface DossierSnapshot {
   forklifts: any[];
   checklists: any[];
   fleet: any[];
+  racks: any[];
   // Carpeta 04
   ats: any[];
   workPermits: any[];
   confinedSpace: any[];
   excavations: any[];
   lifting: any[];
+  loto: any[];
   // Carpeta 05
   ppe: any[];
   trainings: any[];
   toolboxTalks: any[];
   medical: any[];
+  contractors: any[];
   // Conteos agregados por carpeta
   folderCounts: {
     programas: number;
@@ -73,27 +83,37 @@ export const DOSSIER_STORAGE_KEYS = {
   rar: ['rar_surveys_db', 'rar_history', 'rar_records'],
   audits: ['ehs_audits_db'],
   capas: ['ehs_capa_db'],
+  reports: ['reports_history', 'stop_cards_history'],
+  accidents: ['accident_history'],
+  riskMaps: ['risk_map_history'],
+  legalMatrix: ['legal_matrix_db_default'],
+  emergencyPlans: ['ehs_emergency_plans', 'drills_history', 'evacuation_simulator_db'],
+  pts: ['hys_pts_procedures_data'],
+  constructionPrograms: ['construction_safety_programs_db'],
   fireLoad: ['fireload_history'],
   lighting: ['lighting_history'],
   noise: ['noise_assessments_db', 'noise_measurements'],
   grounding: ['grounding_protocols_db', 'grounding_history'],
   ventilation: ['ventilation_studies_db', 'hys_ventilation_studies'],
-  environment: ['industrial_environment_db'],
+  environment: ['industrial_environment_db', 'environmental_measurements_db', 'environmental_incidents_db', 'hazardous_waste_db', 'chemical_safety_db'],
   ergonomics: ['ergonomics_history'],
   thermal: ['thermal_history'],
   extinguishers: ['extinguishers_inventory', 'extintores_inventory', 'extintores_list', 'extinguisher_ai_history', 'extinguisher_checks'],
   forklifts: ['forklift_vehicles_db', 'forklift_checks_db'],
   checklists: ['tool_checklists_history'],
   fleet: ['fleet_inspections_db'],
+  racks: ['hys_rack_systems_data', 'hys_rack_inspections_data'],
   ats: ['ats_history'],
-  workPermits: ['work_permits_history'],
+  workPermits: ['work_permits_history', 'working_height_permits_db', 'working_at_height_permits_db', 'hot_work_permits_db'],
   confinedSpace: ['confined_space_permits_db'],
   excavations: ['excavation_permits_db'],
   lifting: ['lifting_plans_db'],
+  loto: ['loto_procedures_db'],
   ppe: ['ppe_items', 'ppe_history', 'ppe_deliveries'],
   trainings: ['ehs_trainings_db', 'training_history', 'training_sessions'],
   toolboxTalks: ['ehs_toolbox_talks'],
   medical: ['ehs_medical_db'],
+  contractors: ['contractors_matrix_companies'],
 } as const;
 
 function matchesCompanyFilter(item: any, filterKey: string): boolean {
@@ -107,6 +127,7 @@ function matchesCompanyFilter(item: any, filterKey: string): boolean {
     item.facilityName,
     item.establecimiento,
     item.client,
+    item.clientCompanyName,
     item.companyInfo?.name,
   ]
     .filter(Boolean)
@@ -150,12 +171,37 @@ export function collectDossierData(
   const rar = readMergedKeys(DOSSIER_STORAGE_KEYS.rar, filterKey, reader);
   const audits = readMergedKeys(DOSSIER_STORAGE_KEYS.audits, filterKey, reader);
   const capas = readMergedKeys(DOSSIER_STORAGE_KEYS.capas, filterKey, reader);
+  const reports = readMergedKeys(DOSSIER_STORAGE_KEYS.reports, filterKey, reader);
+  const accidents = readMergedKeys(DOSSIER_STORAGE_KEYS.accidents, filterKey, reader);
+  const riskMaps = readMergedKeys(DOSSIER_STORAGE_KEYS.riskMaps, filterKey, reader);
+  const legalMatrixKeys: string[] = [...DOSSIER_STORAGE_KEYS.legalMatrix];
+  if (!storageReader && typeof localStorage !== 'undefined') {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('legal_matrix_db_') && !legalMatrixKeys.includes(k)) {
+        legalMatrixKeys.push(k);
+      }
+    }
+  }
+  const legalMatrix = readMergedKeys(legalMatrixKeys, '', reader);
+  const emergencyPlans = readMergedKeys(DOSSIER_STORAGE_KEYS.emergencyPlans, filterKey, reader);
+  const pts = readMergedKeys(DOSSIER_STORAGE_KEYS.pts, filterKey, reader);
+  const constructionPrograms = readMergedKeys(DOSSIER_STORAGE_KEYS.constructionPrograms, filterKey, reader);
 
   const fireLoad = readMergedKeys(DOSSIER_STORAGE_KEYS.fireLoad, filterKey, reader);
   const lighting = readMergedKeys(DOSSIER_STORAGE_KEYS.lighting, filterKey, reader);
   const noise = readMergedKeys(DOSSIER_STORAGE_KEYS.noise, filterKey, reader);
   const grounding = readMergedKeys(DOSSIER_STORAGE_KEYS.grounding, filterKey, reader);
-  const ventilation = readMergedKeys(DOSSIER_STORAGE_KEYS.ventilation, filterKey, reader);
+  const ventilationKeys: string[] = [...DOSSIER_STORAGE_KEYS.ventilation];
+  if (!storageReader && typeof localStorage !== 'undefined') {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('ventilation_studies_db_') && !ventilationKeys.includes(k)) {
+        ventilationKeys.push(k);
+      }
+    }
+  }
+  const ventilation = readMergedKeys(ventilationKeys, filterKey, reader);
   const environment = readMergedKeys(DOSSIER_STORAGE_KEYS.environment, filterKey, reader);
   const ergonomics = readMergedKeys(DOSSIER_STORAGE_KEYS.ergonomics, filterKey, reader);
   const thermal = readMergedKeys(DOSSIER_STORAGE_KEYS.thermal, filterKey, reader);
@@ -164,24 +210,27 @@ export function collectDossierData(
   const forklifts = readMergedKeys(DOSSIER_STORAGE_KEYS.forklifts, filterKey, reader);
   const checklists = readMergedKeys(DOSSIER_STORAGE_KEYS.checklists, filterKey, reader);
   const fleet = readMergedKeys(DOSSIER_STORAGE_KEYS.fleet, filterKey, reader);
+  const racks = readMergedKeys(DOSSIER_STORAGE_KEYS.racks, filterKey, reader);
 
   const ats = readMergedKeys(DOSSIER_STORAGE_KEYS.ats, filterKey, reader);
   const workPermits = readMergedKeys(DOSSIER_STORAGE_KEYS.workPermits, filterKey, reader);
   const confinedSpace = readMergedKeys(DOSSIER_STORAGE_KEYS.confinedSpace, filterKey, reader);
   const excavations = readMergedKeys(DOSSIER_STORAGE_KEYS.excavations, filterKey, reader);
   const lifting = readMergedKeys(DOSSIER_STORAGE_KEYS.lifting, filterKey, reader);
+  const loto = readMergedKeys(DOSSIER_STORAGE_KEYS.loto, filterKey, reader);
 
   const ppe = readMergedKeys(DOSSIER_STORAGE_KEYS.ppe, filterKey, reader);
   const trainings = readMergedKeys(DOSSIER_STORAGE_KEYS.trainings, filterKey, reader);
   const toolboxTalks = readMergedKeys(DOSSIER_STORAGE_KEYS.toolboxTalks, filterKey, reader);
   const medical = readMergedKeys(DOSSIER_STORAGE_KEYS.medical, filterKey, reader);
+  const contractors = readMergedKeys(DOSSIER_STORAGE_KEYS.contractors, filterKey, reader);
 
   const folderCounts = {
-    programas: rgrl.length + rar.length + audits.length + capas.length,
+    programas: rgrl.length + rar.length + audits.length + capas.length + reports.length + accidents.length + riskMaps.length + legalMatrix.length + emergencyPlans.length + pts.length + constructionPrograms.length,
     mediciones: fireLoad.length + lighting.length + noise.length + grounding.length + ventilation.length + environment.length + ergonomics.length + thermal.length,
-    equipos: extinguishers.length + forklifts.length + checklists.length + fleet.length,
-    permisos: ats.length + workPermits.length + confinedSpace.length + excavations.length + lifting.length,
-    personal: ppe.length + trainings.length + toolboxTalks.length + medical.length,
+    equipos: extinguishers.length + forklifts.length + checklists.length + fleet.length + racks.length,
+    permisos: ats.length + workPermits.length + confinedSpace.length + excavations.length + lifting.length + loto.length,
+    personal: ppe.length + trainings.length + toolboxTalks.length + medical.length + contractors.length,
   };
 
   const totalRecords =
@@ -196,6 +245,13 @@ export function collectDossierData(
     rar,
     audits,
     capas,
+    reports,
+    accidents,
+    riskMaps,
+    legalMatrix,
+    emergencyPlans,
+    pts,
+    constructionPrograms,
     fireLoad,
     lighting,
     noise,
@@ -208,15 +264,18 @@ export function collectDossierData(
     forklifts,
     checklists,
     fleet,
+    racks,
     ats,
     workPermits,
     confinedSpace,
     excavations,
     lifting,
+    loto,
     ppe,
     trainings,
     toolboxTalks,
     medical,
+    contractors,
     folderCounts,
     totalRecords,
   };
@@ -403,6 +462,13 @@ export async function generateDossierZipArchive(
       ['Res. SRT 84/12 & 85/12', 'Mediciones de Iluminación y Ruido Laboral', snapshot.lighting.length + snapshot.noise.length > 0 ? 'Con registros' : 'Pendiente', `${snapshot.lighting.length} lux / ${snapshot.noise.length} ruido`],
       ['Res. SRT 960/15', 'Autoelevadores y Vehículos Industriales', snapshot.forklifts.length > 0 ? 'Con registros' : 'Pendiente', `${snapshot.forklifts.length} equipo(s)/chequeo(s)`],
       ['ISO 45001 (10.2)', 'Auditorías Internas y Acciones CAPA', snapshot.audits.length + snapshot.capas.length > 0 ? 'Activo' : 'Sin registros', `${snapshot.audits.length} aud. / ${snapshot.capas.length} CAPA`],
+      ['Ley 19.587 / Dec. 351/79', 'Informes Técnicos y Relevamientos Profesionales', snapshot.reports.length > 0 ? 'Con registros' : 'Sin registros', `${snapshot.reports.length} informe(s)`],
+      ['Res. SRT 475/06 & 503/14', 'Investigación de Accidentes e Índices de Siniestralidad', snapshot.accidents.length > 0 ? 'Con registros' : 'Sin siniestros', `${snapshot.accidents.length} investigación(es)`],
+      ['Dec. 351/79 & ISO 7010', 'Mapas de Riesgos y Planos de Evacuación', snapshot.riskMaps.length > 0 ? 'Con planos' : 'Pendiente', `${snapshot.riskMaps.length} plano(s)`],
+      ['ISO 45001 (9.1.2)', 'Matriz de Cumplimiento Legal Evaluada', snapshot.legalMatrix.length > 0 ? `${snapshot.legalMatrix.filter((r: any) => r.status === 'conforme').length}/${snapshot.legalMatrix.filter((r: any) => r.status !== 'no_aplica').length} conformes` : 'Pendiente', `${snapshot.legalMatrix.length} requisito(s)`],
+      ['Dec. 351/79 Anexo VII / Ley 5920', 'Planes de Emergencia, Brigadas y Simulacros', snapshot.emergencyPlans.length > 0 ? 'Vigente' : 'Pendiente', `${snapshot.emergencyPlans.length} plan(es)`],
+      ['ISO 45001 (7.5 / 8.1)', 'Procedimientos de Trabajo Seguro (PTS) y Difusión', snapshot.pts.length > 0 ? 'Vigente' : 'Pendiente', `${snapshot.pts.length} PTS`],
+      ['Dec. 911/96 & Res. SRT 51/97', 'Programas de Seguridad para Obra en Construcción', snapshot.constructionPrograms.length > 0 ? 'Presentado/Aprobado' : 'Sin obras', `${snapshot.constructionPrograms.length} programa(s)`],
     ];
 
     autoTable(legalDoc, {
@@ -413,6 +479,27 @@ export async function generateDossierZipArchive(
       headStyles: { fillColor: [30, 41, 59], fontSize: 7, fontStyle: 'bold' },
       styles: { fontSize: 6.5, cellPadding: 2.5 },
     });
+
+    if (snapshot.reports.length > 0) {
+      const yRep = (legalDoc as any).lastAutoTable.finalY + 8;
+      legalDoc.setFontSize(9);
+      legalDoc.setFont('helvetica', 'bold');
+      legalDoc.text(`INFORMES TÉCNICOS REGISTRADOS (${snapshot.reports.length})`, 14, yRep);
+      autoTable(legalDoc, {
+        startY: yRep + 3,
+        head: [['Fecha', 'Título del Informe', 'Tipo', 'Empresa / Sede', 'Responsable']],
+        body: snapshot.reports.slice(0, 40).map((r) => [
+          shortDate(r.date || r.createdAt),
+          String(r.title || 'Informe Técnico').slice(0, 55),
+          String(r.template || 'general').toUpperCase(),
+          String(r.company || r.location || '-').slice(0, 35),
+          String(r.responsable || r.professionalName || '-').slice(0, 30),
+        ]),
+        theme: 'grid',
+        headStyles: { fillColor: [180, 83, 9], fontSize: 7, fontStyle: 'bold' },
+        styles: { fontSize: 6.5, cellPadding: 2 },
+      });
+    }
 
     if (snapshot.capas.length > 0) {
       const y = (legalDoc as any).lastAutoTable.finalY + 8;
@@ -431,6 +518,28 @@ export async function generateDossierZipArchive(
         ]),
         theme: 'grid',
         headStyles: { fillColor: [180, 83, 9], fontSize: 7, fontStyle: 'bold' },
+        styles: { fontSize: 6.5, cellPadding: 2 },
+      });
+    }
+
+    if (snapshot.accidents.length > 0) {
+      const yAcc = (legalDoc as any).lastAutoTable.finalY + 8;
+      legalDoc.setFontSize(9);
+      legalDoc.setFont('helvetica', 'bold');
+      legalDoc.text(`INVESTIGACIÓN DE ACCIDENTES Y SINIESTRALIDAD (${snapshot.accidents.length})`, 14, yAcc);
+      autoTable(legalDoc, {
+        startY: yAcc + 3,
+        head: [['Fecha', 'Trabajador', 'Sector', 'Gravedad', 'Días ILT', 'N° Siniestro ART']],
+        body: snapshot.accidents.slice(0, 40).map((a) => [
+          shortDate(a.fecha || a.date || a.createdAt),
+          String(a.victimaNombre || '-').slice(0, 32),
+          String(a.ubicacion || '-').slice(0, 28),
+          String(a.gravedad || 'Leve').toUpperCase(),
+          String(Number(a.diasIltEstimados) || 0),
+          String(a.numeroSiniestro || '-').slice(0, 24),
+        ]),
+        theme: 'grid',
+        headStyles: { fillColor: [185, 28, 28], fontSize: 7, fontStyle: 'bold' },
         styles: { fontSize: 6.5, cellPadding: 2 },
       });
     }
@@ -538,11 +647,15 @@ export async function generateDossierZipArchive(
       styles: { fontSize: 6.5, cellPadding: 2 },
     });
 
-    if (snapshot.checklists.length > 0 || snapshot.forklifts.length > 0) {
+    if (snapshot.checklists.length > 0 || snapshot.forklifts.length > 0 || snapshot.fleet.length > 0 || snapshot.racks.length > 0) {
       const y = (eqDoc as any).lastAutoTable.finalY + 8;
       eqDoc.setFontSize(9);
       eqDoc.setFont('helvetica', 'bold');
-      eqDoc.text(`CHECKLISTS Y EQUIPOS (${snapshot.checklists.length} checklists · ${snapshot.forklifts.length} autoelevadores)`, 14, y);
+      eqDoc.text(
+        `CHECKLISTS Y EQUIPOS (${snapshot.checklists.length} checklists · ${snapshot.forklifts.length} autoelevadores · ${snapshot.racks.length} racks)`,
+        14,
+        y
+      );
       const chkRows = [
         ...snapshot.forklifts.slice(0, 20).map((f) => [
           'Autoelevador (Res. 960/15)',
@@ -561,6 +674,12 @@ export async function generateDossierZipArchive(
           String(`${fl.plate || 'S/D'} · ${fl.vehicleType || 'Vehículo'}`).slice(0, 45),
           shortDate(fl.date || fl.createdAt),
           `${fl.status || 'Apto'} · ${fl.driver || '-'}`,
+        ]),
+        ...snapshot.racks.slice(0, 30).map((rk) => [
+          rk.overallResult ? 'Inspección Rack (IRAM 38500)' : 'Rack Inventario (IRAM 38500)',
+          String(`${rk.rackCode || 'RACK'} · ${rk.warehouseSector || '-'}`).slice(0, 45),
+          shortDate(rk.inspectionDate || rk.lastInspectionDate || rk.createdAt),
+          String(rk.overallResult || rk.currentStatus || 'conforme'),
         ]),
       ];
       autoTable(eqDoc, {
@@ -625,6 +744,13 @@ export async function generateDossierZipArchive(
           String(lf.personnel?.supervisor || lf.personnel?.operator || '-'),
         ];
       }),
+      ...snapshot.loto.slice(0, 40).map((lo) => [
+        'LOTO (OSHA 1910.147)',
+        String(`${lo.equipmentName || 'Equipo'}${lo.equipmentTag ? ` (${lo.equipmentTag})` : ''}`).slice(0, 55),
+        String(lo.location || lo.sector || '-'),
+        shortDate(lo.createdAt || lo.updatedAt),
+        `${lo.status || 'pending'} • ${lo.supervisor || '-'}`,
+      ]),
     ];
 
     autoTable(permDoc, {
@@ -699,6 +825,28 @@ export async function generateDossierZipArchive(
         body: capRows,
         theme: 'grid',
         headStyles: { fillColor: [79, 70, 229], fontSize: 7, fontStyle: 'bold' },
+        styles: { fontSize: 6.5, cellPadding: 2 },
+      });
+    }
+
+    if (snapshot.contractors.length > 0) {
+      const y = (persDoc as any).lastAutoTable.finalY + 8;
+      persDoc.setFontSize(9);
+      persDoc.setFont('helvetica', 'bold');
+      persDoc.text(`EMPRESAS CONTRATISTAS REGISTRADAS (${snapshot.contractors.length} registros)`, 14, y);
+      autoTable(persDoc, {
+        startY: y + 3,
+        head: [['Contratista', 'CUIT', 'Venc. ART', 'Seguro Vida', 'F.931 AFIP', 'Prog. Seguridad']],
+        body: snapshot.contractors.slice(0, 40).map((c) => [
+          String(c.name || '-').slice(0, 35),
+          String(c.cuit || '-'),
+          shortDate(c.artDocDate),
+          shortDate(c.seguroVidaDate),
+          shortDate(c.f931Date),
+          shortDate(c.programaSeguridadDate),
+        ]),
+        theme: 'grid',
+        headStyles: { fillColor: [30, 58, 138], fontSize: 7, fontStyle: 'bold' },
         styles: { fontSize: 6.5, cellPadding: 2 },
       });
     }

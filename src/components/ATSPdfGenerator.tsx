@@ -580,8 +580,14 @@ export default function ATSPdfGenerator({
           <div className="mb-5">
             {categories.map((cat, catIdx) => {
               const catItems = checklist.filter((item) => item.categoria === cat);
+              const keepWholeCard = catItems.length <= 8;
               return (
-                <div key={catIdx} className="mb-4">
+                <div
+                  key={catIdx}
+                  data-avoid-break={keepWholeCard ? 'true' : undefined}
+                  style={keepWholeCard ? { breakInside: 'avoid', pageBreakInside: 'avoid' } : undefined}
+                  className={`mb-4 ${keepWholeCard ? 'avoid-break' : ''}`}
+                >
                   {catIdx === 0 && (
                     <div
                       data-avoid-break="true"
@@ -618,29 +624,27 @@ export default function ATSPdfGenerator({
                   )}
 
                   <div
-                    data-avoid-break="true"
-                    style={{
-                      breakInside: 'avoid',
-                      pageBreakInside: 'avoid',
-                      breakAfter: 'avoid',
-                      pageBreakAfter: 'avoid'
-                    }}
-                    className="border border-slate-300 rounded-t-xl overflow-hidden shadow-xs avoid-break"
+                    data-avoid-break={keepWholeCard ? 'true' : undefined}
+                    style={keepWholeCard ? { breakInside: 'avoid', pageBreakInside: 'avoid' } : undefined}
+                    className={`border border-slate-300 rounded-xl overflow-hidden shadow-xs ${keepWholeCard ? 'avoid-break' : ''}`}
                   >
-                    <div className="bg-slate-900 text-white px-3 py-1.5 text-[10.5px] font-black uppercase tracking-wider flex items-center justify-between">
+                    <div
+                      style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}
+                      className="bg-slate-900 text-white px-3 py-1.5 text-[10.5px] font-black uppercase tracking-wider flex items-center justify-between"
+                    >
                       <span className="flex items-center gap-2">
                         <span className="text-blue-400">■</span> {cat}
                       </span>
                       <span className="text-[9px] text-slate-300">{catItems.length} ítems</span>
                     </div>
-                    <div className="grid grid-cols-[3.2fr_100px_1.8fr] bg-slate-100 px-2.5 py-1.5 border-b border-slate-300 font-black text-[9.5px] text-slate-700 uppercase tracking-wider items-center">
+                    <div
+                      style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}
+                      className="grid grid-cols-[3.2fr_100px_1.8fr] bg-slate-100 px-2.5 py-1.5 border-b border-slate-300 font-black text-[9.5px] text-slate-700 uppercase tracking-wider items-center"
+                    >
                       <div>PUNTO DE VERIFICACIÓN PREVENTIVA</div>
                       <div style={{ textAlign: 'center' }}>DICTAMEN</div>
                       <div>OBSERVACIONES / DESVÍOS</div>
                     </div>
-                  </div>
-
-                  <div className="border-x border-b border-slate-300 rounded-b-xl overflow-hidden shadow-xs">
                     {catItems.map((item, itemIdx) => {
                       const isSI = item.estado === 'Cumple' || item.estado === 'SI';
                       const isNO = item.estado === 'No Cumple' || item.estado === 'NO';
@@ -650,7 +654,7 @@ export default function ATSPdfGenerator({
                           key={item.id || itemIdx}
                           data-avoid-break="true"
                           style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
-                          className={`grid grid-cols-[3.2fr_100px_1.8fr] gap-3 items-center px-2.5 py-2 avoid-break ${
+                          className={`grid grid-cols-[3.2fr_100px_1.8fr] gap-3 items-center px-2.5 py-1.5 avoid-break ${
                             !isLast ? 'border-b border-slate-200' : ''
                           } ${itemIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50/60'}`}
                         >

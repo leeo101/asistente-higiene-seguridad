@@ -14,6 +14,8 @@ import MapPropertiesPanel from '../components/MapPropertiesPanel';
 import MapHelpPanel from '../components/MapHelpPanel';
 import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
+import { useCompany } from '../contexts/CompanyContext';
+import { getLocalTodayIso } from '../utils/dateHelper';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import toast from 'react-hot-toast';
 import { usePaywall } from '../hooks/usePaywall';
@@ -37,14 +39,15 @@ export default function RiskMapGenerator(): React.ReactElement | null {
   const location = useLocation();
   const { currentUser } = useAuth();
   const { syncCollection } = useSync();
+  const { activeCompany } = useCompany();
   const editData = location.state?.editData;
   const containerRef = useRef(null);
 
   // ─── Meta ───────────────────────────────────────────────────────────────
   const [meta, setMeta] = useState({
-    empresa: editData?.empresa || '',
+    empresa: editData?.empresa || activeCompany?.name || '',
     sector: editData?.sector || '',
-    fecha: editData?.fecha || new Date().toISOString().split('T')[0]
+    fecha: editData?.fecha || getLocalTodayIso()
   });
 
   useEffect(() => {
@@ -821,6 +824,7 @@ export default function RiskMapGenerator(): React.ReactElement | null {
 
     const mapData = {
       id: editData?.id || generateId(),
+      companyId: editData?.companyId || activeCompany?.id || undefined,
       ...meta,
       elements,
       backgroundImage,
@@ -840,6 +844,8 @@ export default function RiskMapGenerator(): React.ReactElement | null {
       localStorage.setItem('risk_map_history', JSON.stringify(hist));
     } catch (e) {
       console.warn('[RiskMapGenerator] Fallo al guardar en localStorage:', e);
+      toast.error('Espacio local insuficiente para guardar el plano con imagen pesada.');
+      return;
     }
     syncCollection('risk_map_history', hist);
 

@@ -4,11 +4,14 @@ import { ArrowLeft, Save, Leaf, Shield, AlertTriangle, Clock, CheckCircle2, User
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { toast } from 'react-hot-toast';
 import { safeGetLocalStorage } from '../utils/storageHelper';
+import { getLocalTodayIso } from '../utils/dateHelper';
+import { evaluateEnvironmentalStatus } from '../utils/environmentalHelpers';
 import ShareModal from '../components/ShareModal';
 import EnvironmentalPdf from '../components/EnvironmentalPdf';
 import PdfSignatures from '../components/PdfSignatures';
 import { usePaywall } from '../hooks/usePaywall';
 import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
 import SignatureCanvas from '../components/SignatureCanvas';
 import PdfBrandingFooter from '../components/PdfBrandingFooter';
 import {
@@ -53,6 +56,7 @@ const MONITORING_TYPES = [
 export default function EnvironmentalForm(): React.ReactElement | null {
   const { requirePro } = usePaywall();
   const { activeCompany } = useCompany();
+  const { syncCollection } = useSync();
   const navigate = useNavigate();
   const location = useLocation();
   const [isMobile, setIsMobile] = useState(false);
@@ -66,7 +70,7 @@ export default function EnvironmentalForm(): React.ReactElement | null {
     monitoringType: 'air',
     location: activeCompany?.address || '',
     technician: '',
-    date: new Date().toISOString().split('T')[0],
+    date: getLocalTodayIso(),
     time: '',
     weather: 'clear',
     parameters: {
@@ -74,7 +78,16 @@ export default function EnvironmentalForm(): React.ReactElement | null {
       humidity: '',
       pressure: '',
       co2: '',
-      pm25: ''
+      pm25: '',
+      ph: '',
+      turbidity: '',
+      bod: '',
+      cod: '',
+      leq: '',
+      lmax: '',
+      nox: '',
+      sox: '',
+      particulates: ''
     },
     instrument: {
       model: '',
@@ -159,26 +172,21 @@ export default function EnvironmentalForm(): React.ReactElement | null {
     const saved = safeGetLocalStorage<any[]>('environmental_measurements_db', []);
     let updated;
 
-    // Evaluar estado real comparando parámetros medidos contra límite normativo (VLE) si está cargado
-    const computeEnvStatus = (): 'normal' | 'warning' | 'critical' => {
-      const limitMatch = String(measurement.regulatoryLimit || '').match(/[\d.]+/);
-      if (!limitMatch) return measurement.status || 'normal';
-      const limitVal = parseFloat(limitMatch[0]);
-      if (isNaN(limitVal) || limitVal <= 0) return measurement.status || 'normal';
-      const numericValues = Object.values(measurement.parameters || {})
-        .map((v: any) => parseFloat(String(v)))
-        .filter((v) => !isNaN(v) && v > 0);
-      if (numericValues.length === 0) return measurement.status || 'normal';
-      const maxVal = Math.max(...numericValues);
-      if (maxVal > limitVal) return 'critical';
-      if (maxVal >= limitVal * 0.8) return 'warning';
-      return 'normal';
-    };
+    // Evaluar estado real sin contaminar con parámetros meteorológicos (presión/humedad/temp)
+    const computedStatus = evaluateEnvironmentalStatus(
+      measurement.parameters,
+      measurement.regulatoryLimit,
+      measurement.status || 'normal'
+    );
 
-    const computedStatus = computeEnvStatus();
+    const companyMeta = {
+      companyId: measurement.companyId || activeCompany?.id,
+      companyName: measurement.companyName || activeCompany?.name || '',
+    };
 
     const newMeasurement = {
       ...measurement,
+      ...companyMeta,
       id: `ENV-${Date.now()}`,
       createdAt: new Date().toISOString(),
       status: computedStatus,
@@ -191,6 +199,7 @@ export default function EnvironmentalForm(): React.ReactElement | null {
     if (isEdit) {
       const entryToSave = {
         ...measurement,
+        ...companyMeta,
         status: computedStatus,
         professionalSignature: measurement.professionalSignature || professional.signature,
         professionalName: measurement.professionalName || professional.name,
@@ -205,6 +214,7 @@ export default function EnvironmentalForm(): React.ReactElement | null {
     }
 
     localStorage.setItem('environmental_measurements_db', JSON.stringify(updated));
+    syncCollection('environmental_measurements_db', updated);
     navigate('/environmental');
   };
 
@@ -277,11 +287,59 @@ export default function EnvironmentalForm(): React.ReactElement | null {
               <>
                                     <div>
                                         <label style={labelSubStyle}>CO2 (ppm)</label>
-                                        <input type="number" value={measurement.parameters.co2} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, co2: e.target.value } })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="400" />
+                                        <input type="number" value={measurement.parameters.co2 || ''} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, co2: e.target.value } })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="400" />
                                     </div>
                                     <div>
                                         <label style={labelSubStyle}>PM2.5 (µg/m³)</label>
-                                        <input type="number" value={measurement.parameters.pm25} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, pm25: e.target.value } })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="15" />
+                                        <input type="number" step="0.1" value={measurement.parameters.pm25 || ''} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, pm25: e.target.value } })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="15" />
+                                    </div>
+                                </>
+              }
+                            {measurement.monitoringType === 'water' &&
+              <>
+                                    <div>
+                                        <label style={labelSubStyle}>pH (6.5 - 8.5)</label>
+                                        <input type="number" step="0.1" value={measurement.parameters.ph || ''} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, ph: e.target.value } })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="7.2" />
+                                    </div>
+                                    <div>
+                                        <label style={labelSubStyle}>Turbidez (NTU)</label>
+                                        <input type="number" step="0.1" value={measurement.parameters.turbidity || ''} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, turbidity: e.target.value } })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="2.0" />
+                                    </div>
+                                    <div>
+                                        <label style={labelSubStyle}>DBO₅ (mg/L)</label>
+                                        <input type="number" step="0.1" value={measurement.parameters.bod || ''} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, bod: e.target.value } })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="25" />
+                                    </div>
+                                    <div>
+                                        <label style={labelSubStyle}>DQO (mg/L)</label>
+                                        <input type="number" step="0.1" value={measurement.parameters.cod || ''} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, cod: e.target.value } })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="80" />
+                                    </div>
+                                </>
+              }
+                            {measurement.monitoringType === 'noise' &&
+              <>
+                                    <div>
+                                        <label style={labelSubStyle}>Nivel Equivalente Leq (dB(A))</label>
+                                        <input type="number" step="0.1" value={measurement.parameters.leq || ''} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, leq: e.target.value } })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="58.5" />
+                                    </div>
+                                    <div>
+                                        <label style={labelSubStyle}>Nivel Máximo Lmax (dB(A))</label>
+                                        <input type="number" step="0.1" value={measurement.parameters.lmax || ''} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, lmax: e.target.value } })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="72.0" />
+                                    </div>
+                                </>
+              }
+                            {measurement.monitoringType === 'emissions' &&
+              <>
+                                    <div>
+                                        <label style={labelSubStyle}>NOx (mg/Nm³)</label>
+                                        <input type="number" step="0.1" value={measurement.parameters.nox || ''} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, nox: e.target.value } })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="120" />
+                                    </div>
+                                    <div>
+                                        <label style={labelSubStyle}>SOx (mg/Nm³)</label>
+                                        <input type="number" step="0.1" value={measurement.parameters.sox || ''} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, sox: e.target.value } })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="90" />
+                                    </div>
+                                    <div>
+                                        <label style={labelSubStyle}>Partículas Totales (mg/Nm³)</label>
+                                        <input type="number" step="0.1" value={measurement.parameters.particulates || ''} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, particulates: e.target.value } })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="30" />
                                     </div>
                                 </>
               }

@@ -30,6 +30,8 @@ import type {
 } from '../types/grounding';
 import { evaluateFullGroundingProtocol } from '../utils/srtProtocols';
 import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
+import { getLocalTodayIso, getLocalDatePlusOneYear } from '../utils/groundingHelpers';
 
 const VISUAL_INSPECTION_CATALOG = [
   'Conductor de protección PE bicolor (verde-amarillo) presente y continuo en todos los tableros y circuitos (AEA 90364-5-54).',
@@ -46,6 +48,7 @@ export default function GroundingProtocolForm(): React.ReactElement | null {
   const navigate = useNavigate();
   const location = useLocation();
   const { activeCompany } = useCompany();
+  const { syncCollection } = useSync();
   const [isEdit, setIsEdit] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
@@ -55,6 +58,7 @@ export default function GroundingProtocolForm(): React.ReactElement | null {
 
   const [protocol, setProtocol] = useState<GroundingProtocol>({
     id: `PAT-${Date.now()}`,
+    companyId: activeCompany?.id,
     razonSocial: activeCompany?.name || '',
     cuit: activeCompany?.cuit || '',
     artNombre: activeCompany?.art || '',
@@ -64,12 +68,8 @@ export default function GroundingProtocolForm(): React.ReactElement | null {
     localidad: '',
     provincia: 'Buenos Aires',
     actividadPrincipal: '',
-    fechaMedicion: new Date().toISOString().split('T')[0],
-    fechaVencimiento: (() => {
-      const d = new Date();
-      d.setFullYear(d.getFullYear() + 1);
-      return d.toISOString().split('T')[0];
-    })(),
+    fechaMedicion: getLocalTodayIso(),
+    fechaVencimiento: getLocalDatePlusOneYear(),
     profesionalNombre: '',
     profesionalMatricula: '',
     profesionalTitulo: 'Lic. en Higiene y Seguridad en el Trabajo',
@@ -77,7 +77,7 @@ export default function GroundingProtocolForm(): React.ReactElement | null {
     instrumentoMarca: 'Megger / CEM',
     instrumentoModelo: 'DET-4TD / DT-5300B',
     instrumentoNroSerie: 'MG-884210',
-    instrumentoFechaCalibracion: new Date().toISOString().split('T')[0],
+    instrumentoFechaCalibracion: getLocalTodayIso(),
     instrumentoCertificadoNro: 'CAL-2026-900',
     instrumentoLaboratorio: 'Laboratorio de Metrología Eléctrica Trazable INTI / SAC',
     tensionSuministro: '380 V Trifásico + Neutro / 220 V',
@@ -206,9 +206,9 @@ export default function GroundingProtocolForm(): React.ReactElement | null {
           profesionalNombre: pd.name || prev.profesionalNombre,
           profesionalMatricula: pd.license || prev.profesionalMatricula,
           profesionalTitulo: pd.profession || prev.profesionalTitulo,
-          razonSocial: pd.company || prev.razonSocial,
-          cuit: pd.cuit || prev.cuit,
-          direccion: pd.address || prev.direccion,
+          razonSocial: prev.razonSocial || pd.company || '',
+          cuit: prev.cuit || pd.cuit || '',
+          direccion: prev.direccion || pd.address || '',
           professionalSignature: sig || prev.professionalSignature,
           professionalStamp: stamp || prev.professionalStamp
         }));
@@ -227,9 +227,7 @@ export default function GroundingProtocolForm(): React.ReactElement | null {
   // Actualizar fecha de vencimiento al cambiar fecha de medición
   const handleFechaMedicionChange = (fecha: string) => {
     try {
-      const d = new Date(fecha);
-      d.setFullYear(d.getFullYear() + 1);
-      const vencimiento = d.toISOString().split('T')[0];
+      const vencimiento = getLocalDatePlusOneYear(fecha);
       setProtocol(prev => ({ ...prev, fechaMedicion: fecha, fechaVencimiento: vencimiento }));
     } catch {
       setProtocol(prev => ({ ...prev, fechaMedicion: fecha }));
@@ -579,6 +577,7 @@ export default function GroundingProtocolForm(): React.ReactElement | null {
     const saved = safeGetLocalStorage<any[]>('grounding_protocols_db', []);
     const recordToSave: GroundingProtocol = {
       ...protocol,
+      companyId: protocol.companyId || activeCompany?.id,
       cumpleNormativa: evaluation.isFullyCompliant,
       updatedAt: new Date().toISOString()
     };
@@ -593,6 +592,7 @@ export default function GroundingProtocolForm(): React.ReactElement | null {
     }
 
     localStorage.setItem('grounding_protocols_db', JSON.stringify(updated));
+    syncCollection('grounding_protocols_db', updated);
     navigate('/grounding');
   };
 

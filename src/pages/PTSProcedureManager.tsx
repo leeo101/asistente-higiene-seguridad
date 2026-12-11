@@ -4,9 +4,10 @@ import {
   Trash2, AlertTriangle, CheckCircle2,
   Users, CheckSquare, Ban, Eye, Edit2, Sparkles,
   FileSpreadsheet, ShieldCheck, X, HardHat, Info,
-  AlertOctagon, Check, ArrowRight, RefreshCw, BookmarkCheck
+  AlertOctagon, Check, ArrowRight, RefreshCw, BookmarkCheck, ClipboardList, Copy
 } from 'lucide-react';
 import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
 import PremiumHeader from '../components/PremiumHeader';
 import AnimatedPage from '../components/AnimatedPage';
 import ConfirmModal from '../components/ConfirmModal';
@@ -23,12 +24,22 @@ import {
 } from '../data/ptsProcedureData';
 import { generatePTSDocumentPdf } from '../utils/ptsPdfGenerator';
 import { getSavedProfessionalData } from '../utils/jsPdfSignatureHelper';
+import { getLocalTodayIso } from '../utils/dateHelper';
+import { safeGetLocalStorage, safeJsonParse } from '../utils/storageHelper';
+import {
+  getLocalDatePlusOneYear,
+  evaluatePtsReviewStatus,
+  incrementPtsVersion,
+  filterPtsByCompany,
+  buildPtsCapaPayload,
+} from '../utils/ptsHelpers';
 import SignatureCanvas from '../components/SignatureCanvas';
 
 const STORAGE_KEY = 'hys_pts_procedures_data';
 
 export default function PTSProcedureManager(): React.ReactElement | null {
   const { activeCompany } = useCompany();
+  const { syncCollection, syncPulse } = useSync();
 
   // Estados principales
   const [procedures, setProcedures] = useState<PTSProcedure[]>([]);
@@ -56,8 +67,8 @@ export default function PTSProcedureManager(): React.ReactElement | null {
     category: 'operaciones_generales',
     categoryLabel: 'Operaciones Generales de Planta',
     status: 'vigente',
-    effectiveDate: new Date().toISOString().split('T')[0],
-    nextReviewDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+    effectiveDate: getLocalTodayIso(),
+    nextReviewDate: getLocalDatePlusOneYear(),
     objective: '',
     scope: '',
     responsibilities: '• Operador: Cumplir estrictamente el presente procedimiento y usar EPP.\n• Supervisor: Verificar condiciones seguras antes de iniciar tareas.\n• Servicio HyS: Auditar el cumplimiento y actualizar el documento.',
@@ -102,40 +113,53 @@ export default function PTSProcedureManager(): React.ReactElement | null {
     workerName: '',
     workerDni: '',
     sector: '',
-    acknowledgedDate: new Date().toISOString().split('T')[0],
+    acknowledgedDate: getLocalTodayIso(),
     signed: true
   });
 
-  // Carga inicial de datos con almacenamiento en LocalStorage
+  // Carga inicial de datos (sin re-seeding tras borrado) + syncPulse + storage
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setProcedures(parsed);
+    const loadPts = () => {
+      try {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (stored !== null) {
+          const parsed = safeJsonParse<PTSProcedure[]>(stored, []);
+          setProcedures(Array.isArray(parsed) ? parsed : []);
           return;
         }
+        setProcedures(DEFAULT_PTS_PROCEDURES);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_PTS_PROCEDURES));
+      } catch {
+        setProcedures(DEFAULT_PTS_PROCEDURES);
       }
-      setProcedures(DEFAULT_PTS_PROCEDURES);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_PTS_PROCEDURES));
-    } catch {
-      setProcedures(DEFAULT_PTS_PROCEDURES);
-    }
-  }, []);
+    };
+
+    loadPts();
+    const handleStorage = (ev: StorageEvent) => {
+      if (ev.key === STORAGE_KEY) loadPts();
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [syncPulse]);
 
   const saveProceduresToStorage = (updatedList: PTSProcedure[]) => {
     setProcedures(updatedList);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedList));
+      syncCollection(STORAGE_KEY, updatedList);
     } catch (e) {
       console.error('Error guardando PTS:', e);
     }
   };
 
+  const companyProcedures = useMemo(
+    () => filterPtsByCompany(procedures as any, activeCompany) as PTSProcedure[],
+    [procedures, activeCompany]
+  );
+
   // Filtrado de procedimientos
   const filteredProcedures = useMemo(() => {
-    return procedures.filter(proc => {
+    return companyProcedures.filter(proc => {
       const matchesSearch =
         proc.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
         proc.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -144,13 +168,43 @@ export default function PTSProcedureManager(): React.ReactElement | null {
       const matchesStatus = selectedStatus === 'all' || proc.status === selectedStatus;
       return matchesSearch && matchesCat && matchesStatus;
     });
-  }, [procedures, searchTerm, selectedCategory, selectedStatus]);
+  }, [companyProcedures, searchTerm, selectedCategory, selectedStatus]);
 
-  // KPIs
-  const totalProcedures = procedures.length;
-  const activeCount = procedures.filter(p => p.status === 'vigente').length;
-  const reviewCount = procedures.filter(p => p.status === 'en_revision').length;
-  const totalSignedWorkers = procedures.reduce((acc, p) => acc + (p.acknowledgements?.length || 0), 0);
+  // KPIs (filtrados por empresa activa)
+  const totalProcedures = companyProcedures.length;
+  const activeCount = companyProcedures.filter(p => p.status === 'vigente').length;
+  const reviewCount = companyProcedures.filter(p => p.status === 'en_revision').length;
+  const totalSignedWorkers = companyProcedures.reduce((acc, p) => acc + (p.acknowledgements?.length || 0), 0);
+
+  // Nueva revisión (incrementa Rev. 01 -> Rev. 02)
+  const handleNewRevision = (proc: PTSProcedure) => {
+    const nextVersion = incrementPtsVersion(proc.version);
+    const revised: PTSProcedure & { companyId?: string; companyName?: string } = {
+      ...proc,
+      id: `pts-${Date.now()}`,
+      version: nextVersion,
+      status: 'vigente',
+      effectiveDate: getLocalTodayIso(),
+      nextReviewDate: getLocalDatePlusOneYear(),
+      acknowledgements: [],
+      createdAt: getLocalTodayIso(),
+      companyId: (proc as any).companyId || activeCompany?.id,
+      companyName: (proc as any).companyName || activeCompany?.name || '',
+    };
+    const updatedOld = procedures.map(p => (p.id === proc.id ? { ...p, status: 'obsoleto' as const } : p));
+    saveProceduresToStorage([revised, ...updatedOld]);
+    toast.success(`Nueva versión creada: ${proc.code} (${nextVersion})`);
+  };
+
+  // Generar CAPA para PTS con revisión vencida o en revisión
+  const handleCreateCapa = (proc: PTSProcedure) => {
+    const payload = buildPtsCapaPayload(proc, activeCompany?.name);
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success(`Acción Correctiva (CAPA) generada para ${proc.code}`);
+  };
 
   // Manejo de apertura de modal para crear
   const handleOpenCreateModal = () => {
@@ -226,7 +280,9 @@ export default function PTSProcedureManager(): React.ReactElement | null {
               ...p,
               ...formData,
               category: catKey,
-              categoryLabel: catLabel
+              categoryLabel: catLabel,
+              companyId: (p as any).companyId || activeCompany?.id,
+              companyName: (p as any).companyName || activeCompany?.name || ''
             } as PTSProcedure)
           : p
       );
@@ -239,7 +295,8 @@ export default function PTSProcedureManager(): React.ReactElement | null {
         category: catKey,
         categoryLabel: catLabel,
         acknowledgements: formData.acknowledgements || [],
-        createdAt: new Date().toISOString().split('T')[0]
+        createdAt: getLocalTodayIso(),
+        ...(activeCompany ? { companyId: activeCompany.id, companyName: activeCompany.name } : {})
       };
       saveProceduresToStorage([newProc, ...procedures]);
       toast.success('Nuevo PTS incorporado al catálogo');
@@ -404,15 +461,15 @@ export default function PTSProcedureManager(): React.ReactElement | null {
     }
   };
 
-  // Exportar a CSV
+  // Exportar a CSV (filtrado por empresa activa y fecha local)
   const handleExportCSV = () => {
-    if (procedures.length === 0) {
+    if (companyProcedures.length === 0) {
       toast.error('No hay procedimientos para exportar');
       return;
     }
 
     const headers = ['Código', 'Versión', 'Título', 'Categoría', 'Estado', 'Fecha Vigencia', 'Próxima Revisión', 'Cant. Pasos', 'Trabajadores Notificados'];
-    const rows = procedures.map(p => [
+    const rows = companyProcedures.map(p => [
       p.code,
       p.version,
       `"${p.title.replace(/"/g, '""')}"`,
@@ -429,7 +486,7 @@ export default function PTSProcedureManager(): React.ReactElement | null {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `Inventario_Procedimientos_PTS_${new Date().toISOString().split('T')[0]}.csv`;
+    link.download = `Inventario_Procedimientos_PTS_${getLocalTodayIso()}.csv`;
     link.click();
     URL.revokeObjectURL(url);
     toast.success('Inventario descargado en formato CSV');
@@ -573,7 +630,9 @@ export default function PTSProcedureManager(): React.ReactElement | null {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {filteredProcedures.map(proc => {
               const catInfo = PTS_CATEGORY_LABELS[proc.category] || { label: proc.categoryLabel, color: '#6366f1' };
-              const isExpired = new Date(proc.nextReviewDate) < new Date();
+              const reviewEval = evaluatePtsReviewStatus(proc.nextReviewDate);
+              const isExpired = reviewEval.status === 'overdue';
+              const needsCapa = isExpired || proc.status === 'en_revision';
 
               return (
                 <div
@@ -636,8 +695,8 @@ export default function PTSProcedureManager(): React.ReactElement | null {
                       </div>
                       <div className="flex items-center gap-1.5">
                         <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span className={isExpired ? 'text-rose-400 font-semibold' : ''}>
-                          Rev: {proc.nextReviewDate}
+                        <span className={isExpired ? 'text-rose-400 font-semibold' : reviewEval.status === 'expiring' ? 'text-amber-400 font-semibold' : ''}>
+                          {isExpired ? reviewEval.label : reviewEval.status === 'expiring' ? reviewEval.label : `Rev: ${proc.nextReviewDate}`}
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5">
@@ -682,6 +741,23 @@ export default function PTSProcedureManager(): React.ReactElement | null {
                       </button>
 
                       <div className="flex items-center gap-1">
+                        {needsCapa && (
+                          <button
+                            onClick={() => handleCreateCapa(proc)}
+                            className="px-2 py-1 rounded-lg bg-rose-600/20 text-rose-300 border border-rose-500/30 hover:bg-rose-600/30 text-[10px] font-bold flex items-center gap-1 transition-colors"
+                            title="Generar Acción Correctiva (CAPA) por revisión vencida o pendiente"
+                          >
+                            <ClipboardList className="w-3 h-3" />
+                            CAPA
+                          </button>
+                        )}
+                        <button
+                          onClick={() => handleNewRevision(proc)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-300 hover:bg-slate-800 transition-colors"
+                          title="Crear nueva revisión (incrementar versión)"
+                        >
+                          <Copy className="w-3.5 h-3.5" />
+                        </button>
                         <button
                           onClick={() => handleEditProcedure(proc)}
                           className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-300 hover:bg-slate-800 transition-colors"

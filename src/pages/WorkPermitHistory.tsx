@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ShieldCheck, Calendar, Building2, Trash2, Share2,
-  Eye, QrCode, Plus, Download, Clock, Flame, CheckCircle2, Construction
+  Eye, QrCode, Plus, Download, Clock, Flame, CheckCircle2, Construction, ClipboardList
 } from 'lucide-react';
 import ShareModal from '../components/ShareModal';
 import WorkPermitPdfGenerator from '../components/WorkPermitPdfGenerator';
@@ -11,18 +11,29 @@ import { downloadCSV } from '../services/exportCsv';
 import { usePaywall } from '../hooks/usePaywall';
 import { useSync } from '../contexts/SyncContext';
 import { useAuth } from '../contexts/AuthContext';
+import { useCompany } from '../contexts/CompanyContext';
 import toast from 'react-hot-toast';
 import { permitTypes } from '../data/workPermits';
 import { DataTable } from '../components/DataTable';
 import AnimatedPage from '../components/AnimatedPage';
 import PremiumHeader from '../components/PremiumHeader';
 import ConfirmModal from '../components/ConfirmModal';
+import { getLocalTodayIso } from '../utils/dateHelper';
+import { safeGetLocalStorage } from '../utils/storageHelper';
+import {
+  formatPermitLocalDate,
+  evaluatePermitValidity,
+  filterPermitsByCompany,
+  hasPermitBlockingFailures,
+  buildWorkPermitCapaPayload,
+} from '../utils/workPermitHelpers';
 
 export default function WorkPermitHistory(): React.ReactElement | null {
   const { requirePro } = usePaywall();
   const navigate = useNavigate();
-  const { syncCollection } = useSync();
+  const { syncCollection, syncPulse } = useSync();
   const { currentUser } = useAuth();
+  const { activeCompany } = useCompany();
   const [history, setHistory] = useState<any[]>([]);
   const [filterType, setFilterType] = useState('all');
   const [qrTarget, setQrTarget] = useState<any>(null);
@@ -31,11 +42,25 @@ export default function WorkPermitHistory(): React.ReactElement | null {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    const saved = localStorage.getItem('work_permits_history');
-    if (saved) {
-      try { setHistory(JSON.parse(saved)); } catch (e) {}
-    }
-  }, []);
+    const loadData = () => {
+      setHistory(safeGetLocalStorage<any[]>('work_permits_history', []));
+    };
+    loadData();
+    const handleStorage = (ev: StorageEvent) => {
+      if (ev.key === 'work_permits_history') loadData();
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [syncPulse]);
+
+  const handleCreateCapa = (permit: any) => {
+    const payload = buildWorkPermitCapaPayload(permit);
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success('Acción Correctiva (CAPA) creada para este permiso');
+  };
 
   const executeDelete = async () => {
     if (confirmModal.payload) {
@@ -48,38 +73,45 @@ export default function WorkPermitHistory(): React.ReactElement | null {
     setConfirmModal({ isOpen: false, payload: null });
   };
 
+  const companyHistory = useMemo(
+    () => filterPermitsByCompany(history, activeCompany),
+    [history, activeCompany]
+  );
+
   const handleExportCSV = () => {
     const rows = filteredHistory.map((i) => ({
       'ID Permiso': i.id || '',
+      'N° Permiso': i.numeroPermiso || '',
       'Fecha': i.fecha || '',
       'Empresa': i.empresa || '',
       'Obra / Sector': i.obra || '',
       'Tipo de Tarea': permitTypes.find((t) => t.id === i.tipoPermiso)?.label || 'Permiso',
       'Hora Inicio': i.validezDesde || '',
       'Hora Fin': i.validezHasta || '',
+      'Vigencia': evaluatePermitValidity(i.fecha, i.validezDesde, i.validezHasta).label,
       'Estado': i.estado || 'Borrador'
     }));
-    downloadCSV(rows, `Permisos_de_Trabajo_${new Date().toISOString().split('T')[0]}.csv`);
+    downloadCSV(rows, `Permisos_de_Trabajo_${getLocalTodayIso()}.csv`);
     toast.success('📊 Registro de Permisos de Trabajo exportado');
   };
 
   const filteredHistory = useMemo(() => {
-    return history.filter((item: any) => {
+    return companyHistory.filter((item: any) => {
       if (filterType === 'all') return true;
       if (filterType === 'aprobado') return item.estado === 'Aprobado';
       if (filterType === 'pendiente') return item.estado !== 'Aprobado';
       if (filterType === 'criticos') return ['altura', 'fuego', 'confinado', 'electrico'].includes(item.tipoPermiso);
       return item.tipoPermiso === filterType;
     });
-  }, [history, filterType]);
+  }, [companyHistory, filterType]);
 
   const stats = useMemo(() => {
-    const total = history.length;
-    const aprobados = history.filter((h: any) => h.estado === 'Aprobado').length;
-    const pendientes = history.filter((h: any) => h.estado !== 'Aprobado').length;
-    const criticos = history.filter((h: any) => ['altura', 'fuego', 'confinado', 'electrico'].includes(h.tipoPermiso)).length;
+    const total = companyHistory.length;
+    const aprobados = companyHistory.filter((h: any) => h.estado === 'Aprobado').length;
+    const pendientes = companyHistory.filter((h: any) => h.estado !== 'Aprobado').length;
+    const criticos = companyHistory.filter((h: any) => ['altura', 'fuego', 'confinado', 'electrico'].includes(h.tipoPermiso)).length;
     return { total, aprobados, pendientes, criticos };
-  }, [history]);
+  }, [companyHistory]);
 
   const columns = [
     {
@@ -89,7 +121,7 @@ export default function WorkPermitHistory(): React.ReactElement | null {
       render: (item: any) => (
         <span style={{ color: '#000000', fontWeight: '900', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '4px' }}>
           <Calendar size={14} className="text-amber-500" />
-          {item.fecha ? new Date(item.fecha).toLocaleDateString('es-AR') : '-'}
+          {formatPermitLocalDate(item.fecha)}
         </span>
       )
     },
@@ -124,22 +156,37 @@ export default function WorkPermitHistory(): React.ReactElement | null {
       accessor: 'estado',
       render: (item: any) => {
         const isApproved = item.estado === 'Aprobado';
+        const validity = evaluatePermitValidity(item.fecha, item.validezDesde, item.validezHasta);
         return (
-          <span style={{
-            backgroundColor: isApproved ? '#f0fdf4' : '#fffbeb',
-            color: isApproved ? '#15803d' : '#b45309',
-            border: `1px solid ${isApproved ? '#bbf7d0' : '#fde68a'}`,
-            padding: '4px 10px',
-            borderRadius: '6px',
-            fontWeight: '900',
-            fontSize: '12px',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '4px'
-          }}>
-            {isApproved ? <CheckCircle2 size={13} /> : <Clock size={13} />}
-            {isApproved ? 'Aprobado' : 'Borrador / Pendiente'}
-          </span>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-start' }}>
+            <span style={{
+              backgroundColor: isApproved ? '#f0fdf4' : '#fffbeb',
+              color: isApproved ? '#15803d' : '#b45309',
+              border: `1px solid ${isApproved ? '#bbf7d0' : '#fde68a'}`,
+              padding: '4px 10px',
+              borderRadius: '6px',
+              fontWeight: '900',
+              fontSize: '12px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px'
+            }}>
+              {isApproved ? <CheckCircle2 size={13} /> : <Clock size={13} />}
+              {isApproved ? 'Aprobado' : 'Borrador / Pendiente'}
+            </span>
+            {validity.status !== 'unknown' && (
+              <span style={{
+                backgroundColor: validity.status === 'active' ? '#dcfce7' : validity.status === 'expired' ? '#fee2e2' : '#e0f2fe',
+                color: validity.status === 'active' ? '#166534' : validity.status === 'expired' ? '#b91c1c' : '#0369a1',
+                padding: '2px 8px',
+                borderRadius: '999px',
+                fontWeight: '800',
+                fontSize: '10px'
+              }}>
+                {validity.label} ({item.validezDesde || '08:00'}–{item.validezHasta || '18:00'})
+              </span>
+            )}
+          </div>
         );
       }
     },
@@ -147,7 +194,15 @@ export default function WorkPermitHistory(): React.ReactElement | null {
       header: 'Acciones',
       accessor: 'id',
       render: (item: any) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+          {hasPermitBlockingFailures(item) && (
+            <button
+              onClick={() => handleCreateCapa(item)}
+              title="Generar Acción Correctiva (CAPA) por desvío bloqueante"
+              style={{ backgroundColor: '#b91c1c', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              <ClipboardList size={12} /> CAPA
+            </button>
+          )}
           <button
             onClick={() => navigate('/work-permit', { state: { editData: item } })}
             title="Editar Permiso"

@@ -18,6 +18,8 @@ import ConfinedSpacePdf from '../components/ConfinedSpacePdf';
 import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
 import Breadcrumbs from '../components/Breadcrumbs';
 import PremiumHeader from '../components/PremiumHeader';
+import AnimatedPage from '../components/AnimatedPage';
+import { DataTable } from '../components/DataTable';
 import ConfirmModal from '../components/ConfirmModal';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import {
@@ -104,6 +106,7 @@ export default function ConfinedSpace(): React.ReactElement | null {
   const [activePermits, setActivePermits] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
+  const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' ? window.innerWidth < 768 : false);
   const [activeTab, setActiveTab] = useState('permits');
   const [showAtmosphericModal, setShowAtmosphericModal] = useState(false);
   const [currentPermitForReading, setCurrentPermitForReading] = useState(null);
@@ -117,8 +120,9 @@ export default function ConfinedSpace(): React.ReactElement | null {
   const handleDirectPrint = (item: any) => {
     requirePro(() => {
       setDirectPrintItem(item);
+      const docTitle = `PTSEC_Confinado_${String(item?.spaceName || 'Recinto').replace(/\s+/g, '_')}`;
       setTimeout(() => {
-        printElementAsDocument('confined-space-direct-print');
+        printElementAsDocument('confined-space-direct-print', docTitle, false);
       }, 150);
     });
   };
@@ -197,6 +201,9 @@ export default function ConfinedSpace(): React.ReactElement | null {
     };
 
     window.addEventListener('storage', handleStorageChange);
+    const handleResize = () => setIsMobile(window.innerWidth < 768);
+    handleResize();
+    window.addEventListener('resize', handleResize);
 
     const params = new URLSearchParams(window.location.search);
     if (params.get('created')) {
@@ -206,6 +213,7 @@ export default function ConfinedSpace(): React.ReactElement | null {
 
     return () => {
       window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('resize', handleResize);
     };
   }, [syncPulse]);
 
@@ -356,30 +364,189 @@ export default function ConfinedSpace(): React.ReactElement | null {
   const activeCompanyName = activeCompany?.name?.trim().toLowerCase() || '';
   const activeCompanyCuit = activeCompany?.cuit?.trim() || '';
 
-  const filteredPermits = permits.filter((p) => {
-    const matchesCompany = !activeCompany || (
+  const companyPermits = permits.filter((p: any) => {
+    if (!activeCompany) return true;
+    return (
       (!p.companyName && !p.cuit) ||
       (activeCompanyCuit && p.cuit === activeCompanyCuit) ||
       (activeCompanyName && (p.companyName || '').toLowerCase().includes(activeCompanyName))
     );
-    const matchesSearch = (p.spaceName || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (p.location || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (p.companyName || '').toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = filterStatus === 'all' || p.status === filterStatus;
-    return matchesCompany && matchesSearch && matchesStatus;
   });
 
-  // Estadísticas
+  const isPermitAlert = (p: any) =>
+    p.status === 'suspended' || p.isSafeToEnter === false || p.atmosphericStatus === 'danger';
+
+  const filteredPermits = companyPermits.filter((p: any) => {
+    const matchesSearch =
+      (p.spaceName || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (p.location || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (p.companyName || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (p.team?.attendant || '').toLowerCase().includes(searchTerm.toLowerCase());
+    if (!matchesSearch) return false;
+    if (filterStatus === 'all') return true;
+    if (filterStatus === 'alert') return isPermitAlert(p);
+    return p.status === filterStatus;
+  });
+
+  // Estadísticas (filtradas por empresa activa)
   const stats = {
-    total: permits.length,
-    active: activePermits.length,
-    pending: permits.filter((p) => p.status === 'pending').length,
-    completed: permits.filter((p) => p.status === 'completed').length,
-    spaceTypes: permits.reduce((acc, p) => {
+    total: companyPermits.length,
+    active: companyPermits.filter((p: any) => p.status === 'active').length,
+    pending: companyPermits.filter((p: any) => p.status === 'pending' || p.status === 'draft').length,
+    completed: companyPermits.filter((p: any) => p.status === 'completed').length,
+    alert: companyPermits.filter((p: any) => isPermitAlert(p)).length,
+    spaceTypes: companyPermits.reduce((acc: any, p: any) => {
       if (p.spaceType) acc[p.spaceType] = (acc[p.spaceType] || 0) + 1;
       return acc;
-    }, {})
+    }, {}),
   };
+
+  const columns = [
+    {
+      header: 'Recinto / Ubicación',
+      accessor: 'spaceName',
+      render: (item: any) => {
+        const stType = CONFINED_SPACE_TYPES.find((t) => t.id === item.spaceType);
+        return (
+          <div className="flex flex-col">
+            <span className="font-black text-[13px] text-slate-900 dark:text-white">
+              {stType ? `${stType.icon} ` : '🕳️ '}
+              {item.spaceName || 'Sin Nombre'}
+            </span>
+            <span className="font-semibold text-[11px] text-slate-500 dark:text-slate-400">
+              📍 {item.location || 'Sin ubicación'} {item.team?.attendant ? `· Vigía: ${item.team.attendant}` : ''}
+            </span>
+          </div>
+        );
+      },
+    },
+    {
+      header: 'Atmósfera',
+      accessor: 'atmosphericStatus',
+      render: (item: any) => {
+        const g = item.gasMonitoring || {};
+        const safe = item.isSafeToEnter !== false && item.atmosphericStatus !== 'danger';
+        return (
+          <div className="flex flex-col gap-0.5">
+            <span className={`text-[11px] font-black ${safe ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
+              {safe ? '✓ Atmósfera Segura' : '✗ Alerta de Gases'}
+            </span>
+            <span className="text-[10px] font-mono font-bold text-slate-500">
+              O₂:{g.o2 || '-'}% · LEL:{g.lel || '-'}% · CO:{g.co || '-'}
+            </span>
+          </div>
+        );
+      },
+    },
+    {
+      header: 'Fecha',
+      accessor: 'createdAt',
+      render: (item: any) => (
+        <span className="font-extrabold text-xs text-slate-800 dark:text-slate-200">
+          {item.createdAt ? new Date(item.createdAt).toLocaleDateString('es-AR') : '—'}
+        </span>
+      ),
+    },
+    {
+      header: 'Estado',
+      accessor: 'status',
+      render: (item: any) => {
+        const st = (PERMIT_STATUS as any)[item.status] || PERMIT_STATUS.draft;
+        return (
+          <span
+            style={{
+              backgroundColor: st.bg,
+              color: st.color,
+              border: `1px solid ${st.color}40`,
+              padding: '4px 10px',
+              borderRadius: '9999px',
+              fontSize: '11px',
+              fontWeight: '900',
+              display: 'inline-block',
+            }}
+          >
+            {st.label}
+          </span>
+        );
+      },
+    },
+    {
+      header: 'Acciones',
+      accessor: 'id',
+      render: (item: any) => (
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {isPermitAlert(item) && (
+            <button
+              onClick={() => createCapaForPermit(item)}
+              title="Generar CAPA por desvío crítico"
+              style={{ padding: '4px 8px', minHeight: 'unset' }}
+              className="rounded-md bg-rose-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+            >
+              <ShieldAlert size={12} /> CAPA
+            </button>
+          )}
+          <button
+            onClick={() => {
+              setCurrentPermitForReading(item);
+              setShowAtmosphericModal(true);
+            }}
+            title="Registrar lectura de gases"
+            style={{ padding: '4px 8px', minHeight: 'unset' }}
+            className="rounded-md bg-indigo-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+          >
+            <Activity size={12} /> Gases
+          </button>
+          <button
+            onClick={() => handlePreview(item)}
+            title="Vista Previa A4"
+            style={{ padding: '4px 8px', minHeight: 'unset' }}
+            className="rounded-md bg-sky-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+          >
+            <Eye size={12} /> Previa
+          </button>
+          <button
+            onClick={() => handleDirectPrint(item)}
+            title="Imprimir PDF Directo"
+            style={{ padding: '4px 8px', minHeight: 'unset' }}
+            className="rounded-md bg-teal-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+          >
+            <Printer size={12} /> PDF
+          </button>
+          <button
+            onClick={() => navigate('/confined-space/new', { state: { editData: item } })}
+            style={{ padding: '4px 8px', minHeight: 'unset' }}
+            className="rounded-md bg-amber-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+          >
+            <Edit3 size={12} /> Editar
+          </button>
+          <button
+            onClick={() => clonePermit(item)}
+            title="Clonar para nuevo turno"
+            style={{ padding: '4px 8px', minHeight: 'unset' }}
+            className="rounded-md bg-blue-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+          >
+            <Copy size={12} />
+          </button>
+          <button
+            onClick={() => requirePro(() => setShareItem(item))}
+            title="Compartir PDF"
+            style={{ padding: '4px 8px', minHeight: 'unset' }}
+            className="rounded-md bg-emerald-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+          >
+            <Share2 size={12} />
+          </button>
+          <button
+            onClick={() => deletePermit(item.id)}
+            title="Eliminar"
+            style={{ padding: '4px 8px', minHeight: 'unset' }}
+            className="rounded-md bg-red-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+          >
+            <Trash2 size={12} />
+          </button>
+        </div>
+      ),
+    },
+  ];
 
   const exportToCsv = () => {
     if (permits.length === 0) {
@@ -432,10 +599,12 @@ export default function ConfinedSpace(): React.ReactElement | null {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   return (
-    <div className="container pb-[6rem]">
+    <AnimatedPage>
+      <div className="container pb-[6rem] min-h-[100vh] flex flex-col pt-4">
       {/* Modal de Previsualización A4 Realista */}
       {previewItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in">
@@ -455,23 +624,34 @@ export default function ConfinedSpace(): React.ReactElement | null {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 <button
                   onClick={() => handleDownloadPreviewPdf(previewItem)}
                   disabled={isDownloadingPdf}
-                  className="flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-white bg-sky-600 hover:bg-sky-500 disabled:opacity-60 rounded-xl shadow-lg transition-all cursor-pointer"
+                  style={{ padding: '8px 12px', minHeight: 'unset' }}
+                  className="flex items-center gap-2 text-xs font-bold text-white bg-sky-600 hover:bg-sky-500 disabled:opacity-60 rounded-xl shadow-lg transition-all cursor-pointer"
                 >
-                  <Download size={16} /> {isDownloadingPdf ? 'Generando...' : 'Descargar PDF'}
+                  <Download size={16} /> <span className="hidden sm:inline">{isDownloadingPdf ? 'Generando...' : 'Descargar'}</span>
                 </button>
                 <button
-                  onClick={() => requirePro(() => printElementAsDocument('confined-space-table-preview'))}
-                  className="flex items-center gap-2 px-4 py-2 text-xs font-bold text-slate-950 bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-500 hover:to-teal-600 rounded-xl shadow-lg shadow-emerald-500/20 transition-all cursor-pointer"
+                  onClick={() =>
+                    requirePro(() =>
+                      printElementAsDocument(
+                        'confined-space-table-preview',
+                        `PTSEC_Confinado_${String(previewItem?.spaceName || 'Recinto').replace(/\s+/g, '_')}`,
+                        false
+                      )
+                    )
+                  }
+                  style={{ padding: '8px 14px', minHeight: 'unset' }}
+                  className="flex items-center gap-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-xl shadow-lg transition-all cursor-pointer"
                 >
-                  <Printer size={16} /> Imprimir / PDF
+                  <Printer size={16} /> <span className="hidden sm:inline">Imprimir / PDF</span>
                 </button>
                 <button
                   onClick={() => setPreviewItem(null)}
-                  className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer"
+                  style={{ padding: 0, minHeight: 'unset' }}
+                  className="w-9 h-9 flex items-center justify-center text-slate-300 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer"
                   title="Cerrar vista previa"
                 >
                   <XCircle size={20} />
@@ -479,8 +659,8 @@ export default function ConfinedSpace(): React.ReactElement | null {
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 sm:p-8 bg-slate-950/70 flex justify-center">
-              <div className="w-full max-w-[210mm] bg-white rounded-lg shadow-2xl overflow-hidden border border-slate-300">
+            <div className="flex-1 overflow-auto p-3 sm:p-6 bg-slate-950/70">
+              <div className="w-fit min-w-[210mm] mx-auto bg-white rounded-lg shadow-2xl overflow-hidden border border-slate-300">
                 <ConfinedSpacePdf
                   data={previewItem}
                   customId="confined-space-table-preview"
@@ -527,195 +707,341 @@ export default function ConfinedSpace(): React.ReactElement | null {
 
       <PremiumHeader
         title="Espacios Confinados"
-        subtitle={`Res. S.R.T. N° 953/10 & Res. 295/03 • ${activePermits.length} permisos activos`}
+        subtitle="Res. S.R.T. N° 953/10 & Res. 295/03 • Permisos PTSEC, monitoreo atmosférico y rescate"
         icon={<Tent size={36} color="#ffffff" />}
       />
 
-      <div className="flex items-center justify-between gap-[1rem] mb-[1.5rem] flex-wrap w-full">
-        <div className="flex gap-[0.75rem] items-center">
-          <button
-            type="button"
-            onClick={exportToCsv}
-            className="p-[0.7rem_1.2rem] rounded-[12px] border border-slate-300 bg-white hover:bg-slate-50 font-bold text-xs cursor-pointer flex items-center gap-2 shadow-xs text-slate-700 transition-all"
-          >
-            <Download size={16} className="text-emerald-600" /> Exportar CSV Oficial
-          </button>
-        </div>
-        <button
-          type="button"
-          onClick={(e) => {
-            e.preventDefault();
-            navigate('/confined-space/new');
-          }} 
-          style={{ backgroundColor: '#16a34a', color: '#ffffff', zIndex: 50, position: 'relative' }}
-          className="ml-auto p-[0.8rem_1.5rem] rounded-[12px] border-none font-[800] text-[0.95rem] cursor-pointer flex items-center gap-[0.5rem] shadow-[0_4px_15px_rgba(22,163,74,0.3)] transition-[all_0.2s] whitespace-nowrap"
+      {/* Top Summary Cards (KPIs) — Estilo Aptitudes Médicas */}
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mt-6">
+        <div
+          onClick={() => {
+            setActiveTab('permits');
+            setFilterStatus('all');
+          }}
+          className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+            activeTab === 'permits' && filterStatus === 'all'
+              ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-500 shadow-md'
+              : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-blue-400'
+          }`}
         >
-          <Plus size={20} color="#ffffff" strokeWidth={2.5} /> Nuevo Permiso PTSEC
-        </button>
+          <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 mb-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider">Total</span>
+            <Tent size={18} />
+          </div>
+          <div className="text-2xl font-black text-slate-900 dark:text-white">{stats.total}</div>
+          <span className="text-[11px] text-slate-500">Permisos cargados</span>
+        </div>
+
+        <div
+          onClick={() => {
+            setActiveTab('permits');
+            setFilterStatus('active');
+          }}
+          className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+            activeTab === 'permits' && filterStatus === 'active'
+              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 shadow-md'
+              : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-emerald-400'
+          }`}
+        >
+          <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 mb-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider">Activos</span>
+            <CheckCircle2 size={18} />
+          </div>
+          <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{stats.active}</div>
+          <span className="text-[11px] text-slate-500">Ingreso habilitado</span>
+        </div>
+
+        <div
+          onClick={() => {
+            setActiveTab('permits');
+            setFilterStatus('pending');
+          }}
+          className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+            activeTab === 'permits' && filterStatus === 'pending'
+              ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 shadow-md'
+              : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-amber-400'
+          }`}
+        >
+          <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider">Pendientes</span>
+            <Clock size={18} />
+          </div>
+          <div className="text-2xl font-black text-amber-600 dark:text-amber-400">{stats.pending}</div>
+          <span className="text-[11px] text-slate-500">Por autorizar</span>
+        </div>
+
+        <div
+          onClick={() => {
+            setActiveTab('permits');
+            setFilterStatus('completed');
+          }}
+          className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+            activeTab === 'permits' && filterStatus === 'completed'
+              ? 'bg-purple-50 dark:bg-purple-950/40 border-purple-500 shadow-md'
+              : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-purple-400'
+          }`}
+        >
+          <div className="flex items-center justify-between text-purple-600 dark:text-purple-400 mb-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider">Completados</span>
+            <CheckSquare size={18} />
+          </div>
+          <div className="text-2xl font-black text-purple-600 dark:text-purple-400">{stats.completed}</div>
+          <span className="text-[11px] text-slate-500">Jornadas cerradas</span>
+        </div>
+
+        <div
+          onClick={() => {
+            setActiveTab('permits');
+            setFilterStatus('alert');
+          }}
+          className={`col-span-2 md:col-span-1 p-4 rounded-2xl border transition-all cursor-pointer ${
+            activeTab === 'permits' && filterStatus === 'alert'
+              ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-500 shadow-md'
+              : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-rose-400'
+          }`}
+        >
+          <div className="flex items-center justify-between text-rose-600 dark:text-rose-400 mb-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider">Alertas / Susp.</span>
+            <XCircle size={18} />
+          </div>
+          <div className="text-2xl font-black text-rose-600 dark:text-rose-400">{stats.alert}</div>
+          <span className="text-[11px] text-slate-500">Requiere acción</span>
+        </div>
       </div>
 
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-[1rem] mb-[2rem]">
-        
-                <StatCard
-          icon={<FileText size={24} />}
-          label="Total Permisos"
-          value={stats.total}
-          color="#3B82F6"
-          gradient="linear-gradient(135deg, #3B82F6, #1D4ED8)" />
-        
-                <StatCard
-          icon={<CheckCircle2 size={24} />}
-          label="Permisos Activos"
-          value={stats.active}
-          color="#16a34a"
-          gradient="linear-gradient(135deg, #16a34a, #059669)" />
-        
-                <StatCard
-          icon={<Clock size={24} />}
-          label="Pendientes"
-          value={stats.pending}
-          color="#f59e0b"
-          gradient="linear-gradient(135deg, #f59e0b, #d97706)" />
-        
-                <StatCard
-          icon={<CheckSquare size={24} />}
-          label="Completados"
-          value={stats.completed}
-          color="#8b5cf6"
-          gradient="linear-gradient(135deg, #8b5cf6, #7c3aed)" />
-        
-            </div>
+      {/* Buscador, Herramientas, Filtros y Tabla / Tarjetas — Estilo Aptitudes Médicas */}
+      <div className="mt-6 space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          {/* Input de Búsqueda */}
+          <div className="relative flex-1 max-w-md">
+            <Search
+              size={16}
+              className="text-slate-400 pointer-events-none z-10 absolute left-3 top-1/2 -translate-y-1/2"
+            />
+            <input
+              type="text"
+              placeholder="Buscar recinto, ubicación o vigía..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              style={{ paddingLeft: '2.25rem', marginBottom: 0 }}
+              className="w-full py-2 pr-3 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-900 dark:text-white shadow-xs focus:border-blue-500 outline-none transition-all"
+            />
+          </div>
 
-            {/* Tabs */}
-            <div className="flex gap-[0.5rem] mb-[1.5rem] border-b-2 border-[var(--color-border)] pb-[0.5rem] flex-wrap">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveTab(activeTab === 'preentry' ? 'permits' : 'preentry')}
+              style={{ padding: '8px 12px', minHeight: 'unset' }}
+              className={`rounded-xl border text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5 ${
+                activeTab === 'preentry'
+                  ? 'bg-slate-900 text-amber-300 border-amber-400'
+                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700'
+              }`}
+            >
+              <Shield size={14} /> Pre-Entrada
+            </button>
 
+            <button
+              type="button"
+              onClick={() => setActiveTab(activeTab === 'limits' ? 'permits' : 'limits')}
+              style={{ padding: '8px 12px', minHeight: 'unset' }}
+              className={`rounded-xl border text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5 ${
+                activeTab === 'limits'
+                  ? 'bg-indigo-600 text-white border-indigo-600'
+                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700'
+              }`}
+            >
+              <Activity size={14} /> Límites Gases
+            </button>
 
+            <button
+              type="button"
+              onClick={exportToCsv}
+              style={{ padding: '8px 12px', minHeight: 'unset' }}
+              className="rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold border-none cursor-pointer inline-flex items-center gap-1.5"
+            >
+              <Download size={14} /> CSV
+            </button>
 
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/confined-space/new');
+              }}
+              style={{ padding: '8px 14px', minHeight: 'unset' }}
+              className="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold border-none cursor-pointer inline-flex items-center gap-1.5 shadow-sm"
+            >
+              <Plus size={14} /> Nuevo Permiso PTSEC
+            </button>
+          </div>
+        </div>
 
+        {/* Filter Tabs (Dark Mode Safe) */}
+        {activeTab === 'permits' && (
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
+            {[
+              { id: 'all', label: `Todos (${stats.total})`, activeCls: 'bg-blue-600 text-white border-blue-600' },
+              { id: 'active', label: `Activos (${stats.active})`, activeCls: 'bg-emerald-600 text-white border-emerald-600' },
+              { id: 'pending', label: `Pendientes (${stats.pending})`, activeCls: 'bg-amber-500 text-white border-amber-500' },
+              { id: 'completed', label: `Completados (${stats.completed})`, activeCls: 'bg-purple-600 text-white border-purple-600' },
+              { id: 'alert', label: `Alertas / Susp. (${stats.alert})`, activeCls: 'bg-rose-600 text-white border-rose-600' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setFilterStatus(tab.id)}
+                style={{ padding: '6px 12px', minHeight: 'unset' }}
+                className={`rounded-lg border font-extrabold whitespace-nowrap cursor-pointer transition-colors ${
+                  filterStatus === tab.id
+                    ? tab.activeCls
+                    : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        )}
 
-
-        
-                <TabButton
-          active={activeTab === 'permits'}
-          onClick={() => setActiveTab('permits')}
-          icon={<FileText size={18} />}
-          label="Permisos"
-          count={permits.length}
-          badge={0} />
-        
-                <TabButton
-          active={activeTab === 'active'}
-          onClick={() => setActiveTab('active')}
-          icon={<CheckCircle2 size={18} />}
-          label="Activos"
-          count={activePermits.length}
-          badge={activePermits.length} />
-        
-                <TabButton
-          active={activeTab === 'preentry'}
-          onClick={() => setActiveTab('preentry')}
-          icon={<Shield size={18} />}
-          label="Pre-Entrada"
-          count={0}
-          badge={!allCriticalDone ? 1 : 0} />
-        
-                <TabButton
-          active={activeTab === 'limits'}
-          onClick={() => setActiveTab('limits')}
-          icon={<Activity size={18} />}
-          label="Límites"
-          count={0}
-          badge={0} />
-        
-            </div>
-
-            {/* Content by Tab */}
-            {activeTab === 'permits' &&
-      <>
-                    {/* Search & Filters */}
-                    <div className="flex gap-[1rem] mb-[1.5rem] flex-wrap">
-
-
-
-
-          
-                        <div className="flex-[1] min-w-[280px] relative h-[50px]">
-                            <Search 
-                              size={20} 
-                              color="var(--color-text-muted)" 
-                              style={{ 
-                                position: 'absolute', 
-                                left: '1.2rem', 
-                                top: 0, 
-                                bottom: 0, 
-                                marginTop: 'auto', 
-                                marginBottom: 'auto', 
-                                display: 'block' 
-                              }} 
-                              className="pointer-events-none z-10" 
-                            />
-                            <input
-                              type="text"
-                              placeholder="Buscar por espacio, ubicación..."
-                              value={searchTerm}
-                              onChange={(e) => setSearchTerm(e.target.value)}
-                              style={{ width: '100%', height: '50px', paddingLeft: '3.5rem', paddingRight: '1rem', boxSizing: 'border-box', outline: 'none' }}
-                              className="rounded-[var(--radius-lg)] border-[1px_solid_var(--color-input-border)] bg-[var(--color-surface)] text-[var(--color-text)] text-[0.95rem] font-[500] focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors shadow-sm" 
-                            />
+        {/* Vista Permisos: Tarjetas Móvil vs DataTable Desktop */}
+        {activeTab === 'permits' && (
+          isMobile ? (
+            <div className="space-y-3">
+              {filteredPermits.length === 0 ? (
+                <div className="p-8 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center space-y-3">
+                  <div className="text-xs font-bold text-slate-500">
+                    No hay permisos de espacio confinado cargados para este filtro.
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/confined-space/new')}
+                    style={{ padding: '8px 16px', minHeight: 'unset' }}
+                    className="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold border-none cursor-pointer inline-flex items-center gap-1.5"
+                  >
+                    <Plus size={14} /> Nuevo Permiso PTSEC
+                  </button>
+                </div>
+              ) : (
+                filteredPermits.map((item: any) => {
+                  const st = (PERMIT_STATUS as any)[item.status] || PERMIT_STATUS.draft;
+                  const g = item.gasMonitoring || {};
+                  const safe = item.isSafeToEnter !== false && item.atmosphericStatus !== 'danger';
+                  return (
+                    <div
+                      key={item.id}
+                      className="p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xs space-y-3"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <h3 className="m-0 text-sm font-black text-slate-900 dark:text-white truncate">
+                            {item.spaceName || 'Sin Nombre'}
+                          </h3>
+                          <p className="m-0 text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">
+                            📍 {item.location || 'Sin ubicación'}
+                          </p>
                         </div>
+                        <span
+                          className="shrink-0"
+                          style={{
+                            backgroundColor: st.bg,
+                            color: st.color,
+                            border: `1px solid ${st.color}40`,
+                            padding: '3px 9px',
+                            borderRadius: '9999px',
+                            fontSize: '10px',
+                            fontWeight: '900',
+                          }}
+                        >
+                          {st.label}
+                        </span>
+                      </div>
 
-                        <select
-            value={filterStatus}
-            onChange={(e) => setFilterStatus(e.target.value)} className="p-[0.85rem_1.25rem] rounded-[var(--radius-lg)] border-[1px_solid_var(--color-input-border)] bg-[var(--color-surface)] text-[var(--color-text)] text-[0.9rem] font-[600] outline-[none] cursor-pointer">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900/60 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                        <span className={safe ? 'text-emerald-600 dark:text-emerald-400 font-black' : 'text-rose-600 dark:text-rose-400 font-black'}>
+                          {safe ? '✓ Gases OK' : '✗ Alerta'}
+                        </span>
+                        <span className="font-mono font-bold">
+                          O₂:{g.o2 || '-'}% · LEL:{g.lel || '-'}%
+                        </span>
+                        <span>{item.createdAt ? new Date(item.createdAt).toLocaleDateString('es-AR') : '—'}</span>
+                      </div>
 
-
-
-
-
-
-
-
-
-
-            
-                            <option value="all">Todos los Estados</option>
-                            {Object.entries(PERMIT_STATUS).map(([key, value]) =>
-            <option key={key} value={key}>{value.label}</option>
-            )}
-                        </select>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {isPermitAlert(item) && (
+                          <button
+                            onClick={() => createCapaForPermit(item)}
+                            style={{ padding: '5px 8px', minHeight: 'unset' }}
+                            className="rounded-md bg-rose-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                          >
+                            <ShieldAlert size={12} /> CAPA
+                          </button>
+                        )}
+                        <button
+                          onClick={() => {
+                            setCurrentPermitForReading(item);
+                            setShowAtmosphericModal(true);
+                          }}
+                          style={{ padding: '5px 8px', minHeight: 'unset' }}
+                          className="rounded-md bg-indigo-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                        >
+                          <Activity size={12} /> Gases
+                        </button>
+                        <button
+                          onClick={() => handlePreview(item)}
+                          style={{ padding: '5px 8px', minHeight: 'unset' }}
+                          className="rounded-md bg-sky-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                        >
+                          <Eye size={12} /> Previa
+                        </button>
+                        <button
+                          onClick={() => handleDirectPrint(item)}
+                          style={{ padding: '5px 8px', minHeight: 'unset' }}
+                          className="rounded-md bg-teal-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                        >
+                          <Printer size={12} /> PDF
+                        </button>
+                        <button
+                          onClick={() => navigate('/confined-space/new', { state: { editData: item } })}
+                          style={{ padding: '5px 8px', minHeight: 'unset' }}
+                          className="rounded-md bg-amber-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                        >
+                          <Edit3 size={12} /> Editar
+                        </button>
+                        <button
+                          onClick={() => requirePro(() => setShareItem(item))}
+                          style={{ padding: '5px 8px', minHeight: 'unset' }}
+                          className="rounded-md bg-emerald-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                        >
+                          <Share2 size={12} />
+                        </button>
+                        <button
+                          onClick={() => deletePermit(item.id)}
+                          style={{ padding: '5px 8px', minHeight: 'unset' }}
+                          className="rounded-md bg-red-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      </div>
                     </div>
-
-                    {/* Permits List */}
-                    {filteredPermits.length === 0 ?
-        <EmptyStateIllustrated
-          title="Sin Permisos de Espacio Confinado"
-          description="Creá permisos de entrada según OSHA 1910.146 para asegurar el ingreso seguro."
-          icon={<Shield />} /> :
-
-
-        <div className="flex flex-col gap-3">
-                            {filteredPermits.map((permit) =>
-          <PermitCard
-            key={permit.id}
-            permit={permit}
-            statusConfig={PERMIT_STATUS[permit.status] || PERMIT_STATUS.draft}
-            onAuthorize={() => authorizePermit(permit.id)}
-            onSuspend={() => suspendPermit(permit.id)}
-            onComplete={() => completePermit(permit.id)}
-            onView={() => setSelectedPermit(permit)}
-            onEdit={() => navigate('/confined-space/new', { state: { editData: permit } })}
-            onClone={() => clonePermit(permit)}
-            onCreateCapa={() => createCapaForPermit(permit)}
-            onPreview={() => handlePreview(permit)}
-            onDirectPrint={() => handleDirectPrint(permit)}
-            onShare={() => setShareItem(permit)}
-            onDelete={() => deletePermit(permit.id)} />
-
-          )}
-                        </div>
-        }
-                </>
-      }
+                  );
+                })
+              )}
+            </div>
+          ) : (
+            <div className="glass-card p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
+              <DataTable
+                data={filteredPermits}
+                columns={columns}
+                hideHeader={true}
+                emptyMessage="No hay permisos de espacio confinado cargados."
+                emptyIcon={<Tent size={48} />}
+              />
+            </div>
+          )
+        )}
+      </div>
 
             {activeTab === 'preentry' &&
       <div className="flex flex-col gap-[1.5rem]">
@@ -750,7 +1076,7 @@ export default function ConfinedSpace(): React.ReactElement | null {
                     </div>
 
                     {/* Checklist Grid */}
-                    <div className="grid grid-template-columns-[repeat(auto-fit,_minmax(280px,_1fr))] gap-[0.75rem]">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {PRE_ENTRY_ITEMS.map((item) => {
             const done = preEntryChecks[item.id];
             return (
@@ -853,7 +1179,8 @@ export default function ConfinedSpace(): React.ReactElement | null {
         message="Esta acción no se puede deshacer."
         iconEmoji="🗑️" />
       
-        </div>);
+        </div>
+    </AnimatedPage>);
 
 }
 

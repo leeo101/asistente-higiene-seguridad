@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   Stethoscope, Plus, Search, FileText, Eye, Edit3, Trash2, CheckCircle2,
   Users, BarChart3, Share2, Download, Copy, Building2,
-  Printer, X, ShieldAlert, ShieldCheck
+  Printer, X, ShieldAlert, ShieldCheck, ClipboardList
 } from 'lucide-react';
 import ShareModal from '../components/ShareModal';
 import RARPdf from '../components/RARPdf';
@@ -12,10 +12,23 @@ import PremiumHeader from '../components/PremiumHeader';
 import ConfirmModal from '../components/ConfirmModal';
 import AnimatedPage from '../components/AnimatedPage';
 import { downloadCSV } from '../services/exportCsv';
+import { printElementAsDocument } from '../utils/pdfHelper';
 import toast from 'react-hot-toast';
 import type { RARSurvey } from '../types/rar';
 import { calculateRARStats, getAgentByCode } from '../utils/rarCatalog';
 import { exportRARToOfficialExcel } from '../services/artExcelExporter';
+import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
+import { getLocalTodayIso } from '../utils/dateHelper';
+import { safeGetLocalStorage, safeJsonParse } from '../utils/storageHelper';
+import {
+  evaluateRarValidity,
+  filterRarByCompany,
+  formatRarLocalDate,
+  getLocalDatePlusYears,
+  hasRarCriticalFindings,
+  buildRarCapaPayload,
+} from '../utils/rarHelpers';
 
 const INITIAL_RAR_SAMPLE: RARSurvey = {
   id: 'RAR-SAMPLE-01',
@@ -28,12 +41,8 @@ const INITIAL_RAR_SAMPLE: RARSurvey = {
   artNombre: 'Prevención ART',
   nroPoliza: 'POL-394810',
   ciiuActividad: '281100 - Fabricación de maquinaria industrial',
-  fechaRelevamiento: new Date().toISOString().split('T')[0],
-  fechaVigenciaHasta: (() => {
-    const d = new Date();
-    d.setFullYear(d.getFullYear() + 1);
-    return d.toISOString().split('T')[0];
-  })(),
+  fechaRelevamiento: getLocalTodayIso(),
+  fechaVigenciaHasta: getLocalDatePlusYears(1),
   profesionalNombre: 'Lic. Gonzalo Valenzuela',
   profesionalMatricula: 'Mat. HyS COPIME N° 9924',
   empleadorResponsable: 'Ing. Carlos Rossi (Director)',
@@ -98,11 +107,27 @@ const INITIAL_RAR_SAMPLE: RARSurvey = {
 
 export default function RARManager(): React.ReactElement | null {
   const navigate = useNavigate();
+  const { activeCompany } = useCompany();
+  const { syncCollection, syncPulse } = useSync();
   const [surveys, setSurveys] = useState<RARSurvey[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState<'all' | 'con_expuestos' | 'sin_expuestos'>('all');
   const [selectedSurvey, setSelectedSurvey] = useState<RARSurvey | null>(null);
+  const [directPrintSurvey, setDirectPrintSurvey] = useState<RARSurvey | null>(null);
   const [shareItem, setShareItem] = useState<any>(null);
+
+  const handleDirectPrint = (s: RARSurvey) => {
+    setDirectPrintSurvey(s);
+    setTimeout(() => {
+      printElementAsDocument(
+        'rar-direct-print',
+        `Nomina_RAR_${s.razonSocial || 'SRT37'}`,
+        false
+      ).catch(() => {
+        toast.error('No se pudo abrir la ventana de impresión PDF');
+      });
+    }, 140);
+  };
   const [deleteConfirm, setDeleteConfirm] = useState<{ isOpen: boolean; id: string | null }>({
     isOpen: false,
     id: null
@@ -112,12 +137,9 @@ export default function RARManager(): React.ReactElement | null {
     window.scrollTo(0, 0);
     const loadSurveys = () => {
       const saved = localStorage.getItem('rar_surveys_db');
-      if (saved) {
-        try {
-          setSurveys(JSON.parse(saved));
-        } catch (e) {
-          console.error('[RAR] Error parsing local storage:', e);
-        }
+      if (saved !== null) {
+        const parsed = safeJsonParse<RARSurvey[]>(saved, []);
+        setSurveys(Array.isArray(parsed) ? parsed : []);
       } else {
         setSurveys([INITIAL_RAR_SAMPLE]);
         localStorage.setItem('rar_surveys_db', JSON.stringify([INITIAL_RAR_SAMPLE]));
@@ -125,11 +147,26 @@ export default function RARManager(): React.ReactElement | null {
     };
 
     loadSurveys();
-  }, []);
+    const handleStorage = (ev: StorageEvent) => {
+      if (ev.key === 'rar_surveys_db') loadSurveys();
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [syncPulse]);
 
   const saveSurveys = (newList: RARSurvey[]) => {
     setSurveys(newList);
     localStorage.setItem('rar_surveys_db', JSON.stringify(newList));
+    syncCollection('rar_surveys_db', newList);
+  };
+
+  const handleCreateCapa = (survey: RARSurvey) => {
+    const payload = buildRarCapaPayload(survey);
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success('Acción Correctiva (CAPA) generada para esta nómina RAR');
   };
 
   const handleDelete = () => {
@@ -144,8 +181,10 @@ export default function RARManager(): React.ReactElement | null {
     const duplicated: RARSurvey = {
       ...survey,
       id: `RAR-${Date.now()}`,
+      companyId: survey.companyId || activeCompany?.id,
       razonSocial: `${survey.razonSocial} (Copia)`,
-      fechaRelevamiento: new Date().toISOString().split('T')[0],
+      fechaRelevamiento: getLocalTodayIso(),
+      fechaVigenciaHasta: getLocalDatePlusYears(1),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
@@ -153,15 +192,20 @@ export default function RARManager(): React.ReactElement | null {
     toast.success('Nómina duplicada como borrador');
   };
 
+  const companySurveys = useMemo(
+    () => filterRarByCompany(surveys, activeCompany),
+    [surveys, activeCompany]
+  );
+
   // Exportar en formato de subida masiva a portales de ART
   const handleExportCSV = () => {
-    if (surveys.length === 0) {
+    if (companySurveys.length === 0) {
       toast.error('No hay nóminas para exportar');
       return;
     }
 
     const rows: any[] = [];
-    surveys.forEach(s => {
+    companySurveys.forEach(s => {
       s.trabajadores.forEach(w => {
         const codigosStr = (w.agentesCodigos || []).join('; ');
         rows.push({
@@ -181,12 +225,12 @@ export default function RARManager(): React.ReactElement | null {
       });
     });
 
-    downloadCSV(rows, `rar_nomina_expuestos_res37_${new Date().toISOString().split('T')[0]}.csv`);
+    downloadCSV(rows, `rar_nomina_expuestos_res37_${getLocalTodayIso()}.csv`);
     toast.success('Archivo CSV con nómina consolidada descargado');
   };
 
   const handleExportOfficialExcel = async (survey?: RARSurvey) => {
-    const target = survey || surveys[0];
+    const target = survey || companySurveys[0];
     if (!target) {
       toast.error('No hay nómina para exportar');
       return;
@@ -202,7 +246,7 @@ export default function RARManager(): React.ReactElement | null {
   };
 
   const filteredSurveys = useMemo(() => {
-    return surveys.filter(s => {
+    return companySurveys.filter(s => {
       const matchesSearch =
         s.razonSocial?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         s.cuit?.includes(searchTerm) ||
@@ -215,25 +259,25 @@ export default function RARManager(): React.ReactElement | null {
       if (filterStatus === 'sin_expuestos') return stats.trabajadoresExpuestos === 0;
       return true;
     });
-  }, [surveys, searchTerm, filterStatus]);
+  }, [companySurveys, searchTerm, filterStatus]);
 
   const totalStats = useMemo(() => {
     let totalTrab = 0;
     let totalExp = 0;
 
-    surveys.forEach(s => {
+    companySurveys.forEach(s => {
       const stats = calculateRARStats(s.trabajadores || []);
       totalTrab += stats.totalTrabajadores;
       totalExp += stats.trabajadoresExpuestos;
     });
 
     return {
-      totalNominas: surveys.length,
+      totalNominas: companySurveys.length,
       totalTrabajadores: totalTrab,
       totalExpuestos: totalExp,
       porcentajeExpuestos: totalTrab > 0 ? Math.round((totalExp / totalTrab) * 100) : 0
     };
-  }, [surveys]);
+  }, [companySurveys]);
 
   return (
     <AnimatedPage>
@@ -477,6 +521,8 @@ export default function RARManager(): React.ReactElement | null {
             <div className="space-y-4">
               {filteredSurveys.map(s => {
                 const stats = calculateRARStats(s.trabajadores || []);
+                const validity = evaluateRarValidity(s.fechaVigenciaHasta);
+                const critical = hasRarCriticalFindings(s);
 
                 return (
                   <div
@@ -497,6 +543,16 @@ export default function RARManager(): React.ReactElement | null {
                         <span className="px-2.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-[10px] font-mono">
                           Póliza: {s.nroPoliza || 'S/N'}
                         </span>
+                        {validity.status === 'expired' && (
+                          <span className="px-2.5 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-black uppercase">
+                            ⏰ RAR {validity.label}
+                          </span>
+                        )}
+                        {validity.status === 'expiring' && (
+                          <span className="px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-black uppercase">
+                            ⏰ RAR {validity.label}
+                          </span>
+                        )}
                         {stats.trabajadoresConCancerigenos > 0 && (
                           <span className="px-2.5 py-0.5 rounded-md bg-rose-100 text-rose-800 text-[10px] font-black uppercase">
                             ☣️ {stats.trabajadoresConCancerigenos} c/ Cancerígenos (Res. 81/19)
@@ -507,7 +563,8 @@ export default function RARManager(): React.ReactElement | null {
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300 pt-1">
                         <span>📍 {s.direccion}</span>
                         <span>👥 <strong>{stats.totalTrabajadores}</strong> trabajadores relevados</span>
-                        <span>📅 Relevado: {new Date(s.fechaRelevamiento).toLocaleDateString('es-AR')}</span>
+                        <span>📅 Relevado: {formatRarLocalDate(s.fechaRelevamiento)}</span>
+                        {s.fechaVigenciaHasta && <span>📆 Vigencia: {formatRarLocalDate(s.fechaVigenciaHasta)}</span>}
                       </div>
                     </div>
 
@@ -529,6 +586,30 @@ export default function RARManager(): React.ReactElement | null {
 
                     {/* Acciones con Botones Sólidos estilo Aptitudes Médicas */}
                     <div className="flex items-center gap-2 self-end lg:self-center flex-wrap">
+                      {critical.shouldTriggerCapa && (
+                        <button
+                          type="button"
+                          onClick={() => handleCreateCapa(s)}
+                          title="Generar Acción Correctiva (CAPA) por cancerígenos Res. 81/19 o falta de EPP"
+                          style={{
+                            backgroundColor: '#b91c1c',
+                            color: '#ffffff',
+                            border: 'none',
+                            padding: '5px 12px',
+                            fontSize: '11px',
+                            fontWeight: '800',
+                            borderRadius: '6px',
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            minHeight: 'unset',
+                            boxShadow: '0 2px 4px rgba(185, 28, 28, 0.25)'
+                          }}
+                        >
+                          <ClipboardList size={12} /> CAPA
+                        </button>
+                      )}
                       {/* Botón Ver PDF */}
                       <button
                         type="button"
@@ -551,6 +632,30 @@ export default function RARManager(): React.ReactElement | null {
                         }}
                       >
                         <Eye size={12} /> Ver PDF
+                      </button>
+
+                      {/* Botón Imprimir PDF Vertical A4 */}
+                      <button
+                        type="button"
+                        onClick={() => handleDirectPrint(s)}
+                        title="Imprimir / Guardar Nómina RAR en PDF (A4 Vertical)"
+                        style={{
+                          backgroundColor: '#0284c7',
+                          color: '#ffffff',
+                          border: 'none',
+                          padding: '5px 12px',
+                          fontSize: '11px',
+                          fontWeight: '800',
+                          borderRadius: '6px',
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          minHeight: 'unset',
+                          boxShadow: '0 2px 4px rgba(2, 132, 199, 0.2)'
+                        }}
+                      >
+                        <Printer size={12} /> Imprimir PDF
                       </button>
 
                       {/* Botón Excel Oficial */}
@@ -673,10 +778,13 @@ export default function RARManager(): React.ReactElement | null {
                   <button
                     type="button"
                     onClick={() => {
-                      const printBtn = document.querySelector('.rar-pdf-container') as HTMLElement;
-                      if (printBtn) {
-                        window.print();
-                      }
+                      printElementAsDocument(
+                        'rar-preview-print',
+                        `Nomina_RAR_${selectedSurvey.razonSocial || 'SRT37'}`,
+                        false
+                      ).catch(() => {
+                        toast.error('No se pudo abrir la ventana de impresión PDF');
+                      });
                     }}
                     style={{
                       backgroundColor: '#0284c7',
@@ -693,7 +801,7 @@ export default function RARManager(): React.ReactElement | null {
                       minHeight: 'unset'
                     }}
                   >
-                    <Printer size={15} /> Imprimir
+                    <Printer size={15} /> Imprimir PDF
                   </button>
                   <button
                     type="button"
@@ -707,10 +815,17 @@ export default function RARManager(): React.ReactElement | null {
 
               <div className="flex-1 overflow-y-auto p-4 bg-slate-200/50 dark:bg-slate-950 flex justify-center rar-pdf-container">
                 <div className="bg-white text-slate-900 p-6 shadow-md rounded max-w-4xl w-full my-auto">
-                  <RARPdf data={selectedSurvey} />
+                  <RARPdf data={selectedSurvey} customId="rar-preview-print" />
                 </div>
               </div>
             </div>
+          </div>
+        )}
+
+        {/* Contenedor offscreen para impresión directa en A4 vertical */}
+        {directPrintSurvey && (
+          <div className="ats-pdf-offscreen" aria-hidden="true">
+            <RARPdf data={directPrintSurvey} customId="rar-direct-print" />
           </div>
         )}
 

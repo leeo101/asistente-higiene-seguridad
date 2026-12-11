@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { X, Printer, Download, Eye, FileText } from 'lucide-react';
 import ProfessionalReportPdfGenerator from '../ProfessionalReportPdfGenerator';
+import { generatePdfBlob } from '../../utils/pdfHelper';
+import toast from 'react-hot-toast';
 
 interface ReportPreviewModalProps {
   isOpen: boolean;
@@ -15,7 +17,37 @@ export default function ReportPreviewModal({
   reportData,
   onPrint
 }: ReportPreviewModalProps) {
+  const [isDownloading, setIsDownloading] = useState(false);
+
   if (!isOpen || !reportData) return null;
+
+  const handleDownloadPdf = async () => {
+    if (isDownloading) return;
+    setIsDownloading(true);
+    try {
+      const safeTitle = String(reportData.title || 'Informe_Profesional').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 50);
+      const fileName = `Informe_${safeTitle}_${reportData.date || new Date().toISOString().split('T')[0]}.pdf`;
+      const blob = await generatePdfBlob('pdf-modal-preview');
+      if (!blob) {
+        toast.error('No se pudo generar el PDF. Probá con Imprimir / PDF.');
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      toast.success('PDF descargado correctamente');
+    } catch (err) {
+      console.error(err);
+      toast.error('Error al descargar el PDF');
+    } finally {
+      setIsDownloading(false);
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in">
@@ -39,6 +71,16 @@ export default function ReportPreviewModal({
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
+              type="button"
+              onClick={handleDownloadPdf}
+              disabled={isDownloading}
+              className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 text-xs font-bold text-white bg-sky-600 hover:bg-sky-500 disabled:opacity-60 rounded-xl shadow-lg transition-all cursor-pointer active:scale-95"
+            >
+              <Download size={15} />
+              <span>{isDownloading ? 'Generando...' : 'Descargar PDF'}</span>
+            </button>
+            <button
+              type="button"
               onClick={onPrint}
               className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 text-xs font-bold text-slate-950 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 rounded-xl shadow-lg shadow-amber-500/20 transition-all cursor-pointer active:scale-95"
             >

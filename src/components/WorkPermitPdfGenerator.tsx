@@ -1,108 +1,146 @@
 import React from 'react';
 import { permitTypes } from '../data/workPermits';
-import { ShieldCheck, Users } from 'lucide-react';
+import { ShieldCheck, Users, HardHat, Lock, AlertTriangle, ClipboardCheck } from 'lucide-react';
 import CompanyLogo from './CompanyLogo';
 import PdfBrandingFooter from './PdfBrandingFooter';
 import PdfSignatures from './PdfSignatures';
 import { evaluateWorkPermitCompliance } from '../utils/srtProtocols';
+import { formatPermitLocalDate, loadActiveLotoProcedures } from '../utils/workPermitHelpers';
 
-export default function WorkPermitPdfGenerator({ data, id = "pdf-content" }: { data: any; id?: string; }): React.ReactElement | null {
+export default function WorkPermitPdfGenerator({
+  data,
+  id = 'pdf-content',
+}: {
+  data: any;
+  id?: string;
+}): React.ReactElement | null {
   if (!data) return null;
 
   const compliance = evaluateWorkPermitCompliance(data);
 
-  // Obtener firma profesional desde data o localStorage
+  // Resolver firma y datos profesionales desde data o localStorage
   let actSignature: string | null = data?.professionalSignature || null;
   let actStamp: string | null = data?.professionalStamp || null;
   let actName: string | null = data?.professionalName || null;
   let actLic: string | null = data?.professionalLicense || data?.license || null;
 
-  if (!actSignature) {
-    try {
-      const lsStamp = localStorage.getItem('signatureStampData');
-      const legacySig = localStorage.getItem('capturedSignature');
-      const lsPersonal = localStorage.getItem('personalData');
+  try {
+    const lsStamp = typeof window !== 'undefined' ? localStorage.getItem('signatureStampData') : null;
+    const legacySig = typeof window !== 'undefined' ? localStorage.getItem('capturedSignature') : null;
+    const lsPersonal = typeof window !== 'undefined' ? localStorage.getItem('personalData') : null;
+    if (!actSignature) {
       if (lsStamp) {
         const parsed = JSON.parse(lsStamp);
-        actSignature = parsed.signature;
-        actStamp = parsed.stamp;
+        actSignature = parsed.signature || legacySig || null;
+        actStamp = actStamp || parsed.stamp || null;
       } else if (legacySig) {
         actSignature = legacySig;
       }
-      if (lsPersonal) {
-        const pd = JSON.parse(lsPersonal);
-        actName = actName || pd.name;
-        actLic = actLic || pd.license;
-      }
-    } catch (e) {}
+    }
+    if (lsPersonal) {
+      const pd = JSON.parse(lsPersonal);
+      actName = actName || pd.fullName || pd.name || null;
+      actLic = actLic || pd.matricula || pd.license || null;
+    }
+  } catch {
+    // ignore
   }
 
-  const selectedTypeLabel = permitTypes.find((t) => t.id === data.tipoPermiso)?.label || 'Permiso de Trabajo';
+  const selectedTypeLabel =
+    permitTypes.find((t) => t.id === data.tipoPermiso)?.label || 'Permiso de Trabajo Especial';
 
-  const checklist = data.checklist || [];
-  const personal = data.personal || [];
+  const checklist: any[] = Array.isArray(data.checklist) ? data.checklist : [];
+  const personal: any[] = Array.isArray(data.personal)
+    ? data.personal.filter((p: any) => p?.nombre?.trim() || p?.dni?.trim())
+    : [];
+  const epps: string[] = Array.isArray(data.eppRequeridos) ? data.eppRequeridos.filter(Boolean) : [];
+
+  // Resolver LOTO vinculado si existe
+  let linkedLoto: any = null;
+  if (data.lotoId) {
+    try {
+      const activeLotos = loadActiveLotoProcedures();
+      linkedLoto = activeLotos.find((l: any) => String(l.id) === String(data.lotoId)) || null;
+    } catch {
+      linkedLoto = null;
+    }
+  }
+
+  const cumpleCount = checklist.filter((c) => {
+    const s = String(c.estado || '').trim();
+    return s === 'Cumple' || s === 'SI';
+  }).length;
 
   return (
-    <div className="w-full flex justify-center py-4 bg-slate-100 print:bg-white print:py-0">
+    <div className="w-full flex justify-center py-3 bg-slate-100 print:bg-white print:py-0">
       <div
         id={id}
-        className="pdf-container print-area w-full max-w-[210mm] min-h-[297mm] p-8 sm:p-10 bg-white text-slate-900 shadow-xl rounded-2xl box-border mx-auto text-sm font-sans print:shadow-none print:p-4 print:max-w-none print:rounded-none"
+        className="pdf-container print-area w-full max-w-[210mm] min-h-[297mm] p-[8mm_10mm] bg-white text-slate-900 shadow-xl rounded-xl box-border mx-auto text-[8.5pt] font-sans print:shadow-none print:p-0 print:max-w-none print:rounded-none"
       >
         <style type="text/css" media="print">
           {`
             @page { size: A4 portrait; margin: 8mm; }
-            body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; background: #ffffff !important; }
             .no-print { display: none !important; }
-            .print-area { 
-              box-shadow: none !important; 
-              margin: 0 !important; 
-              padding: 0 !important; 
-              width: 100% !important; 
-              max-width: none !important; 
-              border: none !important; 
-              border-radius: 0 !important; 
+            .print-area {
+              box-shadow: none !important;
+              margin: 0 !important;
+              padding: 0 !important;
+              width: 100% !important;
+              max-width: none !important;
+              border: none !important;
+              border-radius: 0 !important;
+              min-height: 0 !important;
+              height: auto !important;
+              position: static !important;
             }
           `}
         </style>
 
-        {/* Top Accent Line tricolor */}
-        <div className="w-full h-2 bg-gradient-to-r from-blue-900 via-blue-600 via-amber-500 to-emerald-600 rounded-t-xl mb-4"></div>
+        {/* Banda superior tricolor */}
+        <div className="w-full h-1.5 bg-gradient-to-r from-slate-900 via-blue-600 to-emerald-600 rounded-t-lg mb-3" />
 
-        {/* Document Header Ejecutivo */}
-        <div className="flex justify-between items-start border-b-2 border-slate-900 pb-3 mb-4">
+        {/* Encabezado Oficial */}
+        <div
+          style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
+          className="flex justify-between items-start border-b-2 border-slate-900 pb-2.5 mb-3 gap-3"
+        >
           <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="bg-slate-900 text-white font-black text-[9px] px-2.5 py-0.5 rounded uppercase tracking-wider">
-                SISTEMA INTEGRADO DE GESTIÓN HYS
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="bg-slate-900 text-white font-black text-[7pt] px-2 py-0.5 rounded uppercase tracking-wider">
+                SISTEMA INTEGRADO H&amp;S
               </span>
-              <span className="bg-slate-100 text-slate-700 font-black text-[9px] px-2 py-0.5 rounded border border-slate-300 uppercase">
-                LIBERACIÓN DE TAREAS CRÍTICAS
-              </span>
-              <span className="bg-rose-700 text-white font-black text-[9px] px-2.5 py-0.5 rounded uppercase shadow-2xs">
+              <span className="bg-rose-700 text-white font-black text-[7pt] px-2 py-0.5 rounded uppercase">
                 DEC. 351/79 · DEC. 911/96 · RES. SRT 953/10
               </span>
             </div>
-            <h1 className="m-0 text-xl font-black text-slate-950 tracking-tight uppercase flex items-center gap-2">
-              PERMISO DE TRABAJO ESPECIAL <span className="text-blue-700">(PT)</span>
+            <h1 className="m-0 text-[13pt] font-black text-slate-950 tracking-tight uppercase leading-tight">
+              PERMISO DE TRABAJO ESPECIAL <span className="text-blue-700">(PTAR)</span>
             </h1>
-            <div className="text-[10px] font-extrabold text-blue-800 uppercase tracking-wider">
-              {selectedTypeLabel} · VIGENCIA Y CONDICIONES PREVENTIVAS
+            <div className="text-[8pt] font-extrabold text-blue-800 uppercase tracking-wide">
+              {selectedTypeLabel} · LIBERACIÓN Y CONTROL DE TAREAS CRÍTICAS
             </div>
           </div>
 
           <div className="flex flex-col items-end gap-1.5 shrink-0">
-            <CompanyLogo style={{ maxHeight: '42px', maxWidth: '140px', objectFit: 'contain' }} />
-            <div className="flex items-center gap-2 bg-slate-50 border border-slate-300 px-2.5 py-1 rounded-lg text-right shadow-2xs">
+            <CompanyLogo style={{ maxHeight: '38px', maxWidth: '130px', objectFit: 'contain' }} />
+            <div className="flex items-center gap-2 bg-slate-50 border border-slate-300 px-2 py-1 rounded-lg text-right">
               <div>
-                <div className="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-tight">N° PERMISO</div>
-                <div className="text-xs font-black text-blue-800 leading-tight">#{data.numeroPermiso || 'S/N'}</div>
+                <div className="text-[6.5pt] font-black text-slate-400 uppercase leading-none">N° PERMISO</div>
+                <div className="text-[8.5pt] font-black text-blue-800 leading-tight">#{data.numeroPermiso || 'S/N'}</div>
               </div>
-              <div className="h-6 w-px bg-slate-200 mx-0.5" />
+              <div className="h-5 w-px bg-slate-300" />
               <div>
-                <div className="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-tight">DICTAMEN LEGAL</div>
-                <div className={`text-[10px] font-black uppercase leading-tight ${
-                  compliance.verdict === 'LIBERADO' ? 'text-emerald-700' : compliance.verdict === 'CONDICIONADO' ? 'text-amber-700' : 'text-red-700'
-                }`}>
+                <div className="text-[6.5pt] font-black text-slate-400 uppercase leading-none">DICTAMEN</div>
+                <div
+                  className={`text-[8pt] font-black uppercase leading-tight ${
+                    compliance.verdict === 'LIBERADO'
+                      ? 'text-emerald-700'
+                      : compliance.verdict === 'CONDICIONADO'
+                      ? 'text-amber-700'
+                      : 'text-rose-700'
+                  }`}
+                >
                   {compliance.verdict}
                 </div>
               </div>
@@ -110,124 +148,169 @@ export default function WorkPermitPdfGenerator({ data, id = "pdf-content" }: { d
           </div>
         </div>
 
-        {/* Resumen Ejecutivo KPI */}
-        <div style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }} className="grid grid-cols-4 gap-2 mb-4">
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-2 flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-800 flex items-center justify-center font-black text-sm shrink-0">
-              ⚡
+        {/* 1. Datos Generales */}
+        <div
+          style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
+          className="border border-slate-800 rounded-lg overflow-hidden mb-3 bg-white"
+        >
+          <div className="bg-slate-900 text-white font-black text-[7.5pt] px-2.5 py-1 uppercase tracking-wider flex justify-between items-center">
+            <span>1. DATOS GENERALES DEL TRABAJO Y VIGENCIA</span>
+            <span className="text-slate-300 font-mono text-[7pt]">
+              Validez: {data.validezDesde || '08:00'} a {data.validezHasta || '18:00'} hs ({compliance.validityHours}h)
+            </span>
+          </div>
+          <div className="grid grid-cols-2 border-b border-slate-200 text-[7.8pt]">
+            <div className="p-2 border-r border-slate-200 bg-slate-50/50">
+              <span className="text-[6.5pt] font-black text-slate-500 uppercase block">Cliente / Empresa</span>
+              <span className="font-extrabold text-slate-900">{data.empresa || '-'}</span>
             </div>
-            <div>
-              <div className="text-[9px] font-black text-slate-500 uppercase">Actividad</div>
-              <div className="text-xs font-black text-slate-900 truncate max-w-[120px]">{selectedTypeLabel}</div>
+            <div className="p-2 bg-slate-50/50">
+              <span className="text-[6.5pt] font-black text-slate-500 uppercase block">Obra / Ubicación Exacta</span>
+              <span className="font-extrabold text-slate-900">{data.obra || '-'}</span>
             </div>
           </div>
-
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-2 flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-800 flex items-center justify-center font-black text-sm shrink-0">
-              🛡️
+          <div className="grid grid-cols-4 text-[7.8pt]">
+            <div className="p-2 border-r border-slate-200">
+              <span className="text-[6.5pt] font-black text-slate-500 uppercase block">Fecha Emisión</span>
+              <span className="font-bold text-slate-900">{formatPermitLocalDate(data.fecha)}</span>
             </div>
-            <div>
-              <div className="text-[9px] font-black text-slate-500 uppercase">Verificaciones</div>
-              <div className="text-xs font-black text-slate-900">{checklist.length} Controles</div>
-            </div>
-          </div>
-
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-2 flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-blue-900 text-white flex items-center justify-center font-black text-sm shrink-0">
-              👥
-            </div>
-            <div>
-              <div className="text-[9px] font-black text-slate-500 uppercase">Personal Acreditado</div>
-              <div className="text-xs font-black text-slate-900">{personal.length} Operarios</div>
-            </div>
-          </div>
-
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-2 flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center font-black text-sm shrink-0">
-              ⏱️
-            </div>
-            <div>
-              <div className="text-[9px] font-black text-slate-500 uppercase">Horario Validez</div>
-              <div className="text-xs font-black text-slate-900">{data.validezDesde || '08:00'} a {data.validezHasta || '18:00'} hs</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Datos Principales Box */}
-        <div className="border-2 border-slate-800 rounded-xl overflow-hidden mb-4 bg-white page-break-inside-avoid shadow-2xs">
-          <div className="bg-slate-900 text-white font-black text-[10px] px-3 py-1.5 uppercase tracking-wider flex justify-between items-center">
-            <span>DATOS GENERALES DEL TRABAJO Y UBICACIÓN</span>
-            <span className="text-slate-400 font-bold text-[9px]">DOC #{data.numeroPermiso || 'S/N'}</span>
-          </div>
-          <div className="grid grid-cols-2 border-b border-slate-200">
-            <div className="p-2.5 border-r border-slate-200 flex flex-col gap-0.5 bg-slate-50/50">
-              <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider">CLIENTE / EMPRESA</span>
-              <span className="font-extrabold text-xs text-slate-900">{data.empresa || '-'}</span>
-            </div>
-            <div className="p-2.5 flex flex-col gap-0.5 bg-slate-50/50">
-              <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider">OBRA / UBICACIÓN EXACTA</span>
-              <span className="font-extrabold text-xs text-slate-900">{data.obra || '-'}</span>
-            </div>
-          </div>
-          <div className="grid grid-cols-4">
-            <div className="p-2.5 border-r border-slate-200 flex flex-col gap-0.5">
-              <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider">FECHA EMISIÓN</span>
-              <span className="font-extrabold text-xs text-slate-900">
-                {data.fecha ? new Date(data.fecha).toLocaleDateString('es-AR') : '-'}
+            <div className="p-2 border-r border-slate-200">
+              <span className="text-[6.5pt] font-black text-slate-500 uppercase block">Horario Autorizado</span>
+              <span className="font-bold text-slate-900">
+                {data.validezDesde || '08:00'} - {data.validezHasta || '18:00'} hs
               </span>
             </div>
-            <div className="p-2.5 border-r border-slate-200 flex flex-col gap-0.5">
-              <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider">HORA INICIO</span>
-              <span className="font-extrabold text-xs text-slate-900">{data.validezDesde || '-'} HS</span>
+            <div className="p-2 border-r border-slate-200">
+              <span className="text-[6.5pt] font-black text-slate-500 uppercase block">Tipo de Tarea</span>
+              <span className="font-extrabold text-blue-800">{selectedTypeLabel}</span>
             </div>
-            <div className="p-2.5 border-r border-slate-200 flex flex-col gap-0.5">
-              <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider">HORA FIN</span>
-              <span className="font-extrabold text-xs text-slate-900">{data.validezHasta || '-'} HS</span>
-            </div>
-            <div className="p-2.5 flex flex-col gap-0.5">
-              <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider">TIPO DE TRABAJO</span>
-              <span className="font-extrabold text-xs text-blue-700">{selectedTypeLabel}</span>
+            <div className="p-2">
+              <span className="text-[6.5pt] font-black text-slate-500 uppercase block">Estado Operativo</span>
+              <span className="font-extrabold text-slate-900">{data.estado || 'Borrador'}</span>
             </div>
           </div>
         </div>
 
-        {/* Checklist Section */}
-        {checklist.length > 0 && (
-          <div className="mb-6 page-break-inside-avoid">
-            <div className="flex items-center gap-2 mb-2 pb-1 border-b-2 border-slate-800">
-              <ShieldCheck size={20} className="text-blue-700" />
-              <h3 className="text-xs font-black text-slate-900 m-0 uppercase tracking-wider">
-                VERIFICACIÓN PREVENTIVA Y CONTROLES (CHECKLIST)
-              </h3>
+        {/* Alertas de cumplimiento si el permiso está Condicionado o Bloqueado */}
+        {compliance.alerts.length > 0 && (
+          <div
+            style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
+            className={`mb-3 p-2 rounded-lg border text-[7.2pt] ${
+              compliance.verdict === 'BLOQUEADO'
+                ? 'bg-rose-50 border-rose-300 text-rose-900'
+                : 'bg-amber-50 border-amber-300 text-amber-900'
+            }`}
+          >
+            <div className="font-black uppercase flex items-center gap-1.5 mb-0.5">
+              <AlertTriangle size={12} /> Observaciones de Auditoría Normativa ({compliance.verdict})
             </div>
-            <div className="border border-slate-300 rounded-xl overflow-hidden">
-              <div className="grid grid-cols-[3fr_110px_2fr] bg-slate-100 p-2.5 border-b-2 border-slate-300 font-black text-[11px] text-slate-700 uppercase tracking-wider">
-                <div>PREGUNTA / ITEM DE CONTROL</div>
-                <div className="text-center">ESTADO</div>
-                <div>OBSERVACIONES</div>
+            <ul className="m-0 pl-4 list-disc space-y-0.5">
+              {compliance.alerts.map((obs, idx) => (
+                <li key={idx}>{obs}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {/* 2. EPP Obligatorios y Bloqueo LOTO vinculado */}
+        {(epps.length > 0 || data.lotoId) && (
+          <div
+            style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
+            className="grid grid-cols-12 gap-2.5 mb-3"
+          >
+            <div className={`${data.lotoId ? 'col-span-8' : 'col-span-12'} border border-slate-300 rounded-lg overflow-hidden`}>
+              <div className="bg-slate-100 border-b border-slate-300 px-2.5 py-1 text-[7.2pt] font-black text-slate-800 uppercase flex items-center gap-1.5">
+                <HardHat size={12} className="text-amber-600" /> 2. Elementos de Protección Personal (EPP) Obligatorios
+              </div>
+              <div className="p-2 flex flex-wrap gap-1.5 bg-white">
+                {epps.length > 0 ? (
+                  epps.map((epp, i) => (
+                    <span
+                      key={i}
+                      className="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-300 text-emerald-900 font-bold text-[7pt]"
+                    >
+                      ✓ {epp}
+                    </span>
+                  ))
+                ) : (
+                  <span className="text-[7pt] text-slate-400 italic">Sin EPP específicos cargados</span>
+                )}
+              </div>
+            </div>
+
+            {data.lotoId && (
+              <div className="col-span-4 border border-amber-400 rounded-lg overflow-hidden bg-amber-50/40">
+                <div className="bg-amber-600 text-white px-2.5 py-1 text-[7.2pt] font-black uppercase flex items-center gap-1.5">
+                  <Lock size={12} /> Bloqueo LOTO Vinculado
+                </div>
+                <div className="p-2 text-[7pt] text-amber-950 font-semibold leading-snug">
+                  <div className="font-black">
+                    {linkedLoto?.equipmentName || linkedLoto?.equipo || `LOTO #${data.lotoId}`}
+                  </div>
+                  {linkedLoto?.location && <div className="text-amber-800">Sector: {linkedLoto.location}</div>}
+                  <div className="text-[6.5pt] font-mono text-amber-700 mt-0.5">Estado: ACTIVO / BLOQUEADO</div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 3. Checklist Preventivo */}
+        {checklist.length > 0 && (
+          <div className="mb-3">
+            <div
+              style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}
+              className="flex items-center justify-between mb-1.5 pb-1 border-b-2 border-slate-800"
+            >
+              <div className="flex items-center gap-1.5">
+                <ShieldCheck size={15} className="text-blue-700" />
+                <h3 className="text-[8pt] font-black text-slate-900 m-0 uppercase tracking-wider">
+                  3. Verificación Preventiva y Controles Pre-Operativos
+                </h3>
+              </div>
+              <span className="text-[7pt] font-black px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                {cumpleCount} / {checklist.length} Conformes
+              </span>
+            </div>
+
+            <div className="border border-slate-300 rounded-lg print:overflow-visible">
+              <div
+                style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}
+                className="grid grid-cols-[3.2fr_80px_1.8fr] bg-slate-100 px-2.5 py-1.5 border-b border-slate-300 font-black text-[7pt] text-slate-700 uppercase"
+              >
+                <div>Punto de Control / Requisito</div>
+                <div className="text-center">Dictamen</div>
+                <div>Observaciones</div>
               </div>
               {checklist.map((item: any, idx: number) => {
-                const isSI = item.estado === 'Cumple' || item.estado === 'SI';
+                const st = String(item.estado || '').trim();
+                const isSI = st === 'Cumple' || st === 'SI';
+                const isNA = st === 'N/A' || st === 'No Aplica' || st === 'NA';
                 return (
                   <div
                     key={item.id || idx}
-                    className={`grid grid-cols-[3fr_110px_2fr] gap-3 items-center p-2.5 border-b border-slate-200 page-break-inside-avoid ${
+                    style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
+                    className={`grid grid-cols-[3.2fr_80px_1.8fr] gap-2 items-center px-2.5 py-1.5 border-b border-slate-200 last:border-b-0 text-[7.5pt] ${
                       idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/60'
                     }`}
                   >
-                    <div className="font-bold text-xs text-slate-900 leading-snug">{item.pregunta}</div>
+                    <div className="font-bold text-slate-900 leading-snug">{item.pregunta}</div>
                     <div className="flex justify-center">
                       {isSI ? (
-                        <span className="inline-flex items-center gap-1 bg-emerald-100 text-emerald-800 border border-emerald-300 px-2.5 py-0.5 rounded-lg text-xs font-black">
-                          ✓ SI
+                        <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300 text-[7pt] font-black">
+                          ✓ SÍ
+                        </span>
+                      ) : isNA ? (
+                        <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-300 text-[7pt] font-black">
+                          — N/A
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 bg-rose-100 text-rose-800 border border-rose-300 px-2.5 py-0.5 rounded-lg text-xs font-black">
+                        <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-300 text-[7pt] font-black">
                           ✗ NO
                         </span>
                       )}
                     </div>
-                    <div className="text-xs font-medium text-slate-600">{item.observaciones || '-'}</div>
+                    <div className="text-slate-600 font-medium">{item.observaciones || '—'}</div>
                   </div>
                 );
               })}
@@ -235,67 +318,122 @@ export default function WorkPermitPdfGenerator({ data, id = "pdf-content" }: { d
           </div>
         )}
 
-        {/* Personnel Section */}
+        {/* 4. Personal Autorizado */}
         {personal.length > 0 && (
-          <div className="mb-6 page-break-inside-avoid">
-            <div className="flex items-center gap-2 mb-2 pb-1 border-b-2 border-slate-800">
-              <Users size={20} className="text-blue-700" />
-              <h3 className="text-xs font-black text-slate-900 m-0 uppercase tracking-wider">
-                PERSONAL AUTORIZADO Y NOTIFICADO
-              </h3>
+          <div style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }} className="mb-3">
+            <div className="flex items-center justify-between mb-1.5 pb-1 border-b-2 border-slate-800">
+              <div className="flex items-center gap-1.5">
+                <Users size={15} className="text-blue-700" />
+                <h3 className="text-[8pt] font-black text-slate-900 m-0 uppercase tracking-wider">
+                  4. Personal Autorizado y Notificado ({personal.length})
+                </h3>
+              </div>
             </div>
-            <div className="border border-slate-300 rounded-xl overflow-hidden">
-              <div className="grid grid-cols-[40px_2fr_1.2fr_1.5fr] bg-slate-100 p-2.5 border-b-2 border-slate-300 font-black text-[11px] text-slate-700 uppercase tracking-wider">
+            <div className="border border-slate-300 rounded-lg overflow-hidden">
+              <div className="grid grid-cols-[30px_2fr_1.1fr_1.4fr] bg-slate-100 px-2.5 py-1 border-b border-slate-300 font-black text-[7pt] text-slate-700 uppercase">
                 <div className="text-center">#</div>
-                <div>NOMBRE Y APELLIDO</div>
-                <div>DNI / LEGAJO</div>
-                <div>FIRMA OPERADOR</div>
+                <div>Apellido y Nombre</div>
+                <div>DNI / Legajo</div>
+                <div className="text-center">Firma de Conformidad</div>
               </div>
               {personal.map((p: any, idx: number) => (
                 <div
                   key={p.id || idx}
-                  className={`grid grid-cols-[40px_2fr_1.2fr_1.5fr] gap-3 items-center p-2.5 border-b border-slate-200 page-break-inside-avoid ${
+                  style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
+                  className={`grid grid-cols-[30px_2fr_1.1fr_1.4fr] gap-2 items-center px-2.5 py-1.5 border-b border-slate-200 last:border-b-0 text-[7.5pt] ${
                     idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/60'
                   }`}
                 >
-                  <div className="text-center font-black text-xs text-slate-400">{idx + 1}</div>
-                  <div className="font-extrabold text-xs text-slate-900">{p.nombre || '-'}</div>
-                  <div className="font-bold text-xs text-slate-700">{p.dni || '-'}</div>
-                  <div className="flex items-center justify-center">
-                    <div className="w-full h-8 border-b border-dashed border-slate-400 flex items-center justify-center">
-                      <span className="text-[10px] text-slate-400 font-medium italic">Firma registrante</span>
-                    </div>
-                  </div>
+                  <div className="text-center font-black text-slate-400">{idx + 1}</div>
+                  <div className="font-bold text-slate-900">{p.nombre || '-'}</div>
+                  <div className="font-mono text-slate-700">{p.dni || '-'}</div>
+                  <div className="h-6 border-b border-dashed border-slate-400" />
                 </div>
               ))}
             </div>
           </div>
         )}
 
-        {/* Firmas y Aprobaciones */}
-        <div className="mt-6 page-break-inside-avoid">
+        {/* 5. Observaciones Generales (si existen) */}
+        {data.observacionesGenerales && String(data.observacionesGenerales).trim() && (
+          <div
+            style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
+            className="mb-3 border border-slate-300 rounded-lg overflow-hidden"
+          >
+            <div className="bg-slate-100 border-b border-slate-300 px-2.5 py-1 text-[7.2pt] font-black text-slate-800 uppercase">
+              5. Observaciones y Condiciones Particulares
+            </div>
+            <div className="p-2 bg-slate-50/50 text-[7.5pt] text-slate-800 whitespace-pre-wrap leading-snug">
+              {data.observacionesGenerales}
+            </div>
+          </div>
+        )}
+
+        {/* 6. Cierre y Cancelación del Permiso */}
+        <div
+          style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
+          className="mb-3 border border-slate-400 rounded-lg overflow-hidden bg-slate-50/40"
+        >
+          <div className="bg-slate-800 text-white px-2.5 py-1 text-[7.2pt] font-black uppercase flex items-center gap-1.5">
+            <ClipboardCheck size={12} /> Cierre / Devolución del Permiso al Finalizar la Tarea
+          </div>
+          <div className="grid grid-cols-3 gap-2 p-2 text-[7pt] text-slate-700">
+            <div>
+              <strong>Área limpia, ordenada y libre de riesgos:</strong> [ &nbsp; ] SÍ &nbsp; [ &nbsp; ] NO
+            </div>
+            <div>
+              <strong>Hora de cierre real:</strong> ____:____ hs
+            </div>
+            <div>
+              <strong>Firma de Cierre:</strong> ______________________
+            </div>
+          </div>
+        </div>
+
+        {/* Firmas Oficiales Estandarizadas */}
+        <div style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }} className="mt-2">
           <PdfSignatures
-            data={data}
-            box1={data.showSignatures?.operator !== false ? {
-              title: 'SOLICITANTE / OPERADOR',
-              subtitle: 'Aclaración y Firma',
-              signatureUrl: data.operatorSignature || data.firmas?.solicitante?.sign || null,
-              isProfessional: false
-            } : null}
-            box2={data.showSignatures?.professional !== false ? {
-              title: 'GERENCIA EHS / EMISOR',
-              subtitle: (actName || 'Profesional').toUpperCase(),
-              signatureUrl: actSignature || data.professionalSignature || data.firmas?.ehs?.sign || null,
-              stampUrl: data.professionalStamp || actStamp || null,
-              isProfessional: true,
-              license: actLic || null
-            } : null}
-            box3={data.showSignatures?.supervisor !== false ? {
-              title: 'SUPERVISOR DE TRABAJO',
-              subtitle: 'Aprobación / Autorización',
-              signatureUrl: data.supervisorSignature || data.firmas?.supervisor?.sign || null,
-              isProfessional: false
-            } : null}
+            compact={true}
+            hideFooter={true}
+            data={{
+              ...data,
+              professionalName: actName || undefined,
+              professionalLicense: actLic || undefined,
+              professionalSignature: actSignature || undefined,
+              professionalStamp: actStamp || undefined,
+            }}
+            box1={
+              data.showSignatures?.operator !== false
+                ? {
+                    title: 'OPERADOR / SOLICITANTE',
+                    subtitle: 'Aclaración y Firma',
+                    signatureUrl: data.operatorSignature || data.firmas?.solicitante?.sign || null,
+                    isProfessional: false,
+                  }
+                : null
+            }
+            box2={
+              data.showSignatures?.professional !== false
+                ? {
+                    title: 'PROFESIONAL DE HIGIENE Y SEGURIDAD',
+                    subtitle: (actName || 'Profesional Emisor').toUpperCase(),
+                    signatureUrl: actSignature || data.professionalSignature || data.firmas?.ehs?.sign || null,
+                    stampUrl: data.professionalStamp || actStamp || null,
+                    isProfessional: true,
+                    license: actLic || undefined,
+                  }
+                : null
+            }
+            box3={
+              data.showSignatures?.supervisor !== false
+                ? {
+                    title: 'SUPERVISOR / EMPLEADOR',
+                    subtitle: 'Aprobación / Autorización',
+                    signatureUrl: data.supervisorSignature || data.firmas?.supervisor?.sign || null,
+                    isProfessional: false,
+                  }
+                : null
+            }
           />
         </div>
 

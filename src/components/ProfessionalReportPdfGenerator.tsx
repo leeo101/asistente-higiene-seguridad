@@ -20,10 +20,10 @@ export default function ProfessionalReportPdfGenerator({ currentReport, customId
   const countryNorms = getCountryNormativa(userCountry);
 
   // Nombre, matrícula y título del profesional actuante
-  const proName = (report.responsable || report.professionalName || parsedPersonal.name || 'Profesional Actuante').toUpperCase();
+  const proName = (report.responsable || report.professionalName || parsedPersonal.fullName || parsedPersonal.name || 'Profesional Actuante').toUpperCase();
   const rawTitle = report.professionalTitle || report.profession || parsedPersonal.profession || DEFAULT_PROFESSION;
   const proTitle = formatProfessionTitle(rawTitle).toUpperCase();
-  const proLicense = report.professionalLicense || report.license || parsedPersonal.license;
+  const proLicense = report.professionalLicense || report.license || parsedPersonal.matricula || parsedPersonal.license;
 
   const hasExtraFields = report.extraFields && Object.keys(report.extraFields).some(k => report.extraFields[k] && String(report.extraFields[k]).trim() !== '');
 

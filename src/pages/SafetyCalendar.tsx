@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { safeJsonParse } from '../utils/storageHelper';
+import { getLocalTodayIso } from '../utils/dateHelper';
 import { useNavigate } from 'react-router-dom';
 import {
   ChevronLeft,
@@ -171,7 +172,8 @@ function loadAutoSyncEvents(): CalendarEvent[] {
 
   try {
     // 1. Extintores
-    const extintores = JSON.parse(localStorage.getItem('extinguishers_inventory') || '[]');
+    const rawExt = safeJsonParse<any[]>(localStorage.getItem('extinguishers_inventory'), []);
+    const extintores = Array.isArray(rawExt) ? rawExt : [];
     extintores.forEach((ex: any) => {
       const num = ex.numero || ex.number || ex.id || '?';
       const loc = ex.ubicacion || ex.location || 'Sector General';
@@ -203,17 +205,26 @@ function loadAutoSyncEvents(): CalendarEvent[] {
       }
     });
 
-    // 2. Capacitaciones
-    const trainings = safeJsonParse<any[]>(localStorage.getItem('training_sessions_db'), []);
-    trainings.forEach((tr: any) => {
-      if (tr.date) {
+    // 2. Capacitaciones (unifica training_history y training_sessions_db)
+    const rawTrHistory = safeJsonParse<any[]>(localStorage.getItem('training_history'), []);
+    const rawTrSessions = safeJsonParse<any[]>(localStorage.getItem('training_sessions_db'), []);
+    const trainings = [
+      ...(Array.isArray(rawTrHistory) ? rawTrHistory : []),
+      ...(Array.isArray(rawTrSessions) ? rawTrSessions : [])
+    ];
+    const seenTrainIds = new Set<string>();
+    trainings.forEach((tr: any, idx: number) => {
+      const tDate = tr.date || tr.fecha;
+      const tId = String(tr.id || `${tDate}-${tr.tema || tr.topic || idx}`);
+      if (tDate && !seenTrainIds.has(tId)) {
+        seenTrainIds.add(tId);
         auto.push({
-          id: `train-${tr.id}`,
-          title: `Capacitación: ${tr.topic || tr.title || 'Seguridad'}`,
-          date: String(tr.date).slice(0, 10),
-          time: tr.time || '10:00',
+          id: `train-${tId}`,
+          title: `Capacitación: ${tr.tema || tr.topic || tr.title || 'Seguridad'}`,
+          date: String(tDate).slice(0, 10),
+          time: tr.hora || tr.time || '10:00',
           type: 'Training',
-          description: `Lugar: ${tr.location || '-'} | Instructor: ${tr.trainer || '-'}`,
+          description: `Lugar: ${tr.lugar || tr.ubicacion || tr.location || '-'} | Instructor: ${tr.expositor || tr.instructor || tr.trainer || '-'}`,
           isAuto: true,
           modulePath: '/training-management'
         });
@@ -275,9 +286,11 @@ function loadAutoSyncEvents(): CalendarEvent[] {
 
     // 6. Acciones Correctivas CAPA
     const capas = safeJsonParse<any[]>(localStorage.getItem('ehs_capa_db'), []);
-    capas.forEach((cp: any) => {
-      const target = cp.targetDate || cp.vencimiento || cp.fechaLimite;
-      if (target && cp.status !== 'Cerrada') {
+    (Array.isArray(capas) ? capas : []).forEach((cp: any) => {
+      const target = cp.dueDate || cp.targetDate || cp.vencimiento || cp.fechaLimite;
+      const st = String(cp.status || '').toLowerCase();
+      const isClosed = st === 'cerrada' || st === 'closed' || st === 'completed' || st === 'completada';
+      if (target && !isClosed) {
         auto.push({
           id: `capa-${cp.id}`,
           title: `Vto. Acción CAPA: ${cp.title || cp.titulo || 'Mejora'}`,
@@ -358,11 +371,17 @@ function loadAutoSyncEvents(): CalendarEvent[] {
   return auto;
 }
 
-function diffDays(dateStr: string): number {
+export function diffDays(dateStr: string, referenceDate: Date = new Date()): number {
   const ev = new Date(dateStr + 'T12:00:00');
-  const now = new Date();
-  now.setHours(0, 0, 0, 0);
-  return Math.round((ev.getTime() - now.getTime()) / 86400000);
+  const ref = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate(),
+    12,
+    0,
+    0
+  );
+  return Math.round((ev.getTime() - ref.getTime()) / 86400000);
 }
 
 function urgencyBadge(days: number) {
@@ -405,9 +424,9 @@ function urgencyBadge(days: number) {
 export default function SafetyCalendar(): React.ReactElement | null {
   useDocumentTitle('Calendario Anual y Agenda HYS');
   const navigate = useNavigate();
-  const { syncCollection } = useSync();
+  const { syncCollection, syncPulse } = useSync();
   const today = new Date();
-  const todayStr = today.toISOString().split('T')[0];
+  const todayStr = getLocalTodayIso();
 
   const [currentMonth, setCurrentMonth] = useState(today.getMonth());
   const [currentYear, setCurrentYear] = useState(today.getFullYear());
@@ -440,24 +459,30 @@ export default function SafetyCalendar(): React.ReactElement | null {
   } catch {}
 
   useEffect(() => {
-    let loaded = getCountryEvents(userCountry, today.getFullYear());
-    try {
-      const saved = localStorage.getItem('safety_calendar_events');
-      if (saved && !saved.startsWith('data:')) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          loaded = parsed;
+    const loadCalendarData = () => {
+      let loaded = getCountryEvents(userCountry, today.getFullYear());
+      try {
+        const saved = localStorage.getItem('safety_calendar_events');
+        if (saved && !saved.startsWith('data:')) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            loaded = parsed;
+          }
+        } else if (!saved) {
+          localStorage.setItem('safety_calendar_events', JSON.stringify(loaded));
         }
-      } else if (!saved) {
-        localStorage.setItem('safety_calendar_events', JSON.stringify(loaded));
-      }
-    } catch {}
+      } catch {}
 
-    const auto = loadAutoSyncEvents();
-    setManualEvents(loaded);
-    setAutoEvents(auto);
-    initializeSchedules(loaded);
-  }, []);
+      const auto = loadAutoSyncEvents();
+      setManualEvents(loaded);
+      setAutoEvents(auto);
+      initializeSchedules(loaded);
+    };
+
+    loadCalendarData();
+    window.addEventListener('storage', loadCalendarData);
+    return () => window.removeEventListener('storage', loadCalendarData);
+  }, [syncPulse, userCountry]);
 
   const saveManualEvents = async (ev: CalendarEvent[]) => {
     setManualEvents(ev);
@@ -502,12 +527,14 @@ export default function SafetyCalendar(): React.ReactElement | null {
     }
 
     if (editingEventId) {
+      let updatedId = editingEventId;
       const updated = manualEvents.map((ev) => {
         const currentKey = ev.id || `${ev.date}-${ev.title}`;
         if (currentKey === editingEventId) {
+          updatedId = ev.id || `ev-${Date.now()}`;
           return {
             ...ev,
-            id: ev.id || `ev-${Date.now()}`,
+            id: updatedId,
             title: formData.title.trim(),
             date: formData.date,
             time: formData.time,
@@ -519,6 +546,9 @@ export default function SafetyCalendar(): React.ReactElement | null {
         return ev;
       });
       saveManualEvents(updated);
+      cancelReminder(editingEventId);
+      cancelReminder(updatedId);
+      scheduleReminder(updatedId, formData.date, formData.time, formData.title.trim());
       setSelectedDay(formData.date);
       toast.success('Evento actualizado en el calendario');
     } else {
@@ -566,7 +596,7 @@ export default function SafetyCalendar(): React.ReactElement | null {
     const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(
       ev.title
     )}&dates=${start}/${end}&details=${encodeURIComponent(ev.description || 'Agendado desde Asistente HYS')}`;
-    window.open(url, '_blank');
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   const handleExportCSV = () => {
@@ -595,6 +625,7 @@ export default function SafetyCalendar(): React.ReactElement | null {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
     toast.success('Agenda anual exportada en formato CSV');
   };
 

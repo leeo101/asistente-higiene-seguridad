@@ -1,58 +1,94 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Flame, Plus, Search, CheckCircle2, AlertTriangle, Clock,
-  Calendar, User, Trash2, Eye, Download, ShieldCheck, Share2, ShieldAlert,
-  FileSpreadsheet, FileText, X, Printer
+  Flame,
+  Plus,
+  Search,
+  CheckCircle2,
+  Clock,
+  Trash2,
+  Eye,
+  Share2,
+  ShieldAlert,
+  FileSpreadsheet,
+  FileText,
+  X,
+  Printer,
+  Edit3,
+  CheckSquare,
+  XCircle,
 } from 'lucide-react';
 import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
+import { usePaywall } from '../hooks/usePaywall';
+import { safeGetLocalStorage } from '../utils/storageHelper';
+import {
+  getHotWorkLocalTodayIso,
+  evaluateHotWorkCompliance,
+  filterHotWorkByCompany,
+  buildHotWorkCapaPayload,
+} from '../utils/hotWorkHelpers';
+import { printElementAsDocument } from '../utils/pdfHelper';
 import PremiumHeader from '../components/PremiumHeader';
 import AnimatedPage from '../components/AnimatedPage';
 import ConfirmModal from '../components/ConfirmModal';
-import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
+import { DataTable } from '../components/DataTable';
+import HotWorkPdf from '../components/HotWorkPdf';
+import ShareModal from '../components/ShareModal';
 import { HotWorkPermitData, HOT_WORK_ACTIVITIES } from '../data/hotWorkData';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import toast from 'react-hot-toast';
 
 export default function HotWorkPermit(): React.ReactElement | null {
   const navigate = useNavigate();
   const { activeCompany } = useCompany();
+  const { syncCollection, syncPulse } = useSync();
+  const { requirePro } = usePaywall();
   const [permits, setPermits] = useState<HotWorkPermitData[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('all');
+  const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' ? window.innerWidth < 768 : false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
-  const [viewPermit, setViewPermit] = useState<HotWorkPermitData | null>(null);
+  const [previewItem, setPreviewItem] = useState<HotWorkPermitData | null>(null);
+  const [directPrintItem, setDirectPrintItem] = useState<HotWorkPermitData | null>(null);
+  const [shareItem, setShareItem] = useState<HotWorkPermitData | null>(null);
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    const raw = localStorage.getItem('hot_work_permits_db');
-    if (raw) {
-      try {
-        setPermits(JSON.parse(raw));
-      } catch (e) {
-        console.error('Error loading hot work permits', e);
-      }
-    }
-  }, []);
+    const loadPermits = () => {
+      const parsed = safeGetLocalStorage<HotWorkPermitData[]>('hot_work_permits_db', []);
+      setPermits(Array.isArray(parsed) ? parsed : []);
+    };
+    const handleResize = () => setIsMobile(window.innerWidth < 768);
+    handleResize();
+    loadPermits();
+    window.addEventListener('storage', loadPermits);
+    window.addEventListener('resize', handleResize);
+    return () => {
+      window.removeEventListener('storage', loadPermits);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [syncPulse]);
 
-  // Métricas para las 4 KPI cards estilo Aptitudes Médicas
+  const companyPermits = useMemo(
+    () => filterHotWorkByCompany(permits, activeCompany),
+    [permits, activeCompany]
+  );
+
   const metrics = useMemo(() => {
-    const total = permits.length;
-    const active = permits.filter(p => p.status === 'active').length;
-    const gasRequired = permits.filter(p => p.gasMeasurement?.required).length;
-    const completed = permits.filter(p => p.status === 'completed').length;
-
-    return { total, active, gasRequired, completed };
-  }, [permits]);
+    const total = companyPermits.length;
+    const active = companyPermits.filter((p) => p.status === 'active').length;
+    const gasRequired = companyPermits.filter((p) => p.gasMeasurement?.required).length;
+    const completed = companyPermits.filter((p) => p.status === 'completed').length;
+    const alerts = companyPermits.filter((p) => evaluateHotWorkCompliance(p).needsCapa).length;
+    return { total, active, gasRequired, completed, alerts };
+  }, [companyPermits]);
 
   const filteredPermits = useMemo(() => {
-    return permits.filter(p => {
-      if (activeCompany && p.companyId && p.companyId !== activeCompany.id) {
-        return false;
-      }
+    return companyPermits.filter((p) => {
       if (filterStatus === 'gas') {
         if (!p.gasMeasurement?.required) return false;
+      } else if (filterStatus === 'alerts') {
+        if (!evaluateHotWorkCompliance(p).needsCapa) return false;
       } else if (filterStatus !== 'all') {
         if (p.status !== filterStatus) return false;
       }
@@ -60,28 +96,62 @@ export default function HotWorkPermit(): React.ReactElement | null {
       if (searchTerm) {
         const q = searchTerm.toLowerCase();
         return (
-          p.permitNumber.toLowerCase().includes(q) ||
-          p.location.toLowerCase().includes(q) ||
-          p.operatorName.toLowerCase().includes(q) ||
-          p.description.toLowerCase().includes(q)
+          (p.permitNumber || '').toLowerCase().includes(q) ||
+          (p.location || '').toLowerCase().includes(q) ||
+          (p.area || '').toLowerCase().includes(q) ||
+          (p.operatorName || '').toLowerCase().includes(q) ||
+          (p.description || '').toLowerCase().includes(q)
         );
       }
       return true;
     });
-  }, [permits, activeCompany, filterStatus, searchTerm]);
+  }, [companyPermits, filterStatus, searchTerm]);
+
+  const handleCompletePermit = (id: string) => {
+    const updated = permits.map((p) => (p.id === id ? { ...p, status: 'completed' as const } : p));
+    setPermits(updated);
+    localStorage.setItem('hot_work_permits_db', JSON.stringify(updated));
+    syncCollection('hot_work_permits_db', updated);
+    toast.success('Permiso finalizado y cerrado con guardia post-trabajo');
+  };
+
+  const handleCreateCapa = (permit: HotWorkPermitData) => {
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const payload = buildHotWorkCapaPayload(permit, activeCompany?.name);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success(`Acción Correctiva (CAPA) creada por desvío en ${permit.permitNumber}`);
+  };
 
   const handleDelete = () => {
     if (!deleteId) return;
-    const updated = permits.filter(p => p.id !== deleteId);
+    const updated = permits.filter((p) => p.id !== deleteId);
     setPermits(updated);
     localStorage.setItem('hot_work_permits_db', JSON.stringify(updated));
+    syncCollection('hot_work_permits_db', updated);
     setDeleteId(null);
     toast.success('Permiso de trabajo en caliente eliminado');
   };
 
-  // Exportar CSV
+  const handleDirectPrint = (item: HotWorkPermitData) => {
+    requirePro(() => {
+      setDirectPrintItem(item);
+      setTimeout(() => {
+        printElementAsDocument('hot-work-direct-print', `Permiso_Trabajo_Caliente_${item.permitNumber}`, false);
+      }, 150);
+    });
+  };
+
+  const buildPdfData = (p: HotWorkPermitData) => ({
+    ...p,
+    companyName: activeCompany?.name || p.location || 'Establecimiento',
+    cuit: activeCompany?.cuit || '',
+    art: activeCompany?.art || '',
+  });
+
   const exportToCsv = () => {
-    if (permits.length === 0) {
+    if (companyPermits.length === 0) {
       toast.error('No hay permisos en caliente para exportar.');
       return;
     }
@@ -101,11 +171,11 @@ export default function HotWorkPermit(): React.ReactElement | null {
       'Medicion Gas Requerida',
       'LEL %',
       'Oxigeno %',
-      'Estado'
+      'Estado',
     ];
 
-    const rows = permits.map(p => {
-      const act = HOT_WORK_ACTIVITIES.find(a => a.id === p.activityType)?.name || p.activityType;
+    const rows = companyPermits.map((p) => {
+      const act = HOT_WORK_ACTIVITIES.find((a) => a.id === p.activityType)?.name || p.activityType;
       return [
         `"${p.permitNumber}"`,
         `"${p.date}"`,
@@ -122,189 +192,177 @@ export default function HotWorkPermit(): React.ReactElement | null {
         p.gasMeasurement?.required ? 'SI' : 'NO',
         p.gasMeasurement?.required ? p.gasMeasurement.lelPercent : 'N/A',
         p.gasMeasurement?.required ? p.gasMeasurement.oxygenPercent : 'N/A',
-        `"${p.status}"`
+        `"${p.status}"`,
       ];
     });
 
-    const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const csvContent = '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Permisos_Trabajo_Caliente_${Date.now()}.csv`;
+    a.download = `Permisos_Trabajo_Caliente_${getHotWorkLocalTodayIso()}.csv`;
     a.click();
     URL.revokeObjectURL(url);
     toast.success('CSV de Permisos en Caliente exportado con éxito');
   };
 
-  const exportPDF = (permit: HotWorkPermitData, downloadOnly: boolean = false) => {
-    try {
-      const doc = new jsPDF();
-      doc.setFillColor(220, 38, 38);
-      doc.rect(0, 0, 210, 24, 'F');
-      
-      doc.setTextColor(255, 255, 255);
-      doc.setFontSize(16);
-      doc.setFont('helvetica', 'bold');
-      doc.text('PERMISO DE TRABAJO EN CALIENTE (HOT WORK PERMIT)', 14, 12);
-      doc.setFontSize(9);
-      doc.setFont('helvetica', 'normal');
-      doc.text('Conforme a Norma NFPA 51B, OSHA 1910.252 y Dec. 351/79', 14, 18);
-
-      doc.setTextColor(30, 41, 59);
-      doc.setFontSize(10);
-      doc.setFont('helvetica', 'bold');
-      doc.text(`N° Permiso: ${permit.permitNumber}`, 14, 32);
-      doc.text(`Fecha: ${permit.date} | Horario: ${permit.startTime} a ${permit.endTime}`, 120, 32);
-      
-      const act = HOT_WORK_ACTIVITIES.find(a => a.id === permit.activityType)?.name || permit.activityType;
-
-      autoTable(doc, {
-        startY: 36,
-        theme: 'grid',
-        head: [['Datos Generales y Operativos', 'Detalle']],
-        body: [
-          ['Empresa / Establecimiento', activeCompany ? `${activeCompany.name} (CUIT: ${activeCompany.cuit})` : 'Establecimiento Principal'],
-          ['Ubicación y Sector', `${permit.location} - ${permit.area}`],
-          ['Tipo de Tarea', act],
-          ['Descripción del Trabajo', permit.description],
-          ['Operador / Soldador', `${permit.operatorName} ${permit.operatorCuil ? `(CUIL: ${permit.operatorCuil})` : ''}`],
-          ['Supervisor a Cargo', permit.supervisorName],
-          ['Vigía de Fuego (Fire Watch)', `${permit.fireWatchName} (Control post-trabajo: ${permit.fireWatchPostCheckTime} min)`],
-          ['Estado del Permiso', permit.status.toUpperCase()]
-        ],
-        styles: { fontSize: 8 }
-      });
-
-      let currentY = (doc as any).lastAutoTable.finalY + 6;
-
-      // Atmósfera
-      if (permit.gasMeasurement?.required) {
-        autoTable(doc, {
-          startY: currentY,
-          theme: 'grid',
-          head: [['Control de Atmósfera / Explosímetro', 'Valor Medido', 'Límite Admisible', 'Estado']],
-          body: [
-            ['LEL % (Límite Explosividad)', `${permit.gasMeasurement.lelPercent}%`, '< 10% LEL', permit.gasMeasurement.lelPercent < 10 ? 'SEGURO' : 'PELIGRO EXTREMO'],
-            ['Oxígeno O2 %', `${permit.gasMeasurement.oxygenPercent}%`, '19.5% - 23.5%', permit.gasMeasurement.oxygenPercent >= 19.5 && permit.gasMeasurement.oxygenPercent <= 23.5 ? 'SEGURO' : 'DEFICIT/ENRIQUECIDO'],
-            ['Monóxido de Carbono (CO)', `${permit.gasMeasurement.coPpm} ppm`, '< 25 ppm', permit.gasMeasurement.coPpm < 25 ? 'NORMAL' : 'ALTO'],
-            ['Sulfhídrico (H2S)', `${permit.gasMeasurement.h2sPpm} ppm`, '< 10 ppm', permit.gasMeasurement.h2sPpm < 10 ? 'NORMAL' : 'ALTO']
-          ],
-          styles: { fontSize: 8 },
-          headStyles: { fillColor: [220, 38, 38] }
-        });
-        currentY = (doc as any).lastAutoTable.finalY + 6;
-      }
-
-      // Checklist NFPA 51B
-      const checkRows = [
-        ['Radio de 11 metros (35 ft) libre de combustibles', permit.checklist.combustiblesCleared11m ? 'CUMPLE' : 'NO CUMPLE'],
-        ['Pisos humedecidos o protegidos con mantas ignífugas', permit.checklist.floorsProtected ? 'CUMPLE' : 'NO CUMPLE'],
-        ['Huecos en paredes/conductos sellados contra chispas', permit.checklist.wallHolesCovered ? 'CUMPLE' : 'NO CUMPLE'],
-        ['Tuberías/tanques purgados, inertizados y libres de gas', permit.checklist.pipesPurgedInerted ? 'CUMPLE' : 'NO CUMPLE'],
-        ['Extintor manual al pie (< 3m)', `${permit.checklist.extinguisherOnSite ? 'CUMPLE' : 'NO CUMPLE'} (${permit.checklist.extinguisherType})`],
-        ['Mamparas o biombos ignífugos instalados', permit.checklist.fireScreensInstalled ? 'CUMPLE' : 'NO CUMPLE'],
-        ['Ventilación forzada / extracción de humos activa', permit.checklist.ventilationActive ? 'CUMPLE' : 'NO CUMPLE'],
-        ['Vigía de fuego exclusivo con control post-tarea', permit.checklist.fireWatchAssigned ? 'CUMPLE' : 'NO CUMPLE']
-      ];
-
-      autoTable(doc, {
-        startY: currentY,
-        theme: 'striped',
-        head: [['Verificación de Seguridad Obligatoria (NFPA 51B)', 'Estado']],
-        body: checkRows,
-        styles: { fontSize: 8 }
-      });
-
-      currentY = (doc as any).lastAutoTable.finalY + 14;
-
-      // Signatures
-      doc.setFontSize(8);
-      doc.text('__________________________________', 20, currentY);
-      doc.text('Firma y Aclaración Operador', 20, currentY + 5);
-
-      doc.text('__________________________________', 85, currentY);
-      doc.text('Firma Vigía de Incendio (Fire Watch)', 85, currentY + 5);
-
-      doc.text('__________________________________', 150, currentY);
-      doc.text('Firma Responsable HyS / Supervisor', 150, currentY + 5);
-
-      // Pie de página legal
-      doc.setDrawColor(203, 213, 225);
-      doc.setLineWidth(0.4);
-      doc.line(14, 285, 196, 285);
-      doc.setFontSize(6.5);
-      doc.setTextColor(100, 116, 139);
-      doc.text('Documento reglamentario de permiso de trabajo en caliente conforme a NFPA 51B y Ley 19.587 Dec. 351/79.', 14, 289);
-      doc.text('Pág. 1 de 1', 196, 289, { align: 'right' });
-
-      const fileName = `Permiso_Trabajo_Caliente_${permit.permitNumber}.pdf`;
-
-      if (downloadOnly) {
-        doc.save(fileName);
-        toast.success('Permiso de trabajo en caliente descargado en PDF');
-      } else {
-        doc.autoPrint();
-        const blob = doc.output('blob');
-        const blobUrl = URL.createObjectURL(blob);
-        const iframe = document.createElement('iframe');
-        iframe.style.position = 'fixed';
-        iframe.style.right = '0';
-        iframe.style.bottom = '0';
-        iframe.style.width = '0';
-        iframe.style.height = '0';
-        iframe.style.border = '0';
-        iframe.src = blobUrl;
-        document.body.appendChild(iframe);
-        iframe.onload = () => {
-          setTimeout(() => {
-            try {
-              iframe.contentWindow?.focus();
-              iframe.contentWindow?.print();
-            } catch {
-              window.open(blobUrl, '_blank');
-            }
-            setTimeout(() => {
-              try {
-                document.body.removeChild(iframe);
-                URL.revokeObjectURL(blobUrl);
-              } catch {}
-            }, 60000);
-          }, 300);
-        };
-        toast.success('Abriendo diálogo de impresión...');
-      }
-    } catch (e) {
-      console.error(e);
-      toast.error('Error al generar PDF del permiso');
-    }
-  };
+  const columns = [
+    {
+      header: 'Permiso / Actividad',
+      accessor: 'permitNumber',
+      render: (item: HotWorkPermitData) => {
+        const act = HOT_WORK_ACTIVITIES.find((a) => a.id === item.activityType);
+        return (
+          <div className="flex flex-col">
+            <span className="font-black text-[13px] text-slate-900 dark:text-white">
+              {act?.icon || '🔥'} {item.permitNumber} · {item.operatorName || 'Operador'}
+            </span>
+            <span className="font-semibold text-[11px] text-slate-500 dark:text-slate-400">
+              📍 {item.location} {item.area ? `(${item.area})` : ''} · Vigía: {item.fireWatchName || '—'}
+            </span>
+          </div>
+        );
+      },
+    },
+    {
+      header: 'Fecha / Horario',
+      accessor: 'date',
+      render: (item: HotWorkPermitData) => (
+        <div className="flex flex-col">
+          <span className="font-extrabold text-xs text-slate-800 dark:text-slate-200">{item.date}</span>
+          <span className="text-[11px] text-slate-500">
+            {item.startTime} – {item.endTime} hs ({item.fireWatchPostCheckTime}m)
+          </span>
+        </div>
+      ),
+    },
+    {
+      header: 'Atmósfera',
+      accessor: 'gasMeasurement',
+      render: (item: HotWorkPermitData) => {
+        const evalRes = evaluateHotWorkCompliance(item);
+        return (
+          <span
+            className={`text-[11px] font-black ${
+              evalRes.atmosphereSafe
+                ? 'text-emerald-700 dark:text-emerald-400'
+                : 'text-rose-700 dark:text-rose-400'
+            }`}
+          >
+            {item.gasMeasurement?.required
+              ? `${evalRes.atmosphereSafe ? '✓' : '✗'} ${item.gasMeasurement.lelPercent}% LEL`
+              : 'No requerida'}
+          </span>
+        );
+      },
+    },
+    {
+      header: 'Estado',
+      accessor: 'status',
+      render: (item: HotWorkPermitData) => (
+        <span
+          className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase ${
+            item.status === 'active'
+              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
+              : item.status === 'completed'
+              ? 'bg-blue-100 text-blue-800 dark:bg-blue-950/50 dark:text-blue-300'
+              : 'bg-rose-100 text-rose-800 dark:bg-rose-950/50 dark:text-rose-300'
+          }`}
+        >
+          {item.status === 'active' ? 'ACTIVO' : item.status === 'completed' ? 'FINALIZADO' : item.status}
+        </span>
+      ),
+    },
+    {
+      header: 'Acciones',
+      accessor: 'id',
+      render: (item: HotWorkPermitData) => {
+        const evalRes = evaluateHotWorkCompliance(item);
+        return (
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {evalRes.needsCapa && (
+              <button
+                onClick={() => handleCreateCapa(item)}
+                style={{ padding: '4px 8px', minHeight: 'unset' }}
+                className="rounded-md bg-rose-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+              >
+                <ShieldAlert size={12} /> CAPA
+              </button>
+            )}
+            {item.status === 'active' && (
+              <button
+                onClick={() => handleCompletePermit(item.id)}
+                title="Cerrar permiso tras guardia post-trabajo"
+                style={{ padding: '4px 8px', minHeight: 'unset' }}
+                className="rounded-md bg-emerald-700 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+              >
+                <CheckCircle2 size={12} /> Cerrar
+              </button>
+            )}
+            <button
+              onClick={() => setPreviewItem(item)}
+              style={{ padding: '4px 8px', minHeight: 'unset' }}
+              className="rounded-md bg-sky-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+            >
+              <Eye size={12} /> Previa
+            </button>
+            <button
+              onClick={() => handleDirectPrint(item)}
+              style={{ padding: '4px 8px', minHeight: 'unset' }}
+              className="rounded-md bg-teal-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+            >
+              <Printer size={12} /> PDF
+            </button>
+            <button
+              onClick={() => navigate('/hot-work/new', { state: { editData: item } })}
+              style={{ padding: '4px 8px', minHeight: 'unset' }}
+              className="rounded-md bg-amber-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+            >
+              <Edit3 size={12} /> Editar
+            </button>
+            <button
+              onClick={() => requirePro(() => setShareItem(item))}
+              style={{ padding: '4px 8px', minHeight: 'unset' }}
+              className="rounded-md bg-emerald-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+            >
+              <Share2 size={12} />
+            </button>
+            <button
+              onClick={() => setDeleteId(item.id)}
+              style={{ padding: '4px 8px', minHeight: 'unset' }}
+              className="rounded-md bg-red-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+            >
+              <Trash2 size={12} />
+            </button>
+          </div>
+        );
+      },
+    },
+  ];
 
   return (
     <AnimatedPage>
       <div className="container pb-[6rem] min-h-[100vh] flex flex-col pt-4">
         <PremiumHeader
-          title="Permisos de Trabajos en Caliente"
-          subtitle="Control de riesgos de incendio, corte y soldadura bajo normas NFPA 51B y OSHA 1910.252"
-          badge="NFPA 51B / Dec. 351/79"
+          title="Trabajo en Caliente"
+          subtitle="Control de riesgos de incendio, corte y soldadura • NFPA 51B & Dec. 351/79 Cap. 18"
           icon={<Flame size={36} color="#ffffff" />}
-          gradient="linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%)"
-          onBack={() => navigate('/')}
         />
 
-        {/* 4 Tarjetas KPI interactivas estilo Aptitudes Médicas */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
+        {/* 5 Tarjetas KPI clicables — Estilo Aptitudes Médicas */}
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mt-6">
           <div
             onClick={() => setFilterStatus('all')}
             className={`p-4 rounded-2xl border transition-all cursor-pointer ${
               filterStatus === 'all'
-                ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-rose-400'
+                ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-500 shadow-md'
+                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-blue-400'
             }`}
           >
-            <div className="flex items-center justify-between text-rose-600 dark:text-rose-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Total Permisos</span>
-              <Flame size={20} />
+            <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 mb-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Total</span>
+              <Flame size={18} />
             </div>
             <div className="text-2xl font-black text-slate-900 dark:text-white">{metrics.total}</div>
             <span className="text-[11px] text-slate-500">Permisos registrados</span>
@@ -319,11 +377,11 @@ export default function HotWorkPermit(): React.ReactElement | null {
             }`}
           >
             <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Trabajos Activos</span>
-              <CheckCircle2 size={20} />
+              <span className="text-[11px] font-bold uppercase tracking-wider">Activos</span>
+              <CheckCircle2 size={18} />
             </div>
             <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{metrics.active}</div>
-            <span className="text-[11px] text-slate-500">En curso con fuego/chispas</span>
+            <span className="text-[11px] text-slate-500">En curso con fuego</span>
           </div>
 
           <div
@@ -335,507 +393,335 @@ export default function HotWorkPermit(): React.ReactElement | null {
             }`}
           >
             <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Control LEL Exigido</span>
-              <ShieldAlert size={20} />
+              <span className="text-[11px] font-bold uppercase tracking-wider">Control LEL</span>
+              <ShieldAlert size={18} />
             </div>
             <div className="text-2xl font-black text-amber-600 dark:text-amber-400">{metrics.gasRequired}</div>
-            <span className="text-[11px] text-slate-500">Atmósfera explosiva</span>
+            <span className="text-[11px] text-slate-500">Explosímetro exigido</span>
           </div>
 
           <div
             onClick={() => setFilterStatus('completed')}
             className={`p-4 rounded-2xl border transition-all cursor-pointer ${
               filterStatus === 'completed'
-                ? 'bg-slate-100 dark:bg-slate-750 border-slate-400 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-slate-400'
+                ? 'bg-purple-50 dark:bg-purple-950/40 border-purple-500 shadow-md'
+                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-purple-400'
             }`}
           >
-            <div className="flex items-center justify-between text-slate-600 dark:text-slate-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Finalizados</span>
-              <Clock size={20} />
+            <div className="flex items-center justify-between text-purple-600 dark:text-purple-400 mb-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Finalizados</span>
+              <CheckSquare size={18} />
             </div>
-            <div className="text-2xl font-black text-slate-700 dark:text-slate-300">{metrics.completed}</div>
-            <span className="text-[11px] text-slate-500">Concluídos c/ vigía</span>
+            <div className="text-2xl font-black text-purple-600 dark:text-purple-400">{metrics.completed}</div>
+            <span className="text-[11px] text-slate-500">Concluidos c/ vigía</span>
+          </div>
+
+          <div
+            onClick={() => setFilterStatus('alerts')}
+            className={`col-span-2 md:col-span-1 p-4 rounded-2xl border transition-all cursor-pointer ${
+              filterStatus === 'alerts'
+                ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-500 shadow-md'
+                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-rose-400'
+            }`}
+          >
+            <div className="flex items-center justify-between text-rose-600 dark:text-rose-400 mb-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Desvíos NFPA</span>
+              <XCircle size={18} />
+            </div>
+            <div className="text-2xl font-black text-rose-600 dark:text-rose-400">{metrics.alerts}</div>
+            <span className="text-[11px] text-slate-500">Requiere acción</span>
           </div>
         </div>
 
-        {/* Toolbar de Búsqueda y Botones estilo Aptitudes Médicas */}
-        <div className="mt-8 space-y-4">
-          <div className="flex flex-row items-center justify-between gap-3">
-            <div className="relative flex-1 max-w-xs h-[38px]">
+        {/* Buscador, Acciones, Filtros y Tabla / Tarjetas */}
+        <div className="mt-6 space-y-4">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="relative flex-1 max-w-md">
               <Search
                 size={16}
-                className="text-slate-400 pointer-events-none z-10"
-                style={{
-                  position: 'absolute',
-                  left: '0.75rem',
-                  top: 0,
-                  bottom: 0,
-                  marginTop: 'auto',
-                  marginBottom: 'auto',
-                  display: 'block'
-                }}
+                className="text-slate-400 pointer-events-none z-10 absolute left-3 top-1/2 -translate-y-1/2"
               />
               <input
                 type="text"
                 placeholder="Buscar por N°, lugar, operador o tarea..."
                 value={searchTerm}
-                onChange={e => setSearchTerm(e.target.value)}
-                style={{ paddingLeft: '2.25rem', paddingRight: '0.75rem', height: '38px', width: '100%', boxSizing: 'border-box', outline: 'none' }}
-                className="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-semibold text-slate-900 dark:text-white shadow-sm focus:border-red-500 focus:ring-1 focus:ring-red-500 transition-all"
+                onChange={(e) => setSearchTerm(e.target.value)}
+                style={{ paddingLeft: '2.25rem', marginBottom: 0 }}
+                className="w-full py-2 pr-3 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-900 dark:text-white shadow-xs focus:border-blue-500 outline-none transition-all"
               />
             </div>
 
-            <div className="flex items-center gap-2">
-              {/* Botón Exportar CSV */}
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={exportToCsv}
-                title="Exportar listado de permisos en caliente a CSV"
-                style={{
-                  backgroundColor: '#0284c7',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '6px 14px',
-                  fontSize: '12px',
-                  fontWeight: '800',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  whiteSpace: 'nowrap',
-                  height: '34px',
-                  boxShadow: '0 2px 6px rgba(2, 132, 199, 0.3)',
-                  minHeight: 'unset'
-                }}
+                style={{ padding: '8px 12px', minHeight: 'unset' }}
+                className="rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold border-none cursor-pointer inline-flex items-center gap-1.5"
               >
-                <FileSpreadsheet size={14} />
-                <span>Exportar CSV</span>
+                <FileSpreadsheet size={14} /> CSV
               </button>
 
-              {/* Botón Emitir Permiso */}
               <button
                 type="button"
                 onClick={() => navigate('/hot-work/new')}
-                style={{
-                  backgroundColor: '#059669',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '6px 14px',
-                  fontSize: '12px',
-                  fontWeight: '800',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  whiteSpace: 'nowrap',
-                  height: '34px',
-                  boxShadow: '0 2px 6px rgba(5, 150, 105, 0.3)',
-                  minHeight: 'unset'
-                }}
+                style={{ padding: '8px 14px', minHeight: 'unset' }}
+                className="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold border-none cursor-pointer inline-flex items-center gap-1.5 shadow-sm"
               >
-                <Plus size={14} />
-                <span>Emitir Permiso en Caliente</span>
+                <Plus size={14} /> Nuevo Permiso en Caliente
               </button>
             </div>
           </div>
 
-          {/* Pastillas de filtro estilo Aptitudes Médicas */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 max-w-full">
-            <button
-              onClick={() => setFilterStatus('all')}
-              style={{
-                backgroundColor: filterStatus === 'all' ? '#dc2626' : '#ffffff',
-                color: filterStatus === 'all' ? '#ffffff' : '#334155',
-                border: filterStatus === 'all' ? 'none' : '1px solid #cbd5e1',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontSize: '12px',
-                fontWeight: '800',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                whiteSpace: 'nowrap',
-                transition: 'all 0.15s ease',
-                minHeight: 'unset'
-              }}
-            >
-              <span>Todos ({permits.length})</span>
-            </button>
-
-            <button
-              onClick={() => setFilterStatus('active')}
-              style={{
-                backgroundColor: filterStatus === 'active' ? '#059669' : '#ffffff',
-                color: filterStatus === 'active' ? '#ffffff' : '#334155',
-                border: filterStatus === 'active' ? 'none' : '1px solid #cbd5e1',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontSize: '12px',
-                fontWeight: '800',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                whiteSpace: 'nowrap',
-                transition: 'all 0.15s ease',
-                minHeight: 'unset'
-              }}
-            >
-              <span>Activos ({metrics.active})</span>
-            </button>
-
-            <button
-              onClick={() => setFilterStatus('gas')}
-              style={{
-                backgroundColor: filterStatus === 'gas' ? '#d97706' : '#ffffff',
-                color: filterStatus === 'gas' ? '#ffffff' : '#334155',
-                border: filterStatus === 'gas' ? 'none' : '1px solid #cbd5e1',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontSize: '12px',
-                fontWeight: '800',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                whiteSpace: 'nowrap',
-                transition: 'all 0.15s ease',
-                minHeight: 'unset'
-              }}
-            >
-              <span>Con Atmósfera LEL ({metrics.gasRequired})</span>
-            </button>
-
-            <button
-              onClick={() => setFilterStatus('completed')}
-              style={{
-                backgroundColor: filterStatus === 'completed' ? '#475569' : '#ffffff',
-                color: filterStatus === 'completed' ? '#ffffff' : '#334155',
-                border: filterStatus === 'completed' ? 'none' : '1px solid #cbd5e1',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontSize: '12px',
-                fontWeight: '800',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                whiteSpace: 'nowrap',
-                transition: 'all 0.15s ease',
-                minHeight: 'unset'
-              }}
-            >
-              <span>Finalizados ({metrics.completed})</span>
-            </button>
+          {/* Filter Tabs */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
+            {[
+              { id: 'all', label: `Todos (${metrics.total})`, activeCls: 'bg-blue-600 text-white border-blue-600' },
+              { id: 'active', label: `Activos (${metrics.active})`, activeCls: 'bg-emerald-600 text-white border-emerald-600' },
+              { id: 'gas', label: `Con LEL (${metrics.gasRequired})`, activeCls: 'bg-amber-500 text-white border-amber-500' },
+              { id: 'completed', label: `Finalizados (${metrics.completed})`, activeCls: 'bg-purple-600 text-white border-purple-600' },
+              { id: 'alerts', label: `Desvíos (${metrics.alerts})`, activeCls: 'bg-rose-600 text-white border-rose-600' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setFilterStatus(tab.id)}
+                style={{ padding: '6px 12px', minHeight: 'unset' }}
+                className={`rounded-lg border font-extrabold whitespace-nowrap cursor-pointer transition-colors ${
+                  filterStatus === tab.id
+                    ? tab.activeCls
+                    : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
-        </div>
 
-        {/* Permisos List */}
-        {filteredPermits.length === 0 ? (
-          <div className="mt-8 bg-white dark:bg-slate-800 rounded-xl p-8 border border-slate-200 dark:border-slate-700">
-            <EmptyStateIllustrated
-              title="No hay permisos de trabajo en caliente"
-              description="Crea un nuevo permiso para registrar actividades de soldadura, oxicorte, amolado o corte por plasma con verificación de radio de 11 metros y vigía de fuego."
-              actionLabel="Nuevo Permiso en Caliente"
-              onAction={() => navigate('/hot-work/new')}
-            />
-          </div>
-        ) : (
-          <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {filteredPermits.map(permit => {
-              const act = HOT_WORK_ACTIVITIES.find(a => a.id === permit.activityType);
-              const isSafeGas = !permit.gasMeasurement?.required || (permit.gasMeasurement.lelPercent < 10);
-
-              return (
-                <div
-                  key={permit.id}
-                  className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-5 flex flex-col justify-between hover:shadow-md transition-shadow"
-                >
-                  <div>
-                    <div className="flex justify-between items-start gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="p-2 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400">
-                          <Flame size={20} />
-                        </span>
-                        <div>
-                          <h3 className="font-bold text-slate-800 dark:text-slate-100 text-sm">
-                            {permit.permitNumber}
+          {/* Vista Móvil en Tarjetas vs DataTable Desktop */}
+          {isMobile ? (
+            <div className="space-y-3">
+              {filteredPermits.length === 0 ? (
+                <div className="p-8 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center space-y-3">
+                  <div className="text-xs font-bold text-slate-500">
+                    No hay permisos de trabajo en caliente cargados para este filtro.
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/hot-work/new')}
+                    style={{ padding: '8px 16px', minHeight: 'unset' }}
+                    className="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold border-none cursor-pointer inline-flex items-center gap-1.5"
+                  >
+                    <Plus size={14} /> Nuevo Permiso en Caliente
+                  </button>
+                </div>
+              ) : (
+                filteredPermits.map((item) => {
+                  const evalRes = evaluateHotWorkCompliance(item);
+                  const act = HOT_WORK_ACTIVITIES.find((a) => a.id === item.activityType);
+                  return (
+                    <div
+                      key={item.id}
+                      className="p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xs space-y-3"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <h3 className="m-0 text-sm font-black text-slate-900 dark:text-white truncate">
+                            {act?.icon || '🔥'} {item.permitNumber} · {item.operatorName}
                           </h3>
-                          <p className="text-xs text-slate-500 dark:text-slate-400">
-                            {act?.name || permit.activityType}
+                          <p className="m-0 text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">
+                            📍 {item.location} {item.area ? `· ${item.area}` : ''}
                           </p>
                         </div>
+                        <span
+                          className={`shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                            item.status === 'active'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-blue-100 text-blue-800'
+                          }`}
+                        >
+                          {item.status === 'active' ? 'ACTIVO' : 'FINALIZADO'}
+                        </span>
                       </div>
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
-                        permit.status === 'active'
-                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
-                          : permit.status === 'completed'
-                          ? 'bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300'
-                          : 'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
-                      }`}>
-                        {permit.status === 'active' ? 'ACTIVO' : permit.status === 'completed' ? 'FINALIZADO' : permit.status.toUpperCase()}
-                      </span>
-                    </div>
 
-                    <div className="mt-4 space-y-2 text-xs text-slate-600 dark:text-slate-300">
-                      <div className="flex items-center gap-2">
-                        <Calendar size={14} className="text-slate-400 shrink-0" />
-                        <span>{permit.date} ({permit.startTime} - {permit.endTime} hs)</span>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900/60 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                        <span>{item.date} ({item.startTime}–{item.endTime})</span>
+                        <span>Vigía: <strong>{item.fireWatchName}</strong></span>
+                        <span className={evalRes.atmosphereSafe ? 'text-emerald-600 font-black' : 'text-rose-600 font-black'}>
+                          {item.gasMeasurement?.required ? `${item.gasMeasurement.lelPercent}% LEL` : 'Sin LEL'}
+                        </span>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <User size={14} className="text-slate-400 shrink-0" />
-                        <span className="truncate">Op: <strong>{permit.operatorName}</strong> | Vigía: {permit.fireWatchName}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <ShieldAlert size={14} className="text-slate-400 shrink-0" />
-                        <span className="truncate">Sector: {permit.location} - {permit.area}</span>
-                      </div>
-                    </div>
 
-                    {/* NFPA 51B badge checklist count */}
-                    <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between text-xs">
-                      <span className="flex items-center gap-1 font-medium text-slate-600 dark:text-slate-300">
-                        {isSafeGas ? (
-                          <CheckCircle2 size={14} className="text-emerald-600" />
-                        ) : (
-                          <AlertTriangle size={14} className="text-red-500" />
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {evalRes.needsCapa && (
+                          <button
+                            onClick={() => handleCreateCapa(item)}
+                            style={{ padding: '5px 8px', minHeight: 'unset' }}
+                            className="rounded-md bg-rose-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                          >
+                            <ShieldAlert size={12} /> CAPA
+                          </button>
                         )}
-                        Atmósfera: {permit.gasMeasurement?.required ? `${permit.gasMeasurement.lelPercent}% LEL` : 'No requerida'}
-                      </span>
-                      <span className="text-slate-500 text-[11px]">
-                        Post-control: {permit.fireWatchPostCheckTime} min
-                      </span>
+                        {item.status === 'active' && (
+                          <button
+                            onClick={() => handleCompletePermit(item.id)}
+                            style={{ padding: '5px 8px', minHeight: 'unset' }}
+                            className="rounded-md bg-emerald-700 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                          >
+                            <CheckCircle2 size={12} /> Cerrar
+                          </button>
+                        )}
+                        <button
+                          onClick={() => setPreviewItem(item)}
+                          style={{ padding: '5px 8px', minHeight: 'unset' }}
+                          className="rounded-md bg-sky-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                        >
+                          <Eye size={12} /> Previa
+                        </button>
+                        <button
+                          onClick={() => handleDirectPrint(item)}
+                          style={{ padding: '5px 8px', minHeight: 'unset' }}
+                          className="rounded-md bg-teal-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                        >
+                          <Printer size={12} /> PDF
+                        </button>
+                        <button
+                          onClick={() => navigate('/hot-work/new', { state: { editData: item } })}
+                          style={{ padding: '5px 8px', minHeight: 'unset' }}
+                          className="rounded-md bg-amber-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                        >
+                          <Edit3 size={12} /> Editar
+                        </button>
+                        <button
+                          onClick={() => requirePro(() => setShareItem(item))}
+                          style={{ padding: '5px 8px', minHeight: 'unset' }}
+                          className="rounded-md bg-emerald-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                        >
+                          <Share2 size={12} />
+                        </button>
+                        <button
+                          onClick={() => setDeleteId(item.id)}
+                          style={{ padding: '5px 8px', minHeight: 'unset' }}
+                          className="rounded-md bg-red-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      </div>
                     </div>
-                  </div>
+                  );
+                })
+              )}
+            </div>
+          ) : (
+            <div className="glass-card p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
+              <DataTable
+                data={filteredPermits}
+                columns={columns}
+                hideHeader={true}
+                emptyMessage="No hay permisos de trabajo en caliente cargados."
+                emptyIcon={<Flame size={48} />}
+              />
+            </div>
+          )}
+        </div>
+      </div>
 
-                  <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-700 flex justify-end gap-2">
-                    {/* Botón Imprimir PDF */}
-                    <button
-                      type="button"
-                      onClick={() => exportPDF(permit, false)}
-                      title="Imprimir Permiso Oficial a PDF"
-                      style={{
-                        backgroundColor: '#059669',
-                        color: '#ffffff',
-                        border: 'none',
-                        padding: '4px 8px',
-                        fontSize: '11px',
-                        fontWeight: '700',
-                        borderRadius: '6px',
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        minHeight: 'unset'
-                      }}
-                    >
-                      <FileText size={12} />
-                      <span>PDF</span>
-                    </button>
-
-                    {/* Botón Ver Detalle */}
-                    <button
-                      type="button"
-                      onClick={() => setViewPermit(permit)}
-                      title="Ver Ficha Completa del Permiso"
-                      style={{
-                        backgroundColor: '#2563eb',
-                        color: '#ffffff',
-                        border: 'none',
-                        padding: '4px 8px',
-                        fontSize: '11px',
-                        fontWeight: '700',
-                        borderRadius: '6px',
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        minHeight: 'unset'
-                      }}
-                    >
-                      <Eye size={12} />
-                      <span>Ver</span>
-                    </button>
-
-                    {/* Botón Eliminar */}
-                    <button
-                      type="button"
-                      onClick={() => setDeleteId(permit.id)}
-                      title="Eliminar Permiso"
-                      style={{
-                        backgroundColor: '#dc2626',
-                        color: '#ffffff',
-                        border: 'none',
-                        padding: '4px 8px',
-                        fontSize: '11px',
-                        fontWeight: '700',
-                        borderRadius: '6px',
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        minHeight: 'unset'
-                      }}
-                    >
-                      <Trash2 size={12} />
-                      <span>Eliminar</span>
-                    </button>
-                  </div>
+      {/* Modal de Previsualización A4 */}
+      {previewItem && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in">
+          <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-slate-700/80 bg-slate-800/90 select-none gap-2">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="p-2 bg-emerald-500/20 text-emerald-400 rounded-xl shrink-0">
+                  <FileText size={20} />
                 </div>
-              );
-            })}
-          </div>
-        )}
-
-        {/* MODAL VER DETALLE COMPLETO DEL PERMISO EN CALIENTE */}
-        {viewPermit && (
-          <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-white dark:bg-slate-800 rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700 animate-in fade-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-700">
-                <div className="flex items-center gap-2">
-                  <Flame className="text-red-500" size={22} />
-                  <h3 className="font-bold text-slate-800 dark:text-slate-100 text-base">
-                    Permiso en Caliente: {viewPermit.permitNumber}
-                  </h3>
+                <div className="min-w-0">
+                  <h2 className="text-sm sm:text-lg font-bold text-white leading-tight truncate m-0">
+                    Vista Previa A4 • Permiso {previewItem.permitNumber}
+                  </h2>
+                  <p className="text-xs text-slate-400 truncate m-0">
+                    {previewItem.operatorName} • {previewItem.location} • NFPA 51B
+                  </p>
                 </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
                 <button
-                  type="button"
-                  onClick={() => setViewPermit(null)}
-                  className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  onClick={() =>
+                    requirePro(() =>
+                      printElementAsDocument(
+                        'hot-work-table-preview',
+                        `Permiso_Trabajo_Caliente_${previewItem.permitNumber}`,
+                        false
+                      )
+                    )
+                  }
+                  style={{ padding: '8px 14px', minHeight: 'unset' }}
+                  className="flex items-center gap-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-xl shadow-lg transition-all cursor-pointer"
+                >
+                  <Printer size={16} /> <span className="hidden sm:inline">Imprimir / PDF</span>
+                </button>
+                <button
+                  onClick={() => setPreviewItem(null)}
+                  style={{ padding: 0, minHeight: 'unset' }}
+                  className="w-9 h-9 flex items-center justify-center text-slate-300 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer"
+                  title="Cerrar vista previa"
                 >
                   <X size={20} />
                 </button>
               </div>
+            </div>
 
-              <div className="mt-4 space-y-4 text-xs text-slate-600 dark:text-slate-300">
-                <div className="grid grid-cols-2 gap-3 p-3 bg-slate-50 dark:bg-slate-750 rounded-xl">
-                  <div><strong>Fecha:</strong> {viewPermit.date}</div>
-                  <div><strong>Horario:</strong> {viewPermit.startTime} a {viewPermit.endTime} hs</div>
-                  <div><strong>Ubicación:</strong> {viewPermit.location}</div>
-                  <div><strong>Sector:</strong> {viewPermit.area}</div>
-                  <div><strong>Operador:</strong> {viewPermit.operatorName} {viewPermit.operatorCuil ? `(CUIL: ${viewPermit.operatorCuil})` : ''}</div>
-                  <div><strong>Supervisor:</strong> {viewPermit.supervisorName}</div>
-                  <div><strong>Vigía de Fuego:</strong> {viewPermit.fireWatchName}</div>
-                  <div><strong>Control Post-Tarea:</strong> {viewPermit.fireWatchPostCheckTime} minutos</div>
-                  <div><strong>Estado:</strong> {viewPermit.status.toUpperCase()}</div>
-                </div>
-
-                <div className="p-3 bg-slate-50 dark:bg-slate-750 rounded-xl">
-                  <strong>Descripción del Trabajo:</strong>
-                  <p className="mt-1">{viewPermit.description}</p>
-                </div>
-
-                {viewPermit.gasMeasurement?.required && (
-                  <div className="p-3 bg-slate-50 dark:bg-slate-750 rounded-xl space-y-1">
-                    <h4 className="font-bold text-slate-800 dark:text-slate-200 mb-1">Control de Atmósfera / Explosímetro:</h4>
-                    <div className="grid grid-cols-2 gap-2">
-                      <div><strong>LEL%:</strong> {viewPermit.gasMeasurement.lelPercent}% ({viewPermit.gasMeasurement.lelPercent < 10 ? 'SEGURO' : 'PELIGRO'})</div>
-                      <div><strong>Oxígeno O2%:</strong> {viewPermit.gasMeasurement.oxygenPercent}%</div>
-                      <div><strong>CO:</strong> {viewPermit.gasMeasurement.coPpm} ppm</div>
-                      <div><strong>H2S:</strong> {viewPermit.gasMeasurement.h2sPpm} ppm</div>
-                    </div>
-                  </div>
-                )}
-
-                <div className="p-3 bg-slate-50 dark:bg-slate-750 rounded-xl">
-                  <h4 className="font-bold text-slate-800 dark:text-slate-200 mb-2">Checklist de Seguridad NFPA 51B:</h4>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5 text-[11px]">
-                    <div className="flex items-center gap-1.5">
-                      <span className={viewPermit.checklist.combustiblesCleared11m ? 'text-emerald-600 font-bold' : 'text-red-500 font-bold'}>
-                        {viewPermit.checklist.combustiblesCleared11m ? '✓' : '✗'}
-                      </span>
-                      <span>Radio 11m libre de combustibles</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <span className={viewPermit.checklist.floorsProtected ? 'text-emerald-600 font-bold' : 'text-red-500 font-bold'}>
-                        {viewPermit.checklist.floorsProtected ? '✓' : '✗'}
-                      </span>
-                      <span>Pisos humedecidos / protegidos</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <span className={viewPermit.checklist.wallHolesCovered ? 'text-emerald-600 font-bold' : 'text-red-500 font-bold'}>
-                        {viewPermit.checklist.wallHolesCovered ? '✓' : '✗'}
-                      </span>
-                      <span>Aberturas/huecos sellados</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <span className={viewPermit.checklist.pipesPurgedInerted ? 'text-emerald-600 font-bold' : 'text-red-500 font-bold'}>
-                        {viewPermit.checklist.pipesPurgedInerted ? '✓' : '✗'}
-                      </span>
-                      <span>Cañerías inertizadas</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <span className={viewPermit.checklist.extinguisherOnSite ? 'text-emerald-600 font-bold' : 'text-red-500 font-bold'}>
-                        {viewPermit.checklist.extinguisherOnSite ? '✓' : '✗'}
-                      </span>
-                      <span>Extintor al pie ({viewPermit.checklist.extinguisherType})</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <span className={viewPermit.checklist.fireScreensInstalled ? 'text-emerald-600 font-bold' : 'text-red-500 font-bold'}>
-                        {viewPermit.checklist.fireScreensInstalled ? '✓' : '✗'}
-                      </span>
-                      <span>Mamparas / biombos ignífugos</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-5 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => exportPDF(viewPermit, false)}
-                  style={{
-                    backgroundColor: '#059669',
-                    color: '#ffffff',
-                    border: 'none',
-                    padding: '6px 14px',
-                    fontSize: '12px',
-                    fontWeight: '700',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px'
-                  }}
-                >
-                  <FileText size={14} />
-                  <span>Imprimir PDF</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewPermit(null)}
-                  style={{
-                    backgroundColor: '#2563eb',
-                    color: '#ffffff',
-                    border: 'none',
-                    padding: '6px 14px',
-                    fontSize: '12px',
-                    fontWeight: '700',
-                    borderRadius: '8px',
-                    cursor: 'pointer'
-                  }}
-                >
-                  Cerrar
-                </button>
+            <div className="flex-1 overflow-auto p-3 sm:p-6 bg-slate-950/70">
+              <div className="w-fit min-w-[210mm] mx-auto bg-white rounded-lg shadow-2xl overflow-hidden border border-slate-300">
+                <HotWorkPdf data={buildPdfData(previewItem)} customId="hot-work-table-preview" />
               </div>
             </div>
-          </div>
-        )}
 
-        <ConfirmModal
-          isOpen={!!deleteId}
-          title="Eliminar Permiso en Caliente"
-          message="¿Estás seguro de que deseas eliminar este registro de permiso en caliente? Esta acción no se puede deshacer."
-          confirmText="Eliminar"
-          cancelText="Cancelar"
-          onConfirm={handleDelete}
-          onClose={() => setDeleteId(null)}
-        />
+            <div className="px-4 sm:px-6 py-3 border-t border-slate-700/80 bg-slate-800/90 flex items-center justify-between text-xs text-slate-400">
+              <span>NFPA 51B &amp; Dec. 351/79 Cap. 18 • Formato A4 Vertical</span>
+              <button
+                onClick={() => setPreviewItem(null)}
+                style={{ padding: '6px 12px', minHeight: 'unset' }}
+                className="text-slate-300 hover:text-white hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Offscreen Direct Print */}
+      <div className="ats-pdf-offscreen" aria-hidden="true">
+        {directPrintItem && (
+          <HotWorkPdf data={buildPdfData(directPrintItem)} customId="hot-work-direct-print" />
+        )}
       </div>
+
+      {/* Share Modal */}
+      <ShareModal
+        isOpen={!!shareItem}
+        open={!!shareItem}
+        onClose={() => setShareItem(null)}
+        elementIdToPrint="hot-work-share-print"
+        title={`Permiso Trabajo en Caliente ${shareItem?.permitNumber || ''}`}
+        text={shareItem ? `🔥 Permiso en Caliente ${shareItem.permitNumber} · ${shareItem.location}` : ''}
+        rawMessage={shareItem ? `🔥 Permiso Trabajo en Caliente ${shareItem.permitNumber}\n📍 Sector: ${shareItem.location} - ${shareItem.area}\n👷 Operador: ${shareItem.operatorName}` : ''}
+        fileName={`Permiso_Trabajo_Caliente_${shareItem?.permitNumber || 'PDF'}.pdf`}
+      />
+
+      <div className="ats-pdf-offscreen" aria-hidden="true">
+        {shareItem && <HotWorkPdf data={buildPdfData(shareItem)} customId="hot-work-share-print" />}
+      </div>
+
+      <ConfirmModal
+        isOpen={!!deleteId}
+        onClose={() => setDeleteId(null)}
+        onConfirm={handleDelete}
+        title="¿Eliminar Permiso en Caliente?"
+        message="Esta acción eliminará el registro de trabajo en caliente y no se puede deshacer."
+        iconEmoji="🔥"
+      />
     </AnimatedPage>
   );
 }

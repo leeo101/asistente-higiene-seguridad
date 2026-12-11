@@ -6,12 +6,14 @@ import PdfSignatures from './PdfSignatures';
 import type { RARSurvey } from '../types/rar';
 import { calculateRARStats, getAgentByCode, getRecommendedMedicalExams } from '../utils/rarCatalog';
 import { evaluateRarProtocolSafety } from '../utils/srtProtocols';
+import { formatRarLocalDate } from '../utils/rarHelpers';
 
 interface Props {
   data: RARSurvey;
+  customId?: string;
 }
 
-export default function RARPdf({ data }: Props): React.ReactElement | null {
+export default function RARPdf({ data, customId = 'pdf-content' }: Props): React.ReactElement | null {
   if (!data) return null;
 
   const stats = calculateRARStats(data.trabajadores || []);
@@ -46,12 +48,12 @@ export default function RARPdf({ data }: Props): React.ReactElement | null {
   return (
     <div className="w-full flex justify-center">
       <div
-        id="pdf-content"
+        id={customId || 'pdf-content'}
         className="pdf-container print-area w-full max-w-[210mm] min-h-[297mm] p-[10mm] bg-white text-slate-900 box-border mx-auto text-[8.5pt] font-sans"
       >
         <style type="text/css" media="print">
           {`
-            @page { size: A4 landscape; margin: 8mm; }
+            @page { size: A4 portrait; margin: 8mm; }
             body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
             .no-print { display: none !important; }
             .print-area { box-shadow: none !important; margin: 0 !important; padding: 2mm !important; width: 100% !important; max-width: none !important; border: none !important; min-height: auto !important; }
@@ -107,7 +109,7 @@ export default function RARPdf({ data }: Props): React.ReactElement | null {
             <div className="text-right border-l border-slate-200 pl-3 text-[7.5pt]">
               <span className="font-bold text-slate-500 block">Vigencia Anual</span>
               <span className="font-black text-slate-900">
-                {data.fechaRelevamiento ? new Date(data.fechaRelevamiento).toLocaleDateString('es-AR') : '-'}
+                {formatRarLocalDate(data.fechaRelevamiento)}
               </span>
             </div>
           </div>

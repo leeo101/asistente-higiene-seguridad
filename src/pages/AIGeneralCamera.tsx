@@ -5,6 +5,7 @@ import { ArrowLeft, Camera, RefreshCw, CheckCircle, TriangleAlert, ShieldCheck, 
 import { API_BASE_URL } from '../config';
 import { usePaywall } from '../hooks/usePaywall';
 import { useSync } from '../contexts/SyncContext';
+import { useCompany } from '../contexts/CompanyContext';
 import { auth } from '../firebase';
 import toast from 'react-hot-toast';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
@@ -15,6 +16,7 @@ import { getErrorMessage } from '../utils/errorUtils';
 import { captureFromNativeCamera, isMobileDevice } from '../utils/nativeCamera';
 import { compressImage } from '../utils/imageCompressor';
 import { analyzeGeneralRisksLocally } from '../utils/localVisionAnalyzer';
+import { computeGeneralRiskLevel } from '../utils/aiGeneralRiskHelpers';
 
 export default function AIGeneralCamera(): React.ReactElement | null {
   const { isPro, loading } = usePaywall();
@@ -22,6 +24,7 @@ export default function AIGeneralCamera(): React.ReactElement | null {
   const location = useLocation();
   const initialImage = (location.state as any)?.initialImage;
   const { syncCollection } = useSync();
+  const { activeCompany } = useCompany();
   useDocumentTitle('Detección de Riesgos IA');
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
@@ -238,19 +241,23 @@ export default function AIGeneralCamera(): React.ReactElement | null {
 
   const saveToHistory = async (imageSrc, data) => {
     try {
-      const currentReport = JSON.parse(localStorage.getItem('current_report') || '{}');
-      const company = currentReport.company || currentReport.empresa || 'Empresa Local';
-      const location = currentReport.location || currentReport.ubicacion || 'Inspección in situ';
+      const currentReport = safeJsonParse<any>(localStorage.getItem('current_report'), {});
+      const company = activeCompany?.name || currentReport.company || currentReport.empresa || 'Empresa Local';
+      const location = activeCompany?.establishment || activeCompany?.address || currentReport.location || currentReport.ubicacion || 'Inspección in situ';
+      const findingsCount = data?.detections?.length || 0;
+      const riskLevel = computeGeneralRiskLevel(data, findingsCount);
 
       const report = {
         id: Date.now(),
+        companyId: activeCompany?.id,
         image: imageSrc,
         analysis: data,
         date: new Date().toISOString(),
         type: 'general_risks',
         company,
         location,
-        findingsCount: data?.detections?.length || 0
+        findingsCount,
+        riskLevel
       };
 
       // Guardar el reporte completo de forma local primero (con base64) para acceso instantáneo
@@ -292,11 +299,13 @@ export default function AIGeneralCamera(): React.ReactElement | null {
       if (!existing.find((h) => h.id === report.id)) {
         const summary = {
           id: report.id,
+          companyId: report.companyId,
           date: report.date,
           type: report.type,
           company: report.company,
           location: report.location,
           findingsCount: report.findingsCount,
+          riskLevel: report.riskLevel,
           analysis: data
         };
         const updated = [summary, ...existing];
@@ -368,10 +377,14 @@ export default function AIGeneralCamera(): React.ReactElement | null {
     return new Promise((resolve) => {
       const img = new Image();
       img.onload = () => {
-        const canvas = canvasRef.current;
+        const canvas = canvasRef.current || document.createElement('canvas');
         canvas.width = img.width;
         canvas.height = img.height;
         const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(imageSrc);
+          return;
+        }
         ctx.drawImage(img, 0, 0);
 
         detections.forEach((det, index) => {
@@ -404,12 +417,17 @@ export default function AIGeneralCamera(): React.ReactElement | null {
             ctx.font = 'bold 20px Inter, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText(index + 1, centerX + radius, centerY - radius);
+            ctx.fillText(String(index + 1), centerX + radius, centerY - radius);
           }
         });
 
-        resolve(canvas.toDataURL('image/jpeg', 0.8));
+        try {
+          resolve(canvas.toDataURL('image/jpeg', 0.8));
+        } catch {
+          resolve(imageSrc);
+        }
       };
+      img.onerror = () => resolve(imageSrc);
       img.src = imageSrc;
     });
   };

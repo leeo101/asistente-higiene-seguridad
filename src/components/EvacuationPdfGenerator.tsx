@@ -3,17 +3,9 @@ import { Timer } from 'lucide-react';
 import CompanyLogo from './CompanyLogo';
 import PdfSignatures from './PdfSignatures';
 import PdfBrandingFooter from './PdfBrandingFooter';
+import { formatEvacuationLocalDate } from '../utils/evacuationHelpers';
 
-const formatDateSafe = (dateVal: any): string => {
-  if (!dateVal) return new Date().toLocaleDateString('es-AR');
-  try {
-    const d = new Date(dateVal);
-    if (isNaN(d.getTime())) return new Date().toLocaleDateString('es-AR');
-    return d.toLocaleDateString('es-AR');
-  } catch (e) {
-    return new Date().toLocaleDateString('es-AR');
-  }
-};
+const formatDateSafe = (dateVal: any): string => formatEvacuationLocalDate(dateVal, true);
 
 export default function EvacuationPdfGenerator({ data }: { data: any }): React.ReactElement | null {
   if (!data) return null;

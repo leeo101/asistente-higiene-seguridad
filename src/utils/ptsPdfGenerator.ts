@@ -51,6 +51,12 @@ export function generatePTSDocumentPdf(
   doc.text(`VIGENCIA: ${procedure.effectiveDate}`, 158, 28.5);
 
   let currentY = 38;
+  const ensureSpace = (needed: number) => {
+    if (currentY + needed > 272) {
+      doc.addPage();
+      currentY = 18;
+    }
+  };
 
   // 1. OBJETIVO Y ALCANCE
   doc.setFillColor(241, 245, 249);
@@ -60,22 +66,25 @@ export function generatePTSDocumentPdf(
   doc.setFontSize(7.5);
   doc.text('1. OBJETIVO Y ALCANCE', 18, currentY + 4.2);
 
-  currentY += 8;
+  currentY += 9;
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7);
   doc.text('Objetivo:', 16, currentY);
   doc.setFont('helvetica', 'normal');
-  doc.text(doc.splitTextToSize(procedure.objective, pageWidth - 32), 16, currentY + 3.5);
+  const objectiveLines = doc.splitTextToSize(procedure.objective || '-', pageWidth - 32);
+  doc.text(objectiveLines, 16, currentY + 3.5);
+  currentY += 4.5 + objectiveLines.length * 3.5;
 
-  currentY += 12;
+  ensureSpace(14);
   doc.setFont('helvetica', 'bold');
   doc.text('Alcance:', 16, currentY);
   doc.setFont('helvetica', 'normal');
-  doc.text(doc.splitTextToSize(procedure.scope, pageWidth - 32), 16, currentY + 3.5);
-
-  currentY += 14;
+  const scopeLines = doc.splitTextToSize(procedure.scope || '-', pageWidth - 32);
+  doc.text(scopeLines, 16, currentY + 3.5);
+  currentY += 6 + scopeLines.length * 3.5;
 
   // 2. EPP OBLIGATORIO
+  ensureSpace(14 + (procedure.requiredPPE?.length || 0) * 4);
   doc.setFillColor(241, 245, 249);
   doc.rect(14, currentY, pageWidth - 28, 6, 'F');
   doc.setTextColor(15, 23, 42);
@@ -83,17 +92,21 @@ export function generatePTSDocumentPdf(
   doc.setFontSize(7.5);
   doc.text('2. ELEMENTOS DE PROTECCIÓN PERSONAL (EPP) OBLIGATORIOS (RES. SRT 299/11)', 18, currentY + 4.2);
 
-  currentY += 8;
+  currentY += 9;
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(6.8);
-  procedure.requiredPPE.forEach((ppe) => {
-    doc.text(`• ${ppe}`, 18, currentY);
-    currentY += 4;
+  (procedure.requiredPPE || []).forEach((ppe) => {
+    const ppeLines = doc.splitTextToSize(`• ${ppe}`, pageWidth - 36);
+    ensureSpace(ppeLines.length * 3.8 + 2);
+    doc.text(ppeLines, 18, currentY);
+    currentY += ppeLines.length * 3.8;
   });
 
-  currentY += 2;
+  currentY += 3;
 
   // 3. VERIFICACIONES PREVIAS
+  const checkLines = doc.splitTextToSize(procedure.preliminaryChecks || '-', pageWidth - 32);
+  ensureSpace(12 + checkLines.length * 3.5);
   doc.setFillColor(241, 245, 249);
   doc.rect(14, currentY, pageWidth - 28, 6, 'F');
   doc.setTextColor(15, 23, 42);
@@ -101,12 +114,11 @@ export function generatePTSDocumentPdf(
   doc.setFontSize(7.5);
   doc.text('3. VERIFICACIONES Y CONDICIONES PREVIAS DE SEGURIDAD', 18, currentY + 4.2);
 
-  currentY += 8;
+  currentY += 9;
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(6.8);
-  doc.text(doc.splitTextToSize(procedure.preliminaryChecks, pageWidth - 32), 16, currentY);
-
-  currentY += 16;
+  doc.text(checkLines, 16, currentY);
+  currentY += checkLines.length * 3.5 + 4;
 
   // 4. PASO A PASO OPERATIVO SEGURO (Tabla con AutoTable)
   const stepRows = procedure.steps.map((st) => [
@@ -150,9 +162,22 @@ export function generatePTSDocumentPdf(
   }
 
   // 5. PROHIBICIONES EXPRESAS
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(6.6);
+  const prohibitionLinesList = (procedure.prohibitions || []).map((p) =>
+    doc.splitTextToSize(`- ${p}`, pageWidth - 38)
+  );
+  const totalProbLines = prohibitionLinesList.reduce((acc, lines) => acc + lines.length, 0);
+  const probBoxHeight = Math.max(12, 8 + totalProbLines * 3.8);
+
+  if (afterTableY + probBoxHeight > 272) {
+    doc.addPage();
+    afterTableY = 20;
+  }
+
   doc.setFillColor(254, 242, 242);
   doc.setDrawColor(239, 68, 68);
-  doc.roundedRect(14, afterTableY, pageWidth - 28, 6 + procedure.prohibitions.length * 4.5, 1, 1, 'FD');
+  doc.roundedRect(14, afterTableY, pageWidth - 28, probBoxHeight, 1, 1, 'FD');
 
   doc.setTextColor(185, 28, 28);
   doc.setFont('helvetica', 'bold');
@@ -163,15 +188,16 @@ export function generatePTSDocumentPdf(
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(6.6);
   doc.setTextColor(15, 23, 42);
-  procedure.prohibitions.forEach((p) => {
-    doc.text(`✗ ${p}`, 18, probY);
-    probY += 4.2;
+  prohibitionLinesList.forEach((lines) => {
+    doc.text(lines, 18, probY);
+    probY += lines.length * 3.8;
   });
 
-  afterTableY = probY + 4;
+  afterTableY = afterTableY + probBoxHeight + 5;
 
   // 6. ACTUACIÓN ANTE EMERGENCIAS
-  if (afterTableY > 230) {
+  const emergLines = doc.splitTextToSize(procedure.emergencyProtocol || '-', pageWidth - 32);
+  if (afterTableY + 12 + emergLines.length * 3.6 > 265) {
     doc.addPage();
     afterTableY = 20;
   }
@@ -183,12 +209,12 @@ export function generatePTSDocumentPdf(
   doc.setFontSize(7.5);
   doc.text('6. PROTOCOLO DE ACTUACIÓN ANTE EMERGENCIAS Y ACCIDENTES', 18, afterTableY + 4.2);
 
-  afterTableY += 8;
+  afterTableY += 9;
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(6.8);
-  doc.text(doc.splitTextToSize(procedure.emergencyProtocol, pageWidth - 32), 16, afterTableY);
+  doc.text(emergLines, 16, afterTableY);
 
-  afterTableY += 16;
+  afterTableY += emergLines.length * 3.6 + 8;
 
   // 7. CUADRO DE FIRMAS DE CONTROL DOCUMENTAL NORMALIZADO
   const proData = getSavedProfessionalData();
@@ -278,6 +304,21 @@ export function generatePTSDocumentPdf(
     legalFinalY,
     { maxWidth: pageWidth - 28 }
   );
+
+  // Numeración de páginas en todo el documento
+  const totalPages = doc.getNumberOfPages();
+  for (let i = 1; i <= totalPages; i++) {
+    doc.setPage(i);
+    doc.setFontSize(6.5);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(100, 116, 139);
+    doc.text(
+      `Procedimiento ${procedure.code} (${procedure.version}) — ${companyName} | Página ${i} de ${totalPages}`,
+      pageWidth / 2,
+      doc.internal.pageSize.getHeight() - 6,
+      { align: 'center' }
+    );
+  }
 
   doc.save(`Procedimiento_PTS_${procedure.code}_${procedure.title.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`);
 }

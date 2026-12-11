@@ -26,31 +26,33 @@ export default function AccidentPdfGenerator({ report, onBack, isHeadless = fals
   const dotacion = Number(report?.dotacionExpuesta) || 25;
   const siniestrality = calculateSiniestralityRates(accidentsCount, lostDays, hht, dotacion);
 
-  // Obtener firma profesional desde report o localStorage
+  // Obtener firma y datos profesionales desde report o localStorage
   let actSignature: string | null = report?.professionalSignature || null;
   let actStamp: string | null = report?.professionalStamp || null;
   let actName: string | null = report?.professionalName || null;
   let actLic: string | null = report?.professionalLicense || null;
 
-  if (!actSignature) {
-    try {
+  try {
+    if (!actSignature || !actStamp) {
       const lsStamp = localStorage.getItem('signatureStampData');
       const legacySig = localStorage.getItem('capturedSignature');
-      const lsPersonal = localStorage.getItem('personalData');
       if (lsStamp) {
         const parsed = JSON.parse(lsStamp);
-        actSignature = parsed.signature;
-        actStamp = parsed.stamp;
+        actSignature = actSignature || parsed.signature || null;
+        actStamp = actStamp || parsed.stamp || null;
       } else if (legacySig) {
-        actSignature = legacySig;
+        actSignature = actSignature || legacySig;
       }
+    }
+    if (!actName || !actLic) {
+      const lsPersonal = localStorage.getItem('personalData');
       if (lsPersonal) {
         const pd = JSON.parse(lsPersonal);
-        actName = actName || pd.name;
-        actLic = actLic || pd.license;
+        actName = actName || pd.fullName || pd.name || null;
+        actLic = actLic || pd.matricula || pd.license || null;
       }
-    } catch (e) {}
-  }
+    }
+  } catch (e) {}
 
   return (
     <div className={`w-full ${isHeadless ? 'block p-0 m-0' : 'container flex flex-col pb-4'}`}>

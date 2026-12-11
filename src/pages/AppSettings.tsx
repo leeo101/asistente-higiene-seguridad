@@ -22,8 +22,19 @@ import {
 } from '../services/cloudSync';
 import PremiumHeader from '../components/PremiumHeader';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { getLocalTodayIso } from '../utils/dateHelper';
+import { safeGetLocalStorage } from '../utils/storageHelper';
 
-const BACKUP_KEYS = [...SYNC_COLLECTIONS, ...SYNC_DOCUMENTS, ...SYNC_VALUES, 'ehs_assets', 'safety_calendar_events'];
+const BACKUP_KEYS = [
+  ...SYNC_COLLECTIONS,
+  ...SYNC_DOCUMENTS,
+  ...SYNC_VALUES,
+  'ehs_assets',
+  'safety_calendar_events',
+  'hys_companies_list',
+  'ehs_corporate_branding',
+  'ehs_system_preferences'
+];
 
 interface SystemPreferences {
   notifications: boolean;
@@ -45,7 +56,7 @@ export default function AppSettings(): React.ReactElement | null {
   useDocumentTitle('Configuración del Sistema');
   const navigate = useNavigate();
   const { currentUser } = useAuth();
-  const { syncing, lastSync, isOnline, pendingCount } = useSync();
+  const { syncing, lastSync, isOnline, pendingCount, syncPulse } = useSync();
   const { language, setLanguage, selectedFramework, setSelectedFramework, countryNorms } = useLanguage();
   const { activeCompany, companies } = useCompany();
 
@@ -66,11 +77,20 @@ export default function AppSettings(): React.ReactElement | null {
   useEffect(() => {
     const savedTheme = localStorage.getItem('theme') || 'dark';
     setTheme(savedTheme);
+    const bump = () => setStorageVersion((v) => v + 1);
+    window.addEventListener('storage', bump);
+    window.addEventListener('signatureStampUpdated', bump);
+    return () => {
+      window.removeEventListener('storage', bump);
+      window.removeEventListener('signatureStampUpdated', bump);
+    };
   }, []);
 
   const toggleTheme = (newTheme: string) => {
     setTheme(newTheme);
     localStorage.setItem('theme', newTheme);
+    localStorage.setItem('fieldMode', 'false');
+    document.documentElement.classList.remove('field-mode');
     document.documentElement.classList.toggle('dark', newTheme === 'dark');
     document.documentElement.classList.toggle('high-contrast', newTheme === 'high-contrast');
     if (newTheme === 'high-contrast') {
@@ -180,10 +200,28 @@ export default function AppSettings(): React.ReactElement | null {
     let hasSignature = false;
     let hasLogo = false;
     try {
-      const rawPd = localStorage.getItem('personalData');
-      if (rawPd) personalData = JSON.parse(rawPd);
-      hasSignature = Boolean(localStorage.getItem('signatureData') || localStorage.getItem('professionalSignature'));
-      hasLogo = Boolean(localStorage.getItem('companyLogo') || activeCompany?.logo);
+      personalData = safeGetLocalStorage<any>('personalData', null);
+      const sigStampRaw = localStorage.getItem('signatureStampData');
+      let hasSigStamp = false;
+      if (sigStampRaw) {
+        const trimmed = sigStampRaw.trim();
+        if (trimmed.startsWith('data:')) {
+          hasSigStamp = true;
+        } else {
+          const parsedSig = JSON.parse(trimmed);
+          hasSigStamp = Boolean(parsedSig?.signature || parsedSig?.stamp);
+        }
+      }
+      const capturedSig = localStorage.getItem('capturedSignature');
+      hasSignature = Boolean(
+        hasSigStamp ||
+        (capturedSig && capturedSig.trim() !== '' && capturedSig !== 'null' && capturedSig !== 'undefined')
+      );
+      const rawLogo = localStorage.getItem('companyLogo');
+      const hasValidLocalLogo = Boolean(
+        rawLogo && rawLogo.trim() !== '' && rawLogo !== 'null' && rawLogo !== 'undefined'
+      );
+      hasLogo = hasValidLocalLogo || Boolean(activeCompany?.logo);
     } catch {
       // ignore
     }
@@ -200,7 +238,7 @@ export default function AppSettings(): React.ReactElement | null {
       hasSignature,
       hasLogo
     };
-  }, [storageVersion, activeCompany]);
+  }, [storageVersion, activeCompany, syncPulse]);
 
   // Exportar JSON completo
   const handleExport = () => {
@@ -225,7 +263,7 @@ export default function AppSettings(): React.ReactElement | null {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `backup_hys_${new Date().toISOString().split('T')[0]}.json`;
+    a.download = `backup_hys_${getLocalTodayIso()}.json`;
     a.click();
     URL.revokeObjectURL(url);
     toast.success('Copia de seguridad (.JSON) descargada');
@@ -236,7 +274,7 @@ export default function AppSettings(): React.ReactElement | null {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = (ev) => {
+    reader.onload = async (ev) => {
       try {
         const parsed = JSON.parse(ev.target?.result as string);
         if (!parsed.data || typeof parsed.data !== 'object') throw new Error('Formato inválido');
@@ -249,6 +287,11 @@ export default function AppSettings(): React.ReactElement | null {
           }
         });
         setStorageVersion((v) => v + 1);
+        window.dispatchEvent(new Event('storage'));
+        window.dispatchEvent(new Event('signatureStampUpdated'));
+        if (currentUser) {
+          pushAllToCloud(currentUser.uid).catch(() => {});
+        }
         toast.success(`Backup restaurado (${imported} módulos actualizados)`);
       } catch {
         toast.error('El archivo seleccionado no es un backup válido de Asistente HYS.');

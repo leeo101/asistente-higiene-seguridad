@@ -9,6 +9,14 @@ import {
   Fan, AlertOctagon, RefreshCw, Thermometer, Table, Wrench
 } from 'lucide-react';
 import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
+import { safeGetLocalStorage } from '../utils/storageHelper';
+import {
+  getVentilationLocalTodayIso,
+  evaluateVentilationCompliance,
+  buildVentilationCapaPayload,
+  escapeVentilationCsvCell
+} from '../utils/ventilationHelpers';
 import PremiumHeader from '../components/PremiumHeader';
 import AnimatedPage from '../components/AnimatedPage';
 import ConfirmModal from '../components/ConfirmModal';
@@ -34,6 +42,7 @@ import SignatureCanvas from '../components/SignatureCanvas';
 export default function VentilationStudyManager(): React.ReactElement | null {
   const navigate = useNavigate();
   const { activeCompany } = useCompany();
+  const { syncCollection, syncPulse } = useSync();
 
   // Estados principales
   const [studies, setStudies] = useState<VentilationStudy[]>([]);
@@ -53,7 +62,7 @@ export default function VentilationStudyManager(): React.ReactElement | null {
   const [heightM, setHeightM] = useState<number>(4);
   const [workersCount, setWorkersCount] = useState<number>(5);
   const [naturalOpeningsAreaM2, setNaturalOpeningsAreaM2] = useState<number>(2);
-  const [studyDate, setStudyDate] = useState(new Date().toISOString().split('T')[0]);
+  const [studyDate, setStudyDate] = useState(() => getVentilationLocalTodayIso());
   const [recommendations, setRecommendations] = useState('');
 
   // Instrumental de medición y contaminantes
@@ -103,26 +112,42 @@ export default function VentilationStudyManager(): React.ReactElement | null {
     return activeCompany ? `ventilation_studies_db_${activeCompany.id}` : 'ventilation_studies_db_default';
   }, [activeCompany]);
 
-  // Carga inicial
+  // Carga inicial y sincronización multi-dispositivo / pestañas
   useEffect(() => {
     window.scrollTo(0, 0);
-    const raw = localStorage.getItem(storageKey);
-    if (raw) {
-      try {
-        setStudies(JSON.parse(raw));
-      } catch (e) {
+    const load = () => {
+      const stored = safeGetLocalStorage<VentilationStudy[] | null>(storageKey, null);
+      if (Array.isArray(stored)) {
+        setStudies(stored);
+      } else {
         setStudies(DEFAULT_VENTILATION_STUDIES);
+        localStorage.setItem(storageKey, JSON.stringify(DEFAULT_VENTILATION_STUDIES));
       }
-    } else {
-      setStudies(DEFAULT_VENTILATION_STUDIES);
-      localStorage.setItem(storageKey, JSON.stringify(DEFAULT_VENTILATION_STUDIES));
-    }
-  }, [storageKey]);
+    };
+    load();
 
-  // Guardado
+    const handleStorage = (e: StorageEvent) => {
+      if (!e.key || e.key === storageKey) load();
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [storageKey, syncPulse]);
+
+  // Guardado con sincronización en la nube
   const saveStudies = (data: VentilationStudy[]) => {
     setStudies(data);
     localStorage.setItem(storageKey, JSON.stringify(data));
+    syncCollection(storageKey, data);
+  };
+
+  // Derivar desvío de ventilación a Acción Correctiva (CAPA)
+  const handleCreateCapa = (study: VentilationStudy) => {
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const payload = buildVentilationCapaPayload(study, activeCompany?.name);
+    const updated = [payload, ...(Array.isArray(existing) ? existing : [])];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success(`Acción Correctiva (CAPA) creada para "${study.sectorName}"`);
   };
 
   // Cálculo en vivo dentro del formulario
@@ -237,7 +262,7 @@ export default function VentilationStudyManager(): React.ReactElement | null {
     setHeightM(4.5);
     setWorkersCount(6);
     setNaturalOpeningsAreaM2(4);
-    setStudyDate(new Date().toISOString().split('T')[0]);
+    setStudyDate(getVentilationLocalTodayIso());
     setAnemometerBrandModel('Testo 410-2 / Termo-Anemómetro Digital');
     setAnemometerSerial('SN-41088421');
     setAnemometerCalibrationDate('2026-03-15');
@@ -437,8 +462,28 @@ export default function VentilationStudyManager(): React.ReactElement | null {
     setDeleteTargetId(null);
   };
 
-  // Exportar CSV
+  const filteredStudies = useMemo(() => {
+    return studies.filter(s => {
+      if (filterStatus !== 'all' && s.status !== filterStatus) return false;
+      if (searchTerm.trim()) {
+        const q = searchTerm.toLowerCase();
+        return (
+          s.sectorName.toLowerCase().includes(q) ||
+          s.evaluatorName.toLowerCase().includes(q) ||
+          (s.contaminantType || '').toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [studies, filterStatus, searchTerm]);
+
+  // Exportar CSV (respeta filtros, escapa comillas, BOM UTF-8 para Excel y libera Blob URL)
   const handleExportCsv = () => {
+    if (filteredStudies.length === 0) {
+      toast.error('No hay estudios para exportar con el filtro actual');
+      return;
+    }
+
     const headers = [
       'ID',
       'SECTOR',
@@ -455,46 +500,32 @@ export default function VentilationStudyManager(): React.ReactElement | null {
       'FECHA'
     ];
 
-    const rows = studies.map(s => [
-      `"${s.id}"`,
-      `"${s.sectorName}"`,
-      `"${s.activityType}"`,
-      `"${s.environmentType}"`,
-      `"${s.anemometerBrandModel || 'Termo-Anemómetro'}"`,
-      `"${s.volumeM3}"`,
-      `"${s.workersCount}"`,
-      `"${s.totalRequiredFlowRateM3H}"`,
-      `"${s.totalActualFlowRateM3H}"`,
-      `"${s.actualAirChangesPerHour}"`,
-      `"${s.coveragePercent}%"`,
-      `"${s.status}"`,
-      `"${s.date}"`
+    const rows = filteredStudies.map(s => [
+      escapeVentilationCsvCell(s.id),
+      escapeVentilationCsvCell(s.sectorName),
+      escapeVentilationCsvCell(s.activityType),
+      escapeVentilationCsvCell(s.environmentType),
+      escapeVentilationCsvCell(s.anemometerBrandModel || 'Termo-Anemómetro'),
+      escapeVentilationCsvCell(s.volumeM3),
+      escapeVentilationCsvCell(s.workersCount),
+      escapeVentilationCsvCell(s.totalRequiredFlowRateM3H),
+      escapeVentilationCsvCell(s.totalActualFlowRateM3H),
+      escapeVentilationCsvCell(s.actualAirChangesPerHour),
+      escapeVentilationCsvCell(`${s.coveragePercent}%`),
+      escapeVentilationCsvCell(s.status),
+      escapeVentilationCsvCell(s.date)
     ]);
 
-    const csvContent = [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+    const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `Estudios_Ventilacion_Dec351_${new Date().toISOString().split('T')[0]}.csv`;
+    link.download = `Estudios_Ventilacion_Dec351_${getVentilationLocalTodayIso()}.csv`;
     link.click();
-    toast.success('Datos exportados en CSV');
+    URL.revokeObjectURL(url);
+    toast.success(`${filteredStudies.length} estudio(s) exportado(s) en CSV`);
   };
-
-  const filteredStudies = useMemo(() => {
-    return studies.filter(s => {
-      if (filterStatus !== 'all' && s.status !== filterStatus) return false;
-      if (searchTerm.trim()) {
-        const q = searchTerm.toLowerCase();
-        return (
-          s.sectorName.toLowerCase().includes(q) ||
-          s.evaluatorName.toLowerCase().includes(q) ||
-          (s.contaminantType || '').toLowerCase().includes(q)
-        );
-      }
-      return true;
-    });
-  }, [studies, filterStatus, searchTerm]);
 
   return (
     <AnimatedPage>
@@ -943,6 +974,7 @@ export default function VentilationStudyManager(): React.ReactElement | null {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {filteredStudies.map((study) => {
                 const isOk = study.isCompliant;
+                const compliance = evaluateVentilationCompliance(study);
                 const pts = study.measurementPoints || [];
                 const avgVel = pts.length > 0
                   ? (pts.reduce((acc, p) => acc + p.airVelocityMS, 0) / pts.length).toFixed(2)
@@ -1001,6 +1033,14 @@ export default function VentilationStudyManager(): React.ReactElement | null {
                         <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-200 flex items-center gap-1">
                           <Gauge size={11} /> {study.anemometerBrandModel || 'Termo-Anemómetro Digital Calibrado'}
                         </span>
+                        {compliance.calibrationExpired && (
+                          <span
+                            title={`Calibración del ${study.anemometerCalibrationDate} (> 12 meses)`}
+                            className="px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold bg-rose-100 text-rose-800 border border-rose-300 flex items-center gap-1"
+                          >
+                            <AlertTriangle size={11} /> Calibración Vencida
+                          </span>
+                        )}
                         {study.contaminantType && (
                           <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 truncate max-w-xs">
                             🧪 {study.contaminantType}
@@ -1108,7 +1148,31 @@ export default function VentilationStudyManager(): React.ReactElement | null {
                         </button>
                       </div>
 
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {compliance.needsCapa && (
+                          <button
+                            type="button"
+                            onClick={() => handleCreateCapa(study)}
+                            title={compliance.reasons.join(' | ')}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.3rem',
+                              padding: '0.45rem 0.75rem',
+                              borderRadius: '10px',
+                              fontSize: '0.72rem',
+                              fontWeight: 800,
+                              color: '#ffffff',
+                              background: 'linear-gradient(135deg, #e11d48 0%, #be123c 100%)',
+                              border: 'none',
+                              cursor: 'pointer',
+                              boxShadow: '0 3px 8px rgba(225, 29, 72, 0.25)'
+                            }}
+                          >
+                            <ShieldAlert size={13} />
+                            CAPA
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => handleOpenEdit(study)}

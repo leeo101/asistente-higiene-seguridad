@@ -4,6 +4,7 @@ import { Warning, Calendar, MapPin, Trash, ShareNetwork as Share2, PencilSimple,
 import { downloadCSV } from '../services/exportCsv';
 import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
+import { useCompany } from '../contexts/CompanyContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { usePaywall } from '../hooks/usePaywall';
 import AccidentPdfGenerator from '../components/AccidentPdfGenerator';
@@ -12,6 +13,8 @@ import QRModal from '../components/QRModal';
 import { DataTable } from '../components/DataTable';
 import AnimatedPage from '../components/AnimatedPage';
 import { safeGetLocalStorage } from '../utils/storageHelper';
+import { formatDisplayDate } from '../utils/dateHelper';
+import { filterAccidentsByCompany } from '../utils/accidentHelpers';
 
 const severityConfig = {
   'Leve': { color: '#3b82f6', bg: 'rgba(59,130,246,0.12)' },
@@ -25,17 +28,27 @@ export default function AccidentHistory(): React.ReactElement | null {
   useDocumentTitle('Historial de Accidentes');
   const navigate = useNavigate();
   const { currentUser } = useAuth();
-  const { syncing, syncCollection } = useSync();
-  const [history, setHistory] = useState([]);
+  const { syncing, syncPulse, syncCollection } = useSync();
+  const { activeCompany } = useCompany();
+  const [history, setHistory] = useState<any[]>([]);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [qrTarget, setQrTarget] = useState(null);
   const [shareItem, setShareItem] = useState(null);
   const [selectedReport, setSelectedReport] = useState(null);
 
   useEffect(() => {
-    const h = safeGetLocalStorage<any[]>('accident_history', []);
-    setHistory(h.sort((a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime()));
-  }, [syncing]);
+    const load = () => {
+      const h = safeGetLocalStorage<any[]>('accident_history', []);
+      const filtered = filterAccidentsByCompany(h, activeCompany);
+      setHistory(filtered.sort((a: any, b: any) => new Date(b.date || b.fecha || 0).getTime() - new Date(a.date || a.fecha || 0).getTime()));
+    };
+    load();
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key || e.key === 'accident_history') load();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [syncing, syncPulse, activeCompany]);
 
   const confirmDelete = () => {
     const updated = history.filter((item) => item.id !== deleteTarget);
@@ -66,7 +79,7 @@ export default function AccidentHistory(): React.ReactElement | null {
     sortable: true,
     render: (item: any) =>
     <span className="flex items-center gap-[0.4rem] text-[var(--color-text-muted)] whitespace-nowrap">
-                    <Calendar size={14} /> {new Date(item.date).toLocaleDateString('es-AR')}
+                    <Calendar size={14} /> {formatDisplayDate(item.fecha || item.date)}
                 </span>
 
   },
@@ -160,7 +173,7 @@ export default function AccidentHistory(): React.ReactElement | null {
                     </div>
         }
                 <ShareModal isOpen={!!shareItem} open={!!shareItem} onClose={() => setShareItem(null)} title={`Investigación de Accidente - ${shareItem?.victimaNombre || ''}`} text={shareItem ? `⚠️ Informe de Investigación\n👤 Accidentado: ${shareItem.victimaNombre}\n🏢 Empresa: ${shareItem.empresa}\n📅 Fecha: ${shareItem.fecha}\n⚠️ Gravedad: ${shareItem.gravedad}` : ''} rawMessage={shareItem ? `⚠️ Informe de Investigación\n👤 Accidentado: ${shareItem.victimaNombre}\n🏢 Empresa: ${shareItem.empresa}` : ''} elementIdToPrint="pdf-content" fileName={`Accidente_${shareItem?.victimaNombre || 'Reporte'}.pdf`} />
-                <div className="absolute left-[0] opacity-[0.01] top-[-9999px] pointer-events-">
+                <div className="absolute left-[0] opacity-[0.01] top-[-9999px] pointer-events-none">
                     {shareItem && <AccidentPdfGenerator report={shareItem} isHeadless={true} />}
                 </div>
 

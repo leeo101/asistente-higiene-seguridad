@@ -9,6 +9,7 @@ import {
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { toast } from 'react-hot-toast';
 import { safeGetLocalStorage } from '../utils/storageHelper';
+import { printElementAsDocument } from '../utils/pdfHelper';
 import RARPdf from '../components/RARPdf';
 import {
   ModuleFormLayout,
@@ -27,11 +28,15 @@ import {
 } from '../utils/rarCatalog';
 import { evaluateRarProtocolSafety } from '../utils/srtProtocols';
 import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
+import { getLocalTodayIso } from '../utils/dateHelper';
+import { getLocalDatePlusYears, validateRarWorkers } from '../utils/rarHelpers';
 
 export default function RARForm(): React.ReactElement | null {
   const navigate = useNavigate();
   const location = useLocation();
   const { activeCompany } = useCompany();
+  const { syncCollection } = useSync();
   const [isEdit, setIsEdit] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
 
@@ -39,6 +44,7 @@ export default function RARForm(): React.ReactElement | null {
 
   const [survey, setSurvey] = useState<RARSurvey>({
     id: `RAR-${Date.now()}`,
+    companyId: activeCompany?.id,
     razonSocial: activeCompany?.name || '',
     cuit: activeCompany?.cuit || '',
     establecimientoNombre: activeCompany?.establishment || 'Planta Industrial',
@@ -49,12 +55,8 @@ export default function RARForm(): React.ReactElement | null {
     artNombre: activeCompany?.art || 'Prevención ART',
     nroPoliza: '',
     ciiuActividad: '281100 - Fabricación de maquinaria industrial',
-    fechaRelevamiento: new Date().toISOString().split('T')[0],
-    fechaVigenciaHasta: (() => {
-      const d = new Date();
-      d.setFullYear(d.getFullYear() + 1);
-      return d.toISOString().split('T')[0];
-    })(),
+    fechaRelevamiento: getLocalTodayIso(),
+    fechaVigenciaHasta: getLocalDatePlusYears(1),
     profesionalNombre: '',
     profesionalMatricula: '',
     empleadorResponsable: '',
@@ -109,9 +111,9 @@ export default function RARForm(): React.ReactElement | null {
           ...prev,
           profesionalNombre: pd.name || prev.profesionalNombre,
           profesionalMatricula: pd.license || prev.profesionalMatricula,
-          razonSocial: pd.company || prev.razonSocial,
-          cuit: pd.cuit || prev.cuit,
-          direccion: pd.address || prev.direccion
+          razonSocial: prev.razonSocial || pd.company || '',
+          cuit: prev.cuit || pd.cuit || '',
+          direccion: prev.direccion || pd.address || ''
         }));
       }
     } catch (e) {
@@ -127,7 +129,7 @@ export default function RARForm(): React.ReactElement | null {
       nombre: '',
       puesto: 'Operario de Producción',
       sector: 'Planta',
-      fechaIngreso: new Date().toISOString().split('T')[0],
+      fechaIngreso: getLocalTodayIso(),
       agentesCodigos: ['80001'],
       horasExposicionDiaria: 8,
       diasExposicionSemanal: 5,
@@ -283,16 +285,26 @@ export default function RARForm(): React.ReactElement | null {
     toast.success('Conclusiones técnicas generadas automáticamente');
   };
 
-  // Guardar
+  // Guardar con validación de nómina y sincronización
   const handleSave = () => {
     if (!survey.razonSocial || !survey.cuit) {
       toast.error('Complete Razón Social y CUIT de la empresa');
       return;
     }
 
+    const validation = validateRarWorkers(survey.trabajadores || []);
+    if (!validation.valid) {
+      toast.error(validation.errors[0]);
+      return;
+    }
+    if (validation.warnings.length > 0) {
+      toast(validation.warnings[0], { icon: '⚠️', duration: 4000 });
+    }
+
     const saved = safeGetLocalStorage<any[]>('rar_surveys_db', []);
     const toSave: RARSurvey = {
       ...survey,
+      companyId: survey.companyId || activeCompany?.id,
       updatedAt: new Date().toISOString()
     };
 
@@ -306,11 +318,22 @@ export default function RARForm(): React.ReactElement | null {
     }
 
     localStorage.setItem('rar_surveys_db', JSON.stringify(updated));
+    syncCollection('rar_surveys_db', updated);
     navigate('/rar');
   };
 
   const stats = useMemo(() => calculateRARStats(survey.trabajadores || []), [survey.trabajadores]);
   const evaluation = useMemo(() => evaluateRarProtocolSafety(survey), [survey]);
+
+  const handlePrintPdf = () => {
+    printElementAsDocument(
+      'rar-form-print',
+      `Nomina_RAR_${survey.razonSocial || 'SRT37'}`,
+      false
+    ).catch(() => {
+      toast.error('No se pudo abrir la ventana de impresión PDF');
+    });
+  };
 
   return (
     <ModuleFormLayout>
@@ -321,9 +344,9 @@ export default function RARForm(): React.ReactElement | null {
         icon={<Stethoscope size={22} className="text-emerald-600" />}
       />
 
-      <div className="max-w-5xl mx-auto px-4 pt-4 flex items-center justify-between">
+      <div className="max-w-5xl mx-auto px-4 pt-4 flex flex-wrap items-center justify-between gap-2">
         <div className="text-xs text-slate-500 font-mono">ID: {survey.id}</div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <button
             type="button"
             onClick={() => setShowPreview(!showPreview)}
@@ -331,6 +354,14 @@ export default function RARForm(): React.ReactElement | null {
           >
             <Eye size={15} />
             <span>{showPreview ? 'Ocultar PDF' : 'Vista Previa PDF'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handlePrintPdf}
+            className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer"
+          >
+            <Printer size={15} />
+            <span>Imprimir PDF</span>
           </button>
           <button
             type="button"
@@ -777,17 +808,22 @@ export default function RARForm(): React.ReactElement | null {
               </h3>
               <button
                 type="button"
-                onClick={() => window.print()}
+                onClick={handlePrintPdf}
                 className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Printer size={15} /> Imprimir / Exportar PDF
               </button>
             </div>
             <div className="bg-slate-200 dark:bg-slate-900 p-4 rounded-xl border border-slate-300 dark:border-slate-700 overflow-x-auto shadow-inner">
-              <RARPdf data={survey} />
+              <RARPdf data={survey} customId="rar-form-preview" />
             </div>
           </div>
         )}
+
+        {/* Contenedor offscreen para impresión directa en A4 vertical */}
+        <div className="ats-pdf-offscreen" aria-hidden="true">
+          <RARPdf data={survey} customId="rar-form-print" />
+        </div>
 
         {/* Barra de Acciones Flotante */}
         <ModuleActionBar
@@ -805,6 +841,13 @@ export default function RARForm(): React.ReactElement | null {
               icon: <Eye size={16} />,
               variant: 'info',
               onClick: () => setShowPreview(!showPreview)
+            },
+            {
+              id: 'print',
+              label: 'Imprimir PDF',
+              icon: <Printer size={16} />,
+              variant: 'warning',
+              onClick: handlePrintPdf
             },
             {
               id: 'save',

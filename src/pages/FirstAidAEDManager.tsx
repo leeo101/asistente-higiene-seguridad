@@ -5,9 +5,10 @@ import {
   Trash2, AlertTriangle, CheckCircle2, Battery,
   Cross, Activity, User, MapPin,
   FileSpreadsheet, Eye, X, ShieldCheck, Printer,
-  Sparkles, PenTool, BookOpen, PhoneCall, Users, Minus
+  Sparkles, PenTool, BookOpen, PhoneCall, Users, Minus, ClipboardList
 } from 'lucide-react';
 import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
 import PremiumHeader from '../components/PremiumHeader';
 import AnimatedPage from '../components/AnimatedPage';
 import ConfirmModal from '../components/ConfirmModal';
@@ -27,10 +28,19 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import toast from 'react-hot-toast';
 import { drawJsPdfSignatures, getSavedProfessionalData } from '../utils/jsPdfSignatureHelper';
+import { getLocalTodayIso } from '../utils/dateHelper';
+import { safeGetLocalStorage, safeJsonParse } from '../utils/storageHelper';
+import {
+  evaluateAedStatus,
+  evaluateBrigadierStatus,
+  computeFirstAidAlerts,
+  buildFirstAidCapaPayload,
+} from '../utils/firstAidHelpers';
 
 export default function FirstAidAEDManager(): React.ReactElement | null {
   const navigate = useNavigate();
   const { activeCompany } = useCompany();
+  const { syncCollection, syncPulse } = useSync();
   const [activeTab, setActiveTab] = useState<'aed' | 'kits' | 'injuries' | 'brigade'>('aed');
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -46,7 +56,7 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
     batteryExpiryDate: '2028-12-31',
     padsAdultExpiryDate: '2027-06-30',
     padsPediatricExpiryDate: '2027-06-30',
-    lastTestDate: new Date().toISOString().split('T')[0],
+    lastTestDate: getLocalTodayIso(),
     status: 'operational',
     responsiblePerson: 'Servicio Médico / Lic. HyS',
     hasCabinetAlarm: true,
@@ -62,7 +72,7 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
     location: 'Taller de Mantenimiento',
     sector: 'Planta Industrial',
     type: 'type_b_medium',
-    lastInspectionDate: new Date().toISOString().split('T')[0],
+    lastInspectionDate: getLocalTodayIso(),
     inspectorName: 'Servicio HyS',
     status: 'complete',
     notes: 'Gabinete señalizado con cruz verde reglamentaria, sin llave ni candado.'
@@ -78,7 +88,7 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
   const [injuries, setInjuries] = useState<MinorInjuryRecord[]>([]);
   const [showInjuryModal, setShowInjuryModal] = useState(false);
   const [newInjury, setNewInjury] = useState<Partial<MinorInjuryRecord>>({
-    date: new Date().toISOString().split('T')[0],
+    date: getLocalTodayIso(),
     time: '10:30',
     workerName: '',
     workerCuil: '',
@@ -101,11 +111,10 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
     shift: 'Mañana',
     phone: 'Int. 104 / Cel. Corporativo',
     certificationEntity: 'Cruz Roja Argentina / Servicio HyS & ART',
-    certificationDate: new Date().toISOString().split('T')[0],
+    certificationDate: getLocalTodayIso(),
     expiryDate: (() => {
       const d = new Date();
-      d.setFullYear(d.getFullYear() + 1);
-      return d.toISOString().split('T')[0];
+      return `${d.getFullYear() + 1}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     })(),
     status: 'vigente'
   });
@@ -153,111 +162,129 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
       }
     } catch {}
 
-    const rawAeds = localStorage.getItem('aed_devices_db');
-    if (rawAeds) {
-      try { setAeds(JSON.parse(rawAeds)); } catch (e) {}
-    } else {
-      const initialAed: AEDDevice = {
-        id: 'aed_1',
-        companyId: activeCompany?.id,
-        code: 'DEA-01',
-        location: 'Recepción y Guardia Principal',
-        brandModel: 'Philips HeartStart FRx',
-        serialNumber: 'PH-442198',
-        batteryLevelPercent: 95,
-        batteryExpiryDate: '2028-05-20',
-        padsAdultExpiryDate: '2027-04-15',
-        padsPediatricExpiryDate: '2027-04-15',
-        lastTestDate: new Date().toISOString().split('T')[0],
-        status: 'operational',
-        responsiblePerson: 'Servicio de Medicina Laboral / HyS',
-        hasCabinetAlarm: true,
-        hasIlcorSignage: true,
-        hasRescueKit: true
-      };
-      setAeds([initialAed]);
-      localStorage.setItem('aed_devices_db', JSON.stringify([initialAed]));
-    }
-
-    const rawKits = localStorage.getItem('first_aid_kits_db');
-    if (rawKits) {
-      try { setKits(JSON.parse(rawKits)); } catch (e) {}
-    } else {
-      const initialKit: FirstAidKit = {
-        id: 'kit_1',
-        companyId: activeCompany?.id,
-        code: 'BOT-01',
-        location: 'Taller de Producción y Mantenimiento',
-        sector: 'Nave Principal',
-        type: 'type_b_medium',
-        lastInspectionDate: new Date().toISOString().split('T')[0],
-        inspectorName: 'Servicio HyS',
-        status: 'complete',
-        items: DEFAULT_KIT_ITEMS.type_b_medium.map(i => ({ ...i })),
-        notes: 'Botiquín señalizado y accesible sin llave.'
-      };
-      setKits([initialKit]);
-      localStorage.setItem('first_aid_kits_db', JSON.stringify([initialKit]));
-    }
-
-    const rawInjuries = localStorage.getItem('minor_injuries_db');
-    if (rawInjuries) {
-      try { setInjuries(JSON.parse(rawInjuries)); } catch (e) {}
-    } else {
-      const initialInjury: MinorInjuryRecord = {
-        id: 'inj_1',
-        companyId: activeCompany?.id,
-        date: new Date().toISOString().split('T')[0],
-        time: '09:45',
-        workerName: 'Carlos Alberto Gómez',
-        workerCuil: '20-31456789-4',
-        area: 'Sector Mecanizado / Taller',
-        injuryType: 'corte_superficial',
-        vitalSigns: 'TA 120/80 mmHg · FC 72 lpm · Lúcido',
-        treatmentDescription: 'Lavado con solución fisiológica estéril, antisepsia con clorhexidina digluconato 2% y colocación de apósito protector.',
-        itemsUsed: '2 gasas estériles, clorhexidina, 1 apósito adhesivo',
-        kitCodeUsed: 'BOT-01',
-        firstResponderName: 'Brigadista Turno Mañana',
-        outcome: 'returned_to_work'
-      };
-      setInjuries([initialInjury]);
-      localStorage.setItem('minor_injuries_db', JSON.stringify([initialInjury]));
-    }
-
-    const rawBrigadiers = localStorage.getItem('first_aid_brigadiers_db');
-    if (rawBrigadiers) {
-      try { setBrigadiers(JSON.parse(rawBrigadiers)); } catch (e) {}
-    } else {
-      const initialBrigadiers: FirstAidBrigadier[] = [
-        {
-          id: 'brig_1',
+    const loadAllCollections = () => {
+      const rawAeds = localStorage.getItem('aed_devices_db');
+      if (rawAeds !== null) {
+        const parsed = safeJsonParse<AEDDevice[]>(rawAeds, []);
+        setAeds(parsed.map((a) => ({ ...a, status: evaluateAedStatus(a) })));
+      } else {
+        const initialAed: AEDDevice = {
+          id: 'aed_1',
           companyId: activeCompany?.id,
-          fullName: 'Martín Alejandro Sosa',
-          roleSector: 'Supervisor de Planta / Brigada de Emergencia',
-          shift: 'Mañana',
-          phone: 'Int. 112 / Guardia',
-          certificationEntity: 'Cruz Roja Argentina · RCP + DEA Ley 27.159',
-          certificationDate: '2026-03-15',
-          expiryDate: '2027-03-15',
-          status: 'vigente'
-        },
-        {
-          id: 'brig_2',
+          code: 'DEA-01',
+          location: 'Recepción y Guardia Principal',
+          brandModel: 'Philips HeartStart FRx',
+          serialNumber: 'PH-442198',
+          batteryLevelPercent: 95,
+          batteryExpiryDate: '2028-05-20',
+          padsAdultExpiryDate: '2027-04-15',
+          padsPediatricExpiryDate: '2027-04-15',
+          lastTestDate: getLocalTodayIso(),
+          status: 'operational',
+          responsiblePerson: 'Servicio de Medicina Laboral / HyS',
+          hasCabinetAlarm: true,
+          hasIlcorSignage: true,
+          hasRescueKit: true
+        };
+        setAeds([initialAed]);
+        localStorage.setItem('aed_devices_db', JSON.stringify([initialAed]));
+      }
+
+      const rawKits = localStorage.getItem('first_aid_kits_db');
+      if (rawKits !== null) {
+        setKits(safeJsonParse<FirstAidKit[]>(rawKits, []));
+      } else {
+        const initialKit: FirstAidKit = {
+          id: 'kit_1',
           companyId: activeCompany?.id,
-          fullName: 'Lucía Fernanda Quiroga',
-          roleSector: 'Encargada de Calidad / Socorrista',
-          shift: 'Tarde',
-          phone: 'Int. 118 / Portería',
-          certificationEntity: 'Servicio de Higiene y Seguridad & ART',
-          certificationDate: '2026-05-10',
-          expiryDate: '2027-05-10',
-          status: 'vigente'
-        }
-      ];
-      setBrigadiers(initialBrigadiers);
-      localStorage.setItem('first_aid_brigadiers_db', JSON.stringify(initialBrigadiers));
-    }
-  }, [activeCompany]);
+          code: 'BOT-01',
+          location: 'Taller de Producción y Mantenimiento',
+          sector: 'Nave Principal',
+          type: 'type_b_medium',
+          lastInspectionDate: getLocalTodayIso(),
+          inspectorName: 'Servicio HyS',
+          status: 'complete',
+          items: DEFAULT_KIT_ITEMS.type_b_medium.map(i => ({ ...i })),
+          notes: 'Botiquín señalizado y accesible sin llave.'
+        };
+        setKits([initialKit]);
+        localStorage.setItem('first_aid_kits_db', JSON.stringify([initialKit]));
+      }
+
+      const rawInjuries = localStorage.getItem('minor_injuries_db');
+      if (rawInjuries !== null) {
+        setInjuries(safeJsonParse<MinorInjuryRecord[]>(rawInjuries, []));
+      } else {
+        const initialInjury: MinorInjuryRecord = {
+          id: 'inj_1',
+          companyId: activeCompany?.id,
+          date: getLocalTodayIso(),
+          time: '09:45',
+          workerName: 'Carlos Alberto Gómez',
+          workerCuil: '20-31456789-4',
+          area: 'Sector Mecanizado / Taller',
+          injuryType: 'corte_superficial',
+          vitalSigns: 'TA 120/80 mmHg · FC 72 lpm · Lúcido',
+          treatmentDescription: 'Lavado con solución fisiológica estéril, antisepsia con clorhexidina digluconato 2% y colocación de apósito protector.',
+          itemsUsed: '2 gasas estériles, clorhexidina, 1 apósito adhesivo',
+          kitCodeUsed: 'BOT-01',
+          firstResponderName: 'Brigadista Turno Mañana',
+          outcome: 'returned_to_work'
+        };
+        setInjuries([initialInjury]);
+        localStorage.setItem('minor_injuries_db', JSON.stringify([initialInjury]));
+      }
+
+      const rawBrigadiers = localStorage.getItem('first_aid_brigadiers_db');
+      if (rawBrigadiers !== null) {
+        const parsed = safeJsonParse<FirstAidBrigadier[]>(rawBrigadiers, []);
+        setBrigadiers(parsed.map((b) => ({ ...b, status: evaluateBrigadierStatus(b.expiryDate) })));
+      } else {
+        const initialBrigadiers: FirstAidBrigadier[] = [
+          {
+            id: 'brig_1',
+            companyId: activeCompany?.id,
+            fullName: 'Martín Alejandro Sosa',
+            roleSector: 'Supervisor de Planta / Brigada de Emergencia',
+            shift: 'Mañana',
+            phone: 'Int. 112 / Guardia',
+            certificationEntity: 'Cruz Roja Argentina · RCP + DEA Ley 27.159',
+            certificationDate: '2026-03-15',
+            expiryDate: '2027-03-15',
+            status: 'vigente'
+          },
+          {
+            id: 'brig_2',
+            companyId: activeCompany?.id,
+            fullName: 'Lucía Fernanda Quiroga',
+            roleSector: 'Encargada de Calidad / Socorrista',
+            shift: 'Tarde',
+            phone: 'Int. 118 / Portería',
+            certificationEntity: 'Servicio de Higiene y Seguridad & ART',
+            certificationDate: '2026-05-10',
+            expiryDate: '2027-05-10',
+            status: 'vigente'
+          }
+        ];
+        setBrigadiers(initialBrigadiers);
+        localStorage.setItem('first_aid_brigadiers_db', JSON.stringify(initialBrigadiers));
+      }
+    };
+
+    loadAllCollections();
+    const handleStorage = (ev: StorageEvent) => {
+      if (
+        ev.key === 'aed_devices_db' ||
+        ev.key === 'first_aid_kits_db' ||
+        ev.key === 'minor_injuries_db' ||
+        ev.key === 'first_aid_brigadiers_db'
+      ) {
+        loadAllCollections();
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [activeCompany, syncPulse]);
 
   // Persistir firmas digitales cuando cambian
   useEffect(() => {
@@ -276,22 +303,56 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
     } catch {}
   }, [employerName, supervisorName, operatorSignature, professionalSignature, supervisorSignature, showSignatures]);
 
-  // Métricas para las 4 KPI cards
+  const companyAeds = useMemo(
+    () => aeds.filter(a => !(activeCompany && a.companyId && a.companyId !== activeCompany.id)),
+    [aeds, activeCompany]
+  );
+  const companyKits = useMemo(
+    () => kits.filter(k => !(activeCompany && k.companyId && k.companyId !== activeCompany.id)),
+    [kits, activeCompany]
+  );
+  const companyInjuries = useMemo(
+    () => injuries.filter(i => !(activeCompany && i.companyId && i.companyId !== activeCompany.id)),
+    [injuries, activeCompany]
+  );
+  const companyBrigadiers = useMemo(
+    () => brigadiers.filter(b => !(activeCompany && b.companyId && b.companyId !== activeCompany.id)),
+    [brigadiers, activeCompany]
+  );
+
+  // Métricas para las 4 KPI cards (filtradas por empresa activa)
   const metrics = useMemo(() => {
-    const totalAeds = aeds.length;
-    const operationalAeds = aeds.filter(a => a.status === 'operational').length;
-    const totalKits = kits.length;
-    const completeKits = kits.filter(k => k.status === 'complete').length;
-    const totalInjuries = injuries.length;
-    const totalBrigadiers = brigadiers.length;
+    const totalAeds = companyAeds.length;
+    const operationalAeds = companyAeds.filter(a => evaluateAedStatus(a) === 'operational').length;
+    const totalKits = companyKits.length;
+    const completeKits = companyKits.filter(k => k.status === 'complete').length;
+    const totalInjuries = companyInjuries.length;
+    const totalBrigadiers = companyBrigadiers.length;
 
     return { totalAeds, operationalAeds, totalKits, completeKits, totalInjuries, totalBrigadiers };
-  }, [aeds, kits, injuries, brigadiers]);
+  }, [companyAeds, companyKits, companyInjuries, companyBrigadiers]);
+
+  const criticalAlerts = useMemo(
+    () => computeFirstAidAlerts(companyAeds, companyKits, companyBrigadiers),
+    [companyAeds, companyKits, companyBrigadiers]
+  );
+
+  const handleCreateCapa = () => {
+    if (criticalAlerts.totalCriticalAlerts === 0) {
+      toast('No hay desvíos críticos pendientes en Primeros Auxilios / DEA');
+      return;
+    }
+    const payload = buildFirstAidCapaPayload(criticalAlerts, activeCompany?.name);
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success(`Acción Correctiva (CAPA) creada por ${criticalAlerts.totalCriticalAlerts} desvío(s)`);
+  };
 
   // Filtros por tab y término de búsqueda
   const filteredAeds = useMemo(() => {
-    return aeds.filter(a => {
-      if (activeCompany && a.companyId && a.companyId !== activeCompany.id) return false;
+    return companyAeds.filter(a => {
       if (!searchTerm) return true;
       const q = searchTerm.toLowerCase();
       return (
@@ -302,11 +363,10 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
         a.responsiblePerson.toLowerCase().includes(q)
       );
     });
-  }, [aeds, activeCompany, searchTerm]);
+  }, [companyAeds, searchTerm]);
 
   const filteredKits = useMemo(() => {
-    return kits.filter(k => {
-      if (activeCompany && k.companyId && k.companyId !== activeCompany.id) return false;
+    return companyKits.filter(k => {
       if (!searchTerm) return true;
       const q = searchTerm.toLowerCase();
       return (
@@ -315,11 +375,10 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
         k.inspectorName.toLowerCase().includes(q)
       );
     });
-  }, [kits, activeCompany, searchTerm]);
+  }, [companyKits, searchTerm]);
 
   const filteredInjuries = useMemo(() => {
-    return injuries.filter(i => {
-      if (activeCompany && i.companyId && i.companyId !== activeCompany.id) return false;
+    return companyInjuries.filter(i => {
       if (!searchTerm) return true;
       const q = searchTerm.toLowerCase();
       return (
@@ -330,11 +389,10 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
         i.firstResponderName.toLowerCase().includes(q)
       );
     });
-  }, [injuries, activeCompany, searchTerm]);
+  }, [companyInjuries, searchTerm]);
 
   const filteredBrigadiers = useMemo(() => {
-    return brigadiers.filter(b => {
-      if (activeCompany && b.companyId && b.companyId !== activeCompany.id) return false;
+    return companyBrigadiers.filter(b => {
       if (!searchTerm) return true;
       const q = searchTerm.toLowerCase();
       return (
@@ -344,11 +402,11 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
         b.certificationEntity.toLowerCase().includes(q)
       );
     });
-  }, [brigadiers, activeCompany, searchTerm]);
+  }, [companyBrigadiers, searchTerm]);
 
   const handleSaveAed = (e: React.FormEvent) => {
     e.preventDefault();
-    const item: AEDDevice = {
+    const draftAed: AEDDevice = {
       id: `aed_${Date.now()}`,
       companyId: activeCompany?.id,
       code: newAed.code || `DEA-0${aeds.length + 1}`,
@@ -359,7 +417,7 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
       batteryExpiryDate: newAed.batteryExpiryDate || '',
       padsAdultExpiryDate: newAed.padsAdultExpiryDate || '',
       padsPediatricExpiryDate: newAed.padsPediatricExpiryDate || '',
-      lastTestDate: newAed.lastTestDate || new Date().toISOString().split('T')[0],
+      lastTestDate: newAed.lastTestDate || getLocalTodayIso(),
       status: 'operational',
       responsiblePerson: newAed.responsiblePerson || '',
       hasCabinetAlarm: newAed.hasCabinetAlarm ?? true,
@@ -367,19 +425,26 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
       hasRescueKit: newAed.hasRescueKit ?? true,
       notes: newAed.notes
     };
+    const item: AEDDevice = { ...draftAed, status: evaluateAedStatus(draftAed) };
     const updated = [item, ...aeds];
     setAeds(updated);
     localStorage.setItem('aed_devices_db', JSON.stringify(updated));
+    syncCollection('aed_devices_db', updated);
     setShowAedModal(false);
     toast.success('Desfibrilador DEA registrado correctamente');
   };
 
   const handleQuickTestAed = (id: string) => {
-    const today = new Date().toISOString().split('T')[0];
-    const updated = aeds.map(a => (a.id === id ? { ...a, lastTestDate: today, status: 'operational' as const } : a));
+    const today = getLocalTodayIso();
+    const updated = aeds.map(a => {
+      if (a.id !== id) return a;
+      const next = { ...a, lastTestDate: today, status: 'operational' as const };
+      return { ...next, status: evaluateAedStatus(next) };
+    });
     setAeds(updated);
     localStorage.setItem('aed_devices_db', JSON.stringify(updated));
-    toast.success(`Autotest verificado OK (${today})`);
+    syncCollection('aed_devices_db', updated);
+    toast.success(`Autotest verificado (${today})`);
   };
 
   const handleSaveKit = (e: React.FormEvent) => {
@@ -393,7 +458,7 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
       location: newKit.location || '',
       sector: newKit.sector || '',
       type: selectedType,
-      lastInspectionDate: newKit.lastInspectionDate || new Date().toISOString().split('T')[0],
+      lastInspectionDate: newKit.lastInspectionDate || getLocalTodayIso(),
       inspectorName: newKit.inspectorName || professionalName || 'Servicio HyS',
       status: 'complete',
       items: baseItems,
@@ -402,6 +467,7 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
     const updated = [item, ...kits];
     setKits(updated);
     localStorage.setItem('first_aid_kits_db', JSON.stringify(updated));
+    syncCollection('first_aid_kits_db', updated);
     setShowKitModal(false);
     toast.success('Botiquín reglamentario registrado');
   };
@@ -419,11 +485,12 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
         ...k,
         items: newItems,
         status: allComplete ? ('complete' as const) : ('restock_needed' as const),
-        lastInspectionDate: new Date().toISOString().split('T')[0]
+        lastInspectionDate: getLocalTodayIso()
       };
     });
     setKits(updated);
     localStorage.setItem('first_aid_kits_db', JSON.stringify(updated));
+    syncCollection('first_aid_kits_db', updated);
   };
 
   // Reponer todo el botiquín al 100%
@@ -435,11 +502,12 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
         ...k,
         items: fullItems,
         status: 'complete' as const,
-        lastInspectionDate: new Date().toISOString().split('T')[0]
+        lastInspectionDate: getLocalTodayIso()
       };
     });
     setKits(updated);
     localStorage.setItem('first_aid_kits_db', JSON.stringify(updated));
+    syncCollection('first_aid_kits_db', updated);
     toast.success('Stock del botiquín repuesto al 100%');
   };
 
@@ -463,6 +531,7 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
     });
     setKits(updated);
     localStorage.setItem('first_aid_kits_db', JSON.stringify(updated));
+    syncCollection('first_aid_kits_db', updated);
     setCustomItemText({ kitId: '', name: '', qty: 1, unit: 'unidades' });
     toast.success('Insumo agregado al botiquín');
   };
@@ -476,7 +545,7 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
     const item: MinorInjuryRecord = {
       id: `inj_${Date.now()}`,
       companyId: activeCompany?.id,
-      date: newInjury.date || new Date().toISOString().split('T')[0],
+      date: newInjury.date || getLocalTodayIso(),
       time: newInjury.time || '00:00',
       workerName: newInjury.workerName || '',
       workerCuil: newInjury.workerCuil || '',
@@ -492,6 +561,7 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
     const updated = [item, ...injuries];
     setInjuries(updated);
     localStorage.setItem('minor_injuries_db', JSON.stringify(updated));
+    syncCollection('minor_injuries_db', updated);
     setShowInjuryModal(false);
     toast.success('Atención menor registrada en el libro oficial');
   };
@@ -510,13 +580,14 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
       shift: (newBrigadier.shift as any) || 'Mañana',
       phone: newBrigadier.phone || '',
       certificationEntity: newBrigadier.certificationEntity || 'Cruz Roja / Servicio HyS',
-      certificationDate: newBrigadier.certificationDate || new Date().toISOString().split('T')[0],
+      certificationDate: newBrigadier.certificationDate || getLocalTodayIso(),
       expiryDate: newBrigadier.expiryDate || '',
-      status: 'vigente'
+      status: evaluateBrigadierStatus(newBrigadier.expiryDate)
     };
     const updated = [item, ...brigadiers];
     setBrigadiers(updated);
     localStorage.setItem('first_aid_brigadiers_db', JSON.stringify(updated));
+    syncCollection('first_aid_brigadiers_db', updated);
     setShowBrigadierModal(false);
     toast.success('Brigadista certificado en RCP/DEA registrado');
   };
@@ -527,18 +598,22 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
       const u = aeds.filter(a => a.id !== deleteTarget.id);
       setAeds(u);
       localStorage.setItem('aed_devices_db', JSON.stringify(u));
+      syncCollection('aed_devices_db', u);
     } else if (deleteTarget.type === 'kit') {
       const u = kits.filter(k => k.id !== deleteTarget.id);
       setKits(u);
       localStorage.setItem('first_aid_kits_db', JSON.stringify(u));
+      syncCollection('first_aid_kits_db', u);
     } else if (deleteTarget.type === 'injury') {
       const u = injuries.filter(i => i.id !== deleteTarget.id);
       setInjuries(u);
       localStorage.setItem('minor_injuries_db', JSON.stringify(u));
+      syncCollection('minor_injuries_db', u);
     } else if (deleteTarget.type === 'brigadier') {
       const u = brigadiers.filter(b => b.id !== deleteTarget.id);
       setBrigadiers(u);
       localStorage.setItem('first_aid_brigadiers_db', JSON.stringify(u));
+      syncCollection('first_aid_brigadiers_db', u);
     }
     setDeleteTarget(null);
     toast.success('Elemento eliminado correctamente');
@@ -624,29 +699,30 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
     toast.success('Abriendo vista de impresión PDF...');
   };
 
-  // Exportar CSV
+  // Exportar CSV (filtrado por empresa activa y con fecha local)
   const exportToCsv = () => {
+    const todayIso = getLocalTodayIso();
     if (activeTab === 'aed') {
-      if (aeds.length === 0) return toast.error('No hay DEAs registrados para exportar.');
+      if (companyAeds.length === 0) return toast.error('No hay DEAs registrados para exportar.');
       const headers = ['Codigo', 'Ubicacion', 'Marca y Modelo', 'Nro Serie', 'Bateria %', 'Vto Bateria', 'Vto Parches Adulto', 'Ultimo Test', 'Estado', 'Responsable'];
-      const rows = aeds.map(a => [
+      const rows = companyAeds.map(a => [
         `"${a.code}"`, `"${a.location}"`, `"${a.brandModel}"`, `"${a.serialNumber}"`,
         a.batteryLevelPercent, `"${a.batteryExpiryDate}"`, `"${a.padsAdultExpiryDate}"`,
-        `"${a.lastTestDate}"`, `"${a.status}"`, `"${a.responsiblePerson}"`
+        `"${a.lastTestDate}"`, `"${evaluateAedStatus(a)}"`, `"${a.responsiblePerson}"`
       ]);
       const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `DEAs_Ley27159_${Date.now()}.csv`;
+      a.download = `DEAs_Ley27159_${todayIso}.csv`;
       a.click();
       URL.revokeObjectURL(url);
       toast.success('CSV de DEAs exportado con éxito');
     } else if (activeTab === 'kits') {
-      if (kits.length === 0) return toast.error('No hay botiquines para exportar.');
+      if (companyKits.length === 0) return toast.error('No hay botiquines para exportar.');
       const headers = ['Codigo', 'Ubicacion', 'Tipo', 'Ultima Inspeccion', 'Inspector', 'Estado'];
-      const rows = kits.map(k => [
+      const rows = companyKits.map(k => [
         `"${k.code}"`, `"${k.location}"`, `"${k.type}"`, `"${k.lastInspectionDate}"`, `"${k.inspectorName}"`, `"${k.status}"`
       ]);
       const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
@@ -654,14 +730,14 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Botiquines_Dec351_${Date.now()}.csv`;
+      a.download = `Botiquines_Dec351_${todayIso}.csv`;
       a.click();
       URL.revokeObjectURL(url);
       toast.success('CSV de Botiquines exportado con éxito');
     } else if (activeTab === 'injuries') {
-      if (injuries.length === 0) return toast.error('No hay atenciones registradas para exportar.');
+      if (companyInjuries.length === 0) return toast.error('No hay atenciones registradas para exportar.');
       const headers = ['Fecha', 'Hora', 'Trabajador', 'CUIL', 'Sector', 'Tipo Lesion', 'Signos Vitales', 'Tratamiento', 'Insumos', 'Socorrista', 'Resultado'];
-      const rows = injuries.map(i => [
+      const rows = companyInjuries.map(i => [
         `"${i.date}"`, `"${i.time}"`, `"${i.workerName}"`, `"${i.workerCuil}"`, `"${i.area}"`,
         `"${i.injuryType}"`, `"${i.vitalSigns || ''}"`, `"${i.treatmentDescription.replace(/"/g, '""')}"`,
         `"${i.itemsUsed.replace(/"/g, '""')}"`, `"${i.firstResponderName}"`, `"${i.outcome}"`
@@ -671,23 +747,23 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Libro_Atenciones_Menores_${Date.now()}.csv`;
+      a.download = `Libro_Atenciones_Menores_${todayIso}.csv`;
       a.click();
       URL.revokeObjectURL(url);
       toast.success('CSV de Atenciones exportado con éxito');
     } else {
-      if (brigadiers.length === 0) return toast.error('No hay brigadistas registrados.');
-      const headers = ['Nombre y Apellido', 'Sector / Rol', 'Turno', 'Telefono', 'Entidad Certificadora', 'Fecha Certificacion', 'Vencimiento'];
-      const rows = brigadiers.map(b => [
+      if (companyBrigadiers.length === 0) return toast.error('No hay brigadistas registrados.');
+      const headers = ['Nombre y Apellido', 'Sector / Rol', 'Turno', 'Telefono', 'Entidad Certificadora', 'Fecha Certificacion', 'Vencimiento', 'Estado'];
+      const rows = companyBrigadiers.map(b => [
         `"${b.fullName}"`, `"${b.roleSector}"`, `"${b.shift}"`, `"${b.phone}"`,
-        `"${b.certificationEntity}"`, `"${b.certificationDate}"`, `"${b.expiryDate}"`
+        `"${b.certificationEntity}"`, `"${b.certificationDate}"`, `"${b.expiryDate}"`, `"${evaluateBrigadierStatus(b.expiryDate)}"`
       ]);
       const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Brigadistas_RCP_Ley27159_${Date.now()}.csv`;
+      a.download = `Brigadistas_RCP_Ley27159_${todayIso}.csv`;
       a.click();
       URL.revokeObjectURL(url);
       toast.success('CSV de Brigadistas RCP exportado');
@@ -715,18 +791,21 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
       doc.text(`Establecimiento: ${activeCompany ? `${activeCompany.name} (CUIT: ${activeCompany.cuit})` : employerName || 'Establecimiento Principal'}`, 14, 34);
       doc.text(`Fecha de Emisión: ${new Date().toLocaleDateString('es-AR')}`, 145, 34);
 
-      const itemsToPrint = singleAed ? [singleAed] : aeds;
-      const rows = itemsToPrint.map(a => [
-        a.code,
-        a.location,
-        `${a.brandModel}\n(SN: ${a.serialNumber})`,
-        `${a.batteryLevelPercent}% (Vto: ${a.batteryExpiryDate})`,
-        `Adulto: ${a.padsAdultExpiryDate}\nPed: ${a.padsPediatricExpiryDate || 'S/D'}`,
-        `${a.hasIlcorSignage !== false ? '✓ Señal ILCOR\n' : ''}${a.hasRescueKit !== false ? '✓ Kit RCP' : ''}`,
-        a.lastTestDate,
-        a.status === 'operational' ? 'OPERATIVO' : a.status.toUpperCase(),
-        a.responsiblePerson
-      ]);
+      const itemsToPrint = singleAed ? [singleAed] : companyAeds;
+      const rows = itemsToPrint.map(a => {
+        const realStatus = evaluateAedStatus(a);
+        return [
+          a.code,
+          a.location,
+          `${a.brandModel}\n(SN: ${a.serialNumber})`,
+          `${a.batteryLevelPercent}% (Vto: ${a.batteryExpiryDate})`,
+          `Adulto: ${a.padsAdultExpiryDate}\nPed: ${a.padsPediatricExpiryDate || 'S/D'}`,
+          `${a.hasIlcorSignage !== false ? '✓ Señal ILCOR\n' : ''}${a.hasRescueKit !== false ? '✓ Kit RCP' : ''}`,
+          a.lastTestDate,
+          realStatus === 'operational' ? 'OPERATIVO' : realStatus.toUpperCase(),
+          a.responsiblePerson
+        ];
+      });
 
       autoTable(doc, {
         startY: 38,
@@ -1106,6 +1185,21 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              {criticalAlerts.totalCriticalAlerts > 0 && (
+                <button
+                  type="button"
+                  onClick={handleCreateCapa}
+                  style={{
+                    background: 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)',
+                    color: '#ffffff',
+                    border: '1px solid #f87171'
+                  }}
+                  className="px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-sm hover:opacity-95 cursor-pointer"
+                >
+                  <ClipboardList size={15} />
+                  <span>Generar CAPA ({criticalAlerts.totalCriticalAlerts})</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={exportToCsv}

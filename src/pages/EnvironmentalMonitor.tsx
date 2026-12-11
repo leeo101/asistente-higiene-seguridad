@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Leaf, Plus, Search, Eye, Edit3, Trash2, CheckCircle2, XCircle, User, Calendar,
-  Droplets, Wind, Thermometer, Activity, AlertTriangle, Target, Factory, Share2, QrCode, FileText
+  Droplets, Wind, Thermometer, Activity, AlertTriangle, Target, Factory, Share2, QrCode, FileText, ClipboardList
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import ShareModal from '../components/ShareModal';
@@ -11,6 +11,15 @@ import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
 import PremiumHeader from '../components/PremiumHeader';
 import ConfirmModal from '../components/ConfirmModal';
 import AnimatedPage from '../components/AnimatedPage';
+import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
+import toast from 'react-hot-toast';
+import { safeGetLocalStorage } from '../utils/storageHelper';
+import {
+  filterEnvByCompany,
+  formatLocalDateAr,
+  buildEnvMeasurementCapaPayload,
+} from '../utils/environmentalHelpers';
 
 // Tipos de monitoreo ambiental
 const MONITORING_TYPES = [
@@ -34,6 +43,8 @@ const MEASUREMENT_STATUS: Record<string, { label: string; color: string; bg: str
 
 export default function EnvironmentalMonitor(): React.ReactElement | null {
   const navigate = useNavigate();
+  const { activeCompany } = useCompany();
+  const { syncCollection, syncPulse } = useSync();
   const [measurements, setMeasurements] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState('all');
@@ -48,13 +59,8 @@ export default function EnvironmentalMonitor(): React.ReactElement | null {
     window.scrollTo(0, 0);
     const loadData = () => {
       try {
-        const saved = localStorage.getItem('environmental_measurements_db');
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          setMeasurements(Array.isArray(parsed) ? parsed : []);
-        } else {
-          setMeasurements([]);
-        }
+        const parsed = safeGetLocalStorage<any[]>('environmental_measurements_db', []);
+        setMeasurements(Array.isArray(parsed) ? parsed : []);
       } catch (e) {
         console.error('[ENVIRONMENTAL] Error loading data:', e);
         setMeasurements([]);
@@ -62,15 +68,30 @@ export default function EnvironmentalMonitor(): React.ReactElement | null {
     };
 
     loadData();
-  }, []);
+    const handleStorage = (ev: StorageEvent) => {
+      if (ev.key === 'environmental_measurements_db') loadData();
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [syncPulse]);
 
   const saveMeasurements = (data: any[]) => {
     try {
       localStorage.setItem('environmental_measurements_db', JSON.stringify(data));
       setMeasurements(data);
+      syncCollection('environmental_measurements_db', data);
     } catch (e) {
       console.error('[ENVIRONMENTAL] Error saving measurements:', e);
     }
+  };
+
+  const handleCreateCapa = (m: any) => {
+    const payload = buildEnvMeasurementCapaPayload(m, activeCompany?.name);
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success('Acción Correctiva (CAPA) creada para esta medición');
   };
 
   const deleteMeasurement = (id: string) => {
@@ -84,8 +105,13 @@ export default function EnvironmentalMonitor(): React.ReactElement | null {
     setConfirmModal({ isOpen: false, payload: null });
   };
 
+  const companyMeasurements = useMemo(
+    () => filterEnvByCompany(measurements, activeCompany),
+    [measurements, activeCompany]
+  );
+
   const filteredMeasurements = useMemo(() => {
-    return (measurements || []).filter((m) => {
+    return (companyMeasurements || []).filter((m) => {
       if (!m) return false;
       const stationName = String(m.stationName || m.name || '').toLowerCase();
       const locationName = String(m.location || '').toLowerCase();
@@ -101,15 +127,15 @@ export default function EnvironmentalMonitor(): React.ReactElement | null {
 
       return matchesSearch && matchesType && matchesStatus;
     });
-  }, [measurements, searchTerm, filterType, statusFilter]);
+  }, [companyMeasurements, searchTerm, filterType, statusFilter]);
 
   const metrics = useMemo(() => {
-    const total = measurements.length;
-    const normal = measurements.filter((m) => m && m.status === 'normal').length;
-    const warning = measurements.filter((m) => m && m.status === 'warning').length;
-    const critical = measurements.filter((m) => m && (m.status === 'critical' || m.status === 'exceeded')).length;
+    const total = companyMeasurements.length;
+    const normal = companyMeasurements.filter((m) => m && m.status === 'normal').length;
+    const warning = companyMeasurements.filter((m) => m && m.status === 'warning').length;
+    const critical = companyMeasurements.filter((m) => m && (m.status === 'critical' || m.status === 'exceeded')).length;
     return { total, normal, warning, critical };
-  }, [measurements]);
+  }, [companyMeasurements]);
 
   return (
     <AnimatedPage>
@@ -332,6 +358,7 @@ export default function EnvironmentalMonitor(): React.ReactElement | null {
                   onEdit={() => navigate('/environmental/new', { state: { editData: m } })}
                   onQR={() => setQrModal(m)}
                   onShare={() => setShareItem(m)}
+                  onCapa={() => handleCreateCapa(m)}
                   onDelete={() => deleteMeasurement(m.id)}
                 />
               ))
@@ -421,9 +448,10 @@ export default function EnvironmentalMonitor(): React.ReactElement | null {
 }
 
 // Componente de Tarjeta con Botones Coloridos e Identidad Visual de Aptitudes Médicas
-function MeasurementCard({ measurement, statusConfig, monitoringType, onView, onEdit, onQR, onShare, onDelete }: any) {
+function MeasurementCard({ measurement, statusConfig, monitoringType, onView, onEdit, onQR, onShare, onCapa, onDelete }: any) {
   if (!measurement) return null;
   const safeStatus = statusConfig || MEASUREMENT_STATUS.normal;
+  const isCritical = measurement.status === 'critical' || measurement.status === 'exceeded';
 
   return (
     <div className="card p-[1.25rem] flex flex-col md:flex-row md:items-center justify-between gap-[1rem] transition-all bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm" style={{ borderLeft: `4px solid ${safeStatus.color}` }}>
@@ -447,7 +475,7 @@ function MeasurementCard({ measurement, statusConfig, monitoringType, onView, on
             </span>
             <span className="flex items-center gap-1">
               <Calendar size={14} />
-              {new Date(measurement.measurementDate || measurement.date || measurement.createdAt || Date.now()).toLocaleDateString('es-AR')}
+              {formatLocalDateAr(measurement.measurementDate || measurement.date || measurement.createdAt)}
             </span>
             <span className="flex items-center gap-1">
               <User size={14} />
@@ -459,6 +487,15 @@ function MeasurementCard({ measurement, statusConfig, monitoringType, onView, on
 
       {/* Botones Sólidos y Coloridos idénticos a Aptitudes Médicas */}
       <div className="flex items-center gap-[6px] flex-wrap">
+        {isCritical && (
+          <button
+            onClick={onCapa}
+            title="Generar Acción Correctiva (CAPA)"
+            style={{ backgroundColor: '#b91c1c', color: '#ffffff', border: 'none', padding: '5px 12px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(185, 28, 28, 0.25)' }}
+          >
+            <ClipboardList size={12} /> CAPA
+          </button>
+        )}
         {/* Botón Editar con fondo Ámbar/Amarillo sólido */}
         <button
           onClick={onEdit}
@@ -542,7 +579,7 @@ function MeasurementDetailModal({ measurement, statusConfig, monitoringType, onC
           </div>
           <div className="flex justify-between border-b border-slate-100 dark:border-slate-800 py-1.5">
             <span className="font-bold text-slate-500">Fecha de Medición:</span>
-            <span className="font-extrabold">{new Date(measurement.measurementDate || measurement.date || measurement.createdAt || Date.now()).toLocaleDateString('es-AR')}</span>
+            <span className="font-extrabold">{formatLocalDateAr(measurement.measurementDate || measurement.date || measurement.createdAt)}</span>
           </div>
           <div className="flex justify-between border-b border-slate-100 dark:border-slate-800 py-1.5">
             <span className="font-bold text-slate-500">Técnico Responsable:</span>

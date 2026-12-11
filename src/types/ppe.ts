@@ -18,9 +18,13 @@ export interface PPEItem {
   lifeMonths: number | string;   // Vida útil en meses
   certStandard: string;          // Norma de certificación
   certNumber: string;            // N° de certificado
+  hasARMark?: boolean;           // Marcado "AR" Res. SIyC 18/25
+  batchNumber?: string;          // N° de lote / serie de fabricación
+  manufactureDate?: string;      // Fecha de fabricación (cascos IRAM 3620 / arneses IRAM 3622)
   addedAt: string;               // Fecha de registro (ISO string)
   custom?: string;               // Descripción para tipo "Otro"
   company?: string;              // Empresa / Obra
+  companyId?: string;            // ID de empresa activa
   deliveryReason?: string;       // Motivo: 'Dotación Inicial' | 'Reposición Desgaste' | 'Rotura' | 'Vencimiento'
   size?: string;                 // Talle / Medida (ej: 42, L, etc.)
   trained?: boolean;             // Capacitado s/ Res. SRT 299/11 Art. 3

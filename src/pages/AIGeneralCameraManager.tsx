@@ -9,8 +9,14 @@ import {
 } from 'lucide-react';
 import { useSync } from '../contexts/SyncContext';
 import { useAuth } from '../contexts/AuthContext';
+import { useCompany } from '../contexts/CompanyContext';
 import toast from 'react-hot-toast';
 import { safeGetLocalStorage } from '../utils/storageHelper';
+import {
+  computeGeneralRiskLevel,
+  filterGeneralRiskHistoryByCompany,
+  buildGeneralRiskCapaPayload,
+} from '../utils/aiGeneralRiskHelpers';
 import QRModal from '../components/QRModal';
 import { downloadCSV } from '../services/exportCsv';
 import ShareModal from '../components/ShareModal';
@@ -27,10 +33,11 @@ export default function AIGeneralCameraManager(): React.ReactElement | null {
   const navigate = useNavigate();
   const { syncCollection, syncPulse } = useSync();
   const { currentUser } = useAuth();
+  const { activeCompany } = useCompany();
   const [history, setHistory] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState<'all' | 'risks' | 'clean'>('all');
-  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<string | number | null>(null);
   const [qrTarget, setQrTarget] = useState<{ text: string; title: string } | null>(null);
   const [shareItem, setShareItem] = useState<any | null>(null);
 
@@ -44,34 +51,38 @@ export default function AIGeneralCameraManager(): React.ReactElement | null {
   useEffect(() => {
     if (loading || !isPro) return;
     window.scrollTo(0, 0);
-    const raw = localStorage.getItem('ai_camera_history');
-    if (!raw) return;
-    try {
-      const parsed = JSON.parse(raw);
-      const valid = parsed.filter((item: any) => {
+    const loadHistory = () => {
+      const parsed = safeGetLocalStorage<any[]>('ai_camera_history', []);
+      const valid = (Array.isArray(parsed) ? parsed : []).filter((item: any) => {
         if (!item || !item.id) return false;
         if (!item.date) return false;
         if (item.type !== 'general_risks') return false;
         return true;
       });
       setHistory(valid);
-    } catch {
-      setHistory([]);
-    }
+    };
+    loadHistory();
+    window.addEventListener('storage', loadHistory);
+    return () => window.removeEventListener('storage', loadHistory);
   }, [syncPulse, loading, isPro]);
+
+  const companyHistory = useMemo(
+    () => filterGeneralRiskHistoryByCompany(history, activeCompany),
+    [history, activeCompany]
+  );
 
   // Métricas para las 4 KPI cards estilo Aptitudes Médicas
   const metrics = useMemo(() => {
-    const total = history.length;
-    const hasRisks = history.filter((i: any) => (i.findingsCount || 0) > 0).length;
+    const total = companyHistory.length;
+    const hasRisks = companyHistory.filter((i: any) => (i.findingsCount || 0) > 0).length;
     const clean = total - hasRisks;
     const compliance = total > 0 ? Math.round((clean / total) * 100) : 100;
 
     return { total, clean, hasRisks, compliance };
-  }, [history]);
+  }, [companyHistory]);
 
   const filtered = useMemo(() => {
-    return history.filter((item: any) => {
+    return companyHistory.filter((item: any) => {
       if (filterStatus === 'risks' && (item.findingsCount || 0) === 0) return false;
       if (filterStatus === 'clean' && (item.findingsCount || 0) > 0) return false;
 
@@ -84,18 +95,27 @@ export default function AIGeneralCameraManager(): React.ReactElement | null {
       }
       return true;
     });
-  }, [history, filterStatus, searchTerm]);
+  }, [companyHistory, filterStatus, searchTerm]);
+
+  const handleCreateCapa = (item: any) => {
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const payload = buildGeneralRiskCapaPayload(item);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success('Acción Correctiva (CAPA) creada desde hallazgo de Riesgos IA');
+  };
 
   const confirmDelete = () => {
     if (!deleteTarget) return;
     const raw = safeGetLocalStorage<any[]>('ai_camera_history', []);
-    const updated = raw.filter((item: any) => item.id !== deleteTarget);
+    const updated = raw.filter((item: any) => String(item.id) !== String(deleteTarget));
 
     localStorage.setItem('ai_camera_history', JSON.stringify(updated));
     localStorage.removeItem(`ai_report_full_${deleteTarget}`);
     syncCollection('ai_camera_history', updated);
 
-    setHistory(history.filter((item: any) => item.id !== deleteTarget));
+    setHistory(history.filter((item: any) => String(item.id) !== String(deleteTarget)));
     setDeleteTarget(null);
     toast.success("Análisis de riesgos eliminado");
   };
@@ -132,7 +152,7 @@ export default function AIGeneralCameraManager(): React.ReactElement | null {
       ubicacion: i.location,
       fecha: i.date ? new Date(i.date).toLocaleDateString('es-AR') : '',
       hallazgos: i.findingsCount || 0,
-      nivelRiesgo: i.riskLevel || 'N/A'
+      nivelRiesgo: i.riskLevel || computeGeneralRiskLevel(i.analysis, i.findingsCount)
     })), 'camara_riesgos_historial', {
       empresa: 'Empresa',
       ubicacion: 'Ubicación',
@@ -448,6 +468,7 @@ export default function AIGeneralCameraManager(): React.ReactElement | null {
           <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {filtered.map((item: any) => {
               const hasFindings = (item.findingsCount || 0) > 0;
+              const resolvedRiskLevel = item.riskLevel || computeGeneralRiskLevel(item.analysis, item.findingsCount);
               return (
                 <div
                   key={item.id}
@@ -486,16 +507,51 @@ export default function AIGeneralCameraManager(): React.ReactElement | null {
                         <Building2 size={14} className="text-slate-400 shrink-0" />
                         <span className="truncate">Sector: {item.location || 'Planta Principal'}</span>
                       </div>
-                      {item.riskLevel && (
-                        <div className="flex items-center gap-2">
-                          <AlertTriangle size={14} className="text-amber-500 shrink-0" />
-                          <span>Nivel de Riesgo: <strong>{item.riskLevel.toUpperCase()}</strong></span>
-                        </div>
-                      )}
+                      <div className="flex items-center gap-2">
+                        <AlertTriangle
+                          size={14}
+                          className={
+                            resolvedRiskLevel === 'CRÍTICO'
+                              ? 'text-rose-500 shrink-0'
+                              : resolvedRiskLevel === 'ALTO'
+                              ? 'text-amber-500 shrink-0'
+                              : resolvedRiskLevel === 'MEDIO'
+                              ? 'text-yellow-500 shrink-0'
+                              : 'text-emerald-500 shrink-0'
+                          }
+                        />
+                        <span>Nivel de Riesgo: <strong>{resolvedRiskLevel}</strong></span>
+                      </div>
                     </div>
                   </div>
 
-                  <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-700 grid grid-cols-4 sm:flex sm:justify-end gap-1.5">
+                  <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-700 flex flex-wrap justify-end gap-1.5">
+                    {hasFindings && (
+                      <button
+                        type="button"
+                        onClick={() => handleCreateCapa(item)}
+                        title="Generar Acción Correctiva (CAPA) desde hallazgos IA"
+                        style={{
+                          margin: 0,
+                          backgroundColor: '#e11d48',
+                          color: '#ffffff',
+                          border: 'none',
+                          padding: '6px 8px',
+                          fontSize: '11px',
+                          fontWeight: '700',
+                          borderRadius: '8px',
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '4px',
+                          minHeight: 'unset'
+                        }}
+                      >
+                        <ShieldAlert size={12} className="shrink-0" />
+                        <span>CAPA</span>
+                      </button>
+                    )}
                     {/* Botón Ver Reporte */}
                     <button
                       type="button"

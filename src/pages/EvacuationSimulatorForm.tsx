@@ -12,20 +12,17 @@ import EvacuationPdfGenerator from '../components/EvacuationPdfGenerator';
 import PdfBrandingFooter from '../components/PdfBrandingFooter';
 import AnimatedPage from '../components/AnimatedPage';
 import { calculateEvacuationUASAndRSET } from '../utils/srtProtocols';
+import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
+import { safeGetLocalStorage } from '../utils/storageHelper';
+import { sanitizeEvacuationDateInput } from '../utils/evacuationHelpers';
 
-const sanitizeDateInput = (val: any): string => {
-  if (!val) return new Date().toISOString().split('T')[0];
-  try {
-    const d = new Date(val);
-    if (isNaN(d.getTime())) return new Date().toISOString().split('T')[0];
-    return d.toISOString().split('T')[0];
-  } catch (e) {
-    return new Date().toISOString().split('T')[0];
-  }
-};
+const sanitizeDateInput = (val: any): string => sanitizeEvacuationDateInput(val);
 
 export default function EvacuationSimulatorForm(): React.ReactElement | null {
   const { requirePro } = usePaywall();
+  const { activeCompany } = useCompany();
+  const { syncCollection } = useSync();
   const navigate = useNavigate();
   const location = useLocation();
   const [showShareModal, setShowShareModal] = useState(false);
@@ -121,6 +118,8 @@ export default function EvacuationSimulatorForm(): React.ReactElement | null {
     if (location.state?.editData) {
       const editData = location.state.editData;
       setForm({
+        companyId: editData.companyId || activeCompany?.id,
+        companyName: editData.companyName || activeCompany?.name || '',
         sector: editData.sector || '',
         date: sanitizeDateInput(editData.date),
         evaluator: editData.evaluator || '',
@@ -129,6 +128,9 @@ export default function EvacuationSimulatorForm(): React.ReactElement | null {
         maxDistance: Number(editData.maxDistance) || 30,
         walkingSpeed: Number(editData.walkingSpeed) || 1.2,
         specificFlow: Number(editData.specificFlow) || 1.3,
+        buildingType: editData.buildingType || 'nuevo',
+        isBasement: Boolean(editData.isBasement),
+        preMovementSec: editData.preMovementSec !== undefined ? Number(editData.preMovementSec) : 60,
         observations: editData.observations || '',
         signatures: editData.signatures || { evaluator: '', manager: '' },
         evaluatorSignature: editData.evaluatorSignature || editData.signatures?.evaluator || '',
@@ -183,14 +185,17 @@ export default function EvacuationSimulatorForm(): React.ReactElement | null {
     }
 
     try {
-      const saved = JSON.parse(localStorage.getItem('evacuation_simulator_db') || '[]');
+      const saved = safeGetLocalStorage<any[]>('evacuation_simulator_db', []);
       let updated;
 
       const dataToSave = {
         ...form,
+        companyId: form.companyId || activeCompany?.id,
+        companyName: form.companyName || activeCompany?.name || '',
         calculatedTime: results.total,
         flowTime: results.flowTime,
         travelTime: results.travelTime,
+        uasEval,
         professionalSignature: form.professionalSignature || professional.signature,
         professionalName: form.professionalName || professional.name,
         professionalLicense: form.professionalLicense || professional.license,
@@ -215,6 +220,7 @@ export default function EvacuationSimulatorForm(): React.ReactElement | null {
       }
 
       localStorage.setItem('evacuation_simulator_db', JSON.stringify(updated));
+      syncCollection('evacuation_simulator_db', updated);
       navigate('/evacuation-history');
     } catch (e) {
       console.error('Error al guardar simulación:', e);

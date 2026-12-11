@@ -29,13 +29,16 @@ import {
   OFFICIAL_RGRL_REGULATORY_CRITERIA
 } from '../utils/srtProtocols';
 import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
 import { detectActiveModuleCompliance } from '../utils/moduleCrossLinks';
+import { getRgrlLocalTodayIso, formatRgrlLocalDate } from '../utils/rgrlHelpers';
 
 export default function RGRLForm(): React.ReactElement | null {
   const navigate = useNavigate();
   const location = useLocation();
   const { requirePro } = usePaywall();
   const { activeCompany } = useCompany();
+  const { syncCollection } = useSync();
   const [isEdit, setIsEdit] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
@@ -75,6 +78,7 @@ export default function RGRLForm(): React.ReactElement | null {
 
     return {
       id: `RGRL-${Date.now()}`,
+      companyId: activeCompany?.id,
       razonSocial: activeCompany?.name || defCompany,
       cuit: activeCompany?.cuit || defCuit,
       establecimientoNombre: activeCompany?.establishment || 'Planta Principal',
@@ -87,7 +91,7 @@ export default function RGRLForm(): React.ReactElement | null {
       cantidadTrabajadores: 25,
       superficieM2: 1200,
       anexo: 'anexo1_351',
-      fechaRelevamiento: new Date().toISOString().split('T')[0],
+      fechaRelevamiento: getRgrlLocalTodayIso(),
       profesionalHySNombre: defProName,
       profesionalHySMatricula: defProLic,
       empleadorResponsable: '',
@@ -235,7 +239,7 @@ export default function RGRLForm(): React.ReactElement | null {
       let text = `INFORME TÉCNICO DE RELEVAMIENTO GENERAL DE RIESGOS LABORALES (R.G.R.L.)\n`;
       text += `Marco Reglamentario: ${OFFICIAL_RGRL_REGULATORY_CRITERIA.resolutionMap[survey.anexo || 'anexo1_351']}.\n`;
       text += `Establecimiento: ${survey.razonSocial || 'Empresa'} — C.U.I.T. ${survey.cuit || 'S/N'}.\n`;
-      text += `Fecha del Relevamiento: ${survey.fechaRelevamiento ? new Date(survey.fechaRelevamiento).toLocaleDateString('es-AR') : new Date().toLocaleDateString('es-AR')}.\n\n`;
+      text += `Fecha del Relevamiento: ${survey.fechaRelevamiento ? formatRgrlLocalDate(survey.fechaRelevamiento) : new Date().toLocaleDateString('es-AR')}.\n\n`;
 
       text += `1. DIAGNÓSTICO GENERAL DE CUMPLIMIENTO:\n`;
       text += `- Porcentaje de Cumplimiento Legal: ${evalRes.compliancePercent}% (${evalRes.estadoGeneral}).\n`;
@@ -281,8 +285,11 @@ export default function RGRLForm(): React.ReactElement | null {
 
     const saved = safeGetLocalStorage<any[]>('rgrl_surveys_db', []);
     const metrics = calculateRGRLMetrics(survey.items);
+    const plan = generatePlanRegularizacion(metrics.itemsNoCumple);
     const toSave: RGRLSurvey = {
       ...survey,
+      companyId: survey.companyId || activeCompany?.id,
+      planRegularizacion: plan,
       porcentajeCumplimiento: metrics.porcentajeCumplimiento,
       estadoGeneral: metrics.estadoGeneral,
       updatedAt: new Date().toISOString()
@@ -298,6 +305,7 @@ export default function RGRLForm(): React.ReactElement | null {
     }
 
     localStorage.setItem('rgrl_surveys_db', JSON.stringify(updated));
+    syncCollection('rgrl_surveys_db', updated);
     navigate('/rgrl');
   };
 

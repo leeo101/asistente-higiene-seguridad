@@ -23,6 +23,7 @@ import AdBanner from '../components/AdBanner';
 import SignatureCanvas from '../components/SignatureCanvas';
 import AnimatedPage from '../components/AnimatedPage';
 import { safeGetLocalStorage } from '../utils/storageHelper';
+import { getDrillLocalTodayIso } from '../utils/drillHelpers';
 
 export default function DrillsForm(): React.ReactElement | null {
   const { requirePro } = usePaywall();
@@ -48,7 +49,8 @@ export default function DrillsForm(): React.ReactElement | null {
       return {
         ...duplicateData,
         id: undefined,
-        fecha: new Date().toISOString().split('T')[0],
+        companyId: duplicateData.companyId || activeCompany?.id,
+        fecha: getDrillLocalTodayIso(),
         hora: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         signature: '',
         operatorSignature: '',
@@ -57,8 +59,9 @@ export default function DrillsForm(): React.ReactElement | null {
       };
     }
     return {
+    companyId: activeCompany?.id,
     empresa: activeCompany?.name || '',
-    fecha: new Date().toISOString().split('T')[0],
+    fecha: getDrillLocalTodayIso(),
     hora: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     hipotesis: 'Incendio',
     origen: '',
@@ -194,12 +197,13 @@ export default function DrillsForm(): React.ReactElement | null {
     }
 
     const report = {
+      ...formData,
       id: editData?.id || Date.now().toString(),
+      companyId: formData.companyId || activeCompany?.id,
       date: editData?.date || new Date().toISOString(),
       evaluador: editData?.evaluador || currentUser?.displayName || 'Profesional HSE',
       tiempoVisual: `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`,
       tiempoTotalSegundos: mins * 60 + secs,
-      ...formData,
       professionalSignature: formData.professionalSignature || professional.signature,
       professionalName: formData.professionalName || professional.name,
       professionalLicense: formData.professionalLicense || professional.license,

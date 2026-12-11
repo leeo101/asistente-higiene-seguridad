@@ -33,6 +33,7 @@ export interface RGRLPlanItem {
 
 export interface RGRLSurvey {
   id: string;
+  companyId?: string;
   razonSocial: string;
   cuit: string;
   establecimientoNombre: string;

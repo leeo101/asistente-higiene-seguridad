@@ -1,56 +1,25 @@
 import React, { useRef, useState } from 'react';
-import { Calendar, Flame, MapPin, Hash, ShieldCheck, ArrowLeft, Printer, Share2 } from 'lucide-react';
+import { Calendar, Flame, MapPin, Hash, ShieldCheck, ArrowLeft, Printer, Share2, Download } from 'lucide-react';
+import toast from 'react-hot-toast';
 import CompanyLogo from './CompanyLogo';
 import PdfSignatures from './PdfSignatures';
 import PdfBrandingFooter from './PdfBrandingFooter';
 import ShareModal from './ShareModal';
-import { printElementAsDocument } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
+import {
+  evaluateExtinguisherExpiration,
+  evaluateExtinguisherLifespan,
+} from '../utils/extinguisherHelpers';
 
-const getRecargaExpirationStatus = (dateStr: any) => {
-  if (!dateStr) return { text: 'Sin Datos', color: '#64748b', bg: '#f1f5f9', expirationDate: null };
-  const d = new Date(dateStr + 'T12:00:00Z');
-  if (isNaN(d.getTime())) return { text: 'Sin Datos', color: '#64748b', bg: '#f1f5f9', expirationDate: null };
-  d.setFullYear(d.getFullYear() + 1);
-  const today = new Date();
-  const diffDays = Math.ceil((d.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-  const expDate = d.toLocaleDateString('es-AR');
-  if (diffDays < 0) return { text: 'Vencido', color: '#dc2626', bg: '#fef2f2', expirationDate: expDate };
-  if (diffDays <= 30) return { text: 'Por vencer', color: '#d97706', bg: '#fffbeb', expirationDate: expDate };
-  return { text: 'Vigente', color: '#059669', bg: '#ecfdf5', expirationDate: expDate };
-};
-
-const getPHExpirationStatus = (dateStr: string) => {
-  if (!dateStr) return { text: 'Sin Datos', color: '#64748b', bg: '#f1f5f9', expirationDate: null };
-  const d = new Date(dateStr + 'T12:00:00Z');
-  if (isNaN(d.getTime())) return { text: 'Sin Datos', color: '#64748b', bg: '#f1f5f9', expirationDate: null };
-  d.setFullYear(d.getFullYear() + 5);
-  const today = new Date();
-  const diffDays = Math.ceil((d.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-  const expDate = d.toLocaleDateString('es-AR');
-  if (diffDays < 0) return { text: 'Vencido', color: '#dc2626', bg: '#fef2f2', expirationDate: expDate };
-  if (diffDays <= 30) return { text: 'Por vencer', color: '#d97706', bg: '#fffbeb', expirationDate: expDate };
-  return { text: 'Vigente', color: '#059669', bg: '#ecfdf5', expirationDate: expDate };
-};
-
-const getLifespanStatus = (fechaFab: string) => {
-  if (!fechaFab) return { text: 'Sin Datos', color: '#64748b', bg: '#f1f5f9', expirationDate: null };
-  const d = new Date(fechaFab + 'T12:00:00Z');
-  if (isNaN(d.getTime())) return { text: 'Sin Datos', color: '#64748b', bg: '#f1f5f9', expirationDate: null };
-  const limitDate = new Date(d);
-  limitDate.setFullYear(limitDate.getFullYear() + 20);
-  const today = new Date();
-  const diffDays = Math.ceil((limitDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-  const expDate = limitDate.toLocaleDateString('es-AR');
-  if (diffDays < 0) return { text: 'DAR DE BAJA', color: '#dc2626', bg: '#fef2f2', expirationDate: expDate };
-  if (diffDays <= 180) return { text: 'Por vencer', color: '#d97706', bg: '#fffbeb', expirationDate: expDate };
-  return { text: 'Vigente', color: '#059669', bg: '#ecfdf5', expirationDate: expDate };
+const getRecargaExpirationStatus = (dateStr: any) => evaluateExtinguisherExpiration(dateStr);
+const getPHExpirationStatus = (dateStr: string) => evaluateExtinguisherExpiration(dateStr);
+const getLifespanStatus = (fechaFab: string, tipo?: string) => {
+  const st = evaluateExtinguisherLifespan(fechaFab, tipo);
+  return { text: st.shortText, color: st.color, bg: st.bg, expirationDate: st.expirationDate };
 };
 
 const formatType = (tipo: string) => {
   if (!tipo) return 'N/A';
-  const t = String(tipo).toUpperCase();
-  if (t === 'ABC') return 'HCFC';
-  if (t === 'BC') return 'CO2';
   return tipo;
 };
 
@@ -67,6 +36,7 @@ export default function ExtinguisherProfilePdf({
 }): React.ReactElement | null {
   const componentRef = useRef<HTMLDivElement>(null);
   const [showShare, setShowShare] = useState(false);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
   if (!data) return null;
 
@@ -78,9 +48,33 @@ export default function ExtinguisherProfilePdf({
     }
   };
 
+  const handleDownloadPdf = async () => {
+    setIsDownloadingPdf(true);
+    const toastId = toast.loading('Generando archivo PDF...');
+    try {
+      const blob = await generatePdfBlob(pdfElementId, false);
+      if (!blob) throw new Error('No se pudo generar el PDF.');
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const safeNum = String(data.numero || 'Extintor').replace(/[^a-zA-Z0-9_-]+/g, '_');
+      a.download = `Ficha_Extintor_${safeNum}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast.success('PDF descargado correctamente', { id: toastId });
+    } catch (err) {
+      console.error('[ExtinguisherProfilePdf] Error descargando PDF:', err);
+      toast.error('No se pudo descargar el PDF.', { id: toastId });
+    } finally {
+      setIsDownloadingPdf(false);
+    }
+  };
+
   const recargaStatus = getRecargaExpirationStatus(data.vencimientoRecarga);
   const phStatus = getPHExpirationStatus(data.vencimientoPH);
-  const lifespanStatus = getLifespanStatus(data.fechaFabricacion);
+  const lifespanStatus = getLifespanStatus(data.fechaFabricacion, data.tipo);
 
   let actSignature = data?.professionalSignature || null;
   let actStamp = data?.professionalStamp || null;
@@ -155,7 +149,14 @@ export default function ExtinguisherProfilePdf({
             </button>
             <h1 className="m-0 text-2xl font-extrabold">Previsualización de Ficha</h1>
           </div>
-          <div className="flex gap-3">
+          <div className="flex gap-3 flex-wrap">
+            <button
+              onClick={handleDownloadPdf}
+              disabled={isDownloadingPdf}
+              className="px-4 py-2 flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white border-none rounded-lg cursor-pointer font-bold"
+            >
+              <Download size={18} /> {isDownloadingPdf ? 'Generando...' : 'Descargar PDF'}
+            </button>
             <button
               onClick={() => setShowShare(true)}
               className="px-4 py-2 flex items-center gap-2 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg cursor-pointer font-semibold text-[var(--color-text)]"

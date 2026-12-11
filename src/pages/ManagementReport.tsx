@@ -35,7 +35,23 @@ import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recha
 import toast from 'react-hot-toast';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
 import PremiumHeader from '../components/PremiumHeader';
+
+export function parseReportLocalDate(dateString: string | number | undefined): Date | null {
+  if (dateString === undefined || dateString === null || dateString === '') return null;
+  if (typeof dateString === 'number') {
+    const d = new Date(dateString);
+    return isNaN(d.getTime()) ? null : d;
+  }
+  const str = String(dateString).trim();
+  const isoDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str);
+  if (isoDate) {
+    return new Date(Number(isoDate[1]), Number(isoDate[2]) - 1, Number(isoDate[3]), 12, 0, 0);
+  }
+  const d = new Date(str);
+  return isNaN(d.getTime()) ? null : d;
+}
 
 type ReportScope = 'month' | 'year' | 'all';
 
@@ -59,6 +75,8 @@ export default function ManagementReport(): React.ReactElement | null {
   useDocumentTitle('Reporte Mensual y Dossier Ejecutivo H&S');
 
   const { activeCompany, isAllCompanies } = useCompany();
+  const { syncPulse } = useSync();
+  const [storageTick, setStorageTick] = useState(0);
   const [loading, setLoading] = useState(true);
   const [monthOffset, setMonthOffset] = useState(0);
   const [reportScope, setReportScope] = useState<ReportScope>('month');
@@ -96,8 +114,8 @@ export default function ManagementReport(): React.ReactElement | null {
   });
 
   const targetPeriod = useMemo(() => {
-    const date = new Date();
-    date.setMonth(date.getMonth() + monthOffset);
+    const now = new Date();
+    const date = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
 
     const year = date.getFullYear();
     const month = date.getMonth();
@@ -167,9 +185,8 @@ export default function ManagementReport(): React.ReactElement | null {
 
     const isWithinPeriod = (dateString: string | number | undefined) => {
       if (reportScope === 'all') return true;
-      if (!dateString) return false;
-      const d = new Date(dateString);
-      if (isNaN(d.getTime())) return false;
+      const d = parseReportLocalDate(dateString);
+      if (!d) return false;
       return d >= firstDay && d <= lastDay;
     };
 
@@ -215,7 +232,7 @@ export default function ManagementReport(): React.ReactElement | null {
 
     const risks = [
       ...safeParseArray('risk_assessment_history'),
-      ...safeParseArray('risk_matrices_history')
+      ...safeParseArray('risk_matrix_history')
     ].filter((i: any) => isWithinPeriod(i.date || i.createdAt || i.fecha) && matchesCompany(i));
 
     const srtProtocols = [
@@ -223,26 +240,31 @@ export default function ManagementReport(): React.ReactElement | null {
       ...safeParseArray('lighting_reports_db'),
       ...safeParseArray('lighting_history'),
       ...safeParseArray('noise_assessments_db'),
-      ...safeParseArray('rgrl_history'),
-      ...safeParseArray('rar_history'),
+      ...safeParseArray('rgrl_surveys_db'),
+      ...safeParseArray('rar_surveys_db'),
       ...safeParseArray('ergonomics_history')
-    ].filter((i: any) => isWithinPeriod(i.date || i.createdAt || i.fecha) && matchesCompany(i));
-
-    const ppeAndAssets = [
-      ...safeParseArray('ppe_deliveries'),
-      ...safeParseArray('ppe_history'),
-      ...safeParseArray('extinguishers_inventory'),
-      ...safeParseArray('qr_assets_inventory')
     ].filter(
       (i: any) =>
-        isWithinPeriod(i.date || i.createdAt || i.fecha || i.lastInspection || i.updatedAt) &&
+        isWithinPeriod(i.date || i.fechaMedicion || i.fechaRelevamiento || i.createdAt || i.fecha) &&
         matchesCompany(i)
     );
 
-    const training = safeParseArray('training_history').filter(
-      (i: any) => isWithinPeriod(i.date || i.createdAt || i.fecha) && matchesCompany(i)
+    const ppeAndAssets = [
+      ...safeParseArray('ppe_items'),
+      ...safeParseArray('extinguishers_inventory'),
+      ...safeParseArray('ehs_assets')
+    ].filter(
+      (i: any) =>
+        isWithinPeriod(
+          i.date || i.purchaseDate || i.addedAt || i.createdAt || i.fecha || i.lastInspection || i.updatedAt
+        ) && matchesCompany(i)
     );
-    const talks = safeParseArray('toolbox_talks_history').filter(
+
+    const training = [
+      ...safeParseArray('training_history'),
+      ...safeParseArray('training_sessions_db')
+    ].filter((i: any) => isWithinPeriod(i.date || i.createdAt || i.fecha) && matchesCompany(i));
+    const talks = safeParseArray('ehs_toolbox_talks').filter(
       (i: any) => isWithinPeriod(i.date || i.fecha || i.createdAt) && matchesCompany(i)
     );
     const drills = safeParseArray('drills_history').filter(
@@ -257,13 +279,14 @@ export default function ManagementReport(): React.ReactElement | null {
     const audits = safeParseArray('ehs_audits_db').filter(
       (i: any) => isWithinPeriod(i.date || i.createdAt || i.fecha) && matchesCompany(i)
     );
-    const capas = safeParseArray('capas_db').filter(
-      (i: any) => isWithinPeriod(i.createdAt || i.targetDate || i.date) && matchesCompany(i)
+    const capas = safeParseArray('ehs_capa_db').filter(
+      (i: any) => isWithinPeriod(i.createdAt || i.dueDate || i.targetDate || i.date) && matchesCompany(i)
     );
 
-    const pendingCapas = capas.filter(
-      (c: any) => c.status !== 'completed' && c.status !== 'closed'
-    ).length;
+    const pendingCapas = capas.filter((c: any) => {
+      const st = String(c.status || '').toLowerCase();
+      return st !== 'completed' && st !== 'closed' && st !== 'cerrada' && st !== 'completada';
+    }).length;
 
     setMetrics({
       ats: { total: ats.length },
@@ -286,14 +309,24 @@ export default function ManagementReport(): React.ReactElement | null {
         total: training.length,
         attendees: training.reduce(
           (acc: number, curr: any) =>
-            acc + (curr.attendees?.length || curr.participants?.length || Number(curr.attendeesCount) || 1),
+            acc +
+            (curr.asistentes?.length ||
+              curr.attendees?.length ||
+              curr.participants?.length ||
+              Number(curr.attendeesCount) ||
+              1),
           0
         )
       },
       talks: {
         total: talks.length,
         attendees: talks.reduce(
-          (acc: number, curr: any) => acc + (curr.attendees?.length || Number(curr.participantsCount) || 1),
+          (acc: number, curr: any) =>
+            acc +
+            (curr.asistentes?.length ||
+              curr.attendees?.length ||
+              Number(curr.participantsCount) ||
+              1),
           0
         )
       },
@@ -313,7 +346,13 @@ export default function ManagementReport(): React.ReactElement | null {
 
   useEffect(() => {
     loadMetrics();
-  }, [monthOffset, reportScope, activeCompany]);
+    const onStorage = () => {
+      setStorageTick((t) => t + 1);
+      loadMetrics();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [monthOffset, reportScope, activeCompany, syncPulse]);
 
   const { monthName } = targetPeriod;
 
@@ -363,15 +402,17 @@ export default function ManagementReport(): React.ReactElement | null {
     } catch {
       return {};
     }
-  }, []);
+  }, [syncPulse, storageTick]);
 
   const companyLogo = useMemo(() => {
     try {
-      return localStorage.getItem('companyLogo') || null;
+      const raw = localStorage.getItem('companyLogo');
+      if (raw && raw.trim() !== '' && raw !== 'null' && raw !== 'undefined') return raw;
+      return activeCompany?.logo || null;
     } catch {
-      return null;
+      return activeCompany?.logo || null;
     }
-  }, []);
+  }, [syncPulse, storageTick, activeCompany?.logo]);
 
   const companyDisplayName = activeCompany
     ? activeCompany.name
@@ -426,7 +467,9 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
     const a = document.createElement('a');
     a.href = url;
     a.download = `Reporte_Mensual_HyS_${companyDisplayName.replace(/[^a-zA-Z0-9]/g, '_')}_${monthName.replace(/\s+/g, '_')}.csv`;
+    document.body.appendChild(a);
     a.click();
+    document.body.removeChild(a);
     URL.revokeObjectURL(url);
     toast.success('Planilla CSV descargada para Excel');
   };
@@ -452,8 +495,9 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
   };
 
   const handleExportPDF = async () => {
+    let toastId: string | undefined;
     try {
-      const toastId = toast.loading('Compilando Dossier Mensual de Gestión A4...');
+      toastId = toast.loading('Compilando Dossier Mensual de Gestión A4...');
       const { jsPDF } = await import('jspdf');
       const autoTable = (await import('jspdf-autotable')).default;
       const html2canvas = (await import('html2canvas')).default;
@@ -762,7 +806,7 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
       toast.success('Dossier Ejecutivo PDF generado con éxito ✅', { id: toastId });
     } catch (error) {
       console.error('Error exportando PDF:', error);
-      toast.error('Error al compilar el dossier en PDF');
+      toast.error('Error al compilar el dossier en PDF', { id: toastId });
     }
   };
 

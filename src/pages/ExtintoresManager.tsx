@@ -30,9 +30,16 @@ import {
   Settings,
   ChevronDown,
   Sparkles,
-  XCircle
+  XCircle,
+  ShieldAlert
 } from 'lucide-react';
 import { useSync } from '../contexts/SyncContext';
+import { useCompany } from '../contexts/CompanyContext';
+import {
+  getExtinguisherCategory,
+  filterExtinguishersByCompany,
+  buildExtinguishersCapaPayload,
+} from '../utils/extinguisherHelpers';
 import { usePaywall } from '../hooks/usePaywall';
 import { auth } from '../firebase';
 import { API_BASE_URL } from '../config';
@@ -66,7 +73,8 @@ export default function ExtintoresManager() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const { syncCollection } = useSync();
+  const { syncCollection, syncPulse } = useSync();
+  const { activeCompany } = useCompany();
 
   const [extintores, setExtintores] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -207,8 +215,8 @@ export default function ExtintoresManager() {
       }
       if (lsPersonal) {
         const pd = JSON.parse(lsPersonal);
-        name = pd.name || name;
-        license = pd.license || license;
+        name = pd.fullName || pd.name || name;
+        license = pd.matricula || pd.license || license;
       }
 
       setProfessionalData({ name, license, signature: sig, stamp });
@@ -306,12 +314,13 @@ export default function ExtintoresManager() {
   const handleBulkImportConfirm = (items: ExtinguisherImportRow[]) => {
     const nuevos = items.map((item, idx) => ({
       id: Date.now().toString() + '_' + idx,
+      companyId: activeCompany?.id || undefined,
       numero: item.code,
       tipo: item.type,
       ubicacion: item.location,
       vencimientoRecarga: item.expirationDate,
       estadoFisico: item.status,
-      empresa: filterEmpresa || 'Planta Principal',
+      empresa: filterEmpresa || activeCompany?.name || 'Planta Principal',
       syncStatus: 'pending'
     }));
 
@@ -353,7 +362,14 @@ export default function ExtintoresManager() {
       setExtintores(migrated);
     };
     loadData();
-  }, []);
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key || e.key === 'extinguishers_inventory' || e.key === 'extintores_inventory') {
+        loadData();
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [syncPulse]);
 
   useEffect(() => {
     const editId = searchParams.get('edit') || searchParams.get('id') || (location.state as any)?.editId;
@@ -424,6 +440,8 @@ export default function ExtintoresManager() {
 
     const newEntry = {
       ...formData,
+      companyId: formData.companyId || activeCompany?.id || undefined,
+      empresa: (formData.empresa || activeCompany?.name || '').trim(),
       numero: cleanNumero,
       ubicacion: cleanUbicacion,
       id: editingId || Date.now().toString(),
@@ -615,28 +633,12 @@ export default function ExtintoresManager() {
     };
   };
 
-  const getExtStatusCategory = (ext: any): 'vencidos' | 'porVencer' | 'operativos' => {
-    const stCarga = getRecargaExpirationStatus(ext.vencimientoRecarga);
-    const stPH = getPHExpirationStatus(ext.vencimientoPH);
-    const stVida = getLifespanStatus(ext.fechaFabricacion, ext.tipo);
-    if (
-      stVida?.label?.includes('BAJA') ||
-      stCarga.label === 'Vencido' ||
-      stPH.label === 'Vencido'
-    ) {
-      return 'vencidos';
-    }
-    if (
-      stVida?.label?.includes('Por vencer') ||
-      stCarga.label === 'Por vencer' ||
-      stPH.label === 'Por vencer'
-    ) {
-      return 'porVencer';
-    }
-    return 'operativos';
-  };
+  const getExtStatusCategory = (ext: any): 'vencidos' | 'porVencer' | 'operativos' =>
+    getExtinguisherCategory(ext);
 
-  const baseFiltered = extintores.filter((e) => {
+  const companyExtintores = filterExtinguishersByCompany(extintores, activeCompany);
+
+  const baseFiltered = companyExtintores.filter((e) => {
     const matchesSearch =
       (e.numero || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       (e.ubicacion || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -650,6 +652,20 @@ export default function ExtintoresManager() {
     if (statusFilter === 'all') return true;
     return getExtStatusCategory(e) === statusFilter;
   });
+
+  const handleCreateCapaForExpired = async () => {
+    const expired = baseFiltered.filter((e) => getExtStatusCategory(e) === 'vencidos');
+    if (expired.length === 0) {
+      toast.success('No hay extintores vencidos en el inventario filtrado.');
+      return;
+    }
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const payload = buildExtinguishersCapaPayload(expired, activeCompany?.name || filterEmpresa || undefined);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    await syncCollection('ehs_capa_db', updated);
+    toast.success(`Acción CAPA generada para ${expired.length} extintor(es) vencido(s).`);
+  };
 
   // Vista de previsualización PDF a pantalla completa (individual)
   if (viewingPdf) {
@@ -2566,6 +2582,27 @@ export default function ExtintoresManager() {
             >
               Vencidos ({stats.vencidos})
             </button>
+            {stats.vencidos > 0 && (
+              <button
+                onClick={handleCreateCapaForExpired}
+                style={{
+                  backgroundColor: '#ea580c',
+                  color: '#ffffff',
+                  border: 'none',
+                  padding: '6px 12px',
+                  borderRadius: '8px',
+                  fontWeight: '800',
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  marginLeft: 'auto'
+                }}
+                title="Crear acción CAPA por extintores vencidos"
+              >
+                <ShieldAlert size={14} /> Generar CAPA ({stats.vencidos})
+              </button>
+            )}
           </div>
 
           {/* Tabla de Datos en Tarjeta Moderna (Con Tarjetas Adaptadas para Celular) */}

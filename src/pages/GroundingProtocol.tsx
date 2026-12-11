@@ -17,6 +17,17 @@ import toast from 'react-hot-toast';
 import type { GroundingProtocol } from '../types/grounding';
 import { evaluateFullGroundingProtocol } from '../utils/srtProtocols';
 import MeasurementTrendChart from '../components/MeasurementTrendChart';
+import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
+import { safeGetLocalStorage } from '../utils/storageHelper';
+import {
+  getLocalTodayIso,
+  getLocalDatePlusOneYear,
+  formatGroundingLocalDate,
+  evaluateGroundingValidity,
+  filterGroundingByCompany,
+  buildGroundingCapaPayload,
+} from '../utils/groundingHelpers';
 
 const INITIAL_SAMPLE: GroundingProtocol = {
   id: 'PAT-SAMPLE-01',
@@ -29,12 +40,8 @@ const INITIAL_SAMPLE: GroundingProtocol = {
   localidad: 'Malvinas Argentinas',
   provincia: 'Buenos Aires',
   actividadPrincipal: 'Depósito y distribución de mercaderías generales',
-  fechaMedicion: new Date().toISOString().split('T')[0],
-  fechaVencimiento: (() => {
-    const d = new Date();
-    d.setFullYear(d.getFullYear() + 1);
-    return d.toISOString().split('T')[0];
-  })(),
+  fechaMedicion: getLocalTodayIso(),
+  fechaVencimiento: getLocalDatePlusOneYear(),
   profesionalNombre: 'Ing. Alejandro Gómez',
   profesionalMatricula: 'COPIME N° 8492',
   profesionalTitulo: 'Especialista en Higiene y Seguridad Laboral',
@@ -134,6 +141,8 @@ const INITIAL_SAMPLE: GroundingProtocol = {
 
 export default function GroundingProtocol(): React.ReactElement | null {
   const navigate = useNavigate();
+  const { activeCompany } = useCompany();
+  const { syncCollection, syncPulse } = useSync();
   const [protocols, setProtocols] = useState<GroundingProtocol[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState<'all' | 'conforme' | 'no_conforme'>('all');
@@ -154,9 +163,14 @@ export default function GroundingProtocol(): React.ReactElement | null {
     }, 120);
   };
 
+  const companyProtocols = useMemo(
+    () => filterGroundingByCompany(protocols, activeCompany),
+    [protocols, activeCompany]
+  );
+
   const patTrendData = useMemo(() => {
     const points: { date: string; value: number; label: string }[] = [];
-    protocols.forEach(p => {
+    companyProtocols.forEach(p => {
       (p.jabalinas || []).forEach(j => {
         if (j.resistenciaMedida !== undefined && j.resistenciaMedida !== null) {
           points.push({
@@ -168,18 +182,15 @@ export default function GroundingProtocol(): React.ReactElement | null {
       });
     });
     return points;
-  }, [protocols]);
+  }, [companyProtocols]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
     const loadProtocols = () => {
       const saved = localStorage.getItem('grounding_protocols_db');
       if (saved) {
-        try {
-          setProtocols(JSON.parse(saved));
-        } catch (e) {
-          console.error('[GROUNDING] Error parsing local storage:', e);
-        }
+        const parsed = safeGetLocalStorage<GroundingProtocol[]>('grounding_protocols_db', []);
+        setProtocols(Array.isArray(parsed) ? parsed : []);
       } else {
         // Inicializar con un ejemplo ilustrativo para que la pantalla no esté vacía
         setProtocols([INITIAL_SAMPLE]);
@@ -188,11 +199,24 @@ export default function GroundingProtocol(): React.ReactElement | null {
     };
 
     loadProtocols();
-  }, []);
+    window.addEventListener('storage', loadProtocols);
+    return () => window.removeEventListener('storage', loadProtocols);
+  }, [syncPulse]);
 
   const saveProtocols = (newList: GroundingProtocol[]) => {
     setProtocols(newList);
     localStorage.setItem('grounding_protocols_db', JSON.stringify(newList));
+    syncCollection('grounding_protocols_db', newList);
+  };
+
+  const handleCreateCapa = (proto: GroundingProtocol) => {
+    const evalData = evaluateFullGroundingProtocol(proto);
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const payload = buildGroundingCapaPayload(proto, evalData);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success('Acción Correctiva (CAPA) creada por desvío en Puesta a Tierra');
   };
 
   const handleDelete = () => {
@@ -207,13 +231,10 @@ export default function GroundingProtocol(): React.ReactElement | null {
     const duplicated: GroundingProtocol = {
       ...proto,
       id: `PAT-${Date.now()}`,
+      companyId: proto.companyId || activeCompany?.id,
       razonSocial: `${proto.razonSocial} (Copia)`,
-      fechaMedicion: new Date().toISOString().split('T')[0],
-      fechaVencimiento: (() => {
-        const d = new Date();
-        d.setFullYear(d.getFullYear() + 1);
-        return d.toISOString().split('T')[0];
-      })(),
+      fechaMedicion: getLocalTodayIso(),
+      fechaVencimiento: getLocalDatePlusOneYear(),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
@@ -222,11 +243,11 @@ export default function GroundingProtocol(): React.ReactElement | null {
   };
 
   const handleExportCSV = () => {
-    if (protocols.length === 0) {
+    if (companyProtocols.length === 0) {
       toast.error('No hay protocolos para exportar');
       return;
     }
-    const data = protocols.map(p => {
+    const data = companyProtocols.map(p => {
       const evalData = evaluateFullGroundingProtocol(p);
       return {
         ID: p.id,
@@ -252,13 +273,13 @@ export default function GroundingProtocol(): React.ReactElement | null {
         Resultado: evalData.isFullyCompliant ? 'CONFORME' : 'NO CONFORME'
       };
     });
-    downloadCSV(data, `protocolos_pat_res900_${new Date().toISOString().split('T')[0]}.csv`);
+    downloadCSV(data, `protocolos_pat_res900_${getLocalTodayIso()}.csv`);
     toast.success('Archivo CSV descargado con éxito');
   };
 
   // Filtrado y búsqueda
   const filteredProtocols = useMemo(() => {
-    return protocols.filter(p => {
+    return companyProtocols.filter(p => {
       const evalData = evaluateFullGroundingProtocol(p);
       const matchesSearch =
         p.razonSocial?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -271,7 +292,7 @@ export default function GroundingProtocol(): React.ReactElement | null {
       if (filterStatus === 'no_conforme') return !evalData.isFullyCompliant;
       return true;
     });
-  }, [protocols, searchTerm, filterStatus]);
+  }, [companyProtocols, searchTerm, filterStatus]);
 
   // Estadísticas globales
   const stats = useMemo(() => {
@@ -279,7 +300,7 @@ export default function GroundingProtocol(): React.ReactElement | null {
     let conformes = 0;
     let conDesvios = 0;
 
-    protocols.forEach(p => {
+    companyProtocols.forEach(p => {
       totalJabalinas += p.jabalinas?.length || 0;
       const evalData = evaluateFullGroundingProtocol(p);
       if (evalData.isFullyCompliant) conformes++;
@@ -287,12 +308,12 @@ export default function GroundingProtocol(): React.ReactElement | null {
     });
 
     return {
-      total: protocols.length,
+      total: companyProtocols.length,
       conformes,
       conDesvios,
       totalJabalinas
     };
-  }, [protocols]);
+  }, [companyProtocols]);
 
   return (
     <AnimatedPage>
@@ -449,7 +470,7 @@ export default function GroundingProtocol(): React.ReactElement | null {
                     : 'bg-slate-100 dark:bg-slate-700/60 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
                 }`}
               >
-                Todos ({protocols.length})
+                Todos ({stats.total})
               </button>
               <button
                 type="button"
@@ -492,12 +513,12 @@ export default function GroundingProtocol(): React.ReactElement | null {
                 const evalData = evaluateFullGroundingProtocol(p);
                 const isConforme = evalData.isFullyCompliant;
 
-                // Verificación de vencimiento
-                const fechaVenc = new Date(p.fechaVencimiento);
-                const hoy = new Date();
-                const diasRestantes = Math.ceil((fechaVenc.getTime() - hoy.getTime()) / (1000 * 60 * 60 * 24));
-                const estaVencido = diasRestantes < 0;
-                const proximoAVencer = diasRestantes >= 0 && diasRestantes <= 30;
+                // Verificación de vencimiento sin desfase UTC-3
+                const validity = evaluateGroundingValidity(p.fechaVencimiento);
+                const estaVencido = validity.status === 'expired';
+                const proximoAVencer = validity.status === 'expiring';
+                const diasRestantes = validity.daysRemaining ?? 0;
+                const needsCapa = !isConforme || evalData.calibracionVencida || estaVencido;
 
                 return (
                   <div
@@ -528,6 +549,12 @@ export default function GroundingProtocol(): React.ReactElement | null {
                             VENCE EN {diasRestantes} DÍAS
                           </span>
                         ) : null}
+
+                        {evalData.calibracionVencida && (
+                          <span className="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold uppercase">
+                            CALIBRACIÓN VENCIDA
+                          </span>
+                        )}
                       </div>
 
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
@@ -535,9 +562,9 @@ export default function GroundingProtocol(): React.ReactElement | null {
                         {p.artNombre && <span>🛡️ ART: {p.artNombre}</span>}
                         <span>📍 {p.direccion}</span>
                         <span>⚡ Esquema {p.esquemaConexionTierra} · {p.tensionSuministro}</span>
-                        <span>📅 Ensayo: {new Date(p.fechaMedicion).toLocaleDateString('es-AR')}</span>
+                        <span>📅 Ensayo: {formatGroundingLocalDate(p.fechaMedicion)}</span>
                         <span className="text-amber-600 dark:text-amber-400 font-semibold">
-                          🛡️ Vence: {new Date(p.fechaVencimiento).toLocaleDateString('es-AR')}
+                          🛡️ Vence: {formatGroundingLocalDate(p.fechaVencimiento)}
                         </span>
                       </div>
                     </div>
@@ -572,6 +599,17 @@ export default function GroundingProtocol(): React.ReactElement | null {
 
                     {/* Botones de acción con colores */}
                     <div className="flex items-center gap-1.5 self-end lg:self-center flex-wrap">
+                      {needsCapa && (
+                        <button
+                          type="button"
+                          onClick={() => handleCreateCapa(p)}
+                          title="Generar Acción Correctiva (CAPA) por desvío o vencimiento"
+                          className="px-2.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-600 text-rose-600 dark:text-rose-400 hover:text-white border border-rose-500/30 font-bold text-xs flex items-center gap-1 transition-all cursor-pointer"
+                        >
+                          <ShieldAlert size={15} />
+                          <span>CAPA</span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => { setSelectedProtocol(p); setPreviewZoom(1); }}

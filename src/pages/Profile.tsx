@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   User,
@@ -26,6 +26,7 @@ import {
   Globe
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { useSync } from '../contexts/SyncContext';
 import { usePaywall } from '../hooks/usePaywall';
 import { useCompany } from '../contexts/CompanyContext';
 import toast from 'react-hot-toast';
@@ -53,14 +54,24 @@ export default function Profile(): React.ReactElement | null {
   const navigate = useNavigate();
   const { isPro, daysRemaining } = usePaywall();
   const { currentUser, logout, deleteAccount } = useAuth();
+  const { syncPulse } = useSync();
   const { activeCompany } = useCompany();
   const { selectedFramework } = useLanguage();
   useDocumentTitle('Mi Perfil Profesional');
 
   const [linkCopied, setLinkCopied] = useState(false);
   const [signatureCopied, setSignatureCopied] = useState(false);
+  const linkTimerRef = useRef<number | null>(null);
+  const sigTimerRef = useRef<number | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
+
+  useEffect(() => {
+    return () => {
+      if (linkTimerRef.current) window.clearTimeout(linkTimerRef.current);
+      if (sigTimerRef.current) window.clearTimeout(sigTimerRef.current);
+    };
+  }, []);
 
   const [userData, setUserData] = useState<PersonalProfileData>({
     name: currentUser?.displayName || 'Profesional H&S',
@@ -83,7 +94,9 @@ export default function Profile(): React.ReactElement | null {
   const [hasCompanyLogo, setHasCompanyLogo] = useState(false);
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    if (typeof window === 'undefined') return;
+
+    const loadProfileState = () => {
       const parsed = safeGetLocalStorage<any>('personalData', null);
       if (parsed) {
         setUserData((prev) => ({
@@ -116,22 +129,36 @@ export default function Profile(): React.ReactElement | null {
               stamp: parsedSig?.stamp || null
             });
           }
+        } else {
+          setSignatureData({ signature: null, stamp: null });
         }
       } catch {
         // ignore
       }
 
-      // Check company logo
+      // Check company logo (localStorage or activeCompany)
       const rawLogo = localStorage.getItem('companyLogo');
-      setHasCompanyLogo(Boolean(rawLogo && rawLogo !== 'null' && rawLogo !== 'undefined'));
-    }
-  }, [currentUser, selectedFramework]);
+      const hasLocalLogo = Boolean(
+        rawLogo && rawLogo.trim() !== '' && rawLogo !== 'null' && rawLogo !== 'undefined'
+      );
+      setHasCompanyLogo(hasLocalLogo || Boolean(activeCompany?.logo));
+    };
+
+    loadProfileState();
+    window.addEventListener('storage', loadProfileState);
+    window.addEventListener('signatureStampUpdated', loadProfileState);
+    return () => {
+      window.removeEventListener('storage', loadProfileState);
+      window.removeEventListener('signatureStampUpdated', loadProfileState);
+    };
+  }, [currentUser, selectedFramework, syncPulse, activeCompany?.logo]);
 
   const countryNorms = getCountryNormativa(userData.country || 'argentina');
 
   // Calculate profile completeness percentage
+  const normalizedName = (userData.name || '').trim();
   const completenessFields = [
-    Boolean(userData.name && userData.name !== 'Usuario'),
+    Boolean(normalizedName && normalizedName !== 'Usuario' && normalizedName !== 'Profesional H&S'),
     Boolean(userData.profession),
     Boolean(userData.license && userData.license !== '---'),
     Boolean(userData.dni),
@@ -271,16 +298,25 @@ export default function Profile(): React.ReactElement | null {
     toast.success('Tarjeta de contacto (.VCF) descargada');
   };
 
-  const copyEmailSignature = () => {
+  const copyEmailSignature = async () => {
     const sigText = `${userData.name || 'Profesional H&S'}\n${
       userData.profession || 'Especialista en Higiene y Seguridad'
     }\nMatrícula: ${userData.license || '---'}${
       userData.college ? ` (${userData.college})` : ''
     }\nTel: ${userData.phone || '---'} | Email: ${userData.email || '---'}`;
-    navigator.clipboard.writeText(sigText).catch(() => {});
-    setSignatureCopied(true);
-    toast.success('Pie de firma copiado al portapapeles');
-    setTimeout(() => setSignatureCopied(false), 2500);
+    if (!navigator.clipboard?.writeText) {
+      toast.error('Tu navegador no permite copiar al portapapeles automáticamente');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(sigText);
+      setSignatureCopied(true);
+      toast.success('Pie de firma copiado al portapapeles');
+      if (sigTimerRef.current) window.clearTimeout(sigTimerRef.current);
+      sigTimerRef.current = window.setTimeout(() => setSignatureCopied(false), 2500);
+    } catch {
+      toast.error('No se pudo copiar al portapapeles');
+    }
   };
 
   return (
@@ -787,7 +823,7 @@ export default function Profile(): React.ReactElement | null {
                   className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
                   style={{ backgroundColor: '#2563eb', color: '#ffffff' }}
                 >
-                  
+                  <Sparkles className="w-5 h-5" />
                 </div>
                 <div>
                   <h3 className="text-sm sm:text-base font-black m-0" style={{ color: 'var(--color-text)' }}>
@@ -981,11 +1017,20 @@ export default function Profile(): React.ReactElement | null {
 
               <button
                 type="button"
-                onClick={() => {
-                  navigator.clipboard.writeText('https://asistentehs.com').catch(() => {});
-                  setLinkCopied(true);
-                  toast.success('Enlace copiado al portapapeles');
-                  setTimeout(() => setLinkCopied(false), 2500);
+                onClick={async () => {
+                  if (!navigator.clipboard?.writeText) {
+                    toast.error('Tu navegador no permite copiar al portapapeles automáticamente');
+                    return;
+                  }
+                  try {
+                    await navigator.clipboard.writeText('https://asistentehs.com');
+                    setLinkCopied(true);
+                    toast.success('Enlace copiado al portapapeles');
+                    if (linkTimerRef.current) window.clearTimeout(linkTimerRef.current);
+                    linkTimerRef.current = window.setTimeout(() => setLinkCopied(false), 2500);
+                  } catch {
+                    toast.error('No se pudo copiar el enlace');
+                  }
                 }}
                 style={{
                   marginBottom: 0,

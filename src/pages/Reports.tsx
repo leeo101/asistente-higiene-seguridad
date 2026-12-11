@@ -9,7 +9,9 @@ import {
   FileCheck, ShieldAlert, Award, FileSpreadsheet
 } from 'lucide-react';
 import { useSync } from '../contexts/SyncContext';
+import { useCompany } from '../contexts/CompanyContext';
 import toast from 'react-hot-toast';
+import { summarizeReportsHistory, buildReportCapaPayload, formatReportsCsv } from '../utils/reportsHelpers';
 import PhotoAttachments from '../components/PhotoAttachments';
 import CompanyLogo from '../components/CompanyLogo';
 import SignatureCanvas from '../components/SignatureCanvas';
@@ -68,7 +70,8 @@ export default function Reports(): React.ReactElement | null {
   const { requirePro } = usePaywall();
   const navigate = useNavigate();
   const location = useLocation();
-  const { syncCollection } = useSync();
+  const { syncCollection, syncPulse } = useSync();
+  const { activeCompany } = useCompany();
 
   // Core state
   const [isFormVisible, setIsFormVisible] = useState(false);
@@ -83,6 +86,7 @@ export default function Reports(): React.ReactElement | null {
   const [template, setTemplate] = useState('general'); // general, accident, training, rgrl, epp
   const [projectData, setProjectData] = useState<{
     id?: number | string;
+    companyId?: string;
     title: string;
     company: string;
     location: string;
@@ -148,9 +152,12 @@ export default function Reports(): React.ReactElement | null {
       }
     }
 
+    const proName = parsed.fullName || parsed.name || '';
+    const proLicense = parsed.matricula || parsed.license || '';
+
     setProfessional({
-      name: parsed.name || '',
-      license: parsed.license || '',
+      name: proName,
+      license: proLicense,
       profession: initialProfTitle,
       signature: sig,
       stamp
@@ -162,11 +169,12 @@ export default function Reports(): React.ReactElement | null {
       setTemplate(data.template || 'general');
       setProjectData({
         id: data.id,
+        companyId: data.companyId,
         title: data.title || '',
         company: data.company || '',
         location: data.location || '',
         date: data.date || getLocalTodayIso(),
-        responsable: data.responsable || data.professionalName || parsed.name || ''
+        responsable: data.responsable || data.professionalName || proName || ''
       });
       setContent(data.content || '');
       setExtraFields(data.extraFields || {});
@@ -182,50 +190,43 @@ export default function Reports(): React.ReactElement | null {
       setSignature(data.signature || data.professionalSignature || sig || '');
       setSupervisorSignature(data.supervisorSignature || '');
     } else {
-      if (parsed.name) {
-        setProjectData((prev) => ({ ...prev, responsable: prev.responsable || parsed.name || '' }));
+      if (proName) {
+        setProjectData((prev) => ({ ...prev, responsable: prev.responsable || proName }));
       }
     }
   }, [location.state]);
 
+  useEffect(() => {
+    loadHistory();
+  }, [syncPulse]);
+
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key || e.key === 'reports_history') loadHistory();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
+  const companyReports = useMemo(() => {
+    if (!activeCompany) return reportsHistory;
+    const targetId = String(activeCompany.id || '').trim();
+    const targetName = String(activeCompany.name || '').trim().toLowerCase();
+    return reportsHistory.filter((r) => {
+      if (targetId && r.companyId && String(r.companyId) === targetId) return true;
+      const comp = String(r.company || '').trim().toLowerCase();
+      return !comp || (targetName && comp.includes(targetName));
+    });
+  }, [reportsHistory, activeCompany]);
+
   // Métricas calculadas para el dashboard
-  const metrics = useMemo(() => {
-    const total = reportsHistory.length;
-    const now = new Date();
-    const currentMonth = now.getMonth();
-    const currentYear = now.getFullYear();
-
-    const thisMonth = reportsHistory.filter(r => {
-      const d = new Date(r.createdAt || r.date);
-      return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
-    }).length;
-
-    const companies = new Set(reportsHistory.map(r => r.company?.trim()).filter(Boolean)).size;
-
-    // Conteo por plantilla
-    const templateCounts: Record<string, number> = {};
-    reportsHistory.forEach(r => {
-      const t = r.template || 'general';
-      templateCounts[t] = (templateCounts[t] || 0) + 1;
-    });
-
-    let topTemplate = 'General';
-    let maxCount = 0;
-    Object.entries(templateCounts).forEach(([tpl, count]) => {
-      if (count > maxCount) {
-        maxCount = count;
-        topTemplate = tpl === 'accident' ? 'Accidentes' : tpl === 'training' ? 'Capacitaciones' : tpl === 'rgrl' ? 'RGRL' : tpl === 'epp' ? 'EPP' : 'Técnico';
-      }
-    });
-
-    return { total, thisMonth, companies, topTemplate };
-  }, [reportsHistory]);
+  const metrics = useMemo(() => summarizeReportsHistory(companyReports), [companyReports]);
 
   // Filtrado de historial
   const filteredHistory = useMemo(() => {
-    if (filterTemplate === 'all') return reportsHistory;
-    return reportsHistory.filter(r => (r.template || 'general') === filterTemplate);
-  }, [reportsHistory, filterTemplate]);
+    if (filterTemplate === 'all') return companyReports;
+    return companyReports.filter(r => (r.template || 'general') === filterTemplate);
+  }, [companyReports, filterTemplate]);
 
   const handleDirectPrintFromHistory = async (item: any) => {
     setPrintData(item);
@@ -278,8 +279,11 @@ export default function Reports(): React.ReactElement | null {
 
     return {
       id: entryId,
+      companyId: projectData.companyId || activeCompany?.id || undefined,
       template,
       ...projectData,
+      title: projectData.title.trim(),
+      company: projectData.company.trim(),
       date: projectData.date || getLocalTodayIso(),
       responsable: finalResponsable,
       professionalName: finalResponsable,
@@ -350,6 +354,7 @@ export default function Reports(): React.ReactElement | null {
     setTemplate(item.template || 'general');
     setProjectData({
       id: item.id,
+      companyId: item.companyId,
       title: item.title || '',
       company: item.company || '',
       location: item.location || '',
@@ -400,31 +405,31 @@ export default function Reports(): React.ReactElement | null {
   };
 
   const handleExportCSV = () => {
-    if (reportsHistory.length === 0) {
+    if (companyReports.length === 0) {
       toast.error('No hay informes registrados para exportar.');
       return;
     }
 
-    const headers = ['ID', 'Fecha', 'Titulo', 'Empresa', 'Ubicacion', 'Tipo', 'Responsable'];
-    const rows = reportsHistory.map(r => [
-      `"${r.id || ''}"`,
-      `"${formatDisplayDate(r.date || r.createdAt)}"`,
-      `"${(r.title || '').replace(/"/g, '""')}"`,
-      `"${(r.company || '').replace(/"/g, '""')}"`,
-      `"${(r.location || '').replace(/"/g, '""')}"`,
-      `"${(r.template || 'general').toUpperCase()}"`,
-      `"${(r.responsable || '').replace(/"/g, '""')}"`
-    ]);
-
-    const csvContent = 'data:text/csv;charset=utf-8,\uFEFF' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
+    const csvContent = formatReportsCsv(companyReports);
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
+    link.href = url;
     link.setAttribute('download', `Historial_Informes_HYS_${getLocalTodayIso()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
     toast.success('Historial exportado en formato CSV / Excel');
+  };
+
+  const handleCreateCapa = async (item: any) => {
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const payload = buildReportCapaPayload(item, activeCompany?.name);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    await syncCollection('ehs_capa_db', updated);
+    toast.success('Acción CAPA generada a partir del informe.');
   };
 
   const handleAddPerson = () => {
@@ -442,7 +447,7 @@ export default function Reports(): React.ReactElement | null {
   };
 
   const handleSave = async () => {
-    if (!projectData.title || !projectData.company) {
+    if (!projectData.title.trim() || !projectData.company.trim()) {
       toast.error('Por favor, complete al menos el título y la empresa.');
       return;
     }
@@ -494,7 +499,7 @@ export default function Reports(): React.ReactElement | null {
     return (
       <div className="container min-h-[100vh] bg-[var(--color-background)] pb-[7rem] pt-[5.5rem]">
         {/* Contenedor offscreen para impresión vectorizada */}
-        <div className="absolute left-[0] opacity-[0.01] top-[-9999px] pointer-events-">
+        <div className="absolute left-[0] opacity-[0.01] top-[-9999px] pointer-events-none">
           {printData && <ProfessionalReportPdfGenerator currentReport={printData} customId="pdf-direct-print" />}
         </div>
 
@@ -531,7 +536,7 @@ export default function Reports(): React.ReactElement | null {
           fileName={`Informe_${shareItem?.data?.title || 'Profesional'}.pdf`}
         />
 
-        <div className="absolute left-[0] opacity-[0.01] top-[-9999px] pointer-events-">
+        <div className="absolute left-[0] opacity-[0.01] top-[-9999px] pointer-events-none">
           {shareItem?.type === 'report' && <ProfessionalReportPdfGenerator currentReport={shareItem.data} />}
         </div>
 
@@ -541,46 +546,46 @@ export default function Reports(): React.ReactElement | null {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-6">
             <div className="p-4 rounded-2xl bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
               <div className="flex items-center justify-between text-slate-900 dark:text-slate-200 mb-2">
-                <span className="text-xs font-black uppercase tracking-wider text-black dark:text-slate-100">Total Informes</span>
+                <span className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-slate-100">Total Informes</span>
                 <div className="p-1.5 rounded-lg bg-amber-500 text-black font-bold shadow-xs">
                   <FileCheck size={18} />
                 </div>
               </div>
-              <div className="text-2xl sm:text-3xl font-black text-black dark:text-white" style={{ color: '#000000' }}>{metrics.total}</div>
-              <span className="text-[11px] font-bold text-slate-800 dark:text-slate-300 mt-1">Registrados en el sistema</span>
+              <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">{metrics.total}</div>
+              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 mt-1">Registrados en el sistema</span>
             </div>
 
             <div className="p-4 rounded-2xl bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
               <div className="flex items-center justify-between text-slate-900 dark:text-slate-200 mb-2">
-                <span className="text-xs font-black uppercase tracking-wider text-black dark:text-slate-100">Este Mes</span>
+                <span className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-slate-100">Este Mes</span>
                 <div className="p-1.5 rounded-lg bg-blue-600 text-white font-bold shadow-xs">
                   <Calendar size={18} />
                 </div>
               </div>
-              <div className="text-2xl sm:text-3xl font-black text-black dark:text-white" style={{ color: '#000000' }}>{metrics.thisMonth}</div>
-              <span className="text-[11px] font-bold text-slate-800 dark:text-slate-300 mt-1 capitalize">Generados en {new Date().toLocaleDateString('es-AR', { month: 'long' })}</span>
+              <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">{metrics.thisMonth}</div>
+              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 mt-1 capitalize">Generados en {new Date().toLocaleDateString('es-AR', { month: 'long' })}</span>
             </div>
 
             <div className="p-4 rounded-2xl bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
               <div className="flex items-center justify-between text-slate-900 dark:text-slate-200 mb-2">
-                <span className="text-xs font-black uppercase tracking-wider text-black dark:text-slate-100">Empresas</span>
+                <span className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-slate-100">Empresas</span>
                 <div className="p-1.5 rounded-lg bg-emerald-600 text-white font-bold shadow-xs">
                   <Building2 size={18} />
                 </div>
               </div>
-              <div className="text-2xl sm:text-3xl font-black text-black dark:text-white" style={{ color: '#000000' }}>{metrics.companies}</div>
-              <span className="text-[11px] font-bold text-slate-800 dark:text-slate-300 mt-1">Clientes auditados</span>
+              <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">{metrics.companies}</div>
+              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 mt-1">Clientes auditados</span>
             </div>
 
             <div className="p-4 rounded-2xl bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
               <div className="flex items-center justify-between text-slate-900 dark:text-slate-200 mb-2">
-                <span className="text-xs font-black uppercase tracking-wider text-black dark:text-slate-100">Más Frecuente</span>
+                <span className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-slate-100">Más Frecuente</span>
                 <div className="p-1.5 rounded-lg bg-purple-600 text-white font-bold shadow-xs">
                   <Award size={18} />
                 </div>
               </div>
-              <div className="text-xl sm:text-2xl font-black text-black dark:text-white truncate" style={{ color: '#000000' }}>{metrics.topTemplate}</div>
-              <span className="text-[11px] font-bold text-slate-800 dark:text-slate-300 mt-1">Tipo de informe principal</span>
+              <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white truncate">{metrics.topTemplate}</div>
+              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 mt-1">Tipo de informe principal</span>
             </div>
           </div>
 
@@ -633,10 +638,11 @@ export default function Reports(): React.ReactElement | null {
               <button
                 onClick={() => {
                   setProjectData({
+                    companyId: activeCompany?.id,
                     title: '',
-                    company: '',
-                    location: '',
-                    date: new Date().toISOString().split('T')[0],
+                    company: activeCompany?.name || '',
+                    location: activeCompany?.address || '',
+                    date: getLocalTodayIso(),
                     responsable: professional?.name || ''
                   });
                   setContent('');
@@ -790,6 +796,19 @@ export default function Reports(): React.ReactElement | null {
                       </button>
 
                       <button
+                        onClick={() => handleCreateCapa(item)}
+                        style={{
+                          backgroundColor: '#ea580c',
+                          color: '#ffffff',
+                          minHeight: 'unset'
+                        }}
+                        title="Generar acción CAPA desde este informe"
+                        className="p-2 rounded-xl hover:opacity-90 border border-orange-700 transition-all shadow-sm cursor-pointer hover:scale-105 active:scale-95"
+                      >
+                        <ShieldAlert size={16} color="#ffffff" className="stroke-[2.5]" />
+                      </button>
+
+                      <button
                         onClick={() => setShareItem({ type: 'report', data: item })}
                         style={{
                           backgroundColor: '#059669',
@@ -835,7 +854,7 @@ export default function Reports(): React.ReactElement | null {
     <ReportErrorBoundary>
       <div className="min-h-[100vh] bg-[var(--color-background)] pb-[6rem] pt-[5.5rem]">
         {/* Contenedor offscreen para impresión */}
-        <div className="absolute left-[0] opacity-[0.01] top-[-9999px] pointer-events-">
+        <div className="absolute left-[0] opacity-[0.01] top-[-9999px] pointer-events-none">
           {shareItem?.type === 'report' && <ProfessionalReportPdfGenerator currentReport={shareItem.data} />}
           {printData && <ProfessionalReportPdfGenerator currentReport={printData} customId="pdf-direct-print" />}
         </div>

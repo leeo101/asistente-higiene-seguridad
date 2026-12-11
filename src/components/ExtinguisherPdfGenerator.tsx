@@ -3,6 +3,7 @@ import { Calendar, Flame, MapPin } from 'lucide-react';
 import CompanyLogo from './CompanyLogo';
 import PdfSignatures from './PdfSignatures';
 import PdfBrandingFooter from './PdfBrandingFooter';
+import { evaluateExtinguisherExpiration } from '../utils/extinguisherHelpers';
 
 const getStatus = (dueDateStr: string) => {
   if (!dueDateStr) return { text: 'Sin Dato', color: '#64748b', vto: '-', base: '-' };
@@ -10,7 +11,8 @@ const getStatus = (dueDateStr: string) => {
     const d = new Date(dueDateStr + 'T12:00:00Z');
     if (isNaN(d.getTime())) return { text: 'Sin Dato', color: '#64748b', vto: '-', base: '-' };
     const base = d.toLocaleDateString('es-AR');
-    d.setFullYear(d.getFullYear() + 1);
+    const st = evaluateExtinguisherExpiration(dueDateStr);
+    return { text: st.text === 'Por vencer' ? 'Próximo' : st.text === 'Sin Datos' ? 'Sin Dato' : st.text, color: st.color, vto: st.expirationDate || '-', base: st.expirationDate || '-' };
     const today = new Date();
     const diffDays = Math.ceil(((d as any) - (today as any)) / (1000 * 60 * 60 * 24));
     const formattedDate = d.toLocaleDateString('es-AR');
@@ -29,7 +31,8 @@ const getPHStatus = (dueDateStr: string) => {
     const d = new Date(dueDateStr + 'T12:00:00Z');
     if (isNaN(d.getTime())) return { text: 'Sin Dato', color: '#64748b', vto: '-', base: '-' };
     const base = d.toLocaleDateString('es-AR');
-    d.setFullYear(d.getFullYear() + 5);
+    const st = evaluateExtinguisherExpiration(dueDateStr);
+    return { text: st.text === 'Por vencer' ? 'Próximo' : st.text === 'Sin Datos' ? 'Sin Dato' : st.text, color: st.color, vto: st.expirationDate || '-', base: st.expirationDate || '-' };
 
     const today = new Date();
     const diffDays = Math.ceil(((d as any) - (today as any)) / (1000 * 60 * 60 * 24));

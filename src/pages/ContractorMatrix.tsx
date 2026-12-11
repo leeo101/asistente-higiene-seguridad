@@ -1,10 +1,17 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { safeJsonParse } from '../utils/storageHelper';
+import { safeGetLocalStorage, safeJsonParse } from '../utils/storageHelper';
+import { getLocalTodayIso } from '../utils/dateHelper';
+import {
+  evaluateMatrixDocStatus,
+  evaluateWorkerAccess,
+  filterContractorsByClient,
+  buildContractorsCapaPayload,
+} from '../utils/contractorMatrixHelpers';
 import { useNavigate } from 'react-router-dom';
 import { 
   Building2, Users, ShieldCheck, ShieldAlert, AlertTriangle, CheckCircle2, XCircle, 
   Search, Filter, Plus, Edit, Trash2, Download, Printer, ArrowLeft, Calendar, 
-  FileText, Check, X, RefreshCw, PenTool
+  FileText, Check, X, RefreshCw, PenTool, ClipboardList
 } from 'lucide-react';
 import AnimatedPage from '../components/AnimatedPage';
 import PremiumHeader from '../components/PremiumHeader';
@@ -13,6 +20,7 @@ import PdfSignatures from '../components/PdfSignatures';
 import SignatureCanvas from '../components/SignatureCanvas';
 import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
+import { useCompany } from '../contexts/CompanyContext';
 import toast from 'react-hot-toast';
 import ConfirmModal from '../components/ConfirmModal';
 import ContractorAccessControlModal from '../components/ContractorAccessControlModal';
@@ -46,6 +54,8 @@ export interface ContractorCompany {
   id: string;
   name: string;
   cuit: string;
+  clientCompanyId?: string;
+  clientCompanyName?: string;
   contactEmail?: string;
   contactPhone?: string;
   // Documentos obligatorios empresa
@@ -62,6 +72,7 @@ export default function ContractorMatrix() {
   const navigate = useNavigate();
   const { currentUser } = useAuth();
   const { syncCollection, syncPulse } = useSync();
+  const { activeCompany } = useCompany();
   
   const [contractors, setContractors] = useState<ContractorCompany[]>([]);
   const [workers, setWorkers] = useState<WorkerItem[]>([]);
@@ -98,137 +109,148 @@ export default function ContractorMatrix() {
 
   // Cargar datos iniciales con migración automática del módulo anterior
   useEffect(() => {
-    try {
-      let companyList: ContractorCompany[] = [];
-      const savedC = localStorage.getItem('contractors_matrix_companies');
-      if (savedC) {
-        companyList = JSON.parse(savedC);
-      } else {
-        // Intentar migrar del viejo contractors_data
-        const legacyC = localStorage.getItem('contractors_data');
-        if (legacyC) {
-          const parsedLegacy = JSON.parse(legacyC);
-          if (Array.isArray(parsedLegacy) && parsedLegacy.length > 0) {
-            companyList = parsedLegacy.map((item: any) => ({
-              id: item.id || 'c_' + Math.random().toString(36).substring(2, 9),
-              name: item.name || 'Empresa',
-              cuit: item.cuit || 'Sin CUIT',
-              contactEmail: item.contactEmail || '',
-              contactPhone: item.contactPhone || '',
-              artDocDate: item.documentExpiresAt || ''
-            }));
+    const loadMatrixData = () => {
+      try {
+        let companyList: ContractorCompany[] = [];
+        const savedC = localStorage.getItem('contractors_matrix_companies');
+        if (savedC !== null) {
+          companyList = safeJsonParse<ContractorCompany[]>(savedC, []);
+        } else {
+          // Intentar migrar del viejo contractors_data
+          const legacyC = localStorage.getItem('contractors_data');
+          if (legacyC) {
+            const parsedLegacy = safeJsonParse<any[]>(legacyC, []);
+            if (Array.isArray(parsedLegacy) && parsedLegacy.length > 0) {
+              companyList = parsedLegacy.map((item: any) => ({
+                id: item.id || 'c_' + Math.random().toString(36).substring(2, 9),
+                name: item.name || 'Empresa',
+                cuit: item.cuit || 'Sin CUIT',
+                contactEmail: item.contactEmail || '',
+                contactPhone: item.contactPhone || '',
+                artDocDate: item.documentExpiresAt || ''
+              }));
+            }
           }
+
+          if (companyList.length === 0) {
+            companyList = [
+              {
+                id: 'c1',
+                name: 'Construcciones Norte S.A.',
+                cuit: '30-71123456-8',
+                contactEmail: 'obras@norte.com',
+                contactPhone: '011-4555-1234',
+                cuitDocDate: '2027-12-31',
+                artDocDate: '2026-08-30',
+                seguroVidaDate: '2026-09-15',
+                programaSeguridadDate: '2026-11-01',
+                f931Date: '2026-08-15'
+              },
+              {
+                id: 'c2',
+                name: 'Electromecánica Sur SRL',
+                cuit: '30-68987654-2',
+                contactEmail: 'contacto@electrosur.com',
+                contactPhone: '011-4888-9900',
+                cuitDocDate: '2027-12-31',
+                artDocDate: '2026-07-01',
+                seguroVidaDate: '2026-08-10',
+                programaSeguridadDate: '2026-10-20',
+                f931Date: '2026-07-31'
+              }
+            ];
+          }
+          localStorage.setItem('contractors_matrix_companies', JSON.stringify(companyList));
         }
-      }
 
-      if (companyList.length === 0) {
-        companyList = [
-          {
-            id: 'c1',
-            name: 'Construcciones Norte S.A.',
-            cuit: '30-71123456-8',
-            contactEmail: 'obras@norte.com',
-            contactPhone: '011-4555-1234',
-            cuitDocDate: '2027-12-31',
-            artDocDate: '2026-08-30',
-            seguroVidaDate: '2026-09-15',
-            programaSeguridadDate: '2026-11-01',
-            f931Date: '2026-08-15'
-          },
-          {
-            id: 'c2',
-            name: 'Electromecánica Sur SRL',
-            cuit: '30-68987654-2',
-            contactEmail: 'contacto@electrosur.com',
-            contactPhone: '011-4888-9900',
-            cuitDocDate: '2027-12-31',
-            artDocDate: '2026-07-01',
-            seguroVidaDate: '2026-08-10',
-            programaSeguridadDate: '2026-10-20',
-            f931Date: '2026-07-31'
+        setContractors(companyList);
+
+        let workerList: WorkerItem[] = [];
+        const savedW = localStorage.getItem('contractors_matrix_workers');
+        if (savedW !== null) {
+          workerList = safeJsonParse<WorkerItem[]>(savedW, []);
+        } else {
+          const legacyW = localStorage.getItem('workers_data');
+          if (legacyW) {
+            const parsedLegacyW = safeJsonParse<any[]>(legacyW, []);
+            if (Array.isArray(parsedLegacyW) && parsedLegacyW.length > 0) {
+              workerList = parsedLegacyW.map((w: any) => {
+                const comp = companyList.find(c => c.id === w.contractorId);
+                return {
+                  id: w.id || 'w_' + Math.random().toString(36).substring(2, 9),
+                  contractorId: w.contractorId || companyList[0]?.id || 'c1',
+                  contractorName: comp?.name || w.contractorName || 'Contratista',
+                  workerName: w.name || w.workerName || 'Trabajador',
+                  dni: w.dni || '-',
+                  position: w.position || 'Operario',
+                  aptoMedicoDate: w.artExpiresAt || '',
+                  entregaEppDate: w.lifeInsuranceExpiresAt || '',
+                  induccionDate: w.inductionExpiresAt || ''
+                };
+              });
+            }
           }
-        ];
-      }
 
-      setContractors(companyList);
-      localStorage.setItem('contractors_matrix_companies', JSON.stringify(companyList));
-
-      let workerList: WorkerItem[] = [];
-      const savedW = localStorage.getItem('contractors_matrix_workers');
-      if (savedW) {
-        workerList = safeJsonParse<WorkerItem[]>(savedW, []);
-      } else {
-        const legacyW = localStorage.getItem('workers_data');
-        if (legacyW) {
-          const parsedLegacyW = safeJsonParse<any[]>(legacyW, []);
-          if (Array.isArray(parsedLegacyW) && parsedLegacyW.length > 0) {
-            workerList = parsedLegacyW.map((w: any) => {
-              const comp = companyList.find(c => c.id === w.contractorId);
-              return {
-                id: w.id || 'w_' + Math.random().toString(36).substring(2, 9),
-                contractorId: w.contractorId || companyList[0]?.id || 'c1',
-                contractorName: comp?.name || w.contractorName || 'Contratista',
-                workerName: w.name || w.workerName || 'Trabajador',
-                dni: w.dni || '-',
-                position: w.position || 'Operario',
-                aptoMedicoDate: w.artExpiresAt || '',
-                entregaEppDate: w.lifeInsuranceExpiresAt || '',
-                induccionDate: w.inductionExpiresAt || ''
-              };
-            });
+          if (workerList.length === 0) {
+            workerList = [
+              {
+                id: 'w1',
+                contractorId: 'c1',
+                contractorName: 'Construcciones Norte S.A.',
+                workerName: 'Juan Carlos Gómez',
+                dni: '32.456.789',
+                position: 'Oficial Armador',
+                altaAfipDate: '2027-01-01',
+                aptoMedicoDate: '2026-12-10',
+                entregaEppDate: '2026-10-05',
+                induccionDate: '2026-06-01',
+                certEspecialDate: '2026-09-30'
+              },
+              {
+                id: 'w2',
+                contractorId: 'c1',
+                contractorName: 'Construcciones Norte S.A.',
+                workerName: 'Roberto Martínez',
+                dni: '28.912.345',
+                position: 'Soldador Especializado',
+                altaAfipDate: '2027-01-01',
+                aptoMedicoDate: '2026-07-15',
+                entregaEppDate: '2026-11-20',
+                induccionDate: '2026-06-01',
+                certEspecialDate: '2026-08-10'
+              },
+              {
+                id: 'w3',
+                contractorId: 'c2',
+                contractorName: 'Electromecánica Sur SRL',
+                workerName: 'Esteban Paredes',
+                dni: '35.678.901',
+                position: 'Electricista Industrial',
+                altaAfipDate: '2027-01-01',
+                aptoMedicoDate: '2026-11-30',
+                entregaEppDate: '2026-09-01',
+                induccionDate: '2026-07-01',
+                certEspecialDate: '2026-08-05'
+              }
+            ];
           }
+          localStorage.setItem('contractors_matrix_workers', JSON.stringify(workerList));
         }
-      }
 
-      if (workerList.length === 0) {
-        workerList = [
-          {
-            id: 'w1',
-            contractorId: 'c1',
-            contractorName: 'Construcciones Norte S.A.',
-            workerName: 'Juan Carlos Gómez',
-            dni: '32.456.789',
-            position: 'Oficial Armador',
-            altaAfipDate: '2027-01-01',
-            aptoMedicoDate: '2026-12-10',
-            entregaEppDate: '2026-10-05',
-            induccionDate: '2026-06-01',
-            certEspecialDate: '2026-09-30'
-          },
-          {
-            id: 'w2',
-            contractorId: 'c1',
-            contractorName: 'Construcciones Norte S.A.',
-            workerName: 'Roberto Martínez',
-            dni: '28.912.345',
-            position: 'Soldador Especializado',
-            altaAfipDate: '2027-01-01',
-            aptoMedicoDate: '2026-07-15',
-            entregaEppDate: '2026-11-20',
-            induccionDate: '2026-06-01',
-            certEspecialDate: '2026-08-10'
-          },
-          {
-            id: 'w3',
-            contractorId: 'c2',
-            contractorName: 'Electromecánica Sur SRL',
-            workerName: 'Esteban Paredes',
-            dni: '35.678.901',
-            position: 'Electricista Industrial',
-            altaAfipDate: '2027-01-01',
-            aptoMedicoDate: '2026-11-30',
-            entregaEppDate: '2026-09-01',
-            induccionDate: '2026-07-01',
-            certEspecialDate: '2026-08-05'
-          }
-        ];
+        setWorkers(workerList);
+      } catch (e) {
+        console.error('Error al inicializar la matriz de contratistas', e);
       }
+    };
 
-      setWorkers(workerList);
-      localStorage.setItem('contractors_matrix_workers', JSON.stringify(workerList));
-    } catch (e) {
-      console.error('Error al inicializar la matriz de contratistas', e);
-    }
+    loadMatrixData();
+    const handleStorage = (ev: StorageEvent) => {
+      if (ev.key === 'contractors_matrix_companies' || ev.key === 'contractors_matrix_workers') {
+        loadMatrixData();
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
   }, [syncPulse]);
 
   const saveContractorsData = (data: ContractorCompany[]) => {
@@ -243,58 +265,37 @@ export default function ContractorMatrix() {
     syncCollection('contractors_matrix_workers', data);
   };
 
-  // Helper para verificar estado de fechas
-  const getDocStatus = (dateStr?: string) => {
-    if (!dateStr) return { status: 'missing', label: 'SIN CARGAR', bgStyle: { backgroundColor: '#f1f5f9', color: '#64748b', border: '1px solid #cbd5e1', fontWeight: 600 } };
-    
-    const now = new Date();
-    now.setHours(0, 0, 0, 0);
-    const exp = new Date(dateStr + 'T23:59:59Z');
-    
-    const diffTime = exp.getTime() - now.getTime();
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+  // Contratistas y operarios filtrados por empresa cliente activa
+  const companyContractors = useMemo(
+    () => filterContractorsByClient(contractors, activeCompany),
+    [contractors, activeCompany]
+  );
 
-    if (diffDays < 0) {
-      return { status: 'expired', label: 'VENCIDO', bgStyle: { backgroundColor: '#ffe4e6', color: '#e11d48', border: '1px solid #f43f5e', fontWeight: 900 } };
-    }
-    if (diffDays <= 15) {
-      return { status: 'expiring', label: `${diffDays}d`, bgStyle: { backgroundColor: '#fef3c7', color: '#b45309', border: '1px solid #f59e0b', fontWeight: 900 } };
-    }
-    return { status: 'valid', label: 'VIGENTE', bgStyle: { backgroundColor: '#dcfce7', color: '#15803d', border: '1px solid #86efac', fontWeight: 800 } };
-  };
+  const companyWorkers = useMemo(() => {
+    const allowedIds = new Set(companyContractors.map(c => c.id));
+    return workers.filter(w => allowedIds.has(w.contractorId));
+  }, [workers, companyContractors]);
 
-  // Evaluar estado general de un trabajador para ingreso
+  // Helper para verificar estado de fechas (sin desfase UTC)
+  const getDocStatus = (dateStr?: string) => evaluateMatrixDocStatus(dateStr);
+
+  // Evaluar estado general de un trabajador para ingreso (incluyendo F.931 AFIP)
   const getWorkerAccessStatus = (w: WorkerItem) => {
     const company = contractors.find(c => c.id === w.contractorId);
-    
-    const companyDocs = [company?.cuitDocDate, company?.artDocDate, company?.seguroVidaDate, company?.programaSeguridadDate];
-    const workerDocs = [w.altaAfipDate, w.aptoMedicoDate, w.entregaEppDate, w.induccionDate];
+    const evaluated = evaluateWorkerAccess(w, company);
 
-    const allDocs = [...companyDocs, ...workerDocs];
-    
-    let hasExpired = false;
-    let hasExpiring = false;
-    let hasMissing = false;
-
-    allDocs.forEach(d => {
-      const st = getDocStatus(d).status;
-      if (st === 'expired') hasExpired = true;
-      if (st === 'expiring') hasExpiring = true;
-      if (st === 'missing') hasMissing = true;
-    });
-
-    if (hasExpired || hasMissing) {
-      return { access: 'blocked', label: 'ACCESO BLOQUEADO', badgeStyle: { backgroundColor: '#dc2626', color: '#ffffff' }, icon: ShieldAlert };
+    if (evaluated.access === 'blocked') {
+      return { ...evaluated, badgeStyle: { backgroundColor: '#dc2626', color: '#ffffff' }, icon: ShieldAlert };
     }
-    if (hasExpiring) {
-      return { access: 'expiring', label: 'POR VENCER', badgeStyle: { backgroundColor: '#d97706', color: '#ffffff' }, icon: AlertTriangle };
+    if (evaluated.access === 'expiring') {
+      return { ...evaluated, badgeStyle: { backgroundColor: '#d97706', color: '#ffffff' }, icon: AlertTriangle };
     }
-    return { access: 'apto', label: 'APTO PARA INGRESO', badgeStyle: { backgroundColor: '#16a34a', color: '#ffffff' }, icon: ShieldCheck };
+    return { ...evaluated, badgeStyle: { backgroundColor: '#16a34a', color: '#ffffff' }, icon: ShieldCheck };
   };
 
   // Filtrado de la matriz
   const filteredWorkers = useMemo(() => {
-    return workers.filter(w => {
+    return companyWorkers.filter(w => {
       if (selectedContractorId !== 'all' && w.contractorId !== selectedContractorId) return false;
       
       if (searchQuery.trim()) {
@@ -314,7 +315,7 @@ export default function ContractorMatrix() {
 
       return true;
     });
-  }, [workers, contractors, selectedContractorId, searchQuery, statusFilter]);
+  }, [companyWorkers, contractors, selectedContractorId, searchQuery, statusFilter]);
 
   // Estadísticas rápidas
   const stats = useMemo(() => {
@@ -322,7 +323,7 @@ export default function ContractorMatrix() {
     let blocked = 0;
     let expiring = 0;
 
-    workers.forEach(w => {
+    companyWorkers.forEach(w => {
       const st = getWorkerAccessStatus(w).access;
       if (st === 'apto') aptos++;
       else if (st === 'blocked') blocked++;
@@ -330,13 +331,13 @@ export default function ContractorMatrix() {
     });
 
     return {
-      totalContractors: contractors.length,
-      totalWorkers: workers.length,
+      totalContractors: companyContractors.length,
+      totalWorkers: companyWorkers.length,
       aptos,
       blocked,
       expiring
     };
-  }, [contractors, workers]);
+  }, [companyContractors, companyWorkers, contractors]);
 
   // Guardar Contratista
   const handleSaveContractor = (e: React.FormEvent) => {
@@ -347,14 +348,25 @@ export default function ContractorMatrix() {
     }
 
     if (editingContractor.id) {
+      const prev = contractors.find(c => c.id === editingContractor.id);
       const updated = contractors.map(c => c.id === editingContractor.id ? { ...c, ...editingContractor } as ContractorCompany : c);
       saveContractorsData(updated);
+      if (prev && prev.name !== editingContractor.name) {
+        const updatedWorkers = workers.map(w =>
+          w.contractorId === editingContractor.id
+            ? { ...w, contractorName: editingContractor.name! }
+            : w
+        );
+        saveWorkersData(updatedWorkers);
+      }
       toast.success('Contratista actualizado');
     } else {
       const newC: ContractorCompany = {
         id: 'c_' + Date.now(),
         name: editingContractor.name,
         cuit: editingContractor.cuit,
+        clientCompanyId: activeCompany?.id,
+        clientCompanyName: activeCompany?.name,
         contactEmail: editingContractor.contactEmail || '',
         contactPhone: editingContractor.contactPhone || '',
         cuitDocDate: editingContractor.cuitDocDate || '',
@@ -369,6 +381,21 @@ export default function ContractorMatrix() {
 
     setIsContractorModalOpen(false);
     setEditingContractor({});
+  };
+
+  // Generar CAPA para operarios con acceso bloqueado
+  const handleCreateCapaForBlocked = () => {
+    const blockedList = companyWorkers.filter(w => getWorkerAccessStatus(w).access === 'blocked');
+    if (blockedList.length === 0) {
+      toast('No hay operarios con acceso bloqueado');
+      return;
+    }
+    const payload = buildContractorsCapaPayload(blockedList, activeCompany?.name);
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success(`Acción Correctiva (CAPA) creada para ${blockedList.length} operario(s) bloqueado(s)`);
   };
 
   // Guardar Trabajador
@@ -473,9 +500,12 @@ export default function ContractorMatrix() {
         { header: 'Estado Acceso', key: 'status', width: 22 },
         { header: 'ART Empresa', key: 'art', width: 15 },
         { header: 'Seguro Vida', key: 'seguro', width: 15 },
+        { header: 'F.931 AFIP', key: 'f931', width: 15 },
+        { header: 'Programa Seg.', key: 'programa', width: 15 },
         { header: 'Apto Médico', key: 'apto', width: 15 },
         { header: 'EPPs (Res 299)', key: 'epp', width: 15 },
-        { header: 'Inducción', key: 'induc', width: 15 }
+        { header: 'Inducción', key: 'induc', width: 15 },
+        { header: 'Cert. Especiales', key: 'especial', width: 15 }
       ];
 
       filteredWorkers.forEach(w => {
@@ -489,9 +519,12 @@ export default function ContractorMatrix() {
           status: acc.label,
           art: c?.artDocDate || 'Sin Cargar',
           seguro: c?.seguroVidaDate || 'Sin Cargar',
+          f931: c?.f931Date || 'Sin Cargar',
+          programa: c?.programaSeguridadDate || 'Sin Cargar',
           apto: w.aptoMedicoDate || 'Sin Cargar',
           epp: w.entregaEppDate || 'Sin Cargar',
-          induc: w.induccionDate || 'Sin Cargar'
+          induc: w.induccionDate || 'Sin Cargar',
+          especial: w.certEspecialDate || 'Sin Cargar'
         });
       });
 
@@ -500,8 +533,9 @@ export default function ContractorMatrix() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Matriz_Contratistas_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      a.download = `Matriz_Contratistas_${getLocalTodayIso()}.xlsx`;
       a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       toast.success('Matriz exportada a Excel');
     } catch (e) {
       console.error(e);
@@ -510,7 +544,7 @@ export default function ContractorMatrix() {
   };
 
   return (
-    <AnimatedPage className="min-h-screen bg-slate-50 text-slate-800 p-3 sm:p-4 md:p-6 pb-24" style={{ paddingTop: '85px' }}>
+    <AnimatedPage className="min-h-screen bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 p-3 sm:p-4 md:p-6 pb-24" style={{ paddingTop: '85px' }}>
       {/* Estilos forzados de impresión limpios para Garita (sin cuadros negros) */}
       <style>{`
         @media print {
@@ -734,6 +768,27 @@ export default function ContractorMatrix() {
             >
               <Download size={16} /> Exportar a Excel
             </button>
+            {stats.blocked > 0 && (
+              <button
+                onClick={handleCreateCapaForBlocked}
+                style={{
+                  backgroundColor: '#dc2626',
+                  color: '#ffffff',
+                  border: 'none',
+                  padding: '0.6rem 1.2rem',
+                  borderRadius: '12px',
+                  fontWeight: 800,
+                  fontSize: '0.8rem',
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.4rem',
+                  boxShadow: '0 4px 12px rgba(220, 38, 38, 0.3)'
+                }}
+              >
+                <ClipboardList size={16} /> Generar CAPA ({stats.blocked})
+              </button>
+            )}
           </div>
         </PremiumHeader>
       </div>
@@ -828,7 +883,7 @@ export default function ContractorMatrix() {
               gap: '0.4rem'
             }}
           >
-            <Building2 size={16} /> Empresas ({contractors.length})
+            <Building2 size={16} /> Empresas ({companyContractors.length})
           </button>
 
           <button
@@ -860,7 +915,7 @@ export default function ContractorMatrix() {
               gap: '0.4rem'
             }}
           >
-            <Users size={16} /> Operarios ({workers.length})
+            <Users size={16} /> Operarios ({companyWorkers.length})
           </button>
         </div>
 
@@ -940,7 +995,7 @@ export default function ContractorMatrix() {
             className="bg-slate-50 border border-slate-300 text-xs text-slate-700 font-semibold rounded-xl px-3 py-2 focus:bg-white focus:outline-none focus:border-blue-500"
           >
             <option value="all">🏢 Todas las Empresas</option>
-            {contractors.map(c => (
+            {companyContractors.map(c => (
               <option key={c.id} value={c.id}>{c.name}</option>
             ))}
           </select>
@@ -1082,7 +1137,7 @@ export default function ContractorMatrix() {
       {/* TAB: EMPRESAS CONTRATISTAS CON BOTONES VISIBLES DE EDITAR Y ELIMINAR */}
       {activeTab === 'contractors' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {contractors.map(c => (
+          {companyContractors.map(c => (
             <div key={c.id} className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm relative">
               <div className="flex justify-between items-start mb-3">
                 <div>
@@ -1133,7 +1188,7 @@ export default function ContractorMatrix() {
       {/* TAB: TRABAJADORES CON BOTONES VISIBLES DE EDITAR Y ELIMINAR */}
       {activeTab === 'workers' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {workers.map(w => (
+          {companyWorkers.map(w => (
             <div key={w.id} className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm relative">
               <div className="flex justify-between items-start mb-3">
                 <div>
@@ -1302,7 +1357,7 @@ export default function ContractorMatrix() {
                   className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500 font-semibold"
                 >
                   <option value="">-- Seleccionar Empresa --</option>
-                  {contractors.map(c => (
+                  {companyContractors.map(c => (
                     <option key={c.id} value={c.id}>{c.name}</option>
                   ))}
                 </select>
@@ -1444,8 +1499,8 @@ export default function ContractorMatrix() {
       <ContractorAccessControlModal
         isOpen={isGaritaAccessModalOpen}
         onClose={() => setIsGaritaAccessModalOpen(false)}
-        companies={contractors}
-        workers={workers}
+        companies={companyContractors}
+        workers={companyWorkers}
       />
 
       {/* MODAL DE FIRMAS DIGITALES O CONVENCIONALES */}

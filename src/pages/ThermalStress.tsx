@@ -514,7 +514,10 @@ export default function ThermalStress(): React.ReactElement | null {
     setSelectedForPrint(target);
     requirePro(() => {
       setTimeout(() => {
-        printElementAsDocument('thermal-print-pdf');
+        printElementAsDocument(
+          'thermal-print-pdf',
+          `Protocolo_Carga_Termica_${target?.empresa || 'Estudio'}`
+        );
       }, 150);
     });
   };
@@ -862,7 +865,14 @@ export default function ThermalStress(): React.ReactElement | null {
                     <Download size={15} /> {isDownloadingPdf ? 'Generando...' : 'Descargar PDF'}
                   </button>
                   <button
-                    onClick={() => requirePro(() => printElementAsDocument('thermal-preview-pdf'))}
+                    onClick={() =>
+                      requirePro(() =>
+                        printElementAsDocument(
+                          'thermal-preview-pdf',
+                          `Protocolo_Carga_Termica_${previewItem?.empresa || 'Estudio'}`
+                        )
+                      )
+                    }
                     className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-slate-950 bg-emerald-400 hover:bg-emerald-500 rounded-xl transition-colors cursor-pointer"
                   >
                     <Printer size={15} /> Imprimir

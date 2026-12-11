@@ -2,10 +2,11 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   Calendar, AlertTriangle, CheckCircle2, XCircle, QrCode, FileText, 
-  Trash2, Plus, MapPin, Filter, ShieldCheck, Download, Edit3
+  Trash2, Plus, MapPin, Filter, ShieldCheck, Download, Edit3, ShieldAlert
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
+import { useCompany } from '../contexts/CompanyContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import ConfirmModal from '../components/ConfirmModal';
 import ShareModal from '../components/ShareModal';
@@ -17,6 +18,14 @@ import AnimatedPage from '../components/AnimatedPage';
 import PremiumHeader from '../components/PremiumHeader';
 import { downloadCSV } from '../services/exportCsv';
 import toast from 'react-hot-toast';
+import { safeGetLocalStorage } from '../utils/storageHelper';
+import {
+  getStopCardLocalTodayIso,
+  formatStopCardLocalDate,
+  stopCardNeedsCapa,
+  filterStopCardsByCompany,
+  buildStopCardCapaPayload,
+} from '../utils/stopCardHelpers';
 
 function DeleteConfirm({ onConfirm, onCancel }: any) {
   return (
@@ -44,6 +53,7 @@ export default function StopCards(): React.ReactElement | null {
   const navigate = useNavigate();
   const { syncCollection, syncPulse } = useSync();
   const { currentUser } = useAuth();
+  const { activeCompany } = useCompany();
 
   const [cards, setCards] = useState<any[]>([]);
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
@@ -54,17 +64,28 @@ export default function StopCards(): React.ReactElement | null {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    try {
-      const raw = localStorage.getItem('stop_cards_history');
-      if (raw && !raw.startsWith('data:')) {
-        setCards(JSON.parse(raw));
-      } else {
-        setCards([]);
-      }
-    } catch {
-      setCards([]);
-    }
+    const loadCards = () => {
+      const parsed = safeGetLocalStorage<any[]>('stop_cards_history', []);
+      setCards(Array.isArray(parsed) ? parsed : []);
+    };
+    loadCards();
+    window.addEventListener('storage', loadCards);
+    return () => window.removeEventListener('storage', loadCards);
   }, [syncPulse]);
+
+  const companyCards = useMemo(
+    () => filterStopCardsByCompany(cards, activeCompany),
+    [cards, activeCompany]
+  );
+
+  const handleCreateCapa = (card: any) => {
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const payload = buildStopCardCapaPayload(card, activeCompany?.name);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success(`Acción Correctiva (CAPA) creada desde Tarjeta STOP (${card.type})`);
+  };
 
   const confirmDelete = () => {
     if (!deleteTarget) return;
@@ -78,13 +99,13 @@ export default function StopCards(): React.ReactElement | null {
 
   // Resumen Estadístico (KPIs)
   const stats = useMemo(() => {
-    let total = cards.length;
+    const total = companyCards.length;
     let condicionInsegura = 0;
     let actoInseguro = 0;
     let casiAccidente = 0;
     let actoSeguro = 0;
 
-    cards.forEach(c => {
+    companyCards.forEach(c => {
       if (c.type === 'Condición Insegura') condicionInsegura++;
       else if (c.type === 'Acto Inseguro') actoInseguro++;
       else if (c.type === 'Casi Accidente') casiAccidente++;
@@ -92,7 +113,7 @@ export default function StopCards(): React.ReactElement | null {
     });
 
     return { total, condicionInsegura, actoInseguro, casiAccidente, actoSeguro };
-  }, [cards]);
+  }, [companyCards]);
 
   const getTypeBadge = (type: string) => {
     const cfg = typeConfig[type] || { label: type, color: '#2563eb', bg: '#eff6ff', border: '#bfdbfe' };
@@ -123,7 +144,7 @@ export default function StopCards(): React.ReactElement | null {
       render: (item: any) => (
         <span style={{ color: '#000000', fontWeight: '900', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '4px' }}>
           <Calendar size={14} className="text-slate-500" />
-          {item.date ? new Date(item.date).toLocaleDateString('es-AR') : '-'} {item.time ? `• ${item.time}` : ''}
+          {formatStopCardLocalDate(item.date)} {item.time ? `• ${item.time}` : ''}
         </span>
       )
     },
@@ -156,37 +177,45 @@ export default function StopCards(): React.ReactElement | null {
       header: 'Acciones',
       accessor: 'id',
       render: (item: any) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+          {stopCardNeedsCapa(item) && (
+            <button
+              onClick={() => handleCreateCapa(item)}
+              title="Generar Acción Correctiva (CAPA) desde Tarjeta STOP"
+              style={{ backgroundColor: '#e11d48', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              <ShieldAlert size={12} /> CAPA
+            </button>
+          )}
           {/* Botón Editar estilo Aptitudes Médicas (Fondo Ámbar Sólido) */}
-          <button 
-            onClick={() => navigate('/stop-cards/new', { state: { editData: item } })} 
+          <button
+            onClick={() => navigate('/stop-cards/new', { state: { editData: item } })}
             title="Editar registro"
             style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
             <Edit3 size={12} /> Editar
           </button>
-          
+
           {/* Botón QR estilo Aptitudes Médicas (Fondo Azul Sólido) */}
-          <button 
+          <button
             onClick={() => requirePro(() => {
               const url = `${window.location.origin}/v/${currentUser?.uid}/stopcard/${item.id}?print=true`;
               setQrTarget({ text: url, title: `Tarjeta — ${item.type}` });
-            })} 
+            })}
             title="Ver Código QR"
             style={{ backgroundColor: '#2563eb', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
             <QrCode size={12} /> QR
           </button>
 
           {/* Botón PDF / Compartir estilo Aptitudes Médicas (Fondo Esmeralda Sólido) */}
-          <button 
-            onClick={() => requirePro(() => setShareCard(item))} 
+          <button
+            onClick={() => requirePro(() => setShareCard(item))}
             title="Exportar PDF o Compartir"
             style={{ backgroundColor: '#10b981', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
             <FileText size={12} /> PDF
           </button>
 
           {/* Botón Eliminar estilo Aptitudes Médicas (Fondo Rojo Sólido) */}
-          <button 
-            onClick={() => setDeleteTarget(item.id)} 
+          <button
+            onClick={() => setDeleteTarget(item.id)}
             title="Eliminar registro"
             style={{ backgroundColor: '#dc2626', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
             <Trash2 size={12} /> Eliminar
@@ -196,7 +225,7 @@ export default function StopCards(): React.ReactElement | null {
     }
   ];
 
-  const filteredCards = cards.filter((c) => {
+  const filteredCards = companyCards.filter((c) => {
     const desc = String(c?.description || '').toLowerCase();
     const loc = String(c?.location || '').toLowerCase();
     const typeStr = String(c?.type || '').toLowerCase();
@@ -211,16 +240,20 @@ export default function StopCards(): React.ReactElement | null {
   });
 
   const handleExportCSV = () => {
+    if (filteredCards.length === 0) {
+      toast.error('No hay tarjetas STOP para exportar');
+      return;
+    }
     const rows = filteredCards.map(c => ({
-      'Fecha': c.date || '',
+      'Fecha': formatStopCardLocalDate(c.date),
       'Hora': c.time || '',
       'Tipo Observación': c.type || '',
       'Ubicación': c.location || '',
       'Descripción / Hallazgo': c.description || '',
-      'Acción Tomada': c.action || '',
-      'Reportado Por': c.reportedBy || ''
+      'Acción Tomada': c.actionTaken || c.action || '',
+      'Reportado Por': c.observer || c.reportedBy || ''
     }));
-    downloadCSV(rows, `Tarjetas_STOP_${new Date().toISOString().split('T')[0]}.csv`);
+    downloadCSV(rows, `Tarjetas_STOP_${getStopCardLocalTodayIso()}.csv`);
     toast.success('📊 Tarjetas STOP exportadas');
   };
 
@@ -233,7 +266,7 @@ export default function StopCards(): React.ReactElement | null {
           open={!!shareCard} 
           onClose={() => setShareCard(null)} 
           title={`Tarjeta STOP - ${shareCard?.type || ''}`} 
-          text={shareCard ? `🚨 Tarjeta STOP\n🛑 Tipo: ${shareCard.type}\n📍 Ubicación: ${shareCard.location}\n📅 Fecha: ${new Date(shareCard.date).toLocaleDateString('es-AR')} ${shareCard.time || ''}\n\n📝 Hallazgo:\n${shareCard.description}` : ''} 
+          text={shareCard ? `🚨 Tarjeta STOP\n🛑 Tipo: ${shareCard.type}\n📍 Ubicación: ${shareCard.location}\n📅 Fecha: ${formatStopCardLocalDate(shareCard.date)} ${shareCard.time || ''}\n\n📝 Hallazgo:\n${shareCard.description}` : ''} 
           elementIdToPrint="stop-card-pdf-content" 
         />
         

@@ -4,10 +4,20 @@ import {
   Send, Paperclip, FileText, Search, ShieldCheck,
   CheckCheck, Download, Eye, ArrowLeft,
   X, UserPlus, Mail, ChevronLeft,
-  AlertCircle, Lock, Check, Clock, Home
+  AlertCircle, Lock, Check, Clock, Home, Trash2
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { useSync } from '../contexts/SyncContext';
 import { usePaywall } from '../hooks/usePaywall';
+import ConfirmModal from '../components/ConfirmModal';
+import { getLocalTodayIso } from '../utils/dateHelper';
+import { safeGetLocalStorage, safeJsonParse } from '../utils/storageHelper';
+import {
+  isValidEmail,
+  bumpContactToTop,
+  collectAttachableDocuments,
+  buildChatTranscript,
+} from '../utils/professionalChatHelpers';
 import toast from 'react-hot-toast';
 
 interface Message {
@@ -135,7 +145,15 @@ const QUICK_REPLIES = [
 export default function ProfessionalChat(): React.ReactElement {
   const navigate = useNavigate();
   const { currentUser } = useAuth();
+  const { syncCollection, syncDocument, syncPulse } = useSync();
   const { isPro, loading } = usePaywall();
+  const replyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (replyTimerRef.current) clearTimeout(replyTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (!loading && !isPro) {
@@ -187,10 +205,15 @@ export default function ProfessionalChat(): React.ReactElement {
   // Modal Agregar Contacto
   const [showAddModal, setShowAddModal] = useState(false);
   const [inputEmail, setInputEmail] = useState('');
+  const [inputName, setInputName] = useState('');
+  const [inputProfession, setInputProfession] = useState('');
+  const [inputLicense, setInputLicense] = useState('');
 
   // Modal Adjuntar Documentos
   const [showDocModal, setShowDocModal] = useState(false);
   const [userDocs, setUserDocs] = useState<any[]>([]);
+  const [docSearchQuery, setDocSearchQuery] = useState('');
+  const [confirmClearChat, setConfirmClearChat] = useState(false);
 
   // Referencias para el manejo del botón "Atrás" físico del celular y del navegador en PC
   const stateRef = useRef({
@@ -321,15 +344,50 @@ export default function ProfessionalChat(): React.ReactElement {
   const [inputText, setInputText] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
+  const isInitialMountRef = useRef(true);
+
+  useEffect(() => {
+    const syncFromStorage = () => {
+      const savedC = localStorage.getItem('hys_professional_contacts');
+      if (savedC !== null) {
+        const parsedC = safeJsonParse<Colleague[]>(savedC, []);
+        if (Array.isArray(parsedC)) setContacts(parsedC);
+      }
+      const savedM = localStorage.getItem('hys_professional_chat_messages_map');
+      if (savedM !== null) {
+        const parsedM = safeJsonParse<Record<string, Message[]>>(savedM, {});
+        if (parsedM && typeof parsedM === 'object') setMessages(parsedM);
+      }
+    };
+
+    const handleStorage = (ev: StorageEvent) => {
+      if (ev.key === 'hys_professional_contacts' || ev.key === 'hys_professional_chat_messages_map') {
+        syncFromStorage();
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    if (!isInitialMountRef.current) {
+      syncFromStorage();
+    }
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [syncPulse]);
+
   useEffect(() => {
     try {
       localStorage.setItem('hys_professional_contacts', JSON.stringify(contacts));
+      if (!isInitialMountRef.current) {
+        syncCollection('hys_professional_contacts', contacts);
+      }
     } catch (e) {}
   }, [contacts]);
 
   useEffect(() => {
     try {
       localStorage.setItem('hys_professional_chat_messages_map', JSON.stringify(messages));
+      if (!isInitialMountRef.current) {
+        syncDocument('hys_professional_chat_messages_map', messages);
+      }
+      isInitialMountRef.current = false;
     } catch (e) {}
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, selectedColleague?.uid, typingColleagueId]);
@@ -376,9 +434,12 @@ export default function ProfessionalChat(): React.ReactElement {
   });
 
   const handleSelectContact = (c: Colleague) => {
+    const wasInContactsView = selectedColleague === null;
     setSelectedColleague(c);
     setMobileView('chat');
-    window.history.pushState({ hysMessengerPage: 'chat', colleagueUid: c.uid }, '');
+    if (wasInContactsView) {
+      window.history.pushState({ hysMessengerPage: 'chat', colleagueUid: c.uid }, '');
+    }
     if (c.unreadCount && c.unreadCount > 0) {
       setContacts(prev => prev.map(item => (item.uid === c.uid ? { ...item, unreadCount: 0 } : item)));
     }
@@ -388,8 +449,8 @@ export default function ProfessionalChat(): React.ReactElement {
     e.preventDefault();
     const cleanEmail = inputEmail.toLowerCase().trim();
 
-    if (!cleanEmail) {
-      toast.error('Por favor ingresá un correo electrónico.');
+    if (!cleanEmail || !isValidEmail(cleanEmail)) {
+      toast.error('Por favor ingresá un correo electrónico válido.');
       return;
     }
 
@@ -398,31 +459,31 @@ export default function ProfessionalChat(): React.ReactElement {
       handleSelectContact(existsAlready);
       setShowAddModal(false);
       setInputEmail('');
+      setInputName('');
+      setInputProfession('');
+      setInputLicense('');
       toast.success(`Chat con ${existsAlready.name} abierto.`);
       return;
     }
 
-    const registeredEmails = getRegisteredEmails();
-    const isRegistered = registeredEmails.includes(cleanEmail);
-
-    if (!isRegistered) {
-      toast.error(
-        '🛑 Este correo no pertenece a un usuario registrado en la plataforma. Solo podés chatear con colegas registrados.',
-        { duration: 5000 }
-      );
-      return;
-    }
-
-    let foundName = cleanEmail.split('@')[0].replace(/\./g, ' ');
+    let foundName = inputName.trim() || cleanEmail.split('@')[0].replace(/[._-]+/g, ' ');
     foundName = foundName.charAt(0).toUpperCase() + foundName.slice(1);
-    let foundProfession = 'Profesional HyS Registrado';
+    let foundProfession = inputProfession.trim() || 'Profesional / Colega HyS';
+    let foundLicense = inputLicense.trim() || undefined;
 
     try {
-      const legajos = JSON.parse(localStorage.getItem('legajos_cache') || '[]');
-      const foundLeg = legajos.find((l: any) => String(l.email).toLowerCase().trim() === cleanEmail);
+      const legajos = safeGetLocalStorage<any[]>('legajos_cache', []);
+      const foundLeg = legajos.find((l: any) => String(l.email || '').toLowerCase().trim() === cleanEmail);
       if (foundLeg) {
-        if (foundLeg.name) foundName = foundLeg.name;
-        if (foundLeg.jobTitle || foundLeg.puesto) foundProfession = foundLeg.jobTitle || foundLeg.puesto;
+        if (!inputName.trim() && foundLeg.name) foundName = foundLeg.name;
+        if (!inputProfession.trim() && (foundLeg.jobTitle || foundLeg.puesto)) foundProfession = foundLeg.jobTitle || foundLeg.puesto;
+      }
+
+      const contractors = safeGetLocalStorage<any[]>('contractors_matrix_companies', []);
+      const foundCont = contractors.find((c: any) => String(c.contactEmail || '').toLowerCase().trim() === cleanEmail);
+      if (foundCont) {
+        if (!inputName.trim() && foundCont.name) foundName = foundCont.name;
+        if (!inputProfession.trim()) foundProfession = `Contratista • CUIT ${foundCont.cuit || '-'}`;
       }
     } catch (e) {}
 
@@ -431,6 +492,7 @@ export default function ProfessionalChat(): React.ReactElement {
       name: foundName,
       profession: foundProfession,
       email: cleanEmail,
+      license: foundLicense,
       isOnline: true,
       lastSeen: 'En línea ahora',
       avatarColor: 'from-[#00a884] to-[#008069]',
@@ -443,64 +505,48 @@ export default function ProfessionalChat(): React.ReactElement {
     handleSelectContact(newContact);
     setShowAddModal(false);
     setInputEmail('');
+    setInputName('');
+    setInputProfession('');
+    setInputLicense('');
     toast.success(`¡Contacto ${newContact.name} agregado a Mensajería PRO!`);
   };
 
   const loadUserDocuments = () => {
-    const safeParse = (key: string) => {
-      try {
-        return JSON.parse(localStorage.getItem(key) || '[]');
-      } catch {
-        return [];
-      }
-    };
+    setDocSearchQuery('');
+    setUserDocs(collectAttachableDocuments());
+  };
 
-    const constructionPrograms = safeParse('construction_safety_programs_db').map((item: any) => ({
-      id: item.id || `obra-${Date.now()}`,
-      cat: 'construction',
-      title: `Programa de Seguridad — ${item.contractorName || 'Obra'}`,
-      subtitle: `${item.siteAddress || 'Obra'} • ${item.programNumber || 'Res. 51/97'}`,
-      typeLabel: 'Programa Obra SRT',
-      date: item.startDate || 'Reciente'
-    }));
+  const handleExportTranscript = () => {
+    if (!selectedColleague) return;
+    const msgs = messages[selectedColleague.uid] || [];
+    if (msgs.length === 0) {
+      toast('No hay mensajes para exportar en esta conversación.');
+      return;
+    }
+    const content = buildChatTranscript(
+      selectedColleague,
+      msgs,
+      currentUser?.displayName || 'Profesional HyS'
+    );
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `Acta_Chat_${selectedColleague.name.replace(/[^a-zA-Z0-9]/g, '_')}_${getLocalTodayIso()}.txt`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast.success('Acta de conversación exportada (.txt)');
+  };
 
-    const ats = safeParse('ats_history').map((item: any) => ({
-      id: item.id || `ats-${Date.now()}`,
-      cat: 'ats',
-      title: item.empresa || 'Análisis de Trabajo Seguro',
-      subtitle: `${item.obra || 'Obra General'} • ${item.tarea || 'ATS'}`,
-      typeLabel: 'ATS',
-      date: item.fecha || 'Reciente'
-    }));
-
-    const fireload = safeParse('fireload_history').map((item: any) => ({
-      id: item.id || `fire-${Date.now()}`,
-      cat: 'fireload',
-      title: item.empresa || 'Estudio de Carga de Fuego',
-      subtitle: item.sector || 'Sector General',
-      typeLabel: 'Carga de Fuego',
-      date: item.createdAt || 'Reciente'
-    }));
-
-    const checklists = safeParse('tool_checklists_history').map((item: any) => ({
-      id: item.id || `chk-${Date.now()}`,
-      cat: 'checklist',
-      title: item.equipo || 'Checklist de Inspección',
-      subtitle: item.empresa || 'Empresa',
-      typeLabel: 'Checklist',
-      date: item.fecha || 'Reciente'
-    }));
-
-    const medicals = safeParse('ehs_medical_db').map((item: any) => ({
-      id: item.id || `med-${Date.now()}`,
-      cat: 'medical',
-      title: `Aptitud Médica — ${item.workerName}`,
-      subtitle: `DNI: ${item.dni} • ${item.result}`,
-      typeLabel: 'Aptitud Médica',
-      date: item.examDate || 'Reciente'
-    }));
-
-    setUserDocs([...constructionPrograms, ...ats, ...fireload, ...checklists, ...medicals]);
+  const handleClearChat = () => {
+    if (!selectedColleague) return;
+    const uid = selectedColleague.uid;
+    setMessages(prev => ({ ...prev, [uid]: [] }));
+    setContacts(prev =>
+      prev.map(c => (c.uid === uid ? { ...c, lastMsg: 'Historial limpiado', lastTime: 'Ahora' } : c))
+    );
+    setConfirmClearChat(false);
+    toast.success('Historial de conversación limpiado');
   };
 
   const triggerSimulatedReply = (colleague: Colleague, isAttachment: boolean) => {
@@ -508,8 +554,10 @@ export default function ProfessionalChat(): React.ReactElement {
     if (!colleague.isOnline) return;
     if (!colleague.uid.startsWith('colleague_demo_')) return;
 
+    if (replyTimerRef.current) clearTimeout(replyTimerRef.current);
     setTypingColleagueId(colleague.uid);
-    setTimeout(() => {
+    replyTimerRef.current = setTimeout(() => {
+      replyTimerRef.current = null;
       setTypingColleagueId(null);
       const replyText = isAttachment
         ? `¡Recibido el documento PDF! Ya lo descargo para revisarlo y dejarte la conformidad firmada. 👍`
@@ -528,15 +576,11 @@ export default function ProfessionalChat(): React.ReactElement {
         [colleague.uid]: [...(prev[colleague.uid] || []), replyMsg]
       }));
       setContacts(prev =>
-        prev.map(c =>
-          c.uid === colleague.uid
-            ? {
-                ...c,
-                lastMsg: replyText,
-                lastTime: new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
-              }
-            : c
-        )
+        bumpContactToTop(prev, colleague.uid, c => ({
+          ...c,
+          lastMsg: replyText,
+          lastTime: new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
+        }))
       );
     }, 1500);
   };
@@ -564,15 +608,11 @@ export default function ProfessionalChat(): React.ReactElement {
     }));
 
     setContacts(prev =>
-      prev.map(c =>
-        c.uid === colleague.uid
-          ? {
-              ...c,
-              lastMsg: trimmed,
-              lastTime: new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
-            }
-          : c
-      )
+      bumpContactToTop(prev, colleague.uid, c => ({
+        ...c,
+        lastMsg: trimmed,
+        lastTime: new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
+      }))
     );
 
     setInputText('');
@@ -631,15 +671,11 @@ export default function ProfessionalChat(): React.ReactElement {
     }));
 
     setContacts(prev =>
-      prev.map(c =>
-        c.uid === colleague.uid
-          ? {
-              ...c,
-              lastMsg: `📄 PDF: ${doc.title}`,
-              lastTime: new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
-            }
-          : c
-      )
+      bumpContactToTop(prev, colleague.uid, c => ({
+        ...c,
+        lastMsg: `📄 PDF: ${doc.title}`,
+        lastTime: new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
+      }))
     );
 
     toast.success('¡Documento PDF enviado al chat!');
@@ -1092,7 +1128,26 @@ export default function ProfessionalChat(): React.ReactElement {
                   </div>
 
                   {/* Acciones del Chat Activo + Sello Logo HYS */}
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <button
+                      onClick={handleExportTranscript}
+                      style={{ backgroundColor: '#2a3942', color: '#e9edef' }}
+                      className="px-2.5 py-1.5 rounded-lg hover:opacity-90 font-semibold text-xs flex items-center gap-1.5 border border-[#374248] cursor-pointer transition-all"
+                      title="Descargar acta de conversación (.txt)"
+                    >
+                      <Download size={14} className="text-[#00a884]" />
+                      <span className="hidden md:inline">Acta</span>
+                    </button>
+
+                    <button
+                      onClick={() => setConfirmClearChat(true)}
+                      style={{ backgroundColor: '#2a3942', color: '#e9edef' }}
+                      className="px-2.5 py-1.5 rounded-lg hover:opacity-90 font-semibold text-xs flex items-center gap-1 border border-[#374248] cursor-pointer transition-all"
+                      title="Vaciar historial de este chat"
+                    >
+                      <Trash2 size={14} className="text-rose-400" />
+                    </button>
+
                     <button
                       onClick={handleSendEmailDirectly}
                       style={{ backgroundColor: '#2a3942', color: '#e9edef' }}
@@ -1415,15 +1470,15 @@ export default function ProfessionalChat(): React.ReactElement {
             <div className="p-3 rounded-xl bg-[#111b21] border border-[#00a884]/30 flex items-start gap-2.5 text-xs text-[#d1d7db]">
               <AlertCircle size={18} className="shrink-0 mt-0.5 text-[#00a884]" />
               <span>
-                Podés iniciar conversación con cualquier profesional registrado en{' '}
-                <strong>Asistente HYS</strong> o cargado en tu nómina de legajos.
+                Agregá cualquier colega, cliente o contratista por su correo electrónico. Si ya figura en tus{' '}
+                <strong>Legajos</strong> o <strong>Contratistas</strong>, sus datos se completan automáticamente.
               </span>
             </div>
 
-            <form onSubmit={handleAddContactSubmit} className="space-y-4">
+            <form onSubmit={handleAddContactSubmit} className="space-y-3">
               <div>
-                <label className="block text-xs font-bold text-[#d1d7db] uppercase mb-1.5">
-                  Correo Electrónico del Profesional *
+                <label className="block text-xs font-bold text-[#d1d7db] uppercase mb-1">
+                  Correo Electrónico del Colega *
                 </label>
                 <div className="relative">
                   <Mail size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8696a0]" />
@@ -1432,9 +1487,52 @@ export default function ProfessionalChat(): React.ReactElement {
                     type="email"
                     value={inputEmail}
                     onChange={e => setInputEmail(e.target.value)}
-                    placeholder="ejemplo: carlos.mendoza@hys.com"
+                    placeholder="ejemplo: ing.perez@empresa.com"
                     style={{ backgroundColor: '#111b21', color: '#e9edef' }}
                     className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-[#2a3942] text-sm font-medium placeholder-[#8696a0] focus:ring-2 focus:ring-[#00a884] outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-[#d1d7db] uppercase mb-1">
+                  Nombre y Apellido (Opcional)
+                </label>
+                <input
+                  type="text"
+                  value={inputName}
+                  onChange={e => setInputName(e.target.value)}
+                  placeholder="Ej: Ing. Laura Fernández"
+                  style={{ backgroundColor: '#111b21', color: '#e9edef' }}
+                  className="w-full px-3.5 py-2 rounded-xl border border-[#2a3942] text-sm font-medium placeholder-[#8696a0] focus:ring-2 focus:ring-[#00a884] outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-bold text-[#d1d7db] uppercase mb-1">
+                    Especialidad / Cargo
+                  </label>
+                  <input
+                    type="text"
+                    value={inputProfession}
+                    onChange={e => setInputProfession(e.target.value)}
+                    placeholder="Ej: Lic. HyS / Médico Laboral"
+                    style={{ backgroundColor: '#111b21', color: '#e9edef' }}
+                    className="w-full px-3 py-2 rounded-xl border border-[#2a3942] text-xs font-medium placeholder-[#8696a0] focus:ring-2 focus:ring-[#00a884] outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#d1d7db] uppercase mb-1">
+                    Matrícula
+                  </label>
+                  <input
+                    type="text"
+                    value={inputLicense}
+                    onChange={e => setInputLicense(e.target.value)}
+                    placeholder="Ej: MP-7410"
+                    style={{ backgroundColor: '#111b21', color: '#e9edef' }}
+                    className="w-full px-3 py-2 rounded-xl border border-[#2a3942] text-xs font-medium placeholder-[#8696a0] focus:ring-2 focus:ring-[#00a884] outline-none"
                   />
                 </div>
               </div>
@@ -1487,15 +1585,43 @@ export default function ProfessionalChat(): React.ReactElement {
               </button>
             </div>
 
+            <div className="relative">
+              <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8696a0]" />
+              <input
+                type="text"
+                value={docSearchQuery}
+                onChange={e => setDocSearchQuery(e.target.value)}
+                placeholder="Buscar por título, empresa o tipo de informe..."
+                style={{ backgroundColor: '#111b21', color: '#e9edef' }}
+                className="w-full pl-10 pr-4 py-2 rounded-xl border border-[#2a3942] text-xs font-medium placeholder-[#8696a0] outline-none focus:ring-1 focus:ring-[#00a884]"
+              />
+            </div>
+
             <div className="flex-1 overflow-y-auto flex flex-col gap-2 pr-1 custom-scrollbar">
-              {userDocs.length === 0 ? (
-                <div className="p-8 text-center text-xs text-[#8696a0]">
-                  No tenés informes guardados todavía. Creá un Programa de Seguridad, ATS, Carga de Fuego o Checklist para enviarlo por acá.
-                </div>
-              ) : (
-                userDocs.map(doc => (
+              {(() => {
+                const q = docSearchQuery.trim().toLowerCase();
+                const visibleDocs = q
+                  ? userDocs.filter(
+                      d =>
+                        String(d.title || '').toLowerCase().includes(q) ||
+                        String(d.subtitle || '').toLowerCase().includes(q) ||
+                        String(d.typeLabel || '').toLowerCase().includes(q)
+                    )
+                  : userDocs;
+
+                if (visibleDocs.length === 0) {
+                  return (
+                    <div className="p-8 text-center text-xs text-[#8696a0]">
+                      {userDocs.length === 0
+                        ? 'No tenés informes guardados todavía. Creá un Informe Técnico, Programa de Seguridad, ATS, PTAR, Carga de Fuego o Checklist para enviarlo por acá.'
+                        : 'No se encontraron informes que coincidan con tu búsqueda.'}
+                    </div>
+                  );
+                }
+
+                return visibleDocs.map(doc => (
                   <button
-                    key={doc.id}
+                    key={`${doc.cat}-${doc.id}`}
                     onClick={() => handleAttachDocument(doc)}
                     style={{ backgroundColor: '#111b21', borderColor: '#2a3942' }}
                     className="p-3.5 rounded-2xl border hover:border-[#00a884] text-left transition-all flex items-center justify-between cursor-pointer group"
@@ -1520,12 +1646,21 @@ export default function ProfessionalChat(): React.ReactElement {
                       Enviar PDF →
                     </span>
                   </button>
-                ))
-              )}
+                ));
+              })()}
             </div>
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={confirmClearChat}
+        onClose={() => setConfirmClearChat(false)}
+        onConfirm={handleClearChat}
+        title="¿Vaciar historial del chat?"
+        message={`Se eliminarán todos los mensajes de la conversación con ${selectedColleague?.name || 'este contacto'}. Esta acción no se puede deshacer.`}
+        iconEmoji="🧹"
+      />
     </div>
   );
 }

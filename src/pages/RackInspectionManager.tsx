@@ -7,6 +7,18 @@ import {
   Building, Wrench, Ban, Printer
 } from 'lucide-react';
 import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
+import { safeGetLocalStorage } from '../utils/storageHelper';
+import {
+  getRackLocalTodayIso,
+  getRackDatePlusOneYear,
+  evaluateRackInspectionValidity,
+  filterRacksByCompany,
+  evaluateIram38500Deformation,
+  buildRackInspectionCapaPayload,
+  buildExpiredRackCapaPayload,
+  escapeCsvCell,
+} from '../utils/rackHelpers';
 import PremiumHeader from '../components/PremiumHeader';
 import AnimatedPage from '../components/AnimatedPage';
 import ConfirmModal from '../components/ConfirmModal';
@@ -36,6 +48,7 @@ const STORAGE_INSPECTIONS_KEY = 'hys_rack_inspections_data';
 
 export default function RackInspectionManager(): React.ReactElement | null {
   const { activeCompany } = useCompany();
+  const { syncCollection, syncPulse } = useSync();
 
   // Tabs principales
   const [activeTab, setActiveTab] = useState<'racks' | 'inspections' | 'criteria'>('racks');
@@ -65,8 +78,8 @@ export default function RackInspectionManager(): React.ReactElement | null {
     totalLevels: 4,
     maxBayLoadKg: 12000,
     maxLevelLoadKg: 2000,
-    lastInspectionDate: new Date().toISOString().split('T')[0],
-    nextInspectionDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+    lastInspectionDate: getRackLocalTodayIso(),
+    nextInspectionDate: getRackDatePlusOneYear(),
     currentStatus: 'conforme'
   });
 
@@ -77,7 +90,7 @@ export default function RackInspectionManager(): React.ReactElement | null {
       rackId: '',
       rackCode: '',
       warehouseSector: '',
-      inspectionDate: new Date().toISOString().split('T')[0],
+      inspectionDate: getRackLocalTodayIso(),
       inspectorTitle: pro.profession || 'INSPECTOR TÉCNICO IRAM 38500',
       inspectorName: pro.name || 'Lic. en Higiene y Seguridad',
       inspectorRegistration: pro.license || 'Mat. HyS Profesional',
@@ -117,49 +130,87 @@ export default function RackInspectionManager(): React.ReactElement | null {
   const [calcMeasuredMm, setCalcMeasuredMm] = useState<number>(4.0);
   const [calcBeamLengthM, setCalcBeamLengthM] = useState<number>(2.7);
 
-  // Carga inicial LocalStorage
+  // Carga inicial LocalStorage + sincronización
   useEffect(() => {
-    try {
-      const storedRacks = localStorage.getItem(STORAGE_RACKS_KEY);
-      if (storedRacks) {
-        setRacks(JSON.parse(storedRacks));
-      } else {
-        setRacks(DEFAULT_RACKS);
-        localStorage.setItem(STORAGE_RACKS_KEY, JSON.stringify(DEFAULT_RACKS));
-      }
+    const loadData = () => {
+      try {
+        const storedRacks = localStorage.getItem(STORAGE_RACKS_KEY);
+        if (storedRacks) {
+          const parsed = safeGetLocalStorage<RackSystem[]>(STORAGE_RACKS_KEY, DEFAULT_RACKS);
+          setRacks(Array.isArray(parsed) ? parsed : DEFAULT_RACKS);
+        } else {
+          setRacks(DEFAULT_RACKS);
+          localStorage.setItem(STORAGE_RACKS_KEY, JSON.stringify(DEFAULT_RACKS));
+        }
 
-      const storedInspections = localStorage.getItem(STORAGE_INSPECTIONS_KEY);
-      if (storedInspections) {
-        setInspections(JSON.parse(storedInspections));
-      } else {
+        const storedInspections = localStorage.getItem(STORAGE_INSPECTIONS_KEY);
+        if (storedInspections) {
+          const parsed = safeGetLocalStorage<RackInspectionReport[]>(STORAGE_INSPECTIONS_KEY, DEFAULT_RACK_INSPECTIONS);
+          setInspections(Array.isArray(parsed) ? parsed : DEFAULT_RACK_INSPECTIONS);
+        } else {
+          setInspections(DEFAULT_RACK_INSPECTIONS);
+          localStorage.setItem(STORAGE_INSPECTIONS_KEY, JSON.stringify(DEFAULT_RACK_INSPECTIONS));
+        }
+      } catch {
+        setRacks(DEFAULT_RACKS);
         setInspections(DEFAULT_RACK_INSPECTIONS);
-        localStorage.setItem(STORAGE_INSPECTIONS_KEY, JSON.stringify(DEFAULT_RACK_INSPECTIONS));
       }
-    } catch {
-      setRacks(DEFAULT_RACKS);
-      setInspections(DEFAULT_RACK_INSPECTIONS);
-    }
-  }, []);
+    };
+
+    loadData();
+    window.addEventListener('storage', loadData);
+    return () => window.removeEventListener('storage', loadData);
+  }, [syncPulse]);
 
   const saveRacks = (updated: RackSystem[]) => {
     setRacks(updated);
     localStorage.setItem(STORAGE_RACKS_KEY, JSON.stringify(updated));
+    syncCollection(STORAGE_RACKS_KEY, updated);
   };
 
   const saveInspections = (updated: RackInspectionReport[]) => {
     setInspections(updated);
     localStorage.setItem(STORAGE_INSPECTIONS_KEY, JSON.stringify(updated));
+    syncCollection(STORAGE_INSPECTIONS_KEY, updated);
+  };
+
+  const companyRacks = useMemo(
+    () => filterRacksByCompany(racks, activeCompany),
+    [racks, activeCompany]
+  );
+
+  const companyInspections = useMemo(
+    () => filterRacksByCompany(inspections, activeCompany),
+    [inspections, activeCompany]
+  );
+
+  const handleCreateInspectionCapa = (insp: RackInspectionReport) => {
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const payload = buildRackInspectionCapaPayload(insp, activeCompany?.name);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success('Acción Correctiva (CAPA) generada por inspección IRAM 38500');
+  };
+
+  const handleCreateExpiredRackCapa = (rack: RackSystem) => {
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const payload = buildExpiredRackCapaPayload(rack, activeCompany?.name);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success(`CAPA creada por inspección anual vencida en ${rack.rackCode}`);
   };
 
   // KPIs
-  const totalRacks = racks.length;
-  const greenRacks = racks.filter(r => r.currentStatus === 'conforme').length;
-  const amberRacks = racks.filter(r => r.currentStatus === 'riesgo_ambar').length;
-  const redRacks = racks.filter(r => r.currentStatus === 'peligro_rojo').length;
+  const totalRacks = companyRacks.length;
+  const greenRacks = companyRacks.filter(r => r.currentStatus === 'conforme').length;
+  const amberRacks = companyRacks.filter(r => r.currentStatus === 'riesgo_ambar').length;
+  const redRacks = companyRacks.filter(r => r.currentStatus === 'peligro_rojo').length;
 
   // Filtrado de racks
   const filteredRacks = useMemo(() => {
-    return racks.filter(r => {
+    return companyRacks.filter(r => {
       const matchesSearch =
         r.rackCode.toLowerCase().includes(searchTerm.toLowerCase()) ||
         r.warehouseSector.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -167,11 +218,11 @@ export default function RackInspectionManager(): React.ReactElement | null {
       const matchesStatus = filterStatus === 'all' || r.currentStatus === filterStatus;
       return matchesSearch && matchesStatus;
     });
-  }, [racks, searchTerm, filterStatus]);
+  }, [companyRacks, searchTerm, filterStatus]);
 
   // Filtrado de inspecciones
   const filteredInspections = useMemo(() => {
-    return inspections.filter(i => {
+    return companyInspections.filter(i => {
       const matchesSearch =
         i.rackCode.toLowerCase().includes(searchTerm.toLowerCase()) ||
         i.warehouseSector.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -183,13 +234,13 @@ export default function RackInspectionManager(): React.ReactElement | null {
         (filterStatus === 'peligro_rojo' && i.overallResult === 'peligro_rojo_descarga_inmediata');
       return matchesSearch && matchesStatus;
     });
-  }, [inspections, searchTerm, filterStatus]);
+  }, [companyInspections, searchTerm, filterStatus]);
 
   // Manejo de Rack (Crear/Editar)
   const handleOpenCreateRackModal = () => {
     setEditingRack(null);
     setRackForm({
-      rackCode: `RACK-${String(racks.length + 1).padStart(2, '0')}`,
+      rackCode: `RACK-${String(companyRacks.length + 1).padStart(2, '0')}`,
       warehouseSector: 'Nave Central - Pasillo 01',
       rackType: 'selectivo',
       manufacturer: 'Mecalux / Estantería Metálica',
@@ -198,8 +249,8 @@ export default function RackInspectionManager(): React.ReactElement | null {
       totalLevels: 4,
       maxBayLoadKg: 12000,
       maxLevelLoadKg: 2000,
-      lastInspectionDate: new Date().toISOString().split('T')[0],
-      nextInspectionDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      lastInspectionDate: getRackLocalTodayIso(),
+      nextInspectionDate: getRackDatePlusOneYear(),
       currentStatus: 'conforme'
     });
     setShowRackModal(true);
@@ -227,6 +278,7 @@ export default function RackInspectionManager(): React.ReactElement | null {
           ? ({
               ...r,
               ...rackForm,
+              companyId: r.companyId || activeCompany?.id,
               rackType: typeKey,
               rackTypeLabel: typeLabel
             } as RackSystem)
@@ -238,6 +290,7 @@ export default function RackInspectionManager(): React.ReactElement | null {
       const newRack: RackSystem = {
         ...(rackForm as RackSystem),
         id: `rack-${Date.now()}`,
+        companyId: activeCompany?.id,
         rackType: typeKey,
         rackTypeLabel: typeLabel,
         currentStatus: rackForm.currentStatus || 'conforme'
@@ -251,7 +304,7 @@ export default function RackInspectionManager(): React.ReactElement | null {
 
   // Manejo de Inspección
   const handleOpenCreateInspectionModal = (targetRack?: RackSystem) => {
-    const defaultTarget = targetRack || racks[0];
+    const defaultTarget = targetRack || companyRacks[0];
     if (!defaultTarget) {
       toast.error('Debe registrar al menos una estantería antes de inspeccionar');
       return;
@@ -262,7 +315,7 @@ export default function RackInspectionManager(): React.ReactElement | null {
       rackId: defaultTarget.id,
       rackCode: defaultTarget.rackCode,
       warehouseSector: defaultTarget.warehouseSector,
-      inspectionDate: new Date().toISOString().split('T')[0],
+      inspectionDate: getRackLocalTodayIso(),
       inspectorTitle: pro.profession || 'INSPECTOR TÉCNICO IRAM 38500',
       inspectorName: pro.name || 'Lic. en Higiene y Seguridad',
       inspectorRegistration: pro.license || 'Mat. HyS Profesional',
@@ -375,7 +428,8 @@ export default function RackInspectionManager(): React.ReactElement | null {
     const newReport: RackInspectionReport = {
       ...(inspectionForm as RackInspectionReport),
       id: `insp-${Date.now()}`,
-      createdAt: new Date().toISOString().split('T')[0]
+      companyId: activeCompany?.id,
+      createdAt: getRackLocalTodayIso()
     };
 
     saveInspections([newReport, ...inspections]);
@@ -394,7 +448,7 @@ export default function RackInspectionManager(): React.ReactElement | null {
             ...r,
             currentStatus: newRackStatus as any,
             lastInspectionDate: newReport.inspectionDate,
-            nextInspectionDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+            nextInspectionDate: getRackDatePlusOneYear(newReport.inspectionDate)
           }
         : r
     );
@@ -449,67 +503,56 @@ export default function RackInspectionManager(): React.ReactElement | null {
 
   // Exportar a CSV
   const handleExportCSV = () => {
-    if (racks.length === 0) {
+    if (companyRacks.length === 0) {
       toast.error('No hay datos para exportar');
       return;
     }
 
-    const headers = ['Código', 'Sector', 'Tipo', 'Fabricante', 'Año', 'Vanos', 'Niveles', 'Carga Nivel (Kg)', 'Carga Vano (Kg)', 'Estado'];
-    const rows = racks.map(r => [
-      r.rackCode,
-      `"${r.warehouseSector}"`,
-      r.rackTypeLabel,
-      r.manufacturer,
-      r.installationYear,
-      r.totalBays,
-      r.totalLevels,
-      r.maxLevelLoadKg,
-      r.maxBayLoadKg,
-      r.currentStatus
+    const headers = [
+      'Código',
+      'Sector',
+      'Tipo',
+      'Fabricante',
+      'Año',
+      'Vanos',
+      'Niveles',
+      'Carga Nivel (Kg)',
+      'Carga Vano (Kg)',
+      'Última Inspección',
+      'Próxima Inspección',
+      'Estado',
+    ];
+    const rows = companyRacks.map(r => [
+      escapeCsvCell(r.rackCode),
+      escapeCsvCell(r.warehouseSector),
+      escapeCsvCell(r.rackTypeLabel),
+      escapeCsvCell(r.manufacturer),
+      escapeCsvCell(r.installationYear),
+      escapeCsvCell(r.totalBays),
+      escapeCsvCell(r.totalLevels),
+      escapeCsvCell(r.maxLevelLoadKg),
+      escapeCsvCell(r.maxBayLoadKg),
+      escapeCsvCell(r.lastInspectionDate),
+      escapeCsvCell(r.nextInspectionDate),
+      escapeCsvCell(r.currentStatus),
     ]);
 
-    const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const csvContent = '\uFEFF' + [headers.map(escapeCsvCell).join(','), ...rows.map(r => r.join(','))].join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `Inventario_Racks_IRAM38500_${new Date().toISOString().split('T')[0]}.csv`;
+    link.download = `Inventario_Racks_IRAM38500_${getRackLocalTodayIso()}.csv`;
     link.click();
     URL.revokeObjectURL(url);
     toast.success('Inventario de estanterías descargado en CSV');
   };
 
   // Cálculo en vivo de la calculadora IRAM
-  const calcResult = useMemo(() => {
-    if (calcComponent === 'puntal_trans') {
-      const tol = IRAM_38500_LIMITS.puntalLongitudinal.amberThresholdMm; // 3mm
-      const red = IRAM_38500_LIMITS.puntalLongitudinal.redThresholdMm; // 6mm
-      if (calcMeasuredMm >= red) {
-        return { level: 'rojo', label: 'NIVEL ROJO (Peligro Crítico)', tol, text: 'Deformación crítica. Descarga inmediata obligatoria del vano.' };
-      } else if (calcMeasuredMm > tol) {
-        return { level: 'ambar', label: 'NIVEL ÁMBAR (Reparar < 4 sem)', tol, text: 'Supera tolerancia admisible. Prohibido volver a cargar al retirar pallet.' };
-      }
-      return { level: 'verde', label: 'NIVEL VERDE (Vigilancia)', tol, text: 'Dentro de la tolerancia admisible de 3.0 mm según IRAM 38500.' };
-    } else if (calcComponent === 'puntal_long') {
-      const tol = IRAM_38500_LIMITS.puntalTransversal.amberThresholdMm; // 5mm
-      const red = IRAM_38500_LIMITS.puntalTransversal.redThresholdMm; // 10mm
-      if (calcMeasuredMm >= red) {
-        return { level: 'rojo', label: 'NIVEL ROJO (Peligro Crítico)', tol, text: 'Deformación crítica en plano del pasillo. Descarga inmediata.' };
-      } else if (calcMeasuredMm > tol) {
-        return { level: 'ambar', label: 'NIVEL ÁMBAR (Reparar < 4 sem)', tol, text: 'Supera tolerancia admisible de 5.0 mm. Reparación obligatoria.' };
-      }
-      return { level: 'verde', label: 'NIVEL VERDE (Vigilancia)', tol, text: 'Dentro de la tolerancia admisible de 5.0 mm según IRAM 38500.' };
-    } else {
-      // Larguero: L / 200
-      const tol = (calcBeamLengthM * 1000) / 200;
-      if (calcMeasuredMm > tol * 1.5) {
-        return { level: 'rojo', label: 'NIVEL ROJO (Flecha Excesiva)', tol: Number(tol.toFixed(1)), text: 'Flecha supera ampliamente L/200. Riesgo de flexión irreversible o desenganche.' };
-      } else if (calcMeasuredMm > tol) {
-        return { level: 'ambar', label: 'NIVEL ÁMBAR (Flecha Superior)', tol: Number(tol.toFixed(1)), text: `Supera la flecha elástica admisible de ${tol.toFixed(1)} mm (L/200). Reducir carga.` };
-      }
-      return { level: 'verde', label: 'NIVEL VERDE (Conforme)', tol: Number(tol.toFixed(1)), text: `Flecha dentro del límite elástico admisible L/200 (${tol.toFixed(1)} mm).` };
-    }
-  }, [calcComponent, calcMeasuredMm, calcBeamLengthM]);
+  const calcResult = useMemo(
+    () => evaluateIram38500Deformation(calcComponent, calcMeasuredMm, calcBeamLengthM),
+    [calcComponent, calcMeasuredMm, calcBeamLengthM]
+  );
 
   return (
     <AnimatedPage>
@@ -602,7 +645,7 @@ export default function RackInspectionManager(): React.ReactElement | null {
             }`}
           >
             <Boxes className="w-4 h-4" />
-            Inventario de Racks ({racks.length})
+            Inventario de Racks ({companyRacks.length})
           </button>
           <button
             onClick={() => setActiveTab('inspections')}
@@ -611,7 +654,7 @@ export default function RackInspectionManager(): React.ReactElement | null {
             }`}
           >
             <ShieldCheck className="w-4 h-4" />
-            Protocolos de Inspección IRAM ({inspections.length})
+            Protocolos de Inspección IRAM ({companyInspections.length})
           </button>
           <button
             onClick={() => setActiveTab('criteria')}
@@ -667,6 +710,9 @@ export default function RackInspectionManager(): React.ReactElement | null {
                 {filteredRacks.map(rack => {
                   const isRed = rack.currentStatus === 'peligro_rojo';
                   const isAmber = rack.currentStatus === 'riesgo_ambar';
+                  const validity = evaluateRackInspectionValidity(rack.nextInspectionDate);
+                  const isExpired = validity.status === 'expired';
+                  const isExpiring = validity.status === 'expiring';
 
                   return (
                     <div
@@ -675,21 +721,33 @@ export default function RackInspectionManager(): React.ReactElement | null {
                     >
                       <div>
                         {/* Header tarjeta */}
-                        <div className="flex items-center justify-between gap-2 mb-3">
+                        <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
                           <span className="font-mono text-sm font-black px-3 py-1 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/30">
                             {rack.rackCode}
                           </span>
-                          <span
-                            className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider ${
-                              isRed
-                                ? 'bg-rose-500/20 text-rose-400 border border-rose-500/40 animate-pulse'
-                                : isAmber
-                                ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
-                                : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-                            }`}
-                          >
-                            {isRed ? 'Semáforo Rojo' : isAmber ? 'Semáforo Ámbar' : 'Conforme'}
-                          </span>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span
+                              className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider ${
+                                isRed
+                                  ? 'bg-rose-500/20 text-rose-400 border border-rose-500/40 animate-pulse'
+                                  : isAmber
+                                  ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
+                                  : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+                              }`}
+                            >
+                              {isRed ? 'Semáforo Rojo' : isAmber ? 'Semáforo Ámbar' : 'Conforme'}
+                            </span>
+                            {isExpired && (
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase bg-rose-600 text-white">
+                                Insp. Vencida
+                              </span>
+                            )}
+                            {isExpiring && (
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase bg-amber-500 text-slate-950">
+                                Vence en {validity.daysRemaining}d
+                              </span>
+                            )}
+                          </div>
                         </div>
 
                         <h3 className="font-bold text-white text-base mb-1">
@@ -727,7 +785,7 @@ export default function RackInspectionManager(): React.ReactElement | null {
 
                         <div className="text-[11px] text-slate-400 flex items-center justify-between mb-4 px-1">
                           <span>Última Insp: {rack.lastInspectionDate}</span>
-                          <span className={new Date(rack.nextInspectionDate) < new Date() ? 'text-rose-400 font-semibold' : ''}>
+                          <span className={isExpired ? 'text-rose-400 font-semibold' : isExpiring ? 'text-amber-400 font-semibold' : ''}>
                             Vence: {rack.nextInspectionDate}
                           </span>
                         </div>
@@ -742,6 +800,17 @@ export default function RackInspectionManager(): React.ReactElement | null {
                           <ShieldCheck className="w-3.5 h-3.5" />
                           Inspeccionar
                         </button>
+
+                        {isExpired && (
+                          <button
+                            onClick={() => handleCreateExpiredRackCapa(rack)}
+                            title="Generar CAPA por inspección anual vencida"
+                            className="py-2 px-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-600 text-rose-400 hover:text-white border border-rose-500/30 text-xs font-bold transition-all flex items-center gap-1"
+                          >
+                            <ShieldAlert className="w-3.5 h-3.5" />
+                            CAPA
+                          </button>
+                        )}
 
                         <div className="flex items-center gap-1">
                           <button
@@ -843,6 +912,15 @@ export default function RackInspectionManager(): React.ReactElement | null {
 
                       {/* Botones de acción del protocolo */}
                       <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-800">
+                        {(isRed || isAmber) && (
+                          <button
+                            onClick={() => handleCreateInspectionCapa(insp)}
+                            title="Generar Acción Correctiva (CAPA) por desvío estructural IRAM 38500"
+                            className="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-600 text-rose-400 hover:text-white border border-rose-500/30 text-xs font-bold transition-colors flex items-center gap-1"
+                          >
+                            <ShieldAlert className="w-3.5 h-3.5" /> CAPA
+                          </button>
+                        )}
                         <button
                           onClick={() => {
                             setSelectedInspectionForDetail(insp);

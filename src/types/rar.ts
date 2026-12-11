@@ -35,6 +35,7 @@ export interface WorkerExposure {
 
 export interface RARSurvey {
   id: string;
+  companyId?: string;
   razonSocial: string;
   cuit: string;
   establecimientoNombre: string;

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Plus, Trash2, Edit3, Printer, Share2, Timer, Clock, Building2, Users } from 'lucide-react';
+import { Search, Plus, Trash2, Edit3, Printer, Share2, Timer, Clock, Building2, Users, ShieldAlert, Download } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import PremiumHeader from '../components/PremiumHeader';
 import ConfirmModal from '../components/ConfirmModal';
@@ -9,21 +9,25 @@ import EvacuationPdfGenerator from '../components/EvacuationPdfGenerator';
 import { DataTable } from '../components/DataTable';
 import AnimatedPage from '../components/AnimatedPage';
 import { usePaywall } from '../hooks/usePaywall';
+import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
+import { safeGetLocalStorage } from '../utils/storageHelper';
+import { downloadCSV } from '../services/exportCsv';
+import {
+  getEvacuationLocalTodayIso,
+  formatEvacuationLocalDate,
+  evaluateEvacuationSimulation,
+  filterEvacuationByCompany,
+  buildEvacuationCapaPayload,
+} from '../utils/evacuationHelpers';
 
-const formatDateSafe = (dateVal: any): string => {
-  if (!dateVal) return '-';
-  try {
-    const d = new Date(dateVal);
-    if (isNaN(d.getTime())) return String(dateVal);
-    return d.toLocaleDateString('es-AR');
-  } catch (e) {
-    return String(dateVal || '-');
-  }
-};
+const formatDateSafe = (dateVal: any): string => formatEvacuationLocalDate(dateVal);
 
 export default function EvacuationSimulatorHistory(): React.ReactElement | null {
   const navigate = useNavigate();
   const { requirePro } = usePaywall();
+  const { activeCompany } = useCompany();
+  const { syncCollection, syncPulse } = useSync();
   const [searchTerm, setSearchTerm] = useState('');
   const [simulations, setSimulations] = useState<any[]>([]);
   const [confirmModal, setConfirmModal] = useState({ isOpen: false, payload: null as any });
@@ -31,14 +35,19 @@ export default function EvacuationSimulatorHistory(): React.ReactElement | null 
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    try {
-      const saved = JSON.parse(localStorage.getItem('evacuation_simulator_db') || '[]');
+    const loadSimulations = () => {
+      const saved = safeGetLocalStorage<any[]>('evacuation_simulator_db', []);
       setSimulations(Array.isArray(saved) ? saved : []);
-    } catch (e) {
-      console.error('Error al cargar historial de evacuación:', e);
-      setSimulations([]);
-    }
-  }, []);
+    };
+    loadSimulations();
+    window.addEventListener('storage', loadSimulations);
+    return () => window.removeEventListener('storage', loadSimulations);
+  }, [syncPulse]);
+
+  const companySimulations = useMemo(
+    () => filterEvacuationByCompany(simulations, activeCompany),
+    [simulations, activeCompany]
+  );
 
   const handleDelete = (id: string) => {
     setConfirmModal({ isOpen: true, payload: id });
@@ -48,10 +57,20 @@ export default function EvacuationSimulatorHistory(): React.ReactElement | null 
     if (confirmModal.payload) {
       const updated = simulations.filter((p: any) => p.id !== confirmModal.payload);
       localStorage.setItem('evacuation_simulator_db', JSON.stringify(updated));
+      syncCollection('evacuation_simulator_db', updated);
       setSimulations(updated);
       toast.success('Simulación eliminada correctamente');
     }
     setConfirmModal({ isOpen: false, payload: null });
+  };
+
+  const handleCreateCapa = (sim: any) => {
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const payload = buildEvacuationCapaPayload(sim, activeCompany?.name);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success(`CAPA creada por desvío en evacuación (${sim.sector || 'Sector'})`);
   };
 
   const handleEdit = (form: any) => {
@@ -68,18 +87,43 @@ export default function EvacuationSimulatorHistory(): React.ReactElement | null 
 
   // Metrics (KPI Cards)
   const metrics = useMemo(() => {
-    const total = simulations.length;
-    const totalPeople = simulations.reduce((sum, s) => sum + (Number(s.peopleCount) || 0), 0);
-    const avgTime = total > 0 ? (simulations.reduce((sum, s) => sum + (Number(s.calculatedTime) || 0), 0) / total).toFixed(1) : '0';
-    const sectorsCount = new Set(simulations.map(s => s.sector).filter(Boolean)).size;
+    const total = companySimulations.length;
+    const totalPeople = companySimulations.reduce((sum, s) => sum + (Number(s.peopleCount) || 0), 0);
+    const avgTime = total > 0 ? (companySimulations.reduce((sum, s) => sum + (Number(s.calculatedTime) || 0), 0) / total).toFixed(1) : '0';
+    const sectorsCount = new Set(companySimulations.map(s => s.sector).filter(Boolean)).size;
 
     return { total, totalPeople, avgTime, sectorsCount };
-  }, [simulations]);
+  }, [companySimulations]);
 
-  const filteredSimulations = simulations.filter((p: any) =>
+  const filteredSimulations = companySimulations.filter((p: any) =>
+    !searchTerm.trim() ||
     (p?.sector && String(p.sector).toLowerCase().includes(searchTerm.toLowerCase())) ||
     (p?.evaluator && String(p.evaluator).toLowerCase().includes(searchTerm.toLowerCase()))
   );
+
+  const handleExportCSV = () => {
+    if (filteredSimulations.length === 0) {
+      toast.error('No hay simulaciones para exportar');
+      return;
+    }
+    const rows = filteredSimulations.map((sim: any) => {
+      const ev = evaluateEvacuationSimulation(sim);
+      return {
+        Fecha: formatDateSafe(sim.date),
+        Sector: sim.sector || 'Sector General',
+        Evaluador: sim.evaluator || '',
+        'Personas (N)': sim.peopleCount || 0,
+        'Ancho Salida (m)': sim.exitWidth || 0,
+        'Mínimo Dec. 351/79 (m)': ev.anchoMinimoReglamentarioM,
+        'Distancia (m)': sim.maxDistance || 0,
+        'Tiempo Movimiento (s)': sim.calculatedTime || 0,
+        'RSET Total (s)': ev.rsetTotalSeg,
+        'Dictamen Dec. 351/79': ev.isCompliant ? 'CONFORME' : 'NO CONFORME',
+      };
+    });
+    downloadCSV(rows, `Simulador_Evacuacion_${getEvacuationLocalTodayIso()}.csv`);
+    toast.success('Simulaciones de evacuación exportadas en CSV');
+  };
 
   // DataTable Columns definition matching Aptitudes Médicas & Extintores
   const columns = [
@@ -116,51 +160,75 @@ export default function EvacuationSimulatorHistory(): React.ReactElement | null 
       )
     },
     {
-      header: 'Tiempo Total',
+      header: 'Tiempo / Cumplimiento',
       accessor: 'calculatedTime',
-      render: (item: any) => (
-        <span style={{ backgroundColor: '#ecfdf5', color: '#059669', border: '1px solid #a7f3d0', padding: '4px 10px', borderRadius: '6px', fontWeight: '900', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <Timer size={14} /> {item.calculatedTime || 0}s
-        </span>
-      )
+      render: (item: any) => {
+        const ev = evaluateEvacuationSimulation(item);
+        const bg = ev.isCompliant ? '#ecfdf5' : (!ev.cumpleAnchoSalida || !ev.cumpleDistanciaRecorrido) ? '#fef2f2' : '#fffbeb';
+        const color = ev.isCompliant ? '#059669' : (!ev.cumpleAnchoSalida || !ev.cumpleDistanciaRecorrido) ? '#dc2626' : '#d97706';
+        const border = ev.isCompliant ? '#a7f3d0' : (!ev.cumpleAnchoSalida || !ev.cumpleDistanciaRecorrido) ? '#fecdd3' : '#fde68a';
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', alignItems: 'flex-start' }}>
+            <span style={{ backgroundColor: bg, color, border: `1px solid ${border}`, padding: '4px 10px', borderRadius: '6px', fontWeight: '900', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              <Timer size={14} /> {item.calculatedTime || 0}s · RSET {ev.rsetTotalSeg}s
+            </span>
+            <span style={{ fontSize: '10px', fontWeight: 800, color }}>
+              {ev.isCompliant ? '✓ Conforme Dec. 351/79' : '⚠ No Conforme Dec. 351/79'}
+            </span>
+          </div>
+        );
+      }
     },
     {
       header: 'Acciones',
       accessor: 'id',
-      render: (item: any) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0', overflowX: 'auto', whiteSpace: 'nowrap', minWidth: 0 }}>
-          <button
-            onClick={() => handleEdit(item)}
-            style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '4px 9px', fontSize: '11px', fontWeight: '800', borderRadius: '6px 0 0 6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '3px', flexShrink: 0 }}
-            title="Editar Simulación">
-            <Edit3 size={12} /> Editar
-          </button>
-          <span style={{ width: '1px', background: 'rgba(255,255,255,0.3)', alignSelf: 'stretch', display: 'inline-block' }} />
+      render: (item: any) => {
+        const ev = evaluateEvacuationSimulation(item);
+        return (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', overflowX: 'auto', whiteSpace: 'nowrap', minWidth: 0 }}>
+            {ev.needsCapa && (
+              <button
+                onClick={() => handleCreateCapa(item)}
+                style={{ backgroundColor: '#e11d48', color: '#ffffff', border: 'none', padding: '4px 9px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '3px', flexShrink: 0 }}
+                title="Generar Acción Correctiva (CAPA) por desvío Dec. 351/79">
+                <ShieldAlert size={12} /> CAPA
+              </button>
+            )}
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0' }}>
+              <button
+                onClick={() => handleEdit(item)}
+                style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '4px 9px', fontSize: '11px', fontWeight: '800', borderRadius: '6px 0 0 6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '3px', flexShrink: 0 }}
+                title="Editar Simulación">
+                <Edit3 size={12} /> Editar
+              </button>
+              <span style={{ width: '1px', background: 'rgba(255,255,255,0.3)', alignSelf: 'stretch', display: 'inline-block' }} />
 
-          <button
-            onClick={() => handlePrint(item)}
-            style={{ backgroundColor: '#2563eb', color: '#ffffff', border: 'none', padding: '4px 9px', fontSize: '11px', fontWeight: '800', borderRadius: '0', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '3px', flexShrink: 0 }}
-            title="Imprimir PDF">
-            <Printer size={12} /> PDF
-          </button>
-          <span style={{ width: '1px', background: 'rgba(255,255,255,0.3)', alignSelf: 'stretch', display: 'inline-block' }} />
+              <button
+                onClick={() => handlePrint(item)}
+                style={{ backgroundColor: '#2563eb', color: '#ffffff', border: 'none', padding: '4px 9px', fontSize: '11px', fontWeight: '800', borderRadius: '0', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '3px', flexShrink: 0 }}
+                title="Imprimir PDF">
+                <Printer size={12} /> PDF
+              </button>
+              <span style={{ width: '1px', background: 'rgba(255,255,255,0.3)', alignSelf: 'stretch', display: 'inline-block' }} />
 
-          <button
-            onClick={() => handleShare(item)}
-            style={{ backgroundColor: '#7c3aed', color: '#ffffff', border: 'none', padding: '4px 9px', fontSize: '11px', fontWeight: '800', borderRadius: '0', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '3px', flexShrink: 0 }}
-            title="Compartir Ficha">
-            <Share2 size={12} /> Compartir
-          </button>
-          <span style={{ width: '1px', background: 'rgba(255,255,255,0.3)', alignSelf: 'stretch', display: 'inline-block' }} />
+              <button
+                onClick={() => handleShare(item)}
+                style={{ backgroundColor: '#7c3aed', color: '#ffffff', border: 'none', padding: '4px 9px', fontSize: '11px', fontWeight: '800', borderRadius: '0', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '3px', flexShrink: 0 }}
+                title="Compartir Ficha">
+                <Share2 size={12} /> Compartir
+              </button>
+              <span style={{ width: '1px', background: 'rgba(255,255,255,0.3)', alignSelf: 'stretch', display: 'inline-block' }} />
 
-          <button
-            onClick={() => handleDelete(item.id)}
-            style={{ backgroundColor: '#dc2626', color: '#ffffff', border: 'none', padding: '4px 9px', fontSize: '11px', fontWeight: '800', borderRadius: '0 6px 6px 0', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '3px', flexShrink: 0 }}
-            title="Eliminar Simulación">
-            <Trash2 size={12} /> Eliminar
-          </button>
-        </div>
-      )
+              <button
+                onClick={() => handleDelete(item.id)}
+                style={{ backgroundColor: '#dc2626', color: '#ffffff', border: 'none', padding: '4px 9px', fontSize: '11px', fontWeight: '800', borderRadius: '0 6px 6px 0', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '3px', flexShrink: 0 }}
+                title="Eliminar Simulación">
+                <Trash2 size={12} /> Eliminar
+              </button>
+            </div>
+          </div>
+        );
+      }
     }
   ];
 
@@ -272,28 +340,54 @@ export default function EvacuationSimulatorHistory(): React.ReactElement | null 
               />
             </div>
 
-            <button
-              onClick={() => navigate('/evacuation-form')}
-              style={{
-                backgroundColor: '#059669',
-                color: '#ffffff',
-                border: 'none',
-                padding: '6px 14px',
-                fontSize: '12px',
-                fontWeight: '800',
-                borderRadius: '8px',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                whiteSpace: 'nowrap',
-                height: '34px',
-                boxShadow: '0 2px 6px rgba(5, 150, 105, 0.3)'
-              }}
-            >
-              <Plus size={14} />
-              <span>Nueva Simulación</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleExportCSV}
+                style={{
+                  backgroundColor: '#0284c7',
+                  color: '#ffffff',
+                  border: 'none',
+                  padding: '6px 12px',
+                  fontSize: '12px',
+                  fontWeight: '800',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  whiteSpace: 'nowrap',
+                  height: '34px',
+                  boxShadow: '0 2px 6px rgba(2, 132, 199, 0.25)'
+                }}
+              >
+                <Download size={14} />
+                <span>CSV</span>
+              </button>
+
+              <button
+                onClick={() => navigate('/evacuation-form')}
+                style={{
+                  backgroundColor: '#059669',
+                  color: '#ffffff',
+                  border: 'none',
+                  padding: '6px 14px',
+                  fontSize: '12px',
+                  fontWeight: '800',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  whiteSpace: 'nowrap',
+                  height: '34px',
+                  boxShadow: '0 2px 6px rgba(5, 150, 105, 0.3)'
+                }}
+              >
+                <Plus size={14} />
+                <span>Nueva Simulación</span>
+              </button>
+            </div>
           </div>
 
           {/* DataTable Component */}

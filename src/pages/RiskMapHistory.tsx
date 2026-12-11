@@ -2,11 +2,13 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Map as MapIcon, Plus, Search, Eye, Edit2, Trash2, CheckCircle2, XCircle, Calendar,
-  Activity, Target, Share2, QrCode, FileText, Building, Layers
+  Activity, Target, Share2, QrCode, FileText, Building, Layers, Download, Copy
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
+import toast from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
+import { useCompany } from '../contexts/CompanyContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import RiskMapPdfGenerator from '../components/RiskMapPdfGenerator';
 import ShareModal from '../components/ShareModal';
@@ -15,13 +17,24 @@ import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
 import PremiumHeader from '../components/PremiumHeader';
 import AnimatedPage from '../components/AnimatedPage';
 import { usePaywall } from '../hooks/usePaywall';
+import { downloadCSV } from '../services/exportCsv';
+import { safeGetLocalStorage } from '../utils/storageHelper';
+import { getLocalTodayIso } from '../utils/dateHelper';
+import {
+  isEvacuationMap,
+  filterRiskMapsByCompany,
+  summarizeRiskMaps,
+  buildRiskMapDuplicate,
+  buildRiskMapCsvRows,
+} from '../utils/riskMapHelpers';
 
 export default function RiskMapHistory(): React.ReactElement | null {
   const { requirePro } = usePaywall();
   useDocumentTitle('Historial de Mapas de Riesgo');
   const navigate = useNavigate();
   const { currentUser } = useAuth();
-  const { syncing, syncCollection } = useSync();
+  const { syncing, syncPulse, syncCollection } = useSync();
+  const { activeCompany } = useCompany();
 
   const [history, setHistory] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -31,21 +44,34 @@ export default function RiskMapHistory(): React.ReactElement | null {
   const [shareItem, setShareItem] = useState<any>(null);
   const [confirmModal, setConfirmModal] = useState({ isOpen: false, payload: null as any });
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
+  const loadHistory = () => {
     try {
-      const saved = localStorage.getItem('risk_map_history');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          setHistory(parsed.sort((a: any, b: any) => new Date(b.date || b.createdAt || Date.now()).getTime() - new Date(a.date || a.createdAt || Date.now()).getTime()));
-        }
-      }
+      const parsed = safeGetLocalStorage<any[]>('risk_map_history', []);
+      setHistory(
+        [...parsed].sort(
+          (a: any, b: any) =>
+            new Date(b.fecha || b.date || b.createdAt || 0).getTime() -
+            new Date(a.fecha || a.date || a.createdAt || 0).getTime()
+        )
+      );
     } catch (e) {
       console.error('[RISK MAP HISTORY] Error reading localStorage:', e);
       setHistory([]);
     }
-  }, [syncing]);
+  };
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    loadHistory();
+  }, [syncing, syncPulse]);
+
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key || e.key === 'risk_map_history') loadHistory();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   const saveHistory = (updated: any[]) => {
     setHistory(updated);
@@ -54,6 +80,7 @@ export default function RiskMapHistory(): React.ReactElement | null {
       syncCollection('risk_map_history', updated);
     } catch (e) {
       console.error('[RISK MAP HISTORY] Error saving:', e);
+      toast.error('Error al guardar el historial de mapas.');
     }
   };
 
@@ -66,28 +93,47 @@ export default function RiskMapHistory(): React.ReactElement | null {
     if (confirmModal.payload) {
       const updated = history.filter((item) => item.id !== confirmModal.payload);
       saveHistory(updated);
+      toast.success('Mapa eliminado del historial.');
     }
     setConfirmModal({ isOpen: false, payload: null });
   };
 
-  const metrics = useMemo(() => {
-    const total = history.length;
-    const sectors = new Set(history.map((h) => h.sector || 'General')).size;
-    const elements = history.reduce((acc, h) => acc + (Array.isArray(h.elements) ? h.elements.length : 0), 0);
-    const evacuation = history.filter((h) => 
-      Array.isArray(h.elements) && h.elements.some((el: any) => el.type === 'arrow' || (el.type === 'icon' && el.iconId === 'YOU_ARE_HERE'))
-    ).length;
+  const handleDuplicate = (mapItem: any) => {
+    const duplicated = buildRiskMapDuplicate(mapItem, getLocalTodayIso());
+    const updated = [duplicated, ...history];
+    saveHistory(updated);
+    toast.success(`Plano duplicado como "${duplicated.sector}".`);
+  };
 
-    return { total, sectors, elements, evacuation };
-  }, [history]);
+  const companyHistory = useMemo(
+    () => filterRiskMapsByCompany(history, activeCompany),
+    [history, activeCompany]
+  );
+
+  const metrics = useMemo(() => summarizeRiskMaps(companyHistory), [companyHistory]);
+
+  const handleExportCSV = () => {
+    if (companyHistory.length === 0) {
+      toast.error('No hay mapas registrados para exportar.');
+      return;
+    }
+    downloadCSV(buildRiskMapCsvRows(companyHistory), 'mapas_de_riesgos_iso7010', {
+      empresa: 'Empresa',
+      sector: 'Sector / Área',
+      tipo: 'Tipo de Plano',
+      fecha: 'Fecha',
+      elementosTotales: 'Elementos Totales',
+      senaleticasIso: 'Señaléticas ISO 7010',
+    });
+  };
 
   const filteredHistory = useMemo(() => {
-    return history.filter((item) => {
+    return companyHistory.filter((item) => {
       if (!item) return false;
       const searchStr = `${item.empresa || ''} ${item.sector || ''} ${item.id || ''}`.toLowerCase();
       const matchesSearch = searchStr.includes(searchTerm.toLowerCase());
       
-      const isEvac = Array.isArray(item.elements) && item.elements.some((el: any) => el.type === 'arrow' || (el.type === 'icon' && el.iconId === 'YOU_ARE_HERE'));
+      const isEvac = isEvacuationMap(item);
 
       let matchesType = true;
       if (filterType === 'risk') matchesType = !isEvac;
@@ -95,10 +141,25 @@ export default function RiskMapHistory(): React.ReactElement | null {
 
       return matchesSearch && matchesType;
     });
-  }, [history, searchTerm, filterType]);
+  }, [companyHistory, searchTerm, filterType]);
 
   if (selectedMap) {
-    return <RiskMapPdfGenerator data={selectedMap} onBack={() => setSelectedMap(null)} onShare={() => setShareItem(selectedMap)} />;
+    return (
+      <>
+        <RiskMapPdfGenerator data={selectedMap} onBack={() => setSelectedMap(null)} onShare={() => setShareItem(selectedMap)} />
+        <ShareModal
+          isOpen={!!shareItem}
+          open={!!shareItem}
+          onClose={() => setShareItem(null)}
+          title={`Mapa de Riesgo - ${shareItem?.empresa || ''}`}
+          text={shareItem ? `🗺️ Mapa de Riesgos ISO 7010\n🏢 Empresa: ${shareItem.empresa}\n📍 Sector: ${shareItem.sector}\n📅 Fecha: ${shareItem.fecha || new Date().toLocaleDateString('es-AR')}` : ''}
+          rawMessage={shareItem ? `🗺️ Mapa de Riesgos ISO 7010\n🏢 Empresa: ${shareItem.empresa}\n📍 Sector: ${shareItem.sector}\n📅 Fecha: ${shareItem.fecha || new Date().toLocaleDateString('es-AR')}` : ''}
+          elementIdToPrint="pdf-content"
+          isLandscape={true}
+          fileName={`Mapa_Riesgos_${shareItem?.empresa || 'Empresa'}.pdf`}
+        />
+      </>
+    );
   }
 
   return (
@@ -199,72 +260,87 @@ export default function RiskMapHistory(): React.ReactElement | null {
               />
             </div>
 
-            {/* Botón Nuevo Mapa SUPER COMPACTO INLINE idéntico a Aptitudes Médicas */}
-            <button
-              onClick={() => requirePro(() => navigate('/risk-maps'))}
-              style={{
-                backgroundColor: '#059669',
-                color: '#ffffff',
-                border: 'none',
-                padding: '6px 14px',
-                fontSize: '12px',
-                fontWeight: '800',
-                borderRadius: '8px',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                whiteSpace: 'nowrap',
-                height: '34px',
-                boxShadow: '0 2px 6px rgba(5, 150, 105, 0.3)'
-              }}
-            >
-              <Plus size={14} />
-              <span>Nuevo Mapa</span>
-            </button>
+            <div className="flex items-center gap-2">
+              {companyHistory.length > 0 && (
+                <button
+                  onClick={handleExportCSV}
+                  style={{
+                    backgroundColor: '#0284c7',
+                    color: '#ffffff',
+                    border: 'none',
+                    padding: '6px 14px',
+                    fontSize: '12px',
+                    fontWeight: '800',
+                    borderRadius: '8px',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    whiteSpace: 'nowrap',
+                    height: '34px',
+                    boxShadow: '0 2px 6px rgba(2, 132, 199, 0.3)'
+                  }}
+                >
+                  <Download size={14} />
+                  <span>Excel</span>
+                </button>
+              )}
+
+              {/* Botón Nuevo Mapa SUPER COMPACTO INLINE idéntico a Aptitudes Médicas */}
+              <button
+                onClick={() => requirePro(() => navigate('/risk-maps'))}
+                style={{
+                  backgroundColor: '#059669',
+                  color: '#ffffff',
+                  border: 'none',
+                  padding: '6px 14px',
+                  fontSize: '12px',
+                  fontWeight: '800',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  whiteSpace: 'nowrap',
+                  height: '34px',
+                  boxShadow: '0 2px 6px rgba(5, 150, 105, 0.3)'
+                }}
+              >
+                <Plus size={14} />
+                <span>Nuevo Mapa</span>
+              </button>
+            </div>
           </div>
 
-          {/* Filter Tabs idénticos a Aptitudes Médicas */}
+          {/* Filter Tabs adaptados a modo oscuro */}
           <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
             <button
               onClick={() => setFilterType('all')}
-              style={{
-                backgroundColor: filterType === 'all' ? '#2563eb' : '#ffffff',
-                color: filterType === 'all' ? '#ffffff' : '#334155',
-                border: filterType === 'all' ? '1px solid #2563eb' : '1px solid #cbd5e1',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontWeight: '800',
-                cursor: 'pointer'
-              }}
+              className={`px-3 py-1.5 rounded-lg font-extrabold cursor-pointer border transition-colors ${
+                filterType === 'all'
+                  ? 'bg-blue-600 text-white border-blue-600'
+                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700'
+              }`}
             >
               Todos ({metrics.total})
             </button>
             <button
               onClick={() => setFilterType('risk')}
-              style={{
-                backgroundColor: filterType === 'risk' ? '#059669' : '#ffffff',
-                color: filterType === 'risk' ? '#ffffff' : '#334155',
-                border: filterType === 'risk' ? '1px solid #059669' : '1px solid #cbd5e1',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontWeight: '800',
-                cursor: 'pointer'
-              }}
+              className={`px-3 py-1.5 rounded-lg font-extrabold cursor-pointer border transition-colors ${
+                filterType === 'risk'
+                  ? 'bg-emerald-600 text-white border-emerald-600'
+                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700'
+              }`}
             >
               Mapas de Riesgo ({metrics.total - metrics.evacuation})
             </button>
             <button
               onClick={() => setFilterType('evacuation')}
-              style={{
-                backgroundColor: filterType === 'evacuation' ? '#8b5cf6' : '#ffffff',
-                color: filterType === 'evacuation' ? '#ffffff' : '#334155',
-                border: filterType === 'evacuation' ? '1px solid #8b5cf6' : '1px solid #cbd5e1',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontWeight: '800',
-                cursor: 'pointer'
-              }}
+              className={`px-3 py-1.5 rounded-lg font-extrabold cursor-pointer border transition-colors ${
+                filterType === 'evacuation'
+                  ? 'bg-purple-600 text-white border-purple-600'
+                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700'
+              }`}
             >
               Planos Evacuación ({metrics.evacuation})
             </button>
@@ -285,6 +361,7 @@ export default function RiskMapHistory(): React.ReactElement | null {
                   mapItem={map}
                   onView={() => setSelectedMap(map)}
                   onEdit={() => navigate('/risk-maps', { state: { editData: map } })}
+                  onDuplicate={() => handleDuplicate(map)}
                   onQR={() => setQrModal(map)}
                   onShare={() => setShareItem(map)}
                   onDelete={() => handleDelete(map.id)}
@@ -366,7 +443,7 @@ export default function RiskMapHistory(): React.ReactElement | null {
 }
 
 // Componente de Tarjeta con Botones Coloridos e Identidad Visual de Aptitudes Médicas
-function RiskMapCard({ mapItem, onView, onEdit, onQR, onShare, onDelete }: any) {
+function RiskMapCard({ mapItem, onView, onEdit, onDuplicate, onQR, onShare, onDelete }: any) {
   if (!mapItem) return null;
   const elementCount = Array.isArray(mapItem.elements) ? mapItem.elements.length : 0;
   const isEvac = Array.isArray(mapItem.elements) && mapItem.elements.some((el: any) => el.type === 'arrow' || (el.type === 'icon' && el.iconId === 'YOU_ARE_HERE'));
@@ -419,6 +496,14 @@ function RiskMapCard({ mapItem, onView, onEdit, onQR, onShare, onDelete }: any) 
           style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '5px 12px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(217, 119, 6, 0.2)' }}
         >
           <Edit2 size={12} /> Editar
+        </button>
+
+        <button
+          onClick={onDuplicate}
+          title="Duplicar Plano a Otro Sector"
+          style={{ backgroundColor: '#0284c7', color: '#ffffff', border: 'none', padding: '5px 12px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(2, 132, 199, 0.2)' }}
+        >
+          <Copy size={12} /> Duplicar
         </button>
 
         {/* Botón Ver con fondo Azul sólido */}

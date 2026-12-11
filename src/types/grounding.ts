@@ -136,4 +136,5 @@ export interface GroundingProtocol {
   createdAt: string;
   updatedAt: string;
   userId?: string;
+  companyId?: string;
 }

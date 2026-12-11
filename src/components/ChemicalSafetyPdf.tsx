@@ -373,46 +373,52 @@ export default function ChemicalSafetyPdf({ data, professional }: ChemicalSafety
           </div>
         </div>
 
-        {/* Cuadro VI: Firmas Tripartitas Enterprise */}
-        <div style={{ pageBreakInside: 'avoid', breakInside: 'avoid' }} className="pt-2 border-t border-dashed border-slate-300 flex gap-3 pb-2 justify-end avoid-break">
-          {showSignatures.operator && (
-            <div className="flex-1 max-w-[200px] border border-slate-300 rounded p-1.5 flex flex-col items-center">
-              <div className="h-12 w-full flex items-end justify-center border-b border-slate-200 pb-0.5 mb-1">
-                {data.operatorSignature ? (
-                  <img src={data.operatorSignature} alt="Firma Operador" className="max-h-11 object-contain" />
-                ) : null}
-              </div>
-              <p className="m-0 font-black text-[0.62rem] text-slate-800 uppercase">OPERADOR / TRABAJADOR</p>
-              <p className="m-0 text-[0.52rem] text-slate-500">Toma de conocimiento</p>
-            </div>
-          )}
-
-          {showSignatures.supervisor && (
-            <div className="flex-1 max-w-[200px] border border-slate-300 rounded p-1.5 flex flex-col items-center">
-              <div className="h-12 w-full flex items-end justify-center border-b border-slate-200 pb-0.5 mb-1">
-                {data.supervisorSignature ? (
-                  <img src={data.supervisorSignature} alt="Firma Supervisor" className="max-h-11 object-contain" />
-                ) : null}
-              </div>
-              <p className="m-0 font-black text-[0.62rem] text-slate-800 uppercase">SUPERVISOR / EMPLEADOR</p>
-              <p className="m-0 text-[0.52rem] text-slate-500">Firma Autorizada</p>
-            </div>
-          )}
-
-          {showSignatures.professional && (
-            <div className="flex-1 max-w-[200px] border border-indigo-300 bg-indigo-50/30 rounded p-1.5 flex flex-col items-center">
-              <div className="h-12 w-full flex items-end justify-center border-b border-indigo-300 pb-0.5 mb-1">
-                {professional?.signature || data.professionalSignature ? (
-                  <img src={professional?.signature || data.professionalSignature} alt="Firma Profesional" className="max-h-11 object-contain" />
-                ) : null}
-              </div>
-              <p className="m-0 font-black text-[0.62rem] text-indigo-900 uppercase">PROFESIONAL HIGIENISTA</p>
-              <p className="m-0 text-[0.52rem] text-indigo-800 font-bold">{professional?.name || data.profesionalNombre || 'Especialista HyS'}</p>
-              {(professional?.license || data.profesionalMatricula) && (
-                <p className="m-0 text-[0.52rem] text-indigo-700">Mat: {professional?.license || data.profesionalMatricula}</p>
-              )}
-            </div>
-          )}
+        {/* Cuadro VI: Firmas Oficiales Estandarizadas (Profesional en el centro con firma y sello) */}
+        <div style={{ pageBreakInside: 'avoid', breakInside: 'avoid' }} className="mt-3 avoid-break">
+          <PdfSignatures
+            compact={true}
+            hideFooter={true}
+            data={{
+              ...data,
+              showSignatures,
+              professionalName: professional?.name || data.profesionalNombre || undefined,
+              professionalLicense: professional?.license || data.profesionalMatricula || undefined,
+              professionalSignature: professional?.signature || data.professionalSignature || undefined,
+              professionalStamp: professional?.stamp || data.professionalStamp || undefined,
+            }}
+            box1={
+              showSignatures.operator
+                ? {
+                    title: 'OPERADOR / TRABAJADOR',
+                    subtitle: 'Toma de conocimiento',
+                    signatureUrl: data.operatorSignature || null,
+                    isProfessional: false,
+                  }
+                : null
+            }
+            box2={
+              showSignatures.professional
+                ? {
+                    title: 'PROFESIONAL DE HIGIENE Y SEGURIDAD',
+                    subtitle: (professional?.name || data.profesionalNombre || 'Especialista HyS').toUpperCase(),
+                    signatureUrl: professional?.signature || data.professionalSignature || null,
+                    stampUrl: professional?.stamp || data.professionalStamp || null,
+                    isProfessional: true,
+                    license: professional?.license || data.profesionalMatricula || undefined,
+                  }
+                : null
+            }
+            box3={
+              showSignatures.supervisor
+                ? {
+                    title: 'SUPERVISOR / EMPLEADOR',
+                    subtitle: 'Firma Autorizada',
+                    signatureUrl: data.supervisorSignature || null,
+                    isProfessional: false,
+                  }
+                : null
+            }
+          />
         </div>
 
         <PdfBrandingFooter />

@@ -742,6 +742,7 @@ export const SYNC_DOCUMENTS: string[] = [
   'personalData',
   'signatureStampData',
   'subscriptionData',
+  'ehs_corporate_branding',
 ];
 
 export const SYNC_VALUES: string[] = [

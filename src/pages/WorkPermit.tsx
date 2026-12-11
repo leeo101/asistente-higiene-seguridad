@@ -4,7 +4,7 @@ import { evaluateWorkPermitCompliance } from '../utils/srtProtocols';
 import type { WorkPermitAuditResult } from '../types/workPermit';
 
 import {
-  ArrowLeft, Save, Plus, Trash2, Printer, Download, Copy,
+  ArrowLeft, Save, Plus, Trash2, Printer, Download, Copy, Eye, X,
   ShieldCheck, Building2, User, Calendar,
   CheckCircle2, AlertCircle, HelpCircle, Pencil, Info, Share2,
   Users, Clock, Zap, Flame, HardHat, Construction, QrCode, UserCheck } from
@@ -30,15 +30,22 @@ import { downloadCSV } from '../services/exportCsv';
 import Breadcrumbs from '../components/Breadcrumbs';
 import PremiumHeader from '../components/PremiumHeader';
 import WorkPermitPdfGenerator from '../components/WorkPermitPdfGenerator';
+import { printElementAsDocument } from '../utils/pdfHelper';
 import { validateWorkerMedicalStatus } from '../utils/workerValidation';
 import { safeJsonParse, safeGetLocalStorage } from '../utils/storageHelper';
+import { getLocalTodayIso } from '../utils/dateHelper';
+import {
+  loadActiveLotoProcedures,
+  generatePermitNumber,
+  filterPermitsByCompany,
+} from '../utils/workPermitHelpers';
 
 export default function WorkPermit(): React.ReactElement | null {
   const { requirePro } = usePaywall();
   const navigate = useNavigate();
   const location = useLocation();
   const { currentUser } = useAuth();
-  const { syncCollection } = useSync();
+  const { syncCollection, syncPulse } = useSync();
   const { activeCompany } = useCompany();
   const editData = location.state?.editData;
   useDocumentTitle(editData ? 'Editar Permiso de Trabajo' : 'Permiso de Trabajo');
@@ -49,6 +56,8 @@ export default function WorkPermit(): React.ReactElement | null {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [qrTarget, setQrTarget] = useState<any>(null);
   const [shareItem, setShareItem] = useState<any>(null);
+  const [previewPermit, setPreviewPermit] = useState<any>(null);
+  const [directPrintPermit, setDirectPrintPermit] = useState<any>(null);
   const [activeLOTOs, setActiveLOTOs] = useState<any[]>([]);
   const [showLegajosModal, setShowLegajosModal] = useState(false);
   const [availableWorkers, setAvailableWorkers] = useState<any[]>([]);
@@ -76,10 +85,9 @@ export default function WorkPermit(): React.ReactElement | null {
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem('loto_active_db');
-      if (saved) setActiveLOTOs(safeJsonParse(saved, []));
+      setActiveLOTOs(loadActiveLotoProcedures());
     } catch {}
-  }, []);
+  }, [syncPulse]);
 
   const openLegajosModal = () => {
     try {
@@ -159,7 +167,7 @@ export default function WorkPermit(): React.ReactElement | null {
     numeroPermiso: '',
     empresa: activeCompany?.name || '',
     obra: activeCompany?.establishment || activeCompany?.address || '',
-    fecha: new Date().toISOString().split('T')[0],
+    fecha: getLocalTodayIso(),
     tipoPermiso: permitTypes[0].id,
     validezDesde: '08:00',
     validezHasta: '18:00',
@@ -216,10 +224,19 @@ export default function WorkPermit(): React.ReactElement | null {
     }
   }, [location.state]);
 
-  // Load History
+  // Load History (con syncPulse, storage y filtro por empresa)
   useEffect(() => {
-    setHistory(safeGetLocalStorage<any[]>('work_permits_history', []));
-  }, [showForm]);
+    const loadPermits = () => {
+      const all = safeGetLocalStorage<any[]>('work_permits_history', []);
+      setHistory(filterPermitsByCompany(all, activeCompany) as any);
+    };
+    loadPermits();
+    const handleStorage = (ev: StorageEvent) => {
+      if (ev.key === 'work_permits_history') loadPermits();
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [showForm, syncPulse, activeCompany]);
 
   // Load professional data
   useEffect(() => {
@@ -319,10 +336,14 @@ export default function WorkPermit(): React.ReactElement | null {
     }
     const history = safeGetLocalStorage<any[]>('work_permits_history', []);
     const entryId = formData.id || Date.now().toString();
+    const autoPermitNumber =
+      String(formData.numeroPermiso || '').trim() || generatePermitNumber(history);
 
     const newEntry = {
       ...formData,
       id: entryId,
+      companyId: formData.companyId || activeCompany?.id,
+      numeroPermiso: autoPermitNumber,
       professionalName: formData.professionalName || professional.name,
       professionalLicense: formData.professionalLicense || professional.license,
       professionalSignature: formData.professionalSignature || professional.signature,
@@ -343,7 +364,31 @@ export default function WorkPermit(): React.ReactElement | null {
     setShowForm(false);
   };
 
-  const handlePrint = () => requirePro(() => window.print());
+  const handlePrint = () =>
+    requirePro(() => {
+      printElementAsDocument(
+        'work-permit-form-print',
+        `Permiso_Trabajo_${formData.numeroPermiso || formData.empresa || 'PTAR'}`,
+        false
+      ).catch(() => {
+        toast.error('No se pudo abrir la ventana de impresión PDF');
+      });
+    });
+
+  const handleDirectPrintList = (item: any) =>
+    requirePro(() => {
+      setDirectPrintPermit(item);
+      setTimeout(() => {
+        printElementAsDocument(
+          'work-permit-direct-print',
+          `Permiso_Trabajo_${item.numeroPermiso || item.empresa || 'PTAR'}`,
+          false
+        ).catch(() => {
+          toast.error('No se pudo abrir la ventana de impresión PDF');
+        });
+      }, 150);
+    });
+
   const handleShare = () => requirePro(() => setShowShare(true));
 
   const selectedTypeLabel = permitTypes.find((t) => t.id === formData.tipoPermiso)?.label || 'Permiso de Trabajo';
@@ -361,12 +406,13 @@ export default function WorkPermit(): React.ReactElement | null {
   const wpPct = Math.round(wpDone / wpProgressItems.length * 100);
   const wpColor = wpPct === 100 ? '#10b981' : wpPct >= 66 ? '#f59e0b' : '#3b82f6';
 
-  // Quick templates per permit type
+  // Quick templates per permit type (IDs sincronizados con permitTypes)
   const QUICK_TEMPLATES = [
-  { id: 'hot_work', label: 'Trabajo en Caliente', emoji: '🔥', color: '#ef4444', eppPreset: ['Casco', 'Calzado de Seguridad', 'Guantes de Cuero', 'Careta de Soldar', 'Mandil de Cuero', 'Extintor a Mano'] },
-  { id: 'height', label: 'Trabajo en Altura', emoji: '⛰️', color: '#f97316', eppPreset: ['Casco', 'Calzado de Seguridad', 'Arnés de Cuerpo Completo', 'Cabo de Vida', 'Guantes', 'Anteojos'] },
-  { id: 'elec', label: 'Trabajo Eléctrico', emoji: '⚡', color: '#eab308', eppPreset: ['Casco Dieléctrico', 'Guantes Dieléctricos', 'Calzado Dieléctrico', 'Anteojos', 'Herramienta Aislada'] },
-  { id: 'confined', label: 'Espacio Confinado', emoji: '🕒', color: '#8b5cf6', eppPreset: ['Equipo de Respiración', 'Arnés', 'Detector de Gas', 'Radio Comunicación', 'Casco', 'Guantes'] }];
+  { id: 'caliente', label: 'Trabajo en Caliente', emoji: '🔥', color: '#ef4444', eppPreset: ['Casco', 'Calzado de Seguridad', 'Guantes de Cuero', 'Careta de Soldar', 'Mandil de Cuero', 'Extintor a Mano'] },
+  { id: 'altura', label: 'Trabajo en Altura', emoji: '⛰️', color: '#f97316', eppPreset: ['Casco', 'Calzado de Seguridad', 'Arnés de Cuerpo Completo', 'Cabo de Vida', 'Guantes', 'Anteojos'] },
+  { id: 'electrico', label: 'Trabajo Eléctrico', emoji: '⚡', color: '#eab308', eppPreset: ['Casco Dieléctrico', 'Guantes Dieléctricos', 'Calzado Dieléctrico', 'Anteojos', 'Herramienta Aislada'] },
+  { id: 'confinado', label: 'Espacio Confinado', emoji: '🕒', color: '#8b5cf6', eppPreset: ['Equipo de Respiración', 'Arnés', 'Detector de Gas', 'Radio Comunicación', 'Casco', 'Guantes'] },
+  { id: 'excavacion', label: 'Excavación / Zanjeo', emoji: '🚧', color: '#0284c7', eppPreset: ['Casco', 'Calzado de Seguridad', 'Chaleco Reflectivo', 'Guantes', 'Anteojos', 'Escalera de Egreso'] }];
 
 
   const applyQuickTemplate = (tpl) => {
@@ -496,32 +542,50 @@ export default function WorkPermit(): React.ReactElement | null {
     header: 'Acciones',
     accessor: 'id',
     render: (item: any) => (
-      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
         <button
+          type="button"
+          onClick={() => setPreviewPermit(item)}
+          title="Vista Previa A4"
+          style={{ backgroundColor: '#059669', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+          <Eye size={12} /> Ver A4
+        </button>
+        <button
+          type="button"
+          onClick={() => handleDirectPrintList(item)}
+          title="Imprimir PDF A4"
+          style={{ backgroundColor: '#0284c7', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+          <Printer size={12} /> Imprimir
+        </button>
+        <button
+          type="button"
           onClick={() => { setFormData(item); setShowForm(true); }}
           title="Editar Permiso"
           style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
           <Pencil size={12} /> Editar
         </button>
         <button
+          type="button"
           onClick={() => requirePro(() => { const url = `${window.location.origin}/v/${currentUser?.uid}/permit/${item.id}?print=true`; setQrTarget({ text: url, title: `Permiso — ${item.empresa}` }); })}
           title="Ver Código QR"
           style={{ backgroundColor: '#8b5cf6', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
           <QrCode size={12} /> QR
         </button>
         <button
+          type="button"
           onClick={() => requirePro(() => setShareItem(item))}
-          title="Exportar PDF / Compartir"
+          title="Compartir PDF"
           style={{ backgroundColor: '#10b981', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <Share2 size={12} /> PDF
+          <Share2 size={12} /> Compartir
         </button>
         <button
+          type="button"
           onClick={() => {
             setFormData({
               ...item,
               id: null,
               numeroPermiso: '',
-              fecha: new Date().toISOString().split('T')[0],
+              fecha: getLocalTodayIso(),
               estado: 'Borrador',
               firmas: { solicitante: null, supervisor: null, ehs: null },
               operatorSignature: '',
@@ -536,6 +600,7 @@ export default function WorkPermit(): React.ReactElement | null {
           <Copy size={12} /> Duplicar
         </button>
         <button
+          type="button"
           onClick={() => setDeleteTarget(item.id)}
           title="Eliminar Permiso"
           style={{ backgroundColor: '#dc2626', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
@@ -636,7 +701,7 @@ export default function WorkPermit(): React.ReactElement | null {
                 <Flame size={18} />
               </div>
               <div className="text-2xl font-black text-rose-600 dark:text-rose-400">
-                {history.filter((h: any) => ['altura', 'fuego', 'confinado', 'electrico'].includes(h.tipoPermiso)).length}
+                {history.filter((h: any) => ['altura', 'caliente', 'fuego', 'confinado', 'electrico'].includes(h.tipoPermiso)).length}
               </div>
             </div>
           </div>
@@ -647,9 +712,10 @@ export default function WorkPermit(): React.ReactElement | null {
               {[
                 { id: 'all', label: 'Todos los Permisos', bg: '#2563eb', activeBg: '#1d4ed8' },
                 { id: 'altura', label: '🧗 Altura', bg: '#dc2626', activeBg: '#b91c1c' },
-                { id: 'fuego', label: '🔥 Trabajo en Caliente', bg: '#ea580c', activeBg: '#c2410c' },
+                { id: 'caliente', label: '🔥 Trabajo en Caliente', bg: '#ea580c', activeBg: '#c2410c' },
                 { id: 'electrico', label: '⚡ Eléctrico / LOTO', bg: '#d97706', activeBg: '#b45309' },
                 { id: 'confinado', label: '📦 Espacio Confinado', bg: '#9333ea', activeBg: '#7e22ce' },
+                { id: 'excavacion', label: '🚧 Excavación', bg: '#0284c7', activeBg: '#0369a1' },
                 { id: 'aprobado', label: '✅ Aprobados', bg: '#059669', activeBg: '#047857' }
               ].map((tab) => {
                 const isSelected = filterType === tab.id;
@@ -697,8 +763,9 @@ export default function WorkPermit(): React.ReactElement | null {
             </div>
           </div>
 
-          <div className="ats-pdf-offscreen">
+          <div className="ats-pdf-offscreen" aria-hidden="true">
             {shareItem && <WorkPermitPdfGenerator data={shareItem} id="pdf-content-list" />}
+            {directPrintPermit && <WorkPermitPdfGenerator data={directPrintPermit} id="work-permit-direct-print" />}
           </div>
 
           <ShareModal
@@ -718,7 +785,8 @@ export default function WorkPermit(): React.ReactElement | null {
                 if (filterType === 'all') return true;
                 if (filterType === 'aprobado') return item.estado === 'Aprobado';
                 if (filterType === 'pendiente') return item.estado !== 'Aprobado';
-                if (filterType === 'criticos') return ['altura', 'fuego', 'confinado', 'electrico'].includes(item.tipoPermiso);
+                if (filterType === 'criticos') return ['altura', 'caliente', 'fuego', 'confinado', 'electrico'].includes(item.tipoPermiso);
+                if (filterType === 'caliente') return item.tipoPermiso === 'caliente' || item.tipoPermiso === 'fuego';
                 return item.tipoPermiso === filterType;
               })}
               columns={columns}
@@ -728,6 +796,52 @@ export default function WorkPermit(): React.ReactElement | null {
               emptyIcon={<ShieldCheck size={48} />}
             />
           </div>
+
+          {previewPermit && (
+            <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+              <div className="w-full max-w-5xl h-[92vh] bg-slate-900 rounded-2xl border border-slate-700 flex flex-col overflow-hidden shadow-2xl">
+                <div className="px-4 py-3 bg-slate-800 border-b border-slate-700 flex items-center justify-between gap-2 flex-wrap">
+                  <div>
+                    <h3 className="text-sm font-black text-white m-0">
+                      Vista Previa A4 · Permiso #{previewPermit.numeroPermiso || 'S/N'}
+                    </h3>
+                    <p className="text-[11px] text-slate-400 m-0">
+                      {previewPermit.empresa} · {previewPermit.obra}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        requirePro(() =>
+                          printElementAsDocument(
+                            'work-permit-preview-modal',
+                            `Permiso_Trabajo_${previewPermit.numeroPermiso || previewPermit.empresa || 'PTAR'}`,
+                            false
+                          )
+                        )
+                      }
+                      className="px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs font-black border-0 cursor-pointer inline-flex items-center gap-1.5"
+                    >
+                      <Printer size={14} /> Imprimir PDF
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewPermit(null)}
+                      className="p-1.5 rounded-xl text-slate-300 hover:bg-slate-700 bg-transparent border-0 cursor-pointer"
+                    >
+                      <X size={18} />
+                    </button>
+                  </div>
+                </div>
+                <div className="flex-1 overflow-auto p-3 sm:p-4 bg-slate-950/70">
+                  <div className="w-fit mx-auto">
+                    <WorkPermitPdfGenerator data={previewPermit} id="work-permit-preview-modal" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
           {qrTarget && <QRModal text={qrTarget.text} title={qrTarget.title} onClose={() => setQrTarget(null)} />}
         </AnimatedPage>
@@ -1023,166 +1137,279 @@ export default function WorkPermit(): React.ReactElement | null {
                     }
                 </div>
 
-                {/* Checklist Section */}
-                <div className="mb-10">
-                    <div className="flex justify-between items-center mb-4">
-                        <h3 className="text-base font-black m-0 text-slate-900 flex items-center gap-2 uppercase tracking-wide" style={{ color: '#000000' }}>
-                            <ShieldCheck size={22} className="text-blue-600" style={{ color: '#2563eb' }} /> VERIFICACIÓN PREVENTIVA (CHECKLIST)
-                        </h3>
-                        <button
-                            className="no-print bg-blue-600 hover:bg-blue-700 active:scale-95 text-white border-none px-4 py-2 rounded-xl text-xs font-black cursor-pointer shadow-md hover:shadow-lg transition-all flex items-center gap-1.5 uppercase tracking-wide"
-                            style={{ backgroundColor: '#2563eb', color: '#ffffff' }}
-                            onClick={addChecklistItem}>
-                            + AGREGAR PREGUNTA
-                        </button>
+                {/* EPP Obligatorios + Observaciones Generales */}
+                <div className="mb-8 grid grid-cols-1 lg:grid-cols-12 gap-4">
+                  <div className="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-white dark:bg-slate-900 shadow-sm">
+                    <div className="bg-gradient-to-r from-slate-900 to-slate-800 text-white px-4 py-2.5 flex items-center justify-between">
+                      <span className="text-xs font-black uppercase tracking-wider flex items-center gap-2">
+                        <HardHat size={16} className="text-amber-400" /> EPP Obligatorios para la Tarea
+                      </span>
+                      <span className="text-[11px] font-bold text-emerald-400">
+                        {(formData.eppRequeridos || []).length} seleccionados
+                      </span>
                     </div>
-                    <div className="border border-slate-300 dark:border-slate-700 rounded-2xl overflow-hidden bg-white dark:bg-slate-800 shadow-sm print:border-slate-400">
-                        <div className="hidden sm:grid grid-cols-[2fr_110px_1.5fr_40px] print:grid-cols-[2.5fr_110px_1.5fr] bg-slate-100 dark:bg-slate-800 px-4 py-3 border-b-2 border-slate-300 dark:border-slate-700 font-black text-xs text-slate-800 dark:text-slate-200 uppercase tracking-wider">
-                            <div>PREGUNTA / ITEM</div>
-                            <div className="text-center">ESTADO</div>
-                            <div>OBSERVACIONES</div>
-                            <div className="no-print"></div>
-                        </div>
-                        {formData.checklist.map((item: any, idx: number) =>
-                            <div key={item.id} className={`grid grid-cols-1 sm:grid-cols-[2fr_110px_1.5fr_40px] print:grid-cols-[2.5fr_110px_1.5fr] gap-4 items-center p-4 border-b border-slate-200 dark:border-slate-800 page-break-inside-avoid ${idx % 2 === 0 ? "bg-slate-50/70 dark:bg-slate-800/40 print:bg-white" : "bg-white dark:bg-slate-900 print:bg-slate-50"}`}>
-                                <div className="flex flex-col sm:block">
-                                    <span className="sm:hidden text-[0.65rem] font-black text-blue-600 dark:text-blue-400 uppercase mb-1">Item/Pregunta:</span>
-                                    <input
-                                        type="text"
-                                        value={item.pregunta}
-                                        onChange={(e) => updateChecklist(item.id, 'pregunta', e.target.value)}
-                                        placeholder="Descripción de la tarea o riesgo..."
-                                        className="border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 w-full outline-none font-bold text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:ring-2 focus:ring-blue-500 rounded-xl px-3 h-[38px] transition-all shadow-sm print:border-none print:shadow-none print:bg-transparent print:p-0 print:text-slate-900 print:font-extrabold" />
-                                </div>
-                                <div className="flex items-center justify-between sm:justify-center">
-                                    <span className="sm:hidden text-[0.65rem] font-black text-blue-600 dark:text-blue-400 uppercase">Estado:</span>
-                                    <div className="no-print flex gap-2 items-center">
-                                        <StatusBtn active={item.estado === 'Cumple'} onClick={() => updateChecklist(item.id, 'estado', 'Cumple')} label="SI" />
-                                        <StatusBtn active={item.estado === 'No Cumple'} onClick={() => updateChecklist(item.id, 'estado', 'No Cumple')} label="NO" />
-                                    </div>
-                                    <div className="print-only flex justify-center">
-                                        <span className={`px-2.5 py-0.5 rounded-lg text-xs font-black border ${
-                                            item.estado === 'No Cumple' 
-                                                ? 'bg-rose-100 text-rose-800 border-rose-300' 
-                                                : 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                                        }`}>
-                                            {item.estado === 'No Cumple' ? '✗ NO' : '✓ SI'}
-                                        </span>
-                                    </div>
-                                </div>
-                                <div className="flex flex-col sm:block">
-                                    <span className="sm:hidden text-[0.65rem] font-black text-blue-600 dark:text-blue-400 uppercase mb-1">Observaciones:</span>
-                                    <input
-                                        type="text"
-                                        value={item.observaciones}
-                                        onChange={(e) => updateChecklist(item.id, 'observaciones', e.target.value)}
-                                        placeholder="Detalle / Sector..."
-                                        className="border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 w-full outline-none font-medium text-xs text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:ring-2 focus:ring-blue-500 rounded-xl px-3 h-[38px] transition-all shadow-sm print:border-none print:shadow-none print:bg-transparent print:p-0 print:text-slate-800" />
-                                </div>
-                                <div className="no-print flex justify-end items-center">
-                                    <button
-                                        type="button"
-                                        onClick={() => removeChecklistItem(item.id)}
-                                        title="Eliminar pregunta"
-                                        className="h-[38px] w-[38px] rounded-xl border flex items-center justify-center transition-all cursor-pointer shadow-sm hover:scale-105"
-                                        style={{ backgroundColor: '#fee2e2', color: '#dc2626', borderColor: '#fca5a5' }}
-                                    >
-                                        <Trash2 size={18} />
-                                    </button>
-                                </div>
-                            </div>
-                        )}
+                    <div className="p-4 flex flex-wrap gap-2">
+                      {[
+                        'Casco', 'Casco Dieléctrico', 'Calzado de Seguridad', 'Calzado Dieléctrico',
+                        'Anteojos', 'Guantes', 'Guantes de Cuero', 'Guantes Dieléctricos',
+                        'Arnés de Cuerpo Completo', 'Cabo de Vida', 'Careta de Soldar',
+                        'Mandil de Cuero', 'Chaleco Reflectivo', 'Protector Auditivo',
+                        'Equipo de Respiración', 'Detector de Gas', 'Extintor a Mano'
+                      ].map((epp) => {
+                        const selected = (formData.eppRequeridos || []).includes(epp);
+                        return (
+                          <button
+                            key={epp}
+                            type="button"
+                            onClick={() => {
+                              setFormData((prev: any) => {
+                                const current: string[] = prev.eppRequeridos || [];
+                                return {
+                                  ...prev,
+                                  eppRequeridos: current.includes(epp)
+                                    ? current.filter((x) => x !== epp)
+                                    : [...current, epp],
+                                };
+                              });
+                            }}
+                            style={{
+                              padding: '6px 12px',
+                              minHeight: 'unset',
+                              backgroundColor: selected ? '#059669' : undefined,
+                              color: selected ? '#ffffff' : undefined,
+                            }}
+                            className={`rounded-xl text-xs font-extrabold border transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+                              selected
+                                ? 'border-emerald-600 shadow-xs'
+                                : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-emerald-400'
+                            }`}
+                          >
+                            {selected ? '✓' : '+'} {epp}
+                          </button>
+                        );
+                      })}
                     </div>
+                  </div>
+
+                  <div className="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-white dark:bg-slate-900 shadow-sm flex flex-col">
+                    <div className="bg-gradient-to-r from-slate-900 to-slate-800 text-white px-4 py-2.5 flex items-center justify-between">
+                      <span className="text-xs font-black uppercase tracking-wider flex items-center gap-2">
+                        <Info size={16} className="text-sky-400" /> Condiciones / Observaciones
+                      </span>
+                    </div>
+                    <div className="p-3.5 flex-1">
+                      <textarea
+                        rows={4}
+                        value={formData.observacionesGenerales || ''}
+                        onChange={(e) => setFormData({ ...formData, observacionesGenerales: e.target.value })}
+                        placeholder="Detallá precauciones especiales, restricciones climáticas, vigía designado o condiciones de liberación..."
+                        className="w-full h-full min-h-[100px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3 text-xs font-medium text-slate-800 dark:text-slate-100 outline-none focus:border-blue-500 resize-none"
+                      />
+                    </div>
+                  </div>
                 </div>
 
-                {/* Personnel Section */}
-                <div className="mb-10">
-                    <div className="flex justify-between items-center mb-4 flex-wrap gap-2">
-                        <h3 className="text-base font-black m-0 text-slate-900 flex items-center gap-2 uppercase tracking-wide" style={{ color: '#000000' }}>
-                            <Users size={22} className="text-blue-600" style={{ color: '#2563eb' }} /> PERSONAL AUTORIZADO Y APTITUDES MÉDICAS
-                        </h3>
+                {/* Checklist Section — Rediseño visual con tarjetas numeradas y SÍ/NO/N/A */}
+                <div className="mb-8 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-white dark:bg-slate-900 shadow-sm">
+                    <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-blue-950 text-white px-4 py-3 flex flex-wrap justify-between items-center gap-3">
+                        <div className="flex items-center gap-2.5">
+                            <div className="p-1.5 rounded-lg bg-blue-500/20 text-blue-300">
+                                <ShieldCheck size={18} />
+                            </div>
+                            <div>
+                                <h3 className="text-sm font-black m-0 text-white uppercase tracking-wide">
+                                    Verificación Preventiva (Checklist)
+                                </h3>
+                                <span className="text-[11px] text-slate-300 font-semibold">
+                                    {compliance.compliantControls} de {compliance.totalControls} controles conformes
+                                </span>
+                            </div>
+                        </div>
                         <div className="no-print flex items-center gap-2 flex-wrap">
                             <button
                                 type="button"
-                                className="bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white border-none px-3.5 py-2 rounded-xl text-xs font-black cursor-pointer shadow-md hover:shadow-lg transition-all flex items-center gap-1.5 uppercase tracking-wide"
-                                style={{ backgroundColor: '#4f46e5', color: '#ffffff' }}
-                                onClick={openLegajosModal}>
-                                <UserCheck size={16} /> IMPORTAR DE LEGAJOS
+                                onClick={() => {
+                                    setFormData((prev: any) => ({
+                                        ...prev,
+                                        checklist: prev.checklist.map((c: any) => ({ ...c, estado: 'Cumple' }))
+                                    }));
+                                    toast.success('Todos los controles marcados como SÍ');
+                                }}
+                                style={{ backgroundColor: '#10b981', color: '#ffffff', border: 'none', padding: '7px 12px', minHeight: 'unset' }}
+                                className="rounded-xl text-xs font-black cursor-pointer shadow-xs hover:opacity-90 transition-all inline-flex items-center gap-1"
+                            >
+                                ✓ Todos SÍ
                             </button>
                             <button
                                 type="button"
-                                className="bg-blue-600 hover:bg-blue-700 active:scale-95 text-white border-none px-4 py-2 rounded-xl text-xs font-black cursor-pointer shadow-md hover:shadow-lg transition-all flex items-center gap-1.5 uppercase tracking-wide"
-                                style={{ backgroundColor: '#2563eb', color: '#ffffff' }}
-                                onClick={addPersonnel}>
-                                + AGREGAR PERSONAL
+                                style={{ backgroundColor: '#2563eb', color: '#ffffff', border: 'none', padding: '7px 12px', minHeight: 'unset' }}
+                                className="rounded-xl text-xs font-black cursor-pointer shadow-xs hover:opacity-90 transition-all inline-flex items-center gap-1"
+                                onClick={addChecklistItem}>
+                                <Plus size={14} /> Agregar Pregunta
                             </button>
                         </div>
                     </div>
-                    <div className="border border-slate-300 dark:border-slate-700 rounded-2xl overflow-hidden bg-white dark:bg-slate-800 shadow-sm print:border-slate-400">
-                        <div className="hidden sm:grid grid-cols-[2fr_1fr_1fr_40px] print:grid-cols-[2fr_1fr_1.5fr] bg-slate-100 dark:bg-slate-800 px-4 py-3 border-b-2 border-slate-300 dark:border-slate-700 font-black text-xs text-slate-800 dark:text-slate-200 uppercase tracking-wider">
-                            <div>NOMBRE Y APELLIDO / APTITUD</div>
-                            <div>DNI</div>
-                            <div>FIRMA</div>
-                            <div className="no-print"></div>
+
+                    <div className="p-3 sm:p-4 space-y-3 bg-slate-50/70 dark:bg-slate-950/40">
+                        {formData.checklist.map((item: any, idx: number) => {
+                            const isNo = item.estado === 'No Cumple';
+                            const isNa = item.estado === 'N/A';
+                            const accentBorder = isNo
+                              ? 'border-l-rose-500 bg-rose-50/40 dark:bg-rose-950/20'
+                              : isNa
+                              ? 'border-l-slate-400 bg-slate-50/80 dark:bg-slate-900'
+                              : 'border-l-emerald-500 bg-white dark:bg-slate-900';
+
+                            return (
+                              <div
+                                key={item.id}
+                                className={`rounded-xl border border-slate-200 dark:border-slate-800 border-l-4 ${accentBorder} p-3.5 shadow-2xs transition-all flex flex-col gap-2.5`}
+                              >
+                                {/* Fila 1: Número + Pregunta a todo lo ancho + SI/NO/N/A + Eliminar */}
+                                <div className="flex flex-col md:flex-row md:items-center gap-2.5">
+                                  <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                                    <span className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-black text-xs flex items-center justify-center shrink-0">
+                                      {String(idx + 1).padStart(2, '0')}
+                                    </span>
+                                    <input
+                                      type="text"
+                                      value={item.pregunta}
+                                      onChange={(e) => updateChecklist(item.id, 'pregunta', e.target.value)}
+                                      placeholder="Descripción del requisito o control preventivo..."
+                                      style={{ marginBottom: 0, width: '100%' }}
+                                      className="flex-1 min-w-0 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 outline-none font-bold text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-blue-500 rounded-xl px-3 h-[38px]"
+                                    />
+                                  </div>
+
+                                  <div className="no-print flex items-center justify-between md:justify-end gap-2 shrink-0">
+                                    <div className="flex items-center gap-1.5">
+                                      <StatusBtn active={item.estado === 'Cumple'} onClick={() => updateChecklist(item.id, 'estado', 'Cumple')} label="SI" />
+                                      <StatusBtn active={item.estado === 'No Cumple'} onClick={() => updateChecklist(item.id, 'estado', 'No Cumple')} label="NO" />
+                                      <StatusBtn active={item.estado === 'N/A'} onClick={() => updateChecklist(item.id, 'estado', 'N/A')} label="N/A" />
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => removeChecklistItem(item.id)}
+                                      title="Eliminar pregunta"
+                                      className="h-[36px] w-[36px] rounded-xl border flex items-center justify-center cursor-pointer hover:bg-rose-200 transition-colors shrink-0"
+                                      style={{ backgroundColor: '#fee2e2', color: '#dc2626', borderColor: '#fca5a5', padding: 0, minHeight: 'unset' }}
+                                    >
+                                      <Trash2 size={16} />
+                                    </button>
+                                  </div>
+                                </div>
+
+                                {/* Fila 2: Observación opcional a ancho completo */}
+                                <div className="md:pl-9">
+                                  <input
+                                    type="text"
+                                    value={item.observaciones}
+                                    onChange={(e) => updateChecklist(item.id, 'observaciones', e.target.value)}
+                                    placeholder="Observación / Sector / Medida de control (opcional)..."
+                                    style={{ marginBottom: 0, width: '100%' }}
+                                    className="border border-slate-200/90 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/60 outline-none font-medium text-xs text-slate-700 dark:text-slate-200 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white rounded-lg px-3 h-[34px]"
+                                  />
+                                </div>
+                              </div>
+                            );
+                        })}
+                    </div>
+                </div>
+
+                {/* Personnel Section — Tarjetas limpias por operario */}
+                <div className="mb-8 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-white dark:bg-slate-900 shadow-sm">
+                    <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white px-4 py-3 flex flex-wrap justify-between items-center gap-3">
+                        <div className="flex items-center gap-2.5">
+                            <div className="p-1.5 rounded-lg bg-indigo-500/20 text-indigo-300">
+                                <Users size={18} />
+                            </div>
+                            <div>
+                                <h3 className="text-sm font-black m-0 text-white uppercase tracking-wide">
+                                    Personal Autorizado y Aptitudes Médicas
+                                </h3>
+                                <span className="text-[11px] text-slate-300 font-semibold">
+                                    {formData.personal.filter((p: any) => p.nombre?.trim()).length} operario(s) habilitado(s)
+                                </span>
+                            </div>
                         </div>
+                        <div className="no-print flex items-center gap-2 flex-wrap">
+                            <button
+                                type="button"
+                                style={{ backgroundColor: '#6366f1', color: '#ffffff', border: 'none', padding: '7px 12px', minHeight: 'unset' }}
+                                className="rounded-xl text-xs font-black cursor-pointer shadow-xs hover:opacity-90 transition-all inline-flex items-center gap-1.5"
+                                onClick={openLegajosModal}>
+                                <UserCheck size={14} /> Importar Legajos
+                            </button>
+                            <button
+                                type="button"
+                                style={{ backgroundColor: '#2563eb', color: '#ffffff', border: 'none', padding: '7px 12px', minHeight: 'unset' }}
+                                className="rounded-xl text-xs font-black cursor-pointer shadow-xs hover:opacity-90 transition-all inline-flex items-center gap-1.5"
+                                onClick={addPersonnel}>
+                                <Plus size={14} /> Agregar Personal
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="p-3 sm:p-4 space-y-2.5 bg-slate-50/70 dark:bg-slate-950/40">
                         {formData.personal.map((p: any, idx: number) => {
                             const medVal = (p.dni || p.nombre) ? validateWorkerMedicalStatus(p.dni || p.nombre, 'general') : null;
                             return (
-                            <div key={p.id} className={`grid grid-cols-1 sm:grid-cols-[2fr_1fr_1fr_40px] print:grid-cols-[2fr_1fr_1.5fr] gap-3 sm:items-center p-4 border-b border-slate-200 dark:border-slate-800 page-break-inside-avoid ${idx % 2 === 0 ? "bg-slate-50/70 dark:bg-slate-800/40 print:bg-white" : "bg-white dark:bg-slate-900 print:bg-slate-50"}`}>
-                                <div className="flex flex-col">
-                                    <span className="sm:hidden text-[0.65rem] font-black text-blue-600 dark:text-blue-400 uppercase mb-1">Nombre:</span>
-                                    <input
-                                        type="text"
-                                        value={p.nombre}
-                                        placeholder="Nombre Completo"
-                                        onChange={(e) => updatePersonnel(p.id, 'nombre', e.target.value)}
-                                        className="border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 w-full outline-none font-bold text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl px-3 h-[38px] print:border-none print:shadow-none print:bg-transparent print:p-0 print:text-slate-900 print:font-extrabold" />
-                                    {medVal && medVal.status !== 'no_registrado' && (
-                                        <div className="no-print mt-1.5 flex items-center gap-1.5 flex-wrap">
-                                            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-black text-[10px] uppercase shadow-2xs ${
-                                                medVal.status === 'apto'
-                                                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                                                    : medVal.status === 'vencido'
-                                                    ? 'bg-rose-100 text-rose-800 border border-rose-300 animate-pulse'
-                                                    : medVal.status === 'no_apto'
-                                                    ? 'bg-rose-900 text-white border border-rose-700 font-extrabold'
-                                                    : 'bg-amber-100 text-amber-800 border border-amber-300'
-                                            }`}>
-                                                {medVal.status === 'apto' && '✓ APTO MÉDICO VIGENTE'}
-                                                {medVal.status === 'vencido' && '⚠️ APTITUD VENCIDA'}
-                                                {medVal.status === 'no_apto' && '⛔ NO APTO MÉDICO'}
-                                                {medVal.status === 'sin_permiso_especifico' && '⚠️ SIN PERMISO ESPECÍFICO'}
-                                            </span>
-                                            {medVal.expirationDate && (
-                                                <span className="text-[10px] font-bold text-slate-500">
-                                                    (Vence: {medVal.expirationDate})
-                                                </span>
-                                            )}
-                                        </div>
+                            <div
+                              key={p.id}
+                              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-2xs flex flex-col sm:flex-row sm:items-center gap-2.5"
+                            >
+                                <span className="hidden sm:flex w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-black text-xs items-center justify-center shrink-0">
+                                  #{idx + 1}
+                                </span>
+
+                                <input
+                                    type="text"
+                                    value={p.nombre}
+                                    placeholder="Apellido y Nombre del Operario"
+                                    onChange={(e) => updatePersonnel(p.id, 'nombre', e.target.value)}
+                                    style={{ marginBottom: 0 }}
+                                    className="flex-[2] min-w-0 border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none font-bold text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-blue-500 rounded-xl px-3 h-[38px]"
+                                />
+
+                                <input
+                                    type="text"
+                                    value={p.dni}
+                                    placeholder="DNI / CUIL"
+                                    onChange={(e) => updatePersonnel(p.id, 'dni', e.target.value)}
+                                    style={{ marginBottom: 0 }}
+                                    className="flex-1 min-w-[130px] border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 outline-none font-mono font-bold text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-blue-500 rounded-xl px-3 h-[38px]"
+                                />
+
+                                <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+                                    {medVal && medVal.status !== 'no_registrado' ? (
+                                        <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-black text-[10px] uppercase ${
+                                            medVal.status === 'apto'
+                                                ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                                                : medVal.status === 'vencido'
+                                                ? 'bg-rose-100 text-rose-800 border border-rose-300'
+                                                : medVal.status === 'no_apto'
+                                                ? 'bg-rose-900 text-white border border-rose-700'
+                                                : 'bg-amber-100 text-amber-800 border border-amber-300'
+                                        }`}>
+                                            {medVal.status === 'apto' && '✓ Apto Vigente'}
+                                            {medVal.status === 'vencido' && '⚠️ Apto Vencido'}
+                                            {medVal.status === 'no_apto' && '⛔ No Apto'}
+                                            {medVal.status === 'sin_permiso_especifico' && '⚠️ Sin Apto Esp.'}
+                                        </span>
+                                    ) : (
+                                        <span className="text-[10px] font-bold text-slate-400 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800">
+                                            Firma en PDF
+                                        </span>
                                     )}
-                                </div>
-                                <div className="flex flex-col sm:block">
-                                    <span className="sm:hidden text-[0.65rem] font-black text-blue-600 dark:text-blue-400 uppercase mb-1">DNI:</span>
-                                    <input
-                                        type="text"
-                                        value={p.dni}
-                                        placeholder="DNI"
-                                        onChange={(e) => updatePersonnel(p.id, 'dni', e.target.value)}
-                                        className="border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 w-full outline-none font-bold text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl px-3 h-[38px] print:border-none print:shadow-none print:bg-transparent print:p-0 print:text-slate-800" />
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <span className="sm:hidden text-[0.65rem] font-black text-blue-600 dark:text-blue-400 uppercase">Firma:</span>
-                                    <div className="w-full h-[1px] bg-slate-300 dark:bg-slate-600 print:border-b print:border-dashed print:border-slate-400 print:bg-transparent"></div>
-                                </div>
-                                <div className="no-print flex justify-end items-center">
+
                                     <button
                                         type="button"
-                                        className="h-[38px] w-[38px] rounded-xl border flex items-center justify-center transition-all cursor-pointer shadow-sm hover:scale-105"
-                                        style={{ backgroundColor: '#fee2e2', color: '#dc2626', borderColor: '#fca5a5' }}
+                                        className="h-[36px] w-[36px] rounded-xl border flex items-center justify-center cursor-pointer hover:bg-rose-200 transition-colors shrink-0"
+                                        style={{ backgroundColor: '#fee2e2', color: '#dc2626', borderColor: '#fca5a5', padding: 0, minHeight: 'unset' }}
                                         onClick={() => removePersonnel(p.id)}
                                         title="Eliminar persona"
                                     >
-                                        <Trash2 size={18} />
+                                        <Trash2 size={16} />
                                     </button>
                                 </div>
                             </div>
@@ -1408,6 +1635,21 @@ export default function WorkPermit(): React.ReactElement | null {
           permitId={formData.id || 'draft'}
           onSignatureReceived={handleQRSignatureReceived}
         />
+
+        {/* Documento A4 offscreen para impresión aislada desde el formulario */}
+        <div className="ats-pdf-offscreen" aria-hidden="true">
+          <WorkPermitPdfGenerator
+            data={{
+              ...formData,
+              showSignatures,
+              professionalName: formData.professionalName || professional.name,
+              professionalLicense: formData.professionalLicense || professional.license,
+              professionalSignature: formData.professionalSignature || professional.signature,
+              professionalStamp: formData.professionalStamp || professional.stamp,
+            }}
+            id="work-permit-form-print"
+          />
+        </div>
             </AnimatedPage>
       )}
         </div>);
@@ -1415,20 +1657,26 @@ export default function WorkPermit(): React.ReactElement | null {
 
 function StatusBtn({ active, onClick, label }: { active: boolean; onClick: () => void; label: string; color?: string }) {
   const isNo = label === 'NO';
+  const isNa = label === 'N/A';
+  const activeBg = isNo ? '#dc2626' : isNa ? '#475569' : '#059669';
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`px-4 h-[38px] rounded-xl border text-xs font-black transition-all duration-200 cursor-pointer shadow-sm flex items-center justify-center ${
+      className={`h-[36px] rounded-xl border text-xs font-black transition-all duration-200 cursor-pointer shadow-2xs flex items-center justify-center ${
         active
-          ? isNo
-            ? 'bg-rose-600 text-white border-rose-600 shadow-rose-500/30 scale-105'
-            : 'bg-emerald-600 text-white border-emerald-600 shadow-emerald-500/30 scale-105'
+          ? 'text-white shadow-sm'
           : isNo
-          ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-800/80 hover:bg-rose-100 dark:hover:bg-rose-900/40'
-          : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800/80 hover:bg-emerald-100 dark:hover:bg-emerald-900/40'
+          ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-800/80 hover:bg-rose-100'
+          : isNa
+          ? 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-200'
+          : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800/80 hover:bg-emerald-100'
       }`}
-      style={active ? { backgroundColor: isNo ? '#dc2626' : '#059669', color: '#ffffff', borderColor: isNo ? '#dc2626' : '#059669' } : undefined}
+      style={{
+        padding: '0 12px',
+        minHeight: 'unset',
+        ...(active ? { backgroundColor: activeBg, color: '#ffffff', borderColor: activeBg } : {}),
+      }}
     >
       {label}
     </button>

@@ -13,6 +13,7 @@ import NoiseAssessmentPdf from '../components/NoiseAssessmentPdf';
 import PdfSignatures from '../components/PdfSignatures';
 import { usePaywall } from '../hooks/usePaywall';
 import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
 import SignatureCanvas from '../components/SignatureCanvas';
 import {
   ModuleFormLayout,
@@ -23,6 +24,7 @@ import {
 } from '../components/module';
 import { evaluateFullNoiseProtocolSRT85 } from '../utils/srtProtocols';
 import { printElementAsDocument } from '../utils/pdfHelper';
+import { getNoiseLocalTodayIso } from '../utils/noiseHelpers';
 
 const NOISE_LIMITS = {
   actionLevel: 80,
@@ -43,6 +45,7 @@ const HEARING_PROTECTORS = [
 export default function NoiseAssessmentForm(): React.ReactElement | null {
   const { requirePro } = usePaywall();
   const { activeCompany } = useCompany();
+  const { syncCollection } = useSync();
   const navigate = useNavigate();
   const location = useLocation();
   const [isMobile, setIsMobile] = useState(false);
@@ -52,6 +55,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
   useDocumentTitle(isEdit ? 'Editar Protocolo de Ruido' : 'Nuevo Protocolo de Ruido — Res. SRT 85/12');
 
   const [measurement, setMeasurement] = useState<any>(() => ({
+    companyId: activeCompany?.id,
     empresa: activeCompany?.name || '',
     razonSocial: activeCompany?.name || '',
     cuit: activeCompany?.cuit || '',
@@ -66,7 +70,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
     trabajadoresExpuestosPuesto: 1,
     type: 'personal',
     tipoRuido: 'Continuo',
-    date: new Date().toISOString().split('T')[0],
+    date: getNoiseLocalTodayIso(),
     horaInicio: '08:00',
     horaFin: '16:00',
     duracionJornadaHoras: 8,
@@ -274,6 +278,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
     const entryToSave = {
       ...measurement,
       id: isEdit ? (measurement.id || `NA-${Date.now()}`) : `NA-${Date.now()}`,
+      companyId: measurement.companyId || activeCompany?.id,
       createdAt: measurement.createdAt || new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       razonSocial: measurement.empresa || measurement.razonSocial || 'Empresa Sin Nombre',
@@ -308,6 +313,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
     }
 
     localStorage.setItem('noise_assessments_db', JSON.stringify(updated));
+    syncCollection('noise_assessments_db', updated);
     navigate('/noise-assessment');
   };
 

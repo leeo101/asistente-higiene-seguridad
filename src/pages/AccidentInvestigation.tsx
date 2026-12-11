@@ -8,11 +8,19 @@ import { usePaywall } from '../hooks/usePaywall';
 import ShareModal from '../components/ShareModal';
 import QRModal from '../components/QRModal';
 import AccidentPdfGenerator from '../components/AccidentPdfGenerator';
-import { printElementAsDocument } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
 import PdfSignatures from '../components/PdfSignatures';
 import SignatureCanvas from '../components/SignatureCanvas';
 import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
+import { useCompany } from '../contexts/CompanyContext';
+import { getLocalTodayIso, formatDisplayDate } from '../utils/dateHelper';
+import {
+  filterAccidentsByCompany,
+  summarizeAccidents,
+  buildAccidentCapaPayload,
+  buildAccidentCsvRows,
+} from '../utils/accidentHelpers';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { downloadCSV } from '../services/exportCsv';
 import { DataTable } from '../components/DataTable';
@@ -126,10 +134,10 @@ function AdjuntosSection({
       {adjuntos.length > 0 &&
       <div className="flex flex-wrap gap-[0.75rem] mt-[0.75rem]">
           {adjuntos.map((src, idx) =>
-        <div key={idx} className="relative w-[96] h-[96]">
+        <div key={idx} className="relative w-[96px] h-[96px]">
               <img
             src={src}
-            alt={`adjunto-${idx}`} className="w-[96] h-[96] object- rounded-[0.75rem] border-[1px_solid_#e2e8f0]" />
+            alt={`adjunto-${idx}`} className="w-[96px] h-[96px] object-cover rounded-[0.75rem] border border-slate-200" />
 
 
 
@@ -156,7 +164,7 @@ function AdjuntosSection({
 
 
 
-            }} className="absolute w-[22] h-[22] rounded-[50%] bg-[#ef4444] text-[#fff] border-none cursor-pointer flex items-center justify-center p-[0]">
+            }} className="absolute w-[22px] h-[22px] rounded-full bg-[#ef4444] text-[#fff] border-none cursor-pointer flex items-center justify-center p-0">
             
                 <X size={13} />
               </button>
@@ -332,7 +340,8 @@ export default function AccidentInvestigation(): React.ReactElement | null {
   const navigate = useNavigate();
   const location = useLocation();
   const { currentUser } = useAuth();
-  const { syncCollection } = useSync();
+  const { syncCollection, syncPulse } = useSync();
+  const { activeCompany } = useCompany();
 
   useDocumentTitle('Investigación de Accidentes');
 
@@ -350,6 +359,40 @@ export default function AccidentInvestigation(): React.ReactElement | null {
   const [previewAccident, setPreviewAccident] = useState<any | null>(null);
   const [printAccident, setPrintAccident] = useState<any | null>(null);
   const [isPrinting, setIsPrinting] = useState(false);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+
+  const handleDownloadPreviewPdf = async (accidentItem: any) => {
+    setIsDownloadingPdf(true);
+    const toastId = toast.loading('Generando archivo PDF...');
+    try {
+      const blob = await generatePdfBlob('pdf-modal-preview-accident', false);
+      if (!blob) throw new Error('No se pudo generar el PDF.');
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const safeName = String(accidentItem?.victimaNombre || 'Siniestro').replace(/[^a-zA-Z0-9_-]+/g, '_');
+      a.download = `Investigacion_Accidente_${safeName}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast.success('PDF descargado correctamente', { id: toastId });
+    } catch (err) {
+      console.error('[AccidentInvestigation] Error descargando PDF:', err);
+      toast.error('No se pudo descargar el PDF.', { id: toastId });
+    } finally {
+      setIsDownloadingPdf(false);
+    }
+  };
+
+  const handleCreateCapaFromRow = (accidentItem: any) => {
+    const currentCapas = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const newCapa = buildAccidentCapaPayload(accidentItem, activeCompany?.name, professional?.name);
+    const updatedCapas = [newCapa, ...currentCapas];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updatedCapas));
+    syncCollection('ehs_capa_db', updatedCapas);
+    toast.success('Acción CAPA generada con causa raíz y medidas.');
+  };
 
   const handleDirectPrintAccident = async (accidentItem: any) => {
     setPrintAccident(accidentItem);
@@ -420,6 +463,13 @@ export default function AccidentInvestigation(): React.ReactElement | null {
                   <Printer size={16} /> Imprimir / PDF
                 </button>
                 <button
+                  onClick={() => handleDownloadPreviewPdf(previewAccident)}
+                  disabled={isDownloadingPdf}
+                  className="flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 rounded-xl shadow-lg shadow-emerald-600/20 transition-all cursor-pointer"
+                >
+                  <Download size={16} /> {isDownloadingPdf ? 'Generando...' : 'Descargar PDF'}
+                </button>
+                <button
                   onClick={() => setPreviewAccident(null)}
                   className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer"
                   title="Cerrar vista previa"
@@ -453,7 +503,7 @@ export default function AccidentInvestigation(): React.ReactElement | null {
       )}
 
       {(printAccident || shareItem) && (
-        <div className="ats-pdf-offscreen" id="pdf-direct-accident-print">
+        <div className="ats-pdf-offscreen">
           <AccidentPdfGenerator
             report={printAccident || shareItem}
             isHeadless={true}
@@ -464,36 +514,27 @@ export default function AccidentInvestigation(): React.ReactElement | null {
     </>
   );
 
-  const metrics = useMemo(() => {
-    const total = history.length;
-    let leve = 0;
-    let moderado = 0;
-    let graveMortal = 0;
+  const companyHistory = useMemo(
+    () => filterAccidentsByCompany(history, activeCompany),
+    [history, activeCompany]
+  );
 
-    history.forEach((item: any) => {
-      const g = item?.gravedad;
-      if (g === 'Leve') leve++;
-      else if (g === 'Moderado') moderado++;
-      else if (g === 'Grave' || g === 'Mortal') graveMortal++;
-    });
-
-    return { total, leve, moderado, graveMortal };
-  }, [history]);
+  const metrics = useMemo(() => summarizeAccidents(companyHistory), [companyHistory]);
 
   const filteredHistory = useMemo(() => {
-    return history.filter((item: any) => {
+    return companyHistory.filter((item: any) => {
       if (statusFilter === 'Leve') return item.gravedad === 'Leve';
       if (statusFilter === 'Moderado') return item.gravedad === 'Moderado';
       if (statusFilter === 'GraveMortal') return item.gravedad === 'Grave' || item.gravedad === 'Mortal';
       return true;
     });
-  }, [history, statusFilter]);
+  }, [companyHistory, statusFilter]);
 
   // Form state
   const [currentStep, setCurrentStep] = useState(0);
   const [isEdit, setIsEdit] = useState(false);
   const [formData, setFormData] = useState<any>({
-    fecha: new Date().toISOString().split('T')[0],
+    fecha: getLocalTodayIso(),
     hora: '',
     tipoAccidente: 'accidente_trabajo',
     empresa: '',
@@ -617,8 +658,8 @@ export default function AccidentInvestigation(): React.ReactElement | null {
       try {
         const data = JSON.parse(savedData);
         setProfessional({
-          name: data?.name || '',
-          license: data?.license || '',
+          name: data?.fullName || data?.name || '',
+          license: data?.matricula || data?.license || '',
           signature: signature,
           stamp: stamp
         });
@@ -637,11 +678,24 @@ export default function AccidentInvestigation(): React.ReactElement | null {
         showSignatures: editData.showSignatures || { operator: true, professional: true, supervisor: true }
       });
       setIsEdit(true);
+      setCurrentStep(0);
       setIsFormVisible(true);
     }
 
     return () => window.removeEventListener('resize', handleResize);
   }, [location.state]);
+
+  useEffect(() => {
+    loadHistory();
+  }, [syncPulse]);
+
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key || e.key === 'accident_history') loadHistory();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   useEffect(() => {
     if (isFormVisible) window.scrollTo(0, 0);
@@ -686,15 +740,18 @@ export default function AccidentInvestigation(): React.ReactElement | null {
   const handlePrev = () => {if (currentStep > 0) setCurrentStep((s) => s - 1);};
 
   const handleSave = () => {
-    if (!formData.empresa || !formData.victimaNombre) {
+    if (!String(formData.empresa || '').trim() || !String(formData.victimaNombre || '').trim()) {
       toast.error('La empresa y el nombre del accidentado son obligatorios.');
       return;
     }
 
     const report = {
       id: isEdit ? formData.id : Date.now(),
-      date: formData.fecha || new Date().toISOString(),
+      companyId: formData.companyId || activeCompany?.id || undefined,
+      date: formData.fecha || getLocalTodayIso(),
       ...formData,
+      empresa: String(formData.empresa || '').trim(),
+      victimaNombre: String(formData.victimaNombre || '').trim(),
       professionalSignature: formData.professionalSignature || professional.signature,
       professionalName: formData.professionalName || professional.name,
       professionalLicense: formData.professionalLicense || professional.license,
@@ -712,51 +769,27 @@ export default function AccidentInvestigation(): React.ReactElement | null {
     localStorage.setItem('accident_history', JSON.stringify(updated));
     syncCollection('accident_history', updated);
 
-    // Integración CAPA Automático (Task 2.1)
+    // Integración CAPA Automático con causa raíz, medidas y SLA
     if (!isEdit) {
       const currentCapas = safeGetLocalStorage<any[]>('ehs_capa_db', []);
-      const newCapa = {
-        id: `CAPA-${Date.now()}`,
-        title: `Investigación Accidente: ${formData.victimaNombre}`,
-        description: `Accidente ${formData.gravedad} reportado el ${formData.fecha} en ${formData.ubicacion}.`,
-        capaType: 'corrective',
-        source: 'incident',
-        priority: formData.gravedad === 'Mortal' || formData.gravedad === 'Grave' ? 'critical' : 'high',
-        originDate: new Date().toISOString().split('T')[0],
-        dueDate: '',
-        responsible: '',
-        team: [],
-        relatedProcess: 'Seguridad Industrial',
-        problemStatement: formData.descripcionHecho,
-        rootCauseMethod: '5why',
-        rootCauseAnalysis: '',
-        immediateActions: [],
-        correctiveActions: [],
-        controlType: '',
-        effectivenessCriteria: '',
-        status: 'draft',
-        createdAt: new Date().toISOString(),
-        openedAt: '',
-        completedAt: '',
-        closedAt: '',
-        observations: ''
-      };
+      const newCapa = buildAccidentCapaPayload(report, activeCompany?.name, professional?.name);
       const updatedCapas = [newCapa, ...currentCapas];
       localStorage.setItem('ehs_capa_db', JSON.stringify(updatedCapas));
       syncCollection('ehs_capa_db', updatedCapas);
-      toast.success('CAPA Borrador creado automáticamente.');
+      toast.success('CAPA creado automáticamente con causa raíz y SLA.');
     }
 
     toast.success(isEdit ? 'Investigación actualizada correctamente.' : 'Investigación guardada correctamente.');
 
     // Reset and close form
     setFormData({
-      fecha: new Date().toISOString().split('T')[0],
+      fecha: getLocalTodayIso(),
       hora: '',
       tipoAccidente: 'accidente_trabajo',
-      empresa: '',
-      cuitEmpresa: '',
-      ubicacion: '',
+      empresa: activeCompany?.name || '',
+      cuitEmpresa: activeCompany?.cuit || '',
+      ubicacion: activeCompany?.address || '',
+      companyId: activeCompany?.id || undefined,
       gravedad: 'Leve',
       artNombre: '',
       numeroSiniestro: '',
@@ -814,38 +847,7 @@ export default function AccidentInvestigation(): React.ReactElement | null {
   };
 
   const handleExportCSV = () => {
-    requirePro(() => downloadCSV(history.map((i) => {
-      const hht = Number(i.hhtTotal) || 100000;
-      const ilt = Number(i.diasIltEstimados) || 0;
-      const dot = Number(i.dotacionExpuesta) || 25;
-      const accCount = (i.gravedad === 'Leve' && ilt === 0) ? 0 : 1;
-      const rates = calculateSiniestralityRates(accCount, ilt, hht, dot);
-
-      return {
-        fecha: i.fecha || i.date || '',
-        empresa: i.empresa || '',
-        cuit: i.cuitEmpresa || '',
-        tipo: i.tipoAccidente === 'in_itinere' ? 'In Itinere' : i.tipoAccidente === 'incidente_sin_lesion' ? 'Incidente Sin Lesión' : 'Accidente de Trabajo',
-        victima: i.victimaNombre || '',
-        dni: i.victimaDni || '',
-        puesto: i.victimaPuesto || '',
-        aptoMedico: i.aptoMedicoVigente !== false ? 'Sí' : 'No',
-        capacitado: i.capacitadoEnRiesgo !== false ? 'Sí' : 'No',
-        sector: i.ubicacion || '',
-        gravedad: i.gravedad || 'Leve',
-        art: i.artNombre || '',
-        siniestro: i.numeroSiniestro || '',
-        formaAccidente: i.formaAccidente || i.mecanismoAccidente || '',
-        agenteMaterial: i.agenteMaterial || '',
-        lesion: i.lesion || '',
-        zonaAnatomica: i.parteCuerpoEspecifica || i.parteCuerpo || '',
-        diasIlt: ilt,
-        indiceFrecuencia: rates.indiceFrecuencia,
-        indiceGravedad: rates.indiceGravedad,
-        indiceIncidencia: rates.indiceIncidencia,
-        causaRaiz: (i.porques || []).filter(Boolean).pop() || i.problemaCentral || ''
-      };
-    }), 'registro_siniestros_srt475', {
+    requirePro(() => downloadCSV(buildAccidentCsvRows(companyHistory), 'registro_siniestros_srt475', {
       fecha: 'Fecha Siniestro',
       empresa: 'Razón Social',
       cuit: 'CUIT Empleador',
@@ -886,8 +888,8 @@ export default function AccidentInvestigation(): React.ReactElement | null {
         accessor: 'date',
         sortable: true,
         render: (item: any) => (
-          <span style={{ color: '#000000', fontWeight: '900', fontSize: '13px', display: 'block' }}>
-            {new Date(item.date || item.fecha).toLocaleDateString('es-AR')}
+          <span className="text-slate-900 dark:text-white font-black text-[13px] block">
+            {formatDisplayDate(item.fecha || item.date)}
           </span>
         )
       },
@@ -897,8 +899,8 @@ export default function AccidentInvestigation(): React.ReactElement | null {
         sortable: true,
         render: (item: any) => (
           <div>
-            <div style={{ color: '#000000', fontWeight: '900', fontSize: '14px', lineHeight: '1.2' }}>{item.victimaNombre || 'Sin nombre'}</div>
-            <div style={{ color: '#475569', fontWeight: '700', fontSize: '12px', marginTop: '2px' }}>
+            <div className="text-slate-900 dark:text-white font-black text-[14px] leading-tight">{item.victimaNombre || 'Sin nombre'}</div>
+            <div className="text-slate-600 dark:text-slate-400 font-bold text-[12px] mt-0.5">
               {item.empresa ? `${item.empresa}` : ''} {item.victimaDni ? `• DNI: ${item.victimaDni}` : ''}
             </div>
           </div>
@@ -910,10 +912,10 @@ export default function AccidentInvestigation(): React.ReactElement | null {
         sortable: true,
         render: (item: any) => (
           <div>
-            <span style={{ color: '#0f172a', fontWeight: '800', fontSize: '12px', display: 'block' }}>
+            <span className="text-slate-900 dark:text-slate-100 font-extrabold text-[12px] block">
               📍 {item.ubicacion || '—'}
             </span>
-            <span style={{ color: '#64748b', fontWeight: '600', fontSize: '11px' }}>
+            <span className="text-slate-600 dark:text-slate-400 font-semibold text-[11px]">
               {item.lesion || 'Sin especificar'}
             </span>
           </div>
@@ -973,10 +975,28 @@ export default function AccidentInvestigation(): React.ReactElement | null {
             </button>
             
             <button 
-              onClick={() => { setFormData(item); setIsEdit(true); setIsFormVisible(true); }} 
+              onClick={() => {
+                setFormData({
+                  ...item,
+                  operatorSignature: item.operatorSignature || '',
+                  supervisorSignature: item.supervisorSignature || item.signature || '',
+                  signature: item.signature || item.supervisorSignature || '',
+                  showSignatures: item.showSignatures || { operator: true, professional: true, supervisor: true }
+                });
+                setIsEdit(true);
+                setCurrentStep(0);
+                setIsFormVisible(true);
+              }} 
               title="Editar"
               style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '5px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(217, 119, 6, 0.2)' }}>
               <Pencil size={12} /> Editar
+            </button>
+
+            <button 
+              onClick={() => handleCreateCapaFromRow(item)} 
+              title="Generar Acción CAPA"
+              style={{ backgroundColor: '#ea580c', color: '#ffffff', border: 'none', padding: '5px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(234, 88, 12, 0.2)' }}>
+              <ShieldAlert size={12} /> CAPA
             </button>
 
             <button 
@@ -1082,12 +1102,6 @@ export default function AccidentInvestigation(): React.ReactElement | null {
           </div>
 
           {deleteTarget && <DeleteConfirm onConfirm={confirmDelete} onCancel={() => setDeleteTarget(null)} />}
-          {qrTarget && <QRModal text={qrTarget.text} title={qrTarget.title} onClose={() => setQrTarget(null)} />}
-          <ShareModal isOpen={!!shareItem} open={!!shareItem} onClose={() => setShareItem(null)} title={`Investigación de Accidente - ${shareItem?.victimaNombre || ''}`} text={shareItem ? `⚠️ Informe de Investigación\n👤 Accidentado: ${shareItem.victimaNombre}\n🏢 Empresa: ${shareItem.empresa}\n📅 Fecha: ${shareItem.fecha}\n⚠️ Gravedad: ${shareItem.gravedad}` : ''} rawMessage={shareItem ? `⚠️ Informe de Investigación\n👤 Accidentado: ${shareItem.victimaNombre}\n🏢 Empresa: ${shareItem.empresa}` : ''} elementIdToPrint="pdf-content" fileName={`Accidente_${shareItem?.victimaNombre || 'Reporte'}.pdf`} />
-          
-          <div id="pdf-content" className="absolute left-[0] opacity-[0.01] top-[-9999px] pointer-events-">
-            {(shareItem || printItem) && <AccidentPdfGenerator report={{ ...(shareItem || printItem), id: (shareItem || printItem).id || Date.now() }} isHeadless={true} />}
-          </div>
 
           <main className="w-full max-w-[1200px] mx-auto pb-8 mt-6">
             <div className="flex items-center justify-between gap-4 mb-6 flex-wrap">
@@ -1096,12 +1110,28 @@ export default function AccidentInvestigation(): React.ReactElement | null {
                 Historial de Siniestros e Investigaciones
               </h3>
               <div className="flex gap-3 items-center">
-                {history.length > 0 && (
+                {companyHistory.length > 0 && (
                   <button onClick={handleExportCSV} style={{ background: 'linear-gradient(135deg, #10b981, #059669)', boxShadow: '0 4px 15px rgba(16, 185, 129, 0.3)' }} className="flex items-center gap-1.5 border-none rounded-xl px-4 py-2.5 text-xs font-extrabold cursor-pointer text-white transition-transform hover:-translate-y-0.5">
                     <Download size={14} /> EXCEL
                   </button>
                 )}
-                <button onClick={() => setIsFormVisible(true)} className="flex items-center gap-2 px-5 py-2.5 w-auto m-0 bg-gradient-to-br from-blue-600 to-blue-700 text-white border-none rounded-xl font-extrabold shadow-lg shadow-blue-500/30 hover:-translate-y-0.5 transition-all cursor-pointer">
+                <button
+                  onClick={() => {
+                    setIsEdit(false);
+                    setCurrentStep(0);
+                    setFormData((prev: any) => ({
+                      ...prev,
+                      id: undefined,
+                      companyId: activeCompany?.id || undefined,
+                      fecha: getLocalTodayIso(),
+                      empresa: activeCompany?.name || prev.empresa || '',
+                      cuitEmpresa: activeCompany?.cuit || prev.cuitEmpresa || '',
+                      ubicacion: activeCompany?.address || prev.ubicacion || '',
+                    }));
+                    setIsFormVisible(true);
+                  }}
+                  className="flex items-center gap-2 px-5 py-2.5 w-auto m-0 bg-gradient-to-br from-blue-600 to-blue-700 text-white border-none rounded-xl font-extrabold shadow-lg shadow-blue-500/30 hover:-translate-y-0.5 transition-all cursor-pointer"
+                >
                   <Plus size={18} /> NUEVA INVESTIGACIÓN
                 </button>
               </div>
@@ -1126,7 +1156,7 @@ export default function AccidentInvestigation(): React.ReactElement | null {
     <ModuleFormLayout>
         <ShareModal isOpen={!!shareItem} open={!!shareItem} onClose={() => setShareItem(null)} title={`Investigación de Accidente - ${shareItem?.victimaNombre || ''}`} text={shareItem ? `⚠️ Informe de Investigación\n👤 Accidentado: ${shareItem.victimaNombre}\n🏢 Empresa: ${shareItem.empresa}\n📅 Fecha: ${shareItem.fecha}\n⚠️ Gravedad: ${shareItem.gravedad}` : ''} rawMessage={shareItem ? `⚠️ Informe de Investigación\n👤 Accidentado: ${shareItem.victimaNombre}\n🏢 Empresa: ${shareItem.empresa}` : ''} elementIdToPrint="pdf-content" fileName={`Accidente_${shareItem?.victimaNombre || 'Reporte'}.pdf`} />
         
-        <div id="pdf-content" className="absolute left-[0] opacity-[0.01] top-[-9999px] pointer-events-">
+        <div className="absolute left-[0] opacity-[0.01] top-[-9999px] pointer-events-none">
             {(shareItem || printItem) && <AccidentPdfGenerator report={{ ...(shareItem || printItem), id: (shareItem || printItem).id || Date.now() }} isHeadless={true} />}
         </div>
         <div className="pt-24 sm:pt-28">

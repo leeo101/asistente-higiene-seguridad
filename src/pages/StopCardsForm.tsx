@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 
 import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
+import { useCompany } from '../contexts/CompanyContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { ArrowLeft, Save, AlertTriangle, MapPin, Camera, User, Mic, MicOff, Sparkles, Search } from 'lucide-react';
 import PremiumHeader from '../components/PremiumHeader';
@@ -12,6 +13,8 @@ import { usePaywall } from '../hooks/usePaywall';
 import { auth } from '../firebase';
 import AnimatedPage from '../components/AnimatedPage';
 import { analyzeStopCardWithAi } from '../services/aiFormAssistant';
+import { safeGetLocalStorage } from '../utils/storageHelper';
+import { getStopCardLocalTodayIso } from '../utils/stopCardHelpers';
 
 export default function StopCardsForm(): React.ReactElement | null {
   const { requirePro } = usePaywall();
@@ -23,10 +26,13 @@ export default function StopCardsForm(): React.ReactElement | null {
 
   const { currentUser } = useAuth();
   const { syncCollection } = useSync();
+  const { activeCompany } = useCompany();
 
   const [formData, setFormData] = useState(editData || {
     id: Date.now().toString(),
-    date: new Date().toISOString().split('T')[0],
+    companyId: activeCompany?.id,
+    companyName: activeCompany?.name || '',
+    date: getStopCardLocalTodayIso(),
     time: new Date().toTimeString().split(' ')[0].substring(0, 5),
     type: 'Condición Insegura',
     location: '',
@@ -165,22 +171,19 @@ export default function StopCardsForm(): React.ReactElement | null {
       return;
     }
 
-    let history: any[] = [];
-    try {
-      const raw = localStorage.getItem('stop_cards_history');
-      if (raw && !raw.startsWith('data:')) history = JSON.parse(raw);
-    } catch {
-      history = [];
-    }
+    const history = safeGetLocalStorage<any[]>('stop_cards_history', []);
+    const recordToSave = {
+      ...formData,
+      companyId: formData.companyId || activeCompany?.id,
+      companyName: formData.companyName || activeCompany?.name || '',
+    };
 
-    if (editData) {
-      history = history.map((item: any) => item.id === editData.id ? formData : item);
-    } else {
-      history.unshift(formData);
-    }
+    const updated = editData
+      ? history.map((item: any) => item.id === editData.id ? recordToSave : item)
+      : [recordToSave, ...history];
 
-    localStorage.setItem('stop_cards_history', JSON.stringify(history));
-    syncCollection('stop_cards_history', history);
+    localStorage.setItem('stop_cards_history', JSON.stringify(updated));
+    syncCollection('stop_cards_history', updated);
 
     toast.success(editData ? 'Tarjeta STOP actualizada' : 'Tarjeta STOP guardada');
     navigate('/stop-cards');

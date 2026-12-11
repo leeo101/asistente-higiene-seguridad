@@ -5,11 +5,13 @@ import {
   FileText, Eye, Edit3, Trash2, CheckCircle2,
   XCircle, Clock, User, Calendar,
   Shield, Zap, Settings, AlertCircle,
-  TrendingUp, BarChart3, Activity, Share2, ArrowLeft, QrCode, Layers, Download
+  TrendingUp, BarChart3, Activity, Share2, ArrowLeft, QrCode, Layers, Download, Printer, ShieldAlert
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
+import toast from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
+import { useCompany } from '../contexts/CompanyContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import ShareModal from '../components/ShareModal';
 import LOTOPdf from '../components/LOTOPdf';
@@ -18,6 +20,15 @@ import PremiumHeader from '../components/PremiumHeader';
 import ConfirmModal from '../components/ConfirmModal';
 import AnimatedPage from '../components/AnimatedPage';
 import { usePaywall } from '../hooks/usePaywall';
+import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
+import { safeGetLocalStorage } from '../utils/storageHelper';
+import { getLocalTodayIso } from '../utils/dateHelper';
+import {
+  filterLotoByCompany,
+  summarizeLotoProcedures,
+  buildLotoCapaPayload,
+  formatLotoCsv,
+} from '../utils/lotoHelpers';
 
 // Tipos de energía según OSHA 1910.147
 const ENERGY_TYPES = [
@@ -55,7 +66,8 @@ export default function LOTOManager(): React.ReactElement | null {
   useDocumentTitle('Procedimientos LOTO');
   const navigate = useNavigate();
   const { currentUser } = useAuth();
-  const { syncing, syncCollection } = useSync();
+  const { syncing, syncPulse, syncCollection } = useSync();
+  const { activeCompany } = useCompany();
 
   const [procedures, setProcedures] = useState<any[]>([]);
   const [activeLOTOs, setActiveLOTOs] = useState<any[]>([]);
@@ -65,14 +77,15 @@ export default function LOTOManager(): React.ReactElement | null {
   const [activeTab, setActiveTab] = useState<'procedures' | 'active' | 'energy'>('procedures');
   const [shareItem, setShareItem] = useState<any>(null);
   const [qrModal, setQrModal] = useState<any>(null);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const [confirmModal, setConfirmModal] = useState({ isOpen: false, payload: null as any });
 
   const loadData = () => {
     try {
-      const savedProcedures = localStorage.getItem('loto_procedures_db');
-      const savedActiveLOTOs = localStorage.getItem('loto_active_db');
-      if (savedProcedures) setProcedures(JSON.parse(savedProcedures));
-      if (savedActiveLOTOs) setActiveLOTOs(JSON.parse(savedActiveLOTOs));
+      const savedProcedures = safeGetLocalStorage<any[]>('loto_procedures_db', []);
+      const savedActiveLOTOs = safeGetLocalStorage<any[]>('loto_active_db', []);
+      setProcedures(savedProcedures);
+      setActiveLOTOs(savedActiveLOTOs);
     } catch (e) {
       console.error('[LOTO] Error loading data:', e);
     }
@@ -83,14 +96,14 @@ export default function LOTOManager(): React.ReactElement | null {
     loadData();
 
     const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'loto_procedures_db' || e.key === 'loto_active_db') {
+      if (!e.key || e.key === 'loto_procedures_db' || e.key === 'loto_active_db') {
         loadData();
       }
     };
 
     window.addEventListener('storage', handleStorageChange);
     return () => window.removeEventListener('storage', handleStorageChange);
-  }, [syncing]);
+  }, [syncing, syncPulse]);
 
   const saveProcedures = (data: any[]) => {
     setProcedures(data);
@@ -109,6 +122,7 @@ export default function LOTOManager(): React.ReactElement | null {
     if (confirmModal.payload) {
       const updated = procedures.filter((p) => p.id !== confirmModal.payload);
       saveProcedures(updated);
+      toast.success('Procedimiento LOTO eliminado.');
     }
     setConfirmModal({ isOpen: false, payload: null });
   };
@@ -127,134 +141,154 @@ export default function LOTOManager(): React.ReactElement | null {
     const updatedActive = [newActiveLOTO, ...activeLOTOs];
     setActiveLOTOs(updatedActive);
     localStorage.setItem('loto_active_db', JSON.stringify(updatedActive));
+    syncCollection('loto_active_db', updatedActive);
 
     const updatedProcedures = procedures.map((p) =>
       p.id === procedureId ? { ...p, status: 'active' } : p
     );
     saveProcedures(updatedProcedures);
+    toast.success('Bloqueo LOTO activado en planta.');
   };
 
   const completeLOTO = (lotoId: string) => {
     const updatedActive = activeLOTOs.filter((l) => l.id !== lotoId && l.lotoId !== lotoId);
     setActiveLOTOs(updatedActive);
     localStorage.setItem('loto_active_db', JSON.stringify(updatedActive));
+    syncCollection('loto_active_db', updatedActive);
 
     const updatedProcedures = procedures.map((p) =>
       p.id === lotoId ? { ...p, status: 'completed', completedAt: new Date().toISOString() } : p
     );
     saveProcedures(updatedProcedures);
+    toast.success('Bloqueo LOTO finalizado y energía liberada.');
   };
 
+  const handleCreateCapa = async (procedure: any) => {
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const payload = buildLotoCapaPayload(procedure, activeCompany?.name);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    await syncCollection('ehs_capa_db', updated);
+    toast.success('Acción CAPA generada desde el procedimiento LOTO.');
+  };
+
+  const handleDownloadDetailPdf = async (procedure: any) => {
+    setIsDownloadingPdf(true);
+    const toastId = toast.loading('Generando archivo PDF...');
+    try {
+      const blob = await generatePdfBlob('pdf-content', false);
+      if (!blob) throw new Error('No se pudo generar el PDF.');
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const safeName = String(procedure?.equipmentName || 'Equipo').replace(/[^a-zA-Z0-9_-]+/g, '_');
+      a.download = `LOTO_${safeName}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast.success('PDF descargado correctamente', { id: toastId });
+    } catch (err) {
+      console.error('[LOTO] Error descargando PDF:', err);
+      toast.error('No se pudo descargar el PDF.', { id: toastId });
+    } finally {
+      setIsDownloadingPdf(false);
+    }
+  };
+
+  const companyProcedures = useMemo(
+    () => filterLotoByCompany(procedures, activeCompany),
+    [procedures, activeCompany]
+  );
+
+  const companyActiveLOTOs = useMemo(
+    () => filterLotoByCompany(activeLOTOs, activeCompany),
+    [activeLOTOs, activeCompany]
+  );
+
   const handleExportOfficialCsv = () => {
-    if (procedures.length === 0) {
-      alert('No hay procedimientos LOTO registrados para exportar.');
+    if (companyProcedures.length === 0) {
+      toast.error('No hay procedimientos LOTO registrados para exportar.');
       return;
     }
 
-    const headers = [
-      'ID_Registro',
-      'Fecha_Registro',
-      'Razon_Social',
-      'CUIT_Patronal',
-      'Equipo_Maquina',
-      'Tag_Equipo',
-      'Ubicacion_Planta',
-      'Tipo_Bloqueo',
-      'Energias_Peligrosas',
-      'Reglas_Oro_Cumplidas',
-      'Energia_Cero_Verificada',
-      'Metodo_Verificacion',
-      'Supervisor_LOTO',
-      'Estado'
-    ];
-
-    const rows = procedures.map((p) => {
-      const dateStr = p.createdAt ? new Date(p.createdAt).toLocaleDateString('es-AR') : '';
-      const energias = (p.energyTypes || []).join('; ');
-      const gr = p.fiveGoldenRulesElectrical;
-      let grCount = 'N/A';
-      if (gr) {
-        const count = [gr.corteEfectivo, gr.bloqueoEnclavamiento, gr.verificacionAusencia, gr.puestaATierraCorto, gr.senalizacionZona].filter(Boolean).length;
-        grCount = `${count}/5`;
-      }
-      const zeroOk = p.zeroEnergyVerification?.tested ? 'SI' : 'NO';
-      const zeroMethod = p.zeroEnergyVerification?.method || '';
-
-      return [
-        `"${p.id || ''}"`,
-        `"${dateStr}"`,
-        `"${p.companyName || ''}"`,
-        `"${p.cuit || ''}"`,
-        `"${(p.equipmentName || '').replace(/"/g, '""')}"`,
-        `"${p.equipmentTag || ''}"`,
-        `"${(p.location || '').replace(/"/g, '""')}"`,
-        `"${p.lockoutType === 'group' ? 'Grupal' : 'Individual'}"`,
-        `"${energias}"`,
-        `"${grCount}"`,
-        `"${zeroOk}"`,
-        `"${zeroMethod}"`,
-        `"${(p.supervisor || '').replace(/"/g, '""')}"`,
-        `"${p.status || 'pending'}"`
-      ].join(';');
-    });
-
-    const csvContent = '\uFEFF' + [headers.join(';'), ...rows].join('\r\n');
+    const csvContent = formatLotoCsv(companyProcedures);
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
-    link.setAttribute('download', `Registro_Oficial_LOTO_Dec351_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute('download', `Registro_Oficial_LOTO_Dec351_${getLocalTodayIso()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    toast.success('Registro LOTO exportado a CSV / Excel');
   };
 
-  const stats = useMemo(() => {
-    const total = procedures.length;
-    const active = activeLOTOs.length;
-    const pending = procedures.filter((p) => p.status === 'pending').length;
-    const completed = procedures.filter((p) => p.status === 'completed').length;
-
-    const energyTypes: Record<string, number> = {};
-    procedures.forEach((p) => {
-      p.energyTypes?.forEach((type: string) => {
-        energyTypes[type] = (energyTypes[type] || 0) + 1;
-      });
-    });
-
-    return { total, active, pending, completed, energyTypes };
-  }, [procedures, activeLOTOs]);
+  const stats = useMemo(
+    () => summarizeLotoProcedures(companyProcedures, companyActiveLOTOs),
+    [companyProcedures, companyActiveLOTOs]
+  );
 
   const filteredProcedures = useMemo(() => {
-    return procedures.filter((p) => {
+    return companyProcedures.filter((p) => {
       if (!p) return false;
-      const searchStr = `${p.equipmentName || ''} ${p.equipmentId || ''} ${p.location || ''} ${p.department || ''}`.toLowerCase();
+      const searchStr = `${p.equipmentName || ''} ${p.equipmentId || ''} ${p.equipmentTag || ''} ${p.location || ''} ${p.department || ''}`.toLowerCase();
       const matchesSearch = searchStr.includes(searchTerm.toLowerCase());
       const matchesStatus = filterStatus === 'all' || p.status === filterStatus;
       return matchesSearch && matchesStatus;
     });
-  }, [procedures, searchTerm, filterStatus]);
+  }, [companyProcedures, searchTerm, filterStatus]);
 
   if (selectedProcedure) {
     return (
       <AnimatedPage>
         <div className="container pb-20 min-h-screen pt-4">
-          <div className="no-print flex items-center justify-between mb-6">
-            <button
-              onClick={() => setSelectedProcedure(null)}
-              className="p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-slate-700 dark:text-slate-200 hover:bg-slate-50 cursor-pointer"
-            >
-              <ArrowLeft size={20} />
-            </button>
-            <h1 className="text-xl font-black text-slate-900 dark:text-white">Procedimiento LOTO — {selectedProcedure.equipmentName}</h1>
-            <button
-              onClick={() => setShareItem(selectedProcedure)}
-              style={{ backgroundColor: '#059669', color: '#ffffff', border: 'none', padding: '8px 16px', borderRadius: '10px', fontWeight: '800', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
-            >
-              <Share2 size={16} /> Compartir PDF
-            </button>
+          <div className="no-print flex items-center justify-between gap-3 flex-wrap mb-6">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                onClick={() => setSelectedProcedure(null)}
+                className="p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-slate-700 dark:text-slate-200 hover:bg-slate-50 cursor-pointer shrink-0"
+              >
+                <ArrowLeft size={20} />
+              </button>
+              <h1 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white truncate">
+                Procedimiento LOTO — {selectedProcedure.equipmentName}
+              </h1>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                onClick={() => handleDownloadDetailPdf(selectedProcedure)}
+                disabled={isDownloadingPdf}
+                style={{ backgroundColor: '#0284c7', color: '#ffffff', border: 'none', padding: '8px 14px', borderRadius: '10px', fontWeight: '800', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+              >
+                <Download size={16} /> {isDownloadingPdf ? 'Generando...' : 'Descargar PDF'}
+              </button>
+              <button
+                onClick={() => printElementAsDocument('pdf-content', `LOTO_${selectedProcedure.equipmentName || 'Equipo'}`, false)}
+                style={{ backgroundColor: '#7c3aed', color: '#ffffff', border: 'none', padding: '8px 14px', borderRadius: '10px', fontWeight: '800', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+              >
+                <Printer size={16} /> Imprimir PDF
+              </button>
+              <button
+                onClick={() => setShareItem(selectedProcedure)}
+                style={{ backgroundColor: '#059669', color: '#ffffff', border: 'none', padding: '8px 14px', borderRadius: '10px', fontWeight: '800', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+              >
+                <Share2 size={16} /> Compartir PDF
+              </button>
+            </div>
           </div>
           <LOTOPdf data={selectedProcedure} />
+          <ShareModal
+            isOpen={!!shareItem}
+            open={!!shareItem}
+            onClose={() => setShareItem(null)}
+            title={`Procedimiento LOTO - ${shareItem?.equipmentName || ''}`}
+            text={shareItem ? `🔒 Procedimiento LOTO OSHA 1910.147\n⚙️ Equipo: ${shareItem.equipmentName}\n📍 Ubicación: ${shareItem.location || 'Planta'}\n📅 Fecha: ${new Date(shareItem.createdAt || Date.now()).toLocaleDateString('es-AR')}` : ''}
+            rawMessage={shareItem ? `🔒 Procedimiento LOTO OSHA 1910.147\n⚙️ Equipo: ${shareItem.equipmentName}\n📍 Ubicación: ${shareItem.location || 'Planta'}\n📅 Fecha: ${new Date(shareItem.createdAt || Date.now()).toLocaleDateString('es-AR')}` : ''}
+            elementIdToPrint="pdf-content"
+            fileName={`LOTO_${shareItem?.equipmentName || 'Equipo'}.pdf`}
+          />
         </div>
       </AnimatedPage>
     );
@@ -270,12 +304,12 @@ export default function LOTOManager(): React.ReactElement | null {
           icon={<Lock size={36} color="#ffffff" />}
         />
 
-        {/* Top Summary Cards (KPIs) idéntico a Aptitudes Médicas */}
+        {/* Top Summary Cards (KPIs) clicables */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
           <div
-            onClick={() => setActiveTab('procedures')}
+            onClick={() => { setActiveTab('procedures'); setFilterStatus('all'); }}
             className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              activeTab === 'procedures'
+              activeTab === 'procedures' && filterStatus === 'all'
                 ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-500 shadow-md'
                 : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-blue-400'
             }`}
@@ -304,7 +338,14 @@ export default function LOTOManager(): React.ReactElement | null {
             <span className="text-[11px] text-slate-500">Bloqueados en planta</span>
           </div>
 
-          <div className="p-4 rounded-2xl border bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80">
+          <div
+            onClick={() => { setActiveTab('procedures'); setFilterStatus('pending'); }}
+            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+              activeTab === 'procedures' && filterStatus === 'pending'
+                ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 shadow-md'
+                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-amber-400'
+            }`}
+          >
             <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-2">
               <span className="text-xs font-bold uppercase tracking-wider">Pendientes</span>
               <Clock size={20} />
@@ -313,7 +354,14 @@ export default function LOTOManager(): React.ReactElement | null {
             <span className="text-[11px] text-slate-500">En preparación</span>
           </div>
 
-          <div className="p-4 rounded-2xl border bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80">
+          <div
+            onClick={() => { setActiveTab('procedures'); setFilterStatus('completed'); }}
+            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+              activeTab === 'procedures' && filterStatus === 'completed'
+                ? 'bg-purple-50 dark:bg-purple-950/40 border-purple-500 shadow-md'
+                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-purple-400'
+            }`}
+          >
             <div className="flex items-center justify-between text-purple-600 dark:text-purple-400 mb-2">
               <span className="text-xs font-bold uppercase tracking-wider">Completados</span>
               <CheckCircle2 size={20} />
@@ -402,47 +450,35 @@ export default function LOTOManager(): React.ReactElement | null {
             </div>
           </div>
 
-          {/* Filter Tabs idénticos a Aptitudes Médicas */}
+          {/* Filter Tabs adaptados a modo oscuro */}
           <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
             <button
               onClick={() => setActiveTab('procedures')}
-              style={{
-                backgroundColor: activeTab === 'procedures' ? '#2563eb' : '#ffffff',
-                color: activeTab === 'procedures' ? '#ffffff' : '#334155',
-                border: activeTab === 'procedures' ? '1px solid #2563eb' : '1px solid #cbd5e1',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontWeight: '800',
-                cursor: 'pointer'
-              }}
+              className={`px-3 py-1.5 rounded-lg font-extrabold cursor-pointer border transition-colors ${
+                activeTab === 'procedures'
+                  ? 'bg-blue-600 text-white border-blue-600'
+                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700'
+              }`}
             >
-              Procedimientos ({procedures.length})
+              Procedimientos ({companyProcedures.length})
             </button>
             <button
               onClick={() => setActiveTab('active')}
-              style={{
-                backgroundColor: activeTab === 'active' ? '#059669' : '#ffffff',
-                color: activeTab === 'active' ? '#ffffff' : '#334155',
-                border: activeTab === 'active' ? '1px solid #059669' : '1px solid #cbd5e1',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontWeight: '800',
-                cursor: 'pointer'
-              }}
+              className={`px-3 py-1.5 rounded-lg font-extrabold cursor-pointer border transition-colors ${
+                activeTab === 'active'
+                  ? 'bg-emerald-600 text-white border-emerald-600'
+                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700'
+              }`}
             >
-              LOTO Activos ({activeLOTOs.length})
+              LOTO Activos ({companyActiveLOTOs.length})
             </button>
             <button
               onClick={() => setActiveTab('energy')}
-              style={{
-                backgroundColor: activeTab === 'energy' ? '#8b5cf6' : '#ffffff',
-                color: activeTab === 'energy' ? '#ffffff' : '#334155',
-                border: activeTab === 'energy' ? '1px solid #8b5cf6' : '1px solid #cbd5e1',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontWeight: '800',
-                cursor: 'pointer'
-              }}
+              className={`px-3 py-1.5 rounded-lg font-extrabold cursor-pointer border transition-colors ${
+                activeTab === 'energy'
+                  ? 'bg-purple-600 text-white border-purple-600'
+                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700'
+              }`}
             >
               Tipos de Energía
             </button>
@@ -469,6 +505,7 @@ export default function LOTOManager(): React.ReactElement | null {
                     onEdit={() => navigate('/loto/new', { state: { editData: procedure } })}
                     onQR={() => setQrModal(procedure)}
                     onShare={() => setShareItem(procedure)}
+                    onCapa={() => handleCreateCapa(procedure)}
                     onDelete={() => deleteProcedure(procedure.id)}
                   />
                 ))
@@ -478,7 +515,7 @@ export default function LOTOManager(): React.ReactElement | null {
 
           {activeTab === 'active' && (
             <ActiveLOTOList
-              activeLOTOs={activeLOTOs}
+              activeLOTOs={companyActiveLOTOs}
               onComplete={completeLOTO}
               onView={setSelectedProcedure}
             />
@@ -561,7 +598,7 @@ export default function LOTOManager(): React.ReactElement | null {
 }
 
 // Tarjeta de Procedimiento LOTO con Botones Sólidos de Colores idénticos a Aptitudes Médicas
-function ProcedureCardItem({ procedure, statusConfig, onStart, onComplete, onView, onEdit, onQR, onShare, onDelete }: any) {
+function ProcedureCardItem({ procedure, statusConfig, onStart, onComplete, onView, onEdit, onQR, onShare, onCapa, onDelete }: any) {
   return (
     <div
       className="card p-[1.25rem] flex flex-col md:flex-row md:items-center justify-between gap-[1rem] transition-all bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm"
@@ -633,6 +670,14 @@ function ProcedureCardItem({ procedure, statusConfig, onStart, onComplete, onVie
           style={{ backgroundColor: '#059669', color: '#ffffff', border: 'none', padding: '5px 12px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(5, 150, 105, 0.2)' }}
         >
           <Share2 size={12} /> Compartir
+        </button>
+
+        <button
+          onClick={onCapa}
+          title="Generar Acción CAPA"
+          style={{ backgroundColor: '#ea580c', color: '#ffffff', border: 'none', padding: '5px 12px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(234, 88, 12, 0.2)' }}
+        >
+          <ShieldAlert size={12} /> CAPA
         </button>
 
         {/* Botón Eliminar con fondo Rojo sólido */}

@@ -90,15 +90,15 @@ export function generateLegalCompliancePdf(data: LegalReportData) {
   doc.text(`${compliancePercent}%`, 36, kpiY + 18, { align: 'center' });
 
   doc.setFontSize(8);
-  doc.text('ÍNDICE GLOBAL DE CONFORMIDAD LEGAL', 65, kpiY + 8);
+  doc.text('ÍNDICE GLOBAL DE CONFORMIDAD LEGAL', 65, kpiY + 7);
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.5);
+  doc.setFontSize(7.3);
   doc.setTextColor(51, 65, 85);
-  doc.text(
-    `Requisitos Aplicables Evaluados: ${applicableReqs.length} | Conformes: ${conformes} | En Proceso: ${enProceso} | No Conformes: ${noConformes} | No Aplica: ${noAplica}`,
-    65,
-    kpiY + 14
+  const summaryLine = doc.splitTextToSize(
+    `Requisitos Aplicables: ${applicableReqs.length} | Conformes: ${conformes} | En Proceso: ${enProceso} | No Conformes: ${noConformes} | No Aplica: ${noAplica}`,
+    pageWidth - 84
   );
+  doc.text(summaryLine, 65, kpiY + 12.5);
 
   const statusVerdict = isHighRisk
     ? 'DICTAMEN: RIESGO LEGAL CRÍTICO — Incumplimientos con potencial de sanción o clausura de la autoridad laboral.'
@@ -107,9 +107,10 @@ export function generateLegalCompliancePdf(data: LegalReportData) {
     : 'DICTAMEN: CONFORMIDAD SATISFACTORIA — Nivel adecuado de cumplimiento para certificación ISO 45001 y auditorías ART.';
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7);
+  doc.setFontSize(6.8);
   doc.setTextColor(textColor[0], textColor[1], textColor[2]);
-  doc.text(statusVerdict, 65, kpiY + 21);
+  const verdictLines = doc.splitTextToSize(statusVerdict, pageWidth - 84);
+  doc.text(verdictLines, 65, kpiY + 19.5);
 
   // Tabla detallada de requisitos
   const tableRows = data.requirements.map((req, idx) => {
@@ -126,12 +127,21 @@ export function generateLegalCompliancePdf(data: LegalReportData) {
     if (req.status === 'no_conforme' || req.status === 'en_proceso') {
       if (req.actionPlan) {
         evidenceOrAction += `\n[PLAN]: ${req.actionPlan} (Plazo: ${req.deadlineDate || 'A definir'})`;
+      } else if (req.deadlineDate) {
+        evidenceOrAction += `\n[PLAZO]: ${req.deadlineDate}`;
       }
     }
+    if (req.responsiblePerson) {
+      evidenceOrAction += `\n[RESP]: ${req.responsiblePerson}`;
+    }
+
+    const normativeWithArticles = req.articles
+      ? `${req.normative}\n(${req.articles})`
+      : req.normative;
 
     return [
       String(idx + 1),
-      req.normative,
+      normativeWithArticles,
       req.title,
       req.periodicity.toUpperCase(),
       statusLabel,
@@ -192,6 +202,21 @@ export function generateLegalCompliancePdf(data: LegalReportData) {
     renderSignatureBlock(doc, 30, data);
   } else {
     renderSignatureBlock(doc, finalY, data);
+  }
+
+  // Numeración de páginas en todo el documento
+  const totalPages = doc.getNumberOfPages();
+  for (let i = 1; i <= totalPages; i++) {
+    doc.setPage(i);
+    doc.setFontSize(6.5);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(100, 116, 139);
+    doc.text(
+      `Matriz de Cumplimiento Legal — ${data.companyName} | Página ${i} de ${totalPages}`,
+      pageWidth / 2,
+      doc.internal.pageSize.getHeight() - 6,
+      { align: 'center' }
+    );
   }
 
   doc.save(`Matriz_Cumplimiento_Legal_${data.companyName.replace(/[^a-zA-Z0-9]/g, '_')}_${data.auditDate}.pdf`);

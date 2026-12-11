@@ -1005,13 +1005,21 @@ export default function LightingReport(): React.ReactElement | null {
 
         {/* Contenedor offscreen para impresión aislada directa de historial */}
         {directPrintReport && (
-          <div className="ats-pdf-offscreen" id="lighting-direct-print" aria-hidden="true">
+          <div className="ats-pdf-offscreen" aria-hidden="true">
             <LightingPdfGenerator data={directPrintReport} customId="lighting-direct-print" />
           </div>
         )}
       </AnimatedPage>
     );
   }
+
+  const currentFormReportData = {
+    ...formData,
+    id: editingId || `LUZ-${Date.now().toString().slice(-6)}`,
+    fecha: editingDate || new Date().toISOString(),
+    results,
+    showSignatures
+  };
 
   return (
     <div className="min-h-[100vh] bg-[var(--color-background)] pb-[2rem] pt-[6.5rem] lighting-report-container">
@@ -1020,8 +1028,8 @@ export default function LightingReport(): React.ReactElement | null {
         open={showShare} 
         onClose={() => setShowShare(false)} 
         title={`Estudio de Iluminación - ${formData.empresa || 'Protocolo'}`} 
-        text={`💡 Estudio de Iluminación\n🏢 Empresa: ${formData.empresa}\n📍 Sector: ${formData.sector}\n💡 Promedio: ${results?.promedioLux || 0} Lux`} 
-        rawMessage={`💡 Estudio de Iluminación\n🏢 Empresa: ${formData.empresa}`} 
+        text={`💡 Estudio de Iluminación\n🏢 Empresa: ${formData.empresa}\n📍 Sector: ${formData.sector}\n💡 Requerido: ${formData.luxRequerido} Lux | Promedio Medido: ${results?.promedioLux || 0} Lux\n\nGenerado con Asistente HYS`} 
+        rawMessage={`💡 Estudio de Iluminación\n🏢 Empresa: ${formData.empresa}\n📍 Sector: ${formData.sector}\n💡 Requerido: ${formData.luxRequerido} Lux | Promedio Medido: ${results?.promedioLux || 0} Lux\n\nGenerado con Asistente HYS`} 
         elementIdToPrint="lighting-form-print" 
         fileName={`Iluminacion_${formData.empresa || 'Estudio'}.pdf`} 
       />
@@ -1046,7 +1054,15 @@ export default function LightingReport(): React.ReactElement | null {
                   label: 'IMPRIMIR PDF',
                   icon: <Printer size={18} />,
                   variant: 'warning',
-                  onClick: () => requirePro(() => window.print()),
+                  onClick: () =>
+                    requirePro(() => {
+                      printElementAsDocument(
+                        'lighting-form-print',
+                        `Protocolo_Iluminacion_${formData.empresa || 'Estudio'}`
+                      ).catch(() => {
+                        toast.error('No se pudo abrir la ventana de impresión PDF');
+                      });
+                    }),
                 },
                 {
                   id: 'save',
@@ -1075,18 +1091,6 @@ export default function LightingReport(): React.ReactElement | null {
                       }}
                     />
                 </div>
-
-            {showShare &&
-              <ShareModal
-                isOpen={showShare}
-                open={showShare}
-                onClose={() => setShowShare(false)}
-                title={`Estudio de Iluminación - ${formData.empresa}`}
-                text={`🔦 Estudio de Iluminación\n🏢 Empresa: ${formData.empresa}\n📍 Sector: ${formData.sector}\n💡 Requerido: ${formData.luxRequerido} Lux | Promedio Medido: ${results.promedioLux} Lux\n\nGenerado con Asistente HYS`}
-                rawMessage={`🔦 Estudio de Iluminación\n🏢 Empresa: ${formData.empresa}\n📍 Sector: ${formData.sector}\n💡 Requerido: ${formData.luxRequerido} Lux | Promedio Medido: ${results.promedioLux} Lux\n\nGenerado con Asistente HYS`}
-                elementIdToPrint="pdf-content"
-                fileName={`Iluminacion_${formData.empresa}.pdf`} />
-            }
 
             <div className="grid md:grid-cols-2 gap-8">
                     {/* COLUMNA 1: DATOS GENERALES, INSTRUMENTAL Y REQUERIMIENTO */}
@@ -1529,6 +1533,11 @@ export default function LightingReport(): React.ReactElement | null {
                     </div>
                 </div>
             </main>
+
+            {/* Documento A4 offscreen para impresión aislada y Compartir PDF desde el formulario */}
+            <div className="ats-pdf-offscreen" aria-hidden="true">
+              <LightingPdfGenerator data={currentFormReportData} customId="lighting-form-print" />
+            </div>
         </div>);
 
 }

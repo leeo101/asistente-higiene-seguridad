@@ -5,6 +5,7 @@ import PdfBrandingFooter from './PdfBrandingFooter';
 import PdfSignatures from './PdfSignatures';
 import type { RGRLSurvey } from '../types/rgrl';
 import { calculateRGRLMetrics } from '../utils/rgrlEngine';
+import { formatRgrlLocalDate } from '../utils/rgrlHelpers';
 
 interface Props {
   data: RGRLSurvey;
@@ -136,7 +137,7 @@ export default function RGRLPdf({ data }: Props): React.ReactElement | null {
           <div className="text-right border-l border-slate-300 pl-4 text-[10px]">
             <span className="font-bold text-slate-500 block uppercase">FECHA DE RELEVAMIENTO</span>
             <span className="font-black text-slate-900 text-xs">
-              {data.fechaRelevamiento ? new Date(data.fechaRelevamiento).toLocaleDateString('es-AR') : new Date().toLocaleDateString('es-AR')}
+              {data.fechaRelevamiento ? formatRgrlLocalDate(data.fechaRelevamiento) : new Date().toLocaleDateString('es-AR')}
             </span>
           </div>
         </div>

@@ -62,9 +62,7 @@ export default function LightingPdfGenerator({ data, customId = 'pdf-content' }:
             .no-print, nav, header, aside, .sidebar, .module-form-toolbar, .module-action-bar, .module-wizard-footer { display: none !important; }
             #pdf-content, .print-area {
               display: block !important;
-              position: absolute !important;
-              top: 0 !important;
-              left: 0 !important;
+              position: static !important;
               width: 100% !important;
               max-width: 100% !important;
               margin: 0 !important;
@@ -76,7 +74,6 @@ export default function LightingPdfGenerator({ data, customId = 'pdf-content' }:
               height: auto !important;
               opacity: 1 !important;
               visibility: visible !important;
-              z-index: 999999 !important;
             }
             .pdf-signatures-wrapper {
               break-inside: avoid !important;

@@ -1,55 +1,66 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
   Plus, Trash2, HardHat, TriangleAlert, CheckCircle, Clock, Shield,
-  Download, QrCode, Info, Footprints, Hand, Glasses, Ear, Shirt,
-  Wind, Eye, Flame, Activity, HelpCircle, User, Calendar, ShieldCheck, Award, X,
-  Zap, Snowflake, Droplets, Briefcase, Pencil, Tag, AlertTriangle, Printer,
-  Sparkles, Check, Building, FileSignature, RefreshCw, Search, Layers, Loader2
+  Download, QrCode, Footprints, Hand, Glasses, Ear, Shirt,
+  Wind, Eye, Flame, Activity, HelpCircle, User, Users, ShieldCheck, Award, X,
+  Zap, Snowflake, Droplets, Briefcase, Pencil, AlertTriangle, Printer,
+  Sparkles, FileSignature, RefreshCw, Search, Layers, Loader2, PackageCheck,
+  ShoppingCart, Check, ClipboardList
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import ConfirmModal from '../components/ConfirmModal';
+import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
+import SignatureCanvas from '../components/SignatureCanvas';
+import PPEReceiptPdfGenerator from '../components/PPEReceiptPdfGenerator';
+import QRSignatureModal from '../components/QRSignatureModal';
+import PremiumHeader from '../components/PremiumHeader';
+import AnimatedPage from '../components/AnimatedPage';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import { useSync } from '../contexts/SyncContext';
 import { useCompany } from '../contexts/CompanyContext';
-import { downloadCSV } from '../services/exportCsv';
 import { usePaywall } from '../hooks/usePaywall';
-import PPEReceiptPdfGenerator from '../components/PPEReceiptPdfGenerator';
-import Breadcrumbs from '../components/Breadcrumbs';
-import PremiumHeader from '../components/PremiumHeader';
-import { ModuleFormLayout } from '../components/module';
-import QRSignatureModal from '../components/QRSignatureModal';
-import type { PPEItem } from '../types/ppe';
-import { OFFICIAL_PPE_USEFUL_LIFE, CRITICAL_PPE_TYPES } from '../types/ppe';
-import { evaluatePPEFleetCompliance, calculatePPEExpiryDays } from '../utils/srtProtocols';
+import { downloadCSV } from '../services/exportCsv';
 import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
+import type { PPEItem } from '../types/ppe';
+import { OFFICIAL_PPE_USEFUL_LIFE } from '../types/ppe';
 import {
   PPE_KIT_PRESETS,
+  getPPELocalTodayIso,
+  formatPPEDateAr,
+  getPPEExpiryIso,
+  getPPEDaysRemaining,
+  isPPECriticalType,
+  isPPECertificationMissing,
+  filterPPEByCompany,
   filterPPEItems,
+  groupPPEByWorker,
   mergePPEWorkerSuggestions,
   buildPPERenewalDraft,
-  buildPPEKitItems,
+  buildPPEBatchItems,
   buildExpiredPPECapaPayload,
   type PPEStatusFilter,
   type PPEKitPreset,
+  type PPEBatchLineInput,
+  type PPEWorkerDossier,
 } from '../utils/ppeHelpers';
+
+type ActiveTab = 'workers' | 'inventory' | 'delivery';
 
 const EPP_TYPES = [
   'Casco de seguridad', 'Calzado de seguridad', 'Guantes de trabajo',
   'Lentes de seguridad', 'Protector auditivo', 'Arnés de seguridad',
   'Chaleco reflectivo', 'Mascarilla / Respirador', 'Careta facial',
   'Ropa ignífuga', 'Botas de goma', 'Rodilleras', 'Faja lumbar',
-  'Guantes dieléctricos', 'Traje para frío', 'Traje químico', 
+  'Guantes dieléctricos', 'Traje para frío', 'Traje químico',
   'Cofia / Redecilla', 'Delantal de cuero', 'Botiquín personal', 'Otro'
 ];
 
-// Categorías anatómicas para filtrar visualmente los EPPs
 const EPP_CATEGORIES = [
-  { id: 'todos', label: 'Todos (20)' },
+  { id: 'todos', label: 'Todos' },
   { id: 'cabeza', label: 'Cabeza y Ojos' },
   { id: 'auditivo_resp', label: 'Auditiva y Resp.' },
   { id: 'manos_pies', label: 'Manos y Pies' },
-  { id: 'cuerpo', label: 'Cuerpo e Indumentaria' },
+  { id: 'cuerpo', label: 'Cuerpo' },
   { id: 'altura_otros', label: 'Altura y Otros' },
 ];
 
@@ -76,26 +87,24 @@ const EPP_CATEGORY_MAP: Record<string, string> = {
   'Otro': 'altura_otros',
 };
 
-// Sugerencias de normas técnicas argentinas oficiales por tipo de EPP
 const SUGGESTED_STANDARDS: Record<string, { standard: string; certNumber: string }> = {
   'Casco de seguridad': { standard: 'IRAM', certNumber: 'IRAM 3620 (Tipo I Clase B/E)' },
   'Calzado de seguridad': { standard: 'IRAM', certNumber: 'IRAM 3610 (Puntera Acero/Comp.)' },
   'Guantes de trabajo': { standard: 'IRAM', certNumber: 'IRAM 3601 (Riesgos Mecánicos)' },
   'Lentes de seguridad': { standard: 'IRAM', certNumber: 'IRAM 3630 / ANSI Z87.1' },
-  'Protector auditivo': { standard: 'IRAM', certNumber: 'IRAM 4060 / ANSI S3.19 (NRR)' },
+  'Protector auditivo': { standard: 'IRAM', certNumber: 'IRAM 4060 / ANSI S3.19' },
   'Arnés de seguridad': { standard: 'IRAM', certNumber: 'IRAM 3622-1 (Anticaídas 22 kN)' },
   'Chaleco reflectivo': { standard: 'IRAM', certNumber: 'IRAM 3859 (Alta Visibilidad)' },
   'Mascarilla / Respirador': { standard: 'NIOSH', certNumber: 'NIOSH N95 / IRAM 3648' },
   'Careta facial': { standard: 'IRAM', certNumber: 'IRAM 3630 (Impacto)' },
   'Ropa ignífuga': { standard: 'NFPA', certNumber: 'NFPA 2112 / IRAM 3870' },
-  'Botas de goma': { standard: 'IRAM', certNumber: 'IRAM 3610 / Res. 299' },
+  'Botas de goma': { standard: 'IRAM', certNumber: 'IRAM 3610 (PVC / Nitrilo)' },
   'Guantes dieléctricos': { standard: 'IRAM', certNumber: 'IRAM 3604 (Clase 0 1000V)' },
   'Traje para frío': { standard: 'EN (Europeo)', certNumber: 'EN 342' },
   'Traje químico': { standard: 'EN (Europeo)', certNumber: 'EN 14605 / Tipo 3-4' },
   'Delantal de cuero': { standard: 'IRAM', certNumber: 'IRAM 3608 (Soldador)' },
 };
 
-// Motivos de entrega según Res. SRT 299/11
 const DELIVERY_REASONS = [
   'Dotación Inicial / Ingreso',
   'Reposición por Desgaste Normal',
@@ -104,112 +113,120 @@ const DELIVERY_REASONS = [
   'Tarea Extraordinaria / Específica',
 ];
 
-// Marcas comunes en Argentina para agilizar la carga
-const COMMON_BRANDS = [
-  '3M', 'Libus', 'MSA', 'Steelpro', 'Ombú', 'Voran', 'Funcional',
-  'Delta Plus', 'Honeywell', 'Petzl', 'Dupont', 'Carboflex', 'Venitex'
-];
-
-// Configuración visual de colores e iconos premium para cada tipo de EPP
-const EPP_CONFIG: Record<string, { icon: any; color: string; bg: string }> = {
-  'Casco de seguridad': { icon: HardHat, color: '#F59E0B', bg: 'rgba(245,158,11,0.12)' },
-  'Calzado de seguridad': { icon: Footprints, color: '#10B981', bg: 'rgba(16,185,129,0.12)' },
-  'Guantes de trabajo': { icon: Hand, color: '#3B82F6', bg: 'rgba(59,130,246,0.12)' },
-  'Lentes de seguridad': { icon: Glasses, color: '#06B6D4', bg: 'rgba(6,182,212,0.12)' },
-  'Protector auditivo': { icon: Ear, color: '#14B8A6', bg: 'rgba(20,184,166,0.12)' },
-  'Arnés de seguridad': { icon: Shield, color: '#6366F1', bg: 'rgba(99,102,241,0.12)' },
-  'Chaleco reflectivo': { icon: Shirt, color: '#84CC16', bg: 'rgba(132,204,22,0.12)' },
-  'Mascarilla / Respirador': { icon: Wind, color: '#A855F7', bg: 'rgba(168,85,247,0.12)' },
-  'Careta facial': { icon: Eye, color: '#EC4899', bg: 'rgba(236,72,153,0.12)' },
-  'Ropa ignífuga': { icon: Flame, color: '#EF4444', bg: 'rgba(239,68,68,0.12)' },
-  'Botas de goma': { icon: Footprints, color: '#0EA5E9', bg: 'rgba(14,165,233,0.12)' },
-  'Rodilleras': { icon: Activity, color: '#64748B', bg: 'rgba(100,116,139,0.12)' },
-  'Faja lumbar': { icon: Activity, color: '#8B5CF6', bg: 'rgba(139,92,246,0.12)' },
-  'Guantes dieléctricos': { icon: Zap, color: '#F59E0B', bg: 'rgba(245,158,11,0.12)' },
-  'Traje para frío': { icon: Snowflake, color: '#38BDF8', bg: 'rgba(56,189,248,0.12)' },
-  'Traje químico': { icon: Droplets, color: '#22C55E', bg: 'rgba(34,197,94,0.12)' },
-  'Cofia / Redecilla': { icon: User, color: '#F43F5E', bg: 'rgba(244,63,94,0.12)' },
-  'Delantal de cuero': { icon: Shirt, color: '#A16207', bg: 'rgba(161,98,7,0.12)' },
-  'Botiquín personal': { icon: Briefcase, color: '#DC2626', bg: 'rgba(220,38,38,0.12)' },
-  'Otro': { icon: HelpCircle, color: '#94A3B8', bg: 'rgba(148,163,184,0.12)' }
-};
-
-function getPPEConfig(type: string) {
-  if (EPP_CONFIG[type]) return EPP_CONFIG[type];
-  const foundKey = Object.keys(EPP_CONFIG).find((key) => type.toLowerCase().includes(key.toLowerCase()));
-  return foundKey ? EPP_CONFIG[foundKey] : EPP_CONFIG['Otro'];
-}
-
-// Normas de certificación aceptadas por Res. SIyC 18/25
 const CERT_STANDARDS = ['IRAM', 'ISO', 'EN (Europeo)', 'ANSI', 'NIOSH', 'NFPA', 'IEC', 'Otra'];
 
-function getDaysUntilExpiry(purchaseDate: string, lifeMonths: number | string) {
-  if (!purchaseDate || !lifeMonths) return null;
-  const expiry = new Date(purchaseDate);
-  expiry.setMonth(expiry.getMonth() + Number(lifeMonths));
-  return Math.ceil(((expiry as any) - (new Date() as any)) / (1000 * 60 * 60 * 24));
-}
+const COMMON_BRANDS = [
+  '3M', 'Libus', 'MSA', 'Steelpro', 'Ombú', 'Voran', 'Funcional', 'Delta Plus', 'Honeywell', 'Petzl', 'Dupont'
+];
 
-function StatusBadge({ days }: { days: number | null }) {
-  if (days === null) return null;
-  if (days < 0) return (
-    <span className="bg-red-500/10 text-red-600 dark:text-red-400 px-2 py-0.5 rounded-full text-[0.68rem] font-black flex items-center gap-1 border border-red-500/20">
-      <TriangleAlert size={11} /> VENCIDO
-    </span>
-  );
-
-  if (days <= 30) return (
-    <span className="bg-amber-500/10 text-amber-600 dark:text-amber-400 px-2 py-0.5 rounded-full text-[0.68rem] font-black flex items-center gap-1 border border-amber-500/20">
-      <Clock size={11} /> {days}d restantes
-    </span>
-  );
-
-  return (
-    <span className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 rounded-full text-[0.68rem] font-black flex items-center gap-1 border border-emerald-500/20">
-      <CheckCircle size={11} /> Vigente · {days}d
-    </span>
-  );
-}
-
-const getTodayDate = () => new Date().toISOString().split('T')[0];
-
-const EMPTY_FORM = {
-  id: '',
-  type: '',
-  custom: '',
-  responsible: '',
-  workerDni: '',
-  puesto: '',
-  company: '',
-  deliveryReason: 'Dotación Inicial / Ingreso',
-  size: '',
-  brand: '',
-  model: '',
-  quantity: '1',
-  purchaseDate: getTodayDate(),
-  lifeMonths: '12',
-  certStandard: '',
-  certNumber: '',
-  trained: true,
-  notes: '',
-  signature: null as string | null,
-  addedAt: ''
+const EPP_VISUAL: Record<string, { icon: any; color: string; bg: string }> = {
+  'Casco de seguridad': { icon: HardHat, color: '#d97706', bg: 'rgba(245,158,11,0.14)' },
+  'Calzado de seguridad': { icon: Footprints, color: '#059669', bg: 'rgba(16,185,129,0.14)' },
+  'Guantes de trabajo': { icon: Hand, color: '#2563eb', bg: 'rgba(59,130,246,0.14)' },
+  'Lentes de seguridad': { icon: Glasses, color: '#0891b2', bg: 'rgba(6,182,212,0.14)' },
+  'Protector auditivo': { icon: Ear, color: '#0d9488', bg: 'rgba(20,184,166,0.14)' },
+  'Arnés de seguridad': { icon: Shield, color: '#4f46e5', bg: 'rgba(99,102,241,0.14)' },
+  'Chaleco reflectivo': { icon: Shirt, color: '#65a30d', bg: 'rgba(132,204,22,0.14)' },
+  'Mascarilla / Respirador': { icon: Wind, color: '#9333ea', bg: 'rgba(168,85,247,0.14)' },
+  'Careta facial': { icon: Eye, color: '#db2777', bg: 'rgba(236,72,153,0.14)' },
+  'Ropa ignífuga': { icon: Flame, color: '#dc2626', bg: 'rgba(239,68,68,0.14)' },
+  'Botas de goma': { icon: Footprints, color: '#0284c7', bg: 'rgba(14,165,233,0.14)' },
+  'Rodilleras': { icon: Activity, color: '#475569', bg: 'rgba(100,116,139,0.14)' },
+  'Faja lumbar': { icon: Activity, color: '#7c3aed', bg: 'rgba(139,92,246,0.14)' },
+  'Guantes dieléctricos': { icon: Zap, color: '#ea580c', bg: 'rgba(249,115,22,0.14)' },
+  'Traje para frío': { icon: Snowflake, color: '#0284c7', bg: 'rgba(56,189,248,0.14)' },
+  'Traje químico': { icon: Droplets, color: '#16a34a', bg: 'rgba(34,197,94,0.14)' },
+  'Cofia / Redecilla': { icon: User, color: '#e11d48', bg: 'rgba(244,63,94,0.14)' },
+  'Delantal de cuero': { icon: Shirt, color: '#a16207', bg: 'rgba(161,98,7,0.14)' },
+  'Botiquín personal': { icon: Briefcase, color: '#dc2626', bg: 'rgba(220,38,38,0.14)' },
+  'Otro': { icon: HelpCircle, color: '#64748b', bg: 'rgba(148,163,184,0.14)' },
 };
 
-export default function PPETracker(): React.ReactElement | null {
+function getVisual(type: string) {
+  if (EPP_VISUAL[type]) return EPP_VISUAL[type];
+  const found = Object.keys(EPP_VISUAL).find((k) => type.toLowerCase().includes(k.toLowerCase()));
+  return found ? EPP_VISUAL[found] : EPP_VISUAL['Otro'];
+}
+
+function StatusPill({ days }: { days: number | null }) {
+  if (days === null) return null;
+  if (days < 0) {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-800">
+        <TriangleAlert size={11} /> VENCIDO ({Math.abs(days)}d)
+      </span>
+    );
+  }
+  if (days <= 30) {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
+        <Clock size={11} /> Vence en {days}d
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+      <CheckCircle size={11} /> Vigente ({days}d)
+    </span>
+  );
+}
+
+interface CartLine extends PPEBatchLineInput {
+  tempId: string;
+}
+
+const createEmptyLine = (type = ''): CartLine => {
+  const norm = SUGGESTED_STANDARDS[type];
+  return {
+    tempId: `line-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    type,
+    custom: '',
+    brand: '',
+    model: '',
+    size: '',
+    quantity: '1',
+    lifeMonths: OFFICIAL_PPE_USEFUL_LIFE[type] || 12,
+    certStandard: norm?.standard || 'IRAM',
+    certNumber: norm?.certNumber || '',
+    hasARMark: true,
+    batchNumber: '',
+    manufactureDate: '',
+    notes: '',
+  };
+};
+
+export default function PPETracker(): React.ReactElement {
   const { requirePro } = usePaywall();
-  const navigate = useNavigate();
   const { syncCollection, syncPulse } = useSync();
   const { activeCompany } = useCompany();
+
   const [items, setItems] = useState<PPEItem[]>([]);
-  const [isFormVisible, setIsFormVisible] = useState(false);
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [selectedEppCategory, setSelectedEppCategory] = useState<string>('todos');
+  const [activeTab, setActiveTab] = useState<ActiveTab>('workers');
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<PPEStatusFilter>('all');
-  const [deleteTarget, setDeleteTarget] = useState<any>(null);
-  const [downloadingReceiptPdf, setDownloadingReceiptPdf] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<PPEItem | null>(null);
+
+  // Estado del formulario / carrito de entrega
+  const [editingItemId, setEditingItemId] = useState<string | number | null>(null);
+  const [selectedEppCategory, setSelectedEppCategory] = useState<string>('todos');
+  const [workerForm, setWorkerForm] = useState({
+    responsible: '',
+    workerDni: '',
+    puesto: '',
+    company: activeCompany?.name || '',
+    purchaseDate: getPPELocalTodayIso(),
+    deliveryReason: 'Dotación Inicial / Ingreso',
+    trained: true,
+  });
+  const [draftLine, setDraftLine] = useState<CartLine>(() => createEmptyLine('Casco de seguridad'));
+  const [cartLines, setCartLines] = useState<CartLine[]>([]);
+  const [deliverySignature, setDeliverySignature] = useState<string | null>(null);
+  const [showDeliveryPad, setShowDeliveryPad] = useState(false);
+
+  // Modal Constancia PDF Res. 299/11
   const [isReceiptModalOpen, setIsReceiptModalOpen] = useState(false);
+  const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
+  const [receiptOrientation, setReceiptOrientation] = useState<'portrait' | 'landscape'>('portrait');
   const [receiptFilterWorker, setReceiptFilterWorker] = useState<string>('all');
   const [receiptMeta, setReceiptMeta] = useState({
     razonSocial: '',
@@ -219,245 +236,522 @@ export default function PPETracker(): React.ReactElement | null {
     trabajadorNombre: '',
     trabajadorDni: '',
     puestoTrabajo: '',
-    observaciones: ''
+    observaciones: '',
   });
-  const [showQrSignModal, setShowQrSignModal] = useState(false);
-  const [workerSignature, setWorkerSignature] = useState<string | null>(null);
-  const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
-  const [isPrintingReceipt, setIsPrintingReceipt] = useState(false);
+  const [receiptSignature, setReceiptSignature] = useState<string | null>(null);
+  const [showReceiptPad, setShowReceiptPad] = useState(false);
+  const [showQrSignModal, setShowQrSignModal] = useState<'delivery' | 'receipt' | null>(null);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
 
-  // Cargar perfil y empresa por defecto
+  // Carga inicial + sincronización entre pestañas y nube
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem('personalData');
-      const pd = saved ? JSON.parse(saved) : {};
-      const defaultCompany = activeCompany?.name || pd.company || '';
-      if (defaultCompany && !form.company) {
-        setForm(prev => ({ ...prev, company: defaultCompany }));
-      }
-    } catch {}
-  }, [activeCompany?.name]);
-
-  useEffect(() => {
-    setItems(safeGetLocalStorage<PPEItem[]>('ppe_items', []));
+    const load = () => {
+      const stored = safeGetLocalStorage<PPEItem[]>('ppe_items', []);
+      setItems(Array.isArray(stored) ? stored : []);
+    };
+    load();
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key || e.key === 'ppe_items') load();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }, [syncPulse]);
 
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [isFormVisible]);
+    if (activeCompany?.name && !workerForm.company) {
+      setWorkerForm((prev) => ({ ...prev, company: activeCompany.name }));
+    }
+  }, [activeCompany?.name]);
 
-  // Lista unificada de trabajadores (EPPs previos + Aptitudes Médicas + Nómina)
+  const saveAll = async (updated: PPEItem[]) => {
+    setItems(updated);
+    localStorage.setItem('ppe_items', JSON.stringify(updated));
+    await syncCollection('ppe_items', updated);
+  };
+
+  // Filtrado por empresa activa
+  const companyItems = useMemo(
+    () => filterPPEByCompany(items, activeCompany),
+    [items, activeCompany]
+  );
+
+  // Sugerencias de trabajadores unificadas (EPP + Aptitudes Médicas + Nómina)
   const existingWorkers = useMemo(() => {
     const med = safeGetLocalStorage<any[]>('ehs_medical_db', []);
     const roster = safeGetLocalStorage<any[]>('ehs_workers_roster', []);
     return mergePPEWorkerSuggestions(items, med, roster);
   }, [items, syncPulse]);
 
-  const save = async (updated: PPEItem[]) => {
-    setItems(updated);
-    localStorage.setItem('ppe_items', JSON.stringify(updated));
-    await syncCollection('ppe_items', updated);
-  };
+  // Agrupación por trabajador (Vista 1)
+  const workerDossiers = useMemo(() => {
+    const all = groupPPEByWorker(companyItems);
+    if (!searchTerm.trim()) return all;
+    const q = searchTerm
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+    return all.filter((w) =>
+      [w.workerName, w.workerDni, w.puesto, w.company, ...w.items.map((i) => i.type)]
+        .join(' ')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .includes(q)
+    );
+  }, [companyItems, searchTerm]);
 
-  const handleSelectEPP = (t: string) => {
-    const suggestedLife = OFFICIAL_PPE_USEFUL_LIFE[t];
-    const suggestedNorm = SUGGESTED_STANDARDS[t];
-    setForm(prev => ({
-      ...prev,
-      type: t,
-      lifeMonths: suggestedLife ? String(suggestedLife) : prev.lifeMonths || '12',
-      certStandard: prev.certStandard || suggestedNorm?.standard || 'IRAM',
-      certNumber: prev.certNumber || suggestedNorm?.certNumber || '',
-    }));
-  };
+  // Inventario filtrado (Vista 2)
+  const filteredItems = useMemo(
+    () => filterPPEItems(companyItems, { search: searchTerm, status: statusFilter }),
+    [companyItems, searchTerm, statusFilter]
+  );
 
+  // KPIs de cumplimiento Res. 299/11
+  const stats = useMemo(() => {
+    let vigentes = 0;
+    let porVencer = 0;
+    let vencidos = 0;
+    let sinCertCritica = 0;
+    const expiredOrUncertified: PPEItem[] = [];
+
+    companyItems.forEach((item) => {
+      const days = getPPEDaysRemaining(item.purchaseDate, item.lifeMonths);
+      const missingCert = isPPECertificationMissing(item);
+      if (missingCert) sinCertCritica++;
+      if (days !== null && days < 0) {
+        vencidos++;
+        expiredOrUncertified.push(item);
+      } else if (days !== null && days <= 30) {
+        porVencer++;
+        if (missingCert) expiredOrUncertified.push(item);
+      } else {
+        vigentes++;
+        if (missingCert) expiredOrUncertified.push(item);
+      }
+    });
+
+    const total = companyItems.length;
+    const compliancePct = total > 0 ? Math.round(((vigentes + porVencer) / total) * 100) : 100;
+    const uniqueWorkers = new Set(companyItems.map((i) => (i.responsible || '').trim().toLowerCase()).filter(Boolean)).size;
+
+    return {
+      total,
+      uniqueWorkers,
+      vigentes,
+      porVencer,
+      vencidos,
+      sinCertCritica,
+      compliancePct,
+      expiredOrUncertified,
+    };
+  }, [companyItems]);
+
+  const filteredEppTypes = useMemo(() => {
+    if (selectedEppCategory === 'todos') return EPP_TYPES;
+    return EPP_TYPES.filter((t) => EPP_CATEGORY_MAP[t] === selectedEppCategory);
+  }, [selectedEppCategory]);
+
+  // Autocompletado de trabajador
   const handleWorkerNameChange = (name: string) => {
-    const match = existingWorkers.find(w => w.name.toLowerCase() === name.toLowerCase().trim());
+    const match = existingWorkers.find((w) => w.name.toLowerCase() === name.toLowerCase().trim());
     if (match) {
-      setForm(prev => ({
+      setWorkerForm((prev) => ({
         ...prev,
         responsible: name,
         workerDni: match.dni || prev.workerDni,
         puesto: match.puesto || prev.puesto,
-        company: match.company || prev.company
+        company: match.company || prev.company || activeCompany?.name || '',
       }));
     } else {
-      setForm(prev => ({ ...prev, responsible: name }));
+      setWorkerForm((prev) => ({ ...prev, responsible: name }));
     }
   };
 
-  // Cálculo en vivo de la fecha de vencimiento estimada
-  const calculatedExpiry = useMemo(() => {
-    if (!form.purchaseDate || !form.lifeMonths) return null;
-    const expiry = new Date(form.purchaseDate);
-    expiry.setMonth(expiry.getMonth() + Number(form.lifeMonths));
-    const diffDays = Math.ceil(((expiry as any) - (new Date() as any)) / (1000 * 60 * 60 * 24));
-    return {
-      dateFormatted: expiry.toLocaleDateString('es-AR', { day: '2-digit', month: 'long', year: 'numeric' }),
-      isoDate: expiry.toISOString().split('T')[0],
-      diffDays,
-      isExpired: diffDays < 0,
-      isExpiringSoon: diffDays >= 0 && diffDays <= 30
-    };
-  }, [form.purchaseDate, form.lifeMonths]);
+  const handleSelectEppType = (type: string) => {
+    const norm = SUGGESTED_STANDARDS[type];
+    setDraftLine((prev) => ({
+      ...prev,
+      type,
+      lifeMonths: OFFICIAL_PPE_USEFUL_LIFE[type] || 12,
+      certStandard: norm?.standard || prev.certStandard || 'IRAM',
+      certNumber: norm?.certNumber || '',
+      hasARMark: true,
+    }));
+  };
 
-  const handleAdd = async (keepWorker: boolean = false) => {
-    if (!form.type) {
+  const handleAddLineToCart = () => {
+    if (!draftLine.type) {
       toast.error('Seleccioná un tipo de EPP');
       return;
     }
-    if (!form.responsible?.trim()) {
+    if (draftLine.type === 'Otro' && !draftLine.custom?.trim()) {
+      toast.error('Especificá el nombre del EPP personalizado');
+      return;
+    }
+    setCartLines((prev) => [...prev, { ...draftLine, tempId: `line-${Date.now()}-${prev.length}` }]);
+    toast.success(`"${draftLine.type === 'Otro' ? draftLine.custom : draftLine.type}" agregado a la entrega`);
+    setDraftLine(createEmptyLine(''));
+  };
+
+  const handleApplyKitToCart = (kit: PPEKitPreset) => {
+    const newLines: CartLine[] = kit.items.map((ki, idx) => ({
+      tempId: `kit-${Date.now()}-${idx}`,
+      type: ki.type,
+      custom: '',
+      brand: '',
+      model: '',
+      size: '',
+      quantity: '1',
+      lifeMonths: ki.lifeMonths,
+      certStandard: ki.certStandard,
+      certNumber: ki.certNumber,
+      hasARMark: ki.hasARMark ?? true,
+      batchNumber: '',
+      manufactureDate: '',
+      notes: `Cargado con ${kit.label}`,
+    }));
+    setCartLines((prev) => [...prev, ...newLines]);
+    toast.success(`${kit.label} (${newLines.length} EPPs) cargado en el carrito — podés editar talles y marcas antes de guardar`);
+  };
+
+  const resetDeliveryForm = () => {
+    setEditingItemId(null);
+    setWorkerForm({
+      responsible: '',
+      workerDni: '',
+      puesto: '',
+      company: activeCompany?.name || '',
+      purchaseDate: getPPELocalTodayIso(),
+      deliveryReason: 'Dotación Inicial / Ingreso',
+      trained: true,
+    });
+    setDraftLine(createEmptyLine('Casco de seguridad'));
+    setCartLines([]);
+    setDeliverySignature(null);
+    setShowDeliveryPad(false);
+  };
+
+  const handleSaveDelivery = async (andOpenReceipt = false) => {
+    if (!workerForm.responsible.trim()) {
       toast.error('Ingresá el nombre del trabajador receptor');
       return;
     }
-    if (!form.purchaseDate) {
+    if (!workerForm.purchaseDate) {
       toast.error('Ingresá la fecha de entrega');
       return;
     }
 
-    const newItem: PPEItem = {
-      id: form.id || Date.now(),
-      type: form.type === 'Otro' ? form.custom || 'Otro' : form.type,
-      responsible: form.responsible.trim(),
-      workerDni: form.workerDni?.trim() || '',
-      puesto: form.puesto?.trim() || '',
-      company: form.company?.trim() || '',
-      deliveryReason: form.deliveryReason || 'Dotación Inicial / Ingreso',
-      size: form.size?.trim() || '',
-      brand: form.brand?.trim() || '',
-      model: form.model?.trim() || '',
-      quantity: form.quantity || '1',
-      purchaseDate: form.purchaseDate,
-      lifeMonths: Number(form.lifeMonths) || 12,
-      certStandard: form.certStandard || 'IRAM',
-      certNumber: form.certNumber?.trim() || '',
-      trained: form.trained ?? true,
-      notes: form.notes?.trim() || '',
-      signature: form.signature || workerSignature || null,
-      addedAt: form.id ? form.addedAt : new Date().toISOString()
-    };
+    // Modo edición de un ítem existente
+    if (editingItemId !== null) {
+      const targetLine = draftLine;
+      if (!targetLine.type) {
+        toast.error('Seleccioná un tipo de EPP');
+        return;
+      }
+      const resolvedType = targetLine.type === 'Otro' ? (targetLine.custom || 'Otro').trim() : targetLine.type;
+      const updated = items.map((it) =>
+        it.id === editingItemId
+          ? {
+              ...it,
+              type: resolvedType,
+              responsible: workerForm.responsible.trim(),
+              workerDni: workerForm.workerDni.trim(),
+              puesto: workerForm.puesto.trim(),
+              company: workerForm.company.trim() || activeCompany?.name || '',
+              companyId: activeCompany?.id || it.companyId,
+              purchaseDate: workerForm.purchaseDate,
+              deliveryReason: workerForm.deliveryReason,
+              trained: workerForm.trained,
+              brand: (targetLine.brand || '').trim(),
+              model: (targetLine.model || '').trim(),
+              size: (targetLine.size || '').trim(),
+              quantity: String(targetLine.quantity || '1'),
+              lifeMonths: Number(targetLine.lifeMonths) || 12,
+              certStandard: (targetLine.certStandard || '').trim(),
+              certNumber: (targetLine.certNumber || '').trim(),
+              hasARMark: targetLine.hasARMark ?? true,
+              batchNumber: (targetLine.batchNumber || '').trim() || undefined,
+              manufactureDate: (targetLine.manufactureDate || '').trim() || undefined,
+              notes: (targetLine.notes || '').trim(),
+              signature: deliverySignature ?? it.signature ?? null,
+            }
+          : it
+      );
+      await saveAll(updated);
+      const workerName = workerForm.responsible.trim();
+      toast.success('Registro de EPP actualizado');
+      resetDeliveryForm();
+      setActiveTab('workers');
+      if (andOpenReceipt) openReceiptModal(workerName, updated);
+      return;
+    }
 
-    const updated = [newItem, ...items.filter(i => i.id !== newItem.id)];
-    await save(updated);
+    // Modo nueva entrega (carrito + línea actual si está seleccionada)
+    const linesToSave: PPEBatchLineInput[] =
+      cartLines.length > 0
+        ? [...cartLines, ...(draftLine.type && (draftLine.type !== 'Otro' || draftLine.custom?.trim()) ? [draftLine] : [])]
+        : draftLine.type
+        ? [draftLine]
+        : [];
 
-    toast.success(form.id ? '¡EPP actualizado con éxito!' : '¡Entrega de EPP registrada con éxito!');
+    if (linesToSave.length === 0) {
+      toast.error('Agregá al menos un EPP o aplicá un Kit por Puesto');
+      return;
+    }
 
-    if (keepWorker) {
-      // Dejar precargado el mismo trabajador para seguir sumando EPPs (ej: calzado, luego arnés, etc.)
-      setForm({
-        ...EMPTY_FORM,
-        responsible: form.responsible,
-        workerDni: form.workerDni,
-        puesto: form.puesto,
-        company: form.company,
-        purchaseDate: form.purchaseDate,
-      });
-      setWorkerSignature(null);
-      window.scrollTo({ top: 300, behavior: 'smooth' });
-    } else {
-      setForm(EMPTY_FORM);
-      setWorkerSignature(null);
-      setIsFormVisible(false);
+    const newRecords = buildPPEBatchItems({
+      lines: linesToSave,
+      responsible: workerForm.responsible,
+      workerDni: workerForm.workerDni,
+      puesto: workerForm.puesto,
+      company: workerForm.company || activeCompany?.name || '',
+      companyId: activeCompany?.id,
+      purchaseDate: workerForm.purchaseDate,
+      deliveryReason: workerForm.deliveryReason,
+      trained: workerForm.trained,
+      signature: deliverySignature,
+    });
+
+    const updated = [...newRecords, ...items];
+    await saveAll(updated);
+    const workerName = workerForm.responsible.trim();
+    toast.success(`${newRecords.length} EPP(s) registrado(s) para ${workerName}`);
+    resetDeliveryForm();
+    setActiveTab('workers');
+    if (andOpenReceipt) {
+      openReceiptModal(workerName, updated);
     }
   };
 
-  const handleEdit = (item: any) => {
-    const isStandard = EPP_TYPES.includes(item.type);
-    setForm({
-      ...EMPTY_FORM,
-      ...item,
-      type: isStandard ? item.type : 'Otro',
-      custom: isStandard ? '' : item.type,
+  const handleStartEdit = (item: PPEItem) => {
+    setEditingItemId(item.id);
+    const isPresetType = EPP_TYPES.includes(item.type);
+    setWorkerForm({
+      responsible: item.responsible || '',
+      workerDni: item.workerDni || '',
+      puesto: item.puesto || '',
+      company: item.company || activeCompany?.name || '',
+      purchaseDate: item.purchaseDate || getPPELocalTodayIso(),
       deliveryReason: item.deliveryReason || 'Dotación Inicial / Ingreso',
-      size: item.size || '',
       trained: item.trained ?? true,
-      company: item.company || '',
+    });
+    setDraftLine({
+      tempId: `edit-${item.id}`,
+      type: isPresetType ? item.type : 'Otro',
+      custom: isPresetType ? '' : item.type,
+      brand: item.brand || '',
+      model: item.model || '',
+      size: item.size || '',
+      quantity: String(item.quantity || '1'),
+      lifeMonths: Number(item.lifeMonths) || 12,
+      certStandard: item.certStandard || 'IRAM',
+      certNumber: item.certNumber || '',
+      hasARMark: item.hasARMark ?? true,
+      batchNumber: item.batchNumber || '',
+      manufactureDate: item.manufactureDate || '',
       notes: item.notes || '',
-      signature: item.signature || null,
     });
-    if (item.signature) {
-      setWorkerSignature(item.signature);
-    }
-    setIsFormVisible(true);
+    setCartLines([]);
+    setDeliverySignature(item.signature || null);
+    setActiveTab('delivery');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleDelete = (id: any) => {
-    setDeleteTarget(id);
-  };
-
-  const handleConfirmDelete = async () => {
-    if (deleteTarget === null) return;
-    await save(items.filter((i) => i.id !== deleteTarget));
-    setDeleteTarget(null);
-    toast.success('EPP eliminado del inventario');
-  };
-
-  const handleRenew = (item: PPEItem) => {
+  const handleRenewSingle = (item: PPEItem) => {
     const draft = buildPPERenewalDraft(item);
-    const isStandard = EPP_TYPES.includes(item.type);
-    setForm({
-      ...EMPTY_FORM,
-      ...draft,
-      type: isStandard ? item.type : 'Otro',
-      custom: isStandard ? '' : item.type,
+    setEditingItemId(null);
+    setWorkerForm({
+      responsible: draft.responsible,
+      workerDni: draft.workerDni,
+      puesto: draft.puesto,
+      company: draft.company || activeCompany?.name || '',
+      purchaseDate: draft.purchaseDate,
+      deliveryReason: 'Reposición por Vencimiento',
+      trained: draft.trained,
     });
-    setWorkerSignature(null);
-    setIsFormVisible(true);
+    const isPreset = EPP_TYPES.includes(draft.type);
+    setDraftLine({
+      tempId: `renew-${Date.now()}`,
+      type: isPreset ? draft.type : 'Otro',
+      custom: isPreset ? '' : draft.type,
+      brand: draft.brand,
+      model: draft.model,
+      size: draft.size,
+      quantity: draft.quantity,
+      lifeMonths: Number(draft.lifeMonths) || 12,
+      certStandard: draft.certStandard,
+      certNumber: draft.certNumber,
+      hasARMark: draft.hasARMark ?? true,
+      batchNumber: '',
+      manufactureDate: '',
+      notes: draft.notes,
+    });
+    setCartLines([]);
+    setDeliverySignature(null);
+    setActiveTab('delivery');
     toast.success(`Reposición preparada para ${item.type} (${item.responsible})`);
   };
 
-  const handleApplyKit = async (kit: PPEKitPreset) => {
-    if (!form.responsible?.trim()) {
-      toast.error('Primero ingresá el nombre del trabajador receptor (Bloque 2) para asignar el kit.');
-      return;
-    }
-    const kitItems = buildPPEKitItems({
-      kit,
-      responsible: form.responsible,
-      workerDni: form.workerDni,
-      puesto: form.puesto,
-      company: form.company || activeCompany?.name || '',
-      purchaseDate: form.purchaseDate || getTodayDate(),
-      deliveryReason: form.deliveryReason || 'Dotación Inicial / Ingreso',
-      trained: form.trained ?? true,
-      signature: form.signature || workerSignature || null,
+  const handleRenewWorkerExpired = (dossier: PPEWorkerDossier) => {
+    const expiredForWorker = dossier.items.filter((it) => {
+      const d = getPPEDaysRemaining(it.purchaseDate, it.lifeMonths);
+      return d !== null && d <= 30;
     });
-    const updated = [...kitItems, ...items];
-    await save(updated);
-    toast.success(`${kit.label} (${kitItems.length} EPPs) registrado para ${form.responsible} ✅`);
-    setForm({ ...EMPTY_FORM, company: activeCompany?.name || form.company || '' });
-    setWorkerSignature(null);
-    setIsFormVisible(false);
+    if (expiredForWorker.length === 0) return;
+
+    setEditingItemId(null);
+    setWorkerForm({
+      responsible: dossier.workerName,
+      workerDni: dossier.workerDni,
+      puesto: dossier.puesto,
+      company: dossier.company || activeCompany?.name || '',
+      purchaseDate: getPPELocalTodayIso(),
+      deliveryReason: 'Reposición por Vencimiento',
+      trained: true,
+    });
+    const lines: CartLine[] = expiredForWorker.map((it, idx) => {
+      const isPreset = EPP_TYPES.includes(it.type);
+      return {
+        tempId: `renew-batch-${Date.now()}-${idx}`,
+        type: isPreset ? it.type : 'Otro',
+        custom: isPreset ? '' : it.type,
+        brand: it.brand || '',
+        model: it.model || '',
+        size: it.size || '',
+        quantity: String(it.quantity || '1'),
+        lifeMonths: Number(it.lifeMonths) || OFFICIAL_PPE_USEFUL_LIFE[it.type] || 12,
+        certStandard: it.certStandard || 'IRAM',
+        certNumber: it.certNumber || SUGGESTED_STANDARDS[it.type]?.certNumber || '',
+        hasARMark: it.hasARMark ?? true,
+        batchNumber: '',
+        manufactureDate: '',
+        notes: `Reposición automática (${formatPPEDateAr(it.purchaseDate)})`,
+      };
+    });
+    setCartLines(lines);
+    setDraftLine(createEmptyLine(''));
+    setDeliverySignature(null);
+    setActiveTab('delivery');
+    toast.success(`${lines.length} EPP(s) vencido(s)/por vencer cargados para renovar`);
   };
 
-  const handleCreateExpiredCapa = () => {
+  const handleAddForWorker = (dossier: PPEWorkerDossier) => {
+    resetDeliveryForm();
+    setWorkerForm({
+      responsible: dossier.workerName,
+      workerDni: dossier.workerDni,
+      puesto: dossier.puesto,
+      company: dossier.company || activeCompany?.name || '',
+      purchaseDate: getPPELocalTodayIso(),
+      deliveryReason: 'Reposición por Desgaste Normal',
+      trained: true,
+    });
+    setActiveTab('delivery');
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    const updated = items.filter((i) => i.id !== deleteTarget.id);
+    await saveAll(updated);
+    setDeleteTarget(null);
+    toast.success('Entrega de EPP eliminada');
+  };
+
+  const handleCreateCapaFromAlerts = async () => {
     const payload = buildExpiredPPECapaPayload({
-      expiredItems: expiredItemsList,
-      company: activeCompany?.name || expiredItemsList[0]?.company || 'Empresa',
+      expiredItems: stats.expiredOrUncertified,
+      company: activeCompany?.name,
     });
-    if (!payload) {
-      toast('No hay EPPs vencidos para escalar a CAPA.');
-      return;
-    }
+    if (!payload) return;
     const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
-    const updated = [payload, ...existing];
+    const updated = [payload, ...(Array.isArray(existing) ? existing : [])];
     localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
-    syncCollection('ehs_capa_db', updated);
-    toast.success(`Acción CAPA creada por ${expiredItemsList.length} EPP vencido(s) ✅`);
+    await syncCollection('ehs_capa_db', updated);
+    toast.success(`Acción Correctiva (CAPA) creada por ${stats.expiredOrUncertified.length} EPP(s) con desvío`);
   };
 
-  const handleDownloadReceiptPdf = async (elementId: string = 'ppe-receipt-pdf') => {
+  // Constancia PDF Res. SRT 299/11
+  const openReceiptModal = (workerName: string = 'all', sourceList: PPEItem[] = companyItems) => {
+    const matched = workerName === 'all' ? sourceList[0] : sourceList.find((i) => i.responsible === workerName);
+    const pd = safeGetLocalStorage<any>('personalData', {});
+    setReceiptMeta({
+      razonSocial: activeCompany?.name || matched?.company || pd?.company || '',
+      cuit: activeCompany?.cuit || pd?.cuit || '',
+      direccion: activeCompany?.address || pd?.address || '',
+      localidad: pd?.city || pd?.province || '',
+      trabajadorNombre: workerName === 'all' ? matched?.responsible || '' : workerName,
+      trabajadorDni: matched?.workerDni || '',
+      puestoTrabajo: matched?.puesto || '',
+      observaciones: '',
+    });
+    const workerSig =
+      workerName === 'all'
+        ? null
+        : sourceList.find((i) => i.responsible === workerName && i.signature)?.signature || null;
+    setReceiptSignature(workerSig);
+    setShowReceiptPad(false);
+    setReceiptFilterWorker(workerName);
+    setIsReceiptModalOpen(true);
+  };
+
+  const receiptItems = useMemo(() => {
+    if (receiptFilterWorker === 'all') return companyItems;
+    return companyItems.filter((i) => i.responsible === receiptFilterWorker);
+  }, [companyItems, receiptFilterWorker]);
+
+  const handlePrintReceipt = async (orientation: 'portrait' | 'landscape' = receiptOrientation) => {
+    const toastId = toast.loading('Preparando Constancia Oficial Res. SRT 299/11...');
+    try {
+      await new Promise((r) => setTimeout(r, 180));
+      await printElementAsDocument(
+        'ppe-receipt-pdf',
+        `Constancia_EPP_Res299_${receiptMeta.trabajadorNombre || 'Trabajador'}`,
+        orientation === 'landscape'
+      );
+      toast.dismiss(toastId);
+    } catch (err) {
+      console.error('[PPETracker] Error al imprimir constancia:', err);
+      toast.error('No se pudo abrir la ventana de impresión PDF', { id: toastId });
+    }
+  };
+
+  const handleQuickPrintWorker = (dossier: PPEWorkerDossier) => {
+    const pd = safeGetLocalStorage<any>('personalData', {});
+    setReceiptMeta({
+      razonSocial: activeCompany?.name || dossier.company || pd?.company || '',
+      cuit: activeCompany?.cuit || pd?.cuit || '',
+      direccion: activeCompany?.address || pd?.address || '',
+      localidad: pd?.city || pd?.province || '',
+      trabajadorNombre: dossier.workerName,
+      trabajadorDni: dossier.workerDni,
+      puestoTrabajo: dossier.puesto,
+      observaciones: '',
+    });
+    setReceiptSignature(dossier.latestSignature);
+    setReceiptFilterWorker(dossier.workerName);
+    setTimeout(() => {
+      printElementAsDocument(
+        'ppe-receipt-pdf',
+        `Constancia_EPP_Res299_${dossier.workerName}`,
+        receiptOrientation === 'landscape'
+      ).catch(() => {
+        toast.error('No se pudo abrir la ventana de impresión PDF');
+      });
+    }, 180);
+  };
+
+  const handleDownloadReceiptPdf = (elementId: string) => {
     requirePro(async () => {
-      setDownloadingReceiptPdf(true);
+      setDownloadingPdf(true);
       const toastId = toast.loading('Generando PDF Constancia Res. SRT 299/11...');
       try {
-        const blob = await generatePdfBlob(elementId, true);
+        const blob = await generatePdfBlob(elementId, receiptOrientation === 'landscape');
         const safeWorker = String(receiptMeta.trabajadorNombre || 'Trabajador').replace(/[^a-zA-Z0-9_-]+/g, '_');
-        const todayStr = new Date().toISOString().slice(0, 10);
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `Constancia_EPP_Res299_${safeWorker}_${todayStr}.pdf`;
+        a.download = `Constancia_EPP_Res299_${safeWorker}_${getPPELocalTodayIso()}.pdf`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -465,1373 +759,1417 @@ export default function PPETracker(): React.ReactElement | null {
         toast.success('Constancia PDF descargada correctamente', { id: toastId });
       } catch (err) {
         console.error('[PPETracker] Error descargando PDF:', err);
-        toast.error('Error al generar el PDF. Probá con Imprimir.', { id: toastId });
+        toast.error('Error al generar el PDF. Probá con Imprimir PDF.', { id: toastId });
       } finally {
-        setDownloadingReceiptPdf(false);
+        setDownloadingPdf(false);
       }
     });
   };
 
-  const handleExport = () => {
-    const enrichedItems = items.map((item: any) => {
-      const { days, expiryDate } = calculatePPEExpiryDays(item.purchaseDate || '', Number(item.lifeMonths) || 12);
-      const isCritical = CRITICAL_PPE_TYPES.some((ct) => (item.type || '').toLowerCase().includes(ct.toLowerCase()));
+  const handleExportCsv = () => {
+    const source = activeTab === 'inventory' ? filteredItems : companyItems;
+    if (source.length === 0) {
+      toast.error('No hay entregas de EPP para exportar con el filtro actual');
+      return;
+    }
+    const enriched = source.map((item) => {
+      const days = getPPEDaysRemaining(item.purchaseDate, item.lifeMonths);
+      const expiryIso = getPPEExpiryIso(item.purchaseDate, item.lifeMonths);
       return {
-        ...item,
-        fechaVencimiento: expiryDate || '-',
+        trabajador: item.responsible || '',
+        dni: item.workerDni || '',
+        puesto: item.puesto || '',
+        empresa: item.company || activeCompany?.name || '',
+        tipo: item.type || '',
+        talle: item.size || '',
+        marca: item.brand || '',
+        modelo: item.model || '',
+        lote: item.batchNumber || '',
+        cantidad: item.quantity || '1',
+        fechaEntrega: formatPPEDateAr(item.purchaseDate),
+        vidaUtilMeses: item.lifeMonths || '',
+        fechaVencimiento: expiryIso ? formatPPEDateAr(expiryIso) : '-',
         diasRestantes: days !== null ? days : '-',
-        estado: days === null ? '-' : days < 0 ? 'VENCIDO' : days <= 30 ? 'POR VENCER' : 'VIGENTE',
-        eppCritico: isCritical ? 'SÍ' : 'NO',
+        estado: days === null ? 'VIGENTE' : days < 0 ? 'VENCIDO' : days <= 30 ? 'POR VENCER' : 'VIGENTE',
+        norma: item.certStandard || '',
+        certificado: item.certNumber || '',
+        marcadoAR: item.hasARMark ? 'SÍ' : 'NO',
+        eppCritico: isPPECriticalType(item.type) ? 'SÍ' : 'NO',
+        motivo: item.deliveryReason || '',
+        capacitadoArt3: item.trained ? 'SÍ' : 'NO',
       };
     });
-    downloadCSV(enrichedItems, 'ppe_tracker_res299', {
-      type: 'Tipo de EPP', responsible: 'Trabajador', workerDni: 'DNI/CUIL',
-      puesto: 'Puesto/Sector', company: 'Empresa', deliveryReason: 'Motivo Entrega',
-      size: 'Talle', brand: 'Marca', model: 'Modelo', quantity: 'Cantidad',
-      purchaseDate: 'Fecha Entrega', lifeMonths: 'Vida Útil (meses)',
-      fechaVencimiento: 'Fecha Vencimiento', diasRestantes: 'Días Restantes',
-      estado: 'Estado', certStandard: 'Certificación', certNumber: 'N° Certificado',
-      trained: 'Capacitado Art. 3', eppCritico: 'EPP Crítico (Res. SIyC 18/25)',
+    downloadCSV(enriched, `registro_epp_res299_${getPPELocalTodayIso()}`, {
+      trabajador: 'Trabajador',
+      dni: 'DNI/CUIL',
+      puesto: 'Puesto/Sector',
+      empresa: 'Empresa',
+      tipo: 'Tipo de EPP',
+      talle: 'Talle',
+      marca: 'Marca',
+      modelo: 'Modelo',
+      lote: 'Lote/Serie',
+      cantidad: 'Cantidad',
+      fechaEntrega: 'Fecha Entrega',
+      vidaUtilMeses: 'Vida Útil (meses)',
+      fechaVencimiento: 'Fecha Vencimiento',
+      diasRestantes: 'Días Restantes',
+      estado: 'Estado',
+      norma: 'Norma',
+      certificado: 'N° Certificado',
+      marcadoAR: 'Marcado AR (Res. 18/25)',
+      eppCritico: 'EPP Crítico',
+      motivo: 'Motivo Entrega',
+      capacitadoArt3: 'Capacitado Art. 3',
     });
+    toast.success(`${enriched.length} registro(s) de EPP exportado(s) en CSV`);
   };
 
-  const handlePrintReceipt = async () => {
-    setIsPrintingReceipt(true);
-    const toastId = toast.loading('Preparando constancia oficial Res. SRT 299/11...');
-    try {
-      await new Promise((r) => setTimeout(r, 400));
-      const element = document.getElementById('ppe-receipt-pdf');
-      if (!element) throw new Error('No se encontró el elemento de la constancia');
-      await printElementAsDocument('ppe-receipt-pdf', `Constancia_EPP_Res299_${receiptMeta.trabajadorNombre || 'Trabajador'}`, true);
-      toast.dismiss(toastId);
-    } catch (err) {
-      console.error('[PPETracker] Error al imprimir constancia:', err);
-      toast.dismiss(toastId);
-      window.print();
-    } finally {
-      setIsPrintingReceipt(false);
-    }
-  };
-
-  const handleOpenWorkerReceipt = (workerName: string) => {
-    const workerItems = items.filter((i) => i.responsible === workerName);
-    const first = workerItems[0];
-    try {
-      const saved = localStorage.getItem('personalData');
-      if (saved) {
-        const pd = JSON.parse(saved);
-        setReceiptMeta({
-          razonSocial: pd.company || pd.name || '',
-          cuit: pd.cuit || '',
-          direccion: pd.address || '',
-          localidad: pd.city || pd.province || '',
-          trabajadorNombre: workerName || '',
-          trabajadorDni: first?.workerDni || '',
-          puestoTrabajo: first?.puesto || '',
-          observaciones: ''
-        });
-      } else {
-        setReceiptMeta({
-          razonSocial: '',
-          cuit: '',
-          direccion: '',
-          localidad: '',
-          trabajadorNombre: workerName || '',
-          trabajadorDni: first?.workerDni || '',
-          puestoTrabajo: first?.puesto || '',
-          observaciones: ''
-        });
-      }
-    } catch {
-      setReceiptMeta({
-        razonSocial: '',
-        cuit: '',
-        direccion: '',
-        localidad: '',
-        trabajadorNombre: workerName || '',
-        trabajadorDni: first?.workerDni || '',
-        puestoTrabajo: first?.puesto || '',
-        observaciones: ''
-      });
-    }
-    setReceiptFilterWorker(workerName || 'all');
-    setIsReceiptModalOpen(true);
-  };
-
-  // Cálculos estadísticos para el panel de salud superior
-  const total = items.length;
-  const expiredItemsList = useMemo(
-    () => items.filter((i) => getDaysUntilExpiry(i.purchaseDate, i.lifeMonths) !== null && getDaysUntilExpiry(i.purchaseDate, i.lifeMonths)! < 0),
-    [items]
+  const uniqueWorkerNames = useMemo(
+    () => Array.from(new Set(companyItems.map((i) => i.responsible).filter(Boolean))),
+    [companyItems]
   );
-  const expired = expiredItemsList.length;
-  const expiring = items.filter((i) => {
-    const d = getDaysUntilExpiry(i.purchaseDate, i.lifeMonths);
-    return d !== null && d >= 0 && d <= 30;
-  }).length;
-  const active = total - expired - expiring;
-  const protectionScore = total > 0 ? Math.round((active + expiring) / total * 100) : 100;
-
-  const filteredItems = useMemo(
-    () => filterPPEItems(items, { search: searchTerm, status: statusFilter }),
-    [items, searchTerm, statusFilter]
-  );
-
-  // Motor normativo Res. SRT 299/11 — evaluación de cumplimiento
-  const fleetCompliance = useMemo(() => {
-    if (items.length === 0) return null;
-    return evaluatePPEFleetCompliance(items);
-  }, [items]);
-
-  // Filtrado de tipos de EPP en el selector visual
-  const filteredEppTypes = useMemo(() => {
-    if (selectedEppCategory === 'todos') return EPP_TYPES;
-    return EPP_TYPES.filter(t => EPP_CATEGORY_MAP[t] === selectedEppCategory);
-  }, [selectedEppCategory]);
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 pb-32">
-      <div className="print:hidden">
-        <ModuleFormLayout>
-          <Breadcrumbs />
-          <div className="mt-20">
-            <PremiumHeader
-              title="Control y Entrega de EPP"
-              subtitle="Constancia Oficial Res. SRT 299/11 · Marcado AR Res. SIyC 18/25"
-              icon={<HardHat size={36} color="#ffffff" />}
-              onBack={isFormVisible ? () => setIsFormVisible(false) : undefined}
-            />
+    <AnimatedPage>
+      <div
+        className="min-h-screen bg-slate-50 dark:bg-slate-950 pb-28 text-slate-800 dark:text-slate-100"
+        style={{ paddingTop: '6.5rem' }}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+          {/* Encabezado Principal */}
+          <PremiumHeader
+            title="Control y Entrega de EPP"
+            subtitle="Constancia Oficial Anexo I · Res. S.R.T. N° 299/11 & Res. SIyC 18/25 (Marcado AR)"
+            badge={activeCompany ? activeCompany.name : 'Res. SRT 299/11'}
+            icon={<HardHat size={34} color="#ffffff" />}
+            gradient="linear-gradient(135deg, #047857 0%, #059669 50%, #0d9488 100%)"
+          />
+
+          {/* 4 Tarjetas KPI */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs flex items-center gap-3">
+              <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600">
+                <ShieldCheck size={22} />
+              </div>
+              <div>
+                <span className="text-[11px] font-bold uppercase text-slate-400 block">Cumplimiento</span>
+                <span className="text-2xl font-black text-emerald-600">{stats.compliancePct}%</span>
+                <span className="text-[10px] text-slate-500 block">{stats.uniqueWorkers} operario(s)</span>
+              </div>
+            </div>
+
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs flex items-center gap-3">
+              <div className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600">
+                <PackageCheck size={22} />
+              </div>
+              <div>
+                <span className="text-[11px] font-bold uppercase text-slate-400 block">EPPs Vigentes</span>
+                <span className="text-2xl font-black text-slate-900 dark:text-white">{stats.vigentes}</span>
+                <span className="text-[10px] text-slate-500 block">de {stats.total} entregados</span>
+              </div>
+            </div>
+
+            <div
+              onClick={() => { setActiveTab('inventory'); setStatusFilter('expiring'); }}
+              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-amber-400 rounded-2xl p-4 shadow-xs flex items-center gap-3 cursor-pointer transition-colors"
+            >
+              <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600">
+                <Clock size={22} />
+              </div>
+              <div>
+                <span className="text-[11px] font-bold uppercase text-slate-400 block">Por Vencer (≤30d)</span>
+                <span className="text-2xl font-black text-amber-600">{stats.porVencer}</span>
+                <span className="text-[10px] text-slate-500 block">Planificar recambio</span>
+              </div>
+            </div>
+
+            <div
+              onClick={() => { setActiveTab('inventory'); setStatusFilter(stats.vencidos > 0 ? 'expired' : 'uncertified'); }}
+              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-rose-400 rounded-2xl p-4 shadow-xs flex items-center gap-3 cursor-pointer transition-colors"
+            >
+              <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600">
+                <AlertTriangle size={22} />
+              </div>
+              <div>
+                <span className="text-[11px] font-bold uppercase text-slate-400 block">Vencidos / Sin Cert.</span>
+                <span className="text-2xl font-black text-rose-600">
+                  {stats.vencidos}
+                  {stats.sinCertCritica > 0 ? <span className="text-sm font-bold"> (+{stats.sinCertCritica})</span> : null}
+                </span>
+                <span className="text-[10px] text-slate-500 block">Acción inmediata</span>
+              </div>
+            </div>
           </div>
 
-          <div className="p-4 sm:p-8 max-w-5xl mx-auto">
-            {/* Segmented Tabs: Inventario vs Nueva Entrega */}
-            <div className="flex gap-2 mb-6 bg-slate-200/70 dark:bg-slate-900 p-1.5 rounded-2xl border border-slate-300 dark:border-slate-800 shadow-inner">
+          {/* Alerta de desvíos con derivación directa a CAPA */}
+          {stats.expiredOrUncertified.length > 0 && (
+            <div className="bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 text-xs text-rose-800 dark:text-rose-200">
+                <AlertTriangle size={18} className="text-rose-600 shrink-0" />
+                <span>
+                  <strong>Atención Res. SRT 299/11:</strong> Hay <strong>{stats.vencidos}</strong> EPP(s) vencido(s)
+                  {stats.sinCertCritica > 0 ? ` y ${stats.sinCertCritica} EPP(s) crítico(s) sin certificación IRAM/AR` : ''}.
+                </span>
+              </div>
               <button
                 type="button"
-                onClick={() => setIsFormVisible(false)}
-                className={`flex-1 py-3 px-4 rounded-xl border-none font-extrabold text-xs sm:text-sm cursor-pointer transition-all flex items-center justify-center gap-2 ${
-                  !isFormVisible
-                    ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-600/30'
+                onClick={handleCreateCapaFromAlerts}
+                className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold border-0 cursor-pointer inline-flex items-center gap-1.5 shadow-xs"
+              >
+                <ClipboardList size={14} /> Derivar a CAPA
+              </button>
+            </div>
+          )}
+
+          {/* Navegación en 3 Vistas + Acciones Globales */}
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3">
+            <div className="grid grid-cols-3 w-full sm:w-auto sm:inline-flex bg-slate-200/80 dark:bg-slate-900 p-1 rounded-2xl border border-slate-300 dark:border-slate-800 gap-1">
+              <button
+                type="button"
+                onClick={() => setActiveTab('workers')}
+                className={`px-2 sm:px-3.5 py-2.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-extrabold border-0 cursor-pointer inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-all ${
+                  activeTab === 'workers'
+                    ? 'bg-emerald-600 text-white shadow-sm'
                     : 'bg-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                <Shield size={18} />
-                <span>Inventario Activo ({items.length})</span>
+                <Users size={14} className="shrink-0" /> <span className="truncate">Operarios ({workerDossiers.length})</span>
               </button>
-
               <button
                 type="button"
-                onClick={() => setIsFormVisible(true)}
-                className={`flex-1 py-3 px-4 rounded-xl border-none font-extrabold text-xs sm:text-sm cursor-pointer transition-all flex items-center justify-center gap-2 ${
-                  isFormVisible
-                    ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-600/30'
+                onClick={() => setActiveTab('inventory')}
+                className={`px-2 sm:px-3.5 py-2.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-extrabold border-0 cursor-pointer inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-all ${
+                  activeTab === 'inventory'
+                    ? 'bg-emerald-600 text-white shadow-sm'
                     : 'bg-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                <Plus size={18} />
-                <span>+ Nueva Entrega de EPP</span>
+                <Layers size={14} className="shrink-0" /> <span className="truncate">Inventario ({companyItems.length})</span>
               </button>
-            </div>
-
-            {/* VISTA 1: INVENTARIO */}
-            {!isFormVisible ? (
-              <React.Fragment>
-                {/* Botonera de acciones superiores */}
-                <div className="flex items-center justify-between gap-4 mb-6 flex-wrap">
-                  <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                    {items.length} Elementos Asignados
-                  </div>
-                  {items.length > 0 && (
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          try {
-                            const saved = localStorage.getItem('personalData');
-                            if (saved) {
-                              const pd = JSON.parse(saved);
-                              setReceiptMeta((prev) => ({
-                                ...prev,
-                                razonSocial: pd.company || pd.name || '',
-                                cuit: pd.cuit || '',
-                                direccion: pd.address || '',
-                                localidad: pd.city || pd.province || ''
-                              }));
-                            }
-                          } catch {}
-                          setIsReceiptModalOpen(true);
-                        }}
-                        className="bg-blue-600 hover:bg-blue-500 text-white border-none rounded-xl px-4 py-2.5 text-xs font-bold cursor-pointer transition-all shadow-md flex items-center gap-1.5"
-                      >
-                        <Award size={15} />
-                        <span>Generar Constancia Res. 299/11</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={handleExport}
-                        className="bg-emerald-600 hover:bg-emerald-500 text-white border-none rounded-xl px-4 py-2.5 text-xs font-bold cursor-pointer transition-all shadow-md flex items-center gap-1.5"
-                      >
-                        <Download size={15} />
-                        <span>Exportar Excel / CSV</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {/* Dashboard de estado si hay ítems */}
-                {items.length > 0 && (
-                  <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 mb-6 shadow-sm space-y-4">
-                    <div className="flex items-center justify-between flex-wrap gap-3">
-                      <div>
-                        <h3 className="m-0 text-base font-extrabold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                          <ShieldCheck size={18} className="text-emerald-500" />
-                          Estado de Protección del Personal
-                        </h3>
-                        <p className="m-0 mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                          Control de vigencia técnica s/ normas IRAM y Res. SRT 299/11.
-                        </p>
-                      </div>
-
-                      <div className={`px-3 py-1 rounded-full text-xs font-black tracking-wide border flex items-center gap-1 ${
-                        protectionScore >= 80
-                          ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20'
-                          : protectionScore >= 50
-                          ? 'bg-amber-500/10 text-amber-600 border-amber-500/20'
-                          : 'bg-red-500/10 text-red-600 border-red-500/20'
-                      }`}>
-                        <span>{protectionScore}% PROTECCIÓN VIGENTE</span>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-3 gap-3">
-                      <button
-                        type="button"
-                        onClick={() => setStatusFilter((s) => (s === 'active' ? 'all' : 'active'))}
-                        className={`bg-emerald-500/5 border rounded-2xl p-3 text-center cursor-pointer transition-all ${
-                          statusFilter === 'active' ? 'border-emerald-500 ring-2 ring-emerald-500/30' : 'border-emerald-500/15 hover:border-emerald-400'
-                        }`}
-                      >
-                        <div className="text-2xl font-black text-emerald-600">{active}</div>
-                        <div className="text-[0.65rem] text-slate-500 font-bold uppercase tracking-wider mt-0.5">Vigentes</div>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setStatusFilter((s) => (s === 'expiring' ? 'all' : 'expiring'))}
-                        className={`bg-amber-500/5 border rounded-2xl p-3 text-center cursor-pointer transition-all ${
-                          statusFilter === 'expiring' ? 'border-amber-500 ring-2 ring-amber-500/30' : 'border-amber-500/15 hover:border-amber-400'
-                        }`}
-                      >
-                        <div className="text-2xl font-black text-amber-600">{expiring}</div>
-                        <div className="text-[0.65rem] text-slate-500 font-bold uppercase tracking-wider mt-0.5">Por Vencer</div>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setStatusFilter((s) => (s === 'expired' ? 'all' : 'expired'))}
-                        className={`bg-red-500/5 border rounded-2xl p-3 text-center cursor-pointer transition-all ${
-                          statusFilter === 'expired' ? 'border-red-500 ring-2 ring-red-500/30' : 'border-red-500/15 hover:border-red-400'
-                        }`}
-                      >
-                        <div className="text-2xl font-black text-red-600">{expired}</div>
-                        <div className="text-[0.65rem] text-slate-500 font-bold uppercase tracking-wider mt-0.5">Vencidos</div>
-                      </button>
-                    </div>
-
-                    {expired > 0 && (
-                      <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between flex-wrap gap-2">
-                        <span className="text-xs font-bold text-red-600 dark:text-red-400 flex items-center gap-1.5">
-                          <TriangleAlert size={15} /> Hay {expired} EPP vencido(s) que requieren reposición inmediata (Res. SRT 299/11).
-                        </span>
-                        <button
-                          type="button"
-                          onClick={handleCreateExpiredCapa}
-                          className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold border-none cursor-pointer flex items-center gap-1.5 transition-colors"
-                        >
-                          <TriangleAlert size={13} /> Crear CAPA por vencidos
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Buscador y filtros rápidos de estado */}
-                {items.length > 0 && (
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 mb-4">
-                    <div className="relative flex-1">
-                      <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                      <input
-                        type="text"
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        placeholder="Buscar por trabajador, DNI, tipo de EPP, puesto o marca..."
-                        className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-800 dark:text-slate-100 outline-none focus:border-emerald-500"
-                      />
-                    </div>
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      {([
-                        { id: 'all', label: `Todos (${total})` },
-                        { id: 'active', label: `Vigentes (${active})` },
-                        { id: 'expiring', label: `Por vencer (${expiring})` },
-                        { id: 'expired', label: `Vencidos (${expired})` },
-                      ] as const).map((tab) => (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          onClick={() => setStatusFilter(tab.id)}
-                          className={`px-3 py-2 rounded-xl text-[11px] font-extrabold border cursor-pointer transition-colors ${
-                            statusFilter === tab.id
-                              ? 'bg-emerald-600 text-white border-emerald-600'
-                              : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-emerald-400'
-                          }`}
-                        >
-                          {tab.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Listado de ítems */}
-                {items.length === 0 ? (
-                  <div className="text-center py-16 bg-white dark:bg-slate-900 rounded-3xl border border-dashed border-slate-300 dark:border-slate-800 p-8 space-y-4">
-                    <div className="w-16 h-16 rounded-full bg-emerald-500/10 text-emerald-500 flex items-center justify-center mx-auto">
-                      <HardHat size={32} />
-                    </div>
-                    <div>
-                      <h4 className="text-base font-extrabold text-slate-800 dark:text-slate-100 m-0">No hay EPPs registrados todavía</h4>
-                      <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1">
-                        Comenzá registrando las entregas a tus operarios para emitir la constancia oficial de la Resolución SRT 299/11.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setIsFormVisible(true)}
-                      className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-extrabold text-xs shadow-md border-none cursor-pointer"
-                    >
-                      + Cargar Primera Entrega
-                    </button>
-                  </div>
-                ) : filteredItems.length === 0 ? (
-                  <div className="text-center py-10 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-500">
-                    No se encontraron EPPs que coincidan con el filtro actual.
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 gap-3">
-                    {filteredItems.map((item) => {
-                      const days = getDaysUntilExpiry(item.purchaseDate, item.lifeMonths);
-                      const isExpired = days !== null && days < 0;
-                      const isExpiring = days !== null && days >= 0 && days <= 30;
-                      const config = getPPEConfig(item.type);
-                      const IconComponent = config.icon;
-                      const maxDays = Number(item.lifeMonths || 12) * 30.4;
-                      const pct = days !== null ? Math.max(0, Math.min(100, (days / maxDays) * 100)) : 100;
-                      const statusColor = isExpired ? '#ef4444' : isExpiring ? '#f59e0b' : '#10b981';
-
-                      return (
-                        <div
-                          key={item.id}
-                          className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 dark:border-slate-800 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
-                          style={{ borderLeftWidth: '5px', borderLeftColor: statusColor }}
-                        >
-                          <div className="flex items-start gap-3.5 flex-1 min-w-0">
-                            <div
-                              className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border"
-                              style={{ background: config.bg, borderColor: `${config.color}30`, color: config.color }}
-                            >
-                              <IconComponent size={22} strokeWidth={2.2} />
-                            </div>
-
-                            <div className="space-y-1 flex-1 min-w-0">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <h4 className="text-sm sm:text-base font-extrabold text-slate-800 dark:text-slate-100 m-0">
-                                  {item.type}
-                                </h4>
-                                {item.size && (
-                                  <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-bold border border-slate-200 dark:border-slate-700">
-                                    Talle: {item.size}
-                                  </span>
-                                )}
-                                <StatusBadge days={days} />
-                              </div>
-
-                              <div className="text-xs text-slate-500 flex flex-wrap items-center gap-x-4 gap-y-1">
-                                <span className="font-semibold text-slate-700 dark:text-slate-300">
-                                  👤 {item.responsible} {item.workerDni ? `(${item.workerDni})` : ''}
-                                </span>
-                                {item.puesto && <span>💼 {item.puesto}</span>}
-                                {item.brand && <span>🏷️ {item.brand} {item.model ? `· ${item.model}` : ''}</span>}
-                                <span>📅 Entrega: {item.purchaseDate}</span>
-                                <span>⏳ Vida útil: {item.lifeMonths}m</span>
-                                {item.certStandard && (
-                                  <span className="text-blue-600 dark:text-blue-400 font-bold">
-                                    ✓✓ {item.certStandard} {item.certNumber ? `(${item.certNumber})` : ''}
-                                  </span>
-                                )}
-                              </div>
-
-                              {/* Barra de vida útil */}
-                              {days !== null && days > 0 && (
-                                <div className="pt-1.5 max-w-sm">
-                                  <div className="flex justify-between text-[0.65rem] text-slate-400 font-bold mb-1 uppercase">
-                                    <span>Vigencia restante</span>
-                                    <span>{Math.round(pct)}% ({days} días)</span>
-                                  </div>
-                                  <div className="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                                    <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: statusColor }} />
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-2 self-end md:self-center shrink-0 flex-wrap">
-                            {(isExpired || isExpiring) && (
-                              <button
-                                type="button"
-                                onClick={() => handleRenew(item)}
-                                title="Registrar reposición por vencimiento con fecha de hoy"
-                                className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold border-none cursor-pointer flex items-center gap-1"
-                              >
-                                <RefreshCw size={13} />
-                                <span>Renovar</span>
-                              </button>
-                            )}
-                            {item.responsible && (
-                              <button
-                                type="button"
-                                onClick={() => handleOpenWorkerReceipt(item.responsible)}
-                                className="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold border-none cursor-pointer flex items-center gap-1"
-                              >
-                                <Award size={13} />
-                                <span>Planilla 299</span>
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => handleEdit(item)}
-                              className="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-white text-xs font-bold border-none cursor-pointer flex items-center gap-1"
-                            >
-                              <Pencil size={13} />
-                              <span>Editar</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDelete(item.id)}
-                              className="px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-bold border-none cursor-pointer flex items-center gap-1"
-                            >
-                              <Trash2 size={13} />
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </React.Fragment>
-            ) : (
-              /* VISTA 2: NUEVA ENTREGA DE EPP (REDISEÑADA Y COMPLETA) */
-              <div className="space-y-6 animate-fade-in">
-                {/* Banner de Título de la Entrega */}
-                <div className="bg-gradient-to-r from-emerald-600/10 via-teal-600/10 to-blue-600/10 border border-emerald-500/20 rounded-3xl p-5 sm:p-6 backdrop-blur-sm">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="space-y-1">
-                      <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-[0.7rem] font-black uppercase tracking-wider">
-                        
-                        <span>Res. SRT 299/11 · Anexo I</span>
-                      </div>
-                      <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                        {form.id ? 'Editar Entrega de EPP' : 'Registro de Nueva Entrega de EPP'}
-                      </h2>
-                      <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-2xl">
-                        Completá la información del elemento asignado. Los datos se incorporan automáticamente a la constancia oficial legal firmada por el trabajador.
-                      </p>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setIsFormVisible(false)}
-                      className="text-xs font-bold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 rounded-xl cursor-pointer"
-                    >
-                      Volver
-                    </button>
-                  </div>
-                </div>
-
-                {/* KITS RÁPIDOS DE ENTREGA POR PUESTO (solo en nueva entrega) */}
-                {!form.id && (
-                  <div className="bg-indigo-50/70 dark:bg-indigo-950/20 border border-indigo-200/80 dark:border-indigo-900/50 rounded-3xl p-4 sm:p-5 space-y-2.5">
-                    <div className="flex items-center justify-between flex-wrap gap-2">
-                      <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wide text-indigo-800 dark:text-indigo-300">
-                        <Layers size={15} /> Kits Rápidos por Puesto (Carga Múltiple en 1 Clic)
-                      </div>
-                      <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                        Ingresá el nombre del trabajador abajo y tocá un kit para asignarle toda la dotación básica.
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {PPE_KIT_PRESETS.map((kit) => (
-                        <button
-                          key={kit.id}
-                          type="button"
-                          onClick={() => handleApplyKit(kit)}
-                          className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 text-xs font-extrabold text-slate-700 dark:text-slate-200 hover:bg-indigo-600 hover:text-white hover:border-indigo-600 transition-colors cursor-pointer"
-                          title={`Asignar ${kit.items.map((i) => i.type).join(', ')}`}
-                        >
-                          {kit.shortLabel} <span className="opacity-75">({kit.items.length} EPPs)</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* BLOQUE 1: SELECTOR DE EPP AGRUPADO */}
-                <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-                  <div className="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center font-black text-sm">
-                        1
-                      </div>
-                      <h3 className="text-sm sm:text-base font-extrabold text-slate-800 dark:text-slate-100 m-0">
-                        Selección del Elemento de Protección (EPP)
-                      </h3>
-                    </div>
-
-                    {/* Selector de subcategoría para filtrar */}
-                    <div className="flex items-center gap-1 overflow-x-auto pb-1 max-w-full">
-                      {EPP_CATEGORIES.map(cat => (
-                        <button
-                          key={cat.id}
-                          type="button"
-                          onClick={() => setSelectedEppCategory(cat.id)}
-                          className={`px-2.5 py-1 rounded-lg text-[0.7rem] font-bold whitespace-nowrap cursor-pointer border transition-all ${
-                            selectedEppCategory === cat.id
-                              ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
-                              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-transparent hover:bg-slate-200'
-                          }`}
-                        >
-                          {cat.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Grilla visual de EPPs */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2.5">
-                    {filteredEppTypes.map(t => {
-                      const cfg = getPPEConfig(t);
-                      const IconComp = cfg.icon;
-                      const isSelected = form.type === t;
-
-                      return (
-                        <button
-                          key={t}
-                          type="button"
-                          onClick={() => handleSelectEPP(t)}
-                          className={`relative flex flex-col items-center justify-center p-3 rounded-2xl cursor-pointer transition-all border text-center ${
-                            isSelected
-                              ? 'border-emerald-500 bg-emerald-500/10 shadow-md shadow-emerald-500/10 ring-2 ring-emerald-500/30'
-                              : 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 hover:bg-white dark:hover:bg-slate-800 hover:border-slate-300'
-                          }`}
-                        >
-                          {isSelected && (
-                            <span className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center">
-                              <Check size={10} strokeWidth={3} />
-                            </span>
-                          )}
-
-                          <div
-                            className="w-10 h-10 rounded-xl flex items-center justify-center mb-2 transition-transform"
-                            style={{ background: cfg.bg, color: cfg.color }}
-                          >
-                            <IconComp size={20} strokeWidth={2.2} />
-                          </div>
-
-                          <span className={`text-[0.72rem] leading-tight line-clamp-2 ${isSelected ? 'font-black text-emerald-700 dark:text-emerald-400' : 'font-semibold text-slate-700 dark:text-slate-300'}`}>
-                            {t}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Asistencia técnica del EPP seleccionado */}
-                  {form.type && form.type !== 'Otro' && (
-                    <div className="p-3 bg-emerald-500/5 border border-emerald-500/20 rounded-2xl flex items-center justify-between text-xs text-emerald-800 dark:text-emerald-300">
-                      <div className="flex items-center gap-2">
-                        <CheckCircle size={15} className="text-emerald-600" />
-                        <span>
-                          <strong>{form.type}</strong> seleccionado · Norma técnica sugerida: <strong>{SUGGESTED_STANDARDS[form.type]?.certNumber || 'IRAM'}</strong>
-                        </span>
-                      </div>
-                      <span className="text-[11px] font-bold text-slate-500">
-                        Vida útil ref: {OFFICIAL_PPE_USEFUL_LIFE[form.type] || 12} meses
-                      </span>
-                    </div>
-                  )}
-
-                  {/* Si seleccionó Otro */}
-                  {form.type === 'Otro' && (
-                    <div className="animate-fade-in pt-2">
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Nombre / Descripción del EPP Especial
-                      </label>
-                      <input
-                        type="text"
-                        value={form.custom}
-                        onChange={(e) => setForm({ ...form, custom: e.target.value })}
-                        placeholder="Ej: Pantalla facial para arco eléctrico / Traje aluminizado"
-                        className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none"
-                      />
-                    </div>
-                  )}
-                </div>
-
-                {/* BLOQUE 2: DATOS DEL TRABAJADOR Y ESTABLECIMIENTO */}
-                <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-                  <div className="flex items-center gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
-                    <div className="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-600 flex items-center justify-center font-black text-sm">
-                      2
-                    </div>
-                    <h3 className="text-sm sm:text-base font-extrabold text-slate-800 dark:text-slate-100 m-0">
-                      Datos del Trabajador y Establecimiento (Res. SRT 299/11)
-                    </h3>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    {/* Responsable con datalist de autocompletado */}
-                    <div className="sm:col-span-2">
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Responsable / Trabajador Receptor *
-                      </label>
-                      <div className="relative">
-                        <User size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                        <input
-                          type="text"
-                          list="workers-suggestions"
-                          value={form.responsible}
-                          onChange={(e) => handleWorkerNameChange(e.target.value)}
-                          placeholder="Nombre y Apellido del operario"
-                          className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                        />
-                        <datalist id="workers-suggestions">
-                          {existingWorkers.map((w, idx) => (
-                            <option key={idx} value={w.name}>
-                              {w.dni ? `DNI: ${w.dni}` : ''} {w.puesto ? `· ${w.puesto}` : ''}
-                            </option>
-                          ))}
-                        </datalist>
-                      </div>
-                    </div>
-
-                    {/* DNI */}
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        D.N.I. / C.U.I.L.
-                      </label>
-                      <input
-                        type="text"
-                        value={form.workerDni}
-                        onChange={(e) => setForm({ ...form, workerDni: e.target.value })}
-                        placeholder="Ej: 35.123.456"
-                        className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                      />
-                    </div>
-
-                    {/* Puesto / Sector */}
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Puesto / Tarea Habitual
-                      </label>
-                      <input
-                        type="text"
-                        value={form.puesto}
-                        onChange={(e) => setForm({ ...form, puesto: e.target.value })}
-                        placeholder="Ej: Soldador / Montador"
-                        className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                      />
-                    </div>
-
-                    {/* Empresa / Obra */}
-                    <div className="sm:col-span-2">
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Empresa / Obra / Establecimiento
-                      </label>
-                      <div className="relative">
-                        <Building size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                        <input
-                          type="text"
-                          value={form.company}
-                          onChange={(e) => setForm({ ...form, company: e.target.value })}
-                          placeholder="Razón Social o nombre de la obra"
-                          className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Motivo de Entrega */}
-                    <div className="sm:col-span-2">
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Motivo / Condición de Entrega (Res. SRT 299/11)
-                      </label>
-                      <select
-                        value={form.deliveryReason}
-                        onChange={(e) => setForm({ ...form, deliveryReason: e.target.value })}
-                        className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none"
-                      >
-                        {DELIVERY_REASONS.map(r => (
-                          <option key={r} value={r}>{r}</option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                </div>
-
-                {/* BLOQUE 3: DETALLES TÉCNICOS Y CERTIFICACIÓN */}
-                <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-                  <div className="flex items-center gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
-                    <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center font-black text-sm">
-                      3
-                    </div>
-                    <h3 className="text-sm sm:text-base font-extrabold text-slate-800 dark:text-slate-100 m-0">
-                      Detalles Técnicos, Marca y Certificación Homologada
-                    </h3>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {/* Marca con sugerencias */}
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Marca / Fabricante
-                      </label>
-                      <input
-                        type="text"
-                        list="brands-suggestions"
-                        value={form.brand}
-                        onChange={(e) => setForm({ ...form, brand: e.target.value })}
-                        placeholder="Ej: 3M, Libus, Voran, MSA"
-                        className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none"
-                      />
-                      <datalist id="brands-suggestions">
-                        {COMMON_BRANDS.map(b => (
-                          <option key={b} value={b} />
-                        ))}
-                      </datalist>
-                    </div>
-
-                    {/* Modelo */}
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Modelo / Especificación
-                      </label>
-                      <input
-                        type="text"
-                        value={form.model}
-                        onChange={(e) => setForm({ ...form, model: e.target.value })}
-                        placeholder="Ej: Milenium c/ Arnés Textil / N95"
-                        className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none"
-                      />
-                    </div>
-
-                    {/* Talle / Medida */}
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Talle / Medida (si aplica)
-                      </label>
-                      <input
-                        type="text"
-                        value={form.size}
-                        onChange={(e) => setForm({ ...form, size: e.target.value })}
-                        placeholder="Ej: 42, L, 9, Universal"
-                        className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none"
-                      />
-                    </div>
-
-                    {/* Cantidad Entregada */}
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Cantidad Entregada
-                      </label>
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          value={form.quantity}
-                          onChange={(e) => setForm({ ...form, quantity: e.target.value })}
-                          placeholder="1 unidad / 1 par"
-                          className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setForm({ ...form, quantity: '1 par' })}
-                          className="px-2.5 py-1 text-[11px] font-bold bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl cursor-pointer hover:bg-slate-200"
-                        >
-                          1 par
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setForm({ ...form, quantity: '1 un' })}
-                          className="px-2.5 py-1 text-[11px] font-bold bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl cursor-pointer hover:bg-slate-200"
-                        >
-                          1 un
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Norma de Certificación */}
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Norma de Certificación (Res. SIyC 18/25)
-                      </label>
-                      <select
-                        value={form.certStandard}
-                        onChange={(e) => setForm({ ...form, certStandard: e.target.value })}
-                        className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none"
-                      >
-                        <option value="">— Seleccionar Norma —</option>
-                        {CERT_STANDARDS.map(s => (
-                          <option key={s} value={s}>{s}</option>
-                        ))}
-                      </select>
-                    </div>
-
-                    {/* N° Certificado / Sello AR */}
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        N° Certificado / Sello AR
-                      </label>
-                      <input
-                        type="text"
-                        value={form.certNumber}
-                        onChange={(e) => setForm({ ...form, certNumber: e.target.value })}
-                        placeholder="Ej: AR-2026-00123 / IRAM 3620"
-                        className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Sello AR Homologado Badge */}
-                  <div className="bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border border-amber-500/20 rounded-2xl p-3 flex items-center justify-between gap-3 text-xs">
-                    <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300">
-                      <Award size={18} className="text-amber-600 shrink-0" />
-                      <span>
-                        <strong>Marcado AR Obligatorio (Res. SIyC 18/25):</strong> Los EPP deben comercializarse con sello oficial y código QR de trazabilidad vigente en 2026.
-                      </span>
-                    </div>
-                    <span className="text-[10px] px-2 py-0.5 rounded font-black bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 uppercase shrink-0">
-                      Vigente 2026
-                    </span>
-                  </div>
-                </div>
-
-                {/* BLOQUE 4: FECHAS, VIDA ÚTIL Y VENCIMIENTO AUTOMÁTICO */}
-                <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-                  <div className="flex items-center gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
-                    <div className="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-600 flex items-center justify-center font-black text-sm">
-                      4
-                    </div>
-                    <h3 className="text-sm sm:text-base font-extrabold text-slate-800 dark:text-slate-100 m-0">
-                      Fechas, Vida Útil y Calculadora de Vencimiento
-                    </h3>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {/* Fecha de Entrega */}
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Fecha de Entrega al Trabajador *
-                      </label>
-                      <div className="relative">
-                        <Calendar size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                        <input
-                          type="date"
-                          value={form.purchaseDate}
-                          onChange={(e) => setForm({ ...form, purchaseDate: e.target.value })}
-                          className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 outline-none"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Vida Útil en Meses con botones rápidos */}
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Vida Útil Estimada (Meses)
-                      </label>
-                      <div className="space-y-1.5">
-                        <div className="relative">
-                          <Clock size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                          <input
-                            type="number"
-                            min="1"
-                            max="120"
-                            value={form.lifeMonths}
-                            onChange={(e) => setForm({ ...form, lifeMonths: e.target.value })}
-                            placeholder="12"
-                            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 outline-none"
-                          />
-                        </div>
-                        <div className="flex gap-1.5">
-                          {[6, 12, 24, 60].map(m => (
-                            <button
-                              key={m}
-                              type="button"
-                              onClick={() => setForm({ ...form, lifeMonths: String(m) })}
-                              className={`flex-1 py-0.5 rounded-md text-[10px] font-bold border cursor-pointer transition-all ${
-                                Number(form.lifeMonths) === m
-                                  ? 'bg-purple-600 text-white border-purple-600'
-                                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
-                              }`}
-                            >
-                              {m}m
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Calculadora en vivo del Vencimiento */}
-                    <div className="sm:col-span-2 lg:col-span-1">
-                      <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                        Control de Vigencia Automática
-                      </label>
-                      {calculatedExpiry ? (
-                        <div className={`p-3 rounded-2xl border flex flex-col justify-between ${
-                          calculatedExpiry.isExpired
-                            ? 'bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-400'
-                            : calculatedExpiry.isExpiringSoon
-                            ? 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-400'
-                            : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-400'
-                        }`}>
-                          <div className="flex items-center justify-between text-xs font-extrabold">
-                            <span>Vence: {calculatedExpiry.dateFormatted}</span>
-                            <span className="text-[10px] uppercase px-1.5 py-0.5 rounded font-black bg-white/40">
-                              {calculatedExpiry.isExpired ? 'Vencido' : calculatedExpiry.isExpiringSoon ? 'Por vencer' : 'Vigente'}
-                            </span>
-                          </div>
-                          <span className="text-[11px] font-semibold mt-1">
-                            {calculatedExpiry.diffDays > 0 ? `🛡️ ${calculatedExpiry.diffDays} días restantes de uso seguro` : '⚠️ Este elemento ya cumplió su vida útil recomendada'}
-                          </span>
-                        </div>
-                      ) : (
-                        <div className="p-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs text-slate-400 text-center">
-                          Ingresá fecha y meses para calcular vencimiento
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* BLOQUE 5: CAPACITACIÓN Y FIRMA DE RECEPCIÓN */}
-                <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-                  <div className="flex items-center gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
-                    <div className="w-8 h-8 rounded-xl bg-teal-500/10 text-teal-600 flex items-center justify-center font-black text-sm">
-                      5
-                    </div>
-                    <h3 className="text-sm sm:text-base font-extrabold text-slate-800 dark:text-slate-100 m-0">
-                      Capacitación Obligatoria y Firma de Recepción (Res. SRT 299/11 Art. 3°)
-                    </h3>
-                  </div>
-
-                  {/* Switch de Capacitación Obligatoria */}
-                  <label className="flex items-start gap-3 p-3.5 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={form.trained}
-                      onChange={(e) => setForm({ ...form, trained: e.target.checked })}
-                      className="mt-1 w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500 cursor-pointer"
-                    />
-                    <div className="space-y-0.5">
-                      <span className="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-200 block">
-                        Constancia de Capacitación Efectiva (Art. 3° Res. SRT 299/11)
-                      </span>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 m-0 leading-relaxed">
-                        Declaro que el trabajador fue capacitado e instruido sobre el uso correcto, colocación, mantenimiento, limpieza y limitaciones de protección de este elemento.
-                      </p>
-                    </div>
-                  </label>
-
-                  {/* Firma Digital del Operario */}
-                  <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <div className="space-y-1 text-center sm:text-left">
-                      <h4 className="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-200 m-0 flex items-center gap-1.5 justify-center sm:justify-start">
-                        <FileSignature size={16} className="text-blue-500" />
-                        Firma Digital de Recepción del Trabajador
-                      </h4>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 m-0">
-                        {workerSignature || form.signature
-                          ? 'Firma registrada con éxito en la constancia de entrega.'
-                          : 'Podés solicitar la firma en pantalla o por código QR desde el celular del trabajador.'}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      {workerSignature || form.signature ? (
-                        <div className="flex items-center gap-2">
-                          <div className="px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center gap-2">
-                            <CheckCircle size={14} className="text-emerald-500" />
-                            <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">Firmado</span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setWorkerSignature(null);
-                              setForm(prev => ({ ...prev, signature: null }));
-                            }}
-                            className="text-xs text-red-500 hover:text-red-600 underline cursor-pointer bg-transparent border-none"
-                          >
-                            Borrar firma
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setShowQrSignModal(true)}
-                          className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm border-none cursor-pointer"
-                        >
-                          <QrCode size={15} />
-                          <span>Firmar por Pantalla / QR</span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Observaciones */}
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Observaciones adicionales o detalle de entrega
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={form.notes}
-                      onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                      placeholder="Ej: Se entregó con bolsa de transporte y manual de instrucciones del fabricante en idioma nacional."
-                      className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-medium focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none resize-none"
-                    />
-                  </div>
-                </div>
-
-                {/* BOTONERA FINAL DE ACCIÓN */}
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setForm(EMPTY_FORM);
-                      setWorkerSignature(null);
-                      setIsFormVisible(false);
-                    }}
-                    className="w-full sm:w-auto px-5 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs hover:bg-slate-100 cursor-pointer"
-                  >
-                    Cancelar y Volver al Inventario
-                  </button>
-
-                  <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
-                    <button
-                      type="button"
-                      onClick={() => handleAdd(true)}
-                      className="w-full sm:w-auto px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 border border-slate-700 shadow-sm cursor-pointer transition-all"
-                    >
-                      <RefreshCw size={14} />
-                      <span>Guardar y Cargar Otro EPP para este Trabajador</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleAdd(false)}
-                      className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-sm flex items-center justify-center gap-2 shadow-xl shadow-emerald-600/30 border-none cursor-pointer hover:scale-[1.02] active:scale-[0.98] transition-all"
-                    >
-                      <ShieldCheck size={18} />
-                      <span>{form.id ? 'ACTUALIZAR EPP' : 'GUARDAR ENTREGA DE EPP'}</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        </ModuleFormLayout>
-      </div>
-
-      {/* Modal para emisión oficial de Constancia Res. SRT 299/11 */}
-      {isReceiptModalOpen && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[999] flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-xl w-full p-6 shadow-2xl animate-fade-in relative">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-blue-500/10 text-blue-600 flex items-center justify-center">
-                  <Award size={22} />
-                </div>
-                <div>
-                  <h3 className="text-base font-extrabold text-slate-800 dark:text-slate-100 m-0">
-                    Constancia Oficial Res. SRT 299/11
-                  </h3>
-                  <p className="text-xs text-slate-500 m-0">
-                    Registro de Entrega de EPP y Ropa de Trabajo
-                  </p>
-                </div>
-              </div>
               <button
                 type="button"
-                onClick={() => setIsReceiptModalOpen(false)}
-                className="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 border-none cursor-pointer"
+                onClick={() => {
+                  if (activeTab !== 'delivery') resetDeliveryForm();
+                  setActiveTab('delivery');
+                }}
+                className={`px-2 sm:px-3.5 py-2.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-extrabold border-0 cursor-pointer inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-all ${
+                  activeTab === 'delivery'
+                    ? 'bg-blue-600 text-white shadow-sm'
+                    : 'bg-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
               >
-                <X size={18} />
+                <Plus size={14} className="shrink-0" /> <span className="truncate">{editingItemId !== null ? 'Editando' : 'Entregar'}</span>
               </button>
             </div>
 
-            <div className="py-4 space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">
-                  Filtrar por Trabajador (o imprimir todos)
-                </label>
-                <select
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-sm font-semibold outline-none focus:border-blue-500"
-                  value={receiptFilterWorker}
-                  onChange={(e) => {
-                    const selected = e.target.value;
-                    setReceiptFilterWorker(selected);
-                    if (selected !== 'all') {
-                      const matchedItem = items.find((i) => i.responsible === selected);
-                      if (matchedItem) {
-                        setReceiptMeta((prev) => ({
-                          ...prev,
-                          trabajadorNombre: matchedItem.responsible || '',
-                          trabajadorDni: matchedItem.workerDni || '',
-                          puestoTrabajo: matchedItem.puesto || ''
-                        }));
-                      }
-                    }
-                  }}
-                >
-                  <option value="all">📋 Todos los EPPs registrados ({items.length} ítems)</option>
-                  {Array.from(new Set(items.map((i) => i.responsible).filter(Boolean))).map((worker) => (
-                    <option key={worker} value={worker}>
-                      👤 {worker} ({items.filter((i) => i.responsible === worker).length} EPPs)
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <button
+                type="button"
+                onClick={() => openReceiptModal('all')}
+                disabled={companyItems.length === 0}
+                className="flex-1 sm:flex-none justify-center px-3.5 py-2.5 sm:py-2 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white text-xs font-extrabold border-0 cursor-pointer inline-flex items-center gap-1.5 shadow-xs"
+              >
+                <FileSignature size={15} /> Constancia 299/11
+              </button>
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                disabled={companyItems.length === 0}
+                className="px-3.5 py-2.5 sm:py-2 rounded-xl bg-slate-800 hover:bg-slate-900 disabled:opacity-50 text-white text-xs font-bold border-0 cursor-pointer inline-flex items-center justify-center gap-1.5"
+              >
+                <Download size={15} /> CSV
+              </button>
+            </div>
+          </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[0.7rem] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                    Razón Social Empleador
-                  </label>
-                  <input
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium"
-                    value={receiptMeta.razonSocial}
-                    onChange={(e) => setReceiptMeta({ ...receiptMeta, razonSocial: e.target.value })}
-                    placeholder="Empresa S.A."
-                  />
-                </div>
-                <div>
-                  <label className="block text-[0.7rem] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                    C.U.I.T. Empleador
-                  </label>
-                  <input
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium"
-                    value={receiptMeta.cuit}
-                    onChange={(e) => setReceiptMeta({ ...receiptMeta, cuit: e.target.value })}
-                    placeholder="30-XXXXXXXX-X"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[0.7rem] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                    Nombre del Trabajador
-                  </label>
-                  <input
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium"
-                    value={receiptMeta.trabajadorNombre}
-                    onChange={(e) => setReceiptMeta({ ...receiptMeta, trabajadorNombre: e.target.value })}
-                    placeholder="Nombre completo"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[0.7rem] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                    DNI / CUIL Trabajador
-                  </label>
-                  <input
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium"
-                    value={receiptMeta.trabajadorDni}
-                    onChange={(e) => setReceiptMeta({ ...receiptMeta, trabajadorDni: e.target.value })}
-                    placeholder="35.XXX.XXX"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-[0.7rem] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                  Observaciones / Condiciones de Entrega
-                </label>
-                <textarea
-                  rows={2}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium resize-none"
-                  value={receiptMeta.observaciones || ''}
-                  onChange={(e) => setReceiptMeta({ ...receiptMeta, observaciones: e.target.value })}
-                  placeholder="Ej: Se entregó EPP nuevo con certificación IRAM/AR. Inducción práctica realizada según art. 3 Res. SRT 299/11."
+          {/* Buscador común para Vistas 1 y 2 */}
+          {activeTab !== 'delivery' && (
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3">
+              <div className="relative w-full sm:flex-1 sm:max-w-md h-[40px]">
+                <Search
+                  size={16}
+                  className="text-slate-400 pointer-events-none z-10"
+                  style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)' }}
                 />
-              </div>
-
-              <div className="p-3 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 rounded-2xl text-[0.75rem] text-blue-700 dark:text-blue-300">
-                📄 Se generará la constancia en formato apaisado A4 reglamentaria de la Res. SRT 299/11 lista para ser rubricada por el trabajador y el responsable técnico.
-              </div>
-
-              {workerSignature && (
-                <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 rounded-2xl flex items-center justify-between text-xs text-emerald-800 dark:text-emerald-300">
-                  <div className="flex items-center gap-2">
-                    <CheckCircle size={16} className="text-emerald-600" />
-                    <span><strong>¡Firma del trabajador registrada!</strong> Se adjuntó a la constancia oficial.</span>
-                  </div>
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="Buscar trabajador, DNI, puesto, EPP, marca o norma..."
+                  style={{ paddingLeft: '2.25rem', paddingRight: searchTerm ? '2.25rem' : '0.75rem', marginBottom: 0 }}
+                  className="w-full h-[40px] text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:border-emerald-500 shadow-xs"
+                />
+                {searchTerm && (
                   <button
                     type="button"
-                    onClick={() => setWorkerSignature(null)}
-                    className="text-[10px] text-red-500 underline cursor-pointer bg-transparent border-0"
+                    onClick={() => setSearchTerm('')}
+                    aria-label="Limpiar búsqueda"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 bg-transparent border-0 cursor-pointer"
                   >
-                    Borrar
+                    <X size={14} />
                   </button>
+                )}
+              </div>
+
+              {activeTab === 'inventory' && (
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {(
+                    [
+                      { id: 'all', label: `Todos (${companyItems.length})` },
+                      { id: 'active', label: `Vigentes (${stats.vigentes})` },
+                      { id: 'expiring', label: `Por vencer (${stats.porVencer})` },
+                      { id: 'expired', label: `Vencidos (${stats.vencidos})` },
+                      { id: 'uncertified', label: `Sin Cert. (${stats.sinCertCritica})` },
+                    ] as Array<{ id: PPEStatusFilter; label: string }>
+                  ).map((chip) => (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      onClick={() => setStatusFilter(chip.id)}
+                      className={`px-3 py-1.5 rounded-lg text-[11px] font-extrabold border cursor-pointer transition-colors ${
+                        statusFilter === chip.id
+                          ? 'bg-slate-900 dark:bg-emerald-600 text-white border-transparent'
+                          : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-emerald-400'
+                      }`}
+                    >
+                      {chip.label}
+                    </button>
+                  ))}
                 </div>
               )}
             </div>
+          )}
 
-            <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-200 dark:border-slate-800 flex-wrap">
-              <button
-                type="button"
-                onClick={() => setIsReceiptModalOpen(false)}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 border-none cursor-pointer"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsPreviewModalOpen(true)}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-white shadow-xs border-none cursor-pointer flex items-center gap-1.5 transition-all"
-              >
-                <Eye size={15} /> Previsualizar A4
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowQrSignModal(true)}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-xs border-none cursor-pointer flex items-center gap-1.5 transition-all"
-              >
-                <QrCode size={15} /> Firmar por QR
-              </button>
-              <button
-                type="button"
-                disabled={downloadingReceiptPdf}
-                onClick={() => handleDownloadReceiptPdf('ppe-receipt-pdf')}
-                className="px-4 py-2.5 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white shadow-md border-none cursor-pointer flex items-center gap-1.5 transition-all"
-              >
-                {downloadingReceiptPdf ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} DESCARGAR PDF
-              </button>
-              <button
-                type="button"
-                onClick={handlePrintReceipt}
-                style={{ background: 'linear-gradient(135deg, #2563eb, #1d4ed8)' }}
-                className="px-5 py-2.5 rounded-xl text-xs font-extrabold text-white shadow-lg border-none cursor-pointer flex items-center gap-1.5 hover:scale-[1.02] active:scale-[0.98] transition-all"
-              >
-                <Printer size={15} /> IMPRIMIR CONSTANCIA A4
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {showQrSignModal && (
-        <QRSignatureModal
-          isOpen={showQrSignModal}
-          onClose={() => setShowQrSignModal(false)}
-          role="operator"
-          roleTitle={`Constancia EPP - ${form.responsible || receiptMeta.trabajadorNombre || 'Operario'}`}
-          permitId={`epp_${form.workerDni || receiptMeta.trabajadorDni || Date.now()}`}
-          onSignatureReceived={(sig) => {
-            setWorkerSignature(sig);
-            setForm(prev => ({ ...prev, signature: sig }));
-            setShowQrSignModal(false);
-            toast.success('¡Firma de recepción de EPP registrada con éxito!');
-          }}
-        />
-      )}
-
-      {isPreviewModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in no-print">
-          <div className="relative w-full max-w-[1050px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-700/80 bg-slate-800/90 select-none">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-amber-500/20 text-amber-400 rounded-xl">
-                  <Award size={20} />
-                </div>
-                <div>
-                  <h2 className="text-base sm:text-lg font-bold text-white leading-tight">
-                    Vista Previa de Constancia Oficial A4 (Apaisado)
-                  </h2>
-                  <p className="text-xs text-slate-400">
-                    Resolución S.R.T. N° 299/11 • {receiptMeta.trabajadorNombre || 'Trabajador'}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={downloadingReceiptPdf}
-                  onClick={() => handleDownloadReceiptPdf('ppe-receipt-pdf-preview')}
-                  className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 rounded-xl shadow-lg transition-all cursor-pointer border-0"
-                >
-                  {downloadingReceiptPdf ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} Descargar PDF
-                </button>
-                <button
-                  onClick={handlePrintReceipt}
-                  className="flex items-center gap-2 px-4 py-2 text-xs font-bold text-slate-950 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 rounded-xl shadow-lg shadow-amber-500/20 transition-all cursor-pointer"
-                >
-                  <Printer size={16} /> Imprimir
-                </button>
-                <button
-                  onClick={() => setIsPreviewModalOpen(false)}
-                  className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer"
-                  title="Cerrar vista previa"
-                >
-                  <X size={20} />
-                </button>
-              </div>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-4 sm:p-8 bg-slate-950/70 flex justify-center">
-              <div className="w-full max-w-[297mm] bg-white rounded-lg shadow-2xl overflow-hidden border border-slate-300">
-                <PPEReceiptPdfGenerator
-                  items={receiptFilterWorker === 'all' ? items : items.filter((i) => i.responsible === receiptFilterWorker)}
-                  receiptData={{ ...receiptMeta, workerSignature }}
-                  customId="ppe-receipt-pdf-preview"
+          {/* ── VISTA 1: LEGAJOS POR TRABAJADOR ── */}
+          {activeTab === 'workers' && (
+            workerDossiers.length === 0 ? (
+              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8">
+                <EmptyStateIllustrated
+                  title="Sin entregas de EPP registradas"
+                  description="Registrá la primera dotación de EPP (individual o con un Kit por Puesto) para generar constancias oficiales Res. SRT 299/11."
+                  actionLabel="Registrar Nueva Entrega"
+                  onAction={() => { resetDeliveryForm(); setActiveTab('delivery'); }}
                 />
               </div>
-            </div>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {workerDossiers.map((dossier) => {
+                  const isOk = dossier.dictamen === 'CONFORME';
+                  const isWarn = dossier.dictamen === 'OBSERVADO';
+                  return (
+                    <div
+                      key={dossier.workerKey}
+                      className={`bg-white dark:bg-slate-900 rounded-2xl border-2 p-5 shadow-xs flex flex-col justify-between gap-4 transition-all ${
+                        isOk
+                          ? 'border-slate-200 dark:border-slate-800'
+                          : isWarn
+                          ? 'border-amber-300 dark:border-amber-800/70'
+                          : 'border-rose-300 dark:border-rose-900/70'
+                      }`}
+                    >
+                      <div className="space-y-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <h3 className="text-base font-black text-slate-900 dark:text-white m-0">
+                                {dossier.workerName}
+                              </h3>
+                              {dossier.workerDni && (
+                                <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                                  DNI {dossier.workerDni}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-slate-500 m-0 mt-0.5">
+                              {dossier.puesto || 'Puesto sin especificar'}
+                              {dossier.company ? ` · ${dossier.company}` : ''}
+                              {dossier.lastDeliveryDate ? ` · Última entrega: ${formatPPEDateAr(dossier.lastDeliveryDate)}` : ''}
+                            </p>
+                          </div>
 
-            <div className="px-6 py-3 border-t border-slate-700/80 bg-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-              <span>Formato oficial A4 horizontal (Landscape) • Res. SRT 299/11 y Res. SIyC 18/25</span>
-              <button
-                onClick={() => setIsPreviewModalOpen(false)}
-                className="px-3 py-1.5 text-slate-300 hover:text-white hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
-              >
-                Cerrar
-              </button>
+                          <span
+                            className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase shrink-0 ${
+                              isOk
+                                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                : isWarn
+                                ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                                : 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
+                            }`}
+                          >
+                            {dossier.dictamen} · {dossier.coveragePercent}%
+                          </span>
+                        </div>
+
+                        {/* Barra de cobertura */}
+                        <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all ${
+                              isOk ? 'bg-emerald-500' : isWarn ? 'bg-amber-500' : 'bg-rose-500'
+                            }`}
+                            style={{ width: `${dossier.coveragePercent}%` }}
+                          />
+                        </div>
+
+                        {/* Lista compacta de EPPs del trabajador */}
+                        <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
+                          {dossier.items.map((it) => {
+                            const vis = getVisual(it.type);
+                            const IconComp = vis.icon;
+                            const days = getPPEDaysRemaining(it.purchaseDate, it.lifeMonths);
+                            const missCert = isPPECertificationMissing(it);
+                            return (
+                              <div
+                                key={it.id}
+                                className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800 text-xs"
+                              >
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span
+                                    className="w-6 h-6 rounded-lg flex items-center justify-center shrink-0"
+                                    style={{ backgroundColor: vis.bg, color: vis.color }}
+                                  >
+                                    <IconComp size={13} />
+                                  </span>
+                                  <div className="min-w-0">
+                                    <span className="font-bold text-slate-800 dark:text-slate-100 truncate block">
+                                      {it.type}
+                                      {it.size ? ` (T:${it.size})` : ''}
+                                      {it.brand ? ` · ${it.brand}` : ''}
+                                    </span>
+                                    <span className="text-[10px] text-slate-500 block">
+                                      Entrega: {formatPPEDateAr(it.purchaseDate)}
+                                      {it.certStandard ? ` · ${it.certStandard}` : ''}
+                                      {it.hasARMark ? ' [AR]' : ''}
+                                      {missCert ? ' · ⚠️ Falta cert.' : ''}
+                                    </span>
+                                  </div>
+                                </div>
+                                <StatusPill days={days} />
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Acciones del Legajo del Trabajador */}
+                      <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-slate-800 flex-wrap">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <button
+                            type="button"
+                            onClick={() => handleQuickPrintWorker(dossier)}
+                            className="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-extrabold border-0 cursor-pointer inline-flex items-center gap-1.5"
+                          >
+                            <Printer size={13} /> Imprimir PDF
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openReceiptModal(dossier.workerName)}
+                            className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold border-0 cursor-pointer inline-flex items-center gap-1.5"
+                          >
+                            <FileSignature size={13} /> Constancia 299/11
+                          </button>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          {(dossier.vencidos > 0 || dossier.porVencer > 0) && (
+                            <button
+                              type="button"
+                              onClick={() => handleRenewWorkerExpired(dossier)}
+                              className="px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-extrabold border border-amber-300 cursor-pointer inline-flex items-center gap-1"
+                            >
+                              <RefreshCw size={12} /> Renovar ({dossier.vencidos + dossier.porVencer})
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleAddForWorker(dossier)}
+                            className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-bold border border-slate-200 dark:border-slate-700 cursor-pointer inline-flex items-center gap-1"
+                          >
+                            <Plus size={12} /> Sumar EPP
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )
+          )}
+
+          {/* ── VISTA 2: INVENTARIO / HISTORIAL COMPLETO ── */}
+          {activeTab === 'inventory' && (
+            filteredItems.length === 0 ? (
+              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8">
+                <EmptyStateIllustrated
+                  title="Sin resultados para este filtro"
+                  description="Probá cambiando el filtro de estado o registrá una nueva entrega de EPP."
+                  actionLabel="Nueva Entrega de EPP"
+                  onAction={() => { resetDeliveryForm(); setActiveTab('delivery'); }}
+                />
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                {filteredItems.map((item) => {
+                  const vis = getVisual(item.type);
+                  const IconComp = vis.icon;
+                  const days = getPPEDaysRemaining(item.purchaseDate, item.lifeMonths);
+                  const expiryIso = getPPEExpiryIso(item.purchaseDate, item.lifeMonths);
+                  const missCert = isPPECertificationMissing(item);
+                  return (
+                    <div
+                      key={item.id}
+                      className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs flex flex-col justify-between gap-3"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-3 min-w-0">
+                          <div
+                            className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                            style={{ backgroundColor: vis.bg, color: vis.color }}
+                          >
+                            <IconComp size={20} />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-black text-sm text-slate-900 dark:text-white">
+                                {item.type}
+                              </span>
+                              {item.size && (
+                                <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300">
+                                  Talle {item.size}
+                                </span>
+                              )}
+                              <span className="px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/50 text-[10px] font-bold text-blue-700 dark:text-blue-300">
+                                ×{item.quantity || 1}
+                              </span>
+                            </div>
+                            <p className="text-xs text-slate-600 dark:text-slate-400 m-0 mt-0.5">
+                              👤 <strong>{item.responsible}</strong>
+                              {item.workerDni ? ` (DNI ${item.workerDni})` : ''}
+                              {item.puesto ? ` · ${item.puesto}` : ''}
+                            </p>
+                          </div>
+                        </div>
+                        <StatusPill days={days} />
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5 text-[10px]">
+                        <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold">
+                          📅 Entrega: {formatPPEDateAr(item.purchaseDate)}
+                        </span>
+                        {expiryIso && (
+                          <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold">
+                            ⏳ Vence: {formatPPEDateAr(expiryIso)}
+                          </span>
+                        )}
+                        {(item.brand || item.model) && (
+                          <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold">
+                            🏷️ {[item.brand, item.model].filter(Boolean).join(' ')}
+                          </span>
+                        )}
+                        {item.batchNumber && (
+                          <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono">
+                            Lote: {item.batchNumber}
+                          </span>
+                        )}
+                        {missCert ? (
+                          <span className="px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 font-black">
+                            ⚠️ Falta certificación obligatoria
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-bold">
+                            ✓ {[item.certStandard, item.certNumber].filter(Boolean).join(' ') || 'Certificado'}
+                            {item.hasARMark ? ' · [AR]' : ''}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-100 dark:border-slate-800">
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleRenewSingle(item)}
+                            className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-[11px] font-extrabold border border-amber-300 cursor-pointer inline-flex items-center gap-1"
+                          >
+                            <RefreshCw size={12} /> Renovar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openReceiptModal(item.responsible)}
+                            className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-extrabold border border-emerald-300 cursor-pointer inline-flex items-center gap-1"
+                          >
+                            <FileSignature size={12} /> Constancia
+                          </button>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleStartEdit(item)}
+                            title="Editar"
+                            className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 text-slate-600 dark:text-slate-300 hover:text-blue-700 border-0 cursor-pointer"
+                          >
+                            <Pencil size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(item)}
+                            title="Eliminar"
+                            className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-rose-100 text-slate-600 dark:text-slate-300 hover:text-rose-700 border-0 cursor-pointer"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )
+          )}
+
+          {/* ── VISTA 3: NUEVA ENTREGA MULTI-EPP (CARRITO + KITS + FIRMA) ── */}
+          {activeTab === 'delivery' && (
+            <div className="space-y-5">
+              {/* Bloque 1: Datos del Trabajador y Entrega */}
+              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-4">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <h2 className="text-sm font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-400 m-0 flex items-center gap-2">
+                    <User size={16} /> 1. Trabajador Receptor y Contexto de Entrega
+                  </h2>
+                  {editingItemId !== null && (
+                    <button
+                      type="button"
+                      onClick={() => { resetDeliveryForm(); setActiveTab('inventory'); }}
+                      className="text-xs font-bold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-lg border border-rose-200 cursor-pointer"
+                    >
+                      Cancelar edición
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                      Apellido y Nombre *
+                    </label>
+                    <input
+                      list="ppe-workers-datalist"
+                      value={workerForm.responsible}
+                      onChange={(e) => handleWorkerNameChange(e.target.value)}
+                      placeholder="Ej: Juan Carlos Pérez"
+                      style={{ marginBottom: 0 }}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
+                    />
+                    <datalist id="ppe-workers-datalist">
+                      {existingWorkers.map((w) => (
+                        <option key={w.name} value={w.name}>
+                          {w.dni ? `DNI ${w.dni}` : ''} {w.puesto ? `· ${w.puesto}` : ''}
+                        </option>
+                      ))}
+                    </datalist>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                      DNI / CUIL
+                    </label>
+                    <input
+                      value={workerForm.workerDni}
+                      onChange={(e) => setWorkerForm({ ...workerForm, workerDni: e.target.value })}
+                      placeholder="Ej: 32.456.789"
+                      style={{ marginBottom: 0 }}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                      Puesto / Sector
+                    </label>
+                    <input
+                      value={workerForm.puesto}
+                      onChange={(e) => setWorkerForm({ ...workerForm, puesto: e.target.value })}
+                      placeholder="Ej: Operario de Soldadura"
+                      style={{ marginBottom: 0 }}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                      Empresa / Obra
+                    </label>
+                    <input
+                      value={workerForm.company}
+                      onChange={(e) => setWorkerForm({ ...workerForm, company: e.target.value })}
+                      placeholder="Razón social"
+                      style={{ marginBottom: 0 }}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                      Fecha de Entrega *
+                    </label>
+                    <input
+                      type="date"
+                      value={workerForm.purchaseDate}
+                      onChange={(e) => setWorkerForm({ ...workerForm, purchaseDate: e.target.value })}
+                      style={{ marginBottom: 0 }}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                      Motivo de Entrega (Res. 299/11)
+                    </label>
+                    <select
+                      value={workerForm.deliveryReason}
+                      onChange={(e) => setWorkerForm({ ...workerForm, deliveryReason: e.target.value })}
+                      style={{ marginBottom: 0 }}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
+                    >
+                      {DELIVERY_REASONS.map((r) => (
+                        <option key={r} value={r}>{r}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer pt-1">
+                  <input
+                    type="checkbox"
+                    checked={workerForm.trained}
+                    onChange={(e) => setWorkerForm({ ...workerForm, trained: e.target.checked })}
+                    className="w-4 h-4 accent-emerald-600"
+                  />
+                  <span>Trabajador capacitado en uso, conservación y mantenimiento del EPP (Art. 3 Res. SRT 299/11)</span>
+                </label>
+              </div>
+
+              {/* Bloque 2: Kits Rápidos por Puesto (solo en nueva entrega) */}
+              {editingItemId === null && (
+                <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-3">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <h2 className="text-sm font-black uppercase tracking-wider text-blue-700 dark:text-blue-400 m-0 flex items-center gap-2">
+                      <Sparkles size={16} /> 2. Kits Rápidos por Puesto (1 clic al carrito)
+                    </h2>
+                    <span className="text-[11px] text-slate-500">Carga automática con normas IRAM / Marcado AR</span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                    {PPE_KIT_PRESETS.map((kit) => (
+                      <button
+                        key={kit.id}
+                        type="button"
+                        onClick={() => handleApplyKitToCart(kit)}
+                        className="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 hover:border-blue-500 hover:bg-blue-50/50 dark:hover:bg-blue-950/30 text-left cursor-pointer transition-all"
+                      >
+                        <div className="text-xs font-black text-slate-800 dark:text-white leading-tight">
+                          {kit.shortLabel}
+                        </div>
+                        <div className="text-[10px] text-blue-600 dark:text-blue-400 font-bold mt-1">
+                          +{kit.items.length} EPPs
+                        </div>
+                        <div className="text-[9px] text-slate-500 mt-0.5 truncate">{kit.normativeHint}</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Bloque 3: Selector de EPP + Especificaciones Técnicas */}
+              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-4">
+                <h2 className="text-sm font-black uppercase tracking-wider text-amber-700 dark:text-amber-400 m-0 flex items-center gap-2">
+                  <HardHat size={16} /> {editingItemId !== null ? '2. Datos del EPP' : '3. Agregar EPP Individual'}
+                </h2>
+
+                {/* Categorías anatómicas */}
+                <div className="flex flex-wrap gap-1.5">
+                  {EPP_CATEGORIES.map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setSelectedEppCategory(cat.id)}
+                      className={`px-3 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${
+                        selectedEppCategory === cat.id
+                          ? 'bg-slate-900 dark:bg-emerald-600 text-white border-transparent'
+                          : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                      }`}
+                    >
+                      {cat.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Grilla de EPPs */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2">
+                  {filteredEppTypes.map((t) => {
+                    const vis = getVisual(t);
+                    const IconComp = vis.icon;
+                    const selected = draftLine.type === t;
+                    return (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => handleSelectEppType(t)}
+                        className={`p-2.5 rounded-xl border text-left cursor-pointer transition-all flex items-center gap-2 ${
+                          selected
+                            ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 ring-2 ring-emerald-500/20'
+                            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800/50 hover:border-slate-400'
+                        }`}
+                      >
+                        <span
+                          className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
+                          style={{ backgroundColor: vis.bg, color: vis.color }}
+                        >
+                          <IconComp size={15} />
+                        </span>
+                        <span className="text-[11px] font-bold text-slate-800 dark:text-slate-100 leading-tight">
+                          {t}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {draftLine.type === 'Otro' && (
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                      Especificar EPP *
+                    </label>
+                    <input
+                      value={draftLine.custom || ''}
+                      onChange={(e) => setDraftLine({ ...draftLine, custom: e.target.value })}
+                      placeholder="Ej: Polainas de cuero ignífugo"
+                      style={{ marginBottom: 0 }}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
+                    />
+                  </div>
+                )}
+
+                {/* Detalles técnicos del EPP */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Marca</label>
+                    <input
+                      list="ppe-brands-list"
+                      value={draftLine.brand || ''}
+                      onChange={(e) => setDraftLine({ ...draftLine, brand: e.target.value })}
+                      placeholder="3M, Libus..."
+                      style={{ marginBottom: 0 }}
+                      className="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"
+                    />
+                    <datalist id="ppe-brands-list">
+                      {COMMON_BRANDS.map((b) => (
+                        <option key={b} value={b} />
+                      ))}
+                    </datalist>
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Modelo / Tipo</label>
+                    <input
+                      value={draftLine.model || ''}
+                      onChange={(e) => setDraftLine({ ...draftLine, model: e.target.value })}
+                      placeholder="Ej: Milenium"
+                      style={{ marginBottom: 0 }}
+                      className="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Talle / Medida</label>
+                    <input
+                      value={draftLine.size || ''}
+                      onChange={(e) => setDraftLine({ ...draftLine, size: e.target.value })}
+                      placeholder="Ej: 42 / L"
+                      style={{ marginBottom: 0 }}
+                      className="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Cantidad</label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={draftLine.quantity || '1'}
+                      onChange={(e) => setDraftLine({ ...draftLine, quantity: e.target.value })}
+                      style={{ marginBottom: 0 }}
+                      className="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Vida Útil (meses)</label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={draftLine.lifeMonths || 12}
+                      onChange={(e) => setDraftLine({ ...draftLine, lifeMonths: Number(e.target.value) })}
+                      style={{ marginBottom: 0 }}
+                      className="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">N° Lote / Serie</label>
+                    <input
+                      value={draftLine.batchNumber || ''}
+                      onChange={(e) => setDraftLine({ ...draftLine, batchNumber: e.target.value })}
+                      placeholder="Opcional"
+                      style={{ marginBottom: 0 }}
+                      className="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"
+                    />
+                  </div>
+                </div>
+
+                {/* Certificación IRAM / Marcado AR */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                      Norma de Certificación
+                    </label>
+                    <select
+                      value={draftLine.certStandard || 'IRAM'}
+                      onChange={(e) => setDraftLine({ ...draftLine, certStandard: e.target.value })}
+                      style={{ marginBottom: 0 }}
+                      className="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"
+                    >
+                      <option value="">Sin norma</option>
+                      {CERT_STANDARDS.map((s) => (
+                        <option key={s} value={s}>{s}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                      N° Certificado / Norma Específica
+                    </label>
+                    <input
+                      value={draftLine.certNumber || ''}
+                      onChange={(e) => setDraftLine({ ...draftLine, certNumber: e.target.value })}
+                      placeholder="Ej: IRAM 3620 / AR-2025-..."
+                      style={{ marginBottom: 0 }}
+                      className="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={draftLine.hasARMark ?? true}
+                        onChange={(e) => setDraftLine({ ...draftLine, hasARMark: e.target.checked })}
+                        className="w-4 h-4 accent-blue-600"
+                      />
+                      <span>Marcado &quot;AR&quot; (Res. 18/25)</span>
+                    </label>
+
+                    {editingItemId === null && (
+                      <button
+                        type="button"
+                        onClick={handleAddLineToCart}
+                        className="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-emerald-600 hover:opacity-90 text-white text-xs font-extrabold border-0 cursor-pointer inline-flex items-center gap-1.5"
+                      >
+                        <ShoppingCart size={14} /> Agregar al Carrito
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Carrito de Dotación (cuando hay ítems acumulados) */}
+              {editingItemId === null && cartLines.length > 0 && (
+                <div className="bg-emerald-50/70 dark:bg-emerald-950/20 rounded-2xl border-2 border-emerald-300 dark:border-emerald-800 p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xs font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-300 m-0 flex items-center gap-2">
+                      <ShoppingCart size={15} /> Carrito de Entrega ({cartLines.length} EPP{cartLines.length > 1 ? 's' : ''})
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => setCartLines([])}
+                      className="text-[11px] font-bold text-rose-600 bg-transparent border-0 cursor-pointer underline"
+                    >
+                      Vaciar carrito
+                    </button>
+                  </div>
+
+                  <div className="space-y-2">
+                    {cartLines.map((line) => (
+                      <div
+                        key={line.tempId}
+                        className="bg-white dark:bg-slate-900 rounded-xl border border-emerald-200 dark:border-slate-800 p-2.5 grid grid-cols-2 sm:grid-cols-12 gap-2 items-center"
+                      >
+                        <div className="col-span-2 sm:col-span-4 font-bold text-xs text-slate-900 dark:text-white flex items-start justify-between gap-2">
+                          <div>
+                            {line.type === 'Otro' ? line.custom : line.type}
+                            <div className="text-[10px] text-slate-500 font-normal">
+                              {line.certStandard} {line.certNumber} {line.hasARMark ? '· [AR]' : ''}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setCartLines((prev) => prev.filter((l) => l.tempId !== line.tempId))}
+                            className="sm:hidden p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 border-0 cursor-pointer shrink-0"
+                            title="Quitar del carrito"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                        <input
+                          value={line.brand || ''}
+                          onChange={(e) =>
+                            setCartLines((prev) =>
+                              prev.map((l) => (l.tempId === line.tempId ? { ...l, brand: e.target.value } : l))
+                            )
+                          }
+                          placeholder="Marca"
+                          style={{ marginBottom: 0 }}
+                          className="col-span-1 sm:col-span-2 px-2 py-1.5 sm:py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"
+                        />
+                        <input
+                          value={line.size || ''}
+                          onChange={(e) =>
+                            setCartLines((prev) =>
+                              prev.map((l) => (l.tempId === line.tempId ? { ...l, size: e.target.value } : l))
+                            )
+                          }
+                          placeholder="Talle"
+                          style={{ marginBottom: 0 }}
+                          className="col-span-1 sm:col-span-2 px-2 py-1.5 sm:py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"
+                        />
+                        <input
+                          type="number"
+                          min={1}
+                          value={line.quantity || '1'}
+                          onChange={(e) =>
+                            setCartLines((prev) =>
+                              prev.map((l) => (l.tempId === line.tempId ? { ...l, quantity: e.target.value } : l))
+                            )
+                          }
+                          style={{ marginBottom: 0 }}
+                          className="col-span-1 sm:col-span-1 px-2 py-1.5 sm:py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-center"
+                        />
+                        <input
+                          value={line.batchNumber || ''}
+                          onChange={(e) =>
+                            setCartLines((prev) =>
+                              prev.map((l) => (l.tempId === line.tempId ? { ...l, batchNumber: e.target.value } : l))
+                            )
+                          }
+                          placeholder="Lote"
+                          style={{ marginBottom: 0 }}
+                          className="col-span-1 sm:col-span-2 px-2 py-1.5 sm:py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setCartLines((prev) => prev.filter((l) => l.tempId !== line.tempId))}
+                          className="hidden sm:flex sm:col-span-1 p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 border-0 cursor-pointer items-center justify-center"
+                          title="Quitar del carrito"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Bloque 4: Firma del Trabajador (Táctil o QR) + Guardar */}
+              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-sm font-black uppercase tracking-wider text-slate-700 dark:text-slate-200 m-0 flex items-center gap-2">
+                    <FileSignature size={16} /> Firma de Recepción del Trabajador (Opcional en carga)
+                  </h2>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowDeliveryPad((v) => !v)}
+                      className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-800 dark:text-slate-200 text-xs font-bold border border-slate-200 dark:border-slate-700 cursor-pointer"
+                    >
+                      {showDeliveryPad ? 'Ocultar Pad Táctil' : 'Firmar en Pantalla'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowQrSignModal('delivery')}
+                      className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold border-0 cursor-pointer inline-flex items-center gap-1.5"
+                    >
+                      <QrCode size={14} /> Firmar por QR
+                    </button>
+                  </div>
+                </div>
+
+                {deliverySignature && (
+                  <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-300 dark:border-emerald-800 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <img src={deliverySignature} alt="Firma trabajador" className="h-10 bg-white rounded border border-emerald-200 px-2" />
+                      <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                        <Check size={14} className="inline mr-1" /> Firma registrada — se adjuntará a la Constancia Res. 299/11
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setDeliverySignature(null)}
+                      className="text-xs font-bold text-rose-600 bg-transparent border-0 cursor-pointer underline"
+                    >
+                      Borrar
+                    </button>
+                  </div>
+                )}
+
+                {showDeliveryPad && (
+                  <div className="max-w-md">
+                    <SignatureCanvas
+                      initialImage={deliverySignature || ''}
+                      label={`Firma de ${workerForm.responsible || 'Trabajador Receptor'}`}
+                      onSave={(sig) => {
+                        setDeliverySignature(sig || null);
+                        if (sig) {
+                          setShowDeliveryPad(false);
+                          toast.success('Firma guardada');
+                        }
+                      }}
+                    />
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => { resetDeliveryForm(); setActiveTab('workers'); }}
+                    className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 border-0 cursor-pointer"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSaveDelivery(false)}
+                    className="px-5 py-2.5 rounded-xl text-xs font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 border-0 cursor-pointer inline-flex items-center gap-1.5 shadow-sm"
+                  >
+                    <Check size={15} /> {editingItemId !== null ? 'Guardar Cambios' : 'Guardar Entrega'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSaveDelivery(true)}
+                    className="px-5 py-2.5 rounded-xl text-xs font-extrabold text-white bg-blue-600 hover:bg-blue-700 border-0 cursor-pointer inline-flex items-center gap-1.5 shadow-sm"
+                  >
+                    <Printer size={15} /> Guardar y Constancia PDF
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* ── MODAL DE CONSTANCIA OFICIAL RES. SRT 299/11 ── */}
+        {isReceiptModalOpen && (
+          <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 overflow-y-auto">
+            <div className="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-2xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+                <div>
+                  <h3 className="text-base font-black text-slate-900 dark:text-white m-0">
+                    Constancia Oficial Res. S.R.T. N° 299/11
+                  </h3>
+                  <p className="text-xs text-slate-500 m-0 mt-0.5">
+                    Elegí el trabajador, orientación A4 y firma antes de imprimir o descargar.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsReceiptModalOpen(false)}
+                  className="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 border-0 cursor-pointer"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                    Trabajador a incluir
+                  </label>
+                  <select
+                    value={receiptFilterWorker}
+                    onChange={(e) => {
+                      const sel = e.target.value;
+                      setReceiptFilterWorker(sel);
+                      if (sel !== 'all') {
+                        const match = companyItems.find((i) => i.responsible === sel);
+                        if (match) {
+                          setReceiptMeta((prev) => ({
+                            ...prev,
+                            trabajadorNombre: match.responsible,
+                            trabajadorDni: match.workerDni || '',
+                            puestoTrabajo: match.puesto || '',
+                          }));
+                          setReceiptSignature(
+                            companyItems.find((i) => i.responsible === sel && i.signature)?.signature || null
+                          );
+                        }
+                      }
+                    }}
+                    style={{ marginBottom: 0 }}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold"
+                  >
+                    <option value="all">Todos los EPPs ({companyItems.length} ítems)</option>
+                    {uniqueWorkerNames.map((w) => (
+                      <option key={w} value={w}>
+                        {w} ({companyItems.filter((i) => i.responsible === w).length} EPPs)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-slate-500 mb-1">
+                    Orientación de Hoja A4
+                  </label>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setReceiptOrientation('portrait')}
+                      className={`py-2 rounded-xl text-xs font-extrabold border cursor-pointer ${
+                        receiptOrientation === 'portrait'
+                          ? 'bg-emerald-600 text-white border-emerald-600'
+                          : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                      }`}
+                    >
+                      A4 Vertical
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setReceiptOrientation('landscape')}
+                      className={`py-2 rounded-xl text-xs font-extrabold border cursor-pointer ${
+                        receiptOrientation === 'landscape'
+                          ? 'bg-emerald-600 text-white border-emerald-600'
+                          : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                      }`}
+                    >
+                      A4 Horizontal
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Razón Social</label>
+                  <input
+                    value={receiptMeta.razonSocial}
+                    onChange={(e) => setReceiptMeta({ ...receiptMeta, razonSocial: e.target.value })}
+                    style={{ marginBottom: 0 }}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">CUIT</label>
+                  <input
+                    value={receiptMeta.cuit}
+                    onChange={(e) => setReceiptMeta({ ...receiptMeta, cuit: e.target.value })}
+                    style={{ marginBottom: 0 }}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Trabajador</label>
+                  <input
+                    value={receiptMeta.trabajadorNombre}
+                    onChange={(e) => setReceiptMeta({ ...receiptMeta, trabajadorNombre: e.target.value })}
+                    style={{ marginBottom: 0 }}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">DNI / CUIL</label>
+                  <input
+                    value={receiptMeta.trabajadorDni}
+                    onChange={(e) => setReceiptMeta({ ...receiptMeta, trabajadorDni: e.target.value })}
+                    style={{ marginBottom: 0 }}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                  Observaciones de Entrega
+                </label>
+                <textarea
+                  rows={2}
+                  value={receiptMeta.observaciones}
+                  onChange={(e) => setReceiptMeta({ ...receiptMeta, observaciones: e.target.value })}
+                  placeholder="Ej: Inducción práctica realizada según Art. 3 Res. SRT 299/11."
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs resize-none"
+                />
+              </div>
+
+              {/* Firma en el modal */}
+              <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                <div className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                  {receiptSignature ? '✓ Firma del trabajador lista para imprimir' : 'Firma del trabajador (táctil o QR)'}
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowReceiptPad((v) => !v)}
+                    className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-100 text-[11px] font-bold border border-slate-300 dark:border-slate-600 cursor-pointer"
+                  >
+                    {showReceiptPad ? 'Ocultar Pad' : 'Firmar aquí'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowQrSignModal('receipt')}
+                    className="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-extrabold border-0 cursor-pointer inline-flex items-center gap-1"
+                  >
+                    <QrCode size={13} /> QR
+                  </button>
+                </div>
+              </div>
+
+              {showReceiptPad && (
+                <SignatureCanvas
+                  initialImage={receiptSignature || ''}
+                  label={`Firma de ${receiptMeta.trabajadorNombre || 'Trabajador'}`}
+                  onSave={(sig) => {
+                    setReceiptSignature(sig || null);
+                    if (sig) {
+                      setShowReceiptPad(false);
+                      toast.success('Firma adjuntada a la constancia');
+                    }
+                  }}
+                />
+              )}
+
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setIsPreviewModalOpen(true)}
+                  className="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold border-0 cursor-pointer inline-flex items-center gap-1.5"
+                >
+                  <Eye size={14} /> Vista Previa A4
+                </button>
+                <button
+                  type="button"
+                  disabled={downloadingPdf}
+                  onClick={() => handleDownloadReceiptPdf('ppe-receipt-pdf')}
+                  className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-extrabold border-0 cursor-pointer inline-flex items-center gap-1.5"
+                >
+                  {downloadingPdf ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />} Descargar PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handlePrintReceipt(receiptOrientation)}
+                  className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold border-0 cursor-pointer inline-flex items-center gap-1.5 shadow-sm"
+                >
+                  <Printer size={14} /> Imprimir PDF ({receiptOrientation === 'portrait' ? 'Vertical' : 'Horizontal'})
+                </button>
+              </div>
             </div>
           </div>
+        )}
+
+        {/* ── MODAL VISTA PREVIA A4 ── */}
+        {isPreviewModalOpen && (
+          <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+            <div className="w-full max-w-[1050px] h-[92vh] bg-slate-900 rounded-2xl border border-slate-700 flex flex-col overflow-hidden shadow-2xl">
+              <div className="px-5 py-3.5 bg-slate-800 border-b border-slate-700 flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2.5">
+                  <Award size={20} className="text-emerald-400" />
+                  <div>
+                    <h3 className="text-sm font-black text-white m-0">
+                      Vista Previa Constancia Res. SRT 299/11 ({receiptOrientation === 'portrait' ? 'A4 Vertical' : 'A4 Horizontal'})
+                    </h3>
+                    <p className="text-[11px] text-slate-400 m-0">
+                      {receiptMeta.trabajadorNombre || 'Todos los trabajadores'} · {receiptItems.length} ítem(s)
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={downloadingPdf}
+                    onClick={() => handleDownloadReceiptPdf('ppe-receipt-pdf-preview')}
+                    className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold border-0 cursor-pointer inline-flex items-center gap-1.5"
+                  >
+                    <Download size={14} /> Descargar PDF
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handlePrintReceipt(receiptOrientation)}
+                    className="px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs font-black border-0 cursor-pointer inline-flex items-center gap-1.5"
+                  >
+                    <Printer size={14} /> Imprimir PDF
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsPreviewModalOpen(false)}
+                    className="p-1.5 rounded-xl text-slate-300 hover:bg-slate-700 bg-transparent border-0 cursor-pointer"
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-auto p-3 sm:p-4 bg-slate-950/70">
+                <div className="bg-white rounded-lg shadow-2xl overflow-hidden h-fit w-fit mx-auto">
+                  <PPEReceiptPdfGenerator
+                    items={receiptItems}
+                    receiptData={{ ...receiptMeta, workerSignature: receiptSignature }}
+                    customId="ppe-receipt-pdf-preview"
+                    orientation={receiptOrientation}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Modal Firma por QR */}
+        {showQrSignModal && (
+          <QRSignatureModal
+            isOpen={true}
+            onClose={() => setShowQrSignModal(null)}
+            role="operator"
+            roleTitle={`Constancia EPP - ${
+              showQrSignModal === 'delivery'
+                ? workerForm.responsible || 'Operario'
+                : receiptMeta.trabajadorNombre || 'Operario'
+            }`}
+            permitId={`epp_${Date.now()}`}
+            onSignatureReceived={(sig) => {
+              if (showQrSignModal === 'delivery') {
+                setDeliverySignature(sig);
+              } else {
+                setReceiptSignature(sig);
+              }
+              setShowQrSignModal(null);
+              toast.success('Firma de recepción de EPP registrada');
+            }}
+          />
+        )}
+
+        {/* Modal Confirmar Eliminación */}
+        {deleteTarget && (
+          <ConfirmModal
+            isOpen={true}
+            onClose={() => setDeleteTarget(null)}
+            onConfirm={handleConfirmDelete}
+            title="¿Eliminar entrega de EPP?"
+            message={`Se eliminará "${deleteTarget.type}" asignado a ${deleteTarget.responsible}. Esta acción no se puede deshacer.`}
+            iconEmoji="🗑️"
+          />
+        )}
+
+        {/* Contenedor Offscreen para Impresión / Descarga PDF */}
+        <div className="ats-pdf-offscreen" aria-hidden="true">
+          <PPEReceiptPdfGenerator
+            items={receiptItems}
+            receiptData={{ ...receiptMeta, workerSignature: receiptSignature }}
+            customId="ppe-receipt-pdf"
+            orientation={receiptOrientation}
+          />
         </div>
-      )}
-
-      {deleteTarget !== null && (
-        <ConfirmModal
-          isOpen={true}
-          onClose={() => setDeleteTarget(null)}
-          onConfirm={handleConfirmDelete}
-          title="¿Eliminar entrega de EPP?"
-          message="Esta acción eliminará el registro de entrega del inventario y no se puede deshacer."
-          iconEmoji="🗑️"
-        />
-      )}
-
-      <div className="ats-pdf-offscreen">
-        <PPEReceiptPdfGenerator
-          items={receiptFilterWorker === 'all' ? items : items.filter((i) => i.responsible === receiptFilterWorker)}
-          receiptData={{ ...receiptMeta, workerSignature }}
-          customId="ppe-receipt-pdf"
-        />
       </div>
-    </div>
+    </AnimatedPage>
   );
 }

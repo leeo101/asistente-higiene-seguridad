@@ -2,13 +2,21 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Recycle, Plus, Search, Calendar, FileText, Download,
-  Trash2, AlertTriangle, CheckCircle2, Clock, Truck, ShieldAlert
+  Trash2, AlertTriangle, CheckCircle2, Clock, Truck, ShieldAlert, Edit3
 } from 'lucide-react';
 import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
+import { safeGetLocalStorage } from '../utils/storageHelper';
+import {
+  formatContainerTypeLabel,
+  normalizeHazardCode,
+  evaluateWasteCompliance,
+  buildHazardousWasteCapaPayload,
+} from '../utils/hazardousWasteHelpers';
 import PremiumHeader from '../components/PremiumHeader';
 import ConfirmModal from '../components/ConfirmModal';
 import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
-import { HazardousWasteRecord, HAZARDOUS_Y_STREAMS } from '../data/hazardousWasteData';
+import { HazardousWasteRecord } from '../data/hazardousWasteData';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import toast from 'react-hot-toast';
@@ -17,21 +25,21 @@ import { drawJsPdfSignatures, getSavedProfessionalData } from '../utils/jsPdfSig
 export default function HazardousWasteManager(): React.ReactElement | null {
   const navigate = useNavigate();
   const { activeCompany } = useCompany();
+  const { syncCollection, syncPulse } = useSync();
   const [records, setRecords] = useState<HazardousWasteRecord[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
   useEffect(() => {
-    const raw = localStorage.getItem('hazardous_waste_db');
-    if (raw) {
-      try {
-        setRecords(JSON.parse(raw));
-      } catch (e) {
-        console.error('Error loading waste records', e);
-      }
-    }
-  }, []);
+    const loadRecords = () => {
+      const parsed = safeGetLocalStorage<HazardousWasteRecord[]>('hazardous_waste_db', []);
+      setRecords(Array.isArray(parsed) ? parsed : []);
+    };
+    loadRecords();
+    window.addEventListener('storage', loadRecords);
+    return () => window.removeEventListener('storage', loadRecords);
+  }, [syncPulse]);
 
   const filteredRecords = records.filter(r => {
     if (activeCompany && r.companyId && r.companyId !== activeCompany.id) return false;
@@ -62,8 +70,18 @@ export default function HazardousWasteManager(): React.ReactElement | null {
     const updated = records.filter(r => r.id !== deleteId);
     setRecords(updated);
     localStorage.setItem('hazardous_waste_db', JSON.stringify(updated));
+    syncCollection('hazardous_waste_db', updated);
     setDeleteId(null);
     toast.success('Registro de residuo eliminado');
+  };
+
+  const handleCreateCapa = (record: HazardousWasteRecord) => {
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const payload = buildHazardousWasteCapaPayload(record, activeCompany?.name);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success(`CAPA creada por desvío Ley 24.051 en corriente ${record.currentY}`);
   };
 
   const exportPDF = () => {
@@ -254,57 +272,95 @@ export default function HazardousWasteManager(): React.ReactElement | null {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-700 text-slate-700 dark:text-slate-300">
-                  {filteredRecords.map(item => (
-                    <tr key={item.id} className="hover:bg-slate-50 dark:hover:bg-slate-750 transition-colors">
-                      <td className="py-3 px-4 whitespace-nowrap">{item.entryDate}</td>
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <span className="font-bold text-teal-700 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/40 px-2 py-0.5 rounded mr-1">
-                          {item.currentY}
-                        </span>
-                        <span className="text-[10px] text-slate-500 bg-slate-100 dark:bg-slate-700 px-1.5 py-0.5 rounded">
-                          {item.hazardR}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 max-w-xs truncate">{item.description}</td>
-                      <td className="py-3 px-4 whitespace-nowrap font-bold text-slate-900 dark:text-slate-100">
-                        {item.quantityKg} kg
-                        <span className="text-[10px] text-slate-400 block font-normal">
-                          {item.containerQuantity} x {item.containerType}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 whitespace-nowrap">{item.generatorArea}</td>
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
-                          item.status === 'stored'
-                            ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
-                            : item.status === 'in_transit'
-                            ? 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300'
-                            : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-                        }`}>
-                          {item.status === 'stored' ? 'En Acopio' : item.status === 'in_transit' ? 'En Transporte' : 'Tratado'}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 whitespace-nowrap text-slate-500">
-                        {item.manifestNumber ? (
-                          <div>
-                            <span className="font-mono text-slate-700 dark:text-slate-300">N° {item.manifestNumber}</span>
-                            <span className="block text-[10px] text-slate-400">Tr: {item.transporterName || 'Asignado'}</span>
+                  {filteredRecords.map(item => {
+                    const compliance = evaluateWasteCompliance(item);
+                    return (
+                      <tr key={item.id} className="hover:bg-slate-50 dark:hover:bg-slate-750 transition-colors">
+                        <td className="py-3 px-4 whitespace-nowrap">{item.entryDate}</td>
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <span className="font-bold text-teal-700 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/40 px-2 py-0.5 rounded mr-1">
+                            {item.currentY}
+                          </span>
+                          <span className="text-[10px] text-slate-500 bg-slate-100 dark:bg-slate-700 px-1.5 py-0.5 rounded">
+                            {normalizeHazardCode(item.hazardR)}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 max-w-xs truncate">{item.description}</td>
+                        <td className="py-3 px-4 whitespace-nowrap font-bold text-slate-900 dark:text-slate-100">
+                          {item.quantityKg} kg
+                          <span className="text-[10px] text-slate-400 block font-normal">
+                            {item.containerQuantity} x {formatContainerTypeLabel(item.containerType)}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4 whitespace-nowrap">{item.generatorArea}</td>
+                        <td className="py-3 px-4 whitespace-nowrap">
+                          <div className="flex flex-col items-start gap-1">
+                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
+                              item.status === 'stored'
+                                ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
+                                : item.status === 'in_transit'
+                                ? 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300'
+                                : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+                            }`}>
+                              {item.status === 'stored' ? 'En Acopio' : item.status === 'in_transit' ? 'En Transporte' : 'Tratado'}
+                            </span>
+                            {compliance.storageExceeded && (
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-600 text-white uppercase">
+                                Acopio &gt; 1 año ({compliance.daysStored}d)
+                              </span>
+                            )}
+                            {compliance.storageNearLimit && (
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500 text-white uppercase">
+                                Acopio {compliance.daysStored}d / 365d
+                              </span>
+                            )}
+                            {compliance.missingDisposalCert && (
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 uppercase">
+                                Sin Cert. Disp. Final
+                              </span>
+                            )}
                           </div>
-                        ) : (
-                          <span className="text-slate-400 italic">Sin despacho aún</span>
-                        )}
-                      </td>
-                      <td className="py-3 px-4 text-right whitespace-nowrap">
-                        <button
-                          onClick={() => setDeleteId(item.id)}
-                          title="Eliminar partida"
-                          className="p-1 text-slate-400 hover:text-rose-600 transition-colors"
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td className="py-3 px-4 whitespace-nowrap text-slate-500">
+                          {item.manifestNumber ? (
+                            <div>
+                              <span className="font-mono text-slate-700 dark:text-slate-300">N° {item.manifestNumber}</span>
+                              <span className="block text-[10px] text-slate-400">Tr: {item.transporterName || 'Asignado'}</span>
+                            </div>
+                          ) : (
+                            <span className="text-slate-400 italic">Sin despacho aún</span>
+                          )}
+                        </td>
+                        <td className="py-3 px-4 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1">
+                            {compliance.needsCapa && (
+                              <button
+                                onClick={() => handleCreateCapa(item)}
+                                title="Generar CAPA por incumplimiento Ley 24.051"
+                                className="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-600 text-rose-600 dark:text-rose-400 hover:text-white border border-rose-500/30 text-[11px] font-bold inline-flex items-center gap-1 transition-colors"
+                              >
+                                <ShieldAlert size={13} /> CAPA
+                              </button>
+                            )}
+                            <button
+                              onClick={() => navigate('/hazardous-waste/new', { state: { editData: item } })}
+                              title="Editar / Actualizar despacho y disposición final"
+                              className="p-1 text-slate-400 hover:text-teal-600 transition-colors"
+                            >
+                              <Edit3 size={16} />
+                            </button>
+                            <button
+                              onClick={() => setDeleteId(item.id)}
+                              title="Eliminar partida"
+                              className="p-1 text-slate-400 hover:text-rose-600 transition-colors"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

@@ -22,10 +22,42 @@ import {
 import { usePaywall } from '../hooks/usePaywall';
 import { useAuth } from '../contexts/AuthContext';
 import { useCompany } from '../contexts/CompanyContext';
-import { saveValue, listenToValue } from '../services/cloudSync';
+import { useSync } from '../contexts/SyncContext';
+import { saveValue, markAsDirty } from '../services/cloudSync';
 import toast from 'react-hot-toast';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import PremiumHeader from '../components/PremiumHeader';
+
+export function escapeXmlForSvg(value: string): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+export function getLogoExtensionFromDataUrl(dataUrl: string): string {
+  const lower = String(dataUrl || '').toLowerCase();
+  if (lower.startsWith('data:image/svg+xml')) return 'svg';
+  if (lower.startsWith('data:image/jpeg') || lower.startsWith('data:image/jpg')) return 'jpg';
+  if (lower.startsWith('data:image/webp')) return 'webp';
+  return 'png';
+}
+
+function applyBrandColorsToDom(primary?: string, secondary?: string): void {
+  if (typeof document === 'undefined') return;
+  if (primary && /^#[0-9a-fA-F]{6}$/.test(primary)) {
+    document.documentElement.style.setProperty('--color-primary', primary);
+    const r = parseInt(primary.slice(1, 3), 16);
+    const g = parseInt(primary.slice(3, 5), 16);
+    const b = parseInt(primary.slice(5, 7), 16);
+    document.documentElement.style.setProperty('--color-primary-rgb', `${r}, ${g}, ${b}`);
+  }
+  if (secondary && /^#[0-9a-fA-F]{6}$/.test(secondary)) {
+    document.documentElement.style.setProperty('--color-secondary', secondary);
+  }
+}
 
 interface CorporateBrandingMeta {
   headerTitle: string;
@@ -65,6 +97,7 @@ export default function LogoSettings(): React.ReactElement | null {
   const { isPro } = usePaywall();
   const { currentUser } = useAuth();
   const { activeCompany, updateCompany } = useCompany();
+  const { syncPulse, syncDocument } = useSync();
   useDocumentTitle('Logo e Identidad Corporativa');
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -88,64 +121,49 @@ export default function LogoSettings(): React.ReactElement | null {
     return DEFAULT_BRANDING_META;
   });
 
-  // Load saved values from localStorage and Cloud Sync
+  // Load saved values from localStorage and react to SyncContext / storage events
   useEffect(() => {
-    const savedLogo = localStorage.getItem('companyLogo');
-    const savedShowLogo = localStorage.getItem('showCompanyLogo');
-    const savedPrimaryColor = localStorage.getItem('primaryColor');
-    const savedSecondaryColor = localStorage.getItem('secondaryColor');
+    const loadSaved = () => {
+      const savedLogo = localStorage.getItem('companyLogo');
+      const savedShowLogo = localStorage.getItem('showCompanyLogo');
+      const savedPrimaryColor = localStorage.getItem('primaryColor');
+      const savedSecondaryColor = localStorage.getItem('secondaryColor');
 
-    if (savedLogo && savedLogo !== 'null' && savedLogo !== 'undefined') {
-      setLogo(savedLogo);
-    } else if (activeCompany?.logo) {
-      setLogo(activeCompany.logo);
-    }
+      if (savedLogo && savedLogo.trim() !== '' && savedLogo !== 'null' && savedLogo !== 'undefined') {
+        setLogo(savedLogo);
+      } else if (activeCompany?.logo) {
+        setLogo(activeCompany.logo);
+      } else {
+        setLogo(null);
+      }
 
-    if (savedShowLogo !== null) {
-      setShowLogo(savedShowLogo !== 'false');
-    }
-    if (savedPrimaryColor) setPrimaryColor(savedPrimaryColor);
-    if (savedSecondaryColor) setSecondaryColor(savedSecondaryColor);
+      if (savedShowLogo !== null) {
+        setShowLogo(savedShowLogo !== 'false');
+      }
+      if (savedPrimaryColor) setPrimaryColor(savedPrimaryColor);
+      if (savedSecondaryColor) setSecondaryColor(savedSecondaryColor);
+      applyBrandColorsToDom(savedPrimaryColor || undefined, savedSecondaryColor || undefined);
 
-    if (currentUser?.uid) {
-      const unsubscribeLogo = listenToValue<string>(currentUser.uid, 'companyLogo', (val) => {
-        if (val && val !== 'null' && val !== 'undefined') {
-          setLogo(val);
-          localStorage.setItem('companyLogo', val);
-        } else {
-          setLogo(null);
-          localStorage.removeItem('companyLogo');
+      try {
+        const savedMeta = localStorage.getItem('ehs_corporate_branding');
+        if (savedMeta) {
+          setBrandingMeta({ ...DEFAULT_BRANDING_META, ...JSON.parse(savedMeta) });
         }
-      });
-      const unsubscribeShow = listenToValue<boolean>(currentUser.uid, 'showCompanyLogo', (val) => {
-        const normalized = val === null ? true : Boolean(val);
-        setShowLogo(normalized);
-        localStorage.setItem('showCompanyLogo', String(normalized));
-      });
-      const unsubscribePrimary = listenToValue<string>(currentUser.uid, 'primaryColor', (val) => {
-        if (val) {
-          setPrimaryColor(val);
-          localStorage.setItem('primaryColor', val);
-        }
-      });
-      const unsubscribeSecondary = listenToValue<string>(currentUser.uid, 'secondaryColor', (val) => {
-        if (val) {
-          setSecondaryColor(val);
-          localStorage.setItem('secondaryColor', val);
-        }
-      });
-      return () => {
-        unsubscribeLogo();
-        unsubscribeShow();
-        unsubscribePrimary();
-        unsubscribeSecondary();
-      };
-    }
-  }, [currentUser, activeCompany?.id]);
+      } catch {
+        // ignore
+      }
+    };
 
-  // Sync active company fields into branding preview if available
+    loadSaved();
+    window.addEventListener('storage', loadSaved);
+    return () => window.removeEventListener('storage', loadSaved);
+  }, [currentUser, activeCompany?.id, activeCompany?.logo, syncPulse]);
+
+  // Seed branding preview from activeCompany ONLY if user hasn't customized branding yet
   useEffect(() => {
-    if (activeCompany) {
+    if (!activeCompany) return;
+    const hasSavedMeta = Boolean(localStorage.getItem('ehs_corporate_branding'));
+    if (!hasSavedMeta) {
       setBrandingMeta((prev) => ({
         ...prev,
         headerTitle: activeCompany.name || prev.headerTitle,
@@ -160,6 +178,8 @@ export default function LogoSettings(): React.ReactElement | null {
       const next = { ...prev, ...updates };
       try {
         localStorage.setItem('ehs_corporate_branding', JSON.stringify(next));
+        syncDocument('ehs_corporate_branding', next);
+        window.dispatchEvent(new Event('storage'));
       } catch {
         // ignore storage error
       }
@@ -167,12 +187,19 @@ export default function LogoSettings(): React.ReactElement | null {
     });
   };
 
+  const persistValueSafe = (key: string, val: any) => {
+    if (currentUser?.uid) {
+      saveValue(currentUser.uid, key, val).catch(() => {
+        markAsDirty(key);
+      });
+    }
+    window.dispatchEvent(new Event('storage'));
+  };
+
   const persistLogo = (base64: string) => {
     setLogo(base64);
     localStorage.setItem('companyLogo', base64);
-    if (currentUser?.uid) {
-      saveValue(currentUser.uid, 'companyLogo', base64);
-    }
+    persistValueSafe('companyLogo', base64);
     if (activeCompany) {
       updateCompany(activeCompany.id, { logo: base64 });
     }
@@ -225,9 +252,7 @@ export default function LogoSettings(): React.ReactElement | null {
   const removeLogo = () => {
     setLogo(null);
     localStorage.removeItem('companyLogo');
-    if (currentUser?.uid) {
-      saveValue(currentUser.uid, 'companyLogo', null);
-    }
+    persistValueSafe('companyLogo', null);
     if (activeCompany) {
       updateCompany(activeCompany.id, { logo: undefined });
     }
@@ -238,9 +263,7 @@ export default function LogoSettings(): React.ReactElement | null {
     const newValue = !showLogo;
     setShowLogo(newValue);
     localStorage.setItem('showCompanyLogo', String(newValue));
-    if (currentUser?.uid) {
-      saveValue(currentUser.uid, 'showCompanyLogo', newValue);
-    }
+    persistValueSafe('showCompanyLogo', newValue);
     toast.success(newValue ? 'Logo activado en todos los PDFs' : 'Logo ocultado temporalmente en PDFs');
   };
 
@@ -248,11 +271,13 @@ export default function LogoSettings(): React.ReactElement | null {
     if (type === 'primary') {
       setPrimaryColor(value);
       localStorage.setItem('primaryColor', value);
-      if (currentUser?.uid) saveValue(currentUser.uid, 'primaryColor', value);
+      applyBrandColorsToDom(value, undefined);
+      persistValueSafe('primaryColor', value);
     } else {
       setSecondaryColor(value);
       localStorage.setItem('secondaryColor', value);
-      if (currentUser?.uid) saveValue(currentUser.uid, 'secondaryColor', value);
+      applyBrandColorsToDom(undefined, value);
+      persistValueSafe('secondaryColor', value);
     }
   };
 
@@ -263,10 +288,9 @@ export default function LogoSettings(): React.ReactElement | null {
     setSecondaryColor(defSecondary);
     localStorage.setItem('primaryColor', defPrimary);
     localStorage.setItem('secondaryColor', defSecondary);
-    if (currentUser?.uid) {
-      saveValue(currentUser.uid, 'primaryColor', defPrimary);
-      saveValue(currentUser.uid, 'secondaryColor', defSecondary);
-    }
+    applyBrandColorsToDom(defPrimary, defSecondary);
+    persistValueSafe('primaryColor', defPrimary);
+    persistValueSafe('secondaryColor', defSecondary);
     toast.success('Colores corporativos restablecidos');
   };
 
@@ -284,12 +308,14 @@ export default function LogoSettings(): React.ReactElement | null {
       .trim()
       .split(/\s+/)
       .filter(Boolean);
-    const initials =
+    const initials = escapeXmlForSvg(
       words.length >= 2
         ? `${words[0][0]}${words[1][0]}`.toUpperCase()
-        : (words[0]?.slice(0, 3) || 'HYS').toUpperCase();
+        : (words[0]?.slice(0, 3) || 'HYS').toUpperCase()
+    );
 
-    const shortTitle = companyName.length > 24 ? `${companyName.slice(0, 22)}...` : companyName;
+    const rawTitle = companyName.length > 24 ? `${companyName.slice(0, 22)}...` : companyName;
+    const shortTitle = escapeXmlForSvg(rawTitle);
 
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="460" height="140" viewBox="0 0 460 140">
       <defs>
@@ -313,9 +339,10 @@ export default function LogoSettings(): React.ReactElement | null {
 
   const downloadCurrentLogo = () => {
     if (!logo) return;
+    const ext = getLogoExtensionFromDataUrl(logo);
     const link = document.createElement('a');
     link.href = logo;
-    link.download = `logo-corporativo-${(activeCompany?.name || 'hys').toLowerCase().replace(/\s+/g, '-')}.png`;
+    link.download = `logo-corporativo-${(activeCompany?.name || 'hys').toLowerCase().replace(/\s+/g, '-')}.${ext}`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -345,7 +372,10 @@ export default function LogoSettings(): React.ReactElement | null {
         id="logo-file-input"
         type="file"
         accept="image/png,image/jpeg,image/svg+xml,image/webp"
-        onChange={(e) => handleFileChange(e.target.files?.[0])}
+        onChange={(e) => {
+          handleFileChange(e.target.files?.[0]);
+          e.target.value = '';
+        }}
         style={{
           display: 'none',
           width: 0,

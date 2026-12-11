@@ -12,7 +12,9 @@ import ShareModal from '../components/ShareModal';
 import ChemicalSafetyPdf from '../components/ChemicalSafetyPdf';
 import { usePaywall } from '../hooks/usePaywall';
 import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
 import SignatureCanvas from '../components/SignatureCanvas';
+import { getChemicalLocalTodayIso } from '../utils/chemicalSafetyHelpers';
 import {
   ModuleFormLayout,
   ModuleFormToolbar,
@@ -42,6 +44,7 @@ const GHS_PICTOGRAMS_OPTIONS = [
 export default function ChemicalSafetyForm(): React.ReactElement | null {
   const { requirePro } = usePaywall();
   const { activeCompany } = useCompany();
+  const { syncCollection } = useSync();
   const navigate = useNavigate();
   const location = useLocation();
   const editData = location.state?.editData;
@@ -93,7 +96,7 @@ export default function ChemicalSafetyForm(): React.ReactElement | null {
       art: defaultArt,
       sector: '',
       puesto: '',
-      fechaMuestreo: new Date().toISOString().split('T')[0],
+      fechaMuestreo: getChemicalLocalTodayIso(),
       name: 'Tolueno (Metilbenceno)',
       nombreComercial: '',
       casNumber: '108-88-3',
@@ -211,6 +214,7 @@ export default function ChemicalSafetyForm(): React.ReactElement | null {
     const finalReport = {
       ...formData,
       id,
+      companyId: formData.companyId || activeCompany?.id,
       indiceExposicion: liveExposure.indiceExposicion,
       dictamenExposicion: liveExposure.dictamenExposicion,
       conclusiones: formData.conclusiones || liveExposure.recomendacionesTecnicas.join('\n\n'),
@@ -225,6 +229,7 @@ export default function ChemicalSafetyForm(): React.ReactElement | null {
     }
 
     localStorage.setItem('chemical_safety_db', JSON.stringify(updatedHistory));
+    syncCollection('chemical_safety_db', updatedHistory);
     toast.success(editData ? 'Sustancia actualizada con éxito' : 'Sustancia registrada con éxito');
     navigate('/chemical-safety');
   };

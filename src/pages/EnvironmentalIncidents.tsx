@@ -13,6 +13,14 @@ import EnvironmentalIncidentPdf from '../components/EnvironmentalIncidentPdf';
 import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
 import toast from 'react-hot-toast';
 import { safeGetLocalStorage } from '../utils/storageHelper';
+import { getLocalTodayIso } from '../utils/dateHelper';
+import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
+import {
+  filterEnvByCompany,
+  formatLocalDateAr,
+  buildEnvIncidentCapaPayload,
+} from '../utils/environmentalHelpers';
 
 const INCIDENT_TYPES = ['Derrame / Fuga', 'Emisión a la Atmósfera', 'Gestión Inadecuada de Residuos', 'Queja de la Comunidad', 'Ruido Ambiental', 'Incendio / Explosión', 'Otro'];
 const SEVERITIES = [
@@ -25,6 +33,8 @@ const STATUSES = ['Reportado', 'En Investigación', 'Cerrado'];
 
 export default function EnvironmentalIncidents() {
   const navigate = useNavigate();
+  const { activeCompany } = useCompany();
+  const { syncCollection, syncPulse } = useSync();
   const [incidents, setIncidents] = useState<any[]>([]);
   const [view, setView] = useState<'list' | 'form' | 'detail'>('list');
   const [searchTerm, setSearchTerm] = useState('');
@@ -34,7 +44,7 @@ export default function EnvironmentalIncidents() {
 
   // Form states
   const [formData, setFormData] = useState<any>({
-    date: new Date().toISOString().split('T')[0],
+    date: getLocalTodayIso(),
     time: '',
     location: '',
     area: '',
@@ -58,11 +68,17 @@ export default function EnvironmentalIncidents() {
       setIncidents(safeGetLocalStorage<any[]>('environmental_incidents_db', []));
     };
     loadData();
-  }, []);
+    const handleStorage = (ev: StorageEvent) => {
+      if (ev.key === 'environmental_incidents_db') loadData();
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [syncPulse]);
 
   const saveIncidents = (data: any[]) => {
     localStorage.setItem('environmental_incidents_db', JSON.stringify(data));
     setIncidents(data);
+    syncCollection('environmental_incidents_db', data);
   };
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -99,13 +115,19 @@ export default function EnvironmentalIncidents() {
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
 
+    const companyMeta = {
+      companyId: formData.companyId || activeCompany?.id,
+      companyName: formData.companyName || activeCompany?.name || '',
+    };
+
     let newIncidents = [...incidents];
     if (currentIncident && currentIncident.id) {
-      newIncidents = newIncidents.map((inc) => inc.id === currentIncident.id ? { ...formData, id: currentIncident.id, updatedAt: new Date().toISOString() } : inc);
+      newIncidents = newIncidents.map((inc) => inc.id === currentIncident.id ? { ...formData, ...companyMeta, id: currentIncident.id, updatedAt: new Date().toISOString() } : inc);
       toast.success('Incidente actualizado');
     } else {
       const newIncident = {
         ...formData,
+        ...companyMeta,
         id: `E-INC-${Date.now().toString().slice(-6)}`,
         createdAt: new Date().toISOString(),
         capaId: null
@@ -129,49 +151,39 @@ export default function EnvironmentalIncidents() {
 
   const createCapa = (incident: any) => {
     try {
-      const savedCapa = JSON.parse(localStorage.getItem('ehs_capa_db') || '[]');
-      const newCapaItem = {
-        id: `CAPA-ENV-${Date.now()}`,
-        title: `[Incidente Ambiental] ${incident.type || 'Contención'} en ${incident.location || 'Planta'}`,
-        description: `Incidente ambiental de tipo ${incident.type} (Agente: ${incident.agent || 'N/D'}, Vol: ${incident.volume || 'N/D'}). Ubicación: ${incident.location}.\nAcciones inmediatas: ${incident.immediateActions || 'N/D'}`,
-        origin: 'Incidente Ambiental',
-        sourceId: incident.id,
-        capaType: 'corrective',
-        priority: incident.severity === 'Crítico' || incident.severity === 'Grave' ? 'critical' : 'high',
-        assignedTo: incident.area || 'Gestión Ambiental',
-        targetDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-        status: 'open',
-        createdAt: new Date().toISOString()
-      };
-      
-      localStorage.setItem('ehs_capa_db', JSON.stringify([newCapaItem, ...savedCapa]));
-      toast.success('🚀 Acción derivada al Módulo CAPA');
-      
-      const draftCapa = {
-        title: newCapaItem.title,
-        description: newCapaItem.description,
-        origin: 'Incidente Ambiental',
-        sourceId: incident.id,
-        status: 'Draft'
-      };
-      navigate('/capa', { state: { draftCapa, fromIncident: incident.id } });
+      const savedCapa = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+      const newCapaItem = buildEnvIncidentCapaPayload(incident, activeCompany?.name);
+      const updatedCapa = [newCapaItem, ...savedCapa];
+
+      localStorage.setItem('ehs_capa_db', JSON.stringify(updatedCapa));
+      syncCollection('ehs_capa_db', updatedCapa);
+
+      const linkedIncidents = incidents.map((inc) =>
+        inc.id === incident.id ? { ...inc, capaId: newCapaItem.id } : inc
+      );
+      saveIncidents(linkedIncidents);
+
+      toast.success('Acción Correctiva (CAPA) creada y vinculada al incidente');
+      navigate('/capa');
     } catch (e) {
       console.error('Error al derivar a CAPA', e);
       toast.error('No se pudo derivar la acción a CAPA');
     }
   };
 
-  const filteredIncidents = incidents.filter((inc) =>
+  const companyIncidents = filterEnvByCompany(incidents, activeCompany);
+
+  const filteredIncidents = companyIncidents.filter((inc) =>
   inc.location?.toLowerCase().includes(searchTerm.toLowerCase()) ||
   inc.id?.toLowerCase().includes(searchTerm.toLowerCase()) ||
   inc.type?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const stats = {
-    total: incidents.length,
-    open: incidents.filter((i) => i.status !== 'Cerrado').length,
-    critical: incidents.filter((i) => i.severity === 'Crítico' || i.severity === 'Grave').length,
-    closed: incidents.filter((i) => i.status === 'Cerrado').length
+    total: companyIncidents.length,
+    open: companyIncidents.filter((i) => i.status !== 'Cerrado').length,
+    critical: companyIncidents.filter((i) => i.severity === 'Crítico' || i.severity === 'Grave').length,
+    closed: companyIncidents.filter((i) => i.status === 'Cerrado').length
   };
 
   // --- Render List View ---
@@ -203,7 +215,7 @@ export default function EnvironmentalIncidents() {
           
                     <button onClick={() => {
             setFormData({
-              date: new Date().toISOString().split('T')[0],
+              date: getLocalTodayIso(),
               time: '', location: '', area: '', type: 'Derrame / Fuga', severity: 'Leve',
               agent: '', volume: '', description: '', immediateActions: '', affectedMedia: [], status: 'Reportado', photos: []
             });
@@ -304,7 +316,7 @@ export default function EnvironmentalIncidents() {
                                                 <span>•</span>
                                                 <span><strong className="text-slate-700 dark:text-slate-300">Ubicación:</strong> {inc.location}</span>
                                                 <span>•</span>
-                                                <span><strong className="text-slate-700 dark:text-slate-300">Fecha:</strong> {new Date(inc.date).toLocaleDateString('es-AR')}</span>
+                                                <span><strong className="text-slate-700 dark:text-slate-300">Fecha:</strong> {formatLocalDateAr(inc.date)}</span>
                                             </div>
                                             {inc.capaId &&
                     <div className="mt-2 text-xs font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1">

@@ -4,9 +4,10 @@ import {
   HardHat, Plus, Search, Building, Calendar, Users, FileText,
   Download, Trash2, CheckCircle2, Clock, AlertCircle, MapPin,
   FileSpreadsheet, Eye, X, ShieldCheck, Printer, AlertTriangle,
-  ZoomIn, ZoomOut, RotateCcw
+  ZoomIn, ZoomOut, RotateCcw, Edit3, ClipboardList
 } from 'lucide-react';
 import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
 import PremiumHeader from '../components/PremiumHeader';
 import AnimatedPage from '../components/AnimatedPage';
 import ConfirmModal from '../components/ConfirmModal';
@@ -17,10 +18,18 @@ import ConstructionSafetyProgramPdf from '../components/ConstructionSafetyProgra
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import toast from 'react-hot-toast';
+import { getLocalTodayIso } from '../utils/dateHelper';
+import { safeGetLocalStorage } from '../utils/storageHelper';
+import {
+  evaluateConstructionProgramCompliance,
+  filterConstructionProgramsByCompany,
+  buildConstructionCapaPayload,
+} from '../utils/constructionProgramHelpers';
 
 export default function ConstructionSafetyProgram(): React.ReactElement | null {
   const navigate = useNavigate();
   const { activeCompany } = useCompany();
+  const { syncCollection, syncPulse } = useSync();
   const [programs, setPrograms] = useState<ConstructionProgramData[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('all');
@@ -39,29 +48,34 @@ export default function ConstructionSafetyProgram(): React.ReactElement | null {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    const raw = localStorage.getItem('construction_safety_programs_db');
-    if (raw) {
-      try {
-        setPrograms(JSON.parse(raw));
-      } catch (e) {
-        console.error('Error loading construction programs', e);
-      }
-    }
-  }, []);
+    const loadPrograms = () => {
+      setPrograms(safeGetLocalStorage<ConstructionProgramData[]>('construction_safety_programs_db', []));
+    };
+    loadPrograms();
+    const handleStorage = (ev: StorageEvent) => {
+      if (ev.key === 'construction_safety_programs_db') loadPrograms();
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [syncPulse]);
 
-  // Métricas para las 4 KPI cards estilo Aptitudes Médicas
+  const companyPrograms = useMemo(
+    () => filterConstructionProgramsByCompany(programs, activeCompany),
+    [programs, activeCompany]
+  );
+
+  // Métricas para las 4 KPI cards (filtradas por empresa activa)
   const metrics = useMemo(() => {
-    const total = programs.length;
-    const approved = programs.filter(p => p.status === 'approved_by_art').length;
-    const submitted = programs.filter(p => p.status === 'submitted_to_art').length;
-    const draft = programs.filter(p => p.status === 'draft').length;
+    const total = companyPrograms.length;
+    const approved = companyPrograms.filter(p => p.status === 'approved_by_art').length;
+    const submitted = companyPrograms.filter(p => p.status === 'submitted_to_art').length;
+    const draft = companyPrograms.filter(p => p.status === 'draft').length;
 
     return { total, approved, submitted, draft };
-  }, [programs]);
+  }, [companyPrograms]);
 
   const filteredPrograms = useMemo(() => {
-    return programs.filter(p => {
-      if (activeCompany && p.companyId && p.companyId !== activeCompany.id) return false;
+    return companyPrograms.filter(p => {
       if (filterStatus !== 'all' && p.status !== filterStatus) return false;
       if (searchTerm) {
         const q = searchTerm.toLowerCase();
@@ -74,20 +88,44 @@ export default function ConstructionSafetyProgram(): React.ReactElement | null {
       }
       return true;
     });
-  }, [programs, activeCompany, filterStatus, searchTerm]);
+  }, [companyPrograms, filterStatus, searchTerm]);
+
+  const handleStatusChange = (id: string, nextStatus: ConstructionProgramData['status']) => {
+    const updated = programs.map(p => (p.id === id ? { ...p, status: nextStatus } : p));
+    setPrograms(updated);
+    localStorage.setItem('construction_safety_programs_db', JSON.stringify(updated));
+    syncCollection('construction_safety_programs_db', updated);
+    toast.success(
+      nextStatus === 'approved_by_art'
+        ? 'Programa marcado como Aprobado por ART'
+        : nextStatus === 'submitted_to_art'
+        ? 'Programa marcado como Presentado ante ART'
+        : 'Programa pasado a Borrador'
+    );
+  };
+
+  const handleCreateCapa = (prog: ConstructionProgramData) => {
+    const payload = buildConstructionCapaPayload(prog);
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success(`Acción Correctiva (CAPA) creada para ${prog.programNumber}`);
+  };
 
   const handleDelete = () => {
     if (!deleteId) return;
     const updated = programs.filter(p => p.id !== deleteId);
     setPrograms(updated);
     localStorage.setItem('construction_safety_programs_db', JSON.stringify(updated));
+    syncCollection('construction_safety_programs_db', updated);
     setDeleteId(null);
     toast.success('Programa de seguridad eliminado');
   };
 
-  // Exportar CSV
+  // Exportar CSV (filtrado por empresa activa y con fecha local)
   const exportToCsv = () => {
-    if (programs.length === 0) {
+    if (companyPrograms.length === 0) {
       toast.error('No hay programas de seguridad para exportar.');
       return;
     }
@@ -112,7 +150,7 @@ export default function ConstructionSafetyProgram(): React.ReactElement | null {
       'Fecha Confeccion'
     ];
 
-    const rows = programs.map(p => [
+    const rows = companyPrograms.map(p => [
       `"${p.programNumber}"`,
       `"${p.contractorName}"`,
       `"${p.contractorCuit}"`,
@@ -138,7 +176,7 @@ export default function ConstructionSafetyProgram(): React.ReactElement | null {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Programas_Seguridad_Obra_${Date.now()}.csv`;
+    a.download = `Programas_Seguridad_Obra_${getLocalTodayIso()}.csv`;
     a.click();
     URL.revokeObjectURL(url);
     toast.success('CSV de Programas de Seguridad exportado con éxito');
@@ -164,7 +202,7 @@ export default function ConstructionSafetyProgram(): React.ReactElement | null {
       doc.setFontSize(10);
       doc.setFont('helvetica', 'bold');
       doc.text(`N° Expediente / Programa: ${prog.programNumber}`, 14, 40);
-      doc.text(`Fecha de Confección: ${new Date(prog.createdAt).toLocaleDateString()}`, 130, 40);
+      doc.text(`Fecha de Confección: ${new Date(prog.createdAt).toLocaleDateString('es-AR')}`, 130, 40);
 
       autoTable(doc, {
         startY: 45,
@@ -265,14 +303,18 @@ export default function ConstructionSafetyProgram(): React.ReactElement | null {
       doc.text('Recepción y Aprobación ART', 150, currentY + 5);
       doc.text(prog.artName || 'Sello Oficial ART', 150, currentY + 9);
 
-      // Pie de página legal
-      doc.setDrawColor(203, 213, 225);
-      doc.setLineWidth(0.4);
-      doc.line(14, 285, 196, 285);
-      doc.setFontSize(6.5);
-      doc.setTextColor(100, 116, 139);
-      doc.text('Documento reglamentario según Decreto 911/96 y Resoluciones SRT 51/97, 35/98 y 319/99.', 14, 289);
-      doc.text('Pág. 1 de 2', 196, 289, { align: 'right' });
+      // Pie de página legal y numeración real en todas las hojas
+      const totalPages = doc.getNumberOfPages();
+      for (let i = 1; i <= totalPages; i++) {
+        doc.setPage(i);
+        doc.setDrawColor(203, 213, 225);
+        doc.setLineWidth(0.4);
+        doc.line(14, 285, 196, 285);
+        doc.setFontSize(6.5);
+        doc.setTextColor(100, 116, 139);
+        doc.text('Documento reglamentario según Decreto 911/96 y Resoluciones SRT 51/97, 35/98 y 319/99.', 14, 289);
+        doc.text(`Página ${i} de ${totalPages}`, 196, 289, { align: 'right' });
+      }
 
       const fileName = `Programa_Seguridad_Obra_${prog.programNumber}.pdf`;
 
@@ -499,7 +541,7 @@ export default function ConstructionSafetyProgram(): React.ReactElement | null {
                 minHeight: 'unset'
               }}
             >
-              <span>Todos ({programs.length})</span>
+              <span>Todos ({metrics.total})</span>
             </button>
 
             <button
@@ -582,7 +624,9 @@ export default function ConstructionSafetyProgram(): React.ReactElement | null {
           </div>
         ) : (
           <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {filteredPrograms.map(prog => (
+            {filteredPrograms.map(prog => {
+              const compliance = evaluateConstructionProgramCompliance(prog);
+              return (
               <div
                 key={prog.id}
                 className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-5 flex flex-col justify-between hover:shadow-md transition-shadow"
@@ -602,15 +646,22 @@ export default function ConstructionSafetyProgram(): React.ReactElement | null {
                         </p>
                       </div>
                     </div>
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
-                      prog.status === 'approved_by_art'
-                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-                        : prog.status === 'submitted_to_art'
-                        ? 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300'
-                        : 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
-                    }`}>
-                      {prog.status === 'approved_by_art' ? 'Aprobado ART' : prog.status === 'submitted_to_art' ? 'Presentado' : 'Borrador'}
-                    </span>
+                    <select
+                      value={prog.status}
+                      onChange={e => handleStatusChange(prog.id, e.target.value as ConstructionProgramData['status'])}
+                      aria-label="Estado ART"
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider cursor-pointer border outline-none ${
+                        prog.status === 'approved_by_art'
+                          ? 'bg-emerald-100 text-emerald-700 border-emerald-300 dark:bg-emerald-950 dark:text-emerald-300'
+                          : prog.status === 'submitted_to_art'
+                          ? 'bg-blue-100 text-blue-700 border-blue-300 dark:bg-blue-950 dark:text-blue-300'
+                          : 'bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-950 dark:text-amber-300'
+                      }`}
+                    >
+                      <option value="draft">Borrador</option>
+                      <option value="submitted_to_art">Presentado</option>
+                      <option value="approved_by_art">Aprobado ART</option>
+                    </select>
                   </div>
 
                   <div className="mt-4 space-y-2 text-xs text-slate-600 dark:text-slate-300">
@@ -630,6 +681,11 @@ export default function ConstructionSafetyProgram(): React.ReactElement | null {
                       <Users size={14} className="text-slate-400 shrink-0" />
                       <span>{prog.estimatedWorkers} trabajadores | Sup: {prog.siteSurfaceM2} m²</span>
                     </div>
+                    {compliance.hoursDeficit && (
+                      <div className="text-[11px] font-bold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 px-2.5 py-1 rounded-lg border border-rose-200 dark:border-rose-800">
+                        ⚠️ Hs HyS: {compliance.assignedHours}h/sem (Mín. Res. 231/96: {compliance.minRequiredHours}h)
+                      </div>
+                    )}
                   </div>
 
                   <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-700 text-xs">
@@ -643,6 +699,50 @@ export default function ConstructionSafetyProgram(): React.ReactElement | null {
                 </div>
 
                 <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-700 flex flex-wrap justify-end gap-2">
+                  {compliance.needsCapa && (
+                    <button
+                      type="button"
+                      onClick={() => handleCreateCapa(prog)}
+                      title="Generar Acción Correctiva (CAPA)"
+                      style={{
+                        backgroundColor: '#b91c1c',
+                        color: '#ffffff',
+                        border: 'none',
+                        padding: '4px 8px',
+                        fontSize: '11px',
+                        fontWeight: '700',
+                        borderRadius: '6px',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        minHeight: 'unset'
+                      }}
+                    >
+                      <ClipboardList size={12} /> CAPA
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => navigate('/construction-safety-program/new', { state: { editData: prog } })}
+                    title="Editar Programa"
+                    style={{
+                      backgroundColor: '#d97706',
+                      color: '#ffffff',
+                      border: 'none',
+                      padding: '4px 8px',
+                      fontSize: '11px',
+                      fontWeight: '700',
+                      borderRadius: '6px',
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      minHeight: 'unset'
+                    }}
+                  >
+                    <Edit3 size={12} /> Editar
+                  </button>
                   {/* Botón Previa A4 */}
                   <button
                     type="button"
@@ -740,7 +840,8 @@ export default function ConstructionSafetyProgram(): React.ReactElement | null {
                   </button>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
 

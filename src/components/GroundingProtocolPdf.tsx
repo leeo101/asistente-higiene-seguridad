@@ -6,6 +6,7 @@ import PdfBrandingFooter from './PdfBrandingFooter';
 import PdfSignatures from './PdfSignatures';
 import type { GroundingProtocol } from '../types/grounding';
 import { evaluateFullGroundingProtocol } from '../utils/srtProtocols';
+import { formatGroundingLocalDate } from '../utils/groundingHelpers';
 
 interface Props {
   data: GroundingProtocol;
@@ -142,8 +143,8 @@ export default function GroundingProtocolPdf({ data, customId = 'pdf-content' }:
               <span className="col-span-2 text-slate-800">{data.actividadPrincipal || '-'}</span>
               <span className="font-bold text-slate-600">Fecha Ensayo:</span>
               <span className="col-span-2 font-bold text-slate-900">
-                {data.fechaMedicion ? new Date(data.fechaMedicion).toLocaleDateString('es-AR') : '-'}
-                <span className="ml-2 text-amber-700 font-medium text-[7.5pt]">(Vence: {data.fechaVencimiento || '1 año'})</span>
+                {formatGroundingLocalDate(data.fechaMedicion)}
+                <span className="ml-2 text-amber-700 font-medium text-[7.5pt]">(Vence: {data.fechaVencimiento ? formatGroundingLocalDate(data.fechaVencimiento) : '1 año'})</span>
               </span>
             </div>
           </div>
@@ -160,7 +161,7 @@ export default function GroundingProtocolPdf({ data, customId = 'pdf-content' }:
               <span className="col-span-2 font-mono text-slate-900">{data.instrumentoNroSerie || '-'}</span>
               <span className="font-bold text-slate-600">Calibración:</span>
               <span className="col-span-2 font-semibold text-slate-800">
-                {data.instrumentoFechaCalibracion || '-'} (Cert: {data.instrumentoCertificadoNro || 'S/N'})
+                {formatGroundingLocalDate(data.instrumentoFechaCalibracion)} (Cert: {data.instrumentoCertificadoNro || 'S/N'})
               </span>
               <span className="font-bold text-slate-600">Laboratorio:</span>
               <span className="col-span-2 text-slate-800">{data.instrumentoLaboratorio || 'Oficial Trazable INTI / SAC'}</span>

@@ -471,11 +471,11 @@ export default function ThermalStressPdfGenerator({
         </div>
 
         {/* 7. Recomendaciones y Conclusiones Técnicas */}
-        <div className="mb-4">
+        <div className="mb-3" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
           <div className="bg-slate-800 text-white px-3 py-1 text-[8.5pt] font-black uppercase tracking-wide rounded-t">
             {coldData?.evaluarFrio ? '7' : '6'}. MEDIDAS DE CONTROL Y RECOMENDACIONES PREVENTIVAS
           </div>
-          <div className="border border-t-0 border-slate-300 p-2.5 text-[7.5pt] text-slate-800 leading-relaxed bg-slate-50/50">
+          <div className="border border-t-0 border-slate-300 p-2 text-[7.5pt] text-slate-800 leading-snug bg-slate-50/50">
             <ul className="m-0 pl-4 space-y-1 list-disc">
               <li>
                 <strong>Hidratación Continua:</strong> Proveer agua potable fresca (10°C a 15°C) a libre disposición ubicada a no más de 15 metros del puesto de trabajo, recomendando la ingesta de un vaso de 150-200 ml cada 15 a 20 minutos ({tasaHidratacion} ml/h).
@@ -501,8 +501,10 @@ export default function ThermalStressPdfGenerator({
         </div>
 
         {/* 8. Firmas de Conformidad y Responsabilidad Profesional */}
-        <div className="mt-4">
+        <div className="mt-3" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
           <PdfSignatures
+            compact={true}
+            hideFooter={true}
             data={report}
             box1={report.showSignatures?.operator !== false ? {
               title: 'TRABAJADOR EVALUADO',
@@ -519,7 +521,7 @@ export default function ThermalStressPdfGenerator({
               license: actLic || 'Matrícula Profesional H&S'
             } : null}
             box3={report.showSignatures?.supervisor !== false ? {
-              title: 'RESPONSABLE DEL ESTABLECIMIENTO',
+              title: 'EMPLEADOR / RESPONSABLE DEL ESTABLECIMIENTO',
               subtitle: 'Recepción y Compromiso de Medidas',
               signatureUrl: report.signature || report.supervisorSignature || null,
               isProfessional: false
@@ -528,12 +530,12 @@ export default function ThermalStressPdfGenerator({
         </div>
 
         {/* Footer Institucional */}
-        <div className="mt-4 pt-2 border-t border-slate-200 flex justify-between items-center text-[7pt] text-slate-500">
+        <div className="mt-2.5 pt-1.5 border-t border-slate-200 flex justify-between items-center text-[7pt] text-slate-500">
           <div>
-            Protocolo Oficial de Carga Térmica y Frío • Res. MTEySS 295/03 Anexo II & Res. SRT 30/2023
+            Protocolo Oficial de Carga Térmica y Frío • Res. MTEySS 295/03 Anexo II &amp; Res. SRT 30/2023
           </div>
           <div>
-            Emisión: {new Date().toLocaleDateString('es-AR')} {new Date().toLocaleTimeString()}
+            Emisión: {new Date().toLocaleDateString('es-AR')} {new Date().toLocaleTimeString('es-AR')}
           </div>
         </div>
 

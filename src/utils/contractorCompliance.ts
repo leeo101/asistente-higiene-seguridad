@@ -1,3 +1,5 @@
+import { getLocalTodayIso } from './dateHelper';
+
 export interface ContractorDocStatus {
   contractorName: string;
   cuit: string;
@@ -18,7 +20,7 @@ export interface ContractorComplianceResult {
 }
 
 export function evaluateContractorStatus(doc: ContractorDocStatus): ContractorComplianceResult {
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = getLocalTodayIso();
   const expiredDocs: string[] = [];
   const missingDocs: string[] = [];
 
@@ -36,7 +38,11 @@ export function evaluateContractorStatus(doc: ContractorDocStatus): ContractorCo
   let status: ContractorComplianceResult['status'] = 'Apto (Verde)';
   let canEnterSite = true;
 
-  if (expiredDocs.length > 0 || missingDocs.includes('ART') || missingDocs.includes('Formulario 931 AFIP')) {
+  if (
+    expiredDocs.length > 0 ||
+    missingDocs.includes('Cláusula de No Repetición ART') ||
+    missingDocs.includes('Formulario 931 AFIP')
+  ) {
     status = 'Bloqueado (Rojo)';
     canEnterSite = false;
   } else if (missingDocs.length > 0) {

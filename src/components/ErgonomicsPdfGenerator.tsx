@@ -105,7 +105,7 @@ export default function ErgonomicsPdfGenerator({
     >
       <style type="text/css" media="print">
         {`
-          @page { size: A4 portrait; margin: 12mm 15mm; }
+          @page { size: A4 portrait; margin: 10mm 12mm; }
           body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
           .no-print { display: none !important; }
           .report-print { 
@@ -114,6 +114,28 @@ export default function ErgonomicsPdfGenerator({
             padding: 0 !important; 
             border: none !important;
             border-top: 12px solid ${borderColor} !important;
+            min-height: 0 !important;
+            height: auto !important;
+          }
+          .ergo-section {
+            overflow: visible !important;
+            break-inside: auto !important;
+            page-break-inside: auto !important;
+          }
+          .ergo-section-header {
+            break-after: avoid !important;
+            page-break-after: avoid !important;
+          }
+          .ergo-section table {
+            break-inside: auto !important;
+            page-break-inside: auto !important;
+          }
+          .ergo-section thead {
+            display: table-header-group !important;
+          }
+          .ergo-section tr {
+            break-inside: auto !important;
+            page-break-inside: auto !important;
           }
           .company-logo { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }
         `}
@@ -342,8 +364,8 @@ export default function ErgonomicsPdfGenerator({
       )}
 
       {/* IV — Planilla 3: Matriz de Medidas Preventivas y Correctivas */}
-      <div className="border border-slate-300 rounded-md mb-3.5 overflow-hidden">
-        <div className="bg-slate-100 border-b border-slate-300 px-3 py-1.5 flex justify-between items-center">
+      <div className="ergo-section border border-slate-300 rounded-md mb-3.5 overflow-hidden print:overflow-visible">
+        <div className="ergo-section-header bg-slate-100 border-b border-slate-300 px-3 py-1.5 flex justify-between items-center">
           <span className="font-black text-[0.72rem] text-slate-800 uppercase tracking-wide">
             IV — PLANILLA 3: MATRIZ DE MEDIDAS PREVENTIVAS Y CORRECTIVAS (RES. SRT 886/15)
           </span>
@@ -382,7 +404,9 @@ export default function ErgonomicsPdfGenerator({
                   {hasLifting ? 'Levantamiento de Cargas' : 'Ergonomía General'}
                 </td>
                 <td className="p-1.5 border-r border-slate-200 text-slate-700">
-                  <ReportContentRenderer content={data.recomendaciones || 'Capacitar a los trabajadores en métodos seguros de manipulación manual y pausas ergonómicas activas.'} />
+                  {data.recomendaciones && String(data.recomendaciones).length > 260
+                    ? 'Implementar las medidas de ingeniería, administrativas y capacitación detalladas en el Dictamen Técnico (Sección V).'
+                    : (data.recomendaciones || 'Capacitar a los trabajadores en métodos seguros de manipulación manual y pausas ergonómicas activas.')}
                 </td>
                 <td className="p-1.5 border-r border-slate-200 text-center">
                   <span className="bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded text-[0.65rem] font-bold">
@@ -398,8 +422,8 @@ export default function ErgonomicsPdfGenerator({
       </div>
 
       {/* V — Conclusiones y Dictamen Técnico */}
-      <div className="border border-slate-300 rounded-md mb-4 overflow-hidden">
-        <div className="bg-slate-100 border-b border-slate-300 px-3 py-1.5 flex justify-between items-center">
+      <div className="ergo-section border border-slate-300 rounded-md mb-4 overflow-hidden print:overflow-visible">
+        <div className="ergo-section-header bg-slate-100 border-b border-slate-300 px-3 py-1.5 flex justify-between items-center">
           <span className="font-black text-[0.72rem] text-slate-800 uppercase tracking-wide">
             V — CONCLUSIONES Y RECOMENDACIONES TÉCNICAS (DICTAMEN PROFESIONAL)
           </span>

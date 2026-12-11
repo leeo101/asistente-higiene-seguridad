@@ -1,46 +1,53 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Recycle, ArrowLeft, Save, Truck, ShieldAlert,
   Calendar, Building, FileText, CheckCircle2
 } from 'lucide-react';
 import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
+import { safeGetLocalStorage } from '../utils/storageHelper';
+import { getWasteLocalTodayIso, normalizeHazardCode } from '../utils/hazardousWasteHelpers';
 import PremiumHeader from '../components/PremiumHeader';
 import {
-  HazardousWasteRecord, HAZARDOUS_Y_STREAMS, HAZARD_R_CODES
+  HazardousWasteRecord, HAZARDOUS_Y_STREAMS, HAZARD_H_CODES
 } from '../data/hazardousWasteData';
 import toast from 'react-hot-toast';
 
 export default function HazardousWasteForm(): React.ReactElement | null {
   const navigate = useNavigate();
+  const location = useLocation();
   const { activeCompany } = useCompany();
+  const { syncCollection } = useSync();
+  const editData = (location.state as { editData?: HazardousWasteRecord } | null)?.editData;
+  const isEdit = Boolean(editData?.id);
 
-  const [entryDate, setEntryDate] = useState(new Date().toISOString().split('T')[0]);
-  const [currentY, setCurrentY] = useState('Y8');
-  const [hazardR, setHazardR] = useState('R3');
-  const [description, setDescription] = useState('');
-  const [quantityKg, setQuantityKg] = useState<number>(200);
-  const [containerType, setContainerType] = useState<any>('drum_200l');
-  const [containerQuantity, setContainerQuantity] = useState<number>(1);
-  const [physicalState, setPhysicalState] = useState<any>('liquido');
-  const [generatorArea, setGeneratorArea] = useState('');
-  const [storageLocation, setStorageLocation] = useState('Depósito Transitorio de Residuos');
-  const [status, setStatus] = useState<any>('stored');
+  const [entryDate, setEntryDate] = useState(editData?.entryDate || getWasteLocalTodayIso());
+  const [currentY, setCurrentY] = useState(editData?.currentY || 'Y8');
+  const [hazardR, setHazardR] = useState(normalizeHazardCode(editData?.hazardR || 'H3'));
+  const [description, setDescription] = useState(editData?.description || '');
+  const [quantityKg, setQuantityKg] = useState<number>(editData?.quantityKg ?? 200);
+  const [containerType, setContainerType] = useState<any>(editData?.containerType || 'drum_200l');
+  const [containerQuantity, setContainerQuantity] = useState<number>(editData?.containerQuantity ?? 1);
+  const [physicalState, setPhysicalState] = useState<any>(editData?.physicalState || 'liquido');
+  const [generatorArea, setGeneratorArea] = useState(editData?.generatorArea || '');
+  const [storageLocation, setStorageLocation] = useState(editData?.storageLocation || 'Depósito Transitorio de Residuos');
+  const [status, setStatus] = useState<any>(editData?.status || 'stored');
 
   // Despacho / Manifiesto
-  const [manifestNumber, setManifestNumber] = useState('');
-  const [transportDate, setTransportDate] = useState('');
-  const [transporterName, setTransporterName] = useState('');
-  const [transporterCuit, setTransporterCuit] = useState('');
-  const [transporterRegistryNumber, setTransporterRegistryNumber] = useState('');
-  const [vehiclePlate, setVehiclePlate] = useState('');
+  const [manifestNumber, setManifestNumber] = useState(editData?.manifestNumber || '');
+  const [transportDate, setTransportDate] = useState(editData?.transportDate || '');
+  const [transporterName, setTransporterName] = useState(editData?.transporterName || '');
+  const [transporterCuit, setTransporterCuit] = useState(editData?.transporterCuit || '');
+  const [transporterRegistryNumber, setTransporterRegistryNumber] = useState(editData?.transporterRegistryNumber || '');
+  const [vehiclePlate, setVehiclePlate] = useState(editData?.vehiclePlate || '');
 
   // Disposición Final
-  const [disposalCertificateNumber, setDisposalCertificateNumber] = useState('');
-  const [disposalFacilityName, setDisposalFacilityName] = useState('');
-  const [disposalMethod, setDisposalMethod] = useState<any>('reciclado_regeneracion');
-  const [disposalDate, setDisposalDate] = useState('');
-  const [notes, setNotes] = useState('');
+  const [disposalCertificateNumber, setDisposalCertificateNumber] = useState(editData?.disposalCertificateNumber || '');
+  const [disposalFacilityName, setDisposalFacilityName] = useState(editData?.disposalFacilityName || '');
+  const [disposalMethod, setDisposalMethod] = useState<any>(editData?.disposalMethod || 'reciclado_regeneracion');
+  const [disposalDate, setDisposalDate] = useState(editData?.disposalDate || '');
+  const [notes, setNotes] = useState(editData?.notes || '');
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -50,19 +57,19 @@ export default function HazardousWasteForm(): React.ReactElement | null {
       return;
     }
 
-    const newRecord: HazardousWasteRecord = {
-      id: `hw_${Date.now()}`,
-      companyId: activeCompany?.id,
+    const recordToSave: HazardousWasteRecord = {
+      id: isEdit && editData ? editData.id : `hw_${Date.now()}`,
+      companyId: editData?.companyId || activeCompany?.id,
       entryDate,
       currentY,
-      hazardR,
-      description,
+      hazardR: normalizeHazardCode(hazardR),
+      description: description.trim(),
       quantityKg,
       containerType,
       containerQuantity,
       physicalState,
-      generatorArea,
-      storageLocation,
+      generatorArea: generatorArea.trim(),
+      storageLocation: storageLocation.trim(),
       status,
       manifestNumber: manifestNumber.trim() || undefined,
       transportDate: transportDate || undefined,
@@ -75,25 +82,25 @@ export default function HazardousWasteForm(): React.ReactElement | null {
       disposalMethod: status === 'disposed' ? disposalMethod : undefined,
       disposalDate: disposalDate || undefined,
       notes: notes.trim() || undefined,
-      createdAt: new Date().toISOString()
+      createdAt: isEdit && editData ? editData.createdAt : new Date().toISOString()
     };
 
-    const raw = localStorage.getItem('hazardous_waste_db');
-    let list: HazardousWasteRecord[] = [];
-    if (raw) {
-      try { list = JSON.parse(raw); } catch (e) {}
-    }
-    list.unshift(newRecord);
-    localStorage.setItem('hazardous_waste_db', JSON.stringify(list));
+    const list = safeGetLocalStorage<HazardousWasteRecord[]>('hazardous_waste_db', []);
+    const updated = isEdit
+      ? list.map(r => (r.id === recordToSave.id ? recordToSave : r))
+      : [recordToSave, ...list];
 
-    toast.success('Partida de residuo peligroso registrada con éxito');
+    localStorage.setItem('hazardous_waste_db', JSON.stringify(updated));
+    syncCollection('hazardous_waste_db', updated);
+
+    toast.success(isEdit ? 'Partida de residuo peligroso actualizada' : 'Partida de residuo peligroso registrada con éxito');
     navigate('/hazardous-waste');
   };
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900 pb-20">
       <PremiumHeader
-        title="Registrar Residuo Peligroso / Especial"
+        title={isEdit ? 'Editar Partida de Residuo Peligroso' : 'Registrar Residuo Peligroso / Especial'}
         subtitle="Asignación de corriente Y, control de acopio transitorio y trazabilidad de Manifiesto"
         badge="Ley Nac. 24.051"
       />
@@ -145,14 +152,14 @@ export default function HazardousWasteForm(): React.ReactElement | null {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                  Riesgo Principal (Código R)
+                  Característica de Peligrosidad (Código H)
                 </label>
                 <select
                   value={hazardR}
                   onChange={e => setHazardR(e.target.value)}
                   className="w-full text-xs px-3 py-2 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-100"
                 >
-                  {HAZARD_R_CODES.map(r => (
+                  {HAZARD_H_CODES.map(r => (
                     <option key={r.code} value={r.code}>{r.label}</option>
                   ))}
                 </select>

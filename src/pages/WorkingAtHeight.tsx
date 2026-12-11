@@ -6,14 +6,27 @@ import {
   FileText, Eye, Edit3, Trash2, CheckCircle2, Printer,
   XCircle, Clock, User, Users, Calendar,
   Shield, ArrowDown, Ruler, Anchor, CheckSquare,
-  BarChart3, AlertCircle, Activity, Layers, Share2, ArrowLeft, Download, Copy } from
+  BarChart3, AlertCircle, Activity, Layers, Share2, ArrowLeft, Download, Copy, ShieldAlert } from
 'lucide-react';
 import ShareModal from '../components/ShareModal';
 import WorkingAtHeightPdf from '../components/WorkingAtHeightPdf';
 import { printElementAsDocument } from '../utils/pdfHelper';
 import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
 import { usePaywall } from '../hooks/usePaywall';
+import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
+import { safeGetLocalStorage } from '../utils/storageHelper';
+import {
+  HEIGHT_PERMITS_STORAGE_KEY,
+  HEIGHT_PERMITS_LEGACY_KEY,
+  getHeightLocalTodayIso,
+  loadMergedHeightPermits,
+  permitNeedsHeightCapa,
+  filterHeightPermitsByCompany,
+  buildHeightCapaPayload,
+} from '../utils/workingAtHeightHelpers';
 import PremiumHeader from '../components/PremiumHeader';
+import AnimatedPage from '../components/AnimatedPage';
 import ConfirmModal from '../components/ConfirmModal';
 import { DataTable } from '../components/DataTable';
 
@@ -77,12 +90,15 @@ const PERMIT_STATUS = {
 };
 
 export default function WorkingAtHeight(): React.ReactElement | null {
-  const { requirePro } = usePaywall();
+  const { requirePro, isPro } = usePaywall();
+  const { activeCompany } = useCompany();
+  const { syncCollection, syncPulse } = useSync();
   const navigate = useNavigate();
-  const [permits, setPermits] = useState([]);
-  const [activePermits, setActivePermits] = useState([]);
+  const [permits, setPermits] = useState<any[]>([]);
+  const [activePermits, setActivePermits] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
+  const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' ? window.innerWidth < 768 : false);
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedPermit, setSelectedPermit] = useState(null);
   const [activeTab, setActiveTab] = useState('permits');
@@ -93,8 +109,9 @@ export default function WorkingAtHeight(): React.ReactElement | null {
   const handleDirectPrint = (item: any) => {
     requirePro(() => {
       setDirectPrintItem(item);
+      const docTitle = `PTSA_Altura_${String(item?.workerName || 'Operario').replace(/\s+/g, '_')}`;
       setTimeout(() => {
-        printElementAsDocument('working-at-height-direct-print');
+        printElementAsDocument('working-at-height-direct-print', docTitle, false);
       }, 150);
     });
   };
@@ -103,7 +120,6 @@ export default function WorkingAtHeight(): React.ReactElement | null {
     setPreviewItem(item);
   };
   const [confirmModal, setConfirmModal] = useState({ isOpen: false, payload: null as any });
-  const { isPro } = usePaywall();
 
   const [newPermit, setNewPermit] = useState({
     id: '',
@@ -134,22 +150,35 @@ export default function WorkingAtHeight(): React.ReactElement | null {
     window.scrollTo(0, 0);
     const loadData = () => {
       try {
-        const savedPermits = localStorage.getItem('working_height_permits_db');
-        const savedActive = localStorage.getItem('working_height_active_db');
-        if (savedPermits && !savedPermits.startsWith('data:')) setPermits(JSON.parse(savedPermits));
-        if (savedActive && !savedActive.startsWith('data:')) setActivePermits(JSON.parse(savedActive));
+        const merged = loadMergedHeightPermits();
+        setPermits(merged);
+        // Si existían registros en la clave legacy, consolidarlos automáticamente
+        if (localStorage.getItem(HEIGHT_PERMITS_LEGACY_KEY)) {
+          localStorage.setItem(HEIGHT_PERMITS_STORAGE_KEY, JSON.stringify(merged));
+          localStorage.removeItem(HEIGHT_PERMITS_LEGACY_KEY);
+        }
+        const savedActive = safeGetLocalStorage<any[]>('working_height_active_db', []);
+        setActivePermits(Array.isArray(savedActive) ? savedActive : []);
       } catch {}
     };
 
     loadData();
 
-    const handleStorageChange = (e) => {
-      if (e.key === 'working_height_permits_db' || e.key === 'working_height_active_db') {
+    const handleStorageChange = (e: any) => {
+      if (
+        !e.key ||
+        e.key === HEIGHT_PERMITS_STORAGE_KEY ||
+        e.key === HEIGHT_PERMITS_LEGACY_KEY ||
+        e.key === 'working_height_active_db'
+      ) {
         loadData();
       }
     };
 
     window.addEventListener('storage', handleStorageChange);
+    const handleResize = () => setIsMobile(window.innerWidth < 768);
+    handleResize();
+    window.addEventListener('resize', handleResize);
 
     const params = new URLSearchParams(window.location.search);
     if (params.get('created')) {
@@ -159,17 +188,29 @@ export default function WorkingAtHeight(): React.ReactElement | null {
 
     return () => {
       window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('resize', handleResize);
     };
-  }, []);
+  }, [syncPulse]);
 
-  const savePermits = (data) => {
-    localStorage.setItem('working_height_permits_db', JSON.stringify(data));
+  const savePermits = (data: any[]) => {
+    localStorage.setItem(HEIGHT_PERMITS_STORAGE_KEY, JSON.stringify(data));
+    syncCollection(HEIGHT_PERMITS_STORAGE_KEY, data);
     setPermits(data);
   };
 
-  const saveActivePermits = (data) => {
+  const saveActivePermits = (data: any[]) => {
     localStorage.setItem('working_height_active_db', JSON.stringify(data));
+    syncCollection('working_height_active_db', data);
     setActivePermits(data);
+  };
+
+  const handleCreateCapa = (item: any) => {
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const payload = buildHeightCapaPayload(item, activeCompany?.name);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success(`Acción Correctiva (CAPA) creada por Trabajo en Altura (${item.location || 'PTSA'})`);
   };
 
   const handleCreatePermit = () => {
@@ -241,20 +282,30 @@ export default function WorkingAtHeight(): React.ReactElement | null {
     setConfirmModal({ isOpen: false, payload: null });
   };
 
-  const filteredPermits = permits.filter((p) => {
-    const matchesSearch = p.workerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    p.location?.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = filterStatus === 'all' || p.status === filterStatus;
-    return matchesSearch && matchesStatus;
+  const companyPermits = filterHeightPermitsByCompany(permits, activeCompany);
+  const companyActivePermits = filterHeightPermitsByCompany(activePermits, activeCompany);
+
+  const filteredPermits = companyPermits.filter((p) => {
+    const matchesSearch =
+      String(p.workerName || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      String(p.location || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      String(p.workerDni || '').toLowerCase().includes(searchTerm.toLowerCase());
+    if (!matchesSearch) return false;
+    if (filterStatus === 'all') return true;
+    if (filterStatus === 'blocked') return permitNeedsHeightCapa(p);
+    return p.status === filterStatus;
   });
 
   const stats = {
-    total: permits.length,
-    active: activePermits.length,
-    completed: permits.filter((p) => p.status === 'completed').length,
-    avgHeight: permits.length > 0 ?
-    (permits.reduce((sum, p) => sum + (parseFloat(p.height) || 0), 0) / permits.length).toFixed(1) :
-    0
+    total: companyPermits.length,
+    active: companyPermits.filter((p) => p.status === 'active').length,
+    pending: companyPermits.filter((p) => p.status === 'pending' || p.status === 'draft').length,
+    completed: companyPermits.filter((p) => p.status === 'completed').length,
+    blocked: companyPermits.filter((p) => permitNeedsHeightCapa(p)).length,
+    avgHeight:
+      companyPermits.length > 0
+        ? (companyPermits.reduce((sum, p) => sum + (parseFloat(p.height) || 0), 0) / companyPermits.length).toFixed(1)
+        : 0,
   };
 
   const columns = [
@@ -311,48 +362,56 @@ export default function WorkingAtHeight(): React.ReactElement | null {
       header: 'Acciones',
       accessor: 'id',
       render: (item: any) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <button 
-            onClick={() => handlePreview(item)} 
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+          {permitNeedsHeightCapa(item) && (
+            <button
+              onClick={() => handleCreateCapa(item)}
+              title="Generar Acción Correctiva (CAPA) por bloqueo o desvío Res. SRT 61/23"
+              style={{ backgroundColor: '#e11d48', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              <ShieldAlert size={12} /> CAPA
+            </button>
+          )}
+          <button
+            onClick={() => handlePreview(item)}
             title="Vista Previa A4"
             style={{ backgroundColor: '#0284c7', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
             <Eye size={12} /> Previa A4
           </button>
 
-          <button 
-            onClick={() => handleDirectPrint(item)} 
+          <button
+            onClick={() => handleDirectPrint(item)}
             title="Imprimir PDF Directo"
             style={{ backgroundColor: '#475569', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
             <Printer size={12} /> PDF
           </button>
 
-          <button 
-            onClick={() => navigate('/working-at-height/new', { state: { editData: item } })} 
+          <button
+            onClick={() => navigate('/working-at-height/new', { state: { editData: item } })}
             style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
             <FileText size={12} /> Editar
           </button>
 
-          <button 
-            onClick={() => navigate('/working-at-height/new', { state: { duplicateData: item } })} 
+          <button
+            onClick={() => navigate('/working-at-height/new', { state: { duplicateData: item } })}
             title="Duplicar Permiso con fecha de hoy (sin firmas)"
             style={{ backgroundColor: '#6366f1', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
             <Copy size={12} /> Duplicar
           </button>
-          
-          <button 
-            onClick={() => setSelectedPermit(item)} 
+
+          <button
+            onClick={() => setSelectedPermit(item)}
             style={{ backgroundColor: '#2563eb', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
             <Eye size={12} /> Ver
           </button>
 
-          <button 
-            onClick={() => requirePro(() => setShareItem(item))} 
+          <button
+            onClick={() => requirePro(() => setShareItem(item))}
             style={{ backgroundColor: '#10b981', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
             <Share2 size={12} /> Compartir
           </button>
 
-          <button 
-            onClick={() => deletePermit(item.id)} 
+          <button
+            onClick={() => deletePermit(item.id)}
             style={{ backgroundColor: '#dc2626', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
             <Trash2 size={12} /> Eliminar
           </button>
@@ -362,8 +421,8 @@ export default function WorkingAtHeight(): React.ReactElement | null {
   ];
 
   const exportToCsv = () => {
-    if (permits.length === 0) {
-      alert('No hay permisos registrados para exportar');
+    if (companyPermits.length === 0) {
+      toast.error('No hay permisos registrados para exportar');
       return;
     }
 
@@ -386,7 +445,7 @@ export default function WorkingAtHeight(): React.ReactElement | null {
       'ESTADO'
     ];
 
-    const rows = permits.map((p: any) => [
+    const rows = companyPermits.map((p: any) => [
       `"${p.id || ''}"`,
       `"${p.cuit || ''}"`,
       `"${(p.companyName || '').replace(/"/g, '""')}"`,
@@ -410,14 +469,17 @@ export default function WorkingAtHeight(): React.ReactElement | null {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `permisos_trabajo_altura_srt61_${new Date().toISOString().split('T')[0]}.csv`);
+    link.setAttribute('download', `permisos_trabajo_altura_srt61_${getHeightLocalTodayIso()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    toast.success('Permisos de trabajo en altura exportados en CSV');
   };
 
   return (
-    <div className="container pb-[6rem]">
+    <AnimatedPage>
+      <div className="container pb-[6rem] min-h-[100vh] flex flex-col pt-4">
       {/* Modal de Previsualización A4 Realista */}
       {previewItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in">
@@ -437,16 +499,26 @@ export default function WorkingAtHeight(): React.ReactElement | null {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 <button
-                  onClick={() => requirePro(() => printElementAsDocument('working-at-height-table-preview'))}
-                  className="flex items-center gap-2 px-4 py-2 text-xs font-bold text-slate-950 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 rounded-xl shadow-lg shadow-amber-500/20 transition-all cursor-pointer"
+                  onClick={() =>
+                    requirePro(() =>
+                      printElementAsDocument(
+                        'working-at-height-table-preview',
+                        `PTSA_Altura_${String(previewItem?.workerName || 'Operario').replace(/\s+/g, '_')}`,
+                        false
+                      )
+                    )
+                  }
+                  style={{ padding: '8px 14px', minHeight: 'unset' }}
+                  className="flex items-center gap-2 text-xs font-bold text-slate-950 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 rounded-xl shadow-lg shadow-amber-500/20 transition-all cursor-pointer"
                 >
-                  <Printer size={16} /> Imprimir / PDF
+                  <Printer size={16} /> <span className="hidden sm:inline">Imprimir / PDF</span>
                 </button>
                 <button
                   onClick={() => setPreviewItem(null)}
-                  className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer"
+                  style={{ padding: 0, minHeight: 'unset' }}
+                  className="w-9 h-9 flex items-center justify-center text-slate-300 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer"
                   title="Cerrar vista previa"
                 >
                   <XCircle size={20} />
@@ -454,8 +526,8 @@ export default function WorkingAtHeight(): React.ReactElement | null {
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 sm:p-8 bg-slate-950/70 flex justify-center">
-              <div className="w-full max-w-[210mm] bg-white rounded-lg shadow-2xl overflow-hidden border border-slate-300">
+            <div className="flex-1 overflow-auto p-3 sm:p-6 bg-slate-950/70">
+              <div className="w-fit min-w-[210mm] mx-auto bg-white rounded-lg shadow-2xl overflow-hidden border border-slate-300">
                 <WorkingAtHeightPdf
                   data={previewItem}
                   customId="working-at-height-table-preview"
@@ -498,173 +570,293 @@ export default function WorkingAtHeight(): React.ReactElement | null {
         {shareItem && <WorkingAtHeightPdf data={shareItem} customId="working-at-height-share-print" />}
       </div>
       
-      <div className="no-print mb-6">
-        <PremiumHeader
-          title="Trabajo en Altura"
-          subtitle={`Res. S.R.T. N° 61/23 & Dec. 911/96 • ${activePermits.length} permisos activos`}
-          icon={<HardHat size={32} color="#ffffff" />}
-          color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)"
-        />
-      </div>
+      <PremiumHeader
+        title="Trabajo en Altura"
+        subtitle="Res. S.R.T. N° 61/23 & Dec. 911/96 • Permisos PTSA, cálculo DLC y anclajes 22 kN"
+        icon={<HardHat size={36} color="#ffffff" />}
+      />
 
-      {/* Top Summary Cards (KPIs) */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        <StatCard
-          icon={<FileText size={24} />}
-          label="Total Permisos"
-          value={stats.total}
-          color="#3B82F6"
-          gradient="linear-gradient(135deg, #3B82F6, #1D4ED8)"
-        />
-        <StatCard
-          icon={<CheckCircle2 size={24} />}
-          label="Trabajos Activos"
-          value={stats.active}
-          color="#16a34a"
-          gradient="linear-gradient(135deg, #16a34a, #059669)"
-        />
-        <StatCard
-          icon={<Ruler size={24} />}
-          label="Altura Promedio"
-          value={`${stats.avgHeight}m`}
-          color="#f59e0b"
-          gradient="linear-gradient(135deg, #f59e0b, #d97706)"
-        />
-        <StatCard
-          icon={<CheckSquare size={24} />}
-          label="Completados"
-          value={stats.completed}
-          color="#8b5cf6"
-          gradient="linear-gradient(135deg, #8b5cf6, #7c3aed)"
-        />
-      </div>
-
-      {/* Buscador y Botón Nuevo Permiso — IDÉNTICO A APTITUDES MÉDICAS */}
-      <div className="flex flex-row items-center justify-between gap-3 mt-6 mb-4">
-        {/* Input de Búsqueda */}
-        <div className="relative flex-1 max-w-xs h-[38px]">
-          <Search 
-            size={16} 
-            className="text-slate-400 pointer-events-none z-10" 
-            style={{ 
-              position: 'absolute', 
-              left: '0.75rem', 
-              top: 0, 
-              bottom: 0, 
-              marginTop: 'auto', 
-              marginBottom: 'auto', 
-              display: 'block' 
-            }} 
-          />
-          <input 
-            type="text" 
-            placeholder="Buscar trabajador o ubicación..." 
-            value={searchTerm} 
-            onChange={(e) => setSearchTerm(e.target.value)} 
-            style={{ paddingLeft: '2.25rem', paddingRight: '0.75rem', height: '38px', width: '100%', boxSizing: 'border-box', outline: 'none' }}
-            className="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-semibold text-slate-900 dark:text-white shadow-sm focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all" 
-          />
-        </div>
-
-        {/* Botón Exportar CSV y Nuevo Permiso */}
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={exportToCsv}
-            className="border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 text-slate-700 dark:text-slate-200 text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1.5 shadow-2xs cursor-pointer h-[34px]"
-          >
-            <Download size={14} className="text-emerald-600" />
-            <span>Exportar CSV</span>
-          </button>
-          <button 
-            onClick={handleCreatePermit} 
-            style={{
-              backgroundColor: '#059669',
-              color: '#ffffff',
-              border: 'none',
-              padding: '6px 14px',
-              fontSize: '12px',
-              fontWeight: '800',
-              borderRadius: '8px',
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              whiteSpace: 'nowrap',
-              height: '34px',
-              boxShadow: '0 2px 6px rgba(5, 150, 105, 0.3)'
-            }}>
-            <Plus size={14} />
-            <span>Nuevo Permiso PTSA</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Filter Tabs — IDÉNTICO A APTITUDES MÉDICAS */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs mb-4">
-        <button
+      {/* Top Summary Cards (KPIs) — Estilo Aptitudes Médicas */}
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mt-6">
+        <div
           onClick={() => setFilterStatus('all')}
-          style={{
-            backgroundColor: filterStatus === 'all' ? '#2563eb' : '#ffffff',
-            color: filterStatus === 'all' ? '#ffffff' : '#334155',
-            border: filterStatus === 'all' ? '1px solid #2563eb' : '1px solid #cbd5e1',
-            padding: '6px 12px',
-            borderRadius: '8px',
-            fontWeight: '800',
-            cursor: 'pointer'
-          }}>
-          Todos ({permits.length})
-        </button>
-        <button
+          className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+            filterStatus === 'all'
+              ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-500 shadow-md'
+              : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-blue-400'
+          }`}
+        >
+          <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 mb-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider">Total</span>
+            <HardHat size={18} />
+          </div>
+          <div className="text-2xl font-black text-slate-900 dark:text-white">{stats.total}</div>
+          <span className="text-[11px] text-slate-500">Permisos cargados</span>
+        </div>
+
+        <div
           onClick={() => setFilterStatus('active')}
-          style={{
-            backgroundColor: filterStatus === 'active' ? '#059669' : '#ffffff',
-            color: filterStatus === 'active' ? '#ffffff' : '#334155',
-            border: filterStatus === 'active' ? '1px solid #059669' : '1px solid #cbd5e1',
-            padding: '6px 12px',
-            borderRadius: '8px',
-            fontWeight: '800',
-            cursor: 'pointer'
-          }}>
-          Activos ({activePermits.length})
-        </button>
-        <button
+          className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+            filterStatus === 'active'
+              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 shadow-md'
+              : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-emerald-400'
+          }`}
+        >
+          <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 mb-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider">Activos</span>
+            <CheckCircle2 size={18} />
+          </div>
+          <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{stats.active}</div>
+          <span className="text-[11px] text-slate-500">Personal habilitado</span>
+        </div>
+
+        <div
           onClick={() => setFilterStatus('pending')}
-          style={{
-            backgroundColor: filterStatus === 'pending' ? '#d97706' : '#ffffff',
-            color: filterStatus === 'pending' ? '#ffffff' : '#334155',
-            border: filterStatus === 'pending' ? '1px solid #d97706' : '1px solid #cbd5e1',
-            padding: '6px 12px',
-            borderRadius: '8px',
-            fontWeight: '800',
-            cursor: 'pointer'
-          }}>
-          Pendientes ({permits.filter((p: any) => p.status === 'pending').length})
-        </button>
-        <button
+          className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+            filterStatus === 'pending'
+              ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 shadow-md'
+              : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-amber-400'
+          }`}
+        >
+          <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider">Pendientes</span>
+            <Clock size={18} />
+          </div>
+          <div className="text-2xl font-black text-amber-600 dark:text-amber-400">{stats.pending}</div>
+          <span className="text-[11px] text-slate-500">Por autorizar</span>
+        </div>
+
+        <div
           onClick={() => setFilterStatus('completed')}
-          style={{
-            backgroundColor: filterStatus === 'completed' ? '#8b5cf6' : '#ffffff',
-            color: filterStatus === 'completed' ? '#ffffff' : '#334155',
-            border: filterStatus === 'completed' ? '1px solid #8b5cf6' : '1px solid #cbd5e1',
-            padding: '6px 12px',
-            borderRadius: '8px',
-            fontWeight: '800',
-            cursor: 'pointer'
-          }}>
-          Completados ({permits.filter((p: any) => p.status === 'completed').length})
-        </button>
+          className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+            filterStatus === 'completed'
+              ? 'bg-purple-50 dark:bg-purple-950/40 border-purple-500 shadow-md'
+              : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-purple-400'
+          }`}
+        >
+          <div className="flex items-center justify-between text-purple-600 dark:text-purple-400 mb-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider">Completados</span>
+            <CheckSquare size={18} />
+          </div>
+          <div className="text-2xl font-black text-purple-600 dark:text-purple-400">{stats.completed}</div>
+          <span className="text-[11px] text-slate-500">Altura prom: {stats.avgHeight}m</span>
+        </div>
+
+        <div
+          onClick={() => setFilterStatus('blocked')}
+          className={`col-span-2 md:col-span-1 p-4 rounded-2xl border transition-all cursor-pointer ${
+            filterStatus === 'blocked'
+              ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-500 shadow-md'
+              : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-rose-400'
+          }`}
+        >
+          <div className="flex items-center justify-between text-rose-600 dark:text-rose-400 mb-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider">Con Alerta / Bloqueo</span>
+            <XCircle size={18} />
+          </div>
+          <div className="text-2xl font-black text-rose-600 dark:text-rose-400">{stats.blocked}</div>
+          <span className="text-[11px] text-slate-500">Requiere acción</span>
+        </div>
       </div>
 
-      {/* Tabla de Resultados — DATATABLE IDÉNTICO A APTITUDES MÉDICAS */}
-      <div className="glass-card p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
-        <DataTable
-          data={filteredPermits}
-          columns={columns}
-          hideHeader={true}
-          emptyMessage="No hay permisos de trabajo en altura cargados."
-          emptyIcon={<HardHat size={48} />}
-        />
+      {/* Buscador, Acciones, Filtros y Tabla / Tarjetas — Estilo Aptitudes Médicas */}
+      <div className="mt-6 space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          {/* Input de Búsqueda */}
+          <div className="relative flex-1 max-w-md">
+            <Search
+              size={16}
+              className="text-slate-400 pointer-events-none z-10 absolute left-3 top-1/2 -translate-y-1/2"
+            />
+            <input
+              type="text"
+              placeholder="Buscar trabajador, DNI o ubicación..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              style={{ paddingLeft: '2.25rem', marginBottom: 0 }}
+              className="w-full py-2 pr-3 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-900 dark:text-white shadow-xs focus:border-amber-500 outline-none transition-all"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={exportToCsv}
+              style={{ padding: '8px 12px', minHeight: 'unset' }}
+              className="rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold border-none cursor-pointer inline-flex items-center gap-1.5"
+            >
+              <Download size={14} /> CSV
+            </button>
+
+            <button
+              type="button"
+              onClick={handleCreatePermit}
+              style={{ padding: '8px 14px', minHeight: 'unset' }}
+              className="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold border-none cursor-pointer inline-flex items-center gap-1.5 shadow-sm"
+            >
+              <Plus size={14} /> Nuevo Permiso PTSA
+            </button>
+          </div>
+        </div>
+
+        {/* Filter Tabs (Dark Mode Safe) */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
+          {[
+            { id: 'all', label: `Todos (${stats.total})`, activeCls: 'bg-blue-600 text-white border-blue-600' },
+            { id: 'active', label: `Activos (${stats.active})`, activeCls: 'bg-emerald-600 text-white border-emerald-600' },
+            { id: 'pending', label: `Pendientes (${stats.pending})`, activeCls: 'bg-amber-500 text-white border-amber-500' },
+            { id: 'completed', label: `Completados (${stats.completed})`, activeCls: 'bg-purple-600 text-white border-purple-600' },
+            { id: 'blocked', label: `Con Alertas (${stats.blocked})`, activeCls: 'bg-rose-600 text-white border-rose-600' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setFilterStatus(tab.id)}
+              style={{ padding: '6px 12px', minHeight: 'unset' }}
+              className={`rounded-lg border font-extrabold whitespace-nowrap cursor-pointer transition-colors ${
+                filterStatus === tab.id
+                  ? tab.activeCls
+                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Vista Móvil en Tarjetas vs DataTable Desktop */}
+        {isMobile ? (
+          <div className="space-y-3">
+            {filteredPermits.length === 0 ? (
+              <div className="p-8 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center space-y-3">
+                <div className="text-xs font-bold text-slate-500">
+                  No hay permisos de trabajo en altura cargados para este filtro.
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCreatePermit}
+                  style={{ padding: '8px 16px', minHeight: 'unset' }}
+                  className="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold border-none cursor-pointer inline-flex items-center gap-1.5"
+                >
+                  <Plus size={14} /> Nuevo Permiso PTSA
+                </button>
+              </div>
+            ) : (
+              filteredPermits.map((item: any) => {
+                const st = (PERMIT_STATUS as any)[item.status] || PERMIT_STATUS.draft;
+                const wt = WORK_TYPES.find((w: any) => w.id === item.workType);
+                const dlcOk = item.isClearanceSafe !== false;
+                const needsCapa = permitNeedsHeightCapa(item);
+                return (
+                  <div
+                    key={item.id}
+                    className="p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xs space-y-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <h3 className="m-0 text-sm font-black text-slate-900 dark:text-white truncate">
+                          {item.workerName || 'Sin Nombre'}
+                        </h3>
+                        <p className="m-0 text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">
+                          📍 {item.location || 'Sin ubicación'}
+                        </p>
+                      </div>
+                      <span
+                        className="shrink-0"
+                        style={{
+                          backgroundColor: st.bg,
+                          color: st.color,
+                          border: `1px solid ${st.color}40`,
+                          padding: '3px 9px',
+                          borderRadius: '9999px',
+                          fontSize: '10px',
+                          fontWeight: '900',
+                        }}
+                      >
+                        {st.label}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900/60 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                      <span>{wt ? `${wt.icon} ${wt.name}` : '🏗️ Altura'}</span>
+                      <span>
+                        Altura: <strong>{item.height ? `${item.height}m` : '—'}</strong>
+                      </span>
+                      <span className={dlcOk ? 'text-emerald-600 dark:text-emerald-400 font-black' : 'text-rose-600 dark:text-rose-400 font-black'}>
+                        {dlcOk ? '✓ DLC OK' : '✗ DLC Insuf.'}
+                      </span>
+                      <span>{item.createdAt ? new Date(item.createdAt).toLocaleDateString('es-AR') : '—'}</span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {needsCapa && (
+                        <button
+                          onClick={() => handleCreateCapa(item)}
+                          style={{ padding: '5px 8px', minHeight: 'unset' }}
+                          className="rounded-md bg-rose-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                        >
+                          <ShieldAlert size={12} /> CAPA
+                        </button>
+                      )}
+                      <button
+                        onClick={() => handlePreview(item)}
+                        style={{ padding: '5px 8px', minHeight: 'unset' }}
+                        className="rounded-md bg-sky-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                      >
+                        <Eye size={12} /> Previa
+                      </button>
+                      <button
+                        onClick={() => handleDirectPrint(item)}
+                        style={{ padding: '5px 8px', minHeight: 'unset' }}
+                        className="rounded-md bg-teal-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                      >
+                        <Printer size={12} /> PDF
+                      </button>
+                      <button
+                        onClick={() => navigate('/working-at-height/new', { state: { editData: item } })}
+                        style={{ padding: '5px 8px', minHeight: 'unset' }}
+                        className="rounded-md bg-amber-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                      >
+                        <Edit3 size={12} /> Editar
+                      </button>
+                      <button
+                        onClick={() => navigate('/working-at-height/new', { state: { duplicateData: item } })}
+                        style={{ padding: '5px 8px', minHeight: 'unset' }}
+                        className="rounded-md bg-indigo-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                      >
+                        <Copy size={12} /> Duplicar
+                      </button>
+                      <button
+                        onClick={() => requirePro(() => setShareItem(item))}
+                        style={{ padding: '5px 8px', minHeight: 'unset' }}
+                        className="rounded-md bg-emerald-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                      >
+                        <Share2 size={12} />
+                      </button>
+                      <button
+                        onClick={() => deletePermit(item.id)}
+                        style={{ padding: '5px 8px', minHeight: 'unset' }}
+                        className="rounded-md bg-red-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        ) : (
+          <div className="glass-card p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
+            <DataTable
+              data={filteredPermits}
+              columns={columns}
+              hideHeader={true}
+              emptyMessage="No hay permisos de trabajo en altura cargados."
+              emptyIcon={<HardHat size={48} />}
+            />
+          </div>
+        )}
       </div>
 
       {/* Modal de Detalle */}
@@ -688,7 +880,8 @@ export default function WorkingAtHeight(): React.ReactElement | null {
         message="Esta acción no se puede deshacer."
         iconEmoji="🗑️"
       />
-    </div>
+      </div>
+    </AnimatedPage>
   );
 }
 

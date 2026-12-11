@@ -5,7 +5,7 @@ import {
   FileText, Eye, Edit3, Trash2, CheckCircle2,
   Calendar, Zap, Shield, AlertTriangle, BarChart3,
   Activity, Share2, Volume2, Download, User, MapPin, Clock,
-  ArrowLeft, Printer
+  ArrowLeft, Printer, ShieldAlert
 } from 'lucide-react';
 import ShareModal from '../components/ShareModal';
 import NoiseAssessmentPdf from '../components/NoiseAssessmentPdf';
@@ -16,6 +16,20 @@ import { DataTable } from '../components/DataTable';
 import AnimatedPage from '../components/AnimatedPage';
 import { downloadCSV } from '../services/exportCsv';
 import toast from 'react-hot-toast';
+import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
+import { safeGetLocalStorage } from '../utils/storageHelper';
+import { printElementAsDocument } from '../utils/pdfHelper';
+import {
+  getNoiseLocalTodayIso,
+  formatNoiseLocalDate,
+  getEffectiveNoiseLevel,
+  isNoiseProtocolCritical,
+  isNoiseProtocolInvalid,
+  countUniqueExposedWorkers,
+  filterNoiseByCompany,
+  buildNoiseCapaPayload,
+} from '../utils/noiseHelpers';
 
 // Límites según Res. MTEySS 295/03 y Res. SRT 85/12
 const NOISE_LIMITS = {
@@ -41,6 +55,8 @@ const HEARING_PROTECTION = [
 
 export default function NoiseAssessment(): React.ReactElement | null {
   const navigate = useNavigate();
+  const { activeCompany } = useCompany();
+  const { syncCollection, syncPulse } = useSync();
   const [measurements, setMeasurements] = useState<any[]>([]);
   const [workers, setWorkers] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -53,27 +69,28 @@ export default function NoiseAssessment(): React.ReactElement | null {
   useEffect(() => {
     window.scrollTo(0, 0);
     const loadData = () => {
-      const savedMeasurements = localStorage.getItem('noise_assessments_db');
-      const savedWorkers = localStorage.getItem('noise_workers_db');
-      if (savedMeasurements) {
-        try { setMeasurements(JSON.parse(savedMeasurements)); } catch (e) {}
-      }
-      if (savedWorkers) {
-        try { setWorkers(JSON.parse(savedWorkers)); } catch (e) {}
-      }
+      const savedMeasurements = safeGetLocalStorage<any[]>('noise_assessments_db', []);
+      const savedWorkers = safeGetLocalStorage<any[]>('noise_workers_db', []);
+      setMeasurements(Array.isArray(savedMeasurements) ? savedMeasurements : []);
+      setWorkers(Array.isArray(savedWorkers) ? savedWorkers : []);
     };
 
     loadData();
 
     const handleStorageChange = (e: any) => {
-      if (e.key === 'noise_assessments_db' || e.key === 'noise_workers_db') {
+      if (!e.key || e.key === 'noise_assessments_db' || e.key === 'noise_workers_db') {
         loadData();
       }
     };
 
     window.addEventListener('storage', handleStorageChange);
     return () => window.removeEventListener('storage', handleStorageChange);
-  }, []);
+  }, [syncPulse]);
+
+  const companyMeasurements = useMemo(
+    () => filterNoiseByCompany(measurements, activeCompany),
+    [measurements, activeCompany]
+  );
 
   const calculateRiskLevel = (lavg: number) => {
     if (lavg >= NOISE_LIMITS.actionLevelHigh) {
@@ -97,41 +114,62 @@ export default function NoiseAssessment(): React.ReactElement | null {
       const updated = measurements.filter((m) => m.id !== confirmModal.payload);
       setMeasurements(updated);
       localStorage.setItem('noise_assessments_db', JSON.stringify(updated));
+      syncCollection('noise_assessments_db', updated);
       toast.success('Medición de ruido eliminada correctamente');
     }
     setConfirmModal({ isOpen: false, payload: null });
   };
 
+  const handleCreateCapa = (item: any) => {
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const payload = buildNoiseCapaPayload(item);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success('Acción Correctiva (CAPA) creada por desvío de Ruido Res. SRT 85/12');
+  };
+
   const filteredMeasurements = useMemo(() => {
-    return measurements.filter((m) => {
-      const worker = String(m.workerName || '').toLowerCase();
-      const location = String(m.location || '').toLowerCase();
-      const task = String(m.task || '').toLowerCase();
+    return companyMeasurements.filter((m) => {
+      const worker = String(m.workerName || m.trabajadorNombre || '').toLowerCase();
+      const location = String(m.sector || m.location || '').toLowerCase();
+      const task = String(m.puestoTrabajo || m.task || m.tarea || '').toLowerCase();
+      const empresa = String(m.empresa || m.razonSocial || '').toLowerCase();
       const term = String(searchTerm || '').toLowerCase();
 
-      const matchesSearch = worker.includes(term) || location.includes(term) || task.includes(term);
+      const matchesSearch =
+        worker.includes(term) ||
+        location.includes(term) ||
+        task.includes(term) ||
+        empresa.includes(term);
       if (!matchesSearch) return false;
 
       if (filterType === 'critical') {
-        return (parseFloat(m.levels?.lavg) || 0) >= 85;
+        return isNoiseProtocolCritical(m) || isNoiseProtocolInvalid(m);
       }
       if (filterType !== 'all') {
         return m.type === filterType;
       }
       return true;
     });
-  }, [measurements, searchTerm, filterType]);
+  }, [companyMeasurements, searchTerm, filterType]);
 
   const stats = useMemo(() => {
-    const total = measurements.length;
-    const critical = measurements.filter((m) => (parseFloat(m.levels?.lavg) || 0) >= NOISE_LIMITS.actionLevelHigh).length;
-    const sumLavg = measurements.reduce((acc, curr) => acc + (parseFloat(curr.levels?.lavg) || 0), 0);
-    const avgLevel = total > 0 ? Math.round((sumLavg / total) * 10) / 10 : 0;
-    const workersExposed = new Set(measurements.map((m: any) => m.workerId)).size;
+    const total = companyMeasurements.length;
+    const critical = companyMeasurements.filter(
+      (m) => isNoiseProtocolCritical(m) || isNoiseProtocolInvalid(m)
+    ).length;
+    const sumLevel = companyMeasurements.reduce((acc, curr) => acc + getEffectiveNoiseLevel(curr), 0);
+    const avgLevel = total > 0 ? Math.round((sumLevel / total) * 10) / 10 : 0;
+    const workersExposed = countUniqueExposedWorkers(companyMeasurements);
     return { total, critical, avgLevel, workersExposed };
-  }, [measurements]);
+  }, [companyMeasurements]);
 
   const handleExportCSV = () => {
+    if (filteredMeasurements.length === 0) {
+      toast.error('No hay protocolos de ruido para exportar');
+      return;
+    }
     const rows = filteredMeasurements.map(item => ({
       'Empresa': item.empresa || item.razonSocial || '',
       'CUIT': item.cuit || '',
@@ -139,16 +177,16 @@ export default function NoiseAssessment(): React.ReactElement | null {
       'Puesto': item.puestoTrabajo || item.task || '',
       'Trabajador': item.workerName || item.trabajadorNombre || '',
       'CUIL': item.trabajadorCuil || '',
-      'Fecha': item.date ? new Date(item.date).toLocaleDateString('es-AR') : '',
+      'Fecha': formatNoiseLocalDate(item.date || item.fecha),
       'Tipo Medición': item.type || 'personal',
       'Nivel LAeq dB(A)': item.levels?.lavg || item.levels?.laeq || 0,
-      'Nivel LEX 8h dB(A)': item.levels?.lex8h || item.levels?.lavg || 0,
+      'Nivel LEX 8h dB(A)': getEffectiveNoiseLevel(item),
       'Dosis %': item.levels?.dose || 0,
       'EPP Auditivo': typeof item.hearingProtection === 'object' ? item.hearingProtection?.tipoEPP : (item.hearingProtection || 'Sin EPP'),
-      'Dictamen Res. SRT 85/12': item.dictamen || (parseFloat(item.levels?.lavg) > 85 ? 'SUPERA LMPE' : 'CONFORME'),
+      'Dictamen Res. SRT 85/12': item.dictamen || (isNoiseProtocolCritical(item) ? 'SUPERA LMPE (>85 dBA)' : 'CONFORME'),
       'Técnico Evaluador': item.technician || ''
     }));
-    downloadCSV(rows, `Protocolos_Ruido_SRT85_${new Date().toISOString().split('T')[0]}.csv`);
+    downloadCSV(rows, `Protocolos_Ruido_SRT85_${getNoiseLocalTodayIso()}.csv`);
     toast.success('📊 Protocolos de ruido exportados correctamente');
   };
 
@@ -160,7 +198,7 @@ export default function NoiseAssessment(): React.ReactElement | null {
       render: (item: any) => (
         <span style={{ color: '#000000', fontWeight: '900', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '4px' }}>
           <Calendar size={14} className="text-amber-500" />
-          {item.date ? new Date(item.date).toLocaleDateString('es-AR') : '-'}
+          {formatNoiseLocalDate(item.date || item.fecha)}
         </span>
       )
     },
@@ -251,9 +289,17 @@ export default function NoiseAssessment(): React.ReactElement | null {
       header: 'Dictamen Res. 85/12',
       accessor: 'dictamen',
       render: (item: any) => {
-        const lavgVal = parseFloat(item.levels?.lavg || item.levels?.laeq || 0);
-        const isCritical = lavgVal > 85;
-        const isAction = lavgVal >= 80 && lavgVal <= 85;
+        const levelVal = getEffectiveNoiseLevel(item);
+        const isInvalid = isNoiseProtocolInvalid(item);
+        const isCritical = isNoiseProtocolCritical(item);
+        const isAction = !isCritical && levelVal >= 80 && levelVal <= 85;
+        if (isInvalid) {
+          return (
+            <span style={{ backgroundColor: '#fef2f2', color: '#be123c', border: '1px solid #fda4af', padding: '4px 8px', borderRadius: '6px', fontWeight: '900', fontSize: '11px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              <AlertTriangle size={12} /> INVÁLIDA (CAL/FONDO)
+            </span>
+          );
+        }
         if (isCritical) {
           return (
             <span style={{ backgroundColor: '#fef2f2', color: '#dc2626', border: '1px solid #fca5a5', padding: '4px 8px', borderRadius: '6px', fontWeight: '900', fontSize: '11px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
@@ -278,37 +324,48 @@ export default function NoiseAssessment(): React.ReactElement | null {
     {
       header: 'Acciones',
       accessor: 'id',
-      render: (item: any) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-          <button 
-            onClick={() => setSelectedMeasurement(item)} 
-            title="Ver Protocolo Oficial Anexo I" 
-            style={{ backgroundColor: '#2563eb', color: '#ffffff', border: 'none', padding: '5px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(37, 99, 235, 0.2)' }}>
-            <FileText size={12} /> Ver PDF
-          </button>
+      render: (item: any) => {
+        const needsCapa = isNoiseProtocolCritical(item) || isNoiseProtocolInvalid(item);
+        return (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+            {needsCapa && (
+              <button
+                onClick={() => handleCreateCapa(item)}
+                title="Generar Acción Correctiva (CAPA) por desvío Res. SRT 85/12"
+                style={{ backgroundColor: '#e11d48', color: '#ffffff', border: 'none', padding: '5px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(225, 29, 72, 0.2)' }}>
+                <ShieldAlert size={12} /> CAPA
+              </button>
+            )}
+            <button
+              onClick={() => setSelectedMeasurement(item)}
+              title="Ver Protocolo Oficial Anexo I"
+              style={{ backgroundColor: '#2563eb', color: '#ffffff', border: 'none', padding: '5px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(37, 99, 235, 0.2)' }}>
+              <FileText size={12} /> Ver PDF
+            </button>
 
-          <button 
-            onClick={() => navigate('/noise-assessment/new', { state: { editData: item } })} 
-            title="Editar Medición" 
-            style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '5px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(217, 119, 6, 0.2)' }}>
-            <Edit3 size={12} /> Editar
-          </button>
+            <button
+              onClick={() => navigate('/noise-assessment/new', { state: { editData: item } })}
+              title="Editar Medición"
+              style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '5px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(217, 119, 6, 0.2)' }}>
+              <Edit3 size={12} /> Editar
+            </button>
 
-          <button 
-            onClick={() => setShareItem(item)} 
-            title="Exportar PDF o Compartir" 
-            style={{ backgroundColor: '#10b981', color: '#ffffff', border: 'none', padding: '5px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(16, 185, 129, 0.2)' }}>
-            <Share2 size={12} /> Compartir
-          </button>
+            <button
+              onClick={() => setShareItem(item)}
+              title="Exportar PDF o Compartir"
+              style={{ backgroundColor: '#10b981', color: '#ffffff', border: 'none', padding: '5px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(16, 185, 129, 0.2)' }}>
+              <Share2 size={12} /> Compartir
+            </button>
 
-          <button 
-            onClick={() => setConfirmModal({ isOpen: true, payload: item.id })} 
-            title="Eliminar Medición"
-            style={{ backgroundColor: '#dc2626', color: '#ffffff', border: 'none', padding: '5px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(220, 38, 38, 0.2)' }}>
-            <Trash2 size={12} /> Eliminar
-          </button>
-        </div>
-      )
+            <button
+              onClick={() => setConfirmModal({ isOpen: true, payload: item.id })}
+              title="Eliminar Medición"
+              style={{ backgroundColor: '#dc2626', color: '#ffffff', border: 'none', padding: '5px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(220, 38, 38, 0.2)' }}>
+              <Trash2 size={12} /> Eliminar
+            </button>
+          </div>
+        );
+      }
     }
   ];
 
@@ -316,13 +373,18 @@ export default function NoiseAssessment(): React.ReactElement | null {
     return (
       <div className="print-only-wrapper min-h-[100vh] bg-slate-900 pb-12 pt-4">
         <div className="no-print flex items-center justify-between max-w-[210mm] mx-auto mb-4 px-4">
-          <button 
-            onClick={() => setSelectedMeasurement(null)} 
+          <button
+            onClick={() => setSelectedMeasurement(null)}
             className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl font-bold text-xs cursor-pointer border border-slate-700 transition-all">
             <ArrowLeft size={16} /> Volver al Historial
           </button>
-          <button 
-            onClick={() => window.print()} 
+          <button
+            onClick={() =>
+              printElementAsDocument(
+                'noise-pdf-document',
+                `Protocolo_Ruido_SRT85_${selectedMeasurement.workerName || selectedMeasurement.trabajadorNombre || 'SRT'}`
+              )
+            }
             className="flex items-center gap-2 px-5 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-extrabold text-xs cursor-pointer shadow-lg shadow-amber-500/30 transition-all">
             <Printer size={16} /> Imprimir / PDF
           </button>
@@ -340,11 +402,11 @@ export default function NoiseAssessment(): React.ReactElement | null {
           isOpen={!!shareItem}
           open={!!shareItem}
           onClose={() => setShareItem(null)}
-          title={`Protocolo Ruido - ${shareItem?.workerName || ''}`}
-          text={shareItem ? `🔊 Protocolo de Medición de Ruido (Res. 85/12)\n👤 Trabajador: ${shareItem.workerName}\n📈 Nivel: ${shareItem.levels?.lavg} dB(A)\n📅 Fecha: ${new Date(shareItem.date).toLocaleDateString('es-AR')}` : ''}
-          rawMessage={shareItem ? `🔊 Protocolo de Medición de Ruido (Res. 85/12)\n👤 Trabajador: ${shareItem.workerName}\n📈 Nivel: ${shareItem.levels?.lavg} dB(A)\n📅 Fecha: ${new Date(shareItem.date).toLocaleDateString('es-AR')}` : ''}
-          elementIdToPrint="pdf-content"
-          fileName={`Ruido_${shareItem?.workerName || 'Protocolo'}.pdf`} 
+          title={`Protocolo Ruido - ${shareItem?.workerName || shareItem?.trabajadorNombre || ''}`}
+          text={shareItem ? `🔊 Protocolo de Medición de Ruido (Res. 85/12)\n👤 Trabajador: ${shareItem.workerName || shareItem.trabajadorNombre}\n📈 Nivel: ${getEffectiveNoiseLevel(shareItem)} dB(A)\n📅 Fecha: ${formatNoiseLocalDate(shareItem.date || shareItem.fecha)}` : ''}
+          rawMessage={shareItem ? `🔊 Protocolo de Medición de Ruido (Res. 85/12)\n👤 Trabajador: ${shareItem.workerName || shareItem.trabajadorNombre}\n📈 Nivel: ${getEffectiveNoiseLevel(shareItem)} dB(A)\n📅 Fecha: ${formatNoiseLocalDate(shareItem.date || shareItem.fecha)}` : ''}
+          elementIdToPrint="noise-pdf-document"
+          fileName={`Ruido_${shareItem?.workerName || shareItem?.trabajadorNombre || 'Protocolo'}.pdf`}
         />
 
         <div className="fixed left-0 opacity-0 top-0 pointer-events-none">

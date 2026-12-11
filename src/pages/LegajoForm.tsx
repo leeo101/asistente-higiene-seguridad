@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useCompany } from '../contexts/CompanyContext';
 import { usePaywall } from '../hooks/usePaywall';
+import toast from 'react-hot-toast';
 import { db } from '../firebase';
 import { doc, setDoc, getDoc, serverTimestamp, collection } from 'firebase/firestore';
 import SignatureCanvas from '../components/SignatureCanvas';
@@ -332,7 +334,7 @@ function AdjuntosSection({
         type="file"
         accept="image/*"
         multiple
-        onChange={handleFiles} className="none" />
+        onChange={handleFiles} className="hidden" />
 
       
       <button type="button" onClick={() => fileRef.current?.click()}
@@ -385,10 +387,10 @@ function calcTabProgress(section: Record<string, any>): number {
 }
 
 export default function LegajoForm() {
-  const { requirePro } = usePaywall();
+  const { requirePro, isPro, isAdmin } = usePaywall();
   const { id } = useParams();
   const { currentUser } = useAuth();
-  const { isPro, isAdmin } = usePaywall();
+  const { activeCompany } = useCompany();
   const hasAccess = isPro || isAdmin;
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('empresa');
@@ -411,8 +413,25 @@ export default function LegajoForm() {
 
     if (id && currentUser) {
       loadLegajo(id);
+    } else if (!id) {
+      const pd = safeGetLocalStorage<Record<string, any>>('personalData', {});
+      const proName = pd.fullName || pd.name || '';
+      const proLic = pd.matricula || pd.license || '';
+      setFormData((prev) => ({
+        ...prev,
+        empresa: {
+          ...prev.empresa,
+          razonSocial: prev.empresa.razonSocial || activeCompany?.name || '',
+          cuit: prev.empresa.cuit || activeCompany?.cuit || '',
+          domicilio: prev.empresa.domicilio || activeCompany?.address || '',
+          telefono: prev.empresa.telefono || activeCompany?.phone || '',
+          email: prev.empresa.email || activeCompany?.email || '',
+          responsableSeguridad: prev.empresa.responsableSeguridad || proName,
+          matriculaResponsable: prev.empresa.matriculaResponsable || proLic,
+        },
+      }));
     }
-  }, [id, currentUser, hasAccess, navigate]);
+  }, [id, currentUser, hasAccess, navigate, activeCompany]);
 
   const loadLegajo = async (legajoId: string) => {
     if (!currentUser) return;
@@ -455,6 +474,13 @@ export default function LegajoForm() {
 
   const handleSave = async () => {
     if (!currentUser) return;
+    const razon = String(formData.empresa.razonSocial || '').trim();
+    if (!razon) {
+      toast.error('Completá la Razón Social en la pestaña Empresa antes de guardar.');
+      setActiveTab('empresa');
+      return;
+    }
+
     setSaving(true);
     try {
       const docRef = id ?
@@ -463,14 +489,16 @@ export default function LegajoForm() {
 
       const legajoData = {
         ...formData,
-        companyName: formData.empresa.razonSocial,
-        cuit: formData.empresa.cuit,
+        companyId: activeCompany?.id || undefined,
+        companyName: razon,
+        cuit: String(formData.empresa.cuit || '').trim(),
         updatedAt: Date.now()
       };
 
       await setDoc(docRef, legajoData, { merge: true });
 
       setIsSaved(true);
+      toast.success('Legajo Técnico guardado correctamente.');
       setTimeout(() => setIsSaved(false), 3000);
 
       if (!id) {
@@ -478,7 +506,7 @@ export default function LegajoForm() {
       }
     } catch (error) {
       console.error("Error saving legajo", error);
-      alert("Error al guardar los datos");
+      toast.error('Error al guardar los datos del legajo.');
     } finally {
       setSaving(false);
     }
@@ -486,7 +514,7 @@ export default function LegajoForm() {
 
   const handleGeneratePDF = async () => {
     if (!hasAccess) {
-      alert("La exportación a PDF requiere una suscripción PRO");
+      toast.error('La exportación a PDF requiere una suscripción PRO.');
       navigate('/subscribe');
       return;
     }
@@ -537,42 +565,45 @@ export default function LegajoForm() {
   const handleSyncTrainings = () => {
     const companyName = formData.empresa.razonSocial;
     if (!companyName || companyName.trim() === '') {
-      alert("⚠️ Por favor, ingresa primero la Razón Social en la pestaña 'Empresa' para poder realizar la sincronización.");
+      toast.error('Ingresá primero la Razón Social en la pestaña Empresa para sincronizar.');
       return;
     }
 
-    const history = safeGetLocalStorage<any[]>('training_history', []);
+    const dbTrainings = safeGetLocalStorage<any[]>('ehs_trainings_db', []);
+    const legacyTrainings = safeGetLocalStorage<any[]>('training_history', []);
+    const history = [...dbTrainings, ...legacyTrainings];
     if (history.length === 0) {
-      alert("💡 No hay capacitaciones registradas en el historial general del sistema. Crea capacitaciones en el Módulo de Capacitaciones primero.");
+      toast.error('No hay capacitaciones registradas en el sistema.');
       return;
     }
 
-    const cleanName = (name) => {
+    const cleanName = (name: any) => {
       if (!name) return '';
-      return name.toLowerCase()
-                 .replace(/\s+/g, ' ')
-                 .replace(/(s\.a\.|srl|s\.r\.l\.|s\.a|sa)/g, '')
-                 .replace(/[.,/#!$%^&*;:{}=\-_~()]/g, '') // Backtick removed to prevent template string issue
-                 .trim();
+      return String(name)
+        .toLowerCase()
+        .replace(/\s+/g, ' ')
+        .replace(/(s\.a\.|srl|s\.r\.l\.|s\.a|sa)/g, '')
+        .replace(/[.,/#!$%^&*;:{}=\-_~()]/g, '')
+        .trim();
     };
 
     const cleanCompany = cleanName(companyName);
     const matches = history.filter((h) => {
-      const cleanH = cleanName(h.empresa);
+      const cleanH = cleanName(h.empresa || h.companyName || h.company);
       return cleanH && cleanCompany && (cleanH.includes(cleanCompany) || cleanCompany.includes(cleanH));
     });
 
     if (matches.length > 0) {
       const topics = Array.from(new Set(matches.map((h) => {
-        const dateStr = h.fecha ? ` (${new Date(h.fecha + 'T12:00:00Z').toLocaleDateString('es-AR')})` : '';
-        return `${h.tema}${dateStr}`;
+        const rawDate = h.fecha || h.date;
+        const dateStr = rawDate ? ` (${new Date(String(rawDate).slice(0, 10) + 'T12:00:00Z').toLocaleDateString('es-AR')})` : '';
+        return `${h.tema || h.title || 'Capacitación'}${dateStr}`;
       }))).join(' | ');
       
       handleChange('epp', 'capacitacionRealizada', topics);
-      alert(`✅ ¡Sincronización exitosa! Se encontraron e importaron ${matches.length} capacitaciones para esta empresa.`);
+      toast.success(`Sincronizadas ${matches.length} capacitaciones para ${companyName}.`);
     } else {
-      const registeredCompanies = Array.from(new Set(history.map((h) => h.empresa))).join(', ');
-      alert(`❌ No se encontraron capacitaciones asociadas a la Razón Social: "${companyName}".\n\nVerifica que coincida con las empresas registradas en tu historial: ${registeredCompanies || 'ninguna'}.`);
+      toast.error(`No se encontraron capacitaciones asociadas a "${companyName}".`);
     }
   };
 

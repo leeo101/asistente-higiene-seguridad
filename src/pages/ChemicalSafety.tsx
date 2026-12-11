@@ -15,6 +15,17 @@ import AnimatedPage from '../components/AnimatedPage';
 import { downloadCSV } from '../services/exportCsv';
 import toast from 'react-hot-toast';
 import { evaluateChemicalAgentExposure } from '../utils/srtProtocols';
+import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
+import { safeGetLocalStorage } from '../utils/storageHelper';
+import { printElementAsDocument } from '../utils/pdfHelper';
+import {
+  getChemicalLocalTodayIso,
+  formatChemicalLocalDate,
+  isHighRiskCarcinogen,
+  filterChemicalsByCompany,
+  buildChemicalCapaPayload,
+} from '../utils/chemicalSafetyHelpers';
 
 // Pictogramas GHS/SGA
 const GHS_CONFIG: Record<string, { icon: string; name: string; color: string }> = {
@@ -31,19 +42,12 @@ const GHS_CONFIG: Record<string, { icon: string; name: string; color: string }> 
   environmental: { icon: '🐟', name: 'Peligro Ambiente', color: '#16a34a' }
 };
 
-const formatDateSafe = (dateVal: any): string => {
-  if (!dateVal) return '-';
-  try {
-    const d = new Date(dateVal);
-    if (isNaN(d.getTime())) return String(dateVal);
-    return d.toLocaleDateString('es-AR');
-  } catch (e) {
-    return String(dateVal || '-');
-  }
-};
+const formatDateSafe = (dateVal: any): string => formatChemicalLocalDate(dateVal);
 
 export default function ChemicalSafety(): React.ReactElement | null {
   const navigate = useNavigate();
+  const { activeCompany } = useCompany();
+  const { syncCollection, syncPulse } = useSync();
   const [chemicals, setChemicals] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterCategory, setFilterCategory] = useState('all');
@@ -54,18 +58,14 @@ export default function ChemicalSafety(): React.ReactElement | null {
   useEffect(() => {
     window.scrollTo(0, 0);
     const loadChemicals = () => {
-      const saved = localStorage.getItem('chemical_safety_db');
-      if (saved) {
-        try {
-          setChemicals(JSON.parse(saved));
-        } catch (e) {}
-      }
+      const parsed = safeGetLocalStorage<any[]>('chemical_safety_db', []);
+      setChemicals(Array.isArray(parsed) ? parsed : []);
     };
 
     loadChemicals();
 
     const handleStorageChange = (e: any) => {
-      if (e.key === 'chemical_safety_db') {
+      if (!e.key || e.key === 'chemical_safety_db') {
         loadChemicals();
       }
     };
@@ -74,11 +74,26 @@ export default function ChemicalSafety(): React.ReactElement | null {
     return () => {
       window.removeEventListener('storage', handleStorageChange);
     };
-  }, []);
+  }, [syncPulse]);
 
   const saveToStorage = (updated: any[]) => {
     setChemicals(updated);
     localStorage.setItem('chemical_safety_db', JSON.stringify(updated));
+    syncCollection('chemical_safety_db', updated);
+  };
+
+  const companyChemicals = useMemo(
+    () => filterChemicalsByCompany(chemicals, activeCompany),
+    [chemicals, activeCompany]
+  );
+
+  const handleCreateCapa = (item: any) => {
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const payload = buildChemicalCapaPayload(item);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success(`Acción Correctiva (CAPA) creada por agente químico ${item.name || ''}`);
   };
 
   const handleDelete = (id: string) => {
@@ -111,7 +126,7 @@ export default function ChemicalSafety(): React.ReactElement | null {
   };
 
   const filteredChemicals = useMemo(() => {
-    return chemicals.filter((c) => {
+    return companyChemicals.filter((c) => {
       const name = String(c.name || '').toLowerCase();
       const cas = String(c.casNumber || '').toLowerCase();
       const supplier = String(c.supplier || '').toLowerCase();
@@ -146,7 +161,7 @@ export default function ChemicalSafety(): React.ReactElement | null {
       }
       return true;
     });
-  }, [chemicals, searchTerm, filterCategory]);
+  }, [companyChemicals, searchTerm, filterCategory]);
 
   const handleExportCSV = () => {
     if (filteredChemicals.length === 0) {
@@ -183,7 +198,7 @@ export default function ChemicalSafety(): React.ReactElement | null {
       };
     });
 
-    downloadCSV(rows, `Contaminantes_Quimicos_Res_295_03_SGA_${new Date().toISOString().split('T')[0]}.csv`);
+    downloadCSV(rows, `Contaminantes_Quimicos_Res_295_03_SGA_${getChemicalLocalTodayIso()}.csv`);
     toast.success('📊 Inventario y protocolo químico exportado');
   };
 
@@ -258,8 +273,10 @@ export default function ChemicalSafety(): React.ReactElement | null {
           cmp: Number(item.cmp || 0),
           concentracionMedida: Number(item.concentracionMedida || 0),
           unidadMedicion: item.unidadMedicion,
-          viaDermica: item.viaDermica
+          viaDermica: item.viaDermica,
+          carcinogenicidad: item.carcinogenicidad
         });
+        const isCarcinogen = isHighRiskCarcinogen(item.carcinogenicidad);
 
         const bg = exp.superaCMP ? '#fee2e2' : exp.alcanzaNivelAccion ? '#fef3c7' : '#dcfce7';
         const color = exp.superaCMP ? '#dc2626' : exp.alcanzaNivelAccion ? '#d97706' : '#15803d';
@@ -279,6 +296,11 @@ export default function ChemicalSafety(): React.ReactElement | null {
               {item.viaDermica && (
                 <span className="bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded text-[9px] font-black uppercase">
                   Skin
+                </span>
+              )}
+              {isCarcinogen && (
+                <span className="bg-purple-600 text-white px-1.5 py-0.5 rounded text-[9px] font-black uppercase">
+                  {String(item.carcinogenicidad).slice(0, 2)}
                 </span>
               )}
             </div>
@@ -304,36 +326,56 @@ export default function ChemicalSafety(): React.ReactElement | null {
     {
       header: 'Acciones',
       accessor: 'id',
-      render: (item: any) => (
-        <div className="flex items-center gap-1.5">
-          <button
-            onClick={() => navigate('/chemical-safety/new', { state: { editData: item } })}
-            title="Editar Sustancia"
-            style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none' }}
-            className="p-1.5 rounded-lg text-xs font-bold cursor-pointer hover:opacity-90 transition-opacity flex items-center gap-1"
-          >
-            <Edit3 size={13} /> Editar
-          </button>
+      render: (item: any) => {
+        const exp = evaluateChemicalAgentExposure({
+          cmp: Number(item.cmp || 0),
+          concentracionMedida: Number(item.concentracionMedida || 0),
+          unidadMedicion: item.unidadMedicion,
+          viaDermica: item.viaDermica,
+          carcinogenicidad: item.carcinogenicidad
+        });
+        const needsCapa = exp.superaCMP || exp.alcanzaNivelAccion || isHighRiskCarcinogen(item.carcinogenicidad);
+        return (
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {needsCapa && (
+              <button
+                onClick={() => handleCreateCapa(item)}
+                title="Generar Acción Correctiva (CAPA) Res. MTEySS 295/03"
+                style={{ backgroundColor: '#e11d48', color: '#ffffff', border: 'none' }}
+                className="p-1.5 rounded-lg text-xs font-bold cursor-pointer hover:opacity-90 transition-opacity flex items-center gap-1"
+              >
+                <ShieldAlert size={13} /> CAPA
+              </button>
+            )}
+            <button
+              onClick={() => navigate('/chemical-safety/new', { state: { editData: item } })}
+              title="Editar Sustancia"
+              style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none' }}
+              className="p-1.5 rounded-lg text-xs font-bold cursor-pointer hover:opacity-90 transition-opacity flex items-center gap-1"
+            >
+              <Edit3 size={13} /> Editar
+            </button>
 
-          <button
-            onClick={() => setSelectedChemical(item)}
-            title="Ver / Imprimir PDF Oficial"
-            style={{ backgroundColor: '#2563eb', color: '#ffffff', border: 'none' }}
-            className="p-1.5 rounded-lg text-xs font-bold cursor-pointer hover:opacity-90 transition-opacity flex items-center gap-1"
-          >
-            <Eye size={13} /> PDF
-          </button>
+            <button
+              onClick={() => setSelectedChemical(item)}
+              title="Ver / Imprimir PDF Oficial"
+              style={{ backgroundColor: '#2563eb', color: '#ffffff', border: 'none' }}
+              className="p-1.5 rounded-lg text-xs font-bold cursor-pointer hover:opacity-90 transition-opacity flex items-center gap-1"
+            >
+              <Eye size={13} /> PDF
+            </button>
 
-          <button
-            onClick={() => handleDelete(item.id)}
-            title="Eliminar Sustancia"
-            style={{ backgroundColor: 'rgba(239, 68, 68, 0.1)', color: '#dc2626', border: 'none' }}
-            className="p-1.5 rounded-lg cursor-pointer hover:opacity-80 transition-opacity flex items-center"
-          >
-            <Trash2 size={15} />
-          </button>
-        </div>
-      )
+            <button
+              onClick={() => handleDelete(item.id)}
+              title="Eliminar Sustancia"
+              style={{ backgroundColor: 'rgba(239, 68, 68, 0.1)', color: '#dc2626', border: 'none' }}
+              className="p-1.5 rounded-lg cursor-pointer hover:opacity-80 transition-opacity flex items-center"
+            >
+              <Trash2 size={15} />
+            </button>
+          </div>
+        );
+      }
     }
   ];
 
@@ -350,19 +392,19 @@ export default function ChemicalSafety(): React.ReactElement | null {
                 </h3>
                 <div className="flex gap-2">
                   <button
-                    onClick={() => {
-                      const element = document.getElementById('pdf-modal-content');
-                      if (element) {
-                        window.print();
-                      }
-                    }}
-                    className="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-bold flex items-center gap-1.5"
+                    onClick={() =>
+                      printElementAsDocument(
+                        'pdf-modal-content',
+                        `Protocolo_Quimico_${selectedChemical.name || 'SGA'}`
+                      )
+                    }
+                    className="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                   >
                     <FileText size={14} /> Imprimir / Guardar PDF
                   </button>
                   <button
                     onClick={() => setSelectedChemical(null)}
-                    className="px-3 py-1.5 bg-slate-200 text-slate-800 rounded-lg text-xs font-bold"
+                    className="px-3 py-1.5 bg-slate-200 text-slate-800 rounded-lg text-xs font-bold cursor-pointer"
                   >
                     Cerrar
                   </button>
@@ -395,7 +437,7 @@ export default function ChemicalSafety(): React.ReactElement | null {
               <span className="text-xs font-bold uppercase tracking-wider">Total Sustancias</span>
               <FlaskConical size={18} />
             </div>
-            <div className="text-2xl font-black text-blue-600 dark:text-blue-400">{chemicals.length}</div>
+            <div className="text-2xl font-black text-blue-600 dark:text-blue-400">{companyChemicals.length}</div>
           </div>
 
           <div
@@ -411,7 +453,7 @@ export default function ChemicalSafety(): React.ReactElement | null {
               <ShieldAlert size={18} />
             </div>
             <div className="text-2xl font-black text-rose-600 dark:text-rose-400">
-              {chemicals.filter((c) => getHazardLevel(c).level === 'critical').length}
+              {companyChemicals.filter((c) => getHazardLevel(c).level === 'critical').length}
             </div>
           </div>
 
@@ -428,7 +470,7 @@ export default function ChemicalSafety(): React.ReactElement | null {
               <Activity size={18} />
             </div>
             <div className="text-2xl font-black text-purple-600 dark:text-purple-400">
-              {chemicals.filter((c) => c.viaDermica || c.pictograms?.includes('carcinogenic') || c.pictograms?.includes('toxic')).length}
+              {companyChemicals.filter((c) => c.viaDermica || c.pictograms?.includes('carcinogenic') || c.pictograms?.includes('toxic')).length}
             </div>
           </div>
 
@@ -445,7 +487,7 @@ export default function ChemicalSafety(): React.ReactElement | null {
               <AlertTriangle size={18} />
             </div>
             <div className="text-2xl font-black text-amber-600 dark:text-amber-400">
-              {chemicals.filter((c) => c.pictograms?.includes('flammable') || c.pictograms?.includes('explosive')).length}
+              {companyChemicals.filter((c) => c.pictograms?.includes('flammable') || c.pictograms?.includes('explosive')).length}
             </div>
           </div>
         </div>

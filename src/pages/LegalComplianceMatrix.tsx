@@ -7,10 +7,11 @@ import {
   FileSpreadsheet, Eye, X, ShieldCheck, Printer, Check,
   Sparkles, Info, ChevronRight, Ban, Edit3, Filter,
   Building, Zap, Flame, Sun, Volume2, FlaskConical,
-  Award, AlertOctagon, HelpCircle
+  Award, AlertOctagon, HelpCircle, ClipboardList
 } from 'lucide-react';
 import { useCompany } from '../contexts/CompanyContext';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useSync } from '../contexts/SyncContext';
 import PremiumHeader from '../components/PremiumHeader';
 import AnimatedPage from '../components/AnimatedPage';
 import ConfirmModal from '../components/ConfirmModal';
@@ -25,12 +26,37 @@ import {
 } from '../data/legalMatrixData';
 import { generateLegalCompliancePdf } from '../utils/legalMatrixPdfGenerator';
 import { getSavedProfessionalData } from '../utils/jsPdfSignatureHelper';
+import { getLocalTodayIso } from '../utils/dateHelper';
+import { safeGetLocalStorage, safeJsonParse } from '../utils/storageHelper';
+import {
+  evaluateDeadlineStatus,
+  computeLegalMatrixMetrics,
+  buildLegalMatrixCsv,
+  buildLegalCapaPayload,
+} from '../utils/legalMatrixHelpers';
 import SignatureCanvas from '../components/SignatureCanvas';
+
+const INITIAL_NEW_REQ_FORM: Partial<LegalRequirement> = {
+  category: 'instalaciones_edilicia',
+  normative: '',
+  articles: '',
+  jurisdiction: 'nacional',
+  title: '',
+  obligationDescription: '',
+  requiredEvidence: '',
+  periodicity: 'anual',
+  status: 'conforme',
+  evidenceNotes: '',
+  actionPlan: '',
+  deadlineDate: '',
+  responsiblePerson: ''
+};
 
 export default function LegalComplianceMatrix(): React.ReactElement | null {
   const navigate = useNavigate();
   const { activeCompany } = useCompany();
   const { countryNorms, adaptText } = useLanguage();
+  const { syncCollection, syncPulse } = useSync();
 
   // Estados
   const [requirements, setRequirements] = useState<LegalRequirement[]>([]);
@@ -43,21 +69,7 @@ export default function LegalComplianceMatrix(): React.ReactElement | null {
   const [editingReq, setEditingReq] = useState<LegalRequirement | null>(null);
 
   const [showNewModal, setShowNewModal] = useState(false);
-  const [newReqForm, setNewReqForm] = useState<Partial<LegalRequirement>>({
-    category: 'instalaciones_edilicia',
-    normative: '',
-    articles: '',
-    jurisdiction: 'nacional',
-    title: '',
-    obligationDescription: '',
-    requiredEvidence: '',
-    periodicity: 'anual',
-    status: 'conforme',
-    evidenceNotes: '',
-    actionPlan: '',
-    deadlineDate: '',
-    responsiblePerson: ''
-  });
+  const [newReqForm, setNewReqForm] = useState<Partial<LegalRequirement>>(INITIAL_NEW_REQ_FORM);
 
   const [showPdfModal, setShowPdfModal] = useState(false);
   const [auditorSignature, setAuditorSignature] = useState<string | null>(null);
@@ -79,61 +91,59 @@ export default function LegalComplianceMatrix(): React.ReactElement | null {
     return activeCompany ? `legal_matrix_db_${activeCompany.id}` : 'legal_matrix_db_default';
   }, [activeCompany]);
 
-  // Carga inicial
+  // Sincronizar establecimiento por defecto con empresa activa
+  useEffect(() => {
+    if (activeCompany?.name) {
+      setPdfForm((prev) => ({
+        ...prev,
+        establishmentName: activeCompany.address
+          ? `${activeCompany.name} — ${activeCompany.address}`
+          : activeCompany.name,
+      }));
+    }
+  }, [activeCompany]);
+
+  // Carga inicial + sincronización entre pestañas y nube
   useEffect(() => {
     window.scrollTo(0, 0);
-    const raw = localStorage.getItem(storageKey);
-    if (raw) {
-      try {
-        setRequirements(JSON.parse(raw));
-      } catch (e) {
+    const loadFromStorage = () => {
+      const raw = localStorage.getItem(storageKey);
+      if (raw !== null) {
+        const parsed = safeJsonParse<LegalRequirement[]>(raw, DEFAULT_LEGAL_REQUIREMENTS);
+        setRequirements(Array.isArray(parsed) ? parsed : DEFAULT_LEGAL_REQUIREMENTS);
+      } else {
         setRequirements(DEFAULT_LEGAL_REQUIREMENTS);
+        localStorage.setItem(storageKey, JSON.stringify(DEFAULT_LEGAL_REQUIREMENTS));
       }
-    } else {
-      setRequirements(DEFAULT_LEGAL_REQUIREMENTS);
-      localStorage.setItem(storageKey, JSON.stringify(DEFAULT_LEGAL_REQUIREMENTS));
-    }
-  }, [storageKey]);
+    };
 
-  // Guardado
+    loadFromStorage();
+    const handleStorage = (ev: StorageEvent) => {
+      if (ev.key === storageKey) loadFromStorage();
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [storageKey, syncPulse]);
+
+  // Guardado con sincronización en la nube
   const saveRequirements = (data: LegalRequirement[]) => {
     setRequirements(data);
     localStorage.setItem(storageKey, JSON.stringify(data));
+    syncCollection(storageKey, data);
   };
 
-  // Cálculo de Métricas y KPIs
-  const metrics = useMemo(() => {
-    const applicable = requirements.filter(r => r.status !== 'no_aplica');
-    const conformes = applicable.filter(r => r.status === 'conforme').length;
-    const noConformes = applicable.filter(r => r.status === 'no_conforme').length;
-    const enProceso = applicable.filter(r => r.status === 'en_proceso').length;
-    const noAplica = requirements.filter(r => r.status === 'no_aplica').length;
-
-    const complianceRate = applicable.length > 0
-      ? Math.round((conformes / applicable.length) * 100)
-      : 100;
-
-    const isHighRisk = complianceRate < 65;
-    const isModerateRisk = complianceRate >= 65 && complianceRate < 85;
-
-    return {
-      total: requirements.length,
-      applicableCount: applicable.length,
-      conformes,
-      noConformes,
-      enProceso,
-      noAplica,
-      complianceRate,
-      isHighRisk,
-      isModerateRisk
-    };
-  }, [requirements]);
+  // Cálculo de Métricas y KPIs (incluye plazos vencidos y por vencer)
+  const metrics = useMemo(() => computeLegalMatrixMetrics(requirements), [requirements]);
 
   // Filtro
   const filteredRequirements = useMemo(() => {
     return requirements.filter(req => {
       if (selectedCategory !== 'all' && req.category !== selectedCategory) return false;
-      if (selectedStatus !== 'all' && req.status !== selectedStatus) return false;
+      if (selectedStatus === 'vencidos') {
+        if (evaluateDeadlineStatus(req.deadlineDate, req.status).status !== 'overdue') return false;
+      } else if (selectedStatus !== 'all' && req.status !== selectedStatus) {
+        return false;
+      }
 
       if (searchTerm.trim()) {
         const q = searchTerm.toLowerCase();
@@ -207,7 +217,26 @@ export default function LegalComplianceMatrix(): React.ReactElement | null {
 
     saveRequirements([newReq, ...requirements]);
     toast.success('Requisito legal incorporado a la matriz');
+    setNewReqForm(INITIAL_NEW_REQ_FORM);
     setShowNewModal(false);
+  };
+
+  // Generar CAPA desde incumplimiento(s) legal(es)
+  const handleCreateCapa = (items: LegalRequirement[]) => {
+    if (items.length === 0) {
+      toast('No hay requisitos no conformes para generar CAPA');
+      return;
+    }
+    const payload = buildLegalCapaPayload(items, activeCompany?.name);
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success(
+      items.length === 1
+        ? 'Acción Correctiva (CAPA) generada para este requisito'
+        : `Acción Correctiva (CAPA) generada para ${items.length} incumplimiento(s)`
+    );
   };
 
   // Eliminación
@@ -236,50 +265,23 @@ export default function LegalComplianceMatrix(): React.ReactElement | null {
       auditorLicense: pdfForm.auditorLicense,
       auditorSignature: auditorSignature || undefined,
       representativeSignature: representativeSignature || undefined,
-      auditDate: new Date().toISOString().split('T')[0],
+      auditDate: getLocalTodayIso(),
       requirements: adaptedReqs
     });
     toast.success('Informe Oficial de Conformidad Legal generado en PDF');
     setShowPdfModal(false);
   };
 
-  // Exportar CSV
+  // Exportar CSV con BOM UTF-8 y fecha local
   const handleExportCsv = () => {
-    const headers = [
-      'ID',
-      'CATEGORIA',
-      'NORMATIVA',
-      'ARTICULOS',
-      'REQUISITO',
-      'FRECUENCIA',
-      'ESTADO',
-      'EVIDENCIA_OBJETIVA',
-      'PLAN_ACCION',
-      'PLAZO',
-      'RESPONSABLE'
-    ];
-
-    const rows = requirements.map(r => [
-      `"${r.id}"`,
-      `"${r.categoryLabel}"`,
-      `"${r.normative}"`,
-      `"${r.articles}"`,
-      `"${r.title.replace(/"/g, '""')}"`,
-      `"${r.periodicity}"`,
-      `"${r.status}"`,
-      `"${(r.evidenceNotes || '').replace(/"/g, '""')}"`,
-      `"${(r.actionPlan || '').replace(/"/g, '""')}"`,
-      `"${r.deadlineDate || ''}"`,
-      `"${(r.responsiblePerson || '').replace(/"/g, '""')}"`
-    ]);
-
-    const csvContent = [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+    const csvContent = buildLegalMatrixCsv(requirements);
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `Matriz_Cumplimiento_Legal_${new Date().toISOString().split('T')[0]}.csv`;
+    link.download = `Matriz_Cumplimiento_Legal_${getLocalTodayIso()}.csv`;
     link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     toast.success('Matriz exportada a archivo CSV');
   };
 
@@ -354,7 +356,7 @@ export default function LegalComplianceMatrix(): React.ReactElement | null {
                     Evaluación sistemática de obligaciones legales aplicables al establecimiento según {countryNorms.general}, {countryNorms.decree}, resoluciones de {countryNorms.authority} y Cláusula 9.1.2 de la Norma ISO 45001.
                   </p>
 
-                  <div className="flex items-center gap-3 pt-2 text-xs font-semibold">
+                  <div className="flex items-center gap-3 flex-wrap pt-2 text-xs font-semibold">
                     <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
                       <CheckCircle2 className="w-4 h-4" /> {metrics.conformes} Conformes
                     </span>
@@ -364,6 +366,15 @@ export default function LegalComplianceMatrix(): React.ReactElement | null {
                     <span className="text-red-600 dark:text-red-400 flex items-center gap-1">
                       <AlertTriangle className="w-4 h-4" /> {metrics.noConformes} No Conformes
                     </span>
+                    {metrics.overdueCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedStatus('vencidos')}
+                        className="text-rose-700 dark:text-rose-300 bg-rose-100 dark:bg-rose-900/40 px-2 py-0.5 rounded-full flex items-center gap-1 font-bold hover:underline cursor-pointer"
+                      >
+                        <AlertOctagon className="w-3.5 h-3.5" /> {metrics.overdueCount} Plazo(s) Vencido(s)
+                      </button>
+                    )}
                     <span className="text-slate-400 flex items-center gap-1">
                       <Ban className="w-4 h-4" /> {metrics.noAplica} No Aplica
                     </span>
@@ -373,6 +384,15 @@ export default function LegalComplianceMatrix(): React.ReactElement | null {
 
               {/* Botón rápido de acción */}
               <div className="flex flex-col sm:flex-row gap-2 shrink-0">
+                {metrics.noConformes > 0 && (
+                  <button
+                    onClick={() => handleCreateCapa(requirements.filter((r) => r.status === 'no_conforme'))}
+                    className="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer"
+                  >
+                    <ClipboardList className="w-4 h-4" />
+                    Generar CAPA ({metrics.noConformes})
+                  </button>
+                )}
                 <button
                   onClick={() => setShowPdfModal(true)}
                   className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer"
@@ -420,6 +440,7 @@ export default function LegalComplianceMatrix(): React.ReactElement | null {
                 <option value="conforme">Conformes (Cumple)</option>
                 <option value="en_proceso">En Proceso (Con Plan)</option>
                 <option value="no_conforme">No Conformes (Desvío)</option>
+                <option value="vencidos">Plazos Vencidos ({metrics.overdueCount})</option>
                 <option value="no_aplica">No Aplica</option>
               </select>
 
@@ -457,6 +478,7 @@ export default function LegalComplianceMatrix(): React.ReactElement | null {
                 const isNoConforme = req.status === 'no_conforme';
                 const isEnProceso = req.status === 'en_proceso';
                 const isNoAplica = req.status === 'no_aplica';
+                const deadlineEval = evaluateDeadlineStatus(req.deadlineDate, req.status);
 
                 return (
                   <div
@@ -485,6 +507,16 @@ export default function LegalComplianceMatrix(): React.ReactElement | null {
                           <span className="text-[10px] uppercase font-bold text-slate-400">
                             • Frecuencia: {req.periodicity}
                           </span>
+                          {deadlineEval.status === 'overdue' && (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300 flex items-center gap-1">
+                              <AlertOctagon className="w-3 h-3" /> Plazo vencido ({Math.abs(deadlineEval.diffDays || 0)}d)
+                            </span>
+                          )}
+                          {deadlineEval.status === 'due_soon' && (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 flex items-center gap-1">
+                              <Clock className="w-3 h-3" /> Vence en {deadlineEval.diffDays}d
+                            </span>
+                          )}
                         </div>
 
                         <h4 className="text-sm font-black text-slate-900 dark:text-white">
@@ -580,14 +612,25 @@ export default function LegalComplianceMatrix(): React.ReactElement | null {
                         </div>
 
                         {/* Botones de acción */}
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 flex-wrap justify-end">
                           <button
                             onClick={() => handleOpenEdit(req)}
-                            className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-500/10 hover:text-blue-600 text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1 transition-all"
+                            className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-500/10 hover:text-blue-600 text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1 transition-all cursor-pointer"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                             Evidencia / Plan
                           </button>
+
+                          {isNoConforme && (
+                            <button
+                              onClick={() => handleCreateCapa([req])}
+                              title="Crear Acción Correctiva (CAPA) para este incumplimiento"
+                              className="px-2.5 py-1.5 rounded-xl bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-900/50 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900/60 text-xs font-bold flex items-center gap-1 transition-all cursor-pointer"
+                            >
+                              <ClipboardList className="w-3.5 h-3.5" />
+                              CAPA
+                            </button>
+                          )}
 
                           {req.custom && (
                             <button

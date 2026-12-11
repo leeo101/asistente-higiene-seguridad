@@ -1,16 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { usePaywall } from '../hooks/usePaywall';
 import { useNavigate } from 'react-router-dom';
 import {
   BarChart3, TrendingUp, TrendingDown, Shield, AlertTriangle,
   Clock, Users, Calendar, RefreshCw, Info, Target, Activity,
-  ChevronDown, ChevronUp, Save, Printer, X, ArrowLeft } from
+  ChevronDown, ChevronUp, Save, Printer, X, ArrowLeft, Download } from
 'lucide-react';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
   Legend, ResponsiveContainer, BarChart, Bar, ReferenceLine } from
 'recharts';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useSync } from '../contexts/SyncContext';
+import { useCompany } from '../contexts/CompanyContext';
 import Breadcrumbs from '../components/Breadcrumbs';
 import PremiumHeader from '../components/PremiumHeader';
 import ConfirmModal from '../components/ConfirmModal';
@@ -19,47 +21,20 @@ import { Sparkles, Loader2 } from 'lucide-react';
 import { API_BASE_URL } from '../config';
 import { auth } from '../firebase';
 import ExecutiveBiDashboardWidget from '../components/ExecutiveBiDashboardWidget';
+import { downloadCSV } from '../services/exportCsv';
+import { safeGetLocalStorage } from '../utils/storageHelper';
+import {
+  type KPIEntry,
+  calcKpiMetrics,
+  getPeriodLabel,
+  filterKpisByCompany,
+  summarizeAccidentsForPeriod,
+  calculateDaysSinceLastAccident,
+  calculateAccumulatedKpis,
+  buildKpiCsvRows,
+} from '../utils/safetyKpiHelpers';
 
 const STORAGE_KEY = 'ehs_kpi_data';
-
-interface KPIEntry {
-  id: string;
-  period: string; // "2024-03"
-  label: string; // "Mar 2024"
-  horasTrabajadas: number;
-  numeroDeTrabajadores: number;
-  accidentesConBaja: number;
-  accidentesSinBaja: number;
-  diasPerdidos: number;
-  enfermedadesProfesionales: number;
-  createdAt: string;
-}
-
-interface KPIMetrics {
-  indiceFrecuencia: number; // IF
-  indiceGravedad: number; // IG
-  indiceFrecuenciaAusentismo: number; // IFCA
-  tasaIncidencia: number;
-  diasSinAccidentes: number;
-}
-
-function calcMetrics(entry: KPIEntry): KPIMetrics {
-  const millon = 1_000_000;
-  const mil = 1_000;
-  const horas = entry.horasTrabajadas || 0;
-  const trabajadores = entry.numeroDeTrabajadores || 1;
-  const conBaja = entry.accidentesConBaja || 0;
-  const total = conBaja + (entry.accidentesSinBaja || 0);
-  const dias = entry.diasPerdidos || 0;
-
-  return {
-    indiceFrecuencia: horas > 0 ? parseFloat((total * millon / horas).toFixed(2)) : 0,
-    indiceGravedad: horas > 0 ? parseFloat((dias * mil / horas).toFixed(2)) : 0,
-    indiceFrecuenciaAusentismo: horas > 0 ? parseFloat((conBaja * millon / horas).toFixed(2)) : 0,
-    tasaIncidencia: parseFloat((conBaja * mil / trabajadores).toFixed(2)),
-    diasSinAccidentes: 0
-  };
-}
 
 const infoTexts: Record<string, string> = {
   indiceFrecuencia: 'Índice de Frecuencia Total (IF): Total de accidentes (con y sin baja) × 1.000.000 / horas trabajadas.',
@@ -111,26 +86,17 @@ function KPICard({ title, value, unit, icon: Icon, color, gradient, infoKey, tre
 
 }
 
-const PERIOD_LABELS: Record<string, string> = {
-  '01': 'Ene', '02': 'Feb', '03': 'Mar', '04': 'Abr',
-  '05': 'May', '06': 'Jun', '07': 'Jul', '08': 'Ago',
-  '09': 'Sep', '10': 'Oct', '11': 'Nov', '12': 'Dic'
-};
-
-function getPeriodLabel(period: string) {
-  const [year, month] = period.split('-');
-  return `${PERIOD_LABELS[month] || month} ${year}`;
-}
-
 export default function SafetyKPIs(): React.ReactElement {
   const { requirePro } = usePaywall();
   useDocumentTitle('KPIs de Seguridad');
   const navigate = useNavigate();
+  const { syncCollection, syncPulse } = useSync();
+  const { activeCompany } = useCompany();
 
   const [entries, setEntries] = useState<KPIEntry[]>([]);
+  const [accidentsHistory, setAccidentsHistory] = useState<any[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<KPIEntry | null>(null);
-  const [expandedInfo, setExpandedInfo] = useState('');
   const [confirmModal, setConfirmModal] = useState({
     isOpen: false,
     title: '',
@@ -169,6 +135,34 @@ export default function SafetyKPIs(): React.ReactElement {
     }
   }, []);
 
+  const loadData = () => {
+    const parsed = safeGetLocalStorage<KPIEntry[]>(STORAGE_KEY, []);
+    setEntries([...parsed].sort((a, b) => a.period.localeCompare(b.period)));
+    setAccidentsHistory(safeGetLocalStorage<any[]>('accident_history', []));
+  };
+
+  useEffect(() => {
+    loadData();
+  }, [syncPulse]);
+
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key || e.key === STORAGE_KEY || e.key === 'accident_history') loadData();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
+  const companyEntries = useMemo(
+    () => filterKpisByCompany(entries, activeCompany),
+    [entries, activeCompany]
+  );
+
+  const accumulated = useMemo(
+    () => calculateAccumulatedKpis(companyEntries),
+    [companyEntries]
+  );
+
   const handlePredict = async () => {
     try {
       requirePro(async () => {
@@ -176,8 +170,16 @@ export default function SafetyKPIs(): React.ReactElement {
           const toastId = toast.loading('Analizando historial de accidentes con IA...');
           
           try {
-            const rawAcc = localStorage.getItem('accident_history');
-            const historyData = rawAcc ? JSON.parse(rawAcc) : [];
+            const allAcc = safeGetLocalStorage<any[]>('accident_history', []);
+            const targetId = String(activeCompany?.id || '').trim();
+            const targetName = String(activeCompany?.name || '').trim().toLowerCase();
+            const historyData = activeCompany
+              ? allAcc.filter((a: any) => {
+                  if (targetId && a?.companyId && String(a.companyId) === targetId) return true;
+                  const comp = String(a?.empresa || a?.company || '').trim().toLowerCase();
+                  return !comp || (targetName && comp.includes(targetName));
+                })
+              : allAcc;
             
             if (historyData.length === 0) {
               toast.error('No hay suficientes accidentes registrados para predecir.', { id: toastId });
@@ -205,8 +207,8 @@ export default function SafetyKPIs(): React.ReactElement {
             }
 
             if (!data) {
-              const sectors = Array.from(new Set(historyData.map((a: any) => a.sector || a.area || a.location || 'Sector Operativo'))).slice(0, 3);
-              const types = Array.from(new Set(historyData.map((a: any) => a.tipo || a.type || a.causa || 'Manipulación manual y circulación'))).slice(0, 3);
+              const sectors = Array.from(new Set(historyData.map((a: any) => a.ubicacion || a.sector || a.area || a.location || 'Sector Operativo'))).slice(0, 3);
+              const types = Array.from(new Set(historyData.map((a: any) => a.formaAccidente || a.lesion || a.tipo || a.type || 'Manipulación manual y circulación'))).slice(0, 3);
               data = {
                 prediccionPrincipal: `Basado en los ${historyData.length} registros históricos analizados, existe mayor probabilidad de recurrencia en sectores operativos por desvíos conductuales y fatiga de mitad de turno.`,
                 zonasRiesgo: sectors.length > 0 ? sectors : ['Planta Principal', 'Depósito y Logística'],
@@ -233,23 +235,14 @@ export default function SafetyKPIs(): React.ReactElement {
   };
 
   useEffect(() => {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      try {
-        const parsed: KPIEntry[] = JSON.parse(raw);
-        // Auto-import from accident_history if no entries
-        setEntries(parsed.sort((a, b) => a.period.localeCompare(b.period)));
-      } catch {}
-    }
-  }, []);
-
-  useEffect(() => {
     window.scrollTo(0, 0);
   }, [showForm]);
 
   const save = (data: KPIEntry[]) => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    setEntries(data.sort((a, b) => a.period.localeCompare(b.period)));
+    const sorted = [...data].sort((a, b) => a.period.localeCompare(b.period));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(sorted));
+    syncCollection(STORAGE_KEY, sorted);
+    setEntries(sorted);
   };
 
   const handleSave = () => {
@@ -260,6 +253,8 @@ export default function SafetyKPIs(): React.ReactElement {
     const entry: KPIEntry = {
       ...form,
       id: editing?.id || `kpi-${Date.now()}`,
+      companyId: editing?.companyId || activeCompany?.id || undefined,
+      companyName: editing?.companyName || activeCompany?.name || undefined,
       label: getPeriodLabel(form.period),
       createdAt: editing?.createdAt || new Date().toISOString()
     };
@@ -272,14 +267,14 @@ export default function SafetyKPIs(): React.ReactElement {
       setForm(emptyForm);
       toast.success('KPIs actualizados 📊');
     } else {
-      const exists = entries.find((e) => e.period === form.period);
+      const exists = companyEntries.find((e) => e.period === form.period);
       if (exists) {
         setConfirmModal({
           isOpen: true,
           title: '¿Sobreescribir período?',
           message: `Ya existe un registro para ${getPeriodLabel(form.period)}.`,
           actionType: 'overwrite',
-          payload: entry
+          payload: { existingId: exists.id, entry }
         });
         return;
       } else {
@@ -308,7 +303,8 @@ export default function SafetyKPIs(): React.ReactElement {
       save(entries.filter((e) => e.id !== confirmModal.payload));
       toast.success('Período eliminado');
     } else if (confirmModal.actionType === 'overwrite') {
-      const updated = entries.map((e) => e.period === form.period ? confirmModal.payload : e);
+      const { existingId, entry } = confirmModal.payload;
+      const updated = entries.map((e) => e.id === existingId ? { ...entry, id: existingId } : e);
       save(updated);
       setShowForm(false);
       setEditing(null);
@@ -318,83 +314,70 @@ export default function SafetyKPIs(): React.ReactElement {
     setConfirmModal({ isOpen: false, title: '', message: '', actionType: '', payload: null });
   };
 
-  // Calculate days without accidents from accident_history
-  const getDaysSinceLastAccident = (): number => {
-    try {
-      const raw = localStorage.getItem('accident_history');
-      if (!raw) return 365;
-      const accidents = JSON.parse(raw) as any[];
-      if (!accidents.length) return 365;
-      const lastDate = new Date(Math.max(...accidents.map((a) => new Date(a.date || a.createdAt || 0).getTime())));
-      return Math.floor((now.getTime() - lastDate.getTime()) / 86400000);
-    } catch {return 365;}
-  };
-
   const autoImportFromAccidents = () => {
     try {
-      const raw = localStorage.getItem('accident_history');
-      if (!raw) {
-        toast.error('No hay registro de accidentes.');
+      const accidents = safeGetLocalStorage<any[]>('accident_history', []);
+      if (accidents.length === 0) {
+        toast.error('No hay registros de accidentes guardados.');
         return;
       }
-      const accidents = JSON.parse(raw) as any[];
-      const currentYearMonth = form.period; // e.g., "2024-03"
-      const monthAccidents = accidents.filter((a) => {
-        const date = new Date(a.date || a.createdAt);
-        const aYearMonth = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-        return aYearMonth === currentYearMonth;
-      });
-
-      if (monthAccidents.length === 0) {
-        toast.success('No hubo accidentes en este período.');
-        setForm((prev) => ({
-          ...prev,
-          accidentesConBaja: 0,
-          accidentesSinBaja: 0,
-          diasPerdidos: 0
-        }));
-        return;
-      }
-
-      let conBaja = 0;
-      let sinBaja = 0;
-      let dias = 0;
-
-      monthAccidents.forEach((a) => {
-        if (a.diasBaja || a.diasPerdidos) {
-          conBaja++;
-          dias += Number(a.diasBaja || a.diasPerdidos || 0);
-        } else {
-          sinBaja++;
-        }
-      });
-
+      const summary = summarizeAccidentsForPeriod(accidents, form.period, activeCompany);
       setForm((prev) => ({
         ...prev,
-        accidentesConBaja: conBaja,
-        accidentesSinBaja: sinBaja,
-        diasPerdidos: dias
+        accidentesConBaja: summary.accidentesConBaja,
+        accidentesSinBaja: summary.accidentesSinBaja,
+        diasPerdidos: summary.diasPerdidos
       }));
-      toast.success(`Importados ${monthAccidents.length} accidentes del período.`);
+      if (summary.total === 0) {
+        toast.success(`Sin accidentes registrados en ${getPeriodLabel(form.period)}.`);
+      } else {
+        toast.success(`Importados ${summary.total} accidente(s): ${summary.accidentesConBaja} con baja, ${summary.diasPerdidos} días perdidos.`);
+      }
     } catch {
       toast.error('Error al importar accidentes.');
     }
   };
 
-  const diasSinAccidentes = getDaysSinceLastAccident();
+  const handleExportCSV = () => {
+    if (companyEntries.length === 0) {
+      toast.error('No hay períodos cargados para exportar.');
+      return;
+    }
+    requirePro(() =>
+      downloadCSV(buildKpiCsvRows(companyEntries), 'kpis_siniestralidad_srt', {
+        periodo: 'Período',
+        empresa: 'Empresa',
+        horasTrabajadas: 'Horas Trabajadas (HHT)',
+        trabajadores: 'Dotación Expuesta',
+        conBaja: 'Accidentes con Baja',
+        sinBaja: 'Accidentes sin Baja',
+        diasPerdidos: 'Días Perdidos (ILT)',
+        enfProfesionales: 'Enf. Profesionales',
+        ifTotal: 'IF Total',
+        ifca: 'IFCA (SRT)',
+        ig: 'IG (SRT/OIT)',
+        incidencia: 'Incidencia (‰ SRT)',
+      })
+    );
+  };
+
+  const diasSinAccidentes = useMemo(
+    () => calculateDaysSinceLastAccident(accidentsHistory, activeCompany),
+    [accidentsHistory, activeCompany]
+  );
 
   // Latest period metrics
-  const latest = entries.length > 0 ? entries[entries.length - 1] : null;
-  const latestMetrics = latest ? calcMetrics(latest) : null;
-  const prev = entries.length > 1 ? entries[entries.length - 2] : null;
-  const prevMetrics = prev ? calcMetrics(prev) : null;
+  const latest = companyEntries.length > 0 ? companyEntries[companyEntries.length - 1] : null;
+  const latestMetrics = latest ? calcKpiMetrics(latest) : null;
+  const prev = companyEntries.length > 1 ? companyEntries[companyEntries.length - 2] : null;
+  const prevMetrics = prev ? calcKpiMetrics(prev) : null;
 
-  const trendOf = (curr: number, prev: number | undefined) =>
-  prev && prev > 0 ? (curr - prev) / prev * 100 : undefined;
+  const trendOf = (curr: number, prevVal: number | undefined) =>
+    prevVal && prevVal > 0 ? ((curr - prevVal) / prevVal) * 100 : undefined;
 
   // Chart data
-  const chartData = entries.map((e) => {
-    const m = calcMetrics(e);
+  const chartData = companyEntries.map((e) => {
+    const m = calcKpiMetrics(e);
     return { label: e.label, IF: m.indiceFrecuencia, IFCA: m.indiceFrecuenciaAusentismo, IG: m.indiceGravedad };
   });
 
@@ -448,13 +431,23 @@ export default function SafetyKPIs(): React.ReactElement {
                             {isPredicting ? <Loader2 size={18} className="animate-spin" /> : null}
                             Análisis Predictivo de Accidentes (IA)
                         </button>
+
+                        {companyEntries.length > 0 && (
+                          <button
+                            onClick={handleExportCSV}
+                            className="px-5 py-3 text-white rounded-xl font-bold text-sm shadow-lg shadow-emerald-600/25 flex items-center gap-2 transition-all hover:-translate-y-0.5 cursor-pointer"
+                            style={{ backgroundColor: '#059669' }}
+                          >
+                            <Download size={18} /> Exportar Excel / CSV
+                          </button>
+                        )}
                     </div>
 
                     <div className="mb-8">
                       <ExecutiveBiDashboardWidget
                         currentIf={latestMetrics?.indiceFrecuencia || 0}
                         currentIg={latestMetrics?.indiceGravedad || 0}
-                        daysWithoutAccidents={getDaysSinceLastAccident()}
+                        daysWithoutAccidents={diasSinAccidentes}
                       />
                     </div>
 
@@ -562,56 +555,83 @@ export default function SafetyKPIs(): React.ReactElement {
                 </div>
         }
 
+            {/* Acumulado del Historial */}
+            {companyEntries.length > 1 && (
+              <div className="bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 p-5 mb-8 rounded-3xl shadow-md">
+                <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
+                  <h4 className="m-0 text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                    <BarChart3 size={16} className="text-amber-500" />
+                    Acumulado Histórico ({accumulated.periods} períodos{activeCompany?.name ? ` • ${activeCompany.name}` : ''})
+                  </h4>
+                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                    HHT Totales: {accumulated.totalHoras.toLocaleString('es-AR')} hs • Días Perdidos: {accumulated.totalDiasPerdidos}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                  <div className="bg-white dark:bg-slate-900/70 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
+                    <span className="text-slate-500 dark:text-slate-400 font-bold uppercase block">IF Acumulado</span>
+                    <strong className="text-lg font-black text-red-500">{accumulated.metrics.indiceFrecuencia}</strong>
+                  </div>
+                  <div className="bg-white dark:bg-slate-900/70 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
+                    <span className="text-slate-500 dark:text-slate-400 font-bold uppercase block">IFCA Acumulado</span>
+                    <strong className="text-lg font-black text-amber-500">{accumulated.metrics.indiceFrecuenciaAusentismo}</strong>
+                  </div>
+                  <div className="bg-white dark:bg-slate-900/70 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
+                    <span className="text-slate-500 dark:text-slate-400 font-bold uppercase block">IG Acumulado</span>
+                    <strong className="text-lg font-black text-purple-500">{accumulated.metrics.indiceGravedad}</strong>
+                  </div>
+                  <div className="bg-white dark:bg-slate-900/70 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
+                    <span className="text-slate-500 dark:text-slate-400 font-bold uppercase block">Incidencia (‰)</span>
+                    <strong className="text-lg font-black text-blue-500">{accumulated.metrics.tasaIncidencia}‰</strong>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Definitions box */}
-            <div className="p-6 mb-8 rounded-3xl shadow-xl" style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0' }}>
-
-
-
-
-
-          
-                <h4 className="m-0 mb-4 text-[0.95rem] font-extrabold flex items-center gap-2.5" style={{ color: '#1e293b' }}>
-                    <div className="text-white rounded-xl p-1.5 flex" style={{ backgroundColor: '#3b82f6' }}>
+            <div className="p-6 mb-8 rounded-3xl shadow-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700">
+                <h4 className="m-0 mb-4 text-[0.95rem] font-extrabold flex items-center gap-2.5 text-slate-900 dark:text-white">
+                    <div className="text-white rounded-xl p-1.5 flex bg-blue-600">
                         <Info size={16} strokeWidth={2.5} />
                     </div>
-                    Fórmulas y Estándares de Cálculo (ISO 45001 / OIT)
+                    Fórmulas Oficiales de Cálculo (Res. SRT 503/14 • ISO 45001 • OIT)
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-[0.82rem] text-slate-800 dark:text-slate-200 font-medium">
-                    <div className="bg-white dark:bg-slate-800 p-3 rounded-xl border-l-4 border-red-500 shadow-sm">
-                        <strong className="block mb-1 text-[0.9rem] text-[#ef4444]">LTIFR</strong>
-                        <span className="text-slate-500 dark:text-slate-400">(Accidentes con baja × 1.000.000) ÷ Horas trabajadas</span>
+                    <div className="bg-white dark:bg-slate-900/70 p-3 rounded-xl border-l-4 border-red-500 shadow-sm">
+                        <strong className="block mb-1 text-[0.9rem] text-[#ef4444]">IF (Total)</strong>
+                        <span className="text-slate-600 dark:text-slate-400">(Total accidentes × 1.000.000) ÷ Horas trabajadas</span>
                     </div>
-                    <div className="bg-white dark:bg-slate-800 p-3 rounded-xl border-l-4 border-amber-500 shadow-sm">
-                        <strong className="block mb-1 text-[0.9rem] text-[#f59e0b]">TRIFR</strong>
-                        <span className="text-slate-500 dark:text-slate-400">(Total de accidentes × 1.000.000) ÷ Horas trabajadas</span>
+                    <div className="bg-white dark:bg-slate-900/70 p-3 rounded-xl border-l-4 border-amber-500 shadow-sm">
+                        <strong className="block mb-1 text-[0.9rem] text-[#f59e0b]">IFCA (SRT / LTIFR)</strong>
+                        <span className="text-slate-600 dark:text-slate-400">(Accidentes con baja × 1.000.000) ÷ Horas trabajadas</span>
                     </div>
-                    <div className="bg-white dark:bg-slate-800 p-3 rounded-xl border-l-4 border-purple-500 shadow-sm">
-                        <strong className="block mb-1 text-[0.9rem] text-[#8b5cf6]">Índice de Severidad</strong>
-                        <span className="text-slate-500 dark:text-slate-400">(Días perdidos × 1.000.000) ÷ Horas trabajadas</span>
+                    <div className="bg-white dark:bg-slate-900/70 p-3 rounded-xl border-l-4 border-purple-500 shadow-sm">
+                        <strong className="block mb-1 text-[0.9rem] text-[#8b5cf6]">IG (Gravedad SRT/OIT)</strong>
+                        <span className="text-slate-600 dark:text-slate-400">(Días perdidos × 1.000) ÷ Horas trabajadas</span>
                     </div>
-                    <div className="bg-white dark:bg-slate-800 p-3 rounded-xl border-l-4 border-blue-500 shadow-sm">
-                        <strong className="block mb-1 text-[0.9rem] text-[#3b82f6]">Tasa de Incidencia</strong>
-                        <span className="text-slate-500 dark:text-slate-400">(Accidentes ÷ Total trabajadores) × 100</span>
+                    <div className="bg-white dark:bg-slate-900/70 p-3 rounded-xl border-l-4 border-blue-500 shadow-sm">
+                        <strong className="block mb-1 text-[0.9rem] text-[#3b82f6]">II (Incidencia SRT ‰)</strong>
+                        <span className="text-slate-600 dark:text-slate-400">(Accidentes con baja × 1.000) ÷ Total trabajadores</span>
                     </div>
                 </div>
             </div>
 
             {/* History Table */}
-            {entries.length > 0 &&
-        <div className="rounded-2xl p-6 shadow-xl" style={{ backgroundColor: '#ffffff', border: '1px solid #e2e8f0' }}>
-                    <h3 className="m-0 mb-4 text-base font-extrabold" style={{ color: '#1e293b' }}>Historial de Períodos</h3>
+            {companyEntries.length > 0 &&
+        <div className="rounded-2xl p-6 shadow-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    <h3 className="m-0 mb-4 text-base font-extrabold text-slate-900 dark:text-white">Historial de Períodos</h3>
                     <div className="overflow-x-auto">
                         <table className="w-full border-collapse text-[0.85rem]">
                             <thead>
-                                <tr style={{ backgroundColor: '#f8fafc' }}>
+                                <tr className="bg-slate-50 dark:bg-slate-900/60">
                                     {['Período', 'Hrs Trab.', 'Trabaj.', 'A c/baja', 'A s/baja', 'Días perd.', 'IF', 'IFCA', 'IG', ''].map((h) =>
                   <th key={h} className="px-3 py-2.5 text-left font-extrabold text-slate-500 dark:text-slate-400 text-xs uppercase whitespace-nowrap">{h}</th>
                   )}
                                 </tr>
                             </thead>
                             <tbody>
-                                {[...entries].reverse().map((e) => {
-                  const m = calcMetrics(e);
+                                {[...companyEntries].reverse().map((e) => {
+                  const m = calcKpiMetrics(e);
                   return (
                     <tr key={e.id} className="border-t border-slate-200 dark:border-slate-700">
                                             <td className="px-3 py-3 font-bold text-slate-800 dark:text-slate-200">{e.label}</td>
@@ -658,54 +678,8 @@ export default function SafetyKPIs(): React.ReactElement {
         subtitle="Registrá los datos mensuales para calcular tus índices de seguridad automáticamente."
         icon={<BarChart3 size={32} color="#ffffff" />}
         color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)" />
-        
-                
-                <div className="mb-[1.5rem] mt-[1.5rem] flex gap-[1rem] flex-wrap">
-                    <button
-            onClick={() => {
-              try {
-                const raw = localStorage.getItem('accident_history');
-                if (raw) {
-                  const accidents = JSON.parse(raw);
-                  const [year, month] = form.period.split('-');
-                  const filtered = accidents.filter((a: any) => {
-                    const d = new Date(a.date || a.createdAt);
-                    return d.getFullYear() === parseInt(year) && d.getMonth() + 1 === parseInt(month);
-                  });
-                  const conBaja = filtered.filter((a: any) => a.hasLostDays || a.type === 'con_baja').length;
-                  const sinBaja = filtered.filter((a: any) => !a.hasLostDays && a.type !== 'con_baja').length;
-                  const diasPerdidos = filtered.reduce((acc: number, val: any) => acc + (Number(val.lostDays) || 0), 0);
 
-                  setForm((f) => ({
-                    ...f,
-                    accidentesConBaja: conBaja,
-                    accidentesSinBaja: sinBaja,
-                    diasPerdidos: diasPerdidos
-                  }));
-                  toast.success(`Se importaron ${filtered.length} registros del período.`);
-                } else {
-                  toast.error('No hay registros de accidentes guardados.');
-                }
-              } catch (e) {
-                toast.error('Error al leer registros de accidentes.');
-              }
-            }}
-            className="px-5 py-2.5 text-white rounded-xl font-bold text-sm shadow-lg shadow-blue-500/30 flex items-center gap-2 transition-all"
-            style={{ backgroundColor: '#2563eb' }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.transform = 'translateY(-2px)';
-              e.currentTarget.style.backgroundColor = '#1d4ed8';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.transform = 'translateY(0)';
-              e.currentTarget.style.backgroundColor = '#2563eb';
-            }}>
-            
-                        <RefreshCw size={16} /> Auto-completar Incidentes
-                    </button>
-                </div>
-                
-                <div className="bg-white dark:bg-slate-800 p-10 mt-4 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-xl">
+                <div className="bg-white dark:bg-slate-800 p-6 sm:p-10 mt-6 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-xl">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6">
                         <div>
                             <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Período (mes/año)</label>
@@ -730,26 +704,26 @@ export default function SafetyKPIs(): React.ReactElement {
 
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
                         <div>
-                            <label className="block text-[0.8rem] font-[600] text-[var(--color-text-muted)] mb-[6]">Acc. con Baja</label>
+                            <label className="block text-[0.8rem] font-[600] text-[var(--color-text-muted)] mb-1.5">Acc. con Baja</label>
                             <input type="number" min="0" value={form.accidentesConBaja} onChange={(e) => setForm({ ...form, accidentesConBaja: Number(e.target.value) })} className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none transition-all text-slate-900 dark:text-white text-sm" />
                         </div>
                         <div>
-                            <label className="block text-[0.8rem] font-[600] text-[var(--color-text-muted)] mb-[6]">Acc. sin Baja</label>
+                            <label className="block text-[0.8rem] font-[600] text-[var(--color-text-muted)] mb-1.5">Acc. sin Baja</label>
                             <input type="number" min="0" value={form.accidentesSinBaja} onChange={(e) => setForm({ ...form, accidentesSinBaja: Number(e.target.value) })} className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none transition-all text-slate-900 dark:text-white text-sm" />
                         </div>
                         <div>
-                            <label className="block text-[0.8rem] font-[600] text-[var(--color-text-muted)] mb-[6]">Días Perdidos</label>
+                            <label className="block text-[0.8rem] font-[600] text-[var(--color-text-muted)] mb-1.5">Días Perdidos</label>
                             <input type="number" min="0" value={form.diasPerdidos} onChange={(e) => setForm({ ...form, diasPerdidos: Number(e.target.value) })} className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none transition-all text-slate-900 dark:text-white text-sm" />
                         </div>
                         <div>
-                            <label className="block text-[0.8rem] font-[600] text-[var(--color-text-muted)] mb-[6]">Enf. Profesionales</label>
+                            <label className="block text-[0.8rem] font-[600] text-[var(--color-text-muted)] mb-1.5">Enf. Profesionales</label>
                             <input type="number" min="0" value={form.enfermedadesProfesionales} onChange={(e) => setForm({ ...form, enfermedadesProfesionales: Number(e.target.value) })} className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none transition-all text-slate-900 dark:text-white text-sm" />
                         </div>
                     </div>
 
                     <div className="flex flex-wrap justify-between items-center mb-6 bg-blue-500/5 p-4 rounded-xl border border-blue-500/10 gap-4">
                         <div className="text-[0.85rem] text-slate-700 dark:text-slate-300">
-                            <strong>Tip:</strong> Puedes autocompletar los accidentes desde el módulo de investigación.
+                            <strong>Tip:</strong> Podés autocompletar los accidentes del período desde el módulo de Investigación.
                         </div>
                         <button type="button" onClick={autoImportFromAccidents} className="flex items-center gap-2 text-white border-none px-4 py-2.5 rounded-lg text-sm font-bold cursor-pointer shadow-lg shadow-blue-500/20 transition-all"
             style={{ backgroundColor: '#2563eb' }}
@@ -772,7 +746,7 @@ export default function SafetyKPIs(): React.ReactElement {
                                 <Activity size={16} /> Previsualización de Índices
                             </div>
                             {(() => {
-              const m = calcMetrics(form);
+              const m = calcKpiMetrics(form);
               return (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-slate-500 dark:text-slate-400">
                                         <div className="flex flex-col"><span className="text-xs font-semibold uppercase">IF</span> <strong className="text-red-500 text-2xl">{m.indiceFrecuencia}</strong></div>

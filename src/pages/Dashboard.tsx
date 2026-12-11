@@ -30,6 +30,17 @@ import {
 } from '@phosphor-icons/react';
 import { Heartbeat } from '@phosphor-icons/react';
 import AnimatedPage from '../components/AnimatedPage';
+import { getLocalTodayIso } from '../utils/dateHelper';
+
+function parseLocalSafeDate(val: unknown): Date {
+  if (val instanceof Date) return val;
+  const str = String(val ?? '').trim();
+  const isoDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str);
+  if (isoDate) {
+    return new Date(Number(isoDate[1]), Number(isoDate[2]) - 1, Number(isoDate[3]), 12, 0, 0);
+  }
+  return new Date(str || 0);
+}
 import {
   PieChart,
   Pie,
@@ -271,6 +282,8 @@ export default function Dashboard(): React.ReactElement {
 
   useEffect(() => {
     loadDashboardData();
+    window.addEventListener('storage', loadDashboardData);
+    return () => window.removeEventListener('storage', loadDashboardData);
   }, [syncPulse, selectedPeriod, activeCompany]);
 
   const loadDashboardData = (): void => {
@@ -304,10 +317,7 @@ export default function Dashboard(): React.ReactElement {
       const aiCamera = safeParse('ai_camera_history');
       const ehsKpis = safeParse('ehs_kpi_data');
       const qrAssets = safeParse('ehs_assets');
-      const extinguishers = [
-        ...safeParse('extintores_db'),
-        ...safeParse('extinguishers_inventory')
-      ];
+      const extinguishers = safeParse('extinguishers_inventory');
       const calendarEvents = safeParse('safety_calendar_events');
 
       const now = new Date();
@@ -316,7 +326,7 @@ export default function Dashboard(): React.ReactElement {
 
       const inPeriod = (dateVal: unknown): boolean => {
         if (!dateVal) return true;
-        const d = new Date(String(dateVal));
+        const d = parseLocalSafeDate(dateVal);
         if (isNaN(d.getTime())) return true;
         if (selectedPeriod === 'week') {
           const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
@@ -331,7 +341,7 @@ export default function Dashboard(): React.ReactElement {
 
       // Días sin accidentes
       const validAccidentDates = accidents
-        .map((a) => new Date(a.date || a.fecha || a.createdAt || 0).getTime())
+        .map((a) => parseLocalSafeDate(a.date || a.fecha || a.createdAt).getTime())
         .filter((t) => !isNaN(t) && t > 0);
       const lastAccident = validAccidentDates.length > 0 ? new Date(Math.max(...validAccidentDates)) : null;
       const daysWithoutAccidents = lastAccident
@@ -339,9 +349,12 @@ export default function Dashboard(): React.ReactElement {
         : 365;
 
       const accidentsThisPeriod = accidents.filter((a) => inPeriod(a.date || a.fecha || a.createdAt)).length;
+      const prevMonthRef = new Date(currentYear, currentMonth - 1, 1);
+      const prevMonth = prevMonthRef.getMonth();
+      const prevYear = prevMonthRef.getFullYear();
       const accidentsLastMonth = accidents.filter((a) => {
-        const d = new Date(a.date || a.fecha || a.createdAt || 0);
-        return d.getMonth() === currentMonth - 1 && d.getFullYear() === currentYear;
+        const d = parseLocalSafeDate(a.date || a.fecha || a.createdAt);
+        return d.getMonth() === prevMonth && d.getFullYear() === prevYear;
       }).length;
       const accidentRate = accidentsThisPeriod;
       const accidentTrend =
@@ -456,9 +469,9 @@ export default function Dashboard(): React.ReactElement {
             ? d.toDateString() === date.toDateString()
             : d.getMonth() === slotMonth && d.getFullYear() === slotYear;
 
-        const accCount = accidents.filter((a) => slotFilter(new Date(a.date || a.fecha || a.createdAt || 0))).length;
-        const inspCount = inspections.filter((a) => slotFilter(new Date(a.date || a.fecha || a.createdAt || 0))).length;
-        const trnCount = trainings.filter((a) => slotFilter(new Date(a.date || a.fecha || a.createdAt || 0))).length;
+        const accCount = accidents.filter((a) => slotFilter(parseLocalSafeDate(a.date || a.fecha || a.createdAt))).length;
+        const inspCount = inspections.filter((a) => slotFilter(parseLocalSafeDate(a.date || a.fecha || a.createdAt))).length;
+        const trnCount = trainings.filter((a) => slotFilter(parseLocalSafeDate(a.date || a.fecha || a.createdAt))).length;
 
         // Si no hay datos históricos cargados en ese mes, mostrar base preventiva realista para que el gráfico sea visualmente útil
         const fallbackInsp = inspCount === 0 && inspections.length === 0 ? (i % 3) + 2 : inspCount;
@@ -473,7 +486,7 @@ export default function Dashboard(): React.ReactElement {
       }
 
       // Próximos eventos de agenda
-      const todayIso = now.toISOString().slice(0, 10);
+      const todayIso = getLocalTodayIso();
       const upcomingCalendar: CalendarItem[] = calendarEvents
         .filter((ev: any) => ev.date && String(ev.date) >= todayIso)
         .sort((a: any, b: any) => String(a.date).localeCompare(String(b.date)))
@@ -531,17 +544,18 @@ export default function Dashboard(): React.ReactElement {
       ['Activos QR Operativos', `${kpis.qrAssetsOperative} / ${kpis.qrAssetsTotal}`, 'Padrón QR de Activos'],
       ['Inspecciones y Auditorías', `${kpis.inspectionsCompleted}`, 'Relevamientos en Planta'],
       ['Permisos y ATS Emitidos', `${kpis.activePermits}`, 'Tareas Críticas Controladas']
-    ].map((r) => r.map((c) => `"${c}"`).join(';'));
+    ].map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';'));
 
     const csvContent = '\uFEFF' + [headers.join(';'), ...rows].join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `Dashboard_Ejecutivo_HyS_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute('download', `Dashboard_Ejecutivo_HyS_${getLocalTodayIso()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
     toast.success('Resumen ejecutivo exportado en CSV');
   };
 
@@ -1087,7 +1101,7 @@ export default function Dashboard(): React.ReactElement {
                 { label: 'Extintores', path: '/extintores', icon: <Flame size={22} weight="duotone" />, color: '#ef4444' },
                 { label: 'Control EPP', path: '/ppe-tracker', icon: <HardHat size={22} weight="duotone" />, color: '#0284c7' },
                 { label: 'Accidentes', path: '/accident-investigation', icon: <AlertTriangle size={22} weight="duotone" />, color: '#d97706' },
-                { label: 'Sistema CAPA', path: '/capa-manager', icon: <ClipboardList size={22} weight="duotone" />, color: '#8b5cf6' },
+                { label: 'Sistema CAPA', path: '/capa', icon: <ClipboardList size={22} weight="duotone" />, color: '#8b5cf6' },
                 { label: 'Aptos Médicos', path: '/medical', icon: <Heartbeat size={22} weight="duotone" />, color: '#10b981' },
                 { label: 'Ambiental', path: '/environmental-incidents', icon: <Leaf size={22} weight="duotone" />, color: '#059669' }
               ].map((item) => (

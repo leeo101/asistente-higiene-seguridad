@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import {
   Siren, Shield, Plus, Search, Calendar, AlertTriangle,
   FileText, CheckCircle2, Users, Map, Edit3, Trash2,
-  Eye, Share2, Download, Clock, Activity, AlertCircle, X
+  Eye, Share2, Download, Clock, Activity, AlertCircle, X, ClipboardList
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
@@ -16,10 +16,19 @@ import ShareModal from '../components/ShareModal';
 import EvacuationPdfGenerator from '../components/EvacuationPdfGenerator';
 import { downloadCSV } from '../services/exportCsv';
 import toast from 'react-hot-toast';
+import { getLocalTodayIso } from '../utils/dateHelper';
+import { safeGetLocalStorage, safeJsonParse } from '../utils/storageHelper';
+import {
+  formatEmergencyLocalDate,
+  evaluateDrillSchedule,
+  calculateTogawaEvacuationSeconds,
+  filterEmergencyPlansByCompany,
+  buildEmergencyPlanCapaPayload,
+} from '../utils/emergencyPlanHelpers';
 
 export default function EmergencyPlan(): React.ReactElement | null {
   const { currentUser } = useAuth();
-  const { syncCollection } = useSync();
+  const { syncCollection, syncPulse } = useSync();
   const { activeCompany } = useCompany();
   const [plans, setPlans] = useState<any[]>([]);
   const [showForm, setShowForm] = useState(false);
@@ -33,7 +42,8 @@ export default function EmergencyPlan(): React.ReactElement | null {
     id: '',
     title: '',
     facility: activeCompany?.establishment || activeCompany?.name || '',
-    lastUpdate: new Date().toISOString().split('T')[0],
+    meetingPoint: '',
+    lastUpdate: getLocalTodayIso(),
     nextDrill: '',
     brigadeLeader: '',
     status: 'active',
@@ -45,30 +55,42 @@ export default function EmergencyPlan(): React.ReactElement | null {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    const data = localStorage.getItem('ehs_emergency_plans');
-    if (data) {
-      try { setPlans(JSON.parse(data)); } catch (e) {}
-    } else {
-      // Seed default sample plans if empty
-      const defaultPlans = [
-        {
-          id: 'EMP-101',
-          title: 'Plan de Evacuación y Respuesta a Emergencias',
-          facility: 'Planta Industrial Principal',
-          lastUpdate: new Date().toISOString().split('T')[0],
-          nextDrill: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-          brigadeLeader: 'Ing. Carlos Mendoza',
-          status: 'active',
-          emergencyContacts: 'Bomberos: 100 | Ambulancia: 107 | Defensa Civil: 103',
-          peopleCount: '120',
-          exitWidth: '2.4',
-          maxDistance: '45'
-        }
-      ];
-      setPlans(defaultPlans);
-      localStorage.setItem('ehs_emergency_plans', JSON.stringify(defaultPlans));
-    }
-  }, []);
+    const loadPlans = () => {
+      const data = localStorage.getItem('ehs_emergency_plans');
+      if (data !== null) {
+        const parsed = safeJsonParse<any[]>(data, []);
+        setPlans(Array.isArray(parsed) ? parsed : []);
+      } else {
+        const next30 = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+        const next30Iso = `${next30.getFullYear()}-${String(next30.getMonth() + 1).padStart(2, '0')}-${String(next30.getDate()).padStart(2, '0')}`;
+        const defaultPlans = [
+          {
+            id: 'EMP-101',
+            title: 'Plan de Evacuación y Respuesta a Emergencias',
+            facility: 'Planta Industrial Principal',
+            meetingPoint: 'Playón Norte / Acceso Principal',
+            lastUpdate: getLocalTodayIso(),
+            nextDrill: next30Iso,
+            brigadeLeader: 'Ing. Carlos Mendoza',
+            status: 'active',
+            emergencyContacts: 'Bomberos: 100 | Ambulancia: 107 | Defensa Civil: 103',
+            peopleCount: '120',
+            exitWidth: '2.4',
+            maxDistance: '45'
+          }
+        ];
+        setPlans(defaultPlans);
+        localStorage.setItem('ehs_emergency_plans', JSON.stringify(defaultPlans));
+      }
+    };
+
+    loadPlans();
+    const handleStorage = (ev: StorageEvent) => {
+      if (ev.key === 'ehs_emergency_plans') loadPlans();
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [syncPulse]);
 
   const handleSave = () => {
     if (!formData.title || !formData.facility) {
@@ -78,7 +100,9 @@ export default function EmergencyPlan(): React.ReactElement | null {
 
     const newRecord = {
       ...formData,
-      id: formData.id || `EMP-${Date.now()}`
+      id: formData.id || `EMP-${Date.now()}`,
+      companyId: (formData as any).companyId || activeCompany?.id,
+      companyName: (formData as any).companyName || activeCompany?.name || '',
     };
 
     let updated;
@@ -97,12 +121,22 @@ export default function EmergencyPlan(): React.ReactElement | null {
     resetForm();
   };
 
+  const handleCreateCapa = (plan: any) => {
+    const payload = buildEmergencyPlanCapaPayload(plan);
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success('Acción Correctiva (CAPA) creada para este Plan de Emergencia');
+  };
+
   const resetForm = () => {
     setFormData({
       id: '',
       title: '',
       facility: activeCompany?.establishment || activeCompany?.name || '',
-      lastUpdate: new Date().toISOString().split('T')[0],
+      meetingPoint: '',
+      lastUpdate: getLocalTodayIso(),
       nextDrill: '',
       brigadeLeader: '',
       status: 'active',
@@ -124,23 +158,33 @@ export default function EmergencyPlan(): React.ReactElement | null {
     setConfirmModal({ isOpen: false, payload: null });
   };
 
+  const companyPlans = useMemo(
+    () => filterEmergencyPlansByCompany(plans, activeCompany),
+    [plans, activeCompany]
+  );
+
   const handleExportCSV = () => {
-    const rows = filteredPlans.map((item) => ({
-      'ID Plan': item.id || '',
-      'Título del Plan': item.title || '',
-      'Instalación / Sector': item.facility || '',
-      'Líder de Brigada': item.brigadeLeader || '',
-      'Estado': item.status === 'active' ? 'Vigente' : 'En Revisión',
-      'Última Revisión': item.lastUpdate || '',
-      'Próximo Simulacro': item.nextDrill || '',
-      'Contactos de Emergencia': item.emergencyContacts || ''
-    }));
-    downloadCSV(rows, `Planes_Emergencia_${new Date().toISOString().split('T')[0]}.csv`);
+    const rows = filteredPlans.map((item) => {
+      const ev = calculateTogawaEvacuationSeconds(item.peopleCount, item.exitWidth, item.maxDistance);
+      return {
+        'ID Plan': item.id || '',
+        'Título del Plan': item.title || '',
+        'Instalación / Sector': item.facility || '',
+        'Punto de Encuentro': item.meetingPoint || '',
+        'Líder de Brigada': item.brigadeLeader || '',
+        'Estado': item.status === 'active' ? 'Vigente' : 'En Revisión',
+        'Última Revisión': item.lastUpdate || '',
+        'Próximo Simulacro': item.nextDrill || '',
+        'Tiempo Evac. Est. (Togawa)': ev.formatted,
+        'Contactos de Emergencia': item.emergencyContacts || ''
+      };
+    });
+    downloadCSV(rows, `Planes_Emergencia_${getLocalTodayIso()}.csv`);
     toast.success('📊 Planes de Emergencia exportados');
   };
 
   const filteredPlans = useMemo(() => {
-    return plans.filter((p) => {
+    return companyPlans.filter((p) => {
       const title = String(p.title || '').toLowerCase();
       const facility = String(p.facility || '').toLowerCase();
       const leader = String(p.brigadeLeader || '').toLowerCase();
@@ -152,26 +196,28 @@ export default function EmergencyPlan(): React.ReactElement | null {
       if (filterStatus === 'active') return p.status === 'active';
       if (filterStatus === 'review') return p.status === 'review';
       if (filterStatus === 'upcoming') {
-        if (!p.nextDrill) return false;
-        const drillDate = new Date(p.nextDrill).getTime();
-        const now = Date.now();
-        return drillDate >= now && drillDate <= now + 60 * 24 * 60 * 60 * 1000;
+        const st = evaluateDrillSchedule(p.nextDrill).status;
+        return st === 'upcoming' || st === 'overdue';
       }
       return true;
     });
-  }, [plans, searchTerm, filterStatus]);
+  }, [companyPlans, searchTerm, filterStatus]);
 
   const stats = useMemo(() => {
-    const total = plans.length;
-    const active = plans.filter((p) => p.status === 'active').length;
-    const review = plans.filter((p) => p.status === 'review').length;
-    const upcomingDrills = plans.filter((p) => {
-      if (!p.nextDrill) return false;
-      const drillDate = new Date(p.nextDrill).getTime();
-      return drillDate >= Date.now() && drillDate <= Date.now() + 60 * 24 * 60 * 60 * 1000;
+    const total = companyPlans.length;
+    const active = companyPlans.filter((p) => p.status === 'active').length;
+    const review = companyPlans.filter((p) => p.status === 'review').length;
+    const upcomingDrills = companyPlans.filter((p) => {
+      const st = evaluateDrillSchedule(p.nextDrill).status;
+      return st === 'upcoming' || st === 'overdue';
     }).length;
     return { total, active, review, upcomingDrills };
-  }, [plans]);
+  }, [companyPlans]);
+
+  const formEvacuation = useMemo(
+    () => calculateTogawaEvacuationSeconds(formData.peopleCount, formData.exitWidth, formData.maxDistance),
+    [formData.peopleCount, formData.exitWidth, formData.maxDistance]
+  );
 
   const columns = [
     {
@@ -196,7 +242,7 @@ export default function EmergencyPlan(): React.ReactElement | null {
       render: (item: any) => (
         <span style={{ color: '#000000', fontWeight: '800', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
           <Calendar size={13} className="text-blue-500" />
-          {item.lastUpdate ? new Date(item.lastUpdate).toLocaleDateString('es-AR') : '-'}
+          {formatEmergencyLocalDate(item.lastUpdate)}
         </span>
       )
     },
@@ -213,12 +259,27 @@ export default function EmergencyPlan(): React.ReactElement | null {
     {
       header: 'Próximo Simulacro',
       accessor: 'nextDrill',
-      render: (item: any) => (
-        <span style={{ color: item.nextDrill ? '#9333ea' : '#64748b', fontWeight: '900', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <Clock size={13} />
-          {item.nextDrill ? new Date(item.nextDrill).toLocaleDateString('es-AR') : 'Sin fecha'}
-        </span>
-      )
+      render: (item: any) => {
+        const drill = evaluateDrillSchedule(item.nextDrill);
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', alignItems: 'flex-start' }}>
+            <span style={{ color: drill.status === 'overdue' ? '#dc2626' : item.nextDrill ? '#9333ea' : '#64748b', fontWeight: '900', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              <Clock size={13} />
+              {item.nextDrill ? formatEmergencyLocalDate(item.nextDrill) : 'Sin fecha'}
+            </span>
+            {drill.status === 'overdue' && (
+              <span style={{ backgroundColor: '#fee2e2', color: '#b91c1c', padding: '1px 6px', borderRadius: '999px', fontSize: '10px', fontWeight: 800 }}>
+                Simulacro {drill.label}
+              </span>
+            )}
+            {drill.status === 'upcoming' && (
+              <span style={{ backgroundColor: '#f3e8ff', color: '#7e22ce', padding: '1px 6px', borderRadius: '999px', fontSize: '10px', fontWeight: 800 }}>
+                Próximo ({drill.label})
+              </span>
+            )}
+          </div>
+        );
+      }
     },
     {
       header: 'Estado',
@@ -247,12 +308,28 @@ export default function EmergencyPlan(): React.ReactElement | null {
     {
       header: 'Acciones',
       accessor: 'id',
-      render: (item: any) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+      render: (item: any) => {
+        const needsCapa = item.status === 'review' || evaluateDrillSchedule(item.nextDrill).status === 'overdue';
+        return (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+          {needsCapa && (
+            <button
+              onClick={() => handleCreateCapa(item)}
+              title="Generar Acción Correctiva (CAPA) por simulacro vencido o plan en revisión"
+              style={{ backgroundColor: '#b91c1c', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              <ClipboardList size={12} /> CAPA
+            </button>
+          )}
           {/* Botón Editar (Ámbar Sólido) */}
           <button
             onClick={() => {
-              setFormData(item);
+              setFormData({
+                meetingPoint: '',
+                peopleCount: '50',
+                exitWidth: '1.2',
+                maxDistance: '30',
+                ...item
+              });
               setShowForm(true);
             }}
             title="Editar Plan de Emergencia"
@@ -284,7 +361,8 @@ export default function EmergencyPlan(): React.ReactElement | null {
             <Trash2 size={12} /> Eliminar
           </button>
         </div>
-      )
+        );
+      }
     }
   ];
 
@@ -512,6 +590,57 @@ export default function EmergencyPlan(): React.ReactElement | null {
                 </div>
 
                 <div className="md:col-span-2">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Punto de Encuentro Seguro</label>
+                  <input
+                    type="text"
+                    value={formData.meetingPoint || ''}
+                    onChange={(e) => setFormData({ ...formData, meetingPoint: e.target.value })}
+                    placeholder="Ej: Playón Norte frente a Portón 1"
+                    className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-semibold focus:ring-2 focus:ring-red-500 outline-none"
+                  />
+                </div>
+
+                <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Dotación (personas)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      value={formData.peopleCount}
+                      onChange={(e) => setFormData({ ...formData, peopleCount: e.target.value })}
+                      className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-bold outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Ancho Salida (m)</label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      min="0.6"
+                      value={formData.exitWidth}
+                      onChange={(e) => setFormData({ ...formData, exitWidth: e.target.value })}
+                      className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-bold outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Distancia Máx. (m)</label>
+                    <input
+                      type="number"
+                      min="1"
+                      value={formData.maxDistance}
+                      onChange={(e) => setFormData({ ...formData, maxDistance: e.target.value })}
+                      className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-bold outline-none"
+                    />
+                  </div>
+                  <div className="sm:col-span-3 flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-700 text-xs">
+                    <span className="font-bold text-slate-600 dark:text-slate-300">Tiempo Estimado de Evacuación (Togawa):</span>
+                    <span className={`font-black px-2.5 py-0.5 rounded-full ${formEvacuation.exceedsLimit ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'}`}>
+                      {formEvacuation.formatted} {formEvacuation.exceedsLimit ? '⚠️ > 3 min' : '✓ Apto'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="md:col-span-2">
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Contactos de Emergencia (Bomberos, Ambulancia, etc.)</label>
                   <textarea
                     value={formData.emergencyContacts}
@@ -576,13 +705,30 @@ export default function EmergencyPlan(): React.ReactElement | null {
                 <div className="grid grid-cols-2 gap-3">
                   <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl">
                     <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase block">Última Revisión</span>
-                    <span className="font-black text-slate-900 dark:text-white">{selectedPlan.lastUpdate ? new Date(selectedPlan.lastUpdate).toLocaleDateString('es-AR') : '-'}</span>
+                    <span className="font-black text-slate-900 dark:text-white">{formatEmergencyLocalDate(selectedPlan.lastUpdate)}</span>
                   </div>
                   <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl">
                     <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase block">Próximo Simulacro</span>
-                    <span className="font-black text-purple-600">{selectedPlan.nextDrill ? new Date(selectedPlan.nextDrill).toLocaleDateString('es-AR') : 'Sin fecha'}</span>
+                    <span className="font-black text-purple-600">{selectedPlan.nextDrill ? formatEmergencyLocalDate(selectedPlan.nextDrill) : 'Sin fecha'}</span>
                   </div>
                 </div>
+                {(() => {
+                  const ev = calculateTogawaEvacuationSeconds(selectedPlan.peopleCount, selectedPlan.exitWidth, selectedPlan.maxDistance);
+                  return (
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl">
+                        <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase block">Punto de Encuentro</span>
+                        <span className="font-black text-slate-900 dark:text-white">{selectedPlan.meetingPoint || 'No especificado'}</span>
+                      </div>
+                      <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl">
+                        <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase block">Evacuación Est. (Togawa)</span>
+                        <span className={`font-black ${ev.exceedsLimit ? 'text-rose-600' : 'text-emerald-600'}`}>
+                          {ev.formatted} ({selectedPlan.peopleCount || 50} pers.)
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })()}
                 {selectedPlan.emergencyContacts && (
                   <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 rounded-xl">
                     <span className="text-xs font-bold text-red-600 dark:text-red-400 uppercase block">Contactos de Emergencia</span>

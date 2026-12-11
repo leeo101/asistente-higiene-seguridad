@@ -36,25 +36,27 @@ export default function LOTOPdf({ data }: { data: any }): React.ReactElement | n
   let actName: string | null = data?.professionalName || null;
   let actLic: string | null = data?.professionalLicense || data?.license || null;
 
-  if (!actSignature) {
-    try {
+  try {
+    if (!actSignature || !actStamp) {
       const lsStamp = localStorage.getItem('signatureStampData');
       const legacySig = localStorage.getItem('capturedSignature');
-      const lsPersonal = localStorage.getItem('personalData');
       if (lsStamp) {
         const parsed = JSON.parse(lsStamp);
-        actSignature = parsed.signature;
-        actStamp = parsed.stamp;
+        actSignature = actSignature || parsed.signature || null;
+        actStamp = actStamp || parsed.stamp || null;
       } else if (legacySig) {
-        actSignature = legacySig;
+        actSignature = actSignature || legacySig;
       }
+    }
+    if (!actName || !actLic) {
+      const lsPersonal = localStorage.getItem('personalData');
       if (lsPersonal) {
         const pd = JSON.parse(lsPersonal);
-        actName = actName || pd.name;
-        actLic = actLic || pd.license;
+        actName = actName || pd.fullName || pd.name || null;
+        actLic = actLic || pd.matricula || pd.license || null;
       }
-    } catch (e) {}
-  }
+    }
+  } catch (e) {}
 
   const docId = data.id ? String(data.id).slice(-6).toUpperCase() : 'S/N';
   const hasElectrical = (data.energyTypes || []).includes('electrical') || Boolean(data.hasElectricalRisk);

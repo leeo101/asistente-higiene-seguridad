@@ -2,10 +2,11 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   Siren, Calendar, Timer, AlertTriangle, Trash2, Share2, 
-  Edit3, QrCode, Plus, CheckCircle2, Users, ShieldCheck, Download, Filter, Copy
+  Edit3, QrCode, Plus, CheckCircle2, Users, ShieldCheck, Download, Filter, Copy, ShieldAlert
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
+import { useCompany } from '../contexts/CompanyContext';
 import DrillPdfGenerator from '../components/DrillPdfGenerator';
 import ShareModal from '../components/ShareModal';
 import QRModal from '../components/QRModal';
@@ -16,12 +17,22 @@ import { safeGetLocalStorage } from '../utils/storageHelper';
 import PremiumHeader from '../components/PremiumHeader';
 import { downloadCSV } from '../services/exportCsv';
 import toast from 'react-hot-toast';
+import {
+  getDrillLocalTodayIso,
+  formatDrillLocalDate,
+  parseDrillSeconds,
+  evaluateDrillDeviations,
+  calculateDrillLegalCompliance,
+  filterDrillsByCompany,
+  buildDrillCapaPayload,
+} from '../utils/drillHelpers';
 
 export default function DrillsHistory(): React.ReactElement | null {
   const { requirePro } = usePaywall();
   const navigate = useNavigate();
   const { currentUser } = useAuth();
-  const { syncing, syncCollection } = useSync();
+  const { syncing, syncPulse, syncCollection } = useSync();
+  const { activeCompany } = useCompany();
   const [history, setHistory] = useState<any[]>([]);
   const [deleteTarget, setDeleteTarget] = useState<any>(null);
   const [qrTarget, setQrTarget] = useState<any>(null);
@@ -32,9 +43,32 @@ export default function DrillsHistory(): React.ReactElement | null {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    const h = safeGetLocalStorage<any[]>('drills_history', []);
-    setHistory(h.sort((a: any, b: any) => (new Date(b.fecha) as any) - (new Date(a.fecha) as any)));
-  }, [syncing]);
+    const loadHistory = () => {
+      const h = safeGetLocalStorage<any[]>('drills_history', []);
+      setHistory(
+        (Array.isArray(h) ? h : []).sort(
+          (a: any, b: any) => (new Date(b.fecha || 0) as any) - (new Date(a.fecha || 0) as any)
+        )
+      );
+    };
+    loadHistory();
+    window.addEventListener('storage', loadHistory);
+    return () => window.removeEventListener('storage', loadHistory);
+  }, [syncing, syncPulse]);
+
+  const companyHistory = useMemo(
+    () => filterDrillsByCompany(history, activeCompany),
+    [history, activeCompany]
+  );
+
+  const handleCreateCapa = (item: any) => {
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const payload = buildDrillCapaPayload(item);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success('Acción Correctiva (CAPA) creada por desvío en simulacro');
+  };
 
   const confirmDelete = () => {
     if (!deleteTarget) return;
@@ -48,23 +82,19 @@ export default function DrillsHistory(): React.ReactElement | null {
 
   // Resumen Estadístico (KPIs)
   const stats = useMemo(() => {
-    const totalDrills = history.length;
-    const totalEvacuated = history.reduce((acc, curr) => acc + (parseInt(curr.evacuados, 10) || 0), 0);
+    const totalDrills = companyHistory.length;
+    const totalEvacuated = companyHistory.reduce((acc, curr) => acc + (parseInt(curr.evacuados, 10) || 0), 0);
     
     let totalSecs = 0;
     if (totalDrills > 0) {
-      totalSecs = history.reduce((acc, curr) => {
-        const parts = (curr.tiempoVisual || '00:00').split(':');
-        const mins = parseInt(parts[0], 10) || 0;
-        const secs = parseInt(parts[1], 10) || 0;
-        return acc + (mins * 60 + secs);
-      }, 0);
+      totalSecs = companyHistory.reduce((acc, curr) => acc + parseDrillSeconds(curr), 0);
     }
     const avgSeconds = totalDrills > 0 ? Math.round(totalSecs / totalDrills) : 0;
     const avgMinsFormatted = `${Math.floor(avgSeconds / 60).toString().padStart(2, '0')}:${(avgSeconds % 60).toString().padStart(2, '0')}`;
+    const legalCompliance = calculateDrillLegalCompliance(companyHistory);
 
-    return { totalDrills, totalEvacuated, avgMinsFormatted };
-  }, [history]);
+    return { totalDrills, totalEvacuated, avgMinsFormatted, legalCompliance };
+  }, [companyHistory]);
 
   if (selectedReport) {
     return <DrillPdfGenerator report={selectedReport} onBack={() => setSelectedReport(null)} />;
@@ -124,7 +154,7 @@ export default function DrillsHistory(): React.ReactElement | null {
       render: (item: any) => (
         <span style={{ color: '#000000', fontWeight: '900', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '4px' }}>
           <Calendar size={14} className="text-amber-500" />
-          {item.fecha ? new Date(item.fecha + 'T12:00:00Z').toLocaleDateString('es-AR') : '-'}
+          {formatDrillLocalDate(item.fecha)}
         </span>
       )
     },
@@ -169,55 +199,66 @@ export default function DrillsHistory(): React.ReactElement | null {
     {
       header: 'Acciones',
       accessor: 'id',
-      render: (item: any) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          {/* Botón Editar estilo Aptitudes Médicas (Fondo Ámbar Sólido) */}
-          <button 
-            onClick={() => navigate('/drills/new', { state: { editData: item } })} 
-            title="Editar Simulacro" 
-            style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Edit3 size={12} /> Editar
-          </button>
+      render: (item: any) => {
+        const evalRes = evaluateDrillDeviations(item);
+        return (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+            {evalRes.hasDeviations && (
+              <button
+                onClick={() => handleCreateCapa(item)}
+                title="Generar Acción Correctiva (CAPA) por desvío en simulacro"
+                style={{ backgroundColor: '#e11d48', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                <ShieldAlert size={12} /> CAPA
+              </button>
+            )}
+            {/* Botón Editar estilo Aptitudes Médicas (Fondo Ámbar Sólido) */}
+            <button
+              onClick={() => navigate('/drills/new', { state: { editData: item } })}
+              title="Editar Simulacro"
+              style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              <Edit3 size={12} /> Editar
+            </button>
 
-          <button 
-            onClick={() => navigate('/drills/new', { state: { duplicateData: item } })} 
-            title="Duplicar Simulacro con fecha de hoy (sin firmas)" 
-            style={{ backgroundColor: '#6366f1', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Copy size={12} /> Duplicar
-          </button>
+            <button
+              onClick={() => navigate('/drills/new', { state: { duplicateData: item } })}
+              title="Duplicar Simulacro con fecha de hoy (sin firmas)"
+              style={{ backgroundColor: '#6366f1', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              <Copy size={12} /> Duplicar
+            </button>
 
-          {/* Botón QR estilo Aptitudes Médicas (Fondo Azul Sólido) */}
-          <button 
-            onClick={() => requirePro(() => {
-              const url = `${window.location.origin}/v/${currentUser?.uid}/drill/${item.id}?print=true`;
-              setQrTarget({ text: url, title: `Simulacro — ${item.empresa}` });
-            })} 
-            title="Ver Código QR" 
-            style={{ backgroundColor: '#2563eb', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <QrCode size={12} /> QR
-          </button>
+            {/* Botón QR estilo Aptitudes Médicas (Fondo Azul Sólido) */}
+            <button
+              onClick={() => requirePro(() => {
+                const url = `${window.location.origin}/v/${currentUser?.uid}/drill/${item.id}?print=true`;
+                setQrTarget({ text: url, title: `Simulacro — ${item.empresa}` });
+              })}
+              title="Ver Código QR"
+              style={{ backgroundColor: '#2563eb', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              <QrCode size={12} /> QR
+            </button>
 
-          {/* Botón Compartir / PDF estilo Aptitudes Médicas (Fondo Esmeralda Sólido) */}
-          <button 
-            onClick={() => requirePro(() => setShareItem(item))} 
-            title="Exportar PDF o Compartir" 
-            style={{ backgroundColor: '#10b981', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Share2 size={12} /> PDF
-          </button>
+            {/* Botón Compartir / PDF estilo Aptitudes Médicas (Fondo Esmeralda Sólido) */}
+            <button
+              onClick={() => requirePro(() => setShareItem(item))}
+              title="Exportar PDF o Compartir"
+              style={{ backgroundColor: '#10b981', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              <Share2 size={12} /> PDF
+            </button>
 
-          {/* Botón Eliminar estilo Aptitudes Médicas (Fondo Rojo Sólido) */}
-          <button 
-            onClick={() => setDeleteTarget(item.id)} 
-            title="Eliminar Simulacro"
-            style={{ backgroundColor: '#dc2626', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Trash2 size={12} /> Eliminar
-          </button>
-        </div>
-      )
+            {/* Botón Eliminar estilo Aptitudes Médicas (Fondo Rojo Sólido) */}
+            <button
+              onClick={() => setDeleteTarget(item.id)}
+              title="Eliminar Simulacro"
+              style={{ backgroundColor: '#dc2626', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              <Trash2 size={12} /> Eliminar
+            </button>
+          </div>
+        );
+      }
     }
   ];
 
-  const filteredHistory = history.filter((item) => {
+  const filteredHistory = companyHistory.filter((item) => {
     const emp = String(item?.empresa || '').toLowerCase();
     const hip = String(item?.hipotesis || '').toLowerCase();
     const term = String(searchTerm || '').toLowerCase();
@@ -231,6 +272,10 @@ export default function DrillsHistory(): React.ReactElement | null {
   });
 
   const handleExportCSV = () => {
+    if (filteredHistory.length === 0) {
+      toast.error('No hay actas de simulacro para exportar');
+      return;
+    }
     const rows = filteredHistory.map(item => ({
       'Fecha': item.fecha || '',
       'Hora': item.hora || '',
@@ -239,7 +284,7 @@ export default function DrillsHistory(): React.ReactElement | null {
       'Evacuados': item.evacuados || 0,
       'Tiempo Total': item.tiempoVisual || ''
     }));
-    downloadCSV(rows, `Simulacros_${new Date().toISOString().split('T')[0]}.csv`);
+    downloadCSV(rows, `Simulacros_${getDrillLocalTodayIso()}.csv`);
     toast.success('📊 Actas de simulacro exportadas');
   };
 
@@ -348,7 +393,9 @@ export default function DrillsHistory(): React.ReactElement | null {
               <span className="text-xs font-bold uppercase tracking-wider">Conformidad Legal</span>
               <ShieldCheck size={18} />
             </div>
-            <div className="text-2xl font-black text-indigo-600 dark:text-indigo-400">100% <span className="text-xs font-normal">Cumplido</span></div>
+            <div className="text-2xl font-black text-indigo-600 dark:text-indigo-400">
+              {stats.legalCompliance.percent}% <span className="text-xs font-normal">{stats.legalCompliance.label}</span>
+            </div>
           </div>
         </div>
 

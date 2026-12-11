@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import CompanyLogo from './CompanyLogo';
 import PdfSignatures from './PdfSignatures';
-import { calculatePPEExpiryDays } from '../utils/srtProtocols';
 import ReportContentRenderer from './reports/ReportContentRenderer';
+import { formatPPEDateAr, getPPEExpiryIso } from '../utils/ppeHelpers';
 
 export interface PPEReceiptData {
   razonSocial?: string;
@@ -17,20 +17,27 @@ export interface PPEReceiptData {
   professionalSignature?: string | null;
   professionalName?: string | null;
   professionalLicense?: string | null;
+  professionalTitle?: string | null;
 }
 
 interface PPEReceiptPdfGeneratorProps {
   items?: any[];
   receiptData?: PPEReceiptData;
   customId?: string;
+  orientation?: 'portrait' | 'landscape';
 }
 
-export default function PPEReceiptPdfGenerator({ items = [], receiptData, customId }: PPEReceiptPdfGeneratorProps): React.ReactElement | null {
+export default function PPEReceiptPdfGenerator({
+  items = [],
+  receiptData,
+  customId,
+  orientation = 'portrait',
+}: PPEReceiptPdfGeneratorProps): React.ReactElement | null {
   const [employerData, setEmployerData] = useState({
     razonSocial: '',
     cuit: '',
     direccion: '',
-    localidad: ''
+    localidad: '',
   });
 
   useEffect(() => {
@@ -42,197 +49,265 @@ export default function PPEReceiptPdfGenerator({ items = [], receiptData, custom
           razonSocial: pd.company || pd.name || '',
           cuit: pd.cuit || '',
           direccion: pd.address || '',
-          localidad: pd.city || pd.province || ''
+          localidad: pd.city || pd.province || '',
         });
       }
-    } catch (e) {}
+    } catch {
+      // ignore
+    }
   }, []);
 
   const emp = {
     razonSocial: receiptData?.razonSocial || employerData.razonSocial || '-',
     cuit: receiptData?.cuit || employerData.cuit || '-',
     direccion: receiptData?.direccion || employerData.direccion || '-',
-    localidad: receiptData?.localidad || employerData.localidad || '-'
+    localidad: receiptData?.localidad || employerData.localidad || '-',
   };
 
   const firstItem = items.length > 0 ? items[0] : null;
   const workerName = receiptData?.trabajadorNombre || firstItem?.responsible || '-';
   const workerDni = receiptData?.trabajadorDni || firstItem?.workerDni || '-';
   const workerPosition = receiptData?.puestoTrabajo || firstItem?.puesto || '-';
-  const workerSignature = receiptData?.workerSignature || firstItem?.signature || null;
+  const workerSignature =
+    receiptData?.workerSignature || items.find((i) => i?.signature)?.signature || null;
 
   let actSignature = receiptData?.professionalSignature || null;
   let actName = receiptData?.professionalName || null;
   let actLic = receiptData?.professionalLicense || null;
+  let actTitle = receiptData?.professionalTitle || null;
 
-  if (!actSignature || !actName || !actLic) {
-    try {
-      const lsPersonal = typeof window !== 'undefined' ? localStorage.getItem('personalData') : null;
-      const lsStamp = typeof window !== 'undefined' ? localStorage.getItem('signatureStampData') : null;
-      const legacySig = typeof window !== 'undefined' ? localStorage.getItem('capturedSignature') : null;
-      if (!actSignature) {
-        if (lsStamp) {
-          const parsed = JSON.parse(lsStamp);
-          actSignature = parsed.signature || legacySig || null;
-        } else if (legacySig) {
-          actSignature = legacySig;
-        }
+  try {
+    const lsPersonal = typeof window !== 'undefined' ? localStorage.getItem('personalData') : null;
+    const lsStamp = typeof window !== 'undefined' ? localStorage.getItem('signatureStampData') : null;
+    const legacySig = typeof window !== 'undefined' ? localStorage.getItem('capturedSignature') : null;
+    if (!actSignature) {
+      if (lsStamp) {
+        const parsed = JSON.parse(lsStamp);
+        actSignature = parsed.signature || legacySig || null;
+      } else if (legacySig) {
+        actSignature = legacySig;
       }
-      if (lsPersonal) {
-        const pd = JSON.parse(lsPersonal);
-        actName = actName || pd.fullName || pd.name || null;
-        actLic = actLic || pd.matricula || pd.license || null;
-      }
-    } catch {}
+    }
+    if (lsPersonal) {
+      const pd = JSON.parse(lsPersonal);
+      actName = actName || pd.fullName || pd.name || null;
+      actLic = actLic || pd.matricula || pd.license || null;
+      actTitle = actTitle || pd.profession || null;
+    }
+  } catch {
+    // ignore
   }
 
-  // Mostrar items asignados y rellenar hasta un total de 10 filas
-  const totalRows = Math.max(items.length, 10);
+  const isLandscape = orientation === 'landscape';
+  const totalRows = Math.max(items.length, isLandscape ? 9 : 11);
   const rows = Array.from({ length: totalRows }).map((_, idx) => items[idx] || null);
 
   return (
     <div className="w-full print:m-0 print:p-0">
       <div
-        id={customId || "ppe-receipt-pdf"}
-        className="pdf-container print-area w-full p-[10mm_15mm] bg-[#ffffff] text-[#000000] box-sizing-[border-box] m-[0_auto] text-[9pt]"
+        id={customId || 'ppe-receipt-pdf'}
+        className={`pdf-container print-area w-full ${
+          isLandscape ? 'max-w-[297mm]' : 'max-w-[210mm]'
+        } p-[8mm_10mm] bg-[#ffffff] text-[#0f172a] box-border m-[0_auto] text-[8.5pt] font-sans`}
       >
         <style type="text/css" media="print">
           {`
-            @page { size: A4 landscape; margin: 10mm; }
-            body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            @page { size: A4 ${isLandscape ? 'landscape' : 'portrait'}; margin: 8mm; }
+            body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; background: #ffffff !important; }
             .no-print { display: none !important; }
-            .print-area { box-shadow: none !important; margin: 0 !important; padding: 0 !important; width: 100% !important; max-width: none !important; border: none !important; border-radius: 0 !important; min-height: auto !important; height: auto !important; }
-            td, th { padding: 4px 6px; border: 1px solid #000; }
-            table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+            .print-area { box-shadow: none !important; margin: 0 !important; padding: 0 !important; width: 100% !important; max-width: none !important; border: none !important; border-radius: 0 !important; min-height: auto !important; height: auto !important; position: static !important; }
+            td, th { padding: 4px 5px; border: 1px solid #1e293b; }
+            table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
           `}
         </style>
 
-        {/* Header Res 299/11 */}
-        <div className="flex justify-between items-center mb-[12px]">
-          <div className="w-[150px]">
-            <CompanyLogo style={{ maxHeight: '45px', maxWidth: '140px', objectFit: 'contain' }} />
+        {/* Encabezado Oficial Res. SRT 299/11 */}
+        <div className="flex justify-between items-center pb-2.5 mb-2.5 border-b-2 border-slate-900">
+          <div className="w-[130px] shrink-0">
+            <CompanyLogo style={{ maxHeight: '42px', maxWidth: '125px', objectFit: 'contain' }} />
           </div>
-          <div className="text-center flex-[1]">
-            <h2 className="m-[0] text-[11pt] font-[bold] uppercase tracking-wide">CONSTANCIA DE ENTREGA DE ROPA DE TRABAJO Y</h2>
-            <h2 className="m-[0] text-[11pt] font-[bold] uppercase tracking-wide">ELEMENTOS DE PROTECCIÓN PERSONAL</h2>
-            <p className="m-[4px_0_0_0] text-[8.5pt] font-[bold] text-[#333]">Resolución S.R.T. N° 299/11 — Anexo I</p>
-            <p className="m-[2px_0_0_0] text-[7pt] text-[#555]">Res. SIyC 18/25 — Marcado AR y Trazabilidad QR</p>
+          <div className="text-center flex-1 px-2">
+            <div className="inline-block px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 text-[6.5pt] font-black uppercase tracking-wider mb-1">
+              Resolución S.R.T. N° 299/11 — Anexo I · Res. SIyC 18/25 (Marcado AR)
+            </div>
+            <h2 className="m-0 text-[10.5pt] font-black uppercase tracking-tight text-slate-900 leading-tight">
+              CONSTANCIA DE ENTREGA DE ROPA DE TRABAJO Y ELEMENTOS DE PROTECCIÓN PERSONAL
+            </h2>
           </div>
-          <div className="w-[150px] text-right text-[8pt] font-bold">
-            Hoja N°: 1 / 1
+          <div className="w-[110px] text-right text-[7.5pt] font-bold text-slate-600 shrink-0">
+            <div>Hoja N°: 1 / 1</div>
+            <div className="text-[6.5pt] font-mono text-slate-500 mt-0.5">
+              {items.length} ítem(s)
+            </div>
           </div>
         </div>
 
-        {/* Datos del Empleador y Trabajador */}
-        <table className="w-[100%] table-layout-[fixed] border-collapse-[collapse]">
+        {/* Datos del Empleador */}
+        <table className="w-full border-collapse mb-2 text-[7.5pt]" style={{ tableLayout: 'fixed' }}>
           <tbody>
-            <tr className="avoid-break bg-[#f0f0f0]">
-              <td colSpan={2} className="font-[bold] text-center text-[8pt] py-[3px]">DATOS DEL EMPLEADOR</td>
+            <tr className="bg-slate-100">
+              <td colSpan={2} className="font-black text-center text-[7.5pt] py-1 border border-slate-800 uppercase tracking-wide">
+                1. Datos del Empleador / Establecimiento
+              </td>
             </tr>
-            <tr className="avoid-break">
-              <td className="w-[50%]"><strong>Razón Social:</strong> {emp.razonSocial}</td>
-              <td className="w-[50%]"><strong>C.U.I.T. N°:</strong> {emp.cuit}</td>
+            <tr>
+              <td className="w-1/2 px-2 py-1 border border-slate-800">
+                <strong>Razón Social:</strong> {emp.razonSocial}
+              </td>
+              <td className="w-1/2 px-2 py-1 border border-slate-800">
+                <strong>C.U.I.T. N°:</strong> {emp.cuit}
+              </td>
             </tr>
-            <tr className="avoid-break">
-              <td><strong>Dirección:</strong> {emp.direccion}</td>
-              <td><strong>Localidad / Provincia:</strong> {emp.localidad}</td>
+            <tr>
+              <td className="px-2 py-1 border border-slate-800">
+                <strong>Dirección:</strong> {emp.direccion}
+              </td>
+              <td className="px-2 py-1 border border-slate-800">
+                <strong>Localidad / Provincia:</strong> {emp.localidad}
+              </td>
             </tr>
           </tbody>
         </table>
 
-        <table className="w-[100%] table-layout-[fixed] border-collapse-[collapse]">
+        {/* Datos del Trabajador */}
+        <table className="w-full border-collapse mb-2 text-[7.5pt]" style={{ tableLayout: 'fixed' }}>
           <tbody>
-            <tr className="avoid-break bg-[#f0f0f0]">
-              <td colSpan={3} className="font-[bold] text-center text-[8pt] py-[3px]">DATOS DEL TRABAJADOR</td>
+            <tr className="bg-slate-100">
+              <td colSpan={3} className="font-black text-center text-[7.5pt] py-1 border border-slate-800 uppercase tracking-wide">
+                2. Datos del Trabajador Receptor
+              </td>
             </tr>
-            <tr className="avoid-break">
-              <td colSpan={2} className="w-[66%]"><strong>Apellido y Nombre:</strong> {workerName}</td>
-              <td className="w-[34%]"><strong>D.N.I. / C.U.I.L.:</strong> {workerDni}</td>
+            <tr>
+              <td colSpan={2} className="w-[66%] px-2 py-1 border border-slate-800">
+                <strong>Apellido y Nombre:</strong> {workerName}
+              </td>
+              <td className="w-[34%] px-2 py-1 border border-slate-800">
+                <strong>D.N.I. / C.U.I.L.:</strong> {workerDni}
+              </td>
             </tr>
-            <tr className="avoid-break">
-              <td colSpan={3}><strong>Puesto de Trabajo / Tarea:</strong> {workerPosition}</td>
+            <tr>
+              <td colSpan={3} className="px-2 py-1 border border-slate-800">
+                <strong>Puesto de Trabajo / Sector:</strong> {workerPosition}
+              </td>
             </tr>
           </tbody>
         </table>
 
-        <p className="text-[7.5pt] text-justify mb-[8px] leading-[1.25] text-[#222]">
-          Con la firma del presente documento el trabajador declara conocer los riesgos a los que está expuesto en su puesto de trabajo, y haber recibido información y capacitación respecto del uso adecuado, conservación, mantenimiento y cuidado de los elementos de protección personal provistos (conforme Ley 19.587 Art. 8-9, Dec. 351/79 Cap. 19 y Res. SRT 299/11 Art. 3°). El trabajador se compromete a utilizarlos durante la jornada laboral y a solicitar su reemplazo ante deterioro o pérdida de capacidad de protección. Los EPP entregados cumplen con el marcado AR y trazabilidad QR exigidos por la Res. SIyC 18/25 vigente.
+        {/* Declaración Legal Art. 3 Res. 299/11 */}
+        <p className="text-[7pt] text-justify mb-2 leading-snug text-slate-700 bg-slate-50 p-1.5 rounded border border-slate-300">
+          Con la firma del presente documento el trabajador declara conocer los riesgos a los que está expuesto en su puesto de trabajo y haber recibido información y capacitación práctica respecto del uso adecuado, conservación, mantenimiento y cuidado de los elementos de protección personal provistos (Ley 19.587 Art. 8-9, Dec. 351/79 Cap. 19 y Res. SRT 299/11 Art. 3°). El trabajador se compromete a utilizarlos durante toda la jornada laboral y a solicitar su reposición ante desgaste, rotura o vencimiento. Los EPP críticos entregados cumplen con el Marcado &quot;AR&quot; y trazabilidad vigentes (Res. SIyC 18/25).
         </p>
 
-        {/* Tabla de EPPs */}
-        <table className="w-[100%] table-layout-[fixed] border-collapse-[collapse]">
+        {/* Tabla Oficial de EPPs Entregados */}
+        <table className="w-full border-collapse mb-2 text-[7pt]" style={{ tableLayout: 'fixed' }}>
           <thead>
-            <tr className="avoid-break bg-[#f0f0f0] text-[7pt] text-center font-bold">
-              <th className="w-[18%]">PRODUCTO / EPP</th>
-              <th className="w-[10%]">TIPO / MODELO</th>
-              <th className="w-[12%]">MARCA</th>
-              <th className="w-[15%]">CERTIFICACIÓN (IRAM / AR)</th>
-              <th className="w-[6%]">CANT.</th>
-              <th className="w-[11%]">FECHA ENTREGA</th>
-              <th className="w-[11%]">FECHA VENC.</th>
-              <th className="w-[17%]">FIRMA TRABAJADOR</th>
+            <tr className="bg-slate-800 text-white text-center font-black uppercase">
+              <th className="w-[20%] py-1.5 px-1 border border-slate-800">Producto / EPP (Talle)</th>
+              <th className="w-[15%] py-1.5 px-1 border border-slate-800">Marca / Modelo</th>
+              <th className="w-[18%] py-1.5 px-1 border border-slate-800">Certificación (SÍ/NO · IRAM/AR)</th>
+              <th className="w-[6%] py-1.5 px-1 border border-slate-800">Cant.</th>
+              <th className="w-[11%] py-1.5 px-1 border border-slate-800">Entrega</th>
+              <th className="w-[11%] py-1.5 px-1 border border-slate-800">Vencimiento</th>
+              <th className="w-[19%] py-1.5 px-1 border border-slate-800">Firma Trabajador</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((item, i) => {
-              const expiry = item ? calculatePPEExpiryDays(item.purchaseDate || '', Number(item.lifeMonths) || 12) : null;
+              const expiryIso = item ? getPPEExpiryIso(item.purchaseDate, item.lifeMonths) : null;
+              const hasCert = Boolean(
+                item && ((item.certStandard && item.certNumber) || item.hasARMark)
+              );
+              const rowSig = item?.signature || workerSignature;
               return (
-              <tr className="avoid-break h-[22px] text-[7.5pt]" key={i}>
-                <td className="px-2 font-medium">
-                  {item ? item.type : ''}
-                  {item?.size ? ` (Talle: ${item.size})` : ''}
-                </td>
-                <td className="px-2 text-center">{item ? (item.model || item.custom || '-') : ''}</td>
-                <td className="px-2 text-center">{item ? (item.brand || '-') : ''}</td>
-                <td className="px-2 text-center font-semibold">
-                  {item ? `${item.certStandard || ''} ${item.certNumber ? `(${item.certNumber})` : ''}`.trim() || 'Sello AR' : ''}
-                </td>
-                <td className="px-1 text-center font-bold">{item ? (item.quantity || '1') : ''}</td>
-                <td className="px-2 text-center">{item ? item.purchaseDate : ''}</td>
-                <td className="px-2 text-center">{expiry?.expiryDate || ''}</td>
-                <td className="text-center font-mono text-[7pt] text-slate-400">
-                  {item ? (item.signature ? '✓ Firmado' : '') : ''}
-                </td>
-              </tr>);
+                <tr key={i} className={`h-[26px] ${i % 2 === 1 ? 'bg-slate-50/70' : 'bg-white'}`}>
+                  <td className="px-1.5 py-0.5 border border-slate-700 font-semibold leading-tight">
+                    {item ? (
+                      <>
+                        <span>{item.type}</span>
+                        {item.size ? <span className="text-slate-600 font-normal"> (T: {item.size})</span> : null}
+                        {item.batchNumber ? (
+                          <div className="text-[6pt] text-slate-500 font-mono">Lote: {item.batchNumber}</div>
+                        ) : null}
+                      </>
+                    ) : null}
+                  </td>
+                  <td className="px-1.5 py-0.5 border border-slate-700 text-center leading-tight">
+                    {item ? [item.brand, item.model || item.custom].filter(Boolean).join(' · ') || '-' : ''}
+                  </td>
+                  <td className="px-1.5 py-0.5 border border-slate-700 text-center leading-tight">
+                    {item ? (
+                      <div>
+                        <span className={`font-black ${hasCert ? 'text-emerald-800' : 'text-rose-700'}`}>
+                          {hasCert ? 'SÍ' : 'NO'}
+                        </span>
+                        {item.hasARMark ? <span className="ml-1 font-bold text-blue-800">[AR]</span> : null}
+                        <div className="text-[6.2pt] text-slate-700 truncate">
+                          {[item.certStandard, item.certNumber].filter(Boolean).join(' ') || '-'}
+                        </div>
+                      </div>
+                    ) : null}
+                  </td>
+                  <td className="px-1 py-0.5 border border-slate-700 text-center font-black">
+                    {item ? item.quantity || '1' : ''}
+                  </td>
+                  <td className="px-1 py-0.5 border border-slate-700 text-center font-mono">
+                    {item ? formatPPEDateAr(item.purchaseDate) : ''}
+                  </td>
+                  <td className="px-1 py-0.5 border border-slate-700 text-center font-mono">
+                    {item && expiryIso ? formatPPEDateAr(expiryIso) : ''}
+                  </td>
+                  <td className="px-1 py-0.5 border border-slate-700 text-center align-middle">
+                    {item && rowSig ? (
+                      <img
+                        src={rowSig}
+                        alt="Firma"
+                        style={{ maxHeight: '20px', maxWidth: '80px', margin: '0 auto', objectFit: 'contain' }}
+                      />
+                    ) : null}
+                  </td>
+                </tr>
+              );
             })}
           </tbody>
         </table>
 
         {receiptData?.observaciones && (
-          <div className="mt-2 mb-2 p-2 bg-slate-50 border border-slate-300 rounded text-[7.5pt] avoid-break">
-            <span className="font-bold text-[7pt] text-slate-700 uppercase block mb-0.5">OBSERVACIONES / CONDICIONES PARTICULARES DE ENTREGA:</span>
+          <div className="mb-2 p-2 bg-slate-50 border border-slate-400 rounded text-[7.5pt]">
+            <span className="font-black text-[6.8pt] text-slate-700 uppercase block mb-0.5">
+              Observaciones / Condiciones Particulares de Entrega:
+            </span>
             <ReportContentRenderer content={receiptData.observaciones} />
           </div>
         )}
 
-        {/* Firmas finales estandarizadas */}
-        <div className="mt-3 avoid-break">
+        {/* Firmas Finales */}
+        <div className="mt-2">
           <PdfSignatures
             compact={true}
             hideFooter={true}
             data={{
               ...receiptData,
-              showSignatures: { operator: true, professional: true, supervisor: false }
+              showSignatures: { operator: true, professional: true, supervisor: false },
             }}
             box1={{
-              title: 'FIRMA DEL TRABAJADOR',
-              subtitle: (workerName || 'Aclaración del Trabajador').toUpperCase(),
+              title: 'FIRMA Y ACLARACIÓN DEL TRABAJADOR',
+              subtitle: (workerName || 'Trabajador Receptor').toUpperCase(),
               signatureUrl: workerSignature,
-              isProfessional: false
+              isProfessional: false,
             }}
             box2={{
-              title: 'TÉCNICO UNIVERSITARIO EN HIGIENE Y SEGURIDAD LABORAL',
+              title: (actTitle || 'PROFESIONAL DE HIGIENE Y SEGURIDAD').toUpperCase(),
               subtitle: (actName || 'Profesional').toUpperCase(),
               signatureUrl: actSignature,
               isProfessional: true,
-              license: actLic
+              license: actLic,
             }}
             box3={null}
           />
         </div>
-        
-        <div className="text-center mt-[15px] text-[6.5pt] text-[#666]">
-          Formulario generado mediante Asistente de Higiene y Seguridad — Modelo oficial conforme Anexo I Resolución S.R.T. N° 299/11
+
+        <div className="text-center mt-2 pt-1.5 border-t border-slate-200 text-[6.5pt] text-slate-500">
+          Constancia generada con Asistente de Higiene y Seguridad — Modelo Oficial Anexo I · Res. S.R.T. N° 299/11 &amp; Res. SIyC 18/25
         </div>
       </div>
     </div>

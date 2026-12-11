@@ -13,6 +13,7 @@ import LOTOPdf from '../components/LOTOPdf';
 import PdfSignatures from '../components/PdfSignatures';
 import { usePaywall } from '../hooks/usePaywall';
 import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
 import SignatureCanvas from '../components/SignatureCanvas';
 import PremiumHeader from '../components/PremiumHeader';
 import PdfBrandingFooter from '../components/PdfBrandingFooter';
@@ -62,6 +63,7 @@ const inputStyle: React.CSSProperties = {
 export default function LOTOForm(): React.ReactElement | null {
   const { requirePro } = usePaywall();
   const { activeCompany } = useCompany();
+  const { syncCollection } = useSync();
   const navigate = useNavigate();
   const location = useLocation();
   const [isMobile, setIsMobile] = useState(false);
@@ -213,8 +215,8 @@ export default function LOTOForm(): React.ReactElement | null {
 
     if (savedData && typeof savedData === 'object') {
       setProfessional({
-        name: savedData.name || '',
-        license: savedData.license || '',
+        name: savedData.fullName || savedData.name || '',
+        license: savedData.matricula || savedData.license || '',
         signature: signature,
         stamp: stamp
       });
@@ -329,6 +331,7 @@ export default function LOTOForm(): React.ReactElement | null {
     const entryToSave = {
       ...procedure,
       id: procedure.id || `LOTO-${Date.now()}`,
+      companyId: (procedure as any).companyId || activeCompany?.id || undefined,
       procedureNumber: procedure.procedureNumber || `LOTO-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
       createdAt: procedure.createdAt || new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -349,6 +352,7 @@ export default function LOTOForm(): React.ReactElement | null {
     }
 
     localStorage.setItem('loto_procedures_db', JSON.stringify(updated));
+    syncCollection('loto_procedures_db', updated);
     navigate('/loto');
   };
 

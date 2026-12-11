@@ -48,6 +48,7 @@ export interface ChemicalSubstanceReference {
 
 export interface ChemicalAgentAssessment {
   id?: string;
+  companyId?: string;
   // I. Datos del Empleador y Establecimiento (Ley 19.587)
   cuit: string;
   empresa: string;

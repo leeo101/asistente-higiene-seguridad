@@ -1,11 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   HardHat, ArrowLeft, Save, Building,
   ShieldCheck, AlertTriangle, FileText, CheckCircle2, ChevronRight,
   Eye, Printer, X, ZoomIn, ZoomOut, RotateCcw, Plus, Trash2, Wrench, GraduationCap, Camera, PenTool
 } from 'lucide-react';
 import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
+import { getLocalTodayIso } from '../utils/dateHelper';
+import { safeGetLocalStorage } from '../utils/storageHelper';
+import { getMinWeeklyHoursRes231 } from '../utils/constructionProgramHelpers';
 import PremiumHeader from '../components/PremiumHeader';
 import AnimatedPage from '../components/AnimatedPage';
 import PhotoAttachments from '../components/PhotoAttachments';
@@ -27,76 +31,85 @@ import toast from 'react-hot-toast';
 
 export default function ConstructionSafetyProgramForm(): React.ReactElement | null {
   const navigate = useNavigate();
+  const location = useLocation();
   const { activeCompany } = useCompany();
+  const { syncCollection } = useSync();
+  const editData = (location.state as any)?.editData as ConstructionProgramData | undefined;
+  const isEdit = Boolean(editData?.id);
 
   const [step, setStep] = useState<number>(1);
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
   const [previewZoom, setPreviewZoom] = useState(() => (typeof window !== 'undefined' && window.innerWidth < 640 ? 0.45 : 1));
-  const [programNumber] = useState(`OBRA-${Date.now().toString().slice(-6)}`);
-  const [avisoObraNumber, setAvisoObraNumber] = useState('');
-  const [resolutionType, setResolutionType] = useState<'res_51_97' | 'res_35_98' | 'res_319_99'>('res_51_97');
+  const [programNumber] = useState(editData?.programNumber || `OBRA-${Date.now().toString().slice(-6)}`);
+  const [avisoObraNumber, setAvisoObraNumber] = useState(editData?.avisoObraNumber || '');
+  const [resolutionType, setResolutionType] = useState<'res_51_97' | 'res_35_98' | 'res_319_99'>(editData?.resolutionType || 'res_51_97');
+  const [programStatus, setProgramStatus] = useState<ConstructionProgramData['status']>(editData?.status || 'submitted_to_art');
 
-  const [contractorName, setContractorName] = useState(activeCompany?.name || '');
-  const [contractorCuit, setContractorCuit] = useState(activeCompany?.cuit || '');
-  const [artName, setArtName] = useState(activeCompany?.art || '');
-  const [comitenteName, setComitenteName] = useState('');
-  const [comitenteCuit, setComitenteCuit] = useState('');
-  const [directorObraName, setDirectorObraName] = useState('');
-  const [siteAddress, setSiteAddress] = useState('');
-  const [city, setCity] = useState('');
-  const [province, setProvince] = useState('Buenos Aires');
-  const [siteSurfaceM2, setSiteSurfaceM2] = useState<number>(500);
-  const [estimatedWorkers, setEstimatedWorkers] = useState<number>(15);
-  const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
-  const [estimatedDurationMonths, setEstimatedDurationMonths] = useState<number>(6);
-  const [workType, setWorkType] = useState<'edificacion' | 'infraestructura' | 'demolicion' | 'montaje_industrial' | 'mantenimiento_319' | 'otra'>('edificacion');
+  const [contractorName, setContractorName] = useState(editData?.contractorName || activeCompany?.name || '');
+  const [contractorCuit, setContractorCuit] = useState(editData?.contractorCuit || activeCompany?.cuit || '');
+  const [artName, setArtName] = useState(editData?.artName || activeCompany?.art || '');
+  const [comitenteName, setComitenteName] = useState(editData?.comitenteName || '');
+  const [comitenteCuit, setComitenteCuit] = useState(editData?.comitenteCuit || '');
+  const [directorObraName, setDirectorObraName] = useState(editData?.directorObraName || '');
+  const [siteAddress, setSiteAddress] = useState(editData?.siteAddress || '');
+  const [city, setCity] = useState(editData?.city || '');
+  const [province, setProvince] = useState(editData?.province || 'Buenos Aires');
+  const [siteSurfaceM2, setSiteSurfaceM2] = useState<number>(editData?.siteSurfaceM2 ?? 500);
+  const [estimatedWorkers, setEstimatedWorkers] = useState<number>(editData?.estimatedWorkers ?? 15);
+  const [startDate, setStartDate] = useState(editData?.startDate || getLocalTodayIso());
+  const [estimatedDurationMonths, setEstimatedDurationMonths] = useState<number>(editData?.estimatedDurationMonths ?? 6);
+  const [workType, setWorkType] = useState<'edificacion' | 'infraestructura' | 'demolicion' | 'montaje_industrial' | 'mantenimiento_319' | 'otra'>(editData?.workType || 'edificacion');
 
   // Causales Res. SRT 51/97, 550/11, 503/14, 35/98
-  const [reasons, setReasons] = useState<ConstructionReasons>({
-    excavationDeep: true,
-    heightWork: true,
-    demolition: false,
-    largeSurface: false,
-    highVoltage: false,
-    confinedSpacesOrTunnels: false,
-    submuracionApuntalamiento: false,
-    movimientoSuelos503: true,
-    liftingAndCranes: false,
-    subcontractorsCoordination: false
-  });
+  const [reasons, setReasons] = useState<ConstructionReasons>(
+    editData?.reasons || {
+      excavationDeep: true,
+      heightWork: true,
+      demolition: false,
+      largeSurface: false,
+      highVoltage: false,
+      confinedSpacesOrTunnels: false,
+      submuracionApuntalamiento: false,
+      movimientoSuelos503: true,
+      liftingAndCranes: false,
+      subcontractorsCoordination: false
+    }
+  );
 
   // Etapas constructivas
-  const [stages, setStages] = useState<ConstructionStage[]>(DEFAULT_CONSTRUCTION_STAGES);
+  const [stages, setStages] = useState<ConstructionStage[]>(editData?.stages || DEFAULT_CONSTRUCTION_STAGES);
   const [newStageName, setNewStageName] = useState('');
   const [newStageNorm, setNewStageNorm] = useState('Dec. 911/96');
   const [newStageRisk, setNewStageRisk] = useState('');
   const [newStageMeasure, setNewStageMeasure] = useState('');
 
   // EPP, Capacitación, Infraestructura de Obrador y Fotos Generales
-  const [requiredPpe, setRequiredPpe] = useState<string[]>(DEFAULT_REQUIRED_PPE);
-  const [trainingPlan, setTrainingPlan] = useState<string[]>(DEFAULT_TRAINING_PLAN);
-  const [obradorInfra] = useState<string[]>(DEFAULT_OBRADOR_INFRA);
-  const [sitePhotos, setSitePhotos] = useState<string[]>([]);
+  const [requiredPpe, setRequiredPpe] = useState<string[]>(editData?.requiredPpe || DEFAULT_REQUIRED_PPE);
+  const [trainingPlan, setTrainingPlan] = useState<string[]>(editData?.trainingPlan || DEFAULT_TRAINING_PLAN);
+  const [obradorInfra] = useState<string[]>(editData?.obradorInfra || DEFAULT_OBRADOR_INFRA);
+  const [sitePhotos, setSitePhotos] = useState<string[]>(editData?.sitePhotos || []);
 
   // Servicio de HyS
-  const [professionalName, setProfessionalName] = useState('');
-  const [enrollmentNumber, setEnrollmentNumber] = useState('');
-  const [weeklyVisitHours, setWeeklyVisitHours] = useState<number>(5);
-  const [emergencyClinic, setEmergencyClinic] = useState('');
-  const [emergencyPhone, setEmergencyPhone] = useState('0800-333-1234');
-  const [meetingPoint, setMeetingPoint] = useState('Acceso principal de obra / Sector señalizado');
-  const [notes, setNotes] = useState('');
+  const [professionalName, setProfessionalName] = useState(editData?.hygieneService?.professionalName || '');
+  const [enrollmentNumber, setEnrollmentNumber] = useState(editData?.hygieneService?.enrollmentNumber || '');
+  const [weeklyVisitHours, setWeeklyVisitHours] = useState<number>(editData?.hygieneService?.weeklyVisitHours ?? 5);
+  const [emergencyClinic, setEmergencyClinic] = useState(editData?.hygieneService?.emergencyClinic || '');
+  const [emergencyPhone, setEmergencyPhone] = useState(editData?.hygieneService?.emergencyPhone || '0800-333-1234');
+  const [meetingPoint, setMeetingPoint] = useState(editData?.hygieneService?.meetingPoint || 'Acceso principal de obra / Sector señalizado');
+  const [notes, setNotes] = useState(editData?.notes || '');
 
   // Firmas Digitales (Formato ATS con Firma Profesional en el Medio)
-  const [operatorSignature, setOperatorSignature] = useState<string>('');
-  const [professionalSignature, setProfessionalSignature] = useState<string>('');
-  const [professionalStamp, setProfessionalStamp] = useState<string>('');
-  const [supervisorSignature, setSupervisorSignature] = useState<string>('');
-  const [showSignatures, setShowSignatures] = useState({
-    operator: true,
-    professional: true,
-    supervisor: true
-  });
+  const [operatorSignature, setOperatorSignature] = useState<string>(editData?.operatorSignature || '');
+  const [professionalSignature, setProfessionalSignature] = useState<string>(editData?.professionalSignature || '');
+  const [professionalStamp, setProfessionalStamp] = useState<string>(editData?.professionalStamp || '');
+  const [supervisorSignature, setSupervisorSignature] = useState<string>(editData?.supervisorSignature || '');
+  const [showSignatures, setShowSignatures] = useState(
+    editData?.showSignatures || {
+      operator: true,
+      professional: true,
+      supervisor: true
+    }
+  );
 
   useEffect(() => {
     try {
@@ -176,9 +189,17 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
       return;
     }
 
+    const minHours = getMinWeeklyHoursRes231(estimatedWorkers);
+    if (weeklyVisitHours < minHours) {
+      toast(`Atención: Res. SRT 231/96 exige al menos ${minHours} hs/sem para ${estimatedWorkers} trabajadores.`, {
+        icon: '⚠️',
+        duration: 4500,
+      });
+    }
+
     const newProgram: ConstructionProgramData = {
-      id: `prog_${Date.now()}`,
-      companyId: activeCompany?.id,
+      id: isEdit && editData ? editData.id : `prog_${Date.now()}`,
+      companyId: editData?.companyId || activeCompany?.id,
       programNumber,
       avisoObraNumber,
       resolutionType,
@@ -216,19 +237,18 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
       supervisorSignature,
       showSignatures,
       notes,
-      status: 'submitted_to_art',
-      createdAt: new Date().toISOString()
+      status: programStatus,
+      createdAt: editData?.createdAt || new Date().toISOString()
     };
 
-    const raw = localStorage.getItem('construction_safety_programs_db');
-    let list: ConstructionProgramData[] = [];
-    if (raw) {
-      try { list = JSON.parse(raw); } catch (e) {}
-    }
-    list.unshift(newProgram);
-    localStorage.setItem('construction_safety_programs_db', JSON.stringify(list));
+    const list = safeGetLocalStorage<ConstructionProgramData[]>('construction_safety_programs_db', []);
+    const updated = isEdit
+      ? list.map(p => (p.id === newProgram.id ? newProgram : p))
+      : [newProgram, ...list];
+    localStorage.setItem('construction_safety_programs_db', JSON.stringify(updated));
+    syncCollection('construction_safety_programs_db', updated);
 
-    toast.success('Programa de seguridad de obra confeccionado con éxito');
+    toast.success(isEdit ? 'Programa de seguridad de obra actualizado' : 'Programa de seguridad de obra confeccionado con éxito');
     navigate('/construction-safety-program');
   };
 

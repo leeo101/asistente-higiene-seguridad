@@ -3,10 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import {
   ClipboardCheck, Plus, Search, FileText, Eye, Edit3, Trash2, CheckCircle2,
   AlertTriangle, BarChart3, Share2, Download, Copy, Building2,
-  Printer, X, ShieldCheck
+  Printer, X, ShieldCheck, ShieldAlert
 } from 'lucide-react';
 import ShareModal from '../components/ShareModal';
 import RGRLPdf from '../components/RGRLPdf';
+import { printElementAsDocument } from '../utils/pdfHelper';
 import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
 import PremiumHeader from '../components/PremiumHeader';
 import ConfirmModal from '../components/ConfirmModal';
@@ -16,6 +17,16 @@ import toast from 'react-hot-toast';
 import type { RGRLSurvey } from '../types/rgrl';
 import { getDefaultQuestionsForAnnex, calculateRGRLMetrics, generatePlanRegularizacion } from '../utils/rgrlEngine';
 import { exportRGRLToOfficialExcel } from '../services/artExcelExporter';
+import { useCompany } from '../contexts/CompanyContext';
+import { useSync } from '../contexts/SyncContext';
+import { safeGetLocalStorage } from '../utils/storageHelper';
+import {
+  getRgrlLocalTodayIso,
+  formatRgrlLocalDate,
+  evaluateRgrlAnnualValidity,
+  filterRgrlByCompany,
+  buildRgrlCapaPayload,
+} from '../utils/rgrlHelpers';
 
 const INITIAL_RGRL_SAMPLE: RGRLSurvey = (() => {
   const baseItems = getDefaultQuestionsForAnnex('anexo1_351');
@@ -55,7 +66,7 @@ const INITIAL_RGRL_SAMPLE: RGRLSurvey = (() => {
     cantidadTrabajadores: 42,
     superficieM2: 2500,
     anexo: 'anexo1_351',
-    fechaRelevamiento: new Date().toISOString().split('T')[0],
+    fechaRelevamiento: getRgrlLocalTodayIso(),
     profesionalHySNombre: 'Lic. Mariano Benítez',
     profesionalHySMatricula: 'Mat. HyS N° 4190',
     empleadorResponsable: 'Roberto Gómez (Apoderado)',
@@ -70,6 +81,8 @@ const INITIAL_RGRL_SAMPLE: RGRLSurvey = (() => {
 
 export default function RGRLManager(): React.ReactElement | null {
   const navigate = useNavigate();
+  const { activeCompany } = useCompany();
+  const { syncCollection, syncPulse } = useSync();
   const [surveys, setSurveys] = useState<RGRLSurvey[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState<'all' | 'optimo' | 'critico'>('all');
@@ -85,11 +98,8 @@ export default function RGRLManager(): React.ReactElement | null {
     const loadSurveys = () => {
       const saved = localStorage.getItem('rgrl_surveys_db');
       if (saved) {
-        try {
-          setSurveys(JSON.parse(saved));
-        } catch (e) {
-          console.error('[RGRL] Error parsing local storage:', e);
-        }
+        const parsed = safeGetLocalStorage<RGRLSurvey[]>('rgrl_surveys_db', []);
+        setSurveys(Array.isArray(parsed) ? parsed : []);
       } else {
         setSurveys([INITIAL_RGRL_SAMPLE]);
         localStorage.setItem('rgrl_surveys_db', JSON.stringify([INITIAL_RGRL_SAMPLE]));
@@ -97,11 +107,28 @@ export default function RGRLManager(): React.ReactElement | null {
     };
 
     loadSurveys();
-  }, []);
+    window.addEventListener('storage', loadSurveys);
+    return () => window.removeEventListener('storage', loadSurveys);
+  }, [syncPulse]);
 
   const saveSurveys = (newList: RGRLSurvey[]) => {
     setSurveys(newList);
     localStorage.setItem('rgrl_surveys_db', JSON.stringify(newList));
+    syncCollection('rgrl_surveys_db', newList);
+  };
+
+  const companySurveys = useMemo(
+    () => filterRgrlByCompany(surveys, activeCompany),
+    [surveys, activeCompany]
+  );
+
+  const handleCreateCapa = (survey: RGRLSurvey) => {
+    const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
+    const payload = buildRgrlCapaPayload(survey);
+    const updated = [payload, ...existing];
+    localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
+    toast.success('Acción Correctiva (CAPA) generada desde Plan de Regularización RGRL');
   };
 
   const handleDelete = () => {
@@ -116,8 +143,9 @@ export default function RGRLManager(): React.ReactElement | null {
     const duplicated: RGRLSurvey = {
       ...survey,
       id: `RGRL-${Date.now()}`,
+      companyId: survey.companyId || activeCompany?.id,
       razonSocial: `${survey.razonSocial} (Copia)`,
-      fechaRelevamiento: new Date().toISOString().split('T')[0],
+      fechaRelevamiento: getRgrlLocalTodayIso(),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
@@ -126,11 +154,11 @@ export default function RGRLManager(): React.ReactElement | null {
   };
 
   const handleExportCSV = () => {
-    if (surveys.length === 0) {
+    if (companySurveys.length === 0) {
       toast.error('No hay relevamientos para exportar');
       return;
     }
-    const data = surveys.map(s => {
+    const data = companySurveys.map(s => {
       const m = calculateRGRLMetrics(s.items);
       return {
         ID: s.id,
@@ -148,12 +176,12 @@ export default function RGRLManager(): React.ReactElement | null {
         'Diagnóstico': m.estadoGeneral
       };
     });
-    downloadCSV(data, `rgrl_res463_declaraciones_${new Date().toISOString().split('T')[0]}.csv`);
+    downloadCSV(data, `rgrl_res463_declaraciones_${getRgrlLocalTodayIso()}.csv`);
     toast.success('Archivo CSV descargado');
   };
 
   const handleExportExcelArt = async (survey?: RGRLSurvey) => {
-    const target = survey || surveys[0];
+    const target = survey || companySurveys[0];
     if (!target) {
       toast.error('No hay relevamiento para exportar');
       return;
@@ -169,7 +197,7 @@ export default function RGRLManager(): React.ReactElement | null {
   };
 
   const filteredSurveys = useMemo(() => {
-    return surveys.filter(s => {
+    return companySurveys.filter(s => {
       const matchesSearch =
         s.razonSocial?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         s.cuit?.includes(searchTerm) ||
@@ -182,42 +210,48 @@ export default function RGRLManager(): React.ReactElement | null {
       if (filterStatus === 'critico') return m.porcentajeCumplimiento < 75;
       return true;
     });
-  }, [surveys, searchTerm, filterStatus]);
+  }, [companySurveys, searchTerm, filterStatus]);
 
   const stats = useMemo(() => {
     let sumPct = 0;
     let optimos = 0;
+    let criticos = 0;
     let conDesvios = 0;
 
-    surveys.forEach(s => {
+    companySurveys.forEach(s => {
       const m = calculateRGRLMetrics(s.items);
       sumPct += m.porcentajeCumplimiento;
       if (m.porcentajeCumplimiento >= 90) optimos++;
+      if (m.porcentajeCumplimiento < 75) criticos++;
       if (m.noCumpleCount > 0) conDesvios++;
     });
 
     return {
-      total: surveys.length,
-      promedio: surveys.length > 0 ? Math.round(sumPct / surveys.length) : 0,
+      total: companySurveys.length,
+      promedio: companySurveys.length > 0 ? Math.round(sumPct / companySurveys.length) : 0,
       optimos,
+      criticos,
       conDesvios
     };
-  }, [surveys]);
+  }, [companySurveys]);
 
   return (
     <AnimatedPage>
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-900 pb-16">
-        {/* Encabezado Principal */}
-        <PremiumHeader
-          title="Relevamiento General de Riesgos (RGRL)"
-          subtitle="Declaración Jurada Anual obligatoria ante ART · Res. S.R.T. N° 463/09, 529/09 y 74/10"
-          badge="Res. SRT 463/09 & 529/09"
-          icon={<ClipboardCheck size={36} color="#ffffff" />}
-          gradient="linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%)"
-          onBack={() => navigate('/')}
-        />
+      <div
+        className="min-h-screen bg-slate-50 dark:bg-slate-900 pb-16"
+        style={{ paddingTop: '6.5rem' }}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+          {/* Encabezado Principal */}
+          <PremiumHeader
+            title="Relevamiento General de Riesgos (RGRL)"
+            subtitle="Declaración Jurada Anual obligatoria ante ART · Res. S.R.T. N° 463/09, 529/09 y 74/10"
+            badge="Res. SRT 463/09 & 529/09"
+            icon={<ClipboardCheck size={36} color="#ffffff" />}
+            gradient="linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%)"
+            onBack={() => navigate('/')}
+          />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-4 space-y-6">
           {/* Métricas */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs flex items-center gap-3">
@@ -263,8 +297,8 @@ export default function RGRLManager(): React.ReactElement | null {
 
           {/* Toolbar de Búsqueda y Botones estilo Aptitudes Médicas */}
           <div className="space-y-4">
-            <div className="flex flex-row items-center justify-between gap-3">
-              <div className="relative flex-1 max-w-xs h-[38px]">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="relative flex-1 min-w-[220px] max-w-xs h-[38px]">
                 <Search
                   size={16}
                   className="text-slate-400 pointer-events-none z-10"
@@ -283,7 +317,8 @@ export default function RGRLManager(): React.ReactElement | null {
                   placeholder="Buscar por Empresa, CUIT, ART..."
                   value={searchTerm}
                   onChange={e => setSearchTerm(e.target.value)}
-                  className="w-full h-[38px] pl-9 pr-3 text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-100 focus:outline-none focus:border-blue-500 shadow-sm"
+                  style={{ paddingLeft: '2.25rem', paddingRight: '0.75rem', marginBottom: 0 }}
+                  className="w-full h-[38px] text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-100 focus:outline-none focus:border-blue-500 shadow-sm"
                 />
               </div>
 
@@ -378,7 +413,7 @@ export default function RGRLManager(): React.ReactElement | null {
                   minHeight: 'unset'
                 }}
               >
-                Todos ({surveys.length})
+                Todos ({stats.total})
               </button>
 
               <button
@@ -414,7 +449,7 @@ export default function RGRLManager(): React.ReactElement | null {
                   minHeight: 'unset'
                 }}
               >
-                Críticos &lt; 75%
+                Críticos &lt; 75% ({stats.criticos})
               </button>
             </div>
           </div>
@@ -435,6 +470,8 @@ export default function RGRLManager(): React.ReactElement | null {
                 const m = calculateRGRLMetrics(s.items);
                 const isOptimo = m.porcentajeCumplimiento >= 90;
                 const isCritico = m.porcentajeCumplimiento < 75;
+                const validity = evaluateRgrlAnnualValidity(s.fechaRelevamiento);
+                const needsCapa = m.noCumpleCount > 0 || validity.status === 'expired';
 
                 return (
                   <div
@@ -455,12 +492,22 @@ export default function RGRLManager(): React.ReactElement | null {
                         <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-[10px] font-bold">
                           ART: {s.artNombre}
                         </span>
+                        {validity.status === 'expired' && (
+                          <span className="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold uppercase">
+                            DDJJ Vencida
+                          </span>
+                        )}
+                        {validity.status === 'expiring' && (
+                          <span className="px-2 py-0.5 rounded bg-amber-500 text-white text-[10px] font-bold uppercase">
+                            Vence en {validity.daysRemaining}d
+                          </span>
+                        )}
                       </div>
 
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
                         <span>📍 {s.direccion}</span>
                         <span>👥 {s.cantidadTrabajadores} trabajadores</span>
-                        <span>📅 Relevado: {new Date(s.fechaRelevamiento).toLocaleDateString('es-AR')}</span>
+                        <span>📅 Relevado: {formatRgrlLocalDate(s.fechaRelevamiento)}</span>
                       </div>
                     </div>
 
@@ -482,7 +529,18 @@ export default function RGRLManager(): React.ReactElement | null {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1.5 self-end lg:self-center">
+                    <div className="flex items-center gap-1.5 self-end lg:self-center flex-wrap">
+                      {needsCapa && (
+                        <button
+                          type="button"
+                          onClick={() => handleCreateCapa(s)}
+                          title="Generar Acción Correctiva (CAPA) desde Plan de Regularización RGRL"
+                          className="px-2.5 py-2 rounded-lg bg-rose-500/15 hover:bg-rose-600 text-rose-600 dark:text-rose-400 hover:text-white border border-rose-500/30 font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer"
+                        >
+                          <ShieldAlert size={15} />
+                          <span>CAPA</span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => setSelectedSurvey(s)}
@@ -555,7 +613,12 @@ export default function RGRLManager(): React.ReactElement | null {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => window.print()}
+                    onClick={() =>
+                      printElementAsDocument(
+                        'pdf-content',
+                        `RGRL_SRT463_${selectedSurvey.razonSocial || 'DDJJ'}`
+                      )
+                    }
                     className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <Printer size={15} /> Imprimir / Guardar PDF
