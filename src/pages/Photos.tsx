@@ -3,7 +3,9 @@ import { usePaywall } from '../hooks/usePaywall';
 import { useNavigate, useLocation } from 'react-router-dom';
 
 import { ArrowLeft, Camera, Trash2, CheckCircle2, RefreshCw, Upload } from 'lucide-react';
-import { safeGetLocalStorage } from '../utils/storageHelper';
+import { safeGetLocalStorage, safeSetLocalStorage } from '../utils/storageHelper';
+import { uploadCompressedImage } from '../services/storageService';
+import toast from 'react-hot-toast';
 
 export default function Photos(): React.ReactElement | null {
   const { requirePro } = usePaywall();
@@ -28,22 +30,34 @@ export default function Photos(): React.ReactElement | null {
     }
   }, [fromObservation, itemId]);
 
-  const handleFileChange = (e) => {
-    const files = Array.from(e.target.files as FileList) as File[];
-    let loadedCount = 0;
-    const newPhotos = [];
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []) as File[];
+    if (files.length === 0) return;
 
-    files.forEach((file) => {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        newPhotos.push(reader.result as any);
-        loadedCount++;
-        if (loadedCount === files.length) {
-          setPhotos((prev: any) => [...prev, ...newPhotos]);
-        }
-      };
-      reader.readAsDataURL(file);
-    });
+    const toastId = toast.loading(`Optimizando ${files.length} foto${files.length > 1 ? 's' : ''}...`);
+    try {
+      const results = await Promise.all(
+        files.map((file) => uploadCompressedImage(file, 'inspection_photos'))
+      );
+      const validUrls = results.map((r) => r.url).filter(Boolean);
+      const cloudCount = results.filter((r) => r.storedInCloud).length;
+
+      if (validUrls.length > 0) {
+        setPhotos((prev: any) => [...prev, ...validUrls]);
+        toast.success(
+          cloudCount > 0
+            ? `${validUrls.length} foto${validUrls.length > 1 ? 's' : ''} subida${validUrls.length > 1 ? 's' : ''} a la nube`
+            : `${validUrls.length} foto${validUrls.length > 1 ? 's' : ''} comprimida${validUrls.length > 1 ? 's' : ''} (modo offline)`,
+          { id: toastId }
+        );
+      } else {
+        toast.dismiss(toastId);
+      }
+    } catch {
+      toast.error('No se pudieron procesar algunas fotos', { id: toastId });
+    } finally {
+      e.target.value = '';
+    }
   };
 
   const triggerCapture = () => {
@@ -70,7 +84,7 @@ export default function Photos(): React.ReactElement | null {
         inspection.photos = photos;
       }
 
-      localStorage.setItem('current_inspection', JSON.stringify(inspection));
+      safeSetLocalStorage('current_inspection', JSON.stringify(inspection));
       console.log('[Photos] Saved to current_inspection. Observations:', inspection.observations?.length);
     }
     navigate('/checklist');

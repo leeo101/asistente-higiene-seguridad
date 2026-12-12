@@ -121,11 +121,37 @@ async function handleAdminRequests(req, res, url) {
   return res.status(405).json({ error: 'Method Not Allowed' });
 }
 
+async function handleSignatureAttestation(req, res) {
+  const corsOk = setCorsHeaders(req, res);
+  if (!corsOk) return;
+  if (req.method === 'OPTIONS') return res.status(200).end();
+  if (req.method !== 'GET' && req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method Not Allowed' });
+  }
+
+  const forwardedFor = req.headers['x-forwarded-for'];
+  const rawIp =
+    (typeof forwardedFor === 'string' ? forwardedFor.split(',')[0].trim() : '') ||
+    (typeof req.headers['x-real-ip'] === 'string' ? req.headers['x-real-ip'].trim() : '') ||
+    req.socket?.remoteAddress ||
+    'unknown';
+  const ipAddress = String(rawIp).replace(/^::ffff:/, '');
+  const now = new Date();
+
+  return res.status(200).json({
+    serverTimestamp: now.toISOString(),
+    serverTimeMs: now.getTime(),
+    ipAddress,
+    userAgent: String(req.headers['user-agent'] || '').slice(0, 180),
+  });
+}
+
 export default async function handler(req, res) {
   // Extraer el path limpio sin query strings
   const url = (req.url || '').split('?')[0].replace(/\/$/, '');
 
   // Usar comparación exacta para evitar falsos positivos con url.includes()
+  if (url === '/api/signature-attestation') return handleSignatureAttestation(req, res);
   if (url === '/api/send-password-changed-email') return sendPasswordChangedEmail(req, res);
   if (url === '/api/welcome-email') return welcomeEmail(req, res);
   if (url === '/api/forgot-password') return forgotPassword(req, res);

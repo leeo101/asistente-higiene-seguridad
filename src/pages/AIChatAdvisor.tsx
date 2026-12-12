@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { API_BASE_URL } from '../config';
+import { apiFetch } from '../services/apiClient';
 import AdBanner from '../components/AdBanner';
 import { toast } from 'react-hot-toast';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
@@ -645,13 +645,10 @@ export default function AIChatAdvisor(): React.ReactElement | null {
       responseMode: mode
     });
 
-    const executeRequest = async (authToken: string) => {
-      return await fetch(`${API_BASE_URL}/api/ai-advisor`, {
+    const executeRequest = async (_authToken: string) => {
+      return await apiFetch('/api/ai-advisor', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: payload
       });
     };
@@ -971,7 +968,7 @@ export default function AIChatAdvisor(): React.ReactElement | null {
         onBack={showForm ? () => setShowForm(false) : undefined}
         title="Asesor de Seguridad IA"
         subtitle="Análisis predictivo, normativo y preventivo con Inteligencia Artificial"
-        icon={<Sparkles size={28} />}
+        logoSrc="/logos/asistente-ia.png"
       />
 
       {!showForm ? (

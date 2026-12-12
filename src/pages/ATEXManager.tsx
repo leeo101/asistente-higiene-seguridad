@@ -177,7 +177,7 @@ export default function ATEXManager(): React.ReactElement | null {
           title="Atmósferas Explosivas (ATEX)"
           subtitle="Zonificación de riesgo por gases, vapores y polvos combustibles bajo IEC 60079 y Dec. 351/79"
           badge="IEC 60079 & Dec. 351/79"
-          icon={<Zap size={36} color="#ffffff" />}
+          logoSrc="/logos/atmosferas-explosivas.png"
           gradient="linear-gradient(135deg, #d97706 0%, #b45309 50%, #78350f 100%)"
           onBack={() => navigate('/')}
         />

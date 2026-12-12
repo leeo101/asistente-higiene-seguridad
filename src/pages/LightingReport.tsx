@@ -33,7 +33,7 @@ import PdfSignatures from '../components/PdfSignatures';
 import SignatureCanvas from '../components/SignatureCanvas';
 import PremiumHeader from '../components/PremiumHeader';
 import { getErrorMessage } from '../utils/errorUtils';
-import { API_BASE_URL } from '../config';
+import { apiFetch } from '../services/apiClient';
 import { getCountryNormativa } from '../data/legislationData';
 import { auth } from '../firebase';
 import { Search } from 'lucide-react';
@@ -291,12 +291,9 @@ export default function LightingReport(): React.ReactElement | null {
     setIsGeneratingConclusion(true);
     const loadingToast = toast.loading('Redactando conclusión técnica...');
     try {
-      const res = await fetch(`${API_BASE_URL}/api/ai-report-conclusion`, {
+      const res = await apiFetch('/api/ai-report-conclusion', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${await auth.currentUser?.getIdToken(true)}`
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           reportType: `Iluminación en Ambiente Laboral (${countryNorms.lighting})`,
           reportData: {

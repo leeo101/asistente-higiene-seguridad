@@ -19,7 +19,7 @@ import PdfSignatures from '../components/PdfSignatures';
 import PdfBrandingFooter from '../components/PdfBrandingFooter';
 import PremiumHeader from '../components/PremiumHeader';
 import { getErrorMessage } from '../utils/errorUtils';
-import { API_BASE_URL } from '../config';
+import { apiFetch } from '../services/apiClient';
 import { auth } from '../firebase';
 import { getCountryNormativa } from '../data/legislationData';
 import { DataTable } from '../components/DataTable';
@@ -412,12 +412,9 @@ export default function FireLoad(): React.ReactElement | null {
     setIsGeneratingConclusion(true);
     const loadingToast = toast.loading('Redactando conclusión técnica de incendio...');
     try {
-      const res = await fetch(`${API_BASE_URL}/api/ai-report-conclusion`, {
+      const res = await apiFetch('/api/ai-report-conclusion', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${await auth.currentUser?.getIdToken(true)}`
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           reportType: 'Cálculo de Carga de Fuego (Decreto 351/79 Anexo VII)',
           reportData: {

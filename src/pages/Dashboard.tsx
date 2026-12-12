@@ -1102,7 +1102,7 @@ export default function Dashboard(): React.ReactElement {
                 { label: 'Control EPP', path: '/ppe-tracker', icon: <HardHat size={22} weight="duotone" />, color: '#0284c7' },
                 { label: 'Accidentes', path: '/accident-investigation', icon: <AlertTriangle size={22} weight="duotone" />, color: '#d97706' },
                 { label: 'Sistema CAPA', path: '/capa', icon: <ClipboardList size={22} weight="duotone" />, color: '#8b5cf6' },
-                { label: 'Aptos Médicos', path: '/medical', icon: <Heartbeat size={22} weight="duotone" />, color: '#10b981' },
+                { label: 'Aptos Médicos', path: '/medical', icon: <Heartbeat size={22} weight="duotone" />, logoSrc: '/logos/aptitudes-medicas.png', color: '#10b981' },
                 { label: 'Ambiental', path: '/environmental-incidents', icon: <Leaf size={22} weight="duotone" />, color: '#059669' }
               ].map((item) => (
                 <button
@@ -1120,12 +1120,22 @@ export default function Dashboard(): React.ReactElement {
                   }}
                   className="flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-blue-500 transition-all shadow-xs"
                 >
-                  <div
-                    style={{ backgroundColor: `${item.color}18`, color: item.color }}
-                    className="w-10 h-10 rounded-xl flex items-center justify-center"
-                  >
-                    {item.icon}
-                  </div>
+                  {(item as any).logoSrc ? (
+                    <div className="w-11 h-11 flex items-center justify-center">
+                      <img
+                        src={(item as any).logoSrc}
+                        alt={item.label}
+                        className="w-full h-full object-contain drop-shadow-sm"
+                      />
+                    </div>
+                  ) : (
+                    <div
+                      style={{ backgroundColor: `${item.color}18`, color: item.color }}
+                      className="w-10 h-10 rounded-xl flex items-center justify-center"
+                    >
+                      {item.icon}
+                    </div>
+                  )}
                   <span className="text-xs font-black text-center leading-tight" style={{ color: 'var(--color-text)' }}>
                     {item.label}
                   </span>

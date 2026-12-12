@@ -13,7 +13,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { usePaywall } from '../hooks/usePaywall';
 import { useSync } from '../contexts/SyncContext';
 import toast from 'react-hot-toast';
-import { API_BASE_URL } from '../config';
+import { apiFetch } from '../services/apiClient';
 import ConfirmModal from '../components/ConfirmModal';
 import { evaluateContractorStatus } from '../utils/contractorCompliance';
 
@@ -183,14 +183,9 @@ export default function ContractorManagement() {
 
       let data: any = null;
       try {
-        const token = await auth.currentUser?.getIdToken(true);
-        const response = await fetch(`${API_BASE_URL}/api/analyze-contractor-doc`, {
+        const response = await apiFetch('/api/analyze-contractor-doc', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-          },
-          body: JSON.stringify({ image: base64Image })
+          body: { image: base64Image }
         });
 
         if (response.ok) {

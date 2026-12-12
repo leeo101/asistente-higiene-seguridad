@@ -72,7 +72,7 @@ import PdfBrandingFooter from '../components/PdfBrandingFooter';
 import CompanyLogo from '../components/CompanyLogo';
 import PdfSignatures from '../components/PdfSignatures';
 import SignatureCanvas from '../components/SignatureCanvas';
-import { API_BASE_URL } from '../config';
+import { apiFetch } from '../services/apiClient';
 import AdModal from '../components/ads/AdModal';
 import VoiceDictationButton from '../components/VoiceDictationButton';
 import { getErrorMessage } from '../utils/errorUtils';
@@ -325,14 +325,9 @@ export default function ATS(): React.ReactElement | null {
 
         let data: any[] | null = null;
         try {
-          const token = await auth.currentUser?.getIdToken(true);
-          const res = await fetch(`${API_BASE_URL}/api/vision-ats`, {
+          const res = await apiFetch('/api/vision-ats', {
             method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(token ? { Authorization: `Bearer ${token}` } : {})
-            },
-            body: JSON.stringify({ imageBase64 })
+            body: { imageBase64 }
           });
 
           if (res.ok) {
@@ -1231,7 +1226,7 @@ export default function ATS(): React.ReactElement | null {
             }
             title="Generador de ATS (Análisis de Trabajo Seguro)"
             subtitle="Identificación paso a paso de peligros, jerarquía de controles Ley 19.587 / Dec. 911/96 y matriz P×S."
-            icon={<ClipboardList size={32} color="#ffffff" />}
+            logoSrc="/logos/ats.png"
             gradient="linear-gradient(135deg, #d97706 0%, #ea580c 50%, #b45309 100%)"
             badge={`${Object.keys(PRESETS).length} Plantillas Técnicas`}
           />

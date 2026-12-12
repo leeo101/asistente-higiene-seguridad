@@ -849,7 +849,7 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
         <PremiumHeader
           title="Aptitudes Médicas"
           subtitle="Gestión de exámenes preocupacionales, periódicos y vencimientos clínicos"
-          icon={<HeartPulse size={36} color="#ffffff" />} 
+          logoSrc="/logos/aptitudes-medicas.png"
         />
 
         {/* Top Summary Cards (KPIs) */}

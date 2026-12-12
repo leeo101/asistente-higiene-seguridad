@@ -2,6 +2,7 @@ import React, { useRef, useState, useEffect } from 'react';
 import { useSearchParams, useParams } from 'react-router-dom';
 import { Smartphone, CheckCircle2, RotateCcw, Send, ShieldCheck, Clock, AlertTriangle } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { captureSignatureEvidence, SignatureLegalEvidence } from '../utils/pdfSecurity';
 
 export default function MobileSignView(): React.ReactElement | null {
   const [searchParams] = useSearchParams();
@@ -23,6 +24,8 @@ export default function MobileSignView(): React.ReactElement | null {
   const [isDrawing, setIsDrawing] = useState(false);
   const [hasDrawn, setHasDrawn] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [legalEvidence, setLegalEvidence] = useState<SignatureLegalEvidence | null>(null);
 
   const getRoleTitle = (r: string) => {
     if (r === 'professional') return 'Gerencia EHS / Emisor';
@@ -109,34 +112,43 @@ export default function MobileSignView(): React.ReactElement | null {
     setHasDrawn(false);
   };
 
-  const handleSaveSignature = () => {
+  const handleSaveSignature = async () => {
     const canvas = canvasRef.current;
-    if (!canvas || !hasDrawn) {
-      toast.error('Por favor, realiza tu firma en la pantalla.');
+    if (!canvas || !hasDrawn || isSaving) {
+      if (!hasDrawn) toast.error('Por favor, realiza tu firma en la pantalla.');
       return;
     }
 
-    const dataUrl = canvas.toDataURL('image/png');
-
-    // 1. Guardar en localStorage
-    const storageKey = `mobile_sig_${permitId}_${role}`;
-    localStorage.setItem(storageKey, dataUrl);
-
-    // 2. Transmitir por BroadcastChannel
+    setIsSaving(true);
     try {
-      const bc = new BroadcastChannel('hys_signature_channel');
-      bc.postMessage({
-        permitId,
-        role,
-        signature: dataUrl
-      });
-      bc.close();
-    } catch {
-      /* ignore */
-    }
+      const dataUrl = canvas.toDataURL('image/png');
+      const evidence = await captureSignatureEvidence({ includeGps: true, timeoutMs: 3000 });
+      setLegalEvidence(evidence);
 
-    setSubmitted(true);
-    toast.success('¡Firma enviada con éxito!');
+      // 1. Guardar en localStorage (imagen + trazabilidad legal)
+      const storageKey = `mobile_sig_${permitId}_${role}`;
+      localStorage.setItem(storageKey, dataUrl);
+      localStorage.setItem(`mobile_sig_meta_${permitId}_${role}`, JSON.stringify(evidence));
+
+      // 2. Transmitir por BroadcastChannel
+      try {
+        const bc = new BroadcastChannel('hys_signature_channel');
+        bc.postMessage({
+          permitId,
+          role,
+          signature: dataUrl,
+          evidence,
+        });
+        bc.close();
+      } catch {
+        /* ignore */
+      }
+
+      setSubmitted(true);
+      toast.success('¡Firma enviada con trazabilidad legal!');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -186,6 +198,25 @@ export default function MobileSignView(): React.ReactElement | null {
               <p className="text-slate-400 text-xs font-medium">
                 Tu firma ha sido enviada e insertada automáticamente en el documento en vivo.
               </p>
+              {legalEvidence && (
+                <div className="mt-3 p-3 bg-slate-950/80 border border-emerald-500/30 rounded-xl text-[11px] text-slate-300 text-left space-y-1">
+                  <div className="font-bold text-emerald-400 uppercase tracking-wider text-[10px]">
+                    Sello de Trazabilidad Legal Registrado
+                  </div>
+                  <div>
+                    Fecha/Hora ({legalEvidence.timestampSource === 'server' ? 'Servidor UTC' : 'Local'}):{' '}
+                    <span className="font-mono">{new Date(legalEvidence.serverTimestamp).toLocaleString('es-AR')}</span>
+                  </div>
+                  {legalEvidence.ipAddress && (
+                    <div>IP de origen: <span className="font-mono">{legalEvidence.ipAddress}</span></div>
+                  )}
+                  {legalEvidence.gpsCoords && (
+                    <div>
+                      GPS: <span className="font-mono">{legalEvidence.gpsCoords.lat}, {legalEvidence.gpsCoords.lng}</span>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
             <div className="pt-4">
               <button

@@ -10,7 +10,7 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import { usePaywall } from '../hooks/usePaywall';
 import { useLanguage } from '../contexts/LanguageContext';
-import { API_BASE_URL } from '../config';
+import { apiFetch } from '../services/apiClient';
 import toast from 'react-hot-toast';
 import GlobalQRScanner from './GlobalQRScanner';
 import { auth } from '../firebase';
@@ -293,7 +293,7 @@ export default function FloatingAssistant() {
       });
 
       const executeRequest = async (authToken: string) => {
-        return await fetch(`${API_BASE_URL}/api/ai-advisor`, {
+        return await apiFetch('/api/ai-advisor', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

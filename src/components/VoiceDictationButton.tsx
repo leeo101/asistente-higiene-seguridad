@@ -3,7 +3,7 @@ import { MicOff, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
 import { usePaywall } from '../hooks/usePaywall';
-import { API_BASE_URL } from '../config';
+import { apiFetch } from '../services/apiClient';
 
 interface VoiceDictationButtonProps {
   onTranscript: (text: string) => void;
@@ -90,14 +90,9 @@ export default function VoiceDictationButton({
         `Dictado de campo: "${spokenText}"`,
       ].join('\n\n');
 
-      const token = await user.getIdToken(true);
-      const res = await fetch(`${API_BASE_URL}/api/ai-chat`, {
+      const res = await apiFetch('/api/ai-chat', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ message: prompt }),
+        body: { message: prompt },
       });
 
       if (res.ok) {

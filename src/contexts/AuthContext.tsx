@@ -14,6 +14,7 @@ import {
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { auth } from '../firebase';
 import { evaluateProAccess } from '../config/proAccountsRegistry';
+import { apiFetch } from '../services/apiClient';
 
 import { UserRole, RBACPermissions, getPermissionsForRole } from '../types/rbac';
 
@@ -218,20 +219,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const deleteAccount = async (): Promise<void> => {
     if (!auth.currentUser) throw new Error('No hay usuario autenticado');
 
-    // Obtener token para autenticar la solicitud al servidor
-    const token = await auth.currentUser.getIdToken();
-
     try {
       // Llamar al endpoint del servidor que:
       //   1. Elimina datos de Firestore recursivamente
       //   2. Elimina archivos de Storage
       //   3. Elimina el usuario de Firebase Auth
-      const response = await fetch('/api/delete-account', {
+      const response = await apiFetch('/api/delete-account', {
         method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
       });
 
       if (!response.ok) {

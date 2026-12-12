@@ -1,5 +1,11 @@
 import { ref, uploadString, getDownloadURL } from 'firebase/storage';
-import { storage } from '../firebase';
+import { auth, storage } from '../firebase';
+import { compressImage, CompressOptions } from '../utils/imageCompressor';
+
+export interface UploadCompressedImageResult {
+    url: string;
+    storedInCloud: boolean;
+}
 
 /**
  * Sube una imagen base64 a Firebase Storage y retorna la URL de descarga.
@@ -27,5 +33,44 @@ export const uploadImageToStorage = async (base64Data: string, path: string): Pr
     } catch (error) {
         console.error("Error uploading image to Firebase Storage:", error);
         throw error;
+    }
+};
+
+/**
+ * Comprime una imagen en el cliente y la sube a Firebase Storage para evitar guardar base64 pesado
+ * en localStorage o Firestore. Si el usuario está offline o falla la subida, devuelve la versión
+ * comprimida en data URL como respaldo para no interrumpir el trabajo de campo.
+ */
+export const uploadCompressedImage = async (
+    input: File | Blob | string,
+    folder: string,
+    options: CompressOptions = {}
+): Promise<UploadCompressedImageResult> => {
+    const compressed = await compressImage(input, {
+        maxDimension: 1200,
+        quality: 0.76,
+        ...options,
+    });
+
+    if (!compressed) {
+        return { url: '', storedInCloud: false };
+    }
+
+    const uid = auth.currentUser?.uid;
+    const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine;
+
+    if (!uid || !isOnline || !compressed.startsWith('data:')) {
+        return { url: compressed, storedInCloud: false };
+    }
+
+    try {
+        const cleanFolder = folder.replace(/^\/+|\/+$/g, '') || 'uploads';
+        const suffix = Math.random().toString(36).slice(2, 8);
+        const path = `${cleanFolder}/${uid}/${Date.now()}_${suffix}.jpg`;
+        const downloadURL = await uploadImageToStorage(compressed, path);
+        return { url: downloadURL, storedInCloud: true };
+    } catch (err) {
+        console.warn('[storageService] Fallback a imagen comprimida local tras error en Storage:', err);
+        return { url: compressed, storedInCloud: false };
     }
 };

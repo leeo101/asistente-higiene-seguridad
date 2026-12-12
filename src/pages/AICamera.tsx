@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 
 import { ArrowLeft, Camera, RefreshCw, CheckCircle, TriangleAlert, ShieldCheck, Zap, ZapOff, FlipHorizontal, Upload } from 'lucide-react';
-import { API_BASE_URL } from '../config';
+import { apiFetch } from '../services/apiClient';
 import { usePaywall } from '../hooks/usePaywall';
 import { useSync } from '../contexts/SyncContext';
 import { auth } from '../firebase';
@@ -209,15 +209,9 @@ export default function AICamera(): React.ReactElement | null {
     let data: any = null;
 
     try {
-      const fetchUrl = `${API_BASE_URL}/api/analyze-image`;
-      const token = await auth.currentUser?.getIdToken(true);
-      const response = await fetch(fetchUrl, {
+      const response = await apiFetch('/api/analyze-image', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify({ image: imageSrc })
+        body: { image: imageSrc }
       });
 
       const contentType = response.headers.get("content-type");

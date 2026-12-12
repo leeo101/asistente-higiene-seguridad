@@ -489,6 +489,7 @@ export default function ForkliftSrt960Manager(): React.ReactElement | null {
           title="Autoelevadores & Maquinaria"
           subtitle="Gestión Integral de Vehículos Autopropulsados de Carga — Resolución S.R.T. N° 960/15"
           badge="Res. SRT 960/15"
+          logoSrc="/logos/autoelevadores.png"
         >
           <div className="flex items-center gap-2 flex-wrap">
             <button

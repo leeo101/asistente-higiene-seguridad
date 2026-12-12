@@ -1,6 +1,6 @@
 import { GEMINI_FLASH_MODELS } from './_geminiModels.js';
 import { GoogleGenerativeAI } from '@google/generative-ai';
-import { verifyToken, setCorsHeaders } from './_verifyToken.js';
+import { verifyProToken, setCorsHeaders } from './_verifyToken.js';
 
 export default async function handler(req, res) {
     // CORS — restricted to known origins
@@ -17,7 +17,7 @@ export default async function handler(req, res) {
     }
 
     // 🔐 Firebase Auth verification
-    const user = await verifyToken(req, res);
+    const user = await verifyProToken(req, res);
     if (!user) return;
 
     try {

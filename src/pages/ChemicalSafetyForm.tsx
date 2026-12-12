@@ -25,7 +25,7 @@ import {
   COMMON_CHEMICAL_SUBSTANCES,
   evaluateChemicalAgentExposure
 } from '../utils/srtProtocols';
-import { API_BASE_URL } from '../config';
+import { apiFetch } from '../services/apiClient';
 import { auth } from '../firebase';
 import type { ChemicalAgentAssessment, CarcinogenicityClassification, GHSWordSignal } from '../types/chemical';
 
@@ -238,13 +238,9 @@ export default function ChemicalSafetyForm(): React.ReactElement | null {
     setIsGeneratingConclusion(true);
     const loadingToast = toast.loading('Redactando dictamen higiénico con IA...');
     try {
-      const token = await auth.currentUser?.getIdToken(true);
-      const res = await fetch(`${API_BASE_URL}/api/ai-report-conclusion`, {
+      const res = await apiFetch('/api/ai-report-conclusion', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           reportType: 'Estudio de Contaminantes Químicos Res MTEySS 295/03 Anexo IV',
           reportData: {

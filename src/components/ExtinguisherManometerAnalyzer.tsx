@@ -4,8 +4,7 @@ import {
   RotateCcw, Sparkles, Loader2, Upload, Gauge, Calendar, Zap, Check
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { API_BASE_URL } from '../config';
-import { auth } from '../firebase';
+import { apiFetch } from '../services/apiClient';
 import { compressImage } from '../utils/imageCompressor';
 import { captureFromNativeCamera, isMobileDevice } from '../utils/nativeCamera';
 import { analyzeExtinguisherLocally } from '../utils/localVisionAnalyzer';
@@ -164,14 +163,9 @@ export const ExtinguisherManometerAnalyzer: React.FC<ExtinguisherManometerAnalyz
     const toastId = toast.loading('🔍 Analizando manómetro e inspección visual con IA...');
 
     try {
-      const token = await auth.currentUser?.getIdToken(true);
-      const res = await fetch(`${API_BASE_URL}/api/analyze-extinguisher`, {
+      const res = await apiFetch('/api/analyze-extinguisher', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ image: imageBase64 })
+        body: { image: imageBase64 }
       });
 
       if (res.ok) {

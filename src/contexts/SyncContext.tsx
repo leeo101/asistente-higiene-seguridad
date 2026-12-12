@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from 'react';
 import { useAuth } from './AuthContext';
 import { safeJsonParse } from '../utils/storageHelper';
 import {
@@ -16,24 +16,40 @@ import {
   listenToValue
 } from '../services/cloudSync';
 
-interface SyncContextType {
+export interface SyncActionsType {
+  syncCollection: (key: string, items: unknown[]) => Promise<void>;
+  syncDocument: (key: string, data: Record<string, unknown>) => Promise<void>;
+  deleteFromCollection: (key: string, id: string | number) => Promise<unknown[]>;
+}
+
+interface SyncContextType extends SyncActionsType {
   syncing: boolean;
   lastSync: Date | null;
   syncReady: boolean;
   syncPulse: number;
   isOnline: boolean;
   pendingCount: number;
-  syncCollection: (key: string, items: unknown[]) => Promise<void>;
-  syncDocument: (key: string, data: Record<string, unknown>) => Promise<void>;
-  deleteFromCollection: (key: string, id: string | number) => Promise<unknown[]>;
 }
 
 const SyncContext = createContext<SyncContextType | undefined>(undefined);
+const SyncActionsContext = createContext<SyncActionsType | undefined>(undefined);
 
 export const useSync = (): SyncContextType => {
   const context = useContext(SyncContext);
   if (context === undefined) {
     throw new Error('useSync debe ser usado dentro de un SyncProvider');
+  }
+  return context;
+};
+
+/**
+ * Hook liviano que solo expone acciones de sincronización (referencias estables).
+ * Los componentes que solo guardan datos no se re-renderizan cuando cambian syncing/syncPulse/pendingCount.
+ */
+export const useSyncActions = (): SyncActionsType => {
+  const context = useContext(SyncActionsContext);
+  if (context === undefined) {
+    throw new Error('useSyncActions debe ser usado dentro de un SyncProvider');
   }
   return context;
 };
@@ -243,51 +259,53 @@ export const SyncProvider: React.FC<SyncProviderProps> = ({ children }) => {
     return () => unsubscribes.forEach(u => u());
   }, [currentUser?.uid]);
 
-  const syncCollection = async (key: string, items: unknown[]): Promise<void> => {
+  const uid = currentUser?.uid ?? null;
+
+  const syncCollection = useCallback(async (key: string, items: unknown[]): Promise<void> => {
     try {
       localStorage.setItem(key, JSON.stringify(items));
       window.dispatchEvent(new Event('storage'));
     } catch (e) {
       console.warn(`[SyncContext] Cuota excedida al guardar localmente ${key}:`, e);
     }
-    if (currentUser) {
+    if (uid) {
       if (!navigator.onLine) {
         markAsDirty(key);
         setSyncPulse(p => p + 1);
       } else {
         try {
-          await saveCollection(currentUser.uid, key, items);
+          await saveCollection(uid, key, items);
         } catch (e) {
           markAsDirty(key);
           setSyncPulse(p => p + 1);
         }
       }
     }
-  };
+  }, [uid]);
 
-  const syncDocument = async (key: string, data: Record<string, unknown>): Promise<void> => {
+  const syncDocument = useCallback(async (key: string, data: Record<string, unknown>): Promise<void> => {
     try {
       localStorage.setItem(key, JSON.stringify(data));
     } catch (e) {
       console.warn(`[SyncContext] Cuota excedida al guardar doc localmente ${key}:`, e);
     }
     if (key === 'subscriptionData') return;
-    if (currentUser) {
+    if (uid) {
       if (!navigator.onLine) {
         markAsDirty(key);
         setSyncPulse(p => p + 1);
       } else {
         try {
-          await saveDocument(currentUser.uid, key, data);
+          await saveDocument(uid, key, data);
         } catch (e) {
           markAsDirty(key);
           setSyncPulse(p => p + 1);
         }
       }
     }
-  };
+  }, [uid]);
 
-  const deleteFromCollection = async (key: string, id: string | number): Promise<unknown[]> => {
+  const deleteFromCollection = useCallback(async (key: string, id: string | number): Promise<unknown[]> => {
     let current: any[] = [];
     try {
       const raw = localStorage.getItem(key);
@@ -298,11 +316,33 @@ export const SyncProvider: React.FC<SyncProviderProps> = ({ children }) => {
     const updated = current.filter((item: { id: string | number }) => String(item.id) !== String(id));
     await syncCollection(key, updated);
     return updated;
-  };
+  }, [syncCollection]);
+
+  const actionsValue = useMemo<SyncActionsType>(
+    () => ({ syncCollection, syncDocument, deleteFromCollection }),
+    [syncCollection, syncDocument, deleteFromCollection]
+  );
+
+  const contextValue = useMemo<SyncContextType>(
+    () => ({
+      syncing,
+      lastSync,
+      syncReady,
+      syncPulse,
+      isOnline,
+      pendingCount,
+      syncCollection,
+      syncDocument,
+      deleteFromCollection,
+    }),
+    [syncing, lastSync, syncReady, syncPulse, isOnline, pendingCount, syncCollection, syncDocument, deleteFromCollection]
+  );
 
   return (
-    <SyncContext.Provider value={{ syncing, lastSync, syncReady, syncPulse, isOnline, pendingCount, syncCollection, syncDocument, deleteFromCollection }}>
-      {children}
-    </SyncContext.Provider>
+    <SyncActionsContext.Provider value={actionsValue}>
+      <SyncContext.Provider value={contextValue}>
+        {children}
+      </SyncContext.Provider>
+    </SyncActionsContext.Provider>
   );
 };

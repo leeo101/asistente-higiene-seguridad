@@ -19,7 +19,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { usePaywall } from '../hooks/usePaywall';
-import { API_BASE_URL } from '../config';
+import { apiFetch } from '../services/apiClient';
 import { auth, db } from '../firebase';
 import AnimatedPage from '../components/AnimatedPage';
 import StarryBackground from '../components/StarryBackground';
@@ -95,11 +95,11 @@ const getRegSub = (module: string): string => {
 };
 
 const quickLinks: QuickLink[] = [
-{ to: '/ai-advisor', icon: <Robot weight="duotone" size={26} />, label: 'Asesor IA', sub: 'Consultas, normativa y análisis con IA', color: '#a855f7', bg: 'rgba(168,85,247,0.1)', premium: true, category: 'ia', featured: true, badge: 'IA', norm: 'ISO 45001' },
-{ to: '/ats', icon: <ShieldCheck weight="duotone" size={26} />, label: 'ATS', sub: 'Análisis de Trabajo Seguro — IPERC', color: '#10b981', bg: 'rgba(16,185,129,0.1)', premium: true, category: 'docs', featured: true, norm: 'ISO 45001' },
-{ to: '/audit', icon: <ClipboardText weight="duotone" size={26} />, label: 'Auditorías', sub: 'Auditorías internas ISO 45001 / EHS', color: '#3b82f6', bg: 'rgba(59,130,246,0.1)', premium: true, category: 'management', norm: 'ISO 45001' },
-{ to: '/ai-camera-manager', icon: <Camera weight="duotone" size={26} />, label: 'Cámara IA', sub: 'Detección de EPP en tiempo real', color: '#0ea5e9', bg: 'rgba(14,165,233,0.1)', premium: true, category: 'ia', featured: true, badge: 'IA', norm: 'ISO 45001' },
-{ to: '/capa', icon: <CheckCircle weight="duotone" size={26} />, label: 'CAPA', sub: 'Acciones Correctivas, Preventivas y de Mejora', color: '#10b981', bg: 'rgba(16,185,129,0.1)', premium: true, category: 'management', norm: 'ISO 9001' },
+{ to: '/ai-advisor', icon: <Robot weight="duotone" size={26} />, logoSrc: '/logos/asistente-ia.png', label: 'Asesor IA', sub: 'Consultas, normativa y análisis con IA', color: '#a855f7', bg: 'rgba(168,85,247,0.1)', premium: true, category: 'ia', featured: true, badge: 'IA', norm: 'ISO 45001' },
+{ to: '/ats', icon: <ShieldCheck weight="duotone" size={26} />, logoSrc: '/logos/ats.png', label: 'ATS', sub: 'Análisis de Trabajo Seguro — IPERC', color: '#10b981', bg: 'rgba(16,185,129,0.1)', premium: true, category: 'docs', featured: true, norm: 'ISO 45001' },
+{ to: '/audit', icon: <ClipboardText weight="duotone" size={26} />, logoSrc: '/logos/auditoria.png', label: 'Auditorías', sub: 'Auditorías internas ISO 45001 / EHS', color: '#3b82f6', bg: 'rgba(59,130,246,0.1)', premium: true, category: 'management', norm: 'ISO 45001' },
+{ to: '/ai-camera-manager', icon: <Camera weight="duotone" size={26} />, logoSrc: '/logos/camara-ia.png', label: 'Cámara IA', sub: 'Detección de EPP en tiempo real', color: '#0ea5e9', bg: 'rgba(14,165,233,0.1)', premium: true, category: 'ia', featured: true, badge: 'IA', norm: 'ISO 45001' },
+{ to: '/capa', icon: <CheckCircle weight="duotone" size={26} />, logoSrc: '/logos/capa.png', label: 'CAPA', sub: 'Acciones Correctivas, Preventivas y de Mejora', color: '#10b981', bg: 'rgba(16,185,129,0.1)', premium: true, category: 'management', norm: 'ISO 9001' },
 { to: '/training-management', icon: <Users weight="duotone" size={26} />, label: 'Capacitar', sub: 'Gestión de Capacitaciones y Asistencia', color: '#3b82f6', bg: 'rgba(59,130,246,0.1)', premium: true, category: 'management', norm: 'ISO 45001' },
 { to: '/fire-load', icon: <Fire weight="duotone" size={26} />, label: 'Carga Fuego', sub: 'Estudio Oficial Dec. 351/79 Anexo VII — Madera Eq., RF y Extintores', color: '#f97316', bg: 'rgba(249,115,22,0.1)', premium: true, category: 'specific', featured: true, badge: 'Dec. 351/79', norm: 'Dec. 351/79' },
 { to: '/toolbox-talk', icon: <ChatText weight="duotone" size={26} />, label: 'Charlas 5 Min', sub: 'Toolbox Talks — Registro y Firmas Digitales', color: '#0052CC', bg: 'rgba(0,82,204,0.1)', premium: true, category: 'management', featured: true, badge: 'Nuevo', norm: 'ISO 45001' },
@@ -131,7 +131,7 @@ const quickLinks: QuickLink[] = [
 { to: '/fleet-form', icon: <Truck weight="duotone" size={26} />, label: 'Flota y Cargas (Líquidas / Tubulares)', sub: 'Checklist Cisternas (Petróleo, Gasolina, Agua) y Material Tubular — Ley 24.449', color: '#0ea5e9', bg: 'rgba(14,165,233,0.1)', premium: true, category: 'management', norm: 'Ley 24.449 / ISO 39001' },
 { to: '/evacuation-history', icon: <Timer weight="duotone" size={26} />, label: 'Simulador de Evacuación', sub: 'Simulación de Tiempos de Evacuación', color: '#ec4899', bg: 'rgba(236,72,153,0.1)', premium: true, category: 'specific', norm: 'NFPA 101' },
 { to: '/legajos', icon: <FileText weight="duotone" size={26} />, label: 'Legajos Técnicos', sub: 'Legajos Profesionales — Dec. 351/79', color: '#eab308', bg: 'rgba(234,179,8,0.1)', premium: true, category: 'management', featured: true, badge: 'Nuevo', norm: 'Dec. 351' },
-{ to: '/medical', icon: <Activity weight="duotone" size={26} />, label: 'Aptitudes Médicas', sub: 'Preocupacionales, Periódicos y Egreso', color: '#10b981', bg: 'rgba(16,185,129,0.1)', premium: true, category: 'management', featured: true, badge: 'Nuevo', norm: 'Res. 37/10' },
+{ to: '/medical', icon: <Activity weight="duotone" size={26} />, logoSrc: '/logos/aptitudes-medicas.png', label: 'Aptitudes Médicas', sub: 'Preocupacionales, Periódicos y Egreso', color: '#10b981', bg: 'rgba(16,185,129,0.1)', premium: true, category: 'management', featured: true, badge: 'Nuevo', norm: 'Res. 37/10' },
 { to: '/alcohol-drug-control', icon: <ShieldCheck weight="duotone" size={26} />, label: 'Alcoholemia y Drogas (P.S.A.)', sub: 'Matriz Cuatrimestral P.S.A. — Positivos / Negativos', color: '#059669', bg: 'rgba(5,150,105,0.1)', premium: true, category: 'management', featured: true, badge: 'Nuevo', norm: 'P.S.A. / Ley 24.449' },
 { to: '/incident-heatmap', icon: <MapTrifold weight="duotone" size={26} />, label: 'Mapa Calor', sub: 'Mapa de Calor de Incidentes y Accidentes', color: '#f97316', bg: 'rgba(249,115,22,0.1)', premium: true, category: 'management', featured: true, badge: 'Nuevo', norm: 'ISO 31000' },
 { to: '/emergency-plan', icon: <Siren weight="duotone" size={26} />, label: 'Plan de Emergencias', sub: 'Brigadas, Roles y Plan de Respuesta', color: '#ef4444', bg: 'rgba(239,68,68,0.1)', premium: true, category: 'management', featured: true, badge: 'Nuevo', norm: 'Ley 19587' },
@@ -145,11 +145,11 @@ const quickLinks: QuickLink[] = [
 { to: '/construction-safety-program', icon: <HardHat weight="duotone" size={26} />, label: 'Programa de Seguridad Obra', sub: 'Confección Reglamentaria ART — Dec. 911/96 y Res. SRT 51/97, 35/98', color: '#f59e0b', bg: 'rgba(245,158,11,0.1)', premium: true, category: 'specific', featured: true, badge: 'Dec. 911/96', norm: 'Dec. 911/96' },
 { to: '/hazardous-waste', icon: <Flask weight="duotone" size={26} />, label: 'Residuos Peligrosos', sub: 'Libro Oficial, Corrientes Y/R, Acopio y Manifiestos — Ley 24.051', color: '#14b8a6', bg: 'rgba(20,184,166,0.1)', premium: true, category: 'specific', featured: true, badge: 'Ley 24.051', norm: 'Ley 24.051' },
 { to: '/excavations', icon: <Warning weight="duotone" size={26} />, label: 'Excavaciones y Zanjas', sub: 'Estabilidad de Taludes (A, B, C), Entibados >1.2m — Dec. 911/96 & OSHA 1926', color: '#d97706', bg: 'rgba(217,119,6,0.1)', premium: true, category: 'critical', featured: true, badge: 'Dec. 911/96', norm: 'Dec. 911/96' },
-{ to: '/atex', icon: <Lightning weight="duotone" size={26} />, label: 'Atmósferas Explosivas (ATEX)', sub: 'Zonificación 0, 1, 2 / 20, 21, 22 e Inventario Equipos Ex — IEC 60079', color: '#f59e0b', bg: 'rgba(245,158,11,0.1)', premium: true, category: 'specific', featured: true, badge: 'IEC 60079', norm: 'IEC 60079' },
+{ to: '/atex', icon: <Lightning weight="duotone" size={26} />, logoSrc: '/logos/atmosferas-explosivas.png', label: 'Atmósferas Explosivas (ATEX)', sub: 'Zonificación 0, 1, 2 / 20, 21, 22 e Inventario Equipos Ex — IEC 60079', color: '#f59e0b', bg: 'rgba(245,158,11,0.1)', premium: true, category: 'specific', featured: true, badge: 'IEC 60079', norm: 'IEC 60079' },
 { to: '/first-aid-aed', icon: <Activity weight="duotone" size={26} />, label: 'Primeros Auxilios y DEA', sub: 'Cardioprotección Ley 27.159, Botiquines y Atenciones Menores', color: '#ef4444', bg: 'rgba(239,68,68,0.1)', premium: true, category: 'management', featured: true, badge: 'Ley 27.159', norm: 'Ley 27.159' },
-{ to: '/arc-flash', icon: <Lightning weight="duotone" size={26} />, label: 'Arco Eléctrico (Arc Flash)', sub: 'Cálculo de Energía Incidente (cal/cm²), EPP y Tensión — NFPA 70E & Res. SRT 3068/14', color: '#eab308', bg: 'rgba(234,179,8,0.1)', premium: true, category: 'critical', featured: true, badge: 'NFPA 70E', norm: 'NFPA 70E' },
+{ to: '/arc-flash', icon: <Lightning weight="duotone" size={26} />, logoSrc: '/logos/arco-electrico.png', label: 'Arco Eléctrico (Arc Flash)', sub: 'Cálculo de Energía Incidente (cal/cm²), EPP y Tensión — NFPA 70E & Res. SRT 3068/14', color: '#eab308', bg: 'rgba(234,179,8,0.1)', premium: true, category: 'critical', featured: true, badge: 'NFPA 70E', norm: 'NFPA 70E' },
 { to: '/industrial-environment', icon: <Droplets weight="duotone" size={26} />, label: 'Efluentes y Emisiones', sub: 'Monitoreo Ambiental en Chimeneas y Vertidos — Ley 25.675 & Dec. 351/79', color: '#0d9488', bg: 'rgba(13,148,136,0.1)', premium: true, category: 'specific', featured: true, badge: 'Ley 25.675', norm: 'Ley 25.675' },
-{ to: '/forklifts', icon: <Truck weight="duotone" size={26} />, label: 'Autoelevadores (SRT 960)', sub: 'Carnet Anexo I, Check Pre-op y Mantenimiento — Res. SRT 960/15', color: '#d97706', bg: 'rgba(217,119,6,0.1)', premium: true, category: 'critical', featured: true, badge: 'Res. 960/15', norm: 'Res. SRT 960/15' },
+{ to: '/forklifts', icon: <Truck weight="duotone" size={26} />, logoSrc: '/logos/autoelevadores.png', label: 'Autoelevadores (SRT 960)', sub: 'Carnet Anexo I, Check Pre-op y Mantenimiento — Res. SRT 960/15', color: '#d97706', bg: 'rgba(217,119,6,0.1)', premium: true, category: 'critical', featured: true, badge: 'Res. 960/15', norm: 'Res. SRT 960/15' },
 { to: '/operations-control', icon: <Truck weight="duotone" size={26} />, label: 'Hidrogrúas, Tanques, Izaje y Calibración', sub: 'Tablero de Vencimientos: Tanques Cisterna, Hidrogrúas, Eslingas/Grilletes, Carnets Chofer e Instrumental', color: '#0284c7', bg: 'rgba(2,132,199,0.1)', premium: true, category: 'critical', featured: true, badge: 'Nuevo', norm: 'ASME B30 / Ley 24.449' },
 { to: '/legal-matrix', icon: <Gavel weight="duotone" size={26} />, label: 'Matriz Legal (ISO 45001)', sub: 'Evaluación de Conformidad Legal — ISO 45001 Cl. 9.1.2 & Ley 19.587', color: '#2563eb', bg: 'rgba(37,99,235,0.1)', premium: true, category: 'management', featured: true, badge: 'ISO 45001', norm: 'ISO 45001' },
 { to: '/ventilation', icon: <Wind weight="duotone" size={26} />, label: 'Ventilación (Dec. 351)', sub: 'Cálculo de Caudales y Renovaciones — Dec. 351/79 Cap. 11 y Anexo III', color: '#0d9488', bg: 'rgba(13,148,136,0.1)', premium: true, category: 'specific', featured: true, badge: 'Dec. 351/79', norm: 'Dec. 351/79' },
@@ -483,13 +483,8 @@ export default function Home(): React.ReactElement {
           return;
         }
 
-        const token = await auth.currentUser?.getIdToken(true);
-        const response = await fetch(`${API_BASE_URL}/api/daily-insight`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-          }
+        const response = await apiFetch('/api/daily-insight', {
+          method: 'POST'
         });
         if (response.ok) {
           const data = await response.json();
@@ -1220,12 +1215,22 @@ export default function Home(): React.ReactElement {
                             {count}
                           </span>
                         )}
-                        <div
-                          style={{ color: link.color, background: `${link.color}18` }}
-                          className="w-9 h-9 rounded-xl flex items-center justify-center"
-                        >
-                          {React.isValidElement(link.icon) ? React.cloneElement(link.icon as React.ReactElement<any>, { size: 20 }) : null}
-                        </div>
+                        {(link as any).logoSrc ? (
+                          <div className="w-10 h-10 flex items-center justify-center shrink-0">
+                            <img
+                              src={(link as any).logoSrc}
+                              alt={link.label}
+                              className="w-full h-full object-contain drop-shadow-md"
+                            />
+                          </div>
+                        ) : (
+                          <div
+                            style={{ color: link.color, background: `${link.color}18` }}
+                            className="w-9 h-9 rounded-xl flex items-center justify-center"
+                          >
+                            {React.isValidElement(link.icon) ? React.cloneElement(link.icon as React.ReactElement<any>, { size: 20 }) : null}
+                          </div>
+                        )}
                         <div className="text-white font-extrabold text-xs leading-tight truncate w-full">
                           {link.label}
                         </div>
@@ -1489,17 +1494,33 @@ export default function Home(): React.ReactElement {
                     </div>
 
                     {/* Icon */}
-                    <div className={`premium-icon-box  shrink-0 ${link.category === 'ia' ? 'ai-magic-box' : ''}`} style={{
-                      width: isMobile ? '40px' : '54px',
-                      height: isMobile ? '40px' : '54px',
-                      color: link.color
+                    {(link as any).logoSrc ? (
+                      <div
+                        className="shrink-0 flex items-center justify-center"
+                        style={{
+                          width: isMobile ? '48px' : '64px',
+                          height: isMobile ? '48px' : '64px',
+                        }}
+                      >
+                        <img
+                          src={(link as any).logoSrc}
+                          alt={link.label}
+                          className="w-full h-full object-contain drop-shadow-md"
+                        />
+                      </div>
+                    ) : (
+                      <div className={`premium-icon-box  shrink-0 ${link.category === 'ia' ? 'ai-magic-box' : ''}`} style={{
+                        width: isMobile ? '40px' : '54px',
+                        height: isMobile ? '40px' : '54px',
+                        color: link.color
 
-                    }}>
-                      {React.isValidElement(link.icon) ? React.cloneElement(link.icon as React.ReactElement<any>, {
-                        size: isMobile ? 22 : 28,
-                        className: link.category === 'ia' ? 'ai-magic-icon' : 'icon-glow-soft'
-                      }) : null}
-                    </div>
+                      }}>
+                        {React.isValidElement(link.icon) ? React.cloneElement(link.icon as React.ReactElement<any>, {
+                          size: isMobile ? 22 : 28,
+                          className: link.category === 'ia' ? 'ai-magic-icon' : 'icon-glow-soft'
+                        }) : null}
+                      </div>
+                    )}
 
                     {/* Label + subtitle */}
                     <div className="w-[100%] p-[0_0.15rem]">

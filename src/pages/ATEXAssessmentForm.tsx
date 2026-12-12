@@ -428,7 +428,7 @@ export default function ATEXAssessmentForm(): React.ReactElement | null {
           title="Nueva Evaluación de Área Clasificada (ATEX)"
           subtitle="Determinación de zonas de riesgo explosivo, control de fuentes de ignición y auditoría Ex bajo IEC 60079 y Dec. 351/79"
           badge="IEC 60079 & Dec. 351/79 Cap. 18"
-          icon={<Zap size={36} color="#ffffff" />}
+          logoSrc="/logos/atmosferas-explosivas.png"
           gradient="linear-gradient(135deg, #d97706 0%, #b45309 50%, #78350f 100%)"
           onBack={() => navigate('/atex')}
         />

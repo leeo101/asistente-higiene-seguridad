@@ -6,7 +6,7 @@ import {
   ExternalLink, BookOpen, Shield, Gavel, Sparkles, Loader2, Info, AlertCircle,
   Star, MessageSquare, Copy, X, Check } from
 'lucide-react';
-import { API_BASE_URL } from '../config';
+import { apiFetch } from '../services/apiClient';
 import { legislationData, countryList, regionalData, municipalData } from '../data/legislationData';
 import toast from 'react-hot-toast';
 import { auth } from '../firebase';
@@ -182,13 +182,9 @@ export default function Legislation(): React.ReactElement | null {
     const loadingToast = toast.loading(`Analizando ${title}...`);
 
     try {
-      const res = await fetch(`${API_BASE_URL}/api/ai-legal-summary`, {
+      const res = await apiFetch('/api/ai-legal-summary', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${await auth.currentUser?.getIdToken(true)}`
-        },
-        body: JSON.stringify({ ley: `${title}: ${subtitle || ''}`, country: userCountry })
+        body: { ley: `${title}: ${subtitle || ''}`, country: userCountry }
       });
 
       if (!res.ok) throw new Error('Error al conectar con la IA');

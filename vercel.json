@@ -191,6 +191,10 @@
             "destination": "/api/auth.js"
         },
         {
+            "source": "/api/signature-attestation",
+            "destination": "/api/auth.js"
+        },
+        {
             "source": "/api/welcome-email",
             "destination": "/api/auth.js"
         },

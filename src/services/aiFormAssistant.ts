@@ -1,5 +1,4 @@
-import { API_BASE_URL } from '../config';
-import { auth } from '../firebase';
+import { apiFetch } from './apiClient';
 
 export interface AtsTaskStep {
   paso: string;
@@ -39,14 +38,9 @@ export async function generateAtsStepsWithAi(taskTitle: string): Promise<AtsAiRe
 
   // 1. Intento con API Backend
   try {
-    const token = await auth.currentUser?.getIdToken();
-    const res = await fetch(`${API_BASE_URL}/api/ai-ats-generator`, {
+    const res = await apiFetch('/api/ai-ats-generator', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {})
-      },
-      body: JSON.stringify({ taskTitle: cleanTitle })
+      body: { taskTitle: cleanTitle }
     });
 
     if (res.ok) {
@@ -82,16 +76,11 @@ export async function generateChecklistWithAi(subject: string): Promise<Checklis
   }
 
   try {
-    const token = await auth.currentUser?.getIdToken();
-    const res = await fetch(`${API_BASE_URL}/api/ai-chat`, {
+    const res = await apiFetch('/api/ai-chat', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {})
-      },
-      body: JSON.stringify({
+      body: {
         message: `Genera una lista de verificación (checklist) de 7 a 9 puntos clave de seguridad técnica para inspeccionar: "${cleanSubject}". Responde estrictamente un JSON en formato { "title": "${cleanSubject}", "category": "Sector", "items": ["punto 1", "punto 2", ...] }`
-      })
+      }
     });
 
     if (res.ok) {
@@ -121,14 +110,9 @@ export async function analyzeStopCardWithAi(description: string): Promise<StopCa
   }
 
   try {
-    const token = await auth.currentUser?.getIdToken();
-    const res = await fetch(`${API_BASE_URL}/api/ai-stopcard`, {
+    const res = await apiFetch('/api/ai-stopcard', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {})
-      },
-      body: JSON.stringify({ transcript: cleanDesc })
+      body: { transcript: cleanDesc }
     });
 
     if (res.ok) {

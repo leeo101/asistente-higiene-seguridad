@@ -1,7 +1,11 @@
 import { setCorsHeaders } from './_cors.js';
+import { getGoogleAccessToken, setFirebaseCustomClaims } from './_googleAuth.js';
 import jwt from 'jsonwebtoken';
 
 export { setCorsHeaders };
+
+const ADMIN_EMAILS = ['enzorodriguez31@gmail.com'];
+const PERMANENT_PRO_EMAILS = ['arielalaniz9@gmail.com'];
 
 // ============================================================
 // FIREBASE JWT MANUAL VERIFICATION (Zero Heavy Dependencies)
@@ -166,4 +170,68 @@ export async function verifyToken(req, res) {
     }
 
     return { ...decodedToken, uid }; // normalize uid
+}
+
+/**
+ * Verifica el JWT de Firebase Y valida que el usuario tenga suscripción PRO activa
+ * (por custom claim, whitelist admin/PRO permanente o consulta directa a Firestore como fallback).
+ */
+export async function verifyProToken(req, res) {
+    const user = await verifyToken(req, res);
+    if (!user) return null;
+
+    // 1. Admins o cuentas PRO permanentes (requiere email verificado)
+    const email = typeof user.email === 'string' ? user.email.toLowerCase() : '';
+    if (
+        user.isAdmin === true ||
+        (user.email_verified === true && (ADMIN_EMAILS.includes(email) || PERMANENT_PRO_EMAILS.includes(email)))
+    ) {
+        return user;
+    }
+
+    // 2. Custom Claim isPro vigente en el token JWT
+    if (user.isPro === true) {
+        const proExpiry = Number(user.proExpiry || 0);
+        if (!proExpiry || proExpiry > Date.now()) {
+            return user;
+        }
+    }
+
+    // 3. Fallback contra Firestore REST (por si el usuario acaba de pagar y aún no refrescó su JWT)
+    try {
+        const rawKey = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
+        if (rawKey) {
+            let cleanedKey = rawKey;
+            if (cleanedKey.startsWith("'") && cleanedKey.endsWith("'")) {
+                cleanedKey = cleanedKey.slice(1, -1);
+            }
+            const serviceAccount = JSON.parse(cleanedKey);
+            const projectId = serviceAccount.project_id || 'asistentehs-b594e';
+            const accessToken = await getGoogleAccessToken();
+
+            const fsUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/users/${encodeURIComponent(user.uid)}/data/subscriptionData`;
+            const fsRes = await fetch(fsUrl, {
+                headers: { Authorization: `Bearer ${accessToken}` }
+            });
+
+            if (fsRes.ok) {
+                const doc = await fsRes.json();
+                const fields = doc?.fields || {};
+                const status = fields.status?.stringValue;
+                const expiryStr = fields.expiry?.integerValue || fields.expiry?.stringValue || '0';
+                const expiryMs = parseInt(String(expiryStr), 10) || 0;
+
+                if (status === 'active' && (!expiryMs || expiryMs > Date.now())) {
+                    // Sincronizar claim en segundo plano para futuras requests sin consulta a Firestore
+                    setFirebaseCustomClaims(user.uid, { isPro: true, ...(expiryMs ? { proExpiry: expiryMs } : {}) }).catch(() => {});
+                    return user;
+                }
+            }
+        }
+    } catch (err) {
+        console.warn('[AUTH] Error en fallback Firestore para verificar PRO:', err.message);
+    }
+
+    res.status(403).json({ error: 'Se requiere suscripción PRO (Forbidden)' });
+    return null;
 }

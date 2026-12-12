@@ -1,7 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { Camera, Upload, ScanLine, Sparkles, X, Check, Loader2, AlertCircle, RefreshCw, UserCheck, FileText, Zap, ZapOff, Image as ImageIcon, Trash2, Plus, Layers } from 'lucide-react';
-import { API_BASE_URL } from '../config';
-import { auth } from '../firebase';
+import { apiFetch } from '../services/apiClient';
 import toast from 'react-hot-toast';
 
 export interface ExtractedAsistente {
@@ -244,9 +243,6 @@ export default function TrainingScannerModal({ isOpen, onClose, onApplyData }: T
     let successfulSheets = 0;
 
     try {
-      const currentUser = auth.currentUser;
-      const token = currentUser ? await currentUser.getIdToken() : '';
-
       for (let i = 0; i < imagesList.length; i++) {
         setAnalysisProgress(`Procesando hoja ${i + 1} de ${imagesList.length} con IA...`);
         const toastId = toast.loading(`Procesando hoja ${i + 1} de ${imagesList.length}...`);
@@ -254,13 +250,9 @@ export default function TrainingScannerModal({ isOpen, onClose, onApplyData }: T
         try {
           let pageData: ExtractedTrainingData | null = null;
           try {
-            const response = await fetch(`${API_BASE_URL}/api/analyze-training-sheet`, {
+            const response = await apiFetch('/api/analyze-training-sheet', {
               method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-              },
-              body: JSON.stringify({ image: imagesList[i] })
+              body: { image: imagesList[i] }
             });
 
             if (response.ok) {

@@ -18,7 +18,7 @@ import PremiumHeader from '../components/PremiumHeader';
 import ConfirmModal from '../components/ConfirmModal';
 import toast from 'react-hot-toast';
 import { Sparkles, Loader2 } from 'lucide-react';
-import { API_BASE_URL } from '../config';
+import { apiFetch } from '../services/apiClient';
 import { auth } from '../firebase';
 import ExecutiveBiDashboardWidget from '../components/ExecutiveBiDashboardWidget';
 import { downloadCSV } from '../services/exportCsv';
@@ -189,14 +189,9 @@ export default function SafetyKPIs(): React.ReactElement {
 
             let data: any = null;
             try {
-              const token = await auth.currentUser?.getIdToken(true);
-              const response = await fetch(`${API_BASE_URL}/api/predict-accidents`, {
+              const response = await apiFetch('/api/predict-accidents', {
                 method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-                },
-                body: JSON.stringify({ historyData })
+                body: { historyData }
               });
 
               if (response.ok) {

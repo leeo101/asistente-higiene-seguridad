@@ -42,7 +42,7 @@ import {
 } from '../utils/extinguisherHelpers';
 import { usePaywall } from '../hooks/usePaywall';
 import { auth } from '../firebase';
-import { API_BASE_URL } from '../config';
+import { apiFetch } from '../services/apiClient';
 import { getErrorMessage } from '../utils/errorUtils';
 import QRCode from 'qrcode';
 import toast from 'react-hot-toast';
@@ -147,14 +147,9 @@ export default function ExtintoresManager() {
         let data: any = null;
 
         try {
-          const token = await auth.currentUser?.getIdToken(true);
-          const response = await fetch(`${API_BASE_URL}/api/analyze-extinguisher`, {
+          const response = await apiFetch('/api/analyze-extinguisher', {
             method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(token ? { Authorization: `Bearer ${token}` } : {})
-            },
-            body: JSON.stringify({ image: base64 })
+            body: { image: base64 }
           });
 
           if (response.ok) {

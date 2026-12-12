@@ -7,7 +7,7 @@ import {
   CheckCircle2, Clock, Search, Eye, Edit3, History, Pencil,
   Briefcase, MapPin, Award, UserCheck, Download, ArrowLeft, Sparkles, Loader2, QrCode, X, Copy, UserPlus } from
 'lucide-react';
-import { API_BASE_URL } from '../config';
+import { apiFetch } from '../services/apiClient';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
@@ -320,7 +320,7 @@ Estructura clara:
 Tono directo, profesional y aplicable a campo.`;
 
       const token = await currentUser?.getIdToken();
-      const response = await fetch(`${API_BASE_URL}/api/ai-chat`, {
+      const response = await apiFetch('/api/ai-chat', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

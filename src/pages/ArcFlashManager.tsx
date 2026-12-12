@@ -216,7 +216,7 @@ export default function ArcFlashManager(): React.ReactElement | null {
         <PremiumHeader
           title="Riesgo Eléctrico y Arco Eléctrico (Arc Flash)"
           subtitle="Cálculo de energía incidente (cal/cm²), categorías de EPP y permisos con tensión bajo NFPA 70E y Res. SRT 3068/14"
-          icon={<Zap size={36} color="#ffffff" />}
+          logoSrc="/logos/arco-electrico.png"
           gradient="linear-gradient(135deg, #d97706 0%, #b45309 50%, #78350f 100%)"
           badge="NFPA 70E & Res. SRT 3068/14"
         />

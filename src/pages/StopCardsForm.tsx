@@ -8,7 +8,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { ArrowLeft, Save, AlertTriangle, MapPin, Camera, User, Mic, MicOff, Sparkles, Search } from 'lucide-react';
 import PremiumHeader from '../components/PremiumHeader';
 import toast from 'react-hot-toast';
-import { API_BASE_URL } from '../config';
+import { apiFetch } from '../services/apiClient';
 import { usePaywall } from '../hooks/usePaywall';
 import { auth } from '../firebase';
 import AnimatedPage from '../components/AnimatedPage';
@@ -103,13 +103,9 @@ export default function StopCardsForm(): React.ReactElement | null {
         toast.loading('Procesando dictado con IA...', { id: 'ai-voice' });
 
         try {
-          const response = await fetch(`${API_BASE_URL}/api/ai-stopcard`, {
+          const response = await apiFetch('/api/ai-stopcard', {
             method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${await auth.currentUser?.getIdToken(true)}`
-            },
-            body: JSON.stringify({ transcript })
+            body: { transcript }
           });
           if (!response.ok) throw new Error('Error al conectar con IA');
           const parsed = await response.json();

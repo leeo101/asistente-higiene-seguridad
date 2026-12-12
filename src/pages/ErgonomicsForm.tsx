@@ -14,7 +14,7 @@ import { useSync } from '../contexts/SyncContext';
 import { useCompany } from '../contexts/CompanyContext';
 import toast from 'react-hot-toast';
 import { safeGetLocalStorage } from '../utils/storageHelper';
-import { API_BASE_URL } from '../config';
+import { apiFetch } from '../services/apiClient';
 import { auth } from '../firebase';
 import {
   ModuleFormLayout,
@@ -248,13 +248,9 @@ export default function ErgonomicsForm(): React.ReactElement | null {
     setIsGeneratingConclusion(true);
     const loadingToast = toast.loading('Redactando dictamen técnico con IA...');
     try {
-      const token = await auth.currentUser?.getIdToken(true);
-      const res = await fetch(`${API_BASE_URL}/api/ai-report-conclusion`, {
+      const res = await apiFetch('/api/ai-report-conclusion', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           reportType: 'Estudio de Ergonomía Res SRT 886/15',
           reportData: {

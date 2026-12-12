@@ -4,8 +4,7 @@ import {
   Award, Activity, Sparkles, Building2, AlertTriangle, Layers, Loader2
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { API_BASE_URL } from '../config';
-import { auth } from '../firebase';
+import { apiFetch } from '../services/apiClient';
 
 export interface SectorSrtBenchmark {
   sectorId: string;
@@ -52,19 +51,14 @@ export const ExecutiveBiDashboardWidget: React.FC<ExecutiveBiDashboardWidgetProp
     const toastId = toast.loading('✨ Analizando tendencia de siniestralidad con IA...');
 
     try {
-      const token = await auth.currentUser?.getIdToken(true);
-      const res = await fetch(`${API_BASE_URL}/api/predict-accidents`, {
+      const res = await apiFetch('/api/predict-accidents', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
+        body: {
           historyData: [{ indiceFrecuencia: currentIf, indiceGravedad: currentIg, sector: currentBenchmark.sectorName }],
           if: currentIf,
           ig: currentIg,
           sector: currentBenchmark.sectorName
-        })
+        }
       });
 
       if (res.ok) {

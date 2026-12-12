@@ -207,7 +207,7 @@ export default function AICameraManager(): React.ReactElement | null {
           title="Cámara IA — Detección de EPP"
           subtitle="Verificación automatizada en tiempo real de cascos y elementos de protección personal"
           badge="ISO 45001 & Dec. 351/79"
-          icon={<Camera size={36} color="#ffffff" />}
+          logoSrc="/logos/camara-ia.png"
           gradient="linear-gradient(135deg, #0284c7 0%, #0369a1 50%, #075985 100%)"
           onBack={() => navigate('/')}
         />

@@ -452,7 +452,7 @@ export default function AuditManager(): React.ReactElement | null {
                 title="Auditorías EHS" 
                 subtitle="Gestión de auditorías internas, externas e inspecciones de cumplimiento ISO 45001"
                 badge="ISO 45001:2018"
-                icon={<ClipboardCheck size={36} color="#ffffff" />}
+                logoSrc="/logos/auditoria.png"
                 gradient="linear-gradient(135deg, #2563eb 0%, #1d4ed8 50%, #1e40af 100%)"
                 onBack={() => navigate('/')}
             />

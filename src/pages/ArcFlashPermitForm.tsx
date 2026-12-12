@@ -297,7 +297,7 @@ export default function ArcFlashPermitForm(): React.ReactElement | null {
           title="Nuevo Permiso con Tensión / Arc Flash"
           subtitle="Evaluación de energía incidente, frontera de arco eléctrico y categoría de EPP bajo NFPA 70E"
           badge="NFPA 70E & Res. SRT 3068/14"
-          icon={<Zap size={36} color="#ffffff" />}
+          logoSrc="/logos/arco-electrico.png"
           gradient="linear-gradient(135deg, #d97706 0%, #b45309 50%, #78350f 100%)"
           onBack={() => navigate('/arc-flash')}
         />

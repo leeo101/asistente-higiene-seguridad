@@ -392,4 +392,29 @@ app.delete('/api/delete-account', verifyFirebaseToken, async (req, res) => {
         return res.status(500).json({ error: 'Error al eliminar la cuenta. Por favor contactá soporte.' });
     }
 });
+
+// ==========================================
+// SIGNATURE LEGAL ATTESTATION (Timestamp servidor + IP)
+// ==========================================
+app.all('/api/signature-attestation', (req, res) => {
+    if (req.method !== 'GET' && req.method !== 'POST') {
+        return res.status(405).json({ error: 'Method Not Allowed' });
+    }
+    const forwardedFor = req.headers['x-forwarded-for'];
+    const rawIp =
+        (typeof forwardedFor === 'string' ? forwardedFor.split(',')[0].trim() : '') ||
+        (typeof req.headers['x-real-ip'] === 'string' ? req.headers['x-real-ip'].trim() : '') ||
+        req.ip ||
+        req.socket?.remoteAddress ||
+        'unknown';
+    const ipAddress = String(rawIp).replace(/^::ffff:/, '');
+    const now = new Date();
+
+    return res.json({
+        serverTimestamp: now.toISOString(),
+        serverTimeMs: now.getTime(),
+        ipAddress,
+        userAgent: String(req.headers['user-agent'] || '').slice(0, 180),
+    });
+});
 }

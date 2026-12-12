@@ -442,7 +442,7 @@ export default function CAPAManager(): React.ReactElement | null {
             <PremiumHeader
         title="CAPA - Acciones Correctivas"
         subtitle={`ISO 9001 / ISO 45001 • ${stats.open} abiertas`}
-        icon={<RefreshCw size={36} color="#ffffff" />} />
+        logoSrc="/logos/capa.png" />
       
 
             <div className="flex items-center justify-between gap-[1rem] mt-[1.5rem] mb-[2rem] flex-wrap relative z-[50]">

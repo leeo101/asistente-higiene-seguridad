@@ -1,3 +1,5 @@
+import { setOfflineItem } from './offlineStore';
+
 export function safeJsonParse<T>(value: unknown, fallback: T): T {
   if (value === null || value === undefined || value === '') return fallback;
   if (typeof value !== 'string') return value as T;
@@ -34,7 +36,9 @@ export const safeSetLocalStorage = (key: string, value: string): boolean => {
     localStorage.setItem(key, value);
     return true;
   } catch (e) {
-    console.warn(`LocalStorage quota exceeded writing '${key}'. Starting cleanup...`, e);
+    console.warn(`LocalStorage quota exceeded writing '${key}'. Backing up to IndexedDB & starting cleanup...`, e);
+    // Respaldar la versión completa en IndexedDB para evitar pérdida de fotos/borradores por cuota de 5 MB
+    setOfflineItem(key, value).catch(() => {});
     try {
       // 1. Limpiar reportes pesados de IA y claves temporales
       const keysToRemove: string[] = [];

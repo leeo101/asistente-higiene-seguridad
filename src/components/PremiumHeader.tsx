@@ -8,6 +8,7 @@ interface PremiumHeaderProps {
   subtitle: string;
   badge?: string;
   icon?: React.ReactNode;
+  logoSrc?: string;
   size?: string;
   color?: string;
   gradient?: string;
@@ -62,6 +63,7 @@ export default function PremiumHeader({
   subtitle,
   badge,
   icon,
+  logoSrc,
   onBack,
   color,
   gradient,
@@ -191,7 +193,19 @@ export default function PremiumHeader({
           </button>
         </div>
 
-        {icon && (
+        {logoSrc ? (
+          <img
+            src={logoSrc}
+            alt={adaptedTitle}
+            style={{
+              width: 'clamp(56px, 12vw, 76px)',
+              height: 'clamp(56px, 12vw, 76px)',
+              objectFit: 'contain',
+              flexShrink: 0,
+              filter: 'drop-shadow(0 6px 14px rgba(15, 23, 42, 0.28))'
+            }}
+          />
+        ) : icon && (
           <div
             style={{
               width: 'clamp(46px, 11vw, 64px)',

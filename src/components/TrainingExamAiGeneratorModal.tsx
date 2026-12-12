@@ -4,8 +4,7 @@ import {
   Trash2, Edit3, Save, BookOpen, ShieldCheck, AlertCircle, FileText, Loader2
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { API_BASE_URL } from '../config';
-import { auth } from '../firebase';
+import { apiFetch } from '../services/apiClient';
 import TrainingExamPdfGenerator from './TrainingExamPdfGenerator';
 
 export interface ExamQuestion {
@@ -122,14 +121,9 @@ Devuelve ÚNICAMENTE un array JSON válido con la siguiente estructura (sin text
   }
 ]`;
 
-      const token = await auth.currentUser?.getIdToken();
-      const res = await fetch(`${API_BASE_URL}/api/ai-chat`, {
+      const res = await apiFetch('/api/ai-chat', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify({ message: prompt })
+        body: { message: prompt }
       });
 
       if (res.ok) {
