@@ -12,33 +12,34 @@ interface ModuleWizardFooterProps {
 
 const FINAL_VARIANT_STYLES: Record<NonNullable<ModuleAction['variant']>, React.CSSProperties> = {
   primary: {
-    background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-    color: '#ffffff',
+    background: '#F59E0B',
+    color: '#0B0D10',
     border: 'none',
-    boxShadow: '0 6px 16px rgba(16, 185, 129, 0.32)'
+    boxShadow: 'none'
   },
   secondary: {
-    background: 'linear-gradient(135deg, #475569 0%, #334155 100%)',
-    color: '#ffffff',
-    border: 'none'
+    background: 'var(--color-surface)',
+    color: 'var(--color-text)',
+    border: '1px solid var(--color-border)',
+    boxShadow: 'none'
   },
   danger: {
-    background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
-    color: '#ffffff',
-    border: 'none',
-    boxShadow: '0 4px 12px rgba(239, 68, 68, 0.28)'
+    background: 'var(--color-surface)',
+    color: '#dc2626',
+    border: '1px solid rgba(220, 38, 38, 0.4)',
+    boxShadow: 'none'
   },
   warning: {
-    background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
-    color: '#ffffff',
-    border: 'none',
-    boxShadow: '0 4px 12px rgba(245, 158, 11, 0.28)'
+    background: 'var(--color-surface)',
+    color: 'var(--color-text)',
+    border: '1px solid var(--color-border)',
+    boxShadow: 'none'
   },
   info: {
-    background: 'linear-gradient(135deg, #0284c7 0%, #2563eb 100%)',
-    color: '#ffffff',
-    border: 'none',
-    boxShadow: '0 4px 12px rgba(37, 99, 235, 0.28)'
+    background: 'var(--color-surface)',
+    color: 'var(--color-text)',
+    border: '1px solid var(--color-border)',
+    boxShadow: 'none'
   }
 };
 
@@ -66,24 +67,24 @@ export function ModuleWizardFooter({
         className="module-wizard-footer__back btn-wizard-back"
         style={{
           marginBottom: 0,
-          padding: '0.8rem 1.5rem',
-          borderRadius: '14px',
-          background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
-          color: '#ffffff',
-          border: '1px solid rgba(255, 255, 255, 0.25)',
-          fontWeight: 900,
-          fontSize: '0.88rem',
+          padding: '0.65rem 1.15rem',
+          borderRadius: '6px',
+          background: 'var(--color-surface)',
+          color: 'var(--color-text)',
+          border: '1px solid var(--color-border)',
+          fontWeight: 600,
+          fontSize: '0.82rem',
           display: 'inline-flex',
           alignItems: 'center',
           justifyContent: 'center',
-          gap: '0.5rem',
+          gap: '0.45rem',
           cursor: 'pointer',
           opacity: 1,
-          boxShadow: '0 6px 16px rgba(79, 70, 229, 0.35)'
+          boxShadow: 'none'
         }}
       >
-        <ArrowLeft size={18} style={{ flexShrink: 0, color: '#ffffff' }} />{' '}
-        <span style={{ color: '#ffffff' }}>{isFirst ? 'Volver Atrás' : 'Paso Anterior'}</span>
+        <ArrowLeft size={16} style={{ flexShrink: 0 }} />{' '}
+        <span>{isFirst ? 'Volver Atrás' : 'Paso Anterior'}</span>
       </button>
 
       {!isLast ? (
@@ -93,22 +94,22 @@ export function ModuleWizardFooter({
           className="module-wizard-footer__next"
           style={{
             marginBottom: 0,
-            padding: '0.8rem 1.85rem',
-            borderRadius: '14px',
-            background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-            color: '#ffffff',
+            padding: '0.65rem 1.35rem',
+            borderRadius: '6px',
+            background: '#F59E0B',
+            color: '#0B0D10',
             border: 'none',
-            fontWeight: 900,
-            fontSize: '0.88rem',
+            fontWeight: 700,
+            fontSize: '0.84rem',
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: '0.5rem',
+            gap: '0.45rem',
             cursor: 'pointer',
-            boxShadow: '0 6px 18px rgba(37, 99, 235, 0.35)'
+            boxShadow: 'none'
           }}
         >
-          Siguiente Paso <ArrowRight size={18} style={{ flexShrink: 0 }} />
+          Siguiente Paso <ArrowRight size={16} style={{ flexShrink: 0 }} />
         </button>
       ) : (
         <div className="module-wizard-footer__final">

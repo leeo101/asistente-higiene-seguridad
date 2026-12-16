@@ -12,7 +12,7 @@ import {
   Mail
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { API_BASE_URL } from '../config';
+import { apiFetch } from '../services/apiClient';
 import { useAuth } from '../contexts/AuthContext';
 import { isError, getErrorMessage } from '../utils/errorUtils';
 import PremiumHeader from '../components/PremiumHeader';
@@ -44,10 +44,11 @@ export default function Security(): React.ReactElement | null {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 40000);
 
-      const response = await fetch(`${API_BASE_URL}/api/forgot-password`, {
+      const response = await apiFetch('/api/forgot-password', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: userEmail }),
+        auth: false,
+        timeoutMs: 40000,
+        body: { email: userEmail },
         signal: controller.signal
       });
 

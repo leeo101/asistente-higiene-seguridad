@@ -302,6 +302,7 @@ export default function LOTOManager(): React.ReactElement | null {
           title="Procedimientos LOTO (Lockout/Tagout)"
           subtitle="Control de energías peligrosas y consignación de equipos según Decreto 351/79 (Cap. 14 y 15) y OSHA 29 CFR 1910.147"
           icon={<Lock size={36} color="#ffffff" />}
+          logoSrc="/logos/loto.png"
         />
 
         {/* Top Summary Cards (KPIs) clicables */}

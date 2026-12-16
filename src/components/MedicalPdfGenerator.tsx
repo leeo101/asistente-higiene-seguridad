@@ -1,5 +1,5 @@
 import React from 'react';
-import { HeartPulse, CheckCircle2, XCircle, AlertTriangle, Building2, User, Calendar, Shield, ArrowUpRight, Truck, Zap, QrCode, Stethoscope, AlertCircle } from 'lucide-react';
+import { HeartPulse, CheckCircle2, XCircle, AlertTriangle, Building2, User, Calendar, Shield, ArrowUpRight, Truck, Zap, QrCode, Stethoscope, AlertCircle, Moon, Lock } from 'lucide-react';
 import CompanyLogo from './CompanyLogo';
 import PdfBrandingFooter from './PdfBrandingFooter';
 import PdfSignatures from './PdfSignatures';
@@ -9,6 +9,7 @@ import type { MedicalRecord, MedicalExamType, MedicalFitnessVerdict } from '../t
 interface MedicalPdfGeneratorProps {
   medicalData: Partial<MedicalRecord> | any;
   showSignatures?: { operator: boolean; supervisor: boolean; professional: boolean };
+  confidentialMode?: boolean;
   pdfElementId?: string;
 }
 
@@ -50,6 +51,7 @@ function resolveProfessional(data: any) {
 export default function MedicalPdfGenerator({
   medicalData,
   showSignatures: propShowSignatures,
+  confidentialMode = false,
   pdfElementId = 'pdf-content'
 }: MedicalPdfGeneratorProps) {
   if (!medicalData) return null;
@@ -236,64 +238,81 @@ export default function MedicalPdfGenerator({
           <Shield size={10} /> 2. HABILITACIONES CLÍNICAS PARA TAREAS DE ALTO RIESGO
         </div>
         <div className="grid grid-cols-2 gap-1.5 p-2 bg-white">
-          
-          {/* Altura */}
-          <div className={`px-2 py-1 rounded-lg border flex items-center justify-between ${data.allowHeight ? 'bg-emerald-50 border-emerald-300' : 'bg-rose-50/60 border-rose-200'}`}>
-            <div className="flex items-center gap-1.5">
-              <ArrowUpRight size={13} className={data.allowHeight ? 'text-emerald-700' : 'text-rose-600'} />
-              <div>
-                <span className="text-[10.5px] font-black text-slate-900 block leading-tight">Trabajo en Altura (&gt; 2.00 m)</span>
-                <span className="text-[7pt] text-slate-500 font-medium leading-tight block">Res. SRT 61/23 · ECG sin arritmias/vértigo</span>
+          {[
+            {
+              enabled: Boolean(data.allowHeight),
+              title: 'Trabajo en Altura (> 2.00 m)',
+              sub: 'Res. SRT 61/23 · ECG sin arritmias/vértigo',
+              icon: <ArrowUpRight size={13} className={data.allowHeight ? 'text-emerald-700' : 'text-slate-400'} />,
+            },
+            {
+              enabled: Boolean(data.allowConfined),
+              title: 'Espacios Confinados',
+              sub: 'Res. SRT 953/10 · Espirometría / Sin claustrofobia',
+              icon: <Shield size={13} className={data.allowConfined ? 'text-emerald-700' : 'text-slate-400'} />,
+            },
+            {
+              enabled: Boolean(data.allowMachinery),
+              title: 'Autoelevador / Clark / Maquinaria',
+              sub: 'Dec. 351/79 · Psicotécnico / Agudeza visual',
+              icon: <Truck size={13} className={data.allowMachinery ? 'text-emerald-700' : 'text-slate-400'} />,
+            },
+            {
+              enabled: Boolean(data.allowElectrical),
+              title: 'Trabajos con Tensión / Riesgo Eléctrico',
+              sub: 'Dec. 351/79 Cap. 14 · Visión cromática (Ishihara)',
+              icon: <Zap size={13} className={data.allowElectrical ? 'text-emerald-700' : 'text-slate-400'} />,
+            },
+            {
+              enabled: Boolean(data.allowNightShift),
+              title: 'Turno Nocturno / Trabajo Solitario',
+              sub: 'Ley 19.587 · Evaluación psicofísica compatible',
+              icon: <Moon size={13} className={data.allowNightShift ? 'text-emerald-700' : 'text-slate-400'} />,
+              fullSpan: true,
+            },
+          ].map((h) => (
+            <div
+              key={h.title}
+              className={`${h.fullSpan ? 'col-span-2' : ''} px-2 py-1 rounded-lg border flex items-center justify-between ${
+                h.enabled ? 'bg-emerald-50 border-emerald-300' : 'bg-slate-50 border-slate-200'
+              }`}
+            >
+              <div className="flex items-center gap-1.5">
+                {h.icon}
+                <div>
+                  <span className="text-[10.5px] font-black text-slate-900 block leading-tight">{h.title}</span>
+                  <span className="text-[7pt] text-slate-500 font-medium leading-tight block">{h.sub}</span>
+                </div>
               </div>
+              <span
+                className={`text-[7.5pt] font-black px-1.5 py-0.5 rounded uppercase shrink-0 ${
+                  h.enabled ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'
+                }`}
+              >
+                {h.enabled ? 'HABILITADO' : 'NO HABILITADO'}
+              </span>
             </div>
-            <span className={`text-[7.5pt] font-black px-1.5 py-0.5 rounded uppercase shrink-0 ${data.allowHeight ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}`}>
-              {data.allowHeight ? 'HABILITADO' : 'NO APTO'}
-            </span>
-          </div>
-
-          {/* Confinados */}
-          <div className={`px-2 py-1 rounded-lg border flex items-center justify-between ${data.allowConfined ? 'bg-emerald-50 border-emerald-300' : 'bg-rose-50/60 border-rose-200'}`}>
-            <div className="flex items-center gap-1.5">
-              <Shield size={13} className={data.allowConfined ? 'text-emerald-700' : 'text-rose-600'} />
-              <div>
-                <span className="text-[10.5px] font-black text-slate-900 block leading-tight">Espacios Confinados</span>
-                <span className="text-[7pt] text-slate-500 font-medium leading-tight block">Res. SRT 953/10 · Espirometría / Sin claustrofobia</span>
-              </div>
-            </div>
-            <span className={`text-[7.5pt] font-black px-1.5 py-0.5 rounded uppercase shrink-0 ${data.allowConfined ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}`}>
-              {data.allowConfined ? 'HABILITADO' : 'NO APTO'}
-            </span>
-          </div>
-
-          {/* Maquinaria */}
-          <div className={`px-2 py-1 rounded-lg border flex items-center justify-between ${data.allowMachinery ? 'bg-emerald-50 border-emerald-300' : 'bg-rose-50/60 border-rose-200'}`}>
-            <div className="flex items-center gap-1.5">
-              <Truck size={13} className={data.allowMachinery ? 'text-emerald-700' : 'text-rose-600'} />
-              <div>
-                <span className="text-[10.5px] font-black text-slate-900 block leading-tight">Autoelevador / Clark / Maquinaria</span>
-                <span className="text-[7pt] text-slate-500 font-medium leading-tight block">Dec. 351/79 · Psicotécnico / Agudeza visual</span>
-              </div>
-            </div>
-            <span className={`text-[7.5pt] font-black px-1.5 py-0.5 rounded uppercase shrink-0 ${data.allowMachinery ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}`}>
-              {data.allowMachinery ? 'HABILITADO' : 'NO APTO'}
-            </span>
-          </div>
-
-          {/* Riesgo Eléctrico */}
-          <div className={`px-2 py-1 rounded-lg border flex items-center justify-between ${data.allowElectrical ? 'bg-emerald-50 border-emerald-300' : 'bg-rose-50/60 border-rose-200'}`}>
-            <div className="flex items-center gap-1.5">
-              <Zap size={13} className={data.allowElectrical ? 'text-emerald-700' : 'text-rose-600'} />
-              <div>
-                <span className="text-[10.5px] font-black text-slate-900 block leading-tight">Trabajos con Tensión / Riesgo Eléctrico</span>
-                <span className="text-[7pt] text-slate-500 font-medium leading-tight block">Dec. 351/79 Cap. 14 · Visión cromática (Ishihara)</span>
-              </div>
-            </div>
-            <span className={`text-[7.5pt] font-black px-1.5 py-0.5 rounded uppercase shrink-0 ${data.allowElectrical ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}`}>
-              {data.allowElectrical ? 'HABILITADO' : 'NO APTO'}
-            </span>
-          </div>
-
+          ))}
         </div>
+
+        {/* Batería de Estudios Realizados */}
+        {Array.isArray(data.estudiosRealizados) && data.estudiosRealizados.length > 0 && (
+          <div className="px-2.5 py-1.5 bg-slate-50/80 border-t border-slate-200">
+            <span className="text-[7pt] font-black uppercase text-slate-500 block mb-1">
+              Batería de Estudios Realizados ({data.estudiosRealizados.length}):
+            </span>
+            <div className="flex flex-wrap gap-1">
+              {data.estudiosRealizados.map((study: string) => (
+                <span
+                  key={study}
+                  className="px-1.5 py-0.5 rounded bg-white border border-slate-300 text-slate-800 text-[7.5pt] font-bold"
+                >
+                  ✓ {study}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Preexistencias y Restricciones Clínicas */}
@@ -307,8 +326,14 @@ export default function MedicalPdfGenerator({
         <div className="p-2 text-xs bg-slate-50/60 space-y-1">
           {data.preexistencias && (
             <div className="p-1.5 rounded bg-amber-50 border border-amber-200">
-              <span className="text-[7pt] font-black uppercase text-amber-800 block">Patologías Preexistentes Declaradas:</span>
-              <p className="m-0 text-amber-950 font-medium text-[10.5px]">{data.preexistencias}</p>
+              <span className="text-[7pt] font-black uppercase text-amber-800 flex items-center gap-1">
+                {confidentialMode && <Lock size={9} />} Patologías Preexistentes Declaradas:
+              </span>
+              <p className="m-0 text-amber-950 font-medium text-[10.5px]">
+                {confidentialMode
+                  ? 'Preexistencias asentadas en legajo médico confidencial (Ley N° 26.529 de Derechos del Paciente).'
+                  : data.preexistencias}
+              </p>
             </div>
           )}
           {data.restricciones && (
@@ -320,7 +345,11 @@ export default function MedicalPdfGenerator({
           <div>
             <span className="text-[7pt] font-black uppercase text-slate-500 block">Observaciones Médicas Generales:</span>
             <p className="m-0 text-slate-700 leading-snug font-medium text-[10.5px]">
-              {data.notes ? data.notes : 'Sin observaciones clínicas particulares. El postulante/trabajador reúne las condiciones psicofísicas compatibles con las tareas del puesto.'}
+              {confidentialMode && data.notes
+                ? 'Observaciones clínicas resguardadas en legajo confidencial (Ley N° 26.529).'
+                : data.notes
+                ? data.notes
+                : 'Sin observaciones clínicas particulares. El postulante/trabajador reúne las condiciones psicofísicas compatibles con las tareas del puesto.'}
             </p>
           </div>
         </div>

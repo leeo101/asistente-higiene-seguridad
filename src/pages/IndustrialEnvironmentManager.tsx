@@ -7,7 +7,8 @@ import {
 } from 'lucide-react';
 import { useCompany } from '../contexts/CompanyContext';
 import { useSync } from '../contexts/SyncContext';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
+import TableActions, { TableActionItem } from '../components/TableActions';
 import AnimatedPage from '../components/AnimatedPage';
 import ConfirmModal from '../components/ConfirmModal';
 import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
@@ -104,7 +105,7 @@ export default function IndustrialEnvironmentManager(): React.ReactElement | nul
     const updated = [payload, ...existing];
     localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
     syncCollection('ehs_capa_db', updated);
-    toast.success(`Acción CAPA creada para ${record.reportNumber} ✅`);
+    toast.success(`Acción CAPA creada para ${record.reportNumber}`);
   };
 
   const exportToCsv = () => {
@@ -150,8 +151,10 @@ export default function IndustrialEnvironmentManager(): React.ReactElement | nul
   const exportPDF = (record: EmissionSampleRecord, downloadOnly: boolean = false) => {
     try {
       const doc = new jsPDF();
-      doc.setFillColor(13, 148, 136);
+      doc.setFillColor(15, 23, 42);
       doc.rect(0, 0, 210, 26, 'F');
+      doc.setFillColor(245, 158, 11);
+      doc.rect(0, 26, 210, 1.5, 'F');
 
       doc.setTextColor(255, 255, 255);
       doc.setFontSize(13);
@@ -195,7 +198,7 @@ export default function IndustrialEnvironmentManager(): React.ReactElement | nul
           startY: currentY,
           theme: 'striped',
           head: [['Parámetro Gaseoso', 'Valor Medido', 'Límite Máximo', 'Estado']],
-          headStyles: { fillColor: [13, 148, 136], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 },
+          headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 },
           body: [
             ['Material Particulado', `${p.particulateMatterMgNm3} mg/Nm³`, `${LEGAL_LIMITS.gas.pmMax} mg/Nm³`, p.particulateMatterMgNm3 <= LEGAL_LIMITS.gas.pmMax ? 'CONFORME' : 'EXCEDIDO'],
             ['Monóxido de Carbono (CO)', `${p.coPpm} ppm`, `${LEGAL_LIMITS.gas.coMax} ppm`, p.coPpm <= LEGAL_LIMITS.gas.coMax ? 'CONFORME' : 'EXCEDIDO'],
@@ -214,7 +217,7 @@ export default function IndustrialEnvironmentManager(): React.ReactElement | nul
           startY: currentY,
           theme: 'striped',
           head: [['Parámetro Físico-Químico', 'Valor Medido', 'Límite Admisible', 'Estado']],
-          headStyles: { fillColor: [13, 148, 136], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 },
+          headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 },
           body: [
             ['Destino de Vuelco', lim.label, lim.normRef, 'REFERENCIA'],
             ['pH', `${l.ph}`, `${lim.phMin} - ${lim.phMax}`, l.ph >= lim.phMin && l.ph <= lim.phMax ? 'CONFORME' : 'EXCEDIDO'],
@@ -302,248 +305,122 @@ export default function IndustrialEnvironmentManager(): React.ReactElement | nul
 
   return (
     <AnimatedPage>
-      <div className="container pb-[6rem] min-h-[100vh] flex flex-col pt-4">
-        <PremiumHeader
+      <div className="container max-w-7xl mx-auto px-4 sm:px-6 pb-24 min-h-[100vh] flex flex-col pt-2">
+        <ModuleHeader
+          breadcrumbs={[
+            { label: 'Inicio', to: '/' },
+            { label: 'Efluentes y Emisiones' }
+          ]}
           title="Efluentes y Emisiones Industriales"
-          subtitle="Monitoreo y cotejo automático de descargas líquidas y chimeneas de gases bajo Ley 25.675"
-          badge="Ley 25.675 & Dec. 351/79"
-          icon={<Factory size={36} color="#ffffff" />}
-          gradient="linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%)"
-          onBack={() => navigate('/')}
+          subtitle="Ley 25.675 · Dec. 351/79 · Monitoreo y cotejo de descargas líquidas y chimeneas de gases"
+          action={
+            <button
+              type="button"
+              onClick={() => navigate('/industrial-environment/new')}
+              style={{ boxShadow: 'none' }}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none rounded-md font-bold text-xs cursor-pointer transition-colors whitespace-nowrap"
+            >
+              <Plus size={16} strokeWidth={2.5} /> Nuevo Monitoreo
+            </button>
+          }
         />
 
-        {/* 4 Tarjetas KPI interactivas estilo Aptitudes Médicas */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
-          <div
-            onClick={() => setFilterType('all')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              filterType === 'all'
-                ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-blue-400'
-            }`}
-          >
-            <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Total Monitoreos</span>
-              <Activity size={20} />
-            </div>
-            <div className="text-2xl font-black text-slate-900 dark:text-white">{metrics.total}</div>
-            <span className="text-[11px] text-slate-500">Muestras registradas</span>
-          </div>
-
-          <div
-            onClick={() => setFilterType('compliant')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              filterType === 'compliant'
-                ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-emerald-400'
-            }`}
-          >
-            <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Muestras Conformes</span>
-              <CheckCircle2 size={20} />
-            </div>
-            <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{metrics.compliant}</div>
-            <span className="text-[11px] text-slate-500">Dentro de límites legales</span>
-          </div>
-
-          <div
-            onClick={() => setFilterType('exceeded')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              filterType === 'exceeded'
-                ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-rose-400'
-            }`}
-          >
-            <div className="flex items-center justify-between text-rose-600 dark:text-rose-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Desvíos / Excedidos</span>
-              <AlertTriangle size={20} />
-            </div>
-            <div className="text-2xl font-black text-rose-600 dark:text-rose-400">{metrics.exceeded}</div>
-            <span className="text-[11px] text-slate-500">Requiere adecuación</span>
-          </div>
-
-          <div
-            onClick={() => setFilterType('liquid_effluent')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              filterType === 'liquid_effluent'
-                ? 'bg-teal-50 dark:bg-teal-950/40 border-teal-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-teal-400'
-            }`}
-          >
-            <div className="flex items-center justify-between text-teal-600 dark:text-teal-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Efluentes Líquidos</span>
-              <Droplets size={20} />
-            </div>
-            <div className="text-2xl font-black text-teal-600 dark:text-teal-400">{metrics.liquid}</div>
-            <span className="text-[11px] text-slate-500">Descargas industriales</span>
-          </div>
+        {/* 4 Tarjetas KPI uniformes */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+          {[
+            { id: 'all', label: 'Total Monitoreos', value: metrics.total, sub: 'Muestras registradas', dot: '#64748b', color: undefined },
+            { id: 'compliant', label: 'Conformes', value: metrics.compliant, sub: 'Dentro de límites legales', dot: '#16a34a', color: metrics.compliant > 0 ? '#16a34a' : undefined },
+            { id: 'exceeded', label: 'Desvíos / Excedidos', value: metrics.exceeded, sub: 'Requiere adecuación', dot: '#dc2626', color: metrics.exceeded > 0 ? '#dc2626' : undefined },
+            { id: 'liquid_effluent', label: 'Efluentes Líquidos', value: metrics.liquid, sub: 'Descargas industriales', dot: '#f59e0b', color: undefined }
+          ].map((kpi) => {
+            const active = filterType === kpi.id;
+            return (
+              <button
+                key={kpi.id}
+                type="button"
+                onClick={() => setFilterType(kpi.id)}
+                style={{
+                  boxShadow: 'none',
+                  borderColor: active ? '#F59E0B' : 'var(--color-border)'
+                }}
+                className="text-left p-4 rounded-lg border bg-[var(--color-surface)] hover:border-[#F59E0B] transition-colors cursor-pointer"
+              >
+                <div className="flex items-center gap-2 mb-1.5">
+                  <span className="inline-block w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: kpi.dot }} />
+                  <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] truncate">
+                    {kpi.label}
+                  </span>
+                </div>
+                <div className="text-2xl font-bold text-[var(--color-text)]" style={kpi.color ? { color: kpi.color } : undefined}>
+                  {kpi.value}
+                </div>
+                <div className="text-xs text-[var(--color-text-muted)] mt-1 truncate">{kpi.sub}</div>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Toolbar de Búsqueda y Botones estilo Aptitudes Médicas */}
-        <div className="mt-8 space-y-4">
-          <div className="flex flex-row items-center justify-between gap-3">
-            <div className="relative flex-1 max-w-xs h-[38px]">
+        {/* Barra de búsqueda, filtros y CSV */}
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="relative flex-1 min-w-[220px] max-w-md">
               <Search
                 size={16}
-                className="text-slate-400 pointer-events-none z-10"
-                style={{
-                  position: 'absolute',
-                  left: '0.75rem',
-                  top: 0,
-                  bottom: 0,
-                  marginTop: 'auto',
-                  marginBottom: 'auto',
-                  display: 'block'
-                }}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]"
               />
               <input
                 type="text"
                 placeholder="Buscar por N°, punto o laboratorio..."
                 value={searchTerm}
-                onChange={e => setSearchTerm(e.target.value)}
-                style={{ paddingLeft: '2.25rem', paddingRight: '0.75rem', height: '38px', width: '100%', boxSizing: 'border-box', outline: 'none' }}
-                className="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-semibold text-slate-900 dark:text-white shadow-sm focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition-all"
+                onChange={(e) => setSearchTerm(e.target.value)}
+                style={{ paddingLeft: '2.25rem', paddingRight: '0.85rem', marginBottom: 0, height: '40px' }}
+                className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] text-sm outline-none focus:border-[#F59E0B] transition-colors"
               />
             </div>
 
-            <div className="flex items-center gap-2">
-              {/* Botón Exportar CSV */}
-              <button
-                type="button"
-                onClick={exportToCsv}
-                title="Exportar listado de monitoreos ambientales en CSV"
-                style={{
-                  backgroundColor: '#0284c7',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '6px 14px',
-                  fontSize: '12px',
-                  fontWeight: '800',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  whiteSpace: 'nowrap',
-                  height: '34px',
-                  boxShadow: '0 2px 6px rgba(2, 132, 199, 0.3)',
-                  minHeight: 'unset'
-                }}
-              >
-                <FileSpreadsheet size={14} />
-                <span>Exportar CSV</span>
-              </button>
-
-              {/* Botón Registrar Nuevo Monitoreo */}
-              <button
-                type="button"
-                onClick={() => navigate('/industrial-environment/new')}
-                style={{
-                  backgroundColor: '#059669',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '6px 14px',
-                  fontSize: '12px',
-                  fontWeight: '800',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  whiteSpace: 'nowrap',
-                  height: '34px',
-                  boxShadow: '0 2px 6px rgba(5, 150, 105, 0.3)',
-                  minHeight: 'unset'
-                }}
-              >
-                <Plus size={14} />
-                <span>Nuevo Monitoreo</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={exportToCsv}
+              style={{ boxShadow: 'none', height: '40px', padding: '0 0.85rem' }}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors"
+            >
+              <FileSpreadsheet size={14} /> CSV
+            </button>
           </div>
 
-          {/* Filter Pills estilo Aptitudes Médicas */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
-            <button
-              onClick={() => setFilterType('all')}
-              style={{
-                backgroundColor: filterType === 'all' ? '#2563eb' : '#ffffff',
-                color: filterType === 'all' ? '#ffffff' : '#334155',
-                border: filterType === 'all' ? '1px solid #2563eb' : '1px solid #cbd5e1',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontWeight: '800',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              Todos ({metrics.total})
-            </button>
-            <button
-              onClick={() => setFilterType('compliant')}
-              style={{
-                backgroundColor: filterType === 'compliant' ? '#059669' : '#ffffff',
-                color: filterType === 'compliant' ? '#ffffff' : '#334155',
-                border: filterType === 'compliant' ? '1px solid #059669' : '1px solid #cbd5e1',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontWeight: '800',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              Conformes ({metrics.compliant})
-            </button>
-            <button
-              onClick={() => setFilterType('exceeded')}
-              style={{
-                backgroundColor: filterType === 'exceeded' ? '#dc2626' : '#ffffff',
-                color: filterType === 'exceeded' ? '#ffffff' : '#334155',
-                border: filterType === 'exceeded' ? '1px solid #dc2626' : '1px solid #cbd5e1',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontWeight: '800',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              Excedidos ({metrics.exceeded})
-            </button>
-            <button
-              onClick={() => setFilterType('liquid_effluent')}
-              style={{
-                backgroundColor: filterType === 'liquid_effluent' ? '#0d9488' : '#ffffff',
-                color: filterType === 'liquid_effluent' ? '#ffffff' : '#334155',
-                border: filterType === 'liquid_effluent' ? '1px solid #0d9488' : '1px solid #cbd5e1',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontWeight: '800',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              Efluentes Líquidos ({metrics.liquid})
-            </button>
-            <button
-              onClick={() => setFilterType('gas_emission')}
-              style={{
-                backgroundColor: filterType === 'gas_emission' ? '#0284c7' : '#ffffff',
-                color: filterType === 'gas_emission' ? '#ffffff' : '#334155',
-                border: filterType === 'gas_emission' ? '1px solid #0284c7' : '1px solid #cbd5e1',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontWeight: '800',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              Emisiones Gaseosas ({metrics.gas})
-            </button>
+          {/* Filter Pills (Dark & Light safe) */}
+          <div className="flex items-center gap-1.5 flex-wrap pb-1">
+            {[
+              { id: 'all', label: `Todos (${metrics.total})` },
+              { id: 'compliant', label: `Conformes (${metrics.compliant})` },
+              { id: 'exceeded', label: `Excedidos (${metrics.exceeded})` },
+              { id: 'liquid_effluent', label: `Efluentes Líquidos (${metrics.liquid})` },
+              { id: 'gas_emission', label: `Emisiones Gaseosas (${metrics.gas})` }
+            ].map((pill) => {
+              const active = filterType === pill.id;
+              return (
+                <button
+                  key={pill.id}
+                  type="button"
+                  onClick={() => setFilterType(pill.id)}
+                  style={{
+                    boxShadow: 'none',
+                    padding: '0.4rem 0.75rem',
+                    backgroundColor: active ? '#F59E0B' : 'var(--color-surface)',
+                    color: active ? '#0B0D10' : 'var(--color-text-muted)',
+                    borderColor: active ? '#F59E0B' : 'var(--color-border)'
+                  }}
+                  className="rounded-md border text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap"
+                >
+                  {pill.label}
+                </button>
+              );
+            })}
           </div>
 
           {/* Listado de Monitoreos */}
           {filtered.length === 0 ? (
-            <div className="bg-white dark:bg-slate-800 rounded-2xl p-8 border border-slate-200 dark:border-slate-700 shadow-sm text-center">
+            <div className="bg-[var(--color-surface)] rounded-lg p-8 border border-[var(--color-border)] text-center">
               <EmptyStateIllustrated
                 title="No hay registros de monitoreo ambiental"
                 description="Registra tomas de muestras en chimeneas (gases/humos) o efluentes industriales para cotejar automáticamente contra los límites admisibles legales."
@@ -552,290 +429,157 @@ export default function IndustrialEnvironmentManager(): React.ReactElement | nul
               />
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {filtered.map(r => (
-                <div
-                  key={r.id}
-                  className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-5 flex flex-col justify-between hover:shadow-md transition-shadow"
-                >
-                  <div>
-                    <div className="flex justify-between items-start gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <span className={`p-2.5 rounded-xl ${
-                          r.sampleType === 'gas_emission'
-                            ? 'bg-sky-50 dark:bg-sky-950/40 text-sky-600'
-                            : 'bg-teal-50 dark:bg-teal-950/40 text-teal-600'
-                        }`}>
-                          {r.sampleType === 'gas_emission' ? <Wind size={22} /> : <Droplets size={22} />}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              {filtered.map((r) => {
+                const isOk = r.complianceOverall === 'compliant';
+                const actions: TableActionItem[] = [
+                  ...(r.complianceOverall === 'exceeded_limits'
+                    ? [{
+                        id: 'capa',
+                        label: 'Derivar desvío a CAPA',
+                        icon: <AlertTriangle size={15} />,
+                        onClick: () => handleCreateCapaFromRecord(r),
+                        highlight: true
+                      }]
+                    : []),
+                  { id: 'view', label: 'Ver detalles', icon: <Eye size={15} />, onClick: () => setViewRecord(r) },
+                  { id: 'pdf', label: 'Imprimir / PDF', icon: <FileText size={15} />, onClick: () => exportPDF(r, false) },
+                  { id: 'edit', label: 'Editar monitoreo', icon: <Edit3 size={15} />, onClick: () => navigate('/industrial-environment/new', { state: { editRecord: r } }) },
+                  { id: 'delete', label: 'Eliminar', icon: <Trash2 size={15} />, onClick: () => setDeleteId(r.id), danger: true }
+                ];
+                return (
+                  <div
+                    key={r.id}
+                    className="bg-[var(--color-surface)] rounded-lg border border-[var(--color-border)] p-4 flex flex-col justify-between gap-3"
+                    style={{ borderLeft: `3px solid ${isOk ? '#16a34a' : '#dc2626'}` }}
+                  >
+                    <div>
+                      <div className="flex justify-between items-start gap-2 mb-3">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="p-2 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text-muted)] shrink-0">
+                            {r.sampleType === 'gas_emission' ? <Wind size={18} /> : <Droplets size={18} />}
+                          </span>
+                          <div className="min-w-0">
+                            <h3 className="font-bold text-[var(--color-text)] text-sm m-0 truncate">
+                              {r.pointName}
+                            </h3>
+                            <p className="text-[11px] text-[var(--color-text-muted)] font-mono m-0 mt-0.5">
+                              {r.reportNumber}
+                            </p>
+                          </div>
+                        </div>
+                        <span
+                          className="font-mono text-[10px] font-bold px-2 py-0.5 rounded uppercase shrink-0"
+                          style={{
+                            color: isOk ? '#16a34a' : '#dc2626',
+                            backgroundColor: isOk ? 'rgba(22,163,74,0.12)' : 'rgba(220,38,38,0.12)',
+                            border: `1px solid ${isOk ? 'rgba(22,163,74,0.3)' : 'rgba(220,38,38,0.3)'}`
+                          }}
+                        >
+                          {isOk ? 'CONFORME' : 'EXCEDIDO'}
                         </span>
-                        <div>
-                          <h3 className="font-extrabold text-slate-800 dark:text-slate-100 text-sm m-0">
-                            {r.pointName}
-                          </h3>
-                          <p className="text-xs text-slate-500 dark:text-slate-400 font-mono m-0 mt-0.5">
-                            {r.reportNumber}
-                          </p>
+                      </div>
+
+                      <div className="space-y-1.5 text-xs text-[var(--color-text-muted)]">
+                        <div className="flex items-center gap-2">
+                          <Factory size={13} className="shrink-0" />
+                          <span>Tipo: <strong className="text-[var(--color-text)]">{r.sampleType === 'gas_emission' ? 'Emisión Gaseosa' : 'Efluente Líquido'}</strong></span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <FileText size={13} className="shrink-0" />
+                          <span className="truncate">Lab: {r.laboratoryName} (Prot: {r.sampleProtocolNumber})</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Calendar size={13} className="shrink-0" />
+                          <span className="truncate">{r.date} · {r.responsibleAuditor}</span>
                         </div>
                       </div>
-                      <span className={`text-[10px] font-black px-2.5 py-1 rounded-lg uppercase tracking-wider ${
-                        r.complianceOverall === 'compliant'
-                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                          : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
-                      }`}>
-                        {r.complianceOverall === 'compliant' ? 'CONFORME' : 'EXCEDIDO'}
-                      </span>
                     </div>
 
-                    <div className="mt-4 space-y-2 text-xs text-slate-600 dark:text-slate-300">
-                      <div className="flex items-center gap-2">
-                        <Factory size={14} className="text-slate-400 shrink-0" />
-                        <span>Tipo: <strong className="text-slate-800 dark:text-slate-100">{r.sampleType === 'gas_emission' ? 'Emisión Gaseosa' : 'Efluente Líquido'}</strong></span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <FileText size={14} className="text-slate-400 shrink-0" />
-                        <span>Lab: {r.laboratoryName} (Prot: {r.sampleProtocolNumber})</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Calendar size={14} className="text-slate-400 shrink-0" />
-                        <span>Fecha: {r.date} | Auditor: {r.responsibleAuditor}</span>
-                      </div>
+                    <div className="pt-2.5 border-t border-[var(--color-border)] flex justify-end">
+                      <TableActions actions={actions} />
                     </div>
                   </div>
-
-                  {/* Acciones con Botones Sólidos estilo Aptitudes Médicas */}
-                  <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-700 flex justify-end items-center gap-2 flex-wrap">
-                    {r.complianceOverall === 'exceeded_limits' && (
-                      <button
-                        type="button"
-                        onClick={() => handleCreateCapaFromRecord(r)}
-                        title="Escalar desvío ambiental a CAPA"
-                        style={{
-                          backgroundColor: '#e11d48',
-                          color: '#ffffff',
-                          border: 'none',
-                          padding: '5px 10px',
-                          fontSize: '11px',
-                          fontWeight: '800',
-                          borderRadius: '8px',
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px'
-                        }}
-                      >
-                        <AlertTriangle size={12} /> CAPA
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => navigate('/industrial-environment/new', { state: { editRecord: r } })}
-                      title="Editar monitoreo"
-                      style={{
-                        backgroundColor: '#d97706',
-                        color: '#ffffff',
-                        border: 'none',
-                        padding: '5px 10px',
-                        fontSize: '11px',
-                        fontWeight: '800',
-                        borderRadius: '8px',
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '4px'
-                      }}
-                    >
-                      <Edit3 size={12} /> Editar
-                    </button>
-                    {/* Botón PDF */}
-                    <button
-                      type="button"
-                      onClick={() => exportPDF(r, false)}
-                      title="Imprimir / Exportar Informe Técnico a PDF"
-                      style={{
-                        backgroundColor: '#059669',
-                        color: '#ffffff',
-                        border: 'none',
-                        padding: '5px 12px',
-                        fontSize: '11px',
-                        fontWeight: '800',
-                        borderRadius: '6px',
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        minHeight: 'unset',
-                        boxShadow: '0 2px 4px rgba(5, 150, 105, 0.2)'
-                      }}
-                    >
-                      <FileText size={12} /> PDF
-                    </button>
-
-                    {/* Botón Ver */}
-                    <button
-                      type="button"
-                      onClick={() => setViewRecord(r)}
-                      title="Ver Detalles del Monitoreo"
-                      style={{
-                        backgroundColor: '#2563eb',
-                        color: '#ffffff',
-                        border: 'none',
-                        padding: '5px 12px',
-                        fontSize: '11px',
-                        fontWeight: '800',
-                        borderRadius: '6px',
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        minHeight: 'unset',
-                        boxShadow: '0 2px 4px rgba(37, 99, 235, 0.2)'
-                      }}
-                    >
-                      <Eye size={12} /> Ver
-                    </button>
-
-                    {/* Botón Eliminar */}
-                    <button
-                      type="button"
-                      onClick={() => setDeleteId(r.id)}
-                      title="Eliminar Registro"
-                      style={{
-                        backgroundColor: '#dc2626',
-                        color: '#ffffff',
-                        border: 'none',
-                        padding: '5px 12px',
-                        fontSize: '11px',
-                        fontWeight: '800',
-                        borderRadius: '6px',
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        minHeight: 'unset',
-                        boxShadow: '0 2px 4px rgba(220, 38, 38, 0.2)'
-                      }}
-                    >
-                      <Trash2 size={12} /> Eliminar
-                    </button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
 
-        {/* Modal de Detalle / Ver Monitoreo Ambiental */}
+        {/* Modal de Detalle */}
         {viewRecord && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-            <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-5 max-h-[90vh] overflow-y-auto">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
-                <div className="flex items-center gap-2.5">
-                  <span className="p-2 rounded-xl bg-teal-500/10 text-teal-600">
-                    <Factory size={22} />
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70" onClick={() => setViewRecord(null)}>
+            <div
+              className="bg-[var(--color-surface)] rounded-lg max-w-2xl w-full p-6 border border-[var(--color-border)] space-y-5 max-h-[90vh] overflow-y-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between pb-3 border-b border-[var(--color-border)]">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="p-2 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text-muted)] shrink-0">
+                    <Factory size={18} />
                   </span>
-                  <div>
-                    <h3 className="text-base font-extrabold text-slate-800 dark:text-slate-100 m-0">
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-bold text-[var(--color-text)] m-0 truncate">
                       Monitoreo: {viewRecord.pointName}
                     </h3>
-                    <span className="text-xs text-slate-400 font-mono">
-                      {viewRecord.reportNumber} • Fecha: {viewRecord.date}
+                    <span className="text-xs text-[var(--color-text-muted)] font-mono">
+                      {viewRecord.reportNumber} · Fecha: {viewRecord.date}
                     </span>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setViewRecord(null)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  style={{ boxShadow: 'none', padding: '0.35rem' }}
+                  className="rounded-md bg-transparent border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] cursor-pointer"
                 >
-                  <X size={20} />
+                  <X size={18} />
                 </button>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-                  <span className="text-slate-400 block text-[10px] uppercase font-bold">Tipo Muestreo</span>
-                  <span className="text-sm font-bold text-slate-800 dark:text-slate-100">
-                    {viewRecord.sampleType === 'gas_emission' ? 'Emisión Gaseosa' : 'Efluente Líquido'}
-                  </span>
-                </div>
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-                  <span className="text-slate-400 block text-[10px] uppercase font-bold">Estado Legal</span>
-                  <span className={`text-sm font-black ${viewRecord.complianceOverall === 'compliant' ? 'text-emerald-600' : 'text-rose-600'}`}>
-                    {viewRecord.complianceOverall === 'compliant' ? 'CONFORME' : 'EXCEDIDO'}
-                  </span>
-                </div>
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-                  <span className="text-slate-400 block text-[10px] uppercase font-bold">Laboratorio</span>
-                  <span className="text-sm font-bold text-slate-800 dark:text-slate-100 truncate block">
-                    {viewRecord.laboratoryName}
-                  </span>
-                </div>
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-                  <span className="text-slate-400 block text-[10px] uppercase font-bold">N° Protocolo</span>
-                  <span className="text-sm font-mono font-bold text-slate-800 dark:text-slate-100">
-                    {viewRecord.sampleProtocolNumber}
-                  </span>
-                </div>
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-                  <span className="text-slate-400 block text-[10px] uppercase font-bold">Auditor HyS</span>
-                  <span className="text-sm font-bold text-slate-800 dark:text-slate-100">
-                    {viewRecord.responsibleAuditor}
-                  </span>
-                </div>
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-                  <span className="text-slate-400 block text-[10px] uppercase font-bold">Establecimiento</span>
-                  <span className="text-sm font-bold text-slate-800 dark:text-slate-100 truncate block">
-                    {activeCompany?.name || 'Planta Industrial'}
-                  </span>
-                </div>
+                {[
+                  { label: 'Tipo Muestreo', val: viewRecord.sampleType === 'gas_emission' ? 'Emisión Gaseosa' : 'Efluente Líquido' },
+                  { label: 'Estado Legal', val: viewRecord.complianceOverall === 'compliant' ? 'CONFORME' : 'EXCEDIDO', color: viewRecord.complianceOverall === 'compliant' ? '#16a34a' : '#dc2626' },
+                  { label: 'Laboratorio', val: viewRecord.laboratoryName },
+                  { label: 'N° Protocolo', val: viewRecord.sampleProtocolNumber, mono: true },
+                  { label: 'Auditor HyS', val: viewRecord.responsibleAuditor },
+                  { label: 'Establecimiento', val: activeCompany?.name || 'Planta Industrial' }
+                ].map((f) => (
+                  <div key={f.label} className="p-3 rounded-md bg-[var(--color-background)] border border-[var(--color-border)]">
+                    <span className="font-mono text-[10px] uppercase font-semibold text-[var(--color-text-muted)] block">{f.label}</span>
+                    <span
+                      className={`text-xs font-bold block truncate mt-0.5 ${f.mono ? 'font-mono' : ''}`}
+                      style={{ color: f.color || 'var(--color-text)' }}
+                    >
+                      {f.val}
+                    </span>
+                  </div>
+                ))}
               </div>
 
-              {/* Botones del Modal */}
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => exportPDF(viewRecord, false)}
-                  style={{
-                    backgroundColor: '#059669',
-                    color: '#ffffff',
-                    border: 'none',
-                    padding: '8px 16px',
-                    fontSize: '12px',
-                    fontWeight: '800',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    minHeight: 'unset',
-                    boxShadow: '0 2px 6px rgba(5, 150, 105, 0.3)'
-                  }}
-                >
-                  <FileText size={14} /> Imprimir PDF
-                </button>
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[var(--color-border)]">
                 <button
                   type="button"
                   onClick={() => setViewRecord(null)}
-                  style={{
-                    backgroundColor: '#475569',
-                    color: '#ffffff',
-                    border: 'none',
-                    padding: '8px 16px',
-                    fontSize: '12px',
-                    fontWeight: '800',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                    minHeight: 'unset'
-                  }}
+                  style={{ boxShadow: 'none', padding: '0.5rem 0.9rem' }}
+                  className="bg-transparent border border-[var(--color-border)] text-[var(--color-text)] rounded-md text-xs font-semibold cursor-pointer"
                 >
                   Cerrar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => exportPDF(viewRecord, false)}
+                  style={{ boxShadow: 'none', padding: '0.5rem 1rem' }}
+                  className="bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none rounded-md text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <FileText size={14} /> Imprimir PDF
                 </button>
               </div>
             </div>
           </div>
         )}
 
-        {/* Modal de confirmación de eliminación */}
         <ConfirmModal
           isOpen={!!deleteId}
           title="Eliminar Monitoreo Ambiental"

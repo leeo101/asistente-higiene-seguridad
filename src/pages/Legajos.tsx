@@ -328,6 +328,7 @@ export default function Legajos() {
           title="Legajos Técnicos"
           subtitle="Decreto 351/79 — Ley 19.587 · ISO 45001"
           icon={<Building2 size={36} color="#ffffff" />}
+          logoSrc="/logos/legajos-tecnicos.png"
         />
 
         {/* Top Summary Cards (KPIs) clicables */}

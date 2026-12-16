@@ -393,6 +393,7 @@ export default function WorkingAtHeightForm(): React.ReactElement | null {
           title="Trabajo en Altura"
           subtitle="Permiso de Trabajo Seguro en Altura (PTSA) • Res. S.R.T. N° 61/23 & Dec. 911/96"
           icon={<HardHat size={36} color="#ffffff" />}
+          logoSrc="/logos/trabajo-en-altura.png"
         />
 
         {/* Tarjeta Principal Estilo Aptitudes Médicas */}

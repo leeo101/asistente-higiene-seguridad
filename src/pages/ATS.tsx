@@ -55,8 +55,8 @@ import { auth } from '../firebase';
 import ShareModal from '../components/ShareModal';
 import ConfirmModal from '../components/ConfirmModal';
 import ATSPdfGenerator from '../components/ATSPdfGenerator';
-import Breadcrumbs from '../components/Breadcrumbs';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
+import TableActions from '../components/TableActions';
 import { usePaywall } from '../hooks/usePaywall';
 import toast from 'react-hot-toast';
 import { safeGetLocalStorage } from '../utils/storageHelper';
@@ -266,8 +266,10 @@ export default function ATS(): React.ReactElement | null {
   };
 
   const handleGenerateAI = () => {
-    setAiTaskInput(formData.tarea || '');
-    setShowAIModal(true);
+    requirePro(() => {
+      setAiTaskInput(formData.tarea || '');
+      setShowAIModal(true);
+    });
   };
 
   const runAIGeneration = async () => {
@@ -778,29 +780,17 @@ export default function ATS(): React.ReactElement | null {
         const st: ATSStatus = item.status || 'active';
         const stBadge =
           st === 'closed'
-            ? { text: 'Cerrado', bg: '#dcfce7', color: '#166534' }
+            ? { text: 'Cerrado', cls: 'bg-emerald-500/10 text-[#16A34A] border-emerald-500/30' }
             : st === 'suspended'
-            ? { text: 'Stop Work', bg: '#fee2e2', color: '#991b1b' }
-            : { text: 'En Ejecución', bg: '#dbeafe', color: '#1d4ed8' };
+            ? { text: 'Stop Work', cls: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/30' }
+            : { text: 'En Ejecución', cls: 'bg-[var(--color-background)] text-[var(--color-text)] border-[var(--color-border)]' };
         return (
           <div className="flex flex-col gap-1">
-            <span
-              className="flex items-center gap-1.5 text-xs font-bold whitespace-nowrap"
-              style={{ color: 'var(--color-text-light)' }}
-            >
-              <Calendar size={14} color="#f59e0b" /> {item.fecha}
+            <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--color-text-muted)] whitespace-nowrap">
+              <Calendar size={12} /> {item.fecha}
             </span>
             <span
-              style={{
-                backgroundColor: stBadge.bg,
-                color: stBadge.color,
-                fontSize: '10px',
-                fontWeight: 900,
-                padding: '2px 7px',
-                borderRadius: '999px',
-                width: 'fit-content',
-                textTransform: 'uppercase'
-              }}
+              className={`font-mono text-[10px] font-bold px-1.5 py-0.5 rounded border uppercase w-fit ${stBadge.cls}`}
             >
               {stBadge.text}
             </span>
@@ -816,25 +806,24 @@ export default function ATS(): React.ReactElement | null {
         const hasCrit = item.tareas?.some((t: any) => t.nivelRiesgo === 'Crítico');
         const hasHigh = item.tareas?.some((t: any) => t.nivelRiesgo === 'Alto');
         return (
-          <div className="flex items-center gap-3 min-w-0">
-            <div
-              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-              style={{
-                backgroundColor: hasCrit
-                  ? 'rgba(225, 29, 72, 0.14)'
-                  : hasHigh
-                  ? 'rgba(245, 158, 11, 0.15)'
-                  : 'rgba(16, 185, 129, 0.14)',
-                color: hasCrit ? '#e11d48' : hasHigh ? '#d97706' : '#059669'
-              }}
-            >
-              <ClipboardList size={17} />
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] flex items-center justify-center shrink-0">
+              <ClipboardList
+                size={15}
+                className={
+                  hasCrit
+                    ? 'text-red-600 dark:text-red-400'
+                    : hasHigh
+                    ? 'text-[#F59E0B]'
+                    : 'text-[#16A34A]'
+                }
+              />
             </div>
             <div className="min-w-0">
-              <div className="font-black text-xs sm:text-sm truncate" style={{ color: 'var(--color-text)' }}>
+              <div className="font-semibold text-xs sm:text-sm truncate text-[var(--color-text)]">
                 {item.empresa || 'Sin nombre'}
               </div>
-              <div className="text-[11px] truncate" style={{ color: 'var(--color-text-light)' }}>
+              <div className="text-[11px] truncate text-[var(--color-text-muted)]">
                 {item.tarea || `${(item.tareas || []).length} pasos preventivos`}
               </div>
             </div>
@@ -847,8 +836,8 @@ export default function ATS(): React.ReactElement | null {
       accessor: 'obra',
       sortable: true,
       render: (item: any) => (
-        <span className="flex items-center gap-1.5 text-xs font-bold" style={{ color: 'var(--color-text)' }}>
-          <Building2 size={14} color="#3b82f6" /> {item.obra || '—'}
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-text)]">
+          <Building2 size={13} className="text-[var(--color-text-muted)] shrink-0" /> {item.obra || '—'}
         </span>
       )
     },
@@ -856,7 +845,7 @@ export default function ATS(): React.ReactElement | null {
       header: 'Responsable',
       accessor: 'capatazNombre',
       render: (item: any) => (
-        <span className="text-xs font-semibold" style={{ color: 'var(--color-text-light)' }}>
+        <span className="text-xs text-[var(--color-text-muted)]">
           {item.capatazNombre || '—'}
         </span>
       )
@@ -864,241 +853,91 @@ export default function ATS(): React.ReactElement | null {
     {
       header: 'Acciones',
       accessor: 'id',
-      render: (item: any) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            onClick={() => setPreviewATS(item)}
-            title="Vista previa A4"
-            style={{
-              marginBottom: 0,
-              backgroundColor: '#0284c7',
-              color: '#ffffff',
-              border: 'none',
-              padding: '5px 9px',
-              fontSize: '11px',
-              fontWeight: 800,
-              borderRadius: '7px',
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px'
-            }}
-          >
-            <EyeIcon size={12} /> Previa
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleDirectPrintATS(item)}
-            title="Imprimir PDF directo"
-            style={{
-              marginBottom: 0,
-              backgroundColor: '#059669',
-              color: '#ffffff',
-              border: 'none',
-              padding: '5px 9px',
-              fontSize: '11px',
-              fontWeight: 800,
-              borderRadius: '7px',
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px'
-            }}
-          >
-            <Printer size={12} /> PDF
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setFormData(item);
-              setCurrentStep(1);
-              setShowForm(true);
-            }}
-            title="Ver / Editar ATS"
-            style={{
-              marginBottom: 0,
-              backgroundColor: '#d97706',
-              color: '#ffffff',
-              border: 'none',
-              padding: '5px 9px',
-              fontSize: '11px',
-              fontWeight: 800,
-              borderRadius: '7px',
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px'
-            }}
-          >
-            <FileText size={12} /> Editar
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleCloneATS(item)}
-            title="Duplicar ATS con fecha de hoy"
-            style={{
-              marginBottom: 0,
-              backgroundColor: '#7c3aed',
-              color: '#ffffff',
-              border: 'none',
-              padding: '5px 9px',
-              fontSize: '11px',
-              fontWeight: 800,
-              borderRadius: '7px',
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px'
-            }}
-          >
-            <Copy size={12} /> Clonar
-          </button>
-
-          <button
-            type="button"
-            onClick={() =>
-              requirePro(() => {
-                const url = `${window.location.origin}/v/${currentUser?.uid}/ats/${item.id}?print=true`;
-                setQrTarget({ text: url, title: `ATS — ${item.empresa}` });
-              })
-            }
-            title="Ver Código QR"
-            style={{
-              marginBottom: 0,
-              backgroundColor: '#2563eb',
-              color: '#ffffff',
-              border: 'none',
-              padding: '5px 9px',
-              fontSize: '11px',
-              fontWeight: 800,
-              borderRadius: '7px',
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px'
-            }}
-          >
-            <QrCode size={12} /> QR
-          </button>
-
-          <button
-            type="button"
-            onClick={() => requirePro(() => setShareItem(safeGetLocalStorage<any>('ats_' + item.id, null) || item))}
-            title="Compartir Informe"
-            style={{
-              marginBottom: 0,
-              backgroundColor: '#10b981',
-              color: '#ffffff',
-              border: 'none',
-              padding: '5px 9px',
-              fontSize: '11px',
-              fontWeight: 800,
-              borderRadius: '7px',
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px'
-            }}
-          >
-            <Share2 size={12} /> Compartir
-          </button>
-
-          {(item.status || 'active') === 'active' ? (
-            <>
-              <button
-                type="button"
-                onClick={() => handleUpdateATSStatus(item.id, 'closed')}
-                title="Cerrar jornada y liberar área"
-                style={{
-                  marginBottom: 0,
-                  backgroundColor: '#16a34a',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '5px 9px',
-                  fontSize: '11px',
-                  fontWeight: 800,
-                  borderRadius: '7px',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px'
-                }}
-              >
-                <Check size={12} /> Cerrar
-              </button>
-              <button
-                type="button"
-                onClick={() => handleUpdateATSStatus(item.id, 'suspended')}
-                title="Suspender tarea (Stop Work)"
-                style={{
-                  marginBottom: 0,
-                  backgroundColor: '#b91c1c',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '5px 9px',
-                  fontSize: '11px',
-                  fontWeight: 800,
-                  borderRadius: '7px',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px'
-                }}
-              >
-                <AlertTriangle size={12} /> Stop
-              </button>
-            </>
-          ) : (
-            <button
-              type="button"
-              onClick={() => handleUpdateATSStatus(item.id, 'active')}
-              title="Reactivar ATS"
-              style={{
-                marginBottom: 0,
-                backgroundColor: '#0f766e',
-                color: '#ffffff',
-                border: 'none',
-                padding: '5px 9px',
-                fontSize: '11px',
-                fontWeight: 800,
-                borderRadius: '7px',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px'
-              }}
-            >
-              <Zap size={12} /> Reactivar
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setConfirmModal({ isOpen: true, type: 'delete', payload: item.id })}
-            title="Eliminar ATS"
-            style={{
-              marginBottom: 0,
-              background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
-              color: '#ffffff',
-              border: 'none',
-              padding: '5px 10px',
-              fontSize: '11px',
-              fontWeight: 800,
-              borderRadius: '7px',
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px'
-            }}
-          >
-            <Trash2 size={13} style={{ flexShrink: 0 }} /> Eliminar
-          </button>
-        </div>
-      )
+      render: (item: any) => {
+        const isActive = (item.status || 'active') === 'active';
+        return (
+          <TableActions
+            actions={[
+              {
+                id: 'preview',
+                icon: <EyeIcon size={15} />,
+                label: 'Vista previa A4',
+                onClick: () => setPreviewATS(item)
+              },
+              {
+                id: 'pdf',
+                icon: <Printer size={15} />,
+                label: 'Imprimir / PDF',
+                onClick: () => handleDirectPrintATS(item)
+              },
+              {
+                id: 'edit',
+                icon: <Pencil size={15} />,
+                label: 'Editar ATS',
+                onClick: () => {
+                  setFormData(item);
+                  setCurrentStep(1);
+                  setShowForm(true);
+                }
+              },
+              {
+                id: 'clone',
+                icon: <Copy size={15} />,
+                label: 'Clonar con fecha de hoy',
+                onClick: () => handleCloneATS(item)
+              },
+              {
+                id: 'qr',
+                icon: <QrCode size={15} />,
+                label: 'Código QR',
+                onClick: () =>
+                  requirePro(() => {
+                    const url = `${window.location.origin}/v/${currentUser?.uid}/ats/${item.id}?print=true`;
+                    setQrTarget({ text: url, title: `ATS — ${item.empresa}` });
+                  })
+              },
+              {
+                id: 'share',
+                icon: <Share2 size={15} />,
+                label: 'Compartir',
+                onClick: () => requirePro(() => setShareItem(safeGetLocalStorage<any>('ats_' + item.id, null) || item))
+              },
+              ...(isActive
+                ? [
+                    {
+                      id: 'close',
+                      icon: <Check size={15} />,
+                      label: 'Cerrar jornada y liberar área',
+                      onClick: () => handleUpdateATSStatus(item.id, 'closed'),
+                      highlight: true
+                    },
+                    {
+                      id: 'stop',
+                      icon: <AlertTriangle size={15} />,
+                      label: 'Suspender (Stop Work)',
+                      onClick: () => handleUpdateATSStatus(item.id, 'suspended'),
+                      danger: true
+                    }
+                  ]
+                : [
+                    {
+                      id: 'reactivate',
+                      icon: <Zap size={15} />,
+                      label: 'Reactivar ATS',
+                      onClick: () => handleUpdateATSStatus(item.id, 'active')
+                    }
+                  ]),
+              {
+                id: 'delete',
+                icon: <Trash2 size={15} />,
+                label: 'Eliminar ATS',
+                onClick: () => setConfirmModal({ isOpen: true, type: 'delete', payload: item.id }),
+                danger: true
+              }
+            ]}
+          />
+        );
+      }
     }
   ];
 
@@ -1204,233 +1043,191 @@ export default function ATS(): React.ReactElement | null {
       <style>{printStyles}</style>
       <AdModal isOpen={isAdModalOpen} onClose={() => setIsAdModalOpen(false)} adSlot="ats-popup" />
 
-      <div
-        className="container max-w-6xl mx-auto px-3 sm:px-6 animate-fade-in"
-        style={{
-          paddingTop: '7.25rem',
-          paddingBottom: '6.5rem',
-          margin: '0 auto',
-          width: '100%'
-        }}
-      >
-        <Breadcrumbs />
-
-        <div className="mb-5 sm:mb-6">
-          <PremiumHeader
-            onBack={
-              showForm
-                ? () => {
-                    setShowForm(false);
-                  }
-                : undefined
-            }
-            title="Generador de ATS (Análisis de Trabajo Seguro)"
-            subtitle="Identificación paso a paso de peligros, jerarquía de controles Ley 19.587 / Dec. 911/96 y matriz P×S."
-            logoSrc="/logos/ats.png"
-            gradient="linear-gradient(135deg, #d97706 0%, #ea580c 50%, #b45309 100%)"
-            badge={`${Object.keys(PRESETS).length} Plantillas Técnicas`}
-          />
-        </div>
+      <div className="container max-w-[1200px] mx-auto px-3 sm:px-6 pb-24 w-full">
+        <ModuleHeader
+          breadcrumbs={
+            showForm
+              ? [
+                  { label: 'Inicio', to: '/' },
+                  {
+                    label: 'ATS',
+                    onClick: () => {
+                      setShowForm(false);
+                      navigate('/ats');
+                    }
+                  },
+                  { label: formData.id ? 'Editar ATS' : 'Nuevo ATS' }
+                ]
+              : [
+                  { label: 'Inicio', to: '/' },
+                  { label: 'Análisis de Trabajo Seguro (ATS)' }
+                ]
+          }
+          title="Análisis de Trabajo Seguro (ATS)"
+          subtitle="Identificación paso a paso de peligros, jerarquía de controles · Ley 19.587 · Dec. 911/96 · Matriz P×S"
+          onBack={
+            showForm
+              ? () => {
+                  setShowForm(false);
+                  navigate('/ats');
+                }
+              : undefined
+          }
+          backLabel={showForm ? 'Volver al Historial' : 'Volver'}
+          action={
+            !showForm ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setFormData({
+                    id: '',
+                    empresa: activeCompany?.name || '',
+                    cuit: activeCompany?.cuit || '',
+                    obra: activeCompany?.establishment || '',
+                    tarea: '',
+                    clima: 'Soleado / Normal',
+                    fecha: new Date().toISOString().split('T')[0],
+                    capatazNombre: '',
+                    operatorSignature: '',
+                    capatazSignature: '',
+                    checklist: defaultChecklist,
+                    tareas: [
+                      {
+                        id: 1,
+                        paso: 'Reconocimiento, señalización y delimitación del área de trabajo',
+                        riesgo: 'Caídas al mismo nivel / Ingreso de terceros no autorizados',
+                        control: 'Colocación de conos, cinta de peligro y charla previa de 5 minutos',
+                        nivelRiesgo: 'Medio',
+                        normativa: 'Dec. 911/96 Art. 51 / Ley 19.587',
+                        realizado: true
+                      },
+                      {
+                        id: 2,
+                        paso: 'Verificación de herramientas, tableros y elementos de protección personal',
+                        riesgo: 'Golpes, cortes o contacto eléctrico por herramientas defectuosas',
+                        control: 'Inspección visual previa y uso obligatorio de EPP certificados (Res. 299/11)',
+                        nivelRiesgo: 'Bajo',
+                        normativa: 'Dec. 351/79 Anexo V y VI',
+                        realizado: false
+                      }
+                    ],
+                    epps: ['casco', 'guantes', 'anteojos', 'calzado'],
+                    fotos: [],
+                    equiposEmergencia: ['Matafuego ABC', 'Botiquín'],
+                    trabajadores: []
+                  });
+                  setCurrentStep(1);
+                  navigate('/ats/nuevo');
+                }}
+                style={{ boxShadow: 'none' }}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none font-bold text-sm cursor-pointer transition-colors whitespace-nowrap"
+              >
+                <Plus size={16} /> Nuevo ATS
+              </button>
+            ) : undefined
+          }
+        />
 
         {!showForm ? (
           <>
-            {/* 4 KPIs Superiores */}
-            <div className="no-print grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
-              <div
-                style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
-                className="p-4 rounded-2xl shadow-sm flex items-center justify-between gap-3"
-              >
-                <div className="min-w-0">
-                  <span
-                    className="text-[11px] font-bold uppercase tracking-wider block"
-                    style={{ color: 'var(--color-text-light)' }}
-                  >
+            {/* 4 KPIs Superiores uniformes */}
+            <div className="no-print grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-5">
+              <div className="p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)]">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+                    <span className="w-2 h-2 rounded-full bg-[#F59E0B]" />
                     ATS Emitidos
                   </span>
-                  <span className="text-xl sm:text-2xl font-black block mt-1" style={{ color: '#d97706' }}>
-                    {history.length}
-                  </span>
-                  <span className="text-[11px] block mt-0.5 truncate" style={{ color: 'var(--color-text-light)' }}>
-                    Historial en dispositivo
-                  </span>
+                  <ClipboardList size={15} className="text-[var(--color-text-muted)]" />
                 </div>
-                <div
-                  style={{ backgroundColor: 'rgba(245, 158, 11, 0.14)', color: '#d97706' }}
-                  className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
-                >
-                  <ClipboardList size={22} />
-                </div>
+                <span className="text-2xl font-extrabold font-mono text-[var(--color-text)] block">
+                  {history.length}
+                </span>
+                <span className="text-xs text-[var(--color-text-muted)] block mt-0.5 truncate">
+                  Registros cargados
+                </span>
               </div>
 
-              <div
-                style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
-                className="p-4 rounded-2xl shadow-sm flex items-center justify-between gap-3"
-              >
-                <div className="min-w-0">
-                  <span
-                    className="text-[11px] font-bold uppercase tracking-wider block"
-                    style={{ color: 'var(--color-text-light)' }}
-                  >
-                    Riesgo Alto / Crítico
+              <div className="p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)]">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+                    <span className="w-2 h-2 rounded-full bg-red-500" />
+                    Alto / Crítico
                   </span>
-                  <span className="text-xl sm:text-2xl font-black block mt-1" style={{ color: '#dc2626' }}>
-                    {
-                      history.filter((h: any) =>
-                        h.tareas?.some((t: any) => t.nivelRiesgo === 'Alto' || t.nivelRiesgo === 'Crítico')
-                      ).length
-                    }
-                  </span>
-                  <span className="text-[11px] block mt-0.5 truncate" style={{ color: 'var(--color-text-light)' }}>
-                    Requieren Permiso PTAR
-                  </span>
+                  <ShieldAlert size={15} className="text-[var(--color-text-muted)]" />
                 </div>
-                <div
-                  style={{ backgroundColor: 'rgba(239, 68, 68, 0.14)', color: '#dc2626' }}
-                  className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
-                >
-                  <ShieldAlert size={22} />
-                </div>
+                <span className="text-2xl font-extrabold font-mono text-red-600 dark:text-red-400 block">
+                  {
+                    history.filter((h: any) =>
+                      h.tareas?.some((t: any) => t.nivelRiesgo === 'Alto' || t.nivelRiesgo === 'Crítico')
+                    ).length
+                  }
+                </span>
+                <span className="text-xs text-[var(--color-text-muted)] block mt-0.5 truncate">
+                  Requieren Permiso PTAR
+                </span>
               </div>
 
-              <div
-                style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
-                className="p-4 rounded-2xl shadow-sm flex items-center justify-between gap-3"
-              >
-                <div className="min-w-0">
-                  <span
-                    className="text-[11px] font-bold uppercase tracking-wider block"
-                    style={{ color: 'var(--color-text-light)' }}
-                  >
+              <div className="p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)]">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+                    <span className="w-2 h-2 rounded-full bg-slate-400" />
                     Últimos 7 Días
                   </span>
-                  <span className="text-xl sm:text-2xl font-black block mt-1" style={{ color: '#2563eb' }}>
-                    {
-                      history.filter(
-                        (h: any) => new Date(h.fecha) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
-                      ).length
-                    }
-                  </span>
-                  <span className="text-[11px] block mt-0.5 truncate" style={{ color: 'var(--color-text-light)' }}>
-                    Actividad semanal
-                  </span>
+                  <Activity size={15} className="text-[var(--color-text-muted)]" />
                 </div>
-                <div
-                  style={{ backgroundColor: 'rgba(37, 99, 235, 0.14)', color: '#2563eb' }}
-                  className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
-                >
-                  <Activity size={22} />
-                </div>
+                <span className="text-2xl font-extrabold font-mono text-[var(--color-text)] block">
+                  {
+                    history.filter(
+                      (h: any) => new Date(h.fecha) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+                    ).length
+                  }
+                </span>
+                <span className="text-xs text-[var(--color-text-muted)] block mt-0.5 truncate">
+                  Actividad semanal
+                </span>
               </div>
 
-              <div
-                style={{ backgroundColor: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
-                className="p-4 rounded-2xl shadow-sm flex items-center justify-between gap-3"
-              >
-                <div className="min-w-0">
-                  <span
-                    className="text-[11px] font-bold uppercase tracking-wider block"
-                    style={{ color: 'var(--color-text-light)' }}
-                  >
-                    Plantillas Rápidas
+              <div className="p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)]">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+                    <span className="w-2 h-2 rounded-full bg-[#16A34A]" />
+                    Plantillas
                   </span>
-                  <span className="text-xl sm:text-2xl font-black block mt-1" style={{ color: '#059669' }}>
-                    {Object.keys(PRESETS).length}
-                  </span>
-                  <span className="text-[11px] block mt-0.5 truncate" style={{ color: 'var(--color-text-light)' }}>
-                    Rubros precargados
-                  </span>
+                  <FileText size={15} className="text-[var(--color-text-muted)]" />
                 </div>
-                <div
-                  style={{ backgroundColor: 'rgba(16, 185, 129, 0.14)', color: '#059669' }}
-                  className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
-                >
-                  
-                </div>
+                <span className="text-2xl font-extrabold font-mono text-[#16A34A] block">
+                  {Object.keys(PRESETS).length}
+                </span>
+                <span className="text-xs text-[var(--color-text-muted)] block mt-0.5 truncate">
+                  Rubros precargados
+                </span>
               </div>
             </div>
 
-            {/* Action Bar & Search Input */}
-            <div
-              style={{
-                backgroundColor: 'var(--color-surface)',
-                border: '1px solid var(--color-border)',
-                borderRadius: '1.35rem',
-                padding: '1rem 1.25rem',
-                marginBottom: '1.5rem',
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '0.85rem',
-                width: '100%',
-                boxSizing: 'border-box',
-                boxShadow: '0 4px 16px rgba(15, 23, 42, 0.04)'
-              }}
-            >
-              {/* Buscador + Filtros de Riesgo */}
-              <div
-                style={{
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                  gap: '0.75rem',
-                  flex: '1 1 460px',
-                  minWidth: '260px'
-                }}
-              >
-                {/* Caja de Búsqueda con Lupa Centrada */}
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.65rem',
-                    flex: '1 1 260px',
-                    minWidth: '220px',
-                    height: '46px',
-                    padding: '0 1rem',
-                    borderRadius: '0.85rem',
-                    backgroundColor: 'var(--color-background)',
-                    border: '1.5px solid var(--color-border)',
-                    boxSizing: 'border-box'
-                  }}
-                >
-                  <Search size={18} style={{ color: '#10b981', flexShrink: 0 }} />
+            {/* Toolbar limpia: Buscador + Filtros + Exportar CSV */}
+            <div className="no-print mb-5 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-[260px]">
+                <div className="relative flex-1 min-w-[220px] max-w-md h-[40px]">
+                  <Search
+                    size={15}
+                    className="pointer-events-none z-10 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]"
+                  />
                   <input
                     type="text"
                     placeholder="Buscar por empresa, obra, tarea o responsable..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    style={{
-                      marginBottom: 0,
-                      width: '100%',
-                      height: '100%',
-                      padding: 0,
-                      border: 'none',
-                      background: 'transparent',
-                      color: 'var(--color-text)',
-                      fontSize: '0.86rem',
-                      fontWeight: 600,
-                      outline: 'none',
-                      boxShadow: 'none'
-                    }}
+                    style={{ paddingLeft: '2.25rem', paddingRight: '2rem', marginBottom: 0 }}
+                    className="w-full h-[40px] rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] text-sm outline-none focus:border-[#F59E0B] transition-colors"
                   />
                   {searchTerm && (
                     <button
                       type="button"
                       onClick={() => setSearchTerm('')}
                       title="Limpiar búsqueda"
-                      style={{
-                        marginBottom: 0,
-                        padding: '0.15rem 0.45rem',
-                        borderRadius: '9999px',
-                        background: 'rgba(100, 116, 139, 0.15)',
-                        color: 'var(--color-text-light)',
-                        border: 'none',
-                        fontSize: '0.7rem',
-                        fontWeight: 800,
-                        cursor: 'pointer',
-                        flexShrink: 0
-                      }}
+                      style={{ padding: 0, width: '24px', height: '24px', boxShadow: 'none' }}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded bg-[var(--color-background)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] border-none text-xs cursor-pointer flex items-center justify-center"
                     >
                       ✕
                     </button>
@@ -1438,22 +1235,11 @@ export default function ATS(): React.ReactElement | null {
                 </div>
 
                 {/* Filtro por Nivel de Riesgo */}
-                <div
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.3rem',
-                    padding: '0.3rem',
-                    borderRadius: '0.85rem',
-                    backgroundColor: 'var(--color-background)',
-                    border: '1.5px solid var(--color-border)',
-                    flexShrink: 0
-                  }}
-                >
+                <div className="inline-flex items-center gap-1 p-1 rounded-md bg-[var(--color-surface)] border border-[var(--color-border)]">
                   {[
                     { id: 'all', label: 'Todos' },
-                    { id: 'high', label: '🔴 Críticos/Altos' },
-                    { id: 'low', label: '🟢 Medios/Bajos' }
+                    { id: 'high', label: 'Críticos / Altos' },
+                    { id: 'low', label: 'Medios / Bajos' }
                   ].map((f) => {
                     const active = riskFilter === f.id;
                     return (
@@ -1461,21 +1247,12 @@ export default function ATS(): React.ReactElement | null {
                         key={f.id}
                         type="button"
                         onClick={() => setRiskFilter(f.id as any)}
-                        style={{
-                          marginBottom: 0,
-                          padding: '0.45rem 0.8rem',
-                          borderRadius: '0.65rem',
-                          background: active
-                            ? 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)'
-                            : 'transparent',
-                          color: active ? '#ffffff' : 'var(--color-text)',
-                          border: 'none',
-                          fontSize: '0.74rem',
-                          fontWeight: 800,
-                          cursor: 'pointer',
-                          whiteSpace: 'nowrap',
-                          boxShadow: active ? '0 2px 8px rgba(37, 99, 235, 0.25)' : 'none'
-                        }}
+                        style={{ boxShadow: 'none' }}
+                        className={`px-2.5 py-1 rounded text-xs font-semibold border-none cursor-pointer transition-colors whitespace-nowrap ${
+                          active
+                            ? 'bg-[#F59E0B] text-[#0B0D10]'
+                            : 'bg-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+                        }`}
                       >
                         {f.label}
                       </button>
@@ -1484,108 +1261,16 @@ export default function ATS(): React.ReactElement | null {
                 </div>
               </div>
 
-              {/* Botones de Acción Derecha */}
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.65rem',
-                  flexWrap: 'wrap',
-                  flexShrink: 0
-                }}
-              >
+              {history.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setFormData({
-                      id: '',
-                      empresa: activeCompany?.name || '',
-                      cuit: activeCompany?.cuit || '',
-                      obra: activeCompany?.establishment || '',
-                      tarea: '',
-                      clima: 'Soleado / Normal',
-                      fecha: new Date().toISOString().split('T')[0],
-                      capatazNombre: '',
-                      operatorSignature: '',
-                      capatazSignature: '',
-                      checklist: defaultChecklist,
-                      tareas: [
-                        {
-                          id: 1,
-                          paso: 'Reconocimiento, señalización y delimitación del área de trabajo',
-                          riesgo: 'Caídas al mismo nivel / Ingreso de terceros no autorizados',
-                          control: 'Colocación de conos, cinta de peligro y charla previa de 5 minutos',
-                          nivelRiesgo: 'Medio',
-                          normativa: 'Dec. 911/96 Art. 51 / Ley 19.587',
-                          realizado: true
-                        },
-                        {
-                          id: 2,
-                          paso: 'Verificación de herramientas, tableros y elementos de protección personal',
-                          riesgo: 'Golpes, cortes o contacto eléctrico por herramientas defectuosas',
-                          control: 'Inspección visual previa y uso obligatorio de EPP certificados (Res. 299/11)',
-                          nivelRiesgo: 'Bajo',
-                          normativa: 'Dec. 351/79 Anexo V y VI',
-                          realizado: false
-                        }
-                      ],
-                      epps: ['casco', 'guantes', 'anteojos', 'calzado'],
-                      fotos: [],
-                      equiposEmergencia: ['Matafuego ABC', 'Botiquín'],
-                      trabajadores: []
-                    });
-                    setCurrentStep(1);
-                    navigate('/ats/nuevo');
-                  }}
-                  style={{
-                    marginBottom: 0,
-                    height: '46px',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.5rem',
-                    padding: '0 1.35rem',
-                    background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                    color: '#ffffff',
-                    fontWeight: 900,
-                    borderRadius: '0.85rem',
-                    border: 'none',
-                    cursor: 'pointer',
-                    boxShadow: '0 6px 18px rgba(16,185,129,0.32)',
-                    fontSize: '0.85rem',
-                    whiteSpace: 'nowrap'
-                  }}
+                  onClick={handleExportCSV}
+                  style={{ boxShadow: 'none' }}
+                  className="h-[40px] inline-flex items-center gap-1.5 px-3.5 rounded-md bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[#F59E0B] text-xs font-semibold text-[var(--color-text)] cursor-pointer transition-colors whitespace-nowrap"
                 >
-                  <Plus size={18} style={{ flexShrink: 0 }} /> Nuevo ATS
+                  <Download size={14} /> Exportar CSV
                 </button>
-
-                {history.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={handleExportCSV}
-                    style={{
-                      marginBottom: 0,
-                      height: '46px',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '0.45rem',
-                      padding: '0 1.2rem',
-                      background: 'linear-gradient(135deg, #3b82f6, #2563eb)',
-                      color: '#ffffff',
-                      fontWeight: 800,
-                      borderRadius: '0.85rem',
-                      border: 'none',
-                      cursor: 'pointer',
-                      boxShadow: '0 6px 18px rgba(59,130,246,0.3)',
-                      fontSize: '0.84rem',
-                      whiteSpace: 'nowrap'
-                    }}
-                  >
-                    <Download size={16} style={{ flexShrink: 0 }} /> Exportar CSV
-                  </button>
-                )}
-              </div>
+              )}
             </div>
 
             <DataTable
@@ -1594,7 +1279,7 @@ export default function ATS(): React.ReactElement | null {
               searchPlaceholder="Buscar..."
               hideHeader={true}
               emptyMessage="No se encontraron registros de ATS."
-              emptyIcon={<ClipboardList size={48} />}
+              emptyIcon={<ClipboardList size={32} className="text-[var(--color-text-muted)]" />}
             />
 
             {qrTarget && <QRModal text={qrTarget.text} title={qrTarget.title} onClose={() => setQrTarget(null)} />}
@@ -1618,9 +1303,6 @@ export default function ATS(): React.ReactElement | null {
                   : 'Se perderán todos los datos y tareas que no hayas guardado.'
               }
               type={confirmModal.type === 'delete' ? 'danger' : 'warning'}
-              iconEmoji={
-                confirmModal.type === 'delete' ? '🗑️' : confirmModal.type === 'template' ? '🔄' : '⚠️'
-              }
             />
 
             <ShareModal
@@ -3743,7 +3425,7 @@ export default function ATS(): React.ReactElement | null {
                       variant: 'primary',
                       onClick: (e) => {
                         e.preventDefault();
-                        requirePro(handleSave);
+                        handleSave();
                       }
                     }
                   ]}
@@ -3862,23 +3544,22 @@ export default function ATS(): React.ReactElement | null {
                 disabled={!aiTaskInput.trim()}
                 style={{
                   marginBottom: 0,
-                  padding: '0.8rem',
-                  borderRadius: '12px',
-                  background: aiTaskInput.trim()
-                    ? 'linear-gradient(135deg, #a855f7, #ec4899)'
-                    : 'var(--color-border)',
-                  color: '#ffffff',
+                  padding: '0.7rem',
+                  borderRadius: '6px',
+                  background: aiTaskInput.trim() ? '#F59E0B' : 'var(--color-border)',
+                  color: aiTaskInput.trim() ? '#0B0D10' : 'var(--color-text-muted)',
                   border: 'none',
-                  fontWeight: 900,
+                  fontWeight: 700,
                   fontSize: '0.85rem',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: '0.4rem',
-                  cursor: aiTaskInput.trim() ? 'pointer' : 'not-allowed'
+                  cursor: aiTaskInput.trim() ? 'pointer' : 'not-allowed',
+                  boxShadow: 'none'
                 }}
               >
-                 Generar ATS
+                Generar ATS
               </button>
             </div>
           </div>
@@ -3893,26 +3574,23 @@ export default function ATS(): React.ReactElement | null {
             position: 'fixed',
             inset: 0,
             zIndex: 9999,
-            backgroundColor: 'rgba(2, 6, 23, 0.82)',
-            backdropFilter: 'blur(8px)',
+            backgroundColor: 'rgba(11, 13, 16, 0.85)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             padding: '0.75rem'
           }}
         >
-          <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-slate-700/80 bg-slate-800/90">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-amber-500/20 text-amber-400 rounded-xl">
-                  <FileText size={20} />
-                </div>
+          <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-[#13161B] border border-[#232830] rounded-lg overflow-hidden">
+            <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-[#232830] bg-[#13161B]">
+              <div className="flex items-center gap-2.5">
+                <FileText size={17} className="text-[#F59E0B]" />
                 <div>
-                  <h2 className="text-sm sm:text-base font-bold text-white m-0">
+                  <h2 className="text-sm font-bold text-[#F8FAFC] m-0">
                     Vista Previa de Impresión A4
                   </h2>
-                  <p className="text-xs text-slate-400 m-0">
-                    ATS • {previewATS.empresa || 'Sin empresa'} • {previewATS.obra || 'Obra'}
+                  <p className="font-mono text-[11px] text-[#94A3B8] m-0">
+                    ATS · {previewATS.empresa || 'Sin empresa'} · {previewATS.obra || 'Obra'}
                   </p>
                 </div>
               </div>
@@ -3923,40 +3601,48 @@ export default function ATS(): React.ReactElement | null {
                   onClick={() => handleDirectPrintATS(previewATS)}
                   style={{
                     marginBottom: 0,
-                    padding: '0.5rem 0.95rem',
-                    borderRadius: '0.75rem',
-                    background: 'linear-gradient(135deg, #f59e0b, #d97706)',
-                    color: '#0f172a',
+                    padding: '0.45rem 0.9rem',
+                    borderRadius: '6px',
+                    background: '#F59E0B',
+                    color: '#0B0D10',
                     border: 'none',
-                    fontWeight: 900,
+                    fontWeight: 700,
                     fontSize: '0.78rem',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '0.4rem',
-                    cursor: 'pointer'
+                    cursor: 'pointer',
+                    boxShadow: 'none'
                   }}
                 >
-                  <Printer size={15} /> Imprimir / PDF
+                  <Printer size={14} /> Imprimir / PDF
                 </button>
                 <button
                   type="button"
                   onClick={() => setPreviewATS(null)}
                   style={{
                     marginBottom: 0,
-                    backgroundColor: 'transparent',
-                    color: '#cbd5e1',
-                    border: 'none',
+                    backgroundColor: '#1E242D',
+                    color: '#F8FAFC',
+                    border: '1px solid #2D3542',
+                    borderRadius: '6px',
                     cursor: 'pointer',
-                    padding: '0.35rem'
+                    padding: 0,
+                    width: '32px',
+                    height: '32px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    boxShadow: 'none'
                   }}
                 >
-                  <XCircle size={22} />
+                  <XCircle size={17} />
                 </button>
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-3 sm:p-8 bg-slate-950/70 flex justify-center">
-              <div className="w-full max-w-[210mm] bg-white rounded-lg shadow-2xl overflow-hidden border border-slate-300">
+            <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-[#0B0D10] flex justify-center">
+              <div className="w-full max-w-[210mm] bg-white rounded-md overflow-hidden border border-[#232830]">
                 <ATSPdfGenerator atsData={previewATS} pdfElementId="pdf-modal-preview-ats" />
               </div>
             </div>
@@ -3977,8 +3663,7 @@ export default function ATS(): React.ReactElement | null {
             position: 'fixed',
             inset: 0,
             zIndex: 9999,
-            backgroundColor: 'rgba(15, 23, 42, 0.78)',
-            backdropFilter: 'blur(6px)',
+            backgroundColor: 'rgba(11, 13, 16, 0.85)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -3989,11 +3674,10 @@ export default function ATS(): React.ReactElement | null {
             style={{
               backgroundColor: 'var(--color-surface)',
               border: '1px solid var(--color-border)',
-              borderRadius: '24px',
-              padding: '1.5rem',
+              borderRadius: '10px',
+              padding: '1.25rem',
               width: '100%',
-              maxWidth: '540px',
-              boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5)'
+              maxWidth: '520px'
             }}
           >
             <div className="flex justify-between items-center mb-4 pb-3 border-b" style={{ borderColor: 'var(--color-border)' }}>
@@ -4115,11 +3799,11 @@ export default function ATS(): React.ReactElement | null {
               if (score >= 17) {
                 level = 'Crítico';
                 bg = '#881337';
-                badgeText = '🛑 Requiere Detención y Permiso de Trabajo (PTAR) Exclusivo';
+                badgeText = 'Requiere Detención y Permiso de Trabajo (PTAR) Exclusivo';
               } else if (score >= 10) {
                 level = 'Alto';
                 bg = '#dc2626';
-                badgeText = '⚠️ Requiere Permiso de Trabajo (PTAR) y Supervisión Permanente';
+                badgeText = 'Requiere Permiso de Trabajo (PTAR) y Supervisión Permanente';
               } else if (score >= 5) {
                 level = 'Medio';
                 bg = '#d97706';
@@ -4179,14 +3863,15 @@ export default function ATS(): React.ReactElement | null {
                 }}
                 style={{
                   marginBottom: 0,
-                  padding: '0.6rem 1.2rem',
-                  borderRadius: '10px',
-                  backgroundColor: '#2563eb',
-                  color: '#ffffff',
+                  padding: '0.55rem 1.15rem',
+                  borderRadius: '6px',
+                  backgroundColor: '#F59E0B',
+                  color: '#0B0D10',
                   border: 'none',
-                  fontWeight: 900,
+                  fontWeight: 700,
                   fontSize: '0.78rem',
-                  cursor: 'pointer'
+                  cursor: 'pointer',
+                  boxShadow: 'none'
                 }}
               >
                 Aplicar Nivel al Paso

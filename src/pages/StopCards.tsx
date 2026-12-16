@@ -278,6 +278,7 @@ export default function StopCards(): React.ReactElement | null {
           title="Tarjetas STOP"
           subtitle="Observaciones de seguridad, condición insegura y actos subestándar"
           icon={<AlertTriangle size={36} color="#ffffff" />}
+          logoSrc="/logos/tarjetas-stop.png"
           color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)"
         />
 

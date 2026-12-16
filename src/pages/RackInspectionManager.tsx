@@ -563,6 +563,7 @@ export default function RackInspectionManager(): React.ReactElement | null {
           subtitle="Auditoría pericial y evaluación de deformaciones estructurales bajo Norma IRAM 38500 y UNE-EN 15635: clasificación de daños (Verde/Ámbar/Rojo), anclajes y cartelería oficial."
           badge="IRAM 38500 / EN 15635"
           icon={<Boxes className="w-7 h-7 text-amber-400" />}
+          logoSrc="/logos/racks.png"
         >
           <div className="flex flex-wrap gap-2">
             <button

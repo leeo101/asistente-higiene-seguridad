@@ -335,6 +335,7 @@ export default function DrillsHistory(): React.ReactElement | null {
           title="Actas de Simulacros"
           subtitle="Gestión y registros de prácticas de evacuación (Cumplimiento Ley 19.587 / Res. 343/11)"
           icon={<Siren size={36} color="#ffffff" />}
+          logoSrc="/logos/simulacros.png"
           color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)" 
         />
 

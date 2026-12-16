@@ -17,7 +17,8 @@ import { downloadCSV } from '../services/exportCsv';
 import ShareModal from '../components/ShareModal';
 import ExtinguisherAIPdfGenerator from '../components/ExtinguisherAIPdfGenerator';
 import SignatureCanvas from '../components/SignatureCanvas';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
+import TableActions, { TableActionItem } from '../components/TableActions';
 import ConfirmModal from '../components/ConfirmModal';
 import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
 import AnimatedPage from '../components/AnimatedPage';
@@ -116,6 +117,13 @@ export default function ExtinguisherAI() {
     new Date(Date.now() + 5 * 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
   );
   const [formNotes, setFormNotes] = useState('');
+
+  useEffect(() => {
+    if (!loading && !isPro) {
+      window.dispatchEvent(new CustomEvent('show-paywall', { detail: { reason: 'ai' } }));
+      navigate('/');
+    }
+  }, [isPro, loading, navigate]);
 
   // Limpieza y poda de historial para proteger la cuota de localStorage (5 MB)
   const sanitizeAndPruneHistory = (items: any[]): any[] => {
@@ -484,7 +492,7 @@ export default function ExtinguisherAI() {
 
         {/* Modal de Vista Previa A4 — Acta Oficial Extintor IA */}
         {previewItem && (
-          <div className="fixed inset-0 z-[1050] flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md">
+          <div className="fixed inset-0 z-[1050] flex items-center justify-center p-2 sm:p-4 bg-black/70">
             <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
               <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-700/80 bg-slate-800/90">
                 <div className="flex items-center gap-3">
@@ -579,7 +587,7 @@ Generado con Asistente HYS`
 
         {/* Modal de Detalle Completo de la Inspección */}
         {selectedInspection && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm animate-fade-in">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70">
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 shadow-2xl space-y-6">
               <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-3">
@@ -718,13 +726,24 @@ Generado con Asistente HYS`
         )}
 
         {/* Encabezado Premium Sobrio y Profesional */}
-        <PremiumHeader
-          title="Matafuegos IA — Reconocimiento y Manómetro"
-          subtitle="Inspección visual de extintores, verificación de manómetro (presión) y control de marbete"
-          badge="IRAM 3517 & Dec. 351/79"
-          icon={<Flame size={36} color="#ffffff" />}
-          gradient="linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%)"
-          onBack={() => navigate('/')}
+        <ModuleHeader
+          breadcrumbs={[
+            { label: 'Inicio', to: '/' },
+            { label: 'Extintores IA' }
+          ]}
+          title="Extintores IA — Reconocimiento y Manómetro"
+          subtitle="IRAM 3517-2 · NFPA 10 · Inspección asistida de presión, vigencia, precinto y estado general"
+          action={!isCameraVisible ? (
+            <button
+              type="button"
+              onClick={handleNewInspection}
+              disabled={isOpeningCamera}
+              style={{ boxShadow: 'none' }}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#F59E0B] hover:bg-[#D97706] disabled:opacity-60 text-[#0B0D10] border-none rounded-md font-bold text-xs cursor-pointer transition-colors whitespace-nowrap"
+            >
+              <Plus size={16} strokeWidth={2.5} /> Nueva Inspección
+            </button>
+          ) : undefined}
         />
 
         {/* MODO CÁMARA / NUEVA INSPECCIÓN */}
@@ -1076,258 +1095,104 @@ Generado con Asistente HYS`
             )}
           </div>
         ) : (
-          /* MODO HISTORIAL / TABLERO ESTILO APTITUDES MÉDICAS */
+          /* MODO HISTORIAL / TABLERO INDUSTRIAL TÉCNICO */
           <>
-            {/* 4 Tarjetas KPI interactivas */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
-              <div
-                onClick={() => setFilterStatus('all')}
-                className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-                  filterStatus === 'all'
-                    ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-500 shadow-md'
-                    : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-blue-400'
-                }`}
-              >
-                <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 mb-2">
-                  <span className="text-xs font-bold uppercase tracking-wider">Total Inspecciones</span>
-                  <Layers size={20} />
-                </div>
-                <div className="text-2xl font-black text-slate-900 dark:text-white">{metrics.total}</div>
-                <span className="text-[11px] text-slate-500">Matafuegos escaneados</span>
-              </div>
-
-              <div
-                onClick={() => setFilterStatus('vigente')}
-                className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-                  filterStatus === 'vigente'
-                    ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 shadow-md'
-                    : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-emerald-400'
-                }`}
-              >
-                <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 mb-2">
-                  <span className="text-xs font-bold uppercase tracking-wider">Operativos / Vigentes</span>
-                  <CheckCircle2 size={20} />
-                </div>
-                <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{metrics.vigente}</div>
-                <span className="text-[11px] text-slate-500">Presión y marbete OK</span>
-              </div>
-
-              <div
-                onClick={() => setFilterStatus('vencido')}
-                className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-                  filterStatus === 'vencido'
-                    ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 shadow-md'
-                    : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-amber-400'
-                }`}
-              >
-                <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-2">
-                  <span className="text-xs font-bold uppercase tracking-wider">Con Desvíos</span>
-                  <AlertTriangle size={20} />
-                </div>
-                <div className="text-2xl font-black text-amber-600 dark:text-amber-400">{metrics.vencido}</div>
-                <span className="text-[11px] text-slate-500">Requieren recarga o prueba</span>
-              </div>
-
-              <div
-                onClick={() => setFilterStatus('all')}
-                className="p-4 rounded-2xl border transition-all cursor-pointer bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-slate-400"
-              >
-                <div className="flex items-center justify-between text-slate-600 dark:text-slate-400 mb-2">
-                  <span className="text-xs font-bold uppercase tracking-wider">Cumplimiento Global</span>
-                  <BarChart2 size={20} />
-                </div>
-                <div className="text-2xl font-black text-slate-700 dark:text-slate-300">{metrics.compliance}%</div>
-                <span className="text-[11px] text-slate-500">Aptitud según IRAM 3517</span>
-              </div>
+            {/* 4 Tarjetas KPI uniformes */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-2">
+              {[
+                { id: 'all' as const, label: 'Total Inspecciones', value: metrics.total, sub: 'Matafuegos escaneados', dot: '#64748b', color: undefined },
+                { id: 'vigente' as const, label: 'Operativos / Vigentes', value: metrics.vigente, sub: 'Presión y marbete OK', dot: '#16a34a', color: metrics.vigente > 0 ? '#16a34a' : undefined },
+                { id: 'vencido' as const, label: 'Con Desvíos', value: metrics.vencido, sub: 'Requieren recarga o prueba', dot: '#dc2626', color: metrics.vencido > 0 ? '#dc2626' : undefined },
+                { id: 'compliance' as const, label: 'Cumplimiento Global', value: `${metrics.compliance}%`, sub: 'Aptitud según IRAM 3517', dot: '#f59e0b', color: undefined }
+              ].map((kpi) => {
+                const isClickable = kpi.id !== 'compliance';
+                const active = isClickable && filterStatus === kpi.id;
+                return (
+                  <button
+                    key={kpi.id}
+                    type="button"
+                    onClick={() => isClickable && setFilterStatus(kpi.id)}
+                    style={{
+                      boxShadow: 'none',
+                      borderColor: active ? '#F59E0B' : 'var(--color-border)'
+                    }}
+                    className="text-left p-4 rounded-lg border bg-[var(--color-surface)] hover:border-[#F59E0B] transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <span className="inline-block w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: kpi.dot }} />
+                      <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] truncate">
+                        {kpi.label}
+                      </span>
+                    </div>
+                    <div className="text-2xl font-bold text-[var(--color-text)]" style={kpi.color ? { color: kpi.color } : undefined}>
+                      {kpi.value}
+                    </div>
+                    <div className="text-xs text-[var(--color-text-muted)] mt-1 truncate">{kpi.sub}</div>
+                  </button>
+                );
+              })}
             </div>
 
-            {/* Toolbar de Búsqueda y Botones de Acción Responsiva */}
-            <div className="mt-8 space-y-3.5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="relative w-full sm:max-w-xs h-[40px]">
+            {/* Toolbar de Búsqueda, Filtros y CSV */}
+            <div className="mt-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="relative flex-1 min-w-[220px] max-w-md">
                   <Search
                     size={16}
-                    className="text-slate-400 pointer-events-none z-10"
-                    style={{
-                      position: 'absolute',
-                      left: '0.85rem',
-                      top: '50%',
-                      transform: 'translateY(-50%)',
-                      display: 'block'
-                    }}
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]"
                   />
                   <input
                     type="text"
                     placeholder="Buscar por tipo, estado o sector..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    style={{
-                      margin: 0,
-                      marginBottom: 0,
-                      paddingTop: '0.5rem',
-                      paddingBottom: '0.5rem',
-                      paddingLeft: '2.4rem',
-                      paddingRight: '0.85rem',
-                      height: '40px',
-                      width: '100%',
-                      boxSizing: 'border-box',
-                      outline: 'none'
-                    }}
-                    className="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-900 dark:text-white shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all"
+                    style={{ paddingLeft: '2.25rem', paddingRight: '0.85rem', marginBottom: 0, height: '40px' }}
+                    className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] text-sm outline-none focus:border-[#F59E0B] transition-colors"
                   />
                 </div>
 
-                <div className="grid grid-cols-2 sm:flex items-center gap-2.5 w-full sm:w-auto">
-                  {/* Botón Exportar CSV */}
+                <div className="flex items-center gap-2 flex-wrap">
+                  {[
+                    { id: 'all' as const, label: `Todos (${metrics.total})` },
+                    { id: 'vigente' as const, label: `Vigentes (${metrics.vigente})` },
+                    { id: 'vencido' as const, label: `Desvíos (${metrics.vencido})` }
+                  ].map((pill) => {
+                    const active = filterStatus === pill.id;
+                    return (
+                      <button
+                        key={pill.id}
+                        type="button"
+                        onClick={() => setFilterStatus(pill.id)}
+                        style={{
+                          boxShadow: 'none',
+                          height: '38px',
+                          padding: '0 0.75rem',
+                          backgroundColor: active ? '#F59E0B' : 'var(--color-surface)',
+                          color: active ? '#0B0D10' : 'var(--color-text-muted)',
+                          borderColor: active ? '#F59E0B' : 'var(--color-border)'
+                        }}
+                        className="rounded-md border text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap"
+                      >
+                        {pill.label}
+                      </button>
+                    );
+                  })}
+
                   <button
                     type="button"
                     onClick={handleExportCSV}
-                    title="Exportar historial de inspecciones a CSV"
-                    style={{
-                      margin: 0,
-                      backgroundColor: '#0284c7',
-                      color: '#ffffff',
-                      border: 'none',
-                      padding: '0 14px',
-                      fontSize: '12px',
-                      fontWeight: '800',
-                      borderRadius: '10px',
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '6px',
-                      whiteSpace: 'nowrap',
-                      height: '40px',
-                      width: '100%',
-                      boxShadow: '0 2px 6px rgba(2, 132, 199, 0.3)',
-                      minHeight: 'unset'
-                    }}
+                    style={{ boxShadow: 'none', height: '38px', padding: '0 0.85rem' }}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors"
                   >
-                    <FileSpreadsheet size={15} className="shrink-0" />
-                    <span>Exportar CSV</span>
-                  </button>
-
-                  {/* Botón Nueva Inspección */}
-                  <button
-                    type="button"
-                    onClick={handleNewInspection}
-                    disabled={isOpeningCamera}
-                    style={{
-                      margin: 0,
-                      backgroundColor: '#059669',
-                      color: '#ffffff',
-                      border: 'none',
-                      padding: '0 14px',
-                      fontSize: '12px',
-                      fontWeight: '800',
-                      borderRadius: '10px',
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '6px',
-                      whiteSpace: 'nowrap',
-                      height: '40px',
-                      width: '100%',
-                      boxShadow: '0 2px 6px rgba(5, 150, 105, 0.3)',
-                      minHeight: 'unset'
-                    }}
-                  >
-                    <Plus size={15} className="shrink-0" />
-                    <span>Nueva Inspección</span>
+                    <FileSpreadsheet size={14} /> CSV
                   </button>
                 </div>
-              </div>
-
-              {/* Pastillas de Filtro Responsivas */}
-              <div className="grid grid-cols-3 sm:flex items-center gap-2 pb-1 max-w-full">
-                <button
-                  type="button"
-                  onClick={() => setFilterStatus('all')}
-                  style={{
-                    margin: 0,
-                    backgroundColor: filterStatus === 'all' ? '#0284c7' : undefined,
-                    color: filterStatus === 'all' ? '#ffffff' : undefined,
-                    border: filterStatus === 'all' ? '1px solid #0284c7' : undefined,
-                    padding: '0 12px',
-                    height: '36px',
-                    borderRadius: '10px',
-                    fontSize: '12px',
-                    fontWeight: '800',
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '6px',
-                    whiteSpace: 'nowrap',
-                    transition: 'all 0.15s ease',
-                    minHeight: 'unset'
-                  }}
-                  className={filterStatus === 'all' ? '' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700'}
-                >
-                  <span>Todos ({metrics.total})</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setFilterStatus('vigente')}
-                  style={{
-                    margin: 0,
-                    backgroundColor: filterStatus === 'vigente' ? '#059669' : undefined,
-                    color: filterStatus === 'vigente' ? '#ffffff' : undefined,
-                    border: filterStatus === 'vigente' ? '1px solid #059669' : undefined,
-                    padding: '0 12px',
-                    height: '36px',
-                    borderRadius: '10px',
-                    fontSize: '12px',
-                    fontWeight: '800',
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '6px',
-                    whiteSpace: 'nowrap',
-                    transition: 'all 0.15s ease',
-                    minHeight: 'unset'
-                  }}
-                  className={filterStatus === 'vigente' ? '' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700'}
-                >
-                  <span>Vigentes ({metrics.vigente})</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setFilterStatus('vencido')}
-                  style={{
-                    margin: 0,
-                    backgroundColor: filterStatus === 'vencido' ? '#d97706' : undefined,
-                    color: filterStatus === 'vencido' ? '#ffffff' : undefined,
-                    border: filterStatus === 'vencido' ? '1px solid #d97706' : undefined,
-                    padding: '0 12px',
-                    height: '36px',
-                    borderRadius: '10px',
-                    fontSize: '12px',
-                    fontWeight: '800',
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '6px',
-                    whiteSpace: 'nowrap',
-                    transition: 'all 0.15s ease',
-                    minHeight: 'unset'
-                  }}
-                  className={filterStatus === 'vencido' ? '' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700'}
-                >
-                  <span>Desvíos ({metrics.vencido})</span>
-                </button>
               </div>
             </div>
 
             {/* Listado de Tarjetas */}
             {filtered.length === 0 ? (
-              <div className="mt-8 bg-white dark:bg-slate-800 rounded-xl p-8 border border-slate-200 dark:border-slate-700">
+              <div className="mt-5 bg-[var(--color-surface)] rounded-lg p-8 border border-[var(--color-border)]">
                 <EmptyStateIllustrated
                   title="No hay inspecciones de extintores"
                   description="Apunta la cámara al extintor para analizar automáticamente su manómetro de presión, etiqueta, vigencia y precinto de seguridad."
@@ -1336,60 +1201,72 @@ Generado con Asistente HYS`
                 />
               </div>
             ) : (
-              <div className="mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div className="mt-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
                 {filtered.map((item: any) => {
                   const evalRes = evaluateExtinguisherAiAptitude(item);
                   const isVig = evalRes.isOperational;
+                  const actions: TableActionItem[] = [
+                    { id: 'pdf', label: 'Vista Previa A4 / PDF', icon: <FileText size={15} />, onClick: () => setPreviewItem(item) },
+                    ...((!evalRes.isOperational || evalRes.deficiencies.length > 0)
+                      ? [{ id: 'capa', label: 'Crear CAPA por desvío', icon: <ShieldAlert size={15} />, onClick: () => handleCreateCapa(item), highlight: true }]
+                      : []),
+                    { id: 'view', label: 'Ver diagnóstico completo', icon: <Eye size={15} />, onClick: () => setSelectedInspection(item) },
+                    { id: 'share', label: 'Compartir acta', icon: <Share2 size={15} />, onClick: () => setShareItem(item) },
+                    {
+                      id: 'qr',
+                      label: 'Código QR',
+                      icon: <QrCode size={15} />,
+                      onClick: () => {
+                        const url = `${window.location.origin}/v/${currentUser?.uid}/extinguisher/${item.id}?print=true`;
+                        setQrTarget({ text: url, title: `Inspección Extintor ${formatType(item.type)}` });
+                      }
+                    },
+                    { id: 'delete', label: 'Eliminar registro', icon: <Trash2 size={15} />, onClick: () => setDeleteTarget(item.id), danger: true }
+                  ];
 
                   return (
                     <div
                       key={item.id}
-                      className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-5 flex flex-col justify-between hover:shadow-md transition-shadow"
+                      className="bg-[var(--color-surface)] rounded-lg border border-[var(--color-border)] p-4 flex flex-col justify-between gap-3"
+                      style={{ borderLeft: `3px solid ${isVig ? '#16a34a' : '#dc2626'}` }}
                     >
                       <div>
-                        <div className="flex justify-between items-start gap-2">
-                          <div className="flex items-center gap-2.5">
-                            <span className="p-2 rounded-lg bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400">
-                              <Flame size={20} />
+                        <div className="flex justify-between items-start gap-2 mb-3">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="p-2 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text-muted)] shrink-0">
+                              <Flame size={17} />
                             </span>
-                            <div>
-                              <h3 className="font-bold text-slate-800 dark:text-slate-100 text-sm truncate max-w-[180px]">
+                            <div className="min-w-0">
+                              <h3 className="m-0 font-bold text-[var(--color-text)] text-sm truncate">
                                 {formatType(item.type)} {item.extinguisherNumber ? `· ${item.extinguisherNumber}` : ''}
                               </h3>
-                              <p className="text-xs text-slate-500 dark:text-slate-400 truncate max-w-[180px]">
+                              <p className="m-0 text-xs text-[var(--color-text-muted)] truncate">
                                 {item.company ? `${item.company} — ` : ''}{item.location || 'Planta Operativa'}
                               </p>
                             </div>
                           </div>
                           <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
-                              isVig
-                                ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-                                : 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300'
-                            }`}
+                            className="font-mono text-[10px] font-bold px-2 py-0.5 rounded uppercase shrink-0"
+                            style={{
+                              color: isVig ? '#16a34a' : '#dc2626',
+                              backgroundColor: isVig ? 'rgba(22,163,74,0.12)' : 'rgba(220,38,38,0.12)',
+                              border: `1px solid ${isVig ? 'rgba(22,163,74,0.3)' : 'rgba(220,38,38,0.3)'}`
+                            }}
                           >
                             {isVig ? `APTO · ${evalRes.compliancePct}%` : `NO APTO · ${evalRes.riskLevel}`}
                           </span>
                         </div>
 
-                        <div className="mt-4 space-y-2 text-xs text-slate-600 dark:text-slate-300">
+                        <div className="space-y-1.5 text-xs text-[var(--color-text-muted)]">
                           <div className="flex items-center gap-2">
-                            <Calendar size={14} className="text-slate-400 shrink-0" />
-                            <span>
-                              Fecha: {new Date(item.date || item.savedAt).toLocaleDateString('es-AR')}
-                            </span>
+                            <Calendar size={13} className="shrink-0" />
+                            <span>Fecha: {new Date(item.date || item.savedAt).toLocaleDateString('es-AR')}</span>
                           </div>
                           <div className="flex items-center gap-2">
-                            <Gauge size={14} className="text-slate-400 shrink-0" />
+                            <Gauge size={13} className="shrink-0" />
                             <span className="truncate">
                               Manómetro:{' '}
-                              <strong
-                                className={
-                                  item.manometerStatus === 'zona_verde'
-                                    ? 'text-emerald-600 dark:text-emerald-400'
-                                    : 'text-amber-600 dark:text-amber-400'
-                                }
-                              >
+                              <strong style={{ color: item.manometerStatus === 'zona_verde' ? '#16a34a' : '#d97706' }}>
                                 {item.manometerStatus === 'zona_verde'
                                   ? 'Zona Verde (OK)'
                                   : item.manometerStatus === 'no_aplica'
@@ -1400,173 +1277,15 @@ Generado con Asistente HYS`
                           </div>
                           {item.capacity && (
                             <div className="flex items-center gap-2">
-                              <Package size={14} className="text-slate-400 shrink-0" />
-                              <span>Capacidad: <strong>{item.capacity}</strong></span>
+                              <Package size={13} className="shrink-0" />
+                              <span>Capacidad: <strong className="text-[var(--color-text)]">{item.capacity}</strong></span>
                             </div>
                           )}
                         </div>
                       </div>
 
-                      <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-700 flex flex-wrap sm:justify-end gap-1.5">
-                        {/* Botón Vista Previa A4 / Descargar PDF */}
-                        <button
-                          type="button"
-                          onClick={() => setPreviewItem(item)}
-                          title="Vista Previa A4 y Descargar PDF"
-                          style={{
-                            margin: 0,
-                            backgroundColor: '#0284c7',
-                            color: '#ffffff',
-                            border: 'none',
-                            padding: '6px 9px',
-                            fontSize: '11px',
-                            fontWeight: '700',
-                            borderRadius: '8px',
-                            cursor: 'pointer',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: '4px',
-                            minHeight: 'unset'
-                          }}
-                        >
-                          <FileText size={12} className="shrink-0" />
-                          <span>PDF A4</span>
-                        </button>
-
-                        {/* Botón CAPA (si tiene desvíos) */}
-                        {(!evalRes.isOperational || evalRes.deficiencies.length > 0) && (
-                          <button
-                            type="button"
-                            onClick={() => handleCreateCapa(item)}
-                            title="Crear CAPA por desvío IRAM 3517-2"
-                            style={{
-                              margin: 0,
-                              backgroundColor: '#be123c',
-                              color: '#ffffff',
-                              border: 'none',
-                              padding: '6px 9px',
-                              fontSize: '11px',
-                              fontWeight: '700',
-                              borderRadius: '8px',
-                              cursor: 'pointer',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              gap: '4px',
-                              minHeight: 'unset'
-                            }}
-                          >
-                            <ShieldAlert size={12} className="shrink-0" />
-                            <span>CAPA</span>
-                          </button>
-                        )}
-
-                        {/* Botón Ver */}
-                        <button
-                          type="button"
-                          onClick={() => setSelectedInspection(item)}
-                          title="Ver Diagnóstico Completo"
-                          style={{
-                            margin: 0,
-                            backgroundColor: '#2563eb',
-                            color: '#ffffff',
-                            border: 'none',
-                            padding: '6px 8px',
-                            fontSize: '11px',
-                            fontWeight: '700',
-                            borderRadius: '8px',
-                            cursor: 'pointer',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: '4px',
-                            minHeight: 'unset'
-                          }}
-                        >
-                          <Eye size={12} className="shrink-0" />
-                          <span>Ver</span>
-                        </button>
-
-                        {/* Botón Compartir */}
-                        <button
-                          type="button"
-                          onClick={() => setShareItem(item)}
-                          title="Compartir Acta por WhatsApp / Email"
-                          style={{
-                            margin: 0,
-                            backgroundColor: '#059669',
-                            color: '#ffffff',
-                            border: 'none',
-                            padding: '6px 8px',
-                            fontSize: '11px',
-                            fontWeight: '700',
-                            borderRadius: '8px',
-                            cursor: 'pointer',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: '4px',
-                            minHeight: 'unset'
-                          }}
-                        >
-                          <Share2 size={12} className="shrink-0" />
-                        </button>
-
-                        {/* Botón QR */}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const url = `${window.location.origin}/v/${currentUser?.uid}/extinguisher/${item.id}?print=true`;
-                            setQrTarget({ text: url, title: `Inspección Extintor ${formatType(item.type)}` });
-                          }}
-                          title="Código QR"
-                          style={{
-                            margin: 0,
-                            backgroundColor: '#475569',
-                            color: '#ffffff',
-                            border: 'none',
-                            padding: '6px 8px',
-                            fontSize: '11px',
-                            fontWeight: '700',
-                            borderRadius: '8px',
-                            cursor: 'pointer',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: '4px',
-                            minHeight: 'unset'
-                          }}
-                        >
-                          <QrCode size={12} className="shrink-0" />
-                          <span>QR</span>
-                        </button>
-
-                        {/* Botón Eliminar */}
-                        <button
-                          type="button"
-                          onClick={() => setDeleteTarget(item.id)}
-                          title="Eliminar Registro"
-                          style={{
-                            margin: 0,
-                            backgroundColor: '#dc2626',
-                            color: '#ffffff',
-                            border: 'none',
-                            padding: '6px 8px',
-                            fontSize: '11px',
-                            fontWeight: '700',
-                            borderRadius: '8px',
-                            cursor: 'pointer',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: '4px',
-                            minHeight: 'unset'
-                          }}
-                        >
-                          <Trash2 size={12} className="shrink-0" />
-                          <span>Borrar</span>
-                        </button>
+                      <div className="pt-2.5 border-t border-[var(--color-border)] flex justify-end">
+                        <TableActions actions={actions} />
                       </div>
                     </div>
                   );

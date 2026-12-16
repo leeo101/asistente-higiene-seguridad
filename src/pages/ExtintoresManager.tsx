@@ -1276,6 +1276,7 @@ export default function ExtintoresManager() {
         title="Control de Matafuegos"
         subtitle="Inventario, trazabilidad NFPA 10 y Códigos QR"
         icon={<Flame size={34} color="#ffffff" />}
+        logoSrc="/logos/matafuegos.png"
         color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)"
       />
 

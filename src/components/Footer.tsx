@@ -1,14 +1,15 @@
 import { Link } from 'react-router-dom';
 import React from 'react';
-import { ShieldCheck, Mail, Home, FileText, CheckCircle2 } from 'lucide-react';
+import { ShieldCheck, Mail, Home, FileText, CheckCircle2, MessageCircle } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
+import { SUPPORT_EMAIL, getWhatsAppUrl } from '../config/contactConfig';
 
 export default function Footer(): React.ReactElement {
   const currentYear = new Date().getFullYear();
   const { t, countryNorms, adaptText } = useLanguage();
 
   return (
-    <footer className="mt-auto p-12 px-6 pb-8 bg-slate-950/80 border-t border-white/10 backdrop-blur-md text-slate-400 text-xs">
+    <footer className="mt-auto p-12 px-6 pb-8 bg-[#0B0D10] border-t border-[#232830] text-[#94A3B8] text-xs">
       <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8 mb-10">
         {/* Brand & Mission */}
         <div className="flex flex-col gap-3 md:col-span-1">
@@ -93,8 +94,16 @@ export default function Footer(): React.ReactElement {
             <Link to="/terms" className="hover:text-blue-400 transition-colors flex items-center gap-1.5">
               <FileText size={13} /> Términos y Condiciones
             </Link>
-            <a href="mailto:asistente.hs.soporte@gmail.com" className="hover:text-blue-400 transition-colors flex items-center gap-1.5">
-              <Mail size={13} /> {t('nav.support')}
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-[#F8FAFC] transition-colors flex items-center gap-1.5">
+              <Mail size={13} /> {SUPPORT_EMAIL}
+            </a>
+            <a
+              href={getWhatsAppUrl()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#13161B] hover:bg-[#1B2028] border border-[#232830] text-[#F8FAFC] font-semibold transition-colors w-fit no-underline"
+            >
+              <MessageCircle size={13} className="text-[#16A34A]" /> ¿Tenés dudas? Escribinos por WhatsApp
             </a>
           </div>
         </div>

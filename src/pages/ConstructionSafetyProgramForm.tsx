@@ -307,6 +307,7 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
           subtitle="Generador reglamentario para presentación formal ante la ART bajo Decreto 911/96 y Resoluciones SRT 51/97, 35/98, 319/99, 550/11 y 503/14"
           badge="Dec. 911/96 & Res. SRT"
           icon={<HardHat size={36} color="#ffffff" />}
+          logoSrc="/logos/programa-seguridad-obra.png"
           gradient="linear-gradient(135deg, #d97706 0%, #b45309 50%, #78350f 100%)"
           onBack={() => navigate('/construction-safety-program')}
         />

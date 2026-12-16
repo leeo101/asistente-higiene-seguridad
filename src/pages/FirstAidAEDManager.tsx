@@ -1071,6 +1071,7 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
           subtitle="Espacios cardioprotegidos bajo Ley Nacional 27.159, auditoría interactiva de botiquines, brigadistas RCP y libro de atenciones"
           badge="Ley Nac. 27.159 & Dec. 351/79"
           icon={<HeartPulse size={36} color="#ffffff" />}
+          logoSrc="/logos/primeros-auxilios.png"
           gradient="linear-gradient(135deg, #881337 0%, #be123c 50%, #0f172a 100%)"
           onBack={() => navigate('/')}
         />

@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { usePaywall } from '../hooks/usePaywall';
-import { API_BASE_URL } from '../config';
+import { apiFetch } from '../services/apiClient';
 import toast from 'react-hot-toast';
 
 interface AdminUser {
@@ -74,12 +74,7 @@ export default function AdminUsers(): React.ReactElement {
 
     try {
       if (!currentUser) return;
-      const token = await currentUser.getIdToken();
-      const res = await fetch(`${API_BASE_URL}/api/admin/users`, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
+      const res = await apiFetch('/api/admin/users');
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
@@ -107,18 +102,13 @@ export default function AdminUsers(): React.ReactElement {
   const handleGrantPro = async (targetUid: string, email: string, days = 30) => {
     setActionLoading(targetUid);
     try {
-      const token = await currentUser?.getIdToken();
-      const res = await fetch(`${API_BASE_URL}/api/admin/users`, {
+      const res = await apiFetch('/api/admin/users', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
+        body: {
           targetUid,
           action: 'grant_pro',
           days
-        })
+        }
       });
 
       if (!res.ok) throw new Error('No se pudo activar PRO');
@@ -136,17 +126,12 @@ export default function AdminUsers(): React.ReactElement {
 
     setActionLoading(targetUid);
     try {
-      const token = await currentUser?.getIdToken();
-      const res = await fetch(`${API_BASE_URL}/api/admin/users`, {
+      const res = await apiFetch('/api/admin/users', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
+        body: {
           targetUid,
           action: 'revoke_pro'
-        })
+        }
       });
 
       if (!res.ok) throw new Error('No se pudo revocar PRO');

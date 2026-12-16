@@ -28,7 +28,8 @@ import toast from 'react-hot-toast';
 import SignatureCanvas from '../components/SignatureCanvas';
 import PdfSignatures from '../components/PdfSignatures';
 import Breadcrumbs from '../components/Breadcrumbs';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
+import TableActions, { TableActionItem } from '../components/TableActions';
 import PdfBrandingFooter from '../components/PdfBrandingFooter';
 import { ModuleFormLayout, ModuleFormDocument, ModuleFormSection, ModuleActionBar, ModuleFormToolbar } from '../components/module';
 import { generatePdfBlob, printElementAsDocument } from '../utils/pdfHelper';
@@ -1610,50 +1611,40 @@ export default function ChecklistManager(): React.ReactElement | null {
   {
     header: 'Acciones',
     accessor: 'id',
-    render: (item: any) => (
-      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-        <button
-          onClick={() => handlePreview(item)}
-          title="Vista Previa A4"
-          style={{ backgroundColor: '#0284c7', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <EyeIcon size={12} /> Previa A4
-        </button>
-
-        <button
-          onClick={() => handleDirectPrint(item)}
-          title="Imprimir PDF Directo"
-          style={{ backgroundColor: '#475569', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <Printer size={12} /> PDF
-        </button>
-
-        <button
-          onClick={() => { setSearchParams({ id: item.id }); setShowForm(true); }}
-          title="Ver / Editar Checklist"
-          style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <FileText size={12} /> Editar
-        </button>
-
-        <button
-          onClick={() => handleDuplicateChecklist(item)}
-          title="Duplicar checklist para nueva inspección"
-          style={{ backgroundColor: '#7c3aed', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <Layers size={12} /> Duplicar
-        </button>
-
-        <button
-          onClick={() => requirePro(() => { const url = `${window.location.origin}/v/${currentUser?.uid}/checklist/${item.id}?print=true`; setQrTarget({ text: url, title: `Checklist — ${item.equipo}`, details: <><p className="m-[0_0_0.3rem]"><strong>Empresa:</strong> {item.empresa}</p><p className="m-[0_0_0.3rem]"><strong>Equipo:</strong> {item.equipo}</p><p className="m-[0]"><strong>Fecha:</strong> {new Date(item.fecha).toLocaleDateString('es-AR')}</p></> } as any); })}
-          title="Ver Código QR"
-          style={{ backgroundColor: '#2563eb', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <QrCode size={12} /> QR
-        </button>
-
-        {(() => {
-          const parsedItem = safeGetLocalStorage(`checklist_${item.id}`, item);
-          const ncCount = countChecklistNcItems(parsedItem?.activeSections || []);
-          if (ncCount === 0 && !(parsedItem?.actionPlan?.length > 0)) return null;
-          return (
-            <button
-              onClick={() =>
+    render: (item: any) => {
+      const parsedItem = safeGetLocalStorage(`checklist_${item.id}`, item);
+      const ncCount = countChecklistNcItems(parsedItem?.activeSections || []);
+      const hasCapaItems = ncCount > 0 || (parsedItem?.actionPlan?.length > 0);
+      const actions: TableActionItem[] = [
+        { id: 'preview', label: 'Vista Previa A4', icon: <EyeIcon size={15} />, onClick: () => handlePreview(item) },
+        { id: 'pdf', label: 'Imprimir / PDF', icon: <Printer size={15} />, onClick: () => handleDirectPrint(item) },
+        { id: 'edit', label: 'Editar Checklist', icon: <FileText size={15} />, onClick: () => { setSearchParams({ id: item.id }); setShowForm(true); } },
+        { id: 'duplicate', label: 'Duplicar para nueva inspección', icon: <Layers size={15} />, onClick: () => handleDuplicateChecklist(item) },
+        {
+          id: 'qr',
+          label: 'Código QR',
+          icon: <QrCode size={15} />,
+          onClick: () => requirePro(() => {
+            const url = `${window.location.origin}/v/${currentUser?.uid}/checklist/${item.id}?print=true`;
+            setQrTarget({
+              text: url,
+              title: `Checklist — ${item.equipo}`,
+              details: (
+                <>
+                  <p className="m-[0_0_0.3rem]"><strong>Empresa:</strong> {item.empresa}</p>
+                  <p className="m-[0_0_0.3rem]"><strong>Equipo:</strong> {item.equipo}</p>
+                  <p className="m-[0]"><strong>Fecha:</strong> {new Date(item.fecha).toLocaleDateString('es-AR')}</p>
+                </>
+              )
+            } as any);
+          })
+        },
+        ...(hasCapaItems
+          ? [{
+              id: 'capa',
+              label: `Enviar ${ncCount || parsedItem?.actionPlan?.length} NC a CAPA`,
+              icon: <TriangleAlert size={15} />,
+              onClick: () =>
                 handleEscalateChecklistToCapa({
                   id: item.id,
                   checklistTitle: parsedItem?.checklistTitle || item.title || 'Checklist',
@@ -1662,31 +1653,16 @@ export default function ChecklistManager(): React.ReactElement | null {
                   responsable: parsedItem?.companyInfo?.responsable || professional.name,
                   activeSections: parsedItem?.activeSections || [],
                   actionPlan: parsedItem?.actionPlan || [],
-                })
-              }
-              title={`Enviar ${ncCount} No Conformidad(es) al módulo CAPA`}
-              style={{ backgroundColor: '#e11d48', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              <TriangleAlert size={12} /> CAPA ({ncCount || parsedItem?.actionPlan?.length})
-            </button>
-          );
-        })()}
-        <button
-          onClick={() => handleShareFromHistory(item)}
-          title="Compartir Informe"
-          disabled={isStaticSharing}
-          style={{ backgroundColor: '#10b981', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', opacity: isStaticSharing ? 0.7 : 1 }}>
-          {isStaticSharing ? <div style={{ width: 12, height: 12, border: '2px solid #fff', borderTopColor: 'transparent', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} /> : <Share2 size={12} />}
-          {isStaticSharing ? 'Cargando...' : 'Compartir'}
-        </button>
-        <button
-          onClick={() => setDeleteTarget(item.id)}
-          title="Eliminar Checklist"
-          style={{ backgroundColor: '#dc2626', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <Trash2 size={12} /> Eliminar
-        </button>
-      </div>
-    )
-  }];
+                }),
+              highlight: true
+            }]
+          : []),
+        { id: 'share', label: isStaticSharing ? 'Preparando...' : 'Compartir Informe', icon: <Share2 size={15} />, onClick: () => handleShareFromHistory(item) },
+        { id: 'delete', label: 'Eliminar Checklist', icon: <Trash2 size={15} />, onClick: () => setDeleteTarget(item.id), danger: true }
+      ];
+      return <TableActions actions={actions} />;
+    }
+  }];;
 
 
   const uniqueEmpresas = [...new Set(history.map((e: any) => e.empresa).filter(Boolean))];
@@ -1708,247 +1684,248 @@ export default function ChecklistManager(): React.ReactElement | null {
   });
 
   return (
-    <div className="container max-w-[1100px] pb-[8rem]">
-            <Breadcrumbs />
+    <div className="container max-w-7xl mx-auto px-4 sm:px-6 pt-2 pb-[8rem]">
+      <ModuleHeader
+        breadcrumbs={[
+          { label: 'Inicio', to: '/' },
+          { label: 'Checklists de Seguridad' }
+        ]}
+        onBack={showForm ? () => { setShowForm(false); if (typeof setSearchParams !== 'undefined') setSearchParams({}); } : undefined}
+        title="Control de Checklists"
+        subtitle="Relevamiento preventivo y control de condiciones de seguridad · ISO 45001 · Dec. 351/79 · Dec. 911/96"
+        action={!showForm ? (
+          <button
+            type="button"
+            onClick={startNewBlankChecklist}
+            style={{ boxShadow: 'none' }}
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none rounded-md font-bold text-xs cursor-pointer transition-colors whitespace-nowrap"
+          >
+            <Plus size={16} strokeWidth={2.5} /> Nuevo Checklist
+          </button>
+        ) : undefined}
+      />
 
-            <PremiumHeader onBack={showForm ? () => {setShowForm(false);if (typeof setSearchParams !== 'undefined') setSearchParams({});} : undefined}
-      title="Control de Checklists"
-      subtitle="Relevamiento preventivo y control de condiciones de seguridad"
-      icon={<ClipboardCheck size={36} />} />
-      
+      {!showForm ? (
+        <>
+          {/* 4 Tarjetas KPI uniformes */}
+          <div className="no-print grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+            <button
+              type="button"
+              onClick={() => setOnlyNcFilter(false)}
+              style={{ boxShadow: 'none' }}
+              className="text-left p-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[#F59E0B] transition-colors cursor-pointer"
+            >
+              <div className="flex items-center gap-2 mb-1.5">
+                <span className="inline-block w-2 h-2 rounded-full bg-slate-500" />
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Total Checklists</span>
+              </div>
+              <div className="text-2xl font-bold text-[var(--color-text)]">{history.length}</div>
+              <div className="text-xs text-[var(--color-text-muted)] mt-1">Protocolos registrados</div>
+            </button>
 
-            {!showForm ?
-      <>
-                    {/* 4 Tarjetas Ejecutivas de KPIs */}
-                    <div className="no-print grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-5">
-                        <div
-                            onClick={() => setOnlyNcFilter(false)}
-                            className="p-4 rounded-2xl border transition-all cursor-pointer bg-white dark:bg-slate-800/90 border-slate-200 dark:border-slate-700/80 hover:border-blue-400 shadow-xs"
-                        >
-                            <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 mb-1.5">
-                                <span className="text-[11px] font-black uppercase tracking-wider">Total Checklists</span>
-                                <ClipboardCheck size={19} />
-                            </div>
-                            <div className="text-2xl font-black text-slate-900 dark:text-white">{history.length}</div>
-                            <span className="text-[11px] font-semibold text-slate-500">Protocolos registrados</span>
-                        </div>
+            <button
+              type="button"
+              onClick={() => setOnlyNcFilter(false)}
+              style={{ boxShadow: 'none' }}
+              className="text-left p-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[#F59E0B] transition-colors cursor-pointer"
+            >
+              <div className="flex items-center gap-2 mb-1.5">
+                <span className="inline-block w-2 h-2 rounded-full bg-[#16a34a]" />
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Aprobados (OK)</span>
+              </div>
+              <div className="text-2xl font-bold text-[#16a34a]">
+                {history.filter((h: any) => getChecklistStatus(h.id, h).label === 'Aprobado').length}
+              </div>
+              <div className="text-xs text-[var(--color-text-muted)] mt-1">Sin desvíos críticos</div>
+            </button>
 
-                        <div
-                            onClick={() => setOnlyNcFilter(false)}
-                            className="p-4 rounded-2xl border transition-all cursor-pointer bg-white dark:bg-slate-800/90 border-slate-200 dark:border-slate-700/80 hover:border-emerald-400 shadow-xs"
-                        >
-                            <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 mb-1.5">
-                                <span className="text-[11px] font-black uppercase tracking-wider">Aprobados (OK)</span>
-                                <CheckCircle2 size={19} />
-                            </div>
-                            <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
-                                {history.filter((h: any) => getChecklistStatus(h.id, h).label === 'Aprobado').length}
-                            </div>
-                            <span className="text-[11px] font-semibold text-slate-500">Sin desvíos críticos</span>
-                        </div>
+            <button
+              type="button"
+              onClick={() => setOnlyNcFilter(!onlyNcFilter)}
+              style={{
+                boxShadow: 'none',
+                borderColor: onlyNcFilter ? '#dc2626' : undefined
+              }}
+              className="text-left p-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[#dc2626] transition-colors cursor-pointer"
+            >
+              <div className="flex items-center gap-2 mb-1.5">
+                <span className="inline-block w-2 h-2 rounded-full bg-[#dc2626]" />
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Con Desvíos / NC</span>
+              </div>
+              <div className="text-2xl font-bold text-[#dc2626]">
+                {history.filter((h: any) => {
+                  const lbl = getChecklistStatus(h.id, h).label;
+                  return lbl === 'Rechazado' || lbl === 'Con Obs.';
+                }).length}
+              </div>
+              <div className="text-xs text-[var(--color-text-muted)] mt-1">
+                {onlyNcFilter ? 'Filtro activo (clic ver todos)' : 'Clic para filtrar desvíos'}
+              </div>
+            </button>
 
-                        <div
-                            onClick={() => setOnlyNcFilter(!onlyNcFilter)}
-                            className={`p-4 rounded-2xl border transition-all cursor-pointer select-none shadow-xs ${
-                                onlyNcFilter
-                                    ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-500 ring-2 ring-rose-500/30'
-                                    : 'bg-white dark:bg-slate-800/90 border-slate-200 dark:border-slate-700/80 hover:border-rose-400'
-                            }`}
-                        >
-                            <div className="flex items-center justify-between text-rose-600 dark:text-rose-400 mb-1.5">
-                                <span className="text-[11px] font-black uppercase tracking-wider">Con Desvíos / NC</span>
-                                <TriangleAlert size={19} />
-                            </div>
-                            <div className="text-2xl font-black text-rose-600 dark:text-rose-400">
-                                {history.filter((h: any) => {
-                                  const lbl = getChecklistStatus(h.id, h).label;
-                                  return lbl === 'Rechazado' || lbl === 'Con Obs.';
-                                }).length}
-                            </div>
-                            <span className="text-[11px] font-bold text-rose-500">
-                                {onlyNcFilter ? 'Filtrando desvíos (clic ver todos)' : 'Clic para filtrar observados'}
-                            </span>
-                        </div>
+            <div className="p-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)]">
+              <div className="flex items-center gap-2 mb-1.5">
+                <span className="inline-block w-2 h-2 rounded-full bg-[#F59E0B]" />
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Conformidad Media</span>
+              </div>
+              <div className="text-2xl font-bold text-[var(--color-text)]">{historyKpis.promedioConformidad}%</div>
+              <div className="text-xs text-[var(--color-text-muted)] mt-1">
+                {history.filter((h: any) => new Date(h.fecha) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).length} en últimos 7 días
+              </div>
+            </div>
+          </div>
 
-                        <div className="p-4 rounded-2xl border transition-all bg-white dark:bg-slate-800/90 border-slate-200 dark:border-slate-700/80 shadow-xs">
-                            <div className="flex items-center justify-between text-indigo-600 dark:text-indigo-400 mb-1.5">
-                                <span className="text-[11px] font-black uppercase tracking-wider">Conformidad Media</span>
-                                <Activity size={19} />
-                            </div>
-                            <div className="text-2xl font-black text-indigo-600 dark:text-indigo-400">
-                                {historyKpis.promedioConformidad}%
-                            </div>
-                            <span className="text-[11px] font-semibold text-slate-500">
-                                {history.filter((h: any) => new Date(h.fecha) >= new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)).length} en últimos 7 días
-                            </span>
-                        </div>
-                    </div>
+          {/* Barra de búsqueda, filtro y herramientas secundarias */}
+          <div className="no-print mb-4 flex flex-wrap gap-2.5 items-center">
+            <div className="flex-1 min-w-[220px] relative">
+              <Search
+                size={16}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]"
+              />
+              <input
+                type="text"
+                placeholder="Buscar por equipo, sector, empresa o serie..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                style={{ paddingLeft: '2.25rem', paddingRight: '0.85rem', marginBottom: 0, height: '40px' }}
+                className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] text-sm outline-none focus:border-[#F59E0B] transition-colors"
+              />
+            </div>
 
-                    {/* Barra Principal de Búsqueda, Filtro y Acciones Primarias (Responsiva para Celular) */}
-                    <div className="no-print mb-4 flex flex-col sm:flex-row gap-2.5 sm:gap-3 flex-wrap items-stretch sm:items-center">
-                        <div className="w-full sm:flex-[2_1_300px] relative h-[50px] sm:h-[52px]">
-                            <Search
-                              size={20}
-                              className="text-[var(--color-text-muted)] pointer-events-none z-10"
-                              style={{
-                                position: 'absolute',
-                                left: '1rem',
-                                top: 0,
-                                bottom: 0,
-                                marginTop: 'auto',
-                                marginBottom: 'auto',
-                                display: 'block'
-                              }}
-                            />
-                            <input
-                              type="text"
-                              placeholder="Buscar por equipo, sector, empresa o serie..."
-                              value={searchTerm}
-                              onChange={(e) => setSearchTerm(e.target.value)}
-                              style={{ width: '100%', height: '100%', paddingLeft: '3rem', paddingRight: '1rem', fontSize: '15px', outline: 'none', boxSizing: 'border-box' }}
-                              className="rounded-2xl border-2 border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] font-bold focus:border-blue-500 transition-all shadow-xs"
-                            />
-                        </div>
+            <select
+              value={filterEmpresa}
+              onChange={(e) => setFilterEmpresa(e.target.value)}
+              style={{ marginBottom: 0, height: '40px' }}
+              className="px-3 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] text-xs font-semibold outline-none focus:border-[#F59E0B] cursor-pointer min-w-[170px]"
+            >
+              <option value="">Todas las empresas</option>
+              {uniqueEmpresas.map((emp: any) => (
+                <option key={emp} value={emp}>{emp}</option>
+              ))}
+            </select>
 
-                        <div className="w-full sm:flex-[1_1_190px]">
-                            <select
-                                value={filterEmpresa}
-                                onChange={(e) => setFilterEmpresa(e.target.value)}
-                                style={{ color: filterEmpresa ? 'var(--color-text)' : 'var(--color-text-muted)', height: '50px' }}
-                                className="w-full px-4 rounded-2xl border-2 border-[var(--color-border)] text-sm font-bold outline-none bg-[var(--color-surface)] shadow-xs"
-                            >
-                                <option value="">Todas las Empresas</option>
-                                {uniqueEmpresas.map((emp: any) => (
-                                    <option key={emp} value={emp}>{emp}</option>
-                                ))}
-                            </select>
-                        </div>
+            <button
+              type="button"
+              onClick={() => setShowIndustryModal(true)}
+              style={{ boxShadow: 'none', height: '40px', padding: '0 0.85rem' }}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap"
+            >
+              <BookOpen size={14} /> Catálogo Industria
+            </button>
 
-                        <div className="grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto">
-                          <button
-                              type="button"
-                              onClick={() => setShowIndustryModal(true)}
-                              style={{ height: '50px' }}
-                              className="px-3 sm:px-4 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold text-[11px] sm:text-xs uppercase flex items-center justify-center gap-1.5 cursor-pointer transition-all shadow-md whitespace-nowrap border-none"
-                          >
-                              <BookOpen size={16} /> Catálogo Industria
-                          </button>
+            <button
+              type="button"
+              onClick={handleExportCSV}
+              style={{ boxShadow: 'none', height: '40px', padding: '0 0.85rem' }}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap"
+            >
+              <Download size={14} /> CSV
+            </button>
+          </div>
 
-                          <button
-                              onClick={startNewBlankChecklist}
-                              style={{ backgroundColor: '#10b981', color: '#ffffff', border: 'none', fontWeight: '900', borderRadius: '16px', cursor: 'pointer', boxShadow: '0 4px 14px rgba(16, 185, 129, 0.35)', height: '50px' }}
-                              className="px-3 sm:px-5 text-[11px] sm:text-xs uppercase flex items-center justify-center gap-1.5 transition-transform hover:-translate-y-0.5 whitespace-nowrap"
-                          >
-                              <Plus size={17} strokeWidth={2.5} /> NUEVO CHECKLIST
-                          </button>
-                        </div>
-                    </div>
+          {/* Plantillas Rápidas Desplegables (sin emojis) */}
+          <div className="no-print mb-5">
+            <button
+              type="button"
+              onClick={() => setShowTools(!showTools)}
+              style={{ boxShadow: 'none' }}
+              className="w-full py-2.5 px-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] font-semibold text-xs flex items-center justify-between cursor-pointer hover:border-[#F59E0B] transition-colors"
+            >
+              <span className="flex items-center gap-2">
+                <Settings size={14} className="text-[var(--color-text-muted)]" />
+                Plantillas Rápidas Oficiales y Filtros
+              </span>
+              <ChevronDown
+                size={16}
+                style={{
+                  transform: showTools ? 'rotate(180deg)' : 'rotate(0deg)',
+                  transition: 'transform 0.2s'
+                }}
+              />
+            </button>
 
-                    {/* Apartado Desplegable de Herramientas, Plantillas Rápidas y Exportación */}
-                    <div className="no-print mb-5">
+            {showTools && (
+              <div className="mt-2 p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] flex flex-col gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setOnlyNcFilter(!onlyNcFilter)}
+                    style={{
+                      boxShadow: 'none',
+                      backgroundColor: onlyNcFilter ? '#dc2626' : 'var(--color-background)',
+                      color: onlyNcFilter ? '#ffffff' : 'var(--color-text)',
+                      borderColor: onlyNcFilter ? '#dc2626' : 'var(--color-border)'
+                    }}
+                    className="px-3 py-1.5 rounded-md font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer border transition-colors"
+                  >
+                    <TriangleAlert size={13} />
+                    {onlyNcFilter ? 'Mostrando Solo Desvíos (Ver Todos)' : 'Filtrar Solo Desvíos / NC'}
+                  </button>
+                </div>
+
+                <div className="border-t border-[var(--color-border)] pt-3">
+                  <span className="font-mono text-[10px] font-semibold uppercase text-[var(--color-text-muted)] tracking-wider block mb-2">
+                    Iniciar inspección rápida desde plantilla oficial:
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      { key: 'vehiculos_livianos', label: 'Vehículos Livianos (HHPG-01-01)' },
+                      { key: 'cisterna_cargas_liquidas', label: 'Cisterna Cargas Líquidas' },
+                      { key: 'transporte_tubulares_hidrogrua', label: 'Material Tubular e Hidrogrúa' },
+                      { key: 'general_audit', label: 'Relevamiento General Planta' },
+                      { key: 'scaffolding', label: 'Andamios (Dec. 911)' },
+                      { key: 'trabajos_altura', label: 'Trabajo en Altura' },
+                      { key: 'tableros_electricos', label: 'Tableros Eléctricos' },
+                      { key: 'autoelevadores', label: 'Autoelevadores (Res. 960/15)' },
+                      { key: 'extintores_checklist', label: 'Matafuegos (NFPA 10)' },
+                      { key: 'ind_loto_bloqueo', label: 'Bloqueo LOTO' },
+                      { key: 'espacios_confinados', label: 'Espacios Confinados' }
+                    ].map((tpl) => (
                       <button
+                        key={tpl.key}
                         type="button"
-                        onClick={() => setShowTools(!showTools)}
-                        className="w-full py-2.5 px-4 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] font-extrabold text-xs uppercase tracking-wider flex items-center justify-between cursor-pointer hover:border-blue-400 transition-all shadow-2xs"
+                        onClick={() => {
+                          startNewBlankChecklist();
+                          setTimeout(() => toggleTemplate(tpl.key), 50);
+                        }}
+                        style={{ boxShadow: 'none' }}
+                        className="px-2.5 py-1.5 rounded-md bg-[var(--color-background)] hover:border-[#F59E0B] text-[var(--color-text)] text-xs font-medium border border-[var(--color-border)] cursor-pointer transition-colors"
                       >
-                        <span className="flex items-center gap-2">
-                          <Settings size={15} className="text-blue-500" />
-                          Herramientas de Gestión, Plantillas Rápidas y Exportación
-                        </span>
-                        <ChevronDown
-                          size={17}
-                          style={{
-                            transform: showTools ? 'rotate(180deg)' : 'rotate(0deg)',
-                            transition: 'transform 0.2s'
-                          }}
-                        />
+                        {tpl.label}
                       </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
 
-                      {showTools && (
-                        <div className="mt-2 p-4 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] shadow-md flex flex-col gap-3">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => setOnlyNcFilter(!onlyNcFilter)}
-                              className={`px-3.5 py-2 rounded-xl font-extrabold text-xs uppercase flex items-center gap-2 cursor-pointer border transition-all ${
-                                onlyNcFilter
-                                  ? 'bg-rose-600 text-white border-rose-600'
-                                  : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30 hover:bg-rose-500/20'
-                              }`}
-                            >
-                              <TriangleAlert size={14} />
-                              {onlyNcFilter ? 'Mostrando Solo Desvíos (Ver Todos)' : 'Filtrar Solo Desvíos / NC'}
-                            </button>
+          <div className="p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)]">
+            <DataTable
+              data={filteredHistory}
+              columns={columns}
+              hideHeader={true}
+              searchPlaceholder="Buscar..."
+              emptyMessage="No se encontraron registros de Checklists."
+              emptyIcon={<ClipboardList size={40} className="text-[var(--color-text-muted)] opacity-50" />}
+            />
+          </div>
 
-                            <button
-                              type="button"
-                              onClick={handleExportCSV}
-                              className="px-3.5 py-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20 font-extrabold text-xs uppercase flex items-center gap-2 cursor-pointer transition-all"
-                            >
-                              <Download size={14} /> Exportar Historial CSV
-                            </button>
-                          </div>
-
-                          <div className="border-t border-[var(--color-border)] pt-2.5">
-                            <span className="text-[10px] font-black uppercase text-[var(--color-text-muted)] tracking-wider block mb-2">
-                              ⚡ Iniciar Inspección Rápida desde Plantilla Oficial:
-                            </span>
-                            <div className="flex flex-wrap gap-1.5">
-                              {[
-                                { key: 'vehiculos_livianos', label: '🛻 Vehículos Livianos (HHPG-01-01)' },
-                                { key: 'cisterna_cargas_liquidas', label: '🛢️ Cisterna Cargas Líquidas (Petróleo/Gasolina/Agua)' },
-                                { key: 'transporte_tubulares_hidrogrua', label: '🔩 Material Tubular e Hidrogrúa' },
-                                { key: 'general_audit', label: '🏢 Relevamiento General Planta' },
-                                { key: 'scaffolding', label: '🏗️ Andamios (Dec. 911)' },
-                                { key: 'trabajos_altura', label: '🧗 Trabajo en Altura' },
-                                { key: 'tableros_electricos', label: '⚡ Tableros Eléctricos' },
-                                { key: 'autoelevadores', label: '🚜 Autoelevadores (Res. 960/15)' },
-                                { key: 'extintores_checklist', label: '🧯 Matafuegos (NFPA 10)' },
-                                { key: 'ind_loto_bloqueo', label: '🔒 Bloqueo LOTO' },
-                                { key: 'espacios_confinados', label: '🕳️ Espacios Confinados' }
-                              ].map((tpl) => (
-                                <button
-                                  key={tpl.key}
-                                  type="button"
-                                  onClick={() => {
-                                    startNewBlankChecklist();
-                                    setTimeout(() => toggleTemplate(tpl.key), 50);
-                                  }}
-                                  className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-blue-600 hover:text-white text-[var(--color-text)] text-xs font-bold border border-[var(--color-border)] cursor-pointer transition-all"
-                                >
-                                  {tpl.label}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    <DataTable
-          data={filteredHistory}
-          columns={columns}
-          hideHeader={true}
-          searchPlaceholder="Buscar..."
-          emptyMessage="No se encontraron registros de Checklists."
-          emptyIcon={<ClipboardList size={48} />} />
-        
-
-                    {qrTarget && <QRModal text={(qrTarget as any).text} title={(qrTarget as any).title} details={(qrTarget as any).details} onClose={() => setQrTarget(null)} />}
-                    {deleteTarget && <DeleteConfirm onConfirm={confirmDelete} onCancel={() => setDeleteTarget(null)} />}
-                </> :
-
+          {qrTarget && <QRModal text={(qrTarget as any).text} title={(qrTarget as any).title} details={(qrTarget as any).details} onClose={() => setQrTarget(null)} />}
+          {deleteTarget && <DeleteConfirm onConfirm={confirmDelete} onCancel={() => setDeleteTarget(null)} />}
+        </>
+      ) : (
       <>
             <div className="animate-fade-in ats-editor-panel">
             {showTutorialBanner &&
-        <div className="no-print bg-[linear-gradient(135deg,_#3b82f6_0%,_#2563eb_100%)] text-[#fff] p-[1rem_1.5rem] rounded-[16px] mb-[1.5rem] mt-[1.5rem] flex justify-between items-center shadow-sm relative flex-wrap gap-[1rem]">
+        <div className="no-print bg-[var(--color-surface)] border border-[var(--color-border)] border-l-4 border-l-[#F59E0B] text-[var(--color-text)] p-4 rounded-lg mb-5 mt-3 flex justify-between items-center relative flex-wrap gap-3">
                     <div className="flex items-start gap-[1rem] flex-[1]">
-                        <div className="bg-[rgba(255,255,255,0.2)] p-[0.6rem] rounded-[12px]">
+                        <div className="bg-[var(--color-background)] border border-[var(--color-border)] p-2 rounded-md text-[#F59E0B]">
                             <Info size={24} />
                         </div>
                         <div>
                             <h4 className="m-[0] text-[1.1rem] font-[900]">¡Todo es editable!</h4>
-                            <p className="m-[0.3rem_0_0_0] text-[0.85rem] font-[600] text-[rgba(255,255,255,0.9)] leading-tight">
+                            <p className="m-[0.25rem_0_0_0] text-xs text-[var(--color-text-muted)] leading-relaxed">
                                 Recuerda que puedes hacer clic en el <strong>Título Principal</strong>, en los <strong>Títulos de las Secciones</strong> o en las <strong>Preguntas</strong> para modificarlas y adaptarlas a la inspección que necesites.
                             </p>
                         </div>
@@ -3305,11 +3282,11 @@ export default function ChecklistManager(): React.ReactElement | null {
           )}
       </div>
       </>
-      }
+      )}
     
       {/* Modal de Previsualización A4 Realista */}
       {previewItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/70">
           <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-700/80 bg-slate-800/90 select-none flex-wrap gap-3">
               <div className="flex items-center gap-3">
@@ -3330,14 +3307,14 @@ export default function ChecklistManager(): React.ReactElement | null {
                 <button
                   type="button"
                   onClick={() => handleDownloadFromPreview('checklist-preview-modal-content', previewItem.equipo || previewItem.checklistTitle)}
-                  className="flex items-center gap-2 px-4 py-2 text-xs font-extrabold text-white bg-emerald-600 hover:bg-emerald-500 rounded-xl shadow-lg shadow-emerald-500/20 transition-all cursor-pointer border-none"
+                  style={{ boxShadow: "none" }} className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-slate-700 hover:bg-slate-600 rounded-md transition-colors cursor-pointer border border-slate-600"
                 >
                   <Download size={16} /> Descargar PDF
                 </button>
                 <button
                   type="button"
                   onClick={() => requirePro(() => printElementAsDocument('checklist-preview-modal-content'))}
-                  className="flex items-center gap-2 px-4 py-2 text-xs font-extrabold text-white bg-blue-600 hover:bg-blue-500 rounded-xl shadow-lg shadow-blue-500/20 transition-all cursor-pointer border-none"
+                  style={{ boxShadow: "none" }} className="flex items-center gap-2 px-4 py-2 text-xs font-bold text-[#0B0D10] bg-[#F59E0B] hover:bg-[#D97706] rounded-md transition-colors cursor-pointer border-none"
                 >
                   <Printer size={16} /> Imprimir / PDF
                 </button>

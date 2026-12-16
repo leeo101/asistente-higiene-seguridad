@@ -90,7 +90,7 @@ export default function ToolboxTalkPdfGenerator({ data, professional, customId }
     <div className="w-[100%] flex justify-center">
       <div
         id={customId || "pdf-content"}
-        className="pdf-container print-area p-[10mm_12mm] bg-[#ffffff] text-[#1e293b] w-[100%] max-w-[210mm] min-h-[297mm] box-sizing-[border-box] relative border-top-[12px_solid_#0284c7] text-[9pt]"
+        className="pdf-container print-area p-[10mm_12mm] bg-[#ffffff] text-[#1e293b] w-[100%] max-w-[210mm] min-h-[297mm] box-sizing-[border-box] relative border-t-[6px] border-[#0f172a] text-[9pt]"
       >
         <style type="text/css" media="print">
           {`
@@ -108,7 +108,7 @@ export default function ToolboxTalkPdfGenerator({ data, professional, customId }
               padding: 0 !important;
               width: 100% !important; 
               max-width: none !important;
-              border-top: 12px solid #0284c7 !important; 
+              border-top: 6px solid #0f172a !important; 
               border-radius: 0 !important;
               min-height: auto !important; 
               height: auto !important;
@@ -144,14 +144,14 @@ export default function ToolboxTalkPdfGenerator({ data, professional, customId }
         <div className="flex flex-row justify-between items-center border-bottom-[3px_solid_#0f172a] pb-[0.8rem] mb-[1rem] w-[100%]">
           <div className="flex-[1] text-left">
             <p className="m-[0] font-[800] text-[0.65rem] uppercase text-[#64748b] tracking-wider">Sistema de Gestión HSE</p>
-            <p className="m-[0] font-[900] text-[0.85rem] uppercase text-[#0284c7]">Capacitación Operativa / Inducción</p>
+            <p className="m-[0] font-[900] text-[0.85rem] uppercase text-[#0f172a]">Capacitación Operativa / Inducción</p>
           </div>
 
           <div className="flex-[2] flex flex-col items-center justify-center text-center">
             <h1 className="m-[0] font-[900] text-[2rem] tracking-wider uppercase leading-tight text-[#0f172a]">
               CHARLA DE 5'
             </h1>
-            <div className="mt-[0.25rem] bg-[#0f172a] text-[white] p-[0.2rem_0.8rem] rounded-full text-[0.62rem] font-[800] tracking-wider">
+            <div className="mt-[0.25rem] bg-[#0f172a] text-[#f59e0b] p-[0.2rem_0.8rem] rounded text-[0.62rem] font-mono font-[700] tracking-wider">
               CONSTANCIA DE CAPACITACIÓN DIARIA
             </div>
           </div>
@@ -165,7 +165,7 @@ export default function ToolboxTalkPdfGenerator({ data, professional, customId }
         <div className="border border-slate-300 rounded-lg mb-[1rem] overflow-hidden shadow-sm">
           {/* Título de la Charla */}
           <div className="p-3 bg-slate-50 border-b border-slate-200">
-            <span className="text-[0.65rem] font-extrabold text-sky-600 uppercase tracking-wider flex items-center gap-1.5">
+            <span className="text-[0.65rem] font-extrabold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
               <MessageSquare size={13} /> TEMA TRATADO EN LA CHARLA
             </span>
             <div className="text-base font-black text-slate-900 mt-1">
@@ -177,21 +177,21 @@ export default function ToolboxTalkPdfGenerator({ data, professional, customId }
           <div className="flex flex-wrap bg-white text-[8.5pt]">
             <div className="flex-1 min-w-[130px] p-2.5 border-r border-slate-200">
               <span className="text-[0.6rem] font-bold text-slate-500 uppercase flex items-center gap-1">
-                <Building2 size={11} className="text-sky-600" /> Empresa
+                <Building2 size={11} className="text-slate-700" /> Empresa
               </span>
               <div className="font-extrabold text-slate-800 mt-0.5">{data.empresa || '-'}</div>
             </div>
 
             <div className="flex-1 min-w-[130px] p-2.5 border-r border-slate-200">
               <span className="text-[0.6rem] font-bold text-slate-500 uppercase flex items-center gap-1">
-                <MapPin size={11} className="text-sky-600" /> Área / Sector
+                <MapPin size={11} className="text-slate-700" /> Área / Sector
               </span>
               <div className="font-extrabold text-slate-800 mt-0.5">{data.area || 'General / Operativa'}</div>
             </div>
 
             <div className="flex-1 min-w-[130px] p-2.5 border-r border-slate-200">
               <span className="text-[0.6rem] font-bold text-slate-500 uppercase flex items-center gap-1">
-                <Calendar size={11} className="text-sky-600" /> Fecha
+                <Calendar size={11} className="text-slate-700" /> Fecha
               </span>
               <div className="font-extrabold text-slate-800 mt-0.5">
                 {data.fecha ? new Date(data.fecha + 'T12:00').toLocaleDateString('es-AR') : new Date().toLocaleDateString('es-AR')}
@@ -200,7 +200,7 @@ export default function ToolboxTalkPdfGenerator({ data, professional, customId }
 
             <div className="flex-1 min-w-[140px] p-2.5">
               <span className="text-[0.6rem] font-bold text-slate-500 uppercase flex items-center gap-1">
-                <User size={11} className="text-sky-600" /> Responsable / Expositor
+                <User size={11} className="text-slate-700" /> Responsable / Expositor
               </span>
               <div className="font-extrabold text-slate-800 mt-0.5">
                 {data.responsable || actName || 'Especialista EHS'}
@@ -229,7 +229,7 @@ export default function ToolboxTalkPdfGenerator({ data, professional, customId }
         <div className="mb-[1rem]">
           <div className="flex items-center justify-between mb-1.5 avoid-break">
             <div className="flex items-center gap-1.5">
-              <Users size={14} className="text-sky-600" />
+              <Users size={14} className="text-slate-700" />
               <span className="text-[0.65rem] font-black text-slate-800 uppercase tracking-wider">
                 NÓMINA DE ASISTENCIA Y CONSTANCIA DE FIRMA DEL PERSONAL
               </span>

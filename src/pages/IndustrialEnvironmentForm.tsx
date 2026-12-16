@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { useCompany } from '../contexts/CompanyContext';
 import { useSync } from '../contexts/SyncContext';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
 import AnimatedPage from '../components/AnimatedPage';
 import SignatureCanvas from '../components/SignatureCanvas';
 import {
@@ -381,40 +381,21 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
 
   return (
     <AnimatedPage>
-      <div className="container pb-[6rem] min-h-[100vh] flex flex-col pt-4">
-        <PremiumHeader
-          title="Registrar Monitoreo Ambiental"
-          subtitle="Carga de resultados de laboratorio para chimeneas o efluentes con control normativo instantáneo"
-          badge="Ley 25.675 & Ley 20.284"
-          icon={<Factory size={36} color="#ffffff" />}
-          gradient="linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%)"
+      <div className="container max-w-5xl mx-auto px-4 sm:px-6 pb-24 min-h-[100vh] flex flex-col pt-2">
+        <ModuleHeader
+          breadcrumbs={[
+            { label: 'Inicio', to: '/' },
+            { label: 'Efluentes y Emisiones', to: '/industrial-environment' },
+            { label: editRecord ? 'Editar Monitoreo' : 'Nuevo Monitoreo' }
+          ]}
           onBack={() => navigate('/industrial-environment')}
+          title={editRecord ? 'Editar Monitoreo Ambiental' : 'Registrar Monitoreo Ambiental'}
+          subtitle="Ley 25.675 · Ley 20.284 · Carga de resultados de laboratorio con cotejo normativo"
         />
 
-        <div className="max-w-4xl mx-auto w-full px-2 sm:px-4 mt-6">
+        <div className="w-full mt-2">
           {/* Barra Superior */}
-          <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => navigate('/industrial-environment')}
-              style={{
-                color: '#334155',
-                backgroundColor: '#ffffff',
-                border: '1px solid #cbd5e1',
-                borderRadius: '8px',
-                padding: '6px 14px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                cursor: 'pointer',
-                fontWeight: 700,
-                fontSize: '12px',
-                minHeight: 'unset',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
-              }}
-            >
-              <ArrowLeft size={16} /> Volver a monitoreo ambiental
-            </button>
+          <div className="flex items-center justify-end mb-4 flex-wrap gap-2">
 
             <div className="flex items-center gap-2">
               <button

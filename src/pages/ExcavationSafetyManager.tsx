@@ -217,6 +217,7 @@ export default function ExcavationSafetyManager(): React.ReactElement | null {
           subtitle="Habilitación geotécnica, taludes y entibados reglamentarios bajo Dec. 911/96 y Res. SRT 550/11"
           badge="Dec. 911/96 & Res. 550/11"
           icon={<Pickaxe size={36} color="#ffffff" />}
+          logoSrc="/logos/excavaciones-zanjas.png"
           gradient="linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%)"
           onBack={() => navigate('/')}
         />

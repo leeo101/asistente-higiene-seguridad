@@ -58,7 +58,7 @@ export default function TrainingPdfGenerator({ data, onBack = () => window.histo
                     <h1 className="m-[0] text-[1.5rem] font-[800]">Previsualización de Planilla</h1>
                 </div>
                 <div className="flex gap-[0.8rem]">
-                    <button onClick={handlePrint} className="btn-primary m-[0] flex items-center gap-[0.5rem]">
+                    <button type="button" onClick={handlePrint} style={{ boxShadow: "none" }} className="m-[0] px-4 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none font-bold text-xs cursor-pointer flex items-center gap-2">
                         <Printer size={18} /> Imprimir / Exportar PDF
                     </button>
                 </div>
@@ -68,11 +68,12 @@ export default function TrainingPdfGenerator({ data, onBack = () => window.histo
             <div className="flex-[1] flex justify-center overflow-x-auto">
                 <div
           id={id}
-          className="pdf-container print-area p-[12mm_15mm] bg-[#ffffff] text-[#1e293b] shadow-sm rounded-[8px] box-sizing-[border-box] m-[0_auto] text-[9pt] border-top-[12px_solid_#2563eb]"
+          className="pdf-container print-area p-[12mm_15mm] bg-[#ffffff] text-[#1e293b] shadow-sm rounded-[6px] box-sizing-[border-box] m-[0_auto] text-[9pt]"
           ref={componentRef}
           style={{
             width: isLandscape ? '297mm' : '210mm',
-            minHeight: isLandscape ? '210mm' : '297mm'
+            minHeight: isLandscape ? '210mm' : '297mm',
+            borderTop: '6px solid #0f172a'
 
 
 
@@ -91,7 +92,7 @@ export default function TrainingPdfGenerator({ data, onBack = () => window.histo
                             .print-area {
                                 box-shadow: none !important; margin: 0 !important; padding: 5mm !important; 
                                 width: 100% !important; max-width: none !important; 
-                                border-top: 12px solid #2563eb !important; border-radius: 0 !important; 
+                                border-top: 6px solid #0f172a !important; border-radius: 0 !important; 
                                 min-height: auto !important; height: auto !important;
                             }
                         `}
@@ -101,13 +102,13 @@ export default function TrainingPdfGenerator({ data, onBack = () => window.histo
                     <div className="flex flex-row justify-between items-start border-bottom-[3px_solid_#e2e8f0] pb-[1.2rem] mb-[1.8rem] w-[100%]">
                         <div className="flex-[1] text-left">
                             <p className="m-[0] font-[800] text-[0.65rem] uppercase text-[#64748b] tracking-wider">Sistema de Gestión HSE</p>
-                            <p className="m-[0] font-[900] text-[0.8rem] uppercase text-[#2563eb]">Doc. Reg. Capacitación</p>
+                            <p className="m-[0] font-[900] text-[0.8rem] uppercase text-[#0f172a]">Doc. Reg. Capacitación</p>
                             <p className="m-[0] text-[0.6rem] text-[#64748b] font-[700] mt-[0.2rem]">Res. S.R.T. 905/15 · Dec. 351/79 Cap. 21</p>
                         </div>
 
                         <div className="flex-[2] flex flex-col items-center justify-center text-center">
                             <h1 className="m-[0] font-[900] text-[2.2rem] tracking-wider uppercase leading-tight text-[#0f172a]">ENTRENAMIENTO</h1>
-                            <div className="mt-[0.3rem] bg-[#3b82f6] text-[white] p-[0.2rem_0.8rem] rounded-[12px] text-[0.65rem] font-[800] tracking-wider">
+                            <div className="mt-[0.3rem] bg-[#0f172a] text-[#f59e0b] p-[0.2rem_0.8rem] rounded-[4px] text-[0.65rem] font-mono font-[700] tracking-wider">
                                 PLANILLA OFICIAL DE ASISTENCIA Y EVALUACIÓN
                             </div>
                         </div>

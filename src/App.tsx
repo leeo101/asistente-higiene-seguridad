@@ -228,26 +228,20 @@ function GlobalPrintGuard() {
       }
     }
 
+    const originalPrint = typeof window !== 'undefined' ? window.print.bind(window) : null;
+    if (typeof window !== 'undefined' && !isPro && !isPublicQrRoute) {
+      window.print = () => {
+        window.dispatchEvent(new CustomEvent('show-paywall', { detail: { reason: 'print' } }));
+      };
+    }
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Bloquear Ctrl+P y Cmd+P (excepto en vistas públicas QR)
-      if ((e.ctrlKey || e.metaKey) && e.key === 'p') {
+      // Bloquear Ctrl+P y Cmd+P (excepto en vistas públicas QR) y derivar al Paywall
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') {
         if (!isPro && !isPublicQrRoute) {
           e.preventDefault();
           e.stopPropagation();
-          toast.error('Impresión y exportación exclusivas para miembros PRO 💎', {
-            id: 'print-blocked-toast',
-            duration: 4000,
-            icon: '⚠️',
-            style: {
-              borderRadius: '12px',
-              background: '#1e293b',
-              color: '#fff',
-              fontSize: '14px',
-              fontWeight: '700',
-              border: '1px solid rgba(59,130,246,0.3)',
-              boxShadow: '0 20px 25px -5px rgba(0,0,0,0.4)'
-            }
-          });
+          window.dispatchEvent(new CustomEvent('show-paywall', { detail: { reason: 'print' } }));
         }
       }
     };
@@ -255,6 +249,9 @@ function GlobalPrintGuard() {
     window.addEventListener('keydown', handleKeyDown, true);
     return () => {
       window.removeEventListener('keydown', handleKeyDown, true);
+      if (typeof window !== 'undefined' && originalPrint) {
+        window.print = originalPrint;
+      }
       if (typeof document !== 'undefined') {
         document.body.classList.remove('not-pro-user');
       }
@@ -430,7 +427,7 @@ function TopHeader({ setIsSidebarOpen, setIsSearchOpen }: { setIsSidebarOpen: (v
   return (
     <>
       <div
-        className="glass-panel top-header-panel no-print gap-1.5 sm:gap-2.5"
+        className="top-header-panel no-print gap-1.5 sm:gap-2.5"
         style={{
           position: 'fixed',
           top: 'max(0.6rem, env(safe-area-inset-top))',
@@ -439,39 +436,36 @@ function TopHeader({ setIsSidebarOpen, setIsSearchOpen }: { setIsSidebarOpen: (v
           display: 'flex',
           alignItems: 'center',
           zIndex: 40,
-          background: isDashboard ? 'rgba(2, 6, 23, 0.5)' : 'var(--glass-bg-header)',
-          backdropFilter: 'blur(20px)',
-          WebkitBackdropFilter: 'blur(20px)',
-          borderRadius: 'var(--radius-2xl)',
-          border: isDashboard ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid var(--glass-border)',
-          boxShadow: isDashboard ? '0 4px 30px rgba(0, 0, 0, 0.1)' : 'var(--glass-shadow)',
-          transition: 'all var(--transition-base)'
+          background: 'var(--color-header-bg)',
+          borderRadius: '10px',
+          border: '1px solid var(--color-border)',
+          boxShadow: 'var(--shadow-sm)',
+          transition: 'background-color var(--transition-base), border-color var(--transition-base)'
         }}>
         <button
           className="hide-on-mobile"
           onClick={() => setIsSidebarOpen(true)}
           aria-label={t('header.open_menu')}
           style={{
-            background: isDashboard ? 'rgba(255, 255, 255, 0.05)' : 'var(--color-background)',
-            border: isDashboard ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid var(--color-border)',
-            borderRadius: '12px',
-            width: '42px',
-            height: '42px',
+            background: 'var(--color-background)',
+            border: '1px solid var(--color-border)',
+            borderRadius: '8px',
+            width: '40px',
+            height: '40px',
             padding: '0',
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            color: isDashboard ? '#ffffff' : 'var(--color-primary)',
-            boxShadow: isDashboard ? 'none' : 'var(--shadow-sm)',
-            transition: 'all var(--transition-base)'
+            color: 'var(--color-text)',
+            transition: 'all var(--transition-fast)'
           }}
         >
-          <Menu weight="bold" size={22} />
+          <Menu weight="bold" size={20} />
         </button>
-        <Link to="/" className="min-w-0 flex-1 sm:flex-initial" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', textDecoration: 'none', color: isDashboard ? '#ffffff' : 'var(--color-text)', marginRight: 'auto', transition: 'opacity var(--transition-fast)' }}>
-          <img src={localStorage.getItem('companyLogo') || "/logo.png?v=3"} alt="Logo" className="header-logo-img" style={{ height: '34px', width: 'auto', maxWidth: '96px', flexShrink: 0, objectFit: 'contain', filter: 'drop-shadow(0 2px 8px rgba(0, 0, 0, 0.35))' }} />
-          <h1 className="header-title hidden sm:block" style={{ margin: 0, fontSize: '1.25rem', fontWeight: 900, color: isDashboard ? '#ffffff' : 'var(--color-text)', letterSpacing: '-0.5px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t('app.short_name')}</h1>
+        <Link to="/" className="min-w-0 flex-1 sm:flex-initial" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', textDecoration: 'none', color: 'var(--color-text)', marginRight: 'auto', transition: 'opacity var(--transition-fast)' }}>
+          <img src={localStorage.getItem('companyLogo') || "/logo.png?v=3"} alt="Logo" className="header-logo-img" style={{ height: '32px', width: 'auto', maxWidth: '92px', flexShrink: 0, objectFit: 'contain' }} />
+          <h1 className="header-title hidden sm:block" style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: 'var(--color-text)', letterSpacing: '-0.02em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t('app.short_name')}</h1>
         </Link>
 
         {/* Global Company Selector Chip */}
@@ -480,24 +474,24 @@ function TopHeader({ setIsSidebarOpen, setIsSearchOpen }: { setIsSidebarOpen: (v
           onClick={() => setIsCompanyModalOpen(true)}
           className="hide-on-mobile"
           style={{
-            background: isDashboard ? 'rgba(59, 130, 246, 0.15)' : 'rgba(59, 130, 246, 0.08)',
-            border: '1px solid rgba(59, 130, 246, 0.3)',
-            borderRadius: '12px',
-            height: '42px',
-            padding: '0 0.8rem',
+            background: 'var(--color-background)',
+            border: '1px solid var(--color-border)',
+            borderRadius: '8px',
+            height: '40px',
+            padding: '0 0.75rem',
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
-            gap: '0.5rem',
-            color: isDashboard ? '#93c5fd' : '#2563eb',
-            fontSize: '0.8rem',
-            fontWeight: 800,
+            gap: '0.45rem',
+            color: 'var(--color-text)',
+            fontSize: '0.78rem',
+            fontWeight: 700,
             maxWidth: '220px',
-            transition: 'all var(--transition-base)'
+            transition: 'all var(--transition-fast)'
           }}
           title={t('header.change_company')}
         >
-          <Building2 size={16} style={{ flexShrink: 0 }} />
+          <Building2 size={15} style={{ flexShrink: 0, color: '#F59E0B' }} />
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {activeCompany ? activeCompany.name : t('header.all_companies')}
           </span>
@@ -510,23 +504,23 @@ function TopHeader({ setIsSidebarOpen, setIsSearchOpen }: { setIsSidebarOpen: (v
           aria-pressed={fieldMode}
           title={fieldMode ? 'Modo Obra activo (clic para desactivar)' : 'Activar Modo Obra (alto contraste sol directo + guantes)'}
           style={{
-            background: fieldMode ? '#facc15' : (isDashboard ? 'rgba(255, 255, 255, 0.08)' : 'var(--color-background)'),
-            border: fieldMode ? '2px solid #000000' : (isDashboard ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid var(--color-border)'),
-            borderRadius: '12px',
-            height: '42px',
+            background: fieldMode ? '#F59E0B' : 'var(--color-background)',
+            border: fieldMode ? '1px solid #F59E0B' : '1px solid var(--color-border)',
+            borderRadius: '8px',
+            height: '40px',
             padding: '0 0.7rem',
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
             gap: '0.4rem',
-            color: fieldMode ? '#000000' : (isDashboard ? '#fde047' : '#d97706'),
+            color: fieldMode ? '#0B0D10' : 'var(--color-text)',
             fontSize: '0.78rem',
             fontWeight: 800,
             flexShrink: 0,
-            transition: 'all var(--transition-base)'
+            transition: 'all var(--transition-fast)'
           }}
         >
-          <HardHat size={18} />
+          <HardHat size={17} style={{ color: fieldMode ? '#0B0D10' : '#F59E0B' }} />
           <span className="hide-on-mobile">{fieldMode ? 'Obra ON' : 'Obra'}</span>
         </button>
 
@@ -535,25 +529,24 @@ function TopHeader({ setIsSidebarOpen, setIsSearchOpen }: { setIsSidebarOpen: (v
           aria-label={t('btn.search')}
           title={`${t('btn.search')} (Ctrl+K)`}
           style={{
-            background: isDashboard ? 'rgba(255, 255, 255, 0.08)' : 'var(--color-background)',
-            border: isDashboard ? '1px solid rgba(255, 255, 255, 0.15)' : '1px solid var(--color-border)',
-            borderRadius: '12px',
-            height: '42px',
-            padding: '0 0.8rem',
+            background: 'var(--color-background)',
+            border: '1px solid var(--color-border)',
+            borderRadius: '8px',
+            height: '40px',
+            padding: '0 0.75rem',
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
-            gap: '0.6rem',
-            color: isDashboard ? 'rgba(255, 255, 255, 0.8)' : 'var(--color-text-muted)',
+            gap: '0.55rem',
+            color: 'var(--color-text-muted)',
             flexShrink: 0,
-            boxShadow: isDashboard ? 'none' : 'var(--shadow-sm)',
-            transition: 'all var(--transition-base)'
+            transition: 'all var(--transition-fast)'
           }}
-          className="header-search-btn hover:scale-[1.02] active:scale-[0.98]"
+          className="header-search-btn"
         >
-          <Search weight="bold" size={20} />
-          <span className="hide-on-mobile text-[0.82rem] font-semibold opacity-80">{t('header.search')}</span>
-          <kbd className={`hide-on-mobile ml-1 px-1.5 py-0.5 text-[0.65rem] font-extrabold rounded-md border shadow-xs ${isDashboard ? 'bg-white/15 text-white/80 border-white/20' : 'bg-slate-200/70 dark:bg-white/10 text-slate-600 dark:text-slate-300 border-slate-300/80 dark:border-white/15'}`}>
+          <Search weight="bold" size={18} />
+          <span className="hide-on-mobile text-[0.8rem] font-semibold">{t('header.search')}</span>
+          <kbd className="hide-on-mobile ml-1 px-1.5 py-0.5 font-mono text-[0.65rem] font-bold rounded border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)]">
             Ctrl K
           </kbd>
         </button>
@@ -576,6 +569,7 @@ function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [showPaywallModal, setShowPaywallModal] = useState(false);
+  const [paywallReason, setPaywallReason] = useState<'print' | 'ai' | 'module' | undefined>(undefined);
   const location = useLocation();
 
   // Habilitar el botón de retroceso físico en Android
@@ -605,7 +599,11 @@ function App() {
   }, []);
 
   useEffect(() => {
-    const handleShowPaywall = () => setShowPaywallModal(true);
+    const handleShowPaywall = (e: Event) => {
+      const detail = (e as CustomEvent)?.detail;
+      setPaywallReason(detail?.reason);
+      setShowPaywallModal(true);
+    };
     window.addEventListener('show-paywall', handleShowPaywall);
     return () => window.removeEventListener('show-paywall', handleShowPaywall);
   }, []);
@@ -686,8 +684,12 @@ function App() {
                   <Route path="/calculadora-dlc-altura" element={<PublicCalculators />} />
                   <Route path="/calculadora-ruido-srt-85" element={<PublicCalculators />} />
                   <Route path="/calculadora-estres-termico-tgbh" element={<PublicCalculators />} />
-                  <Route path="/ats" element={<ProtectedRoute><ATS /></ProtectedRoute>} />
-                  <Route path="/ats/nuevo" element={<ProtectedRoute><ATS /></ProtectedRoute>} />
+                  <Route path="/calculadora-dotacion-extintores" element={<PublicCalculators />} />
+                  <Route path="/calculadora-indices-siniestralidad-srt" element={<PublicCalculators />} />
+                  <Route path="/calculadora-ventilacion-dec-351" element={<PublicCalculators />} />
+                  {/* 4 Módulos Libres para Probar (sin IA, bloquea al imprimir/PDF) */}
+                  <Route path="/ats" element={<ATS />} />
+                  <Route path="/ats/nuevo" element={<ATS />} />
                   <Route path="/fire-load" element={<ProtectedRoute><FireLoad /></ProtectedRoute>} />
 
                   <Route path="/legislation" element={<Legislation />} />
@@ -744,10 +746,10 @@ function App() {
 
                   <Route path="/safety-kpis" element={<ProtectedRoute><SafetyKPIs /></ProtectedRoute>} />
                   <Route path="/toolbox-talk" element={<ProtectedRoute><ToolboxTalk /></ProtectedRoute>} />
-                  <Route path="/calendar" element={<SafetyCalendar />} />
-                  <Route path="/ai-camera-manager" element={<AICameraManager />} />
-                  <Route path="/ai-general-camera-manager" element={<AIGeneralCameraManager />} />
-                  <Route path="/lighting" element={<LightingReport />} />
+                  <Route path="/calendar" element={<ProtectedRoute><SafetyCalendar /></ProtectedRoute>} />
+                  <Route path="/ai-camera-manager" element={<ProtectedRoute><AICameraManager /></ProtectedRoute>} />
+                  <Route path="/ai-general-camera-manager" element={<ProtectedRoute><AIGeneralCameraManager /></ProtectedRoute>} />
+                  <Route path="/lighting" element={<ProtectedRoute><LightingReport /></ProtectedRoute>} />
 
                   {/* 8 NUEVOS MÓDULOS SUITE INTEGRAL */}
                   <Route path="/hot-work" element={<ProtectedRoute><HotWorkPermit /></ProtectedRoute>} />
@@ -831,14 +833,14 @@ function App() {
                   <Route path="/admin/requests" element={<ProtectedRoute><AdminRequests /></ProtectedRoute>} />
                   <Route path="/admin/users" element={<ProtectedRoute><AdminUsers /></ProtectedRoute>} />
                   <Route path="/admin" element={<Navigate to="/admin/users" replace />} />
-                  <Route path="/ppe-tracker" element={<ProtectedRoute><PPETracker /></ProtectedRoute>} />
+                  <Route path="/ppe-tracker" element={<PPETracker />} />
                   <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
                   <Route path="/management-report" element={<ProtectedRoute><ManagementReport /></ProtectedRoute>} />
                   <Route path="/accident-investigation" element={<ProtectedRoute><AccidentInvestigation /></ProtectedRoute>} />
                   <Route path="/training-management" element={<ProtectedRoute><TrainingManagement /></ProtectedRoute>} />
 
 
-                  <Route path="/extintores" element={<ProtectedRoute><ExtintoresManager /></ProtectedRoute>} />
+                  <Route path="/extintores" element={<ExtintoresManager />} />
                   <Route path="/extintores/inspect/:id" element={<ExtinguisherInspection />} />
                   <Route path="/verify" element={<PublicView />} />
                   <Route path="/verify/:id" element={<PublicView />} />
@@ -881,10 +883,17 @@ function App() {
           <BottomNav onMenuClick={() => setIsSidebarOpen(true)} />
           {showPaywallModal && (
             <Suspense fallback={null}>
-              <PaywallModal isOpen={showPaywallModal} onClose={() => setShowPaywallModal(false)} />
+              <PaywallModal
+                isOpen={showPaywallModal}
+                reason={paywallReason}
+                onClose={() => {
+                  setShowPaywallModal(false);
+                  setPaywallReason(undefined);
+                }}
+              />
             </Suspense>
           )}
-          <AutoAdsManager />
+          {/* Sin publicidad para mejorar retención y conversión a PRO */}
         </div>
       </SyncProvider>
     </CompanyProvider>

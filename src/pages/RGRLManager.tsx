@@ -248,6 +248,7 @@ export default function RGRLManager(): React.ReactElement | null {
             subtitle="Declaración Jurada Anual obligatoria ante ART · Res. S.R.T. N° 463/09, 529/09 y 74/10"
             badge="Res. SRT 463/09 & 529/09"
             icon={<ClipboardCheck size={36} color="#ffffff" />}
+            logoSrc="/logos/rgrl.png"
             gradient="linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%)"
             onBack={() => navigate('/')}
           />

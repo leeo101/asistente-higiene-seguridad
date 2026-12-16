@@ -574,6 +574,7 @@ export default function WorkingAtHeight(): React.ReactElement | null {
         title="Trabajo en Altura"
         subtitle="Res. S.R.T. N° 61/23 & Dec. 911/96 • Permisos PTSA, cálculo DLC y anclajes 22 kN"
         icon={<HardHat size={36} color="#ffffff" />}
+        logoSrc="/logos/trabajo-en-altura.png"
       />
 
       {/* Top Summary Cards (KPIs) — Estilo Aptitudes Médicas */}

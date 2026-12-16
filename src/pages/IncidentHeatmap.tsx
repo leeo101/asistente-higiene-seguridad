@@ -295,6 +295,7 @@ export default function IncidentHeatmap() {
         title="Mapa de Calor de Incidentes"
         subtitle="Identificá visualmente zonas críticas y focos de riesgo en tu planta"
         icon={<AlertTriangle size={32} color="#ffffff" />}
+        logoSrc="/logos/mapa-calor.png"
         color="linear-gradient(135deg, #f97316 0%, #ea580c 50%, #c2410c 100%)"
       />
 

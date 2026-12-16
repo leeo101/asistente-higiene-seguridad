@@ -4,7 +4,7 @@ import { UserPlus, Trash2, Mail, Phone, Briefcase, RefreshCw, AlertCircle } from
 import { getErrorMessage } from '../utils/errorUtils';
 import { useAuth } from '../contexts/AuthContext';
 import { usePaywall } from '../hooks/usePaywall';
-import { API_BASE_URL } from '../config';
+import { apiFetch } from '../services/apiClient';
 
 import toast from 'react-hot-toast';
 
@@ -29,12 +29,7 @@ export default function AdminRequests(): React.ReactElement | null {
     setLoading(true);
     setError(null);
     try {
-      const token = await currentUser?.getIdToken();
-      const response = await fetch(`${API_BASE_URL}/api/admin/requests`, {
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
-        }
-      });
+      const response = await apiFetch('/api/admin/requests');
       if (!response.ok) throw new Error('Error al cargar solicitudes');
       const data = await response.json();
       setRequests(data);
@@ -59,12 +54,8 @@ export default function AdminRequests(): React.ReactElement | null {
           onClick={async () => {
             toast.dismiss(toastId);
             try {
-              const token = await currentUser?.getIdToken();
-              const response = await fetch(`${API_BASE_URL}/api/admin/requests/${id}`, {
+              const response = await apiFetch(`/api/admin/requests/${id}`, {
                 method: 'DELETE',
-                headers: {
-                  ...(token ? { Authorization: `Bearer ${token}` } : {})
-                }
               });
               if (!response.ok) throw new Error('Error al eliminar');
               setRequests(requests.filter((req) => req.id !== id));

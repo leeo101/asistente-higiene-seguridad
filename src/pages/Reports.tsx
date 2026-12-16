@@ -507,6 +507,7 @@ export default function Reports(): React.ReactElement | null {
           title="Módulo de Informes Técnicos"
           subtitle="Redacción profesional con formato tipo Word, impresión garantizada y archivo digital."
           icon={<FileText size={32} color="#ffffff" />}
+          logoSrc="/logos/informes.png"
           color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)"
         />
 
@@ -887,6 +888,7 @@ export default function Reports(): React.ReactElement | null {
           title={projectData.id ? 'Editando Informe Técnico' : 'Nuevo Informe Técnico'}
           subtitle="Redacción profesional con editor enriquecido, espaciado de renglones y firmas digitales."
           icon={<FileText size={32} color="#ffffff" />}
+          logoSrc="/logos/informes.png"
           color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)"
         />
 

@@ -12,7 +12,8 @@ import ShareModal from '../components/ShareModal';
 import CAPAPdf from '../components/CAPAPdf';
 import { printElementAsDocument } from '../utils/pdfHelper';
 import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
+import TableActions, { TableActionItem } from '../components/TableActions';
 import ConfirmModal from '../components/ConfirmModal';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import { useSync } from '../contexts/SyncContext';
@@ -51,22 +52,22 @@ const inputStyle = {
 
 // Tipos de acción CAPA
 const CAPA_TYPES = [
-{ id: 'corrective', name: 'Acción Correctiva', icon: '🔧', color: '#dc2626', description: 'Eliminar causa de no conformidad detectada' },
-{ id: 'preventive', name: 'Acción Preventiva', icon: '🛡️', color: '#3b82f6', description: 'Prevenir ocurrencia de no conformidad potencial' },
-{ id: 'improvement', name: 'Mejora Continua', icon: '📈', color: '#10b981', description: 'Mejorar procesos existentes' },
-{ id: 'containment', name: 'Contención', icon: '🚨', color: '#f59e0b', description: 'Acción inmediata para contener problema' }];
+{ id: 'corrective', name: 'Acción Correctiva', code: 'COR', color: '#dc2626', description: 'Eliminar causa de no conformidad detectada' },
+{ id: 'preventive', name: 'Acción Preventiva', code: 'PRE', color: '#475569', description: 'Prevenir ocurrencia de no conformidad potencial' },
+{ id: 'improvement', name: 'Mejora Continua', code: 'MEJ', color: '#16a34a', description: 'Mejorar procesos existentes' },
+{ id: 'containment', name: 'Contención', code: 'CON', color: '#d97706', description: 'Acción inmediata para contener problema' }];
 
 
 // Origen de CAPA
 const CAPA_SOURCES = [
-{ id: 'audit', name: 'Auditoría', icon: '📋' },
-{ id: 'incident', name: 'Incidente/Accidente', icon: '⚠️' },
-{ id: 'complaint', name: 'Queja/Reclamo', icon: '📞' },
-{ id: 'observation', name: 'Observación', icon: '👁️' },
-{ id: 'inspection', name: 'Inspección', icon: '🔍' },
-{ id: 'management', name: 'Revisión Dirección', icon: '👔' },
-{ id: 'indicator', name: 'Indicadores', icon: '📊' },
-{ id: 'other', name: 'Otro', icon: '📍' }];
+{ id: 'audit', name: 'Auditoría' },
+{ id: 'incident', name: 'Incidente / Accidente' },
+{ id: 'complaint', name: 'Queja / Reclamo' },
+{ id: 'observation', name: 'Observación' },
+{ id: 'inspection', name: 'Inspección' },
+{ id: 'management', name: 'Revisión Dirección' },
+{ id: 'indicator', name: 'Indicadores' },
+{ id: 'other', name: 'Otro' }];
 
 
 // Estados de CAPA
@@ -82,28 +83,28 @@ const CAPA_STATUS = {
 
 // Prioridad
 const PRIORITY = {
-  critical: { label: 'CRÍTICA', color: '#dc2626', icon: '🔴', days: 3 },
-  high: { label: 'ALTA', color: '#f59e0b', icon: '🟠', days: 7 },
-  medium: { label: 'MEDIA', color: '#3b82f6', icon: '🔵', days: 15 },
-  low: { label: 'BAJA', color: '#16a34a', icon: '🟢', days: 30 }
+  critical: { label: 'CRÍTICA', color: '#dc2626', days: 3 },
+  high: { label: 'ALTA', color: '#d97706', days: 7 },
+  medium: { label: 'MEDIA', color: '#475569', days: 15 },
+  low: { label: 'BAJA', color: '#16a34a', days: 30 }
 };
 
 // Métodos de análisis de causa raíz
 const ROOT_CAUSE_METHODS = [
-{ id: '5why', name: '5 Porqués', icon: '❓' },
-{ id: 'fishbone', name: 'Diagrama Ishikawa', icon: '🐟' },
-{ id: 'fault_tree', name: 'Árbol de Fallas', icon: '🌳' },
-{ id: 'taproot', name: 'TapRooT', icon: '🔍' },
-{ id: 'other', name: 'Otro', icon: '📝' }];
+{ id: '5why', name: '5 Porqués' },
+{ id: 'fishbone', name: 'Diagrama Ishikawa' },
+{ id: 'fault_tree', name: 'Árbol de Fallas' },
+{ id: 'taproot', name: 'TapRooT' },
+{ id: 'other', name: 'Otro' }];
 
 
 // Jerarquía de controles
 const CONTROL_HIERARCHY = [
-{ id: 'elimination', name: 'Eliminación', icon: '❌', level: 1, effective: 'Más efectivo' },
-{ id: 'substitution', name: 'Sustitución', icon: '🔄', level: 2, effective: 'Muy efectivo' },
-{ id: 'engineering', name: 'Controles Ingeniería', icon: '⚙️', level: 3, effective: 'Efectivo' },
-{ id: 'administrative', name: 'Controles Admin.', icon: '📋', level: 4, effective: 'Moderado' },
-{ id: 'ppe', name: 'EPP', icon: '🦺', level: 5, effective: 'Menos efectivo' }];
+{ id: 'elimination', name: 'Eliminación', level: 1, effective: 'Más efectivo' },
+{ id: 'substitution', name: 'Sustitución', level: 2, effective: 'Muy efectivo' },
+{ id: 'engineering', name: 'Controles Ingeniería', level: 3, effective: 'Efectivo' },
+{ id: 'administrative', name: 'Controles Admin.', level: 4, effective: 'Moderado' },
+{ id: 'ppe', name: 'EPP', level: 5, effective: 'Menos efectivo' }];
 
 
 export default function CAPAManager(): React.ReactElement | null {
@@ -424,1088 +425,1007 @@ export default function CAPAManager(): React.ReactElement | null {
   };
 
   return (
-    <div className="container pb-[6rem]">
-            <ShareModal
+    <div className="container max-w-7xl mx-auto px-4 sm:px-6 pb-24 pt-2">
+      <ShareModal
         isOpen={!!shareItem}
         open={!!shareItem}
         onClose={() => setShareItem(null)}
         title={`Acción CAPA - ${shareItem?.title || ''}`}
-        text={shareItem ? `🛡️ Acción CAPA\n📝 Hallazgo: ${shareItem.title}\n📍 Origen: ${shareItem.source}\n📅 Fecha: ${shareItem.originDate}` : ''}
-        rawMessage={shareItem ? `🛡️ Acción CAPA\n📝 Hallazgo: ${shareItem.title}\n📍 Origen: ${shareItem.source}\n📅 Fecha: ${shareItem.originDate}` : ''}
+        text={shareItem ? `Acción CAPA\nHallazgo: ${shareItem.title}\nOrigen: ${shareItem.source || '-'}\nFecha: ${shareItem.originDate || '-'}` : ''}
+        rawMessage={shareItem ? `Acción CAPA\nHallazgo: ${shareItem.title}\nOrigen: ${shareItem.source || '-'}\nFecha: ${shareItem.originDate || '-'}` : ''}
         elementIdToPrint="pdf-content"
-        fileName={`CAPA_${shareItem?.title.replace(/\s+/g, '_') || 'Accion'}.pdf`} />
-      
+        fileName={`CAPA_${shareItem?.title?.replace(/\s+/g, '_') || 'Accion'}.pdf`}
+      />
 
-            <div className="ats-pdf-offscreen" id="pdf-content" aria-hidden="true">
-                {shareItem && <CAPAPdf data={shareItem} />}
-            </div>
-            <PremiumHeader
-        title="CAPA - Acciones Correctivas"
-        subtitle={`ISO 9001 / ISO 45001 • ${stats.open} abiertas`}
-        logoSrc="/logos/capa.png" />
-      
+      <div className="ats-pdf-offscreen" id="pdf-content" aria-hidden="true">
+        {shareItem && <CAPAPdf data={shareItem} />}
+      </div>
 
-            <div className="flex items-center justify-between gap-[1rem] mt-[1.5rem] mb-[2rem] flex-wrap relative z-[50]">
-                <div className="flex gap-3 flex-wrap">
-                    <button
-                      type="button"
-                      onClick={() => navigate('/capa/new')}
-                      className="flex items-center gap-2 px-5 py-3 bg-[linear-gradient(135deg,_#36B37E_0%,_#2A9365_100%)] text-white border-none rounded-xl font-extrabold text-sm cursor-pointer shadow-sm"
-                    >
-                      <Plus size={18} strokeWidth={2.5} /> NUEVA CAPA
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleExportCSV}
-                      className="flex items-center gap-2 px-4 py-3 bg-sky-600 hover:bg-sky-700 text-white border-none rounded-xl font-extrabold text-sm cursor-pointer shadow-sm"
-                    >
-                      <Download size={16} /> Exportar CSV
-                    </button>
-                </div>
-            </div>
+      <ModuleHeader
+        breadcrumbs={[
+          { label: 'Inicio', to: '/' },
+          { label: 'CAPA — Acciones Correctivas' }
+        ]}
+        title="CAPA — Acciones Correctivas"
+        subtitle="ISO 9001 / ISO 45001 · Gestión de no conformidades, causa raíz y verificación de eficacia"
+        action={
+          <button
+            type="button"
+            onClick={() => navigate('/capa/new')}
+            style={{ boxShadow: 'none' }}
+            className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none rounded-md font-bold text-xs cursor-pointer transition-colors"
+          >
+            <Plus size={16} strokeWidth={2.5} /> Nueva CAPA
+          </button>
+        }
+      />
 
-            {/* Stats Cards */}
-            <div style={{
-
-        gridTemplateColumns: isMobile ? 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))' : 'repeat(auto-fit, minmax(160px, 1fr))',
-        gap: isMobile ? '0.75rem' : '1rem',
-        marginBottom: isMobile ? '1rem' : '2rem'
-      }} className="grid">
-                <StatCard
-          icon={<FileText size={24} />}
+      {/* 4 Tarjetas KPI uniformes */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+        <KpiCard
           label="Total CAPA"
           value={stats.total}
-          color="#3B82F6"
-          gradient="linear-gradient(135deg, #3B82F6, #1D4ED8)"
-          isMobile={isMobile} />
-        
-                <StatCard
-          icon={<Clock size={24} />}
+          sub={`Efectividad: ${stats.effectivenessRate}%`}
+          dotColor="#64748b"
+        />
+        <KpiCard
           label="Abiertas"
           value={stats.open}
-          color="#f59e0b"
-          gradient="linear-gradient(135deg, #f59e0b, #d97706)"
-          isMobile={isMobile} />
-        
-                <StatCard
-          icon={<AlertTriangle size={24} />}
+          sub={stats.critical > 0 ? `${stats.critical} críticas pendientes` : 'En seguimiento'}
+          dotColor="#f59e0b"
+          valueColor={stats.open > 0 ? '#d97706' : undefined}
+        />
+        <KpiCard
           label="Vencidas"
           value={stats.overdue}
-          color="#dc2626"
-          gradient="linear-gradient(135deg, #dc2626, #991b1b)"
-          isMobile={isMobile} />
-        
-                <StatCard
-          icon={<CheckCircle2 size={24} />}
+          sub={stats.overdue > 0 ? 'Fuera de término' : 'Sin atrasos'}
+          dotColor="#dc2626"
+          valueColor={stats.overdue > 0 ? '#dc2626' : undefined}
+        />
+        <KpiCard
           label="Cerradas"
           value={stats.completed}
-          color="#16a34a"
-          gradient="linear-gradient(135deg, #16a34a, #059669)"
-          isMobile={isMobile} />
-        
-            </div>
+          sub={`${stats.onTime} entregadas a tiempo`}
+          dotColor="#16a34a"
+          valueColor={stats.completed > 0 ? '#16a34a' : undefined}
+        />
+      </div>
 
-            {/* Secondary Stats */}
-            <div style={{
-
-        gridTemplateColumns: isMobile ? 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))' : 'repeat(auto-fit, minmax(200px, 1fr))',
-        gap: isMobile ? '0.75rem' : '1rem',
-        marginBottom: isMobile ? '1.5rem' : '2rem'
-      }} className="grid">
-                <div className="card" style={{ padding: isMobile ? '1rem' : '1.25rem' }}>
-                    <div className="flex justify-between items-center mb-[0.75rem]">
-                        <span style={{ fontSize: isMobile ? '0.75rem' : '0.85rem' }} className="font-[600] text-[var(--color-text-muted)]">Tasa de Efectividad</span>
-                        <ThumbsUp size={isMobile ? 18 : 20} color="#10b981" />
-                    </div>
-                    <div style={{ fontSize: isMobile ? '2rem' : '2.5rem' }} className="font-[900] text-[#10b981]">
-                        {stats.effectivenessRate}%
-                    </div>
-                    <div className="h-[8px] bg-[#e2e8f0] rounded-[4px] mt-[0.75rem] overflow-[hidden]">
-                        <div style={{ width: `${stats.effectivenessRate}%` }} className="h-[100%] bg-[linear-gradient(90deg,_#10b981,_#059669)] rounded-[4px]" />
-                    </div>
-                </div>
-
-                <div className="card" style={{ padding: isMobile ? '1rem' : '1.25rem' }}>
-                    <div className="flex justify-between items-center mb-[0.75rem]">
-                        <span style={{ fontSize: isMobile ? '0.75rem' : '0.85rem' }} className="font-[600] text-[var(--color-text-muted)]">Entrega a Tiempo</span>
-                        <Target size={isMobile ? 18 : 20} color="#3b82f6" />
-                    </div>
-                    <div style={{ fontSize: isMobile ? '2rem' : '2.5rem' }} className="font-[900] text-[#3b82f6]">
-                        {stats.onTime}
-                    </div>
-                    <div style={{ fontSize: isMobile ? '0.75rem' : '0.85rem' }} className="text-[var(--color-text-muted)] mt-[0.5rem]">
-                        {stats.total > 0 ? Math.round(stats.onTime / stats.total * 100) : 0}% del total
-                    </div>
-                </div>
-
-                <div className="card" style={{ padding: isMobile ? '1rem' : '1.25rem' }}>
-                    <div className="flex justify-between items-center mb-[0.75rem]">
-                        <span style={{ fontSize: isMobile ? '0.75rem' : '0.85rem' }} className="font-[600] text-[var(--color-text-muted)]">Críticas Pendientes</span>
-                        <Zap size={isMobile ? 18 : 20} color="#dc2626" />
-                    </div>
-                    <div style={{ fontSize: isMobile ? '2rem' : '2.5rem' }} className="font-[900] text-[#dc2626]">
-                        {stats.critical}
-                    </div>
-                    <div style={{ fontSize: isMobile ? '0.75rem' : '0.85rem' }} className="text-[var(--color-text-muted)] mt-[0.5rem]">
-                        Requieren atención inmediata
-                    </div>
-                </div>
-            </div>
-
-            {/* Tabs */}
-            <div style={{
-
-        gap: isMobile ? '0.5rem' : '0.25rem',
-
-
-
-
-        borderRadius: isMobile ? 'var(--radius-2xl)' : 'var(--radius-full)',
-        width: isMobile ? '100%' : 'fit-content',
-        flexWrap: isMobile ? 'wrap' : 'nowrap'
-
-
-      }} className="flex mb-[2rem] bg-[var(--color-surface)] border-[1px_solid_var(--glass-border)] p-[0.35rem] shadow-sm backdrop-filter-[blur(20px)]">
-                <TabButton
+      {/* Tabs sobrios con indicador amarillo */}
+      <div className="flex items-center gap-1 border-b border-[var(--color-border)] mb-4 overflow-x-auto">
+        <TabButton
           active={activeTab === 'all'}
           onClick={() => setActiveTab('all')}
-          icon={<Layers size={18} />}
+          icon={<Layers size={15} />}
           label="Todas"
-          count={capas.length} />
-        
-                <TabButton
+          count={capas.length}
+        />
+        <TabButton
           active={activeTab === 'open'}
           onClick={() => setActiveTab('open')}
-          icon={<Clock size={18} />}
+          icon={<Clock size={15} />}
           label="Abiertas"
-          count={stats.open} />
-
-                <TabButton
+          count={stats.open}
+        />
+        <TabButton
           active={activeTab === 'overdue'}
           onClick={() => setActiveTab('overdue')}
-          icon={<AlertTriangle size={18} />}
+          icon={<AlertTriangle size={15} />}
           label="Vencidas"
-          count={stats.overdue} />
-
-                <TabButton
+          count={stats.overdue}
+        />
+        <TabButton
           active={activeTab === 'completed'}
           onClick={() => setActiveTab('completed')}
-          icon={<CheckCircle2 size={18} />}
+          icon={<CheckCircle2 size={15} />}
           label="Completadas"
-          count={stats.completed} />
-        
-            </div>
+          count={stats.completed}
+        />
+      </div>
 
-            {/* Filters */}
-            <div style={{
+      {/* Barra de filtros y exportación */}
+      <div className="flex flex-wrap items-center gap-2.5 mb-5">
+        <div className="relative flex-1 min-w-[220px]">
+          <Search
+            size={16}
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]"
+          />
+          <input
+            type="text"
+            placeholder="Buscar por ID, título o responsable..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            style={{ paddingLeft: '2.25rem', paddingRight: '0.85rem', marginBottom: 0, height: '40px' }}
+            className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] text-sm outline-none focus:border-[#F59E0B] transition-colors"
+          />
+        </div>
 
-
-
-      }} className="flex gap-[1rem] mb-[1.5rem] relative z-[50]">
-                <div className="flex-[1] min-w-[280px] relative h-[50px]">
-                    <Search 
-                      size={20} 
-                      color="var(--color-text-muted)" 
-                      style={{ 
-                        position: 'absolute', 
-                        left: '1.2rem', 
-                        top: 0, 
-                        bottom: 0, 
-                        marginTop: 'auto', 
-                        marginBottom: 'auto', 
-                        display: 'block' 
-                      }} 
-                      className="pointer-events-none z-10" 
-                    />
-                    <input
-                      type="text"
-                      placeholder="Buscar por ID, título, responsable..."
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      style={{ width: '100%', height: '50px', paddingLeft: '3.5rem', paddingRight: '1rem', boxSizing: 'border-box', outline: 'none' }}
-                      className="rounded-[var(--radius-lg)] border-[1px_solid_var(--color-input-border)] bg-[var(--color-surface)] text-[var(--color-text)] text-[0.95rem] font-[500] focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all" 
-                    />
-                </div>
-
-                <select
+        <select
           value={filterStatus}
-          onChange={(e) => setFilterStatus(e.target.value)} className="px-4 py-3 rounded-xl border border-[var(--color-input-border)] bg-[var(--color-surface)] text-[var(--color-text)] text-sm font-semibold outline-none cursor-pointer">
-                    <option value="all">Todos los Estados</option>
-                    {Object.entries(CAPA_STATUS).map(([key, value]) =>
-          <option key={key} value={key}>{value.label}</option>
-          )}
-                </select>
+          onChange={(e) => setFilterStatus(e.target.value)}
+          style={{ marginBottom: 0, height: '40px' }}
+          className="px-3 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] text-xs font-semibold outline-none cursor-pointer focus:border-[#F59E0B]"
+        >
+          <option value="all">Todos los estados</option>
+          {Object.entries(CAPA_STATUS).map(([key, value]) => (
+            <option key={key} value={key}>{value.label}</option>
+          ))}
+        </select>
 
-                <select
+        <select
           value={filterPriority}
-          onChange={(e) => setFilterPriority(e.target.value)} className="px-4 py-3 rounded-xl border border-[var(--color-input-border)] bg-[var(--color-surface)] text-[var(--color-text)] text-sm font-semibold outline-none cursor-pointer">
-                    <option value="all">Todas las Prioridades</option>
-                    {Object.entries(PRIORITY).map(([key, value]) =>
-          <option key={key} value={key}>{value.icon} {value.label}</option>
-          )}
-                </select>
+          onChange={(e) => setFilterPriority(e.target.value)}
+          style={{ marginBottom: 0, height: '40px' }}
+          className="px-3 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] text-xs font-semibold outline-none cursor-pointer focus:border-[#F59E0B]"
+        >
+          <option value="all">Todas las prioridades</option>
+          {Object.entries(PRIORITY).map(([key, value]) => (
+            <option key={key} value={key}>{value.label}</option>
+          ))}
+        </select>
 
-                <select
+        <select
           value={filterType}
-          onChange={(e) => setFilterType(e.target.value)} className="p-[0.85rem_1.25rem] rounded-[var(--radius-lg)] border-[1px_solid_var(--color-input-border)] bg-[var(--color-surface)] text-[var(--color-text)] text-[0.9rem] font-[600] outline-[none] cursor-pointer">
+          onChange={(e) => setFilterType(e.target.value)}
+          style={{ marginBottom: 0, height: '40px' }}
+          className="px-3 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] text-xs font-semibold outline-none cursor-pointer focus:border-[#F59E0B]"
+        >
+          <option value="all">Todos los tipos</option>
+          {CAPA_TYPES.map((t) => (
+            <option key={t.id} value={t.id}>{t.name}</option>
+          ))}
+        </select>
 
+        <button
+          type="button"
+          onClick={handleExportCSV}
+          style={{ boxShadow: 'none', height: '40px', padding: '0 0.85rem' }}
+          className="inline-flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors"
+        >
+          <Download size={14} /> CSV
+        </button>
+      </div>
 
+      {/* Lista de CAPAs */}
+      {filteredCapas.length === 0 ? (
+        <EmptyStateIllustrated
+          title="Sin Acciones CAPA"
+          description="Registrá y hacé seguimiento de acciones correctivas y preventivas para la mejora continua."
+          icon={<RefreshCw />}
+          onAction={() => navigate('/capa/new')}
+          actionLabel="Crear Nueva CAPA"
+        />
+      ) : (
+        <div className="flex flex-col gap-2.5">
+          {filteredCapas.map((capa) => (
+            <CapaCard
+              key={capa.id}
+              capa={capa}
+              statusConfig={(CAPA_STATUS as any)[capa.status] || CAPA_STATUS.draft}
+              priorityConfig={(PRIORITY as any)[capa.priority] || PRIORITY.medium}
+              capaType={CAPA_TYPES.find((t) => t.id === capa.capaType)}
+              onUpdateStatus={updateCapaStatus}
+              onView={() => setSelectedCapa(capa)}
+              onEdit={() => navigate('/capa/new', { state: { editData: capa } })}
+              onPreview={() => setPreviewItem(capa)}
+              onPrint={() => handleDirectPrint(capa)}
+              onShare={() => setShareItem(capa)}
+              onAddAction={() => {
+                setCurrentCapaForAction(capa);
+                setShowActionModal(true);
+              }}
+              onDelete={() => deleteCapa(capa.id)}
+              isMobile={isMobile}
+            />
+          ))}
+        </div>
+      )}
 
-
-
-
-
-
-
-
-
-          
-                    <option value="all">Todos los Tipos</option>
-                    {CAPA_TYPES.map((t) =>
-          <option key={t.id} value={t.id}>{t.icon} {t.name}</option>
-          )}
-                </select>
-            </div>
-
-            {/* CAPA List */}
-            {filteredCapas.length === 0 ?
-      <EmptyStateIllustrated
-        title="Sin Acciones CAPA"
-        description="Registrá y hacé seguimiento de acciones correctivas y preventivas para la mejora continua."
-        icon={<RefreshCw />}
-        onAction={() => navigate('/capa/new')}
-        actionLabel="Crear Nueva CAPA" /> :
-
-
-      <div className="flex flex-col gap-3">
-                    {filteredCapas.map((capa) =>
-        <CapaCard
-          key={capa.id}
-          capa={capa}
-          statusConfig={CAPA_STATUS[capa.status] || CAPA_STATUS.draft}
-          priorityConfig={PRIORITY[capa.priority] || PRIORITY.medium}
-          capaType={CAPA_TYPES.find((t) => t.id === capa.capaType)}
-          onUpdateStatus={updateCapaStatus}
-          onView={() => setSelectedCapa(capa)}
-          onEdit={() => navigate('/capa/new', { state: { editData: capa } })}
-          onShare={() => setShareItem(capa)}
-          onAddAction={() => {
-            setCurrentCapaForAction(capa);
-            setShowActionModal(true);
+      {/* Modal de Crear CAPA rápida */}
+      {showAddModal && (
+        <CreateCapaModal
+          capa={newCapa}
+          setCapa={setNewCapa}
+          onSave={() => {
+            const nowIso = new Date().toISOString();
+            const created = normalizeCapaRecord({
+              ...newCapa,
+              id: newCapa.id || `CAPA-${Date.now()}`,
+              status: newCapa.status === 'draft' ? 'open' : newCapa.status || 'open',
+              createdAt: newCapa.createdAt || nowIso,
+              openedAt: newCapa.openedAt || nowIso
+            });
+            saveCapas([created, ...capas]);
+            setShowAddModal(false);
+            resetForm();
+            toast.success('Acción CAPA creada correctamente');
           }}
-          onDelete={() => deleteCapa(capa.id)}
-          isMobile={isMobile} />
-
-        )}
-                </div>
-      }
-
-            {/* Modal de Crear CAPA */}
-            {showAddModal &&
-      <CreateCapaModal
-        capa={newCapa}
-        setCapa={setNewCapa}
-        onSave={() => {
-          const nowIso = new Date().toISOString();
-          const created = normalizeCapaRecord({
-            ...newCapa,
-            id: newCapa.id || `CAPA-${Date.now()}`,
-            status: newCapa.status === 'draft' ? 'open' : newCapa.status || 'open',
-            createdAt: newCapa.createdAt || nowIso,
-            openedAt: newCapa.openedAt || nowIso
-          });
-          saveCapas([created, ...capas]);
-          setShowAddModal(false);
-          resetForm();
-          toast.success('Acción CAPA creada correctamente ✅');
-        }}
-        onClose={() => {
-          setShowAddModal(false);
-          resetForm();
-        }}
-        CAPA_TYPES={CAPA_TYPES}
-        CAPA_SOURCES={CAPA_SOURCES}
-        PRIORITY={PRIORITY}
-        ROOT_CAUSE_METHODS={ROOT_CAUSE_METHODS} />
-
-      }
-
-            {/* Modal de Detalle */}
-            {selectedCapa &&
-      <CapaDetailModal
-        capa={selectedCapa}
-        statusConfig={CAPA_STATUS[selectedCapa.status] || CAPA_STATUS.draft}
-        priorityConfig={PRIORITY[selectedCapa.priority] || PRIORITY.medium}
-        capaType={CAPA_TYPES.find((t) => t.id === selectedCapa.capaType)}
-        onClose={() => setSelectedCapa(null)}
-        onPreview={(item: any) => {
-          setSelectedCapa(null);
-          setPreviewItem(item);
-        }}
-        onPrint={handleDirectPrint}
-        onUpdateStatus={updateCapaStatus}
-        onVerifyEffectiveness={verifyEffectiveness}
-        CAPA_TYPES={CAPA_TYPES}
-        CAPA_SOURCES={CAPA_SOURCES}
-        CONTROL_HIERARCHY={CONTROL_HIERARCHY} />
-
-      }
-
-            {/* Modal de Vista Previa A4 */}
-            {previewItem && (
-      <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md">
-                <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
-                  <div className="flex items-center justify-between px-6 py-4 border-b border-slate-700/80 bg-slate-800/90 flex-wrap gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 bg-sky-500/20 text-sky-400 rounded-xl">
-                        <FileText size={20} />
-                      </div>
-                      <div>
-                        <h2 className="text-base font-extrabold text-white m-0">Vista Previa A4 — Acción CAPA</h2>
-                        <p className="text-xs text-slate-400 m-0">{previewItem.title || previewItem.id}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleDirectPrint(previewItem)}
-                        className="flex items-center gap-2 px-4 py-2 text-xs font-extrabold text-white bg-sky-600 hover:bg-sky-500 rounded-xl transition-colors cursor-pointer border-none"
-                      >
-                        <Printer size={16} /> Imprimir / PDF
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPreviewItem(null)}
-                        className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer border-none bg-transparent"
-                        title="Cerrar vista previa"
-                      >
-                        <XCircle size={20} />
-                      </button>
-                    </div>
-                  </div>
-                  <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-950/60 flex justify-center">
-                    <div className="w-full max-w-[210mm] bg-white rounded-lg shadow-2xl overflow-hidden border border-slate-300 h-fit">
-                      <CAPAPdf data={previewItem} customId="capa-preview-modal-content" />
-                    </div>
-                  </div>
-                </div>
-              </div>
+          onClose={() => {
+            setShowAddModal(false);
+            resetForm();
+          }}
+          CAPA_TYPES={CAPA_TYPES}
+          CAPA_SOURCES={CAPA_SOURCES}
+          PRIORITY={PRIORITY}
+          ROOT_CAUSE_METHODS={ROOT_CAUSE_METHODS}
+        />
       )}
 
-            {/* Contenedor Offscreen para Impresión Directa */}
-            {printItem && (
-      <div className="ats-pdf-offscreen" aria-hidden="true">
-                <CAPAPdf data={printItem} customId="capa-manager-direct-print" />
-              </div>
+      {/* Modal de Detalle */}
+      {selectedCapa && (
+        <CapaDetailModal
+          capa={selectedCapa}
+          statusConfig={(CAPA_STATUS as any)[(selectedCapa as any).status] || CAPA_STATUS.draft}
+          priorityConfig={(PRIORITY as any)[(selectedCapa as any).priority] || PRIORITY.medium}
+          capaType={CAPA_TYPES.find((t) => t.id === (selectedCapa as any).capaType)}
+          onClose={() => setSelectedCapa(null)}
+          onPreview={(item: any) => {
+            setSelectedCapa(null);
+            setPreviewItem(item);
+          }}
+          onPrint={handleDirectPrint}
+          onUpdateStatus={updateCapaStatus}
+          onVerifyEffectiveness={verifyEffectiveness}
+          CAPA_TYPES={CAPA_TYPES}
+          CAPA_SOURCES={CAPA_SOURCES}
+          CONTROL_HIERARCHY={CONTROL_HIERARCHY}
+        />
       )}
 
-            {/* Modal de Acción */}
-            {showActionModal && currentCapaForAction &&
-      <CreateActionModal
-        capa={currentCapaForAction}
-        onSave={(action) => {
-          addAction(currentCapaForAction.id, action);
-          setShowActionModal(false);
-        }}
-        onClose={() => {
-          setShowActionModal(false);
-          setCurrentCapaForAction(null);
-        }}
-        CONTROL_HIERARCHY={CONTROL_HIERARCHY} />
+      {/* Modal de Vista Previa A4 */}
+      {previewItem && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 bg-black/70"
+          onClick={() => setPreviewItem(null)}
+        >
+          <div
+            className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--color-border)] bg-[var(--color-surface)] flex-wrap gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="p-2 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text-muted)]">
+                  <FileText size={18} />
+                </div>
+                <div className="min-w-0">
+                  <h2 className="text-sm font-bold text-[var(--color-text)] m-0">Vista Previa A4 — Acción CAPA</h2>
+                  <p className="text-xs text-[var(--color-text-muted)] m-0 truncate font-mono">{previewItem.id} · {previewItem.title || 'Sin título'}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleDirectPrint(previewItem)}
+                  style={{ boxShadow: 'none', padding: '0.5rem 0.9rem' }}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B0D10] bg-[#F59E0B] hover:bg-[#D97706] rounded-md transition-colors cursor-pointer border-none"
+                >
+                  <Printer size={15} /> Imprimir / PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewItem(null)}
+                  style={{ boxShadow: 'none', padding: '0.45rem' }}
+                  className="text-[var(--color-text-muted)] hover:text-[var(--color-text)] bg-transparent border border-[var(--color-border)] rounded-md transition-colors cursor-pointer"
+                  title="Cerrar vista previa"
+                >
+                  <XCircle size={18} />
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-[var(--color-background)] flex justify-center">
+              <div className="w-full max-w-[210mm] bg-white rounded-md overflow-hidden border border-[var(--color-border)] h-fit">
+                <CAPAPdf data={previewItem} customId="capa-preview-modal-content" />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
-      }
+      {/* Contenedor Offscreen para Impresión Directa */}
+      {printItem && (
+        <div className="ats-pdf-offscreen" aria-hidden="true">
+          <CAPAPdf data={printItem} customId="capa-manager-direct-print" />
+        </div>
+      )}
 
-            <ConfirmModal
+      {/* Modal de Acción */}
+      {showActionModal && currentCapaForAction && (
+        <CreateActionModal
+          capa={currentCapaForAction}
+          onSave={(action: any) => {
+            addAction(currentCapaForAction.id, action);
+            setShowActionModal(false);
+          }}
+          onClose={() => {
+            setShowActionModal(false);
+            setCurrentCapaForAction(null);
+          }}
+          CONTROL_HIERARCHY={CONTROL_HIERARCHY}
+        />
+      )}
+
+      <ConfirmModal
         isOpen={confirmModal.isOpen}
         onClose={() => setConfirmModal({ isOpen: false, payload: null })}
         onConfirm={executeDelete}
         title="¿Eliminar CAPA?"
         message="Esta acción no se puede deshacer."
-        iconEmoji="🗑️" />
-      
-        </div>);
-
+      />
+    </div>
+  );
 }
 
-// Componentes Auxiliares
-function StatCard({ icon, label, value, color, gradient, isMobile }: any) {
+// KPI Card uniforme (estándar Industrial Técnico)
+function KpiCard({ label, value, sub, dotColor, valueColor }: {
+  label: string;
+  value: number | string;
+  sub: string;
+  dotColor: string;
+  valueColor?: string;
+}) {
   return (
-    <div className="capa-stat-card bg-[var(--glass-bg)] backdrop-filter-[blur(20px)] border-[1px_solid_var(--glass-border)] shadow-sm rounded-[var(--radius-2xl)] relative overflow-[hidden] cursor-pointer" style={{
-      padding: isMobile ? '0.75rem' : '1.5rem',
-
-
-
-
-
-
-
-
-      display: isMobile ? 'flex' : 'block',
-      alignItems: isMobile ? 'center' : 'stretch',
-      gap: isMobile ? '0.75rem' : '0'
-    }}>
-            <div style={{
-
-
-
-
-
-        background: `radial-gradient(circle, ${color}33 0%, transparent 70%)`
-
-
-      }} className="absolute top-[-30px] right-[-30px] w-[120px] h-[120px] rounded-[50%] pointer-events-" />
-            <div style={{ marginBottom: isMobile ? '0' : '1rem' }} className="flex items-center gap-[0.75rem] shrink-0">
-                <div style={{
-          width: isMobile ? '40px' : '48px',
-          height: isMobile ? '40px' : '48px',
-          background: gradient,
-
-
-
-
-          boxShadow: `0 8px 24px ${color}30`
-        }} className="rounded-[var(--radius-xl)] flex items-center justify-center">
-                    {React.cloneElement(icon as any, { color: '#ffffff', size: isMobile ? 20 : 22 })}
-                </div>
-            </div>
-            <div className="min-w-0 flex-[1]">
-                <div style={{
-          fontSize: isMobile ? '0.75rem' : '0.8rem'
-
-
-
-
-
-
-
-        }} className="font-[700] text-[var(--color-text-muted)] uppercase tracking-wider truncate">
-                    {label}
-                </div>
-                <div style={{
-          fontSize: isMobile ? '1.5rem' : '2.25rem',
-
-
-
-
-          marginTop: isMobile ? '0.2rem' : '0'
-        }} className="font-[900] text-[var(--color-text)] leading-tight tracking-wider">
-                    {value}
-                </div>
-            </div>
-        </div>);
-
+    <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+      <div className="flex items-center gap-2 mb-1.5">
+        <span
+          className="inline-block w-2 h-2 rounded-full shrink-0"
+          style={{ backgroundColor: dotColor }}
+        />
+        <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] truncate">
+          {label}
+        </span>
+      </div>
+      <div
+        className="text-2xl font-bold leading-tight text-[var(--color-text)]"
+        style={valueColor ? { color: valueColor } : undefined}
+      >
+        {value}
+      </div>
+      <div className="text-xs text-[var(--color-text-muted)] mt-1 truncate">{sub}</div>
+    </div>
+  );
 }
 
-function TabButton({ active, onClick, icon, label, count }) {
+function TabButton({ active, onClick, icon, label, count }: any) {
   return (
     <button
+      type="button"
       onClick={onClick}
       style={{
-
-
-
-
-        background: active ? 'var(--glass-thick)' : 'transparent',
-        color: active ? 'var(--color-primary)' : 'var(--color-text-muted)',
-        border: active ? '1px solid var(--glass-border-subtle)' : '1px solid transparent',
-
-
-
-
-
-        boxShadow: active ? 'var(--glass-shadow)' : 'none',
-        backdropFilter: active ? 'blur(10px)' : 'none'
-
-
-
-      }} className="flex items-center gap-[0.5rem] p-[0.6rem_1.25rem] rounded-[var(--radius-full)] cursor-pointer font-[800] text-[0.85rem] transition-[all_0.2s] flex-[1] justify-center min-w-0">
-      
-            {icon}
-            <span>{label}</span>
-            {count !== undefined &&
-      <span style={{
-
-        background: active ? 'rgba(var(--color-primary-rgb), 0.1)' : 'var(--color-background)',
-        color: active ? 'var(--color-primary)' : 'var(--color-text-muted)'
-
-
-
-
-      }} className="p-[0.15rem_0.4rem] rounded-[var(--radius-full)] text-[0.7rem] font-[900] ml-[0.25rem]">
-                    {count}
-                </span>
-      }
-        </button>);
-
+        boxShadow: 'none',
+        padding: '0.6rem 0.9rem',
+        borderBottom: active ? '2px solid #F59E0B' : '2px solid transparent',
+        borderRadius: 0
+      }}
+      className={`inline-flex items-center gap-2 bg-transparent border-x-0 border-t-0 cursor-pointer text-xs font-semibold whitespace-nowrap transition-colors ${
+        active ? 'text-[var(--color-text)]' : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+      }`}
+    >
+      {icon}
+      <span>{label}</span>
+      {count !== undefined && (
+        <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text-muted)]">
+          {count}
+        </span>
+      )}
+    </button>
+  );
 }
 
-function CapaCard({ capa, statusConfig, priorityConfig, capaType, onUpdateStatus, onView, onEdit, onPreview, onPrint, onShare, onAddAction, onDelete, isMobile }: any) {
+function CapaCard({
+  capa,
+  statusConfig,
+  priorityConfig,
+  capaType,
+  onUpdateStatus,
+  onView,
+  onEdit,
+  onPreview,
+  onPrint,
+  onShare,
+  onAddAction,
+  onDelete
+}: any) {
   const isOverdue = capa.dueDate && new Date(capa.dueDate) < new Date() && capa.status !== 'closed';
-  const daysUntilDue = capa.dueDate ? Math.ceil((new Date(capa.dueDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)) : null;
+  const daysUntilDue = capa.dueDate
+    ? Math.ceil((new Date(capa.dueDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))
+    : null;
+
+  const actions: TableActionItem[] = [
+    ...(capa.status === 'open'
+      ? [{
+          id: 'start',
+          label: 'Iniciar CAPA',
+          icon: <Clock size={15} />,
+          onClick: () => onUpdateStatus(capa.id, 'in_progress'),
+          highlight: true
+        }]
+      : []),
+    ...(capa.status === 'in_progress'
+      ? [{
+          id: 'add-action',
+          label: 'Agregar acción al plan',
+          icon: <Plus size={15} />,
+          onClick: onAddAction,
+          highlight: true
+        }]
+      : []),
+    { id: 'view', label: 'Ver detalles', icon: <Eye size={15} />, onClick: onView },
+    { id: 'pdf', label: 'Imprimir / PDF', icon: <Printer size={15} />, onClick: onPrint },
+    { id: 'preview', label: 'Vista previa A4', icon: <FileText size={15} />, onClick: onPreview },
+    { id: 'edit', label: 'Editar', icon: <Edit3 size={15} />, onClick: onEdit },
+    { id: 'share', label: 'Compartir', icon: <Share2 size={15} />, onClick: onShare },
+    { id: 'delete', label: 'Eliminar', icon: <Trash2 size={15} />, onClick: onDelete, danger: true }
+  ];
 
   return (
-    <div className="capa-card flex rounded-[var(--radius-2xl)]" style={{
-      padding: isMobile ? '1rem' : '1.25rem 1.5rem',
-
-      flexDirection: isMobile ? 'column' : 'row',
-      alignItems: isMobile ? 'stretch' : 'center',
-      gap: isMobile ? '1rem' : '1.25rem',
-
-      borderLeft: `5px solid ${isOverdue ? '#dc2626' : statusConfig.color}`
-    }}>
-            <div style={{ gap: isMobile ? '0.75rem' : '1.25rem' }} className="flex flex-[1] min-w-0 items-center">
-                {/* Priority & Type Icon */}
-                <div style={{
-          width: isMobile ? '44px' : '56px',
-          height: isMobile ? '44px' : '56px',
-          background: `${priorityConfig.color}10`,
-
-
-
-
-
-
-          border: `1.5px solid ${priorityConfig.color}40`,
-          boxShadow: `0 4px 12px ${priorityConfig.color}15`
-        }} className="rounded-[var(--radius-xl)] flex flex-col items-center justify-center shrink-0">
-                    <span style={{ fontSize: isMobile ? '1.25rem' : '1.5rem' }} className="leading-tight">{priorityConfig.icon}</span>
-                </div>
-
-            {/* Information */}
-            <div className="flex-[1] min-w-0">
-                <div className="flex items-center gap-[0.75rem] mb-[0.5rem] flex-wrap">
-                    <span className="text-[0.7rem] font-[900] text-[var(--color-primary)] bg-[rgba(var(--color-primary-rgb),_0.08)] p-[0.25rem_0.5rem] rounded-[var(--radius-md)] border-[1px_solid_rgba(var(--color-primary-rgb),_0.12)]">
-                        {capa.id}
-                    </span>
-                    <h3 className="m-[0] text-[1.1rem] font-[900] text-[var(--color-text)] truncate tracking-wider">
-
-
-
-
-
-
-
-
-              
-                        {capaType?.icon} {capa.title}
-                    </h3>
-                    <span style={{
-
-              background: statusConfig.bg,
+    <div
+      className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 transition-colors"
+      style={{ borderLeft: `3px solid ${isOverdue ? '#dc2626' : statusConfig.color}` }}
+    >
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+          <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text-muted)]">
+            {capa.id}
+          </span>
+          {capaType && (
+            <span className="font-mono text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text-muted)]">
+              {capaType.code || capaType.name}
+            </span>
+          )}
+          <span
+            className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded"
+            style={{
               color: statusConfig.color,
-
-
-
-
-
-              border: `1px solid ${statusConfig.color}25`
-            }} className="p-[0.3rem_0.75rem] rounded-[var(--radius-full)] text-[0.65rem] font-[900] uppercase tracking-wider">
-                        {statusConfig.label}
-                    </span>
-                    {isOverdue &&
-            <span className="p-[0.3rem_0.75rem] bg-[rgba(239,_68,_68,_0.08)] text-[#dc2626] rounded-[var(--radius-full)] text-[0.65rem] font-[900] flex items-center gap-[0.25rem] border-[1px_solid_rgba(239,_68,_68,_0.2)]">
-
-
-
-
-
-
-
-
-
-
-              
-                            <AlertTriangle size={11} />
-                            VENCIDA
-                        </span>
-            }
-                </div>
-                <div className="flex flex-wrap gap-[1rem] text-[0.8rem] text-[var(--color-text-muted)] font-[700]">
-
-
-
-
-
-
-            
-                    <span className="flex items-center gap-[0.35rem]">
-                        <User size={13} color="var(--color-primary)" />
-                        {capa.responsible || 'Sin asignar'}
-                    </span>
-                    <span className="flex items-center gap-[0.35rem]">
-                        <Calendar size={13} color="var(--color-primary)" />
-                        {capa.dueDate ? new Date(capa.dueDate).toLocaleDateString('es-AR') : 'Sin fecha'}
-                    </span>
-                    {daysUntilDue !== null && daysUntilDue >= 0 &&
-            <span style={{
-              color: daysUntilDue <= 3 ? '#dc2626' : daysUntilDue <= 7 ? '#f59e0b' : '#16a34a',
-
-
-              background: daysUntilDue <= 3 ? 'rgba(220, 38, 38, 0.08)' : daysUntilDue <= 7 ? 'rgba(245, 158, 11, 0.08)' : 'rgba(22, 163, 74, 0.08)'
-
-
-            }} className="font-[800] text-[0.75rem] p-[0.1rem_0.4rem] rounded-[var(--radius-sm)]">
-                            {daysUntilDue === 0 ? 'Vence hoy' : daysUntilDue === 1 ? 'Vence mañana' : `Vence en ${daysUntilDue} días`}
-                        </span>
-            }
-                </div>
-            </div>
-            </div>
-
-            {/* Acciones */}
-            <div style={{ borderTop: isMobile ? '1px solid var(--color-border)' : 'none', paddingTop: isMobile ? '0.75rem' : '0', flexWrap: isMobile ? 'wrap' : 'nowrap' }} className="flex gap-[0.4rem]">
-                <button
-          onClick={onEdit}
-          style={{
-            padding: isMobile ? '0.5rem 1rem' : '0.6rem',
-
-
-
-
-
-
-
-
-            flex: isMobile ? 1 : 'none'
-
-
-          }}
-          title="Editar" className="bg-[var(--color-background)] border-[1px_solid_var(--color-border)] rounded-[var(--radius-lg)] cursor-pointer text-[#6366f1] flex items-center justify-center gap-[0.5rem] font-[700]">
-          
-                    <Edit3 size={16} />
-                    {isMobile && 'Editar'}
-                </button>
-                {capa.status === 'open' &&
-        <button
-          onClick={() => onUpdateStatus(capa.id, 'in_progress')}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-          title="Iniciar" className="p-[0.6rem_0.85rem] bg-[linear-gradient(135deg,_#3b82f6,_#1d4ed8)] border-none rounded-[var(--radius-lg)] cursor-pointer text-[#fff] font-[800] text-[0.75rem] shadow-sm flex items-center gap-[0.25rem]">
-          
-                        <Clock size={14} />
-                        <span>Iniciar</span>
-                    </button>
-        }
-                {capa.status === 'in_progress' &&
-        <button
-          onClick={onAddAction}
-          style={{
-            padding: isMobile ? '0.5rem 1rem' : '0.6rem 0.85rem',
-
-
-
-
-
-
-
-
-
-
-            flex: isMobile ? 1 : 'none'
-
-
-          }} className="bg-[#3b82f6] border-none rounded-[var(--radius-lg)] cursor-pointer text-[#fff] font-[800] text-[0.75rem] flex items-center justify-center gap-[0.35rem] shadow-sm">
-          
-                        <Plus size={15} />
-                        <span>Acción</span>
-                    </button>
-        }
-        <button
-          onClick={onEdit}
-          title="Ver / Editar CAPA"
-          style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <Edit3 size={12} /> Editar
-        </button>
-
-        <button
-          onClick={onView}
-          title="Ver Detalles"
-          style={{ backgroundColor: '#2563eb', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <Eye size={12} /> Ver
-        </button>
-
-        <button
-          onClick={onShare}
-          title="Compartir CAPA"
-          style={{ backgroundColor: '#10b981', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <Share2 size={12} /> Compartir
-        </button>
-
-        <button
-          onClick={onDelete}
-          title="Eliminar CAPA"
-          style={{ backgroundColor: '#dc2626', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <Trash2 size={12} /> Eliminar
-        </button>
+              backgroundColor: `${statusConfig.color}14`,
+              border: `1px solid ${statusConfig.color}30`
+            }}
+          >
+            {statusConfig.label}
+          </span>
+          <span
+            className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded"
+            style={{
+              color: priorityConfig.color,
+              backgroundColor: `${priorityConfig.color}12`,
+              border: `1px solid ${priorityConfig.color}28`
+            }}
+          >
+            {priorityConfig.label}
+          </span>
+          {isOverdue && (
+            <span className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-red-500/10 text-red-600 border border-red-500/25 inline-flex items-center gap-1">
+              <AlertTriangle size={11} />
+              VENCIDA
+            </span>
+          )}
+        </div>
+
+        <h3 className="m-0 text-sm font-bold text-[var(--color-text)] truncate mb-1.5">
+          {capa.title}
+        </h3>
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--color-text-muted)]">
+          <span className="inline-flex items-center gap-1.5">
+            <User size={13} />
+            {capa.responsible || 'Sin asignar'}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Calendar size={13} />
+            {capa.dueDate ? new Date(capa.dueDate).toLocaleDateString('es-AR') : 'Sin fecha'}
+          </span>
+          {daysUntilDue !== null && daysUntilDue >= 0 && capa.status !== 'closed' && (
+            <span
+              className="font-mono text-[11px] font-semibold px-1.5 py-0.5 rounded"
+              style={{
+                color: daysUntilDue <= 3 ? '#dc2626' : daysUntilDue <= 7 ? '#d97706' : '#16a34a',
+                backgroundColor: daysUntilDue <= 3 ? 'rgba(220,38,38,0.08)' : daysUntilDue <= 7 ? 'rgba(217,119,6,0.08)' : 'rgba(22,163,74,0.08)'
+              }}
+            >
+              {daysUntilDue === 0 ? 'Vence hoy' : daysUntilDue === 1 ? 'Vence mañana' : `Vence en ${daysUntilDue}d`}
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="flex items-center justify-end pt-2 md:pt-0 border-t md:border-t-0 border-[var(--color-border)] shrink-0">
+        <TableActions actions={actions} />
       </div>
     </div>
   );
 }
 
-function EmptyState({ onAdd }) {
+// Modal de Crear CAPA rápida
+function CreateCapaModal({ capa, setCapa, onSave, onClose, CAPA_TYPES, CAPA_SOURCES, PRIORITY }: any) {
   return (
-    <div className="p-[4rem_2rem] text-center bg-[var(--gradient-card)] rounded-[var(--radius-2xl)] border-[2px_dashed_var(--color-border)]">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/65" onClick={onClose}>
+      <div
+        className="w-full max-w-[660px] max-h-[90vh] overflow-y-auto rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] p-6"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex justify-between items-center mb-5 pb-3 border-b border-[var(--color-border)]">
+          <h2 className="m-0 text-base font-bold text-[var(--color-text)] flex items-center gap-2">
+            <RefreshCw size={18} className="text-[#F59E0B]" />
+            Nueva Acción CAPA
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            style={{ boxShadow: 'none', padding: '0.35rem' }}
+            className="bg-transparent border border-[var(--color-border)] rounded-md cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
+          >
+            <XCircle size={18} />
+          </button>
+        </div>
 
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="sm:col-span-2">
+            <label style={labelStyle}>Título *</label>
+            <input
+              type="text"
+              value={capa.title}
+              onChange={(e) => setCapa({ ...capa, title: e.target.value })}
+              style={inputStyle}
+              placeholder="Ej: Fugas detectadas en sector de químicos"
+            />
+          </div>
+          <div>
+            <label style={labelStyle}>Tipo de Acción *</label>
+            <select
+              value={capa.capaType}
+              onChange={(e) => setCapa({ ...capa, capaType: e.target.value })}
+              style={inputStyle}
+            >
+              {CAPA_TYPES.map((t: any) => (
+                <option key={t.id} value={t.id}>{t.name}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label style={labelStyle}>Origen</label>
+            <select
+              value={capa.source}
+              onChange={(e) => setCapa({ ...capa, source: e.target.value })}
+              style={inputStyle}
+            >
+              {CAPA_SOURCES.map((s: any) => (
+                <option key={s.id} value={s.id}>{s.name}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label style={labelStyle}>Prioridad</label>
+            <select
+              value={capa.priority}
+              onChange={(e) => setCapa({ ...capa, priority: e.target.value })}
+              style={inputStyle}
+            >
+              {Object.entries(PRIORITY).map(([k, v]: [string, any]) => (
+                <option key={k} value={k}>{v.label} ({v.days} días)</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label style={labelStyle}>Fecha Límite</label>
+            <input
+              type="date"
+              value={capa.dueDate}
+              onChange={(e) => setCapa({ ...capa, dueDate: e.target.value })}
+              style={inputStyle}
+            />
+          </div>
+          <div>
+            <label style={labelStyle}>Responsable</label>
+            <input
+              type="text"
+              value={capa.responsible}
+              onChange={(e) => setCapa({ ...capa, responsible: e.target.value })}
+              style={inputStyle}
+              placeholder="Nombre del responsable"
+            />
+          </div>
+          <div>
+            <label style={labelStyle}>Proceso Relacionado</label>
+            <input
+              type="text"
+              value={capa.relatedProcess}
+              onChange={(e) => setCapa({ ...capa, relatedProcess: e.target.value })}
+              style={inputStyle}
+              placeholder="Ej: Gestión de Compras"
+            />
+          </div>
+        </div>
 
+        <div className="mt-4">
+          <label style={labelStyle}>Descripción del Problema *</label>
+          <textarea
+            value={capa.problemStatement}
+            onChange={(e) => setCapa({ ...capa, problemStatement: e.target.value })}
+            style={{ ...inputStyle, minHeight: '80px' }}
+            placeholder="Describí claramente el problema o no conformidad detectada..."
+          />
+        </div>
+        <div className="mt-3">
+          <label style={labelStyle}>Descripción Adicional</label>
+          <textarea
+            value={capa.description}
+            onChange={(e) => setCapa({ ...capa, description: e.target.value })}
+            style={{ ...inputStyle, minHeight: '60px' }}
+            placeholder="Información complementaria..."
+          />
+        </div>
 
-
-
-      
-            <div className="w-[80px] h-[80px] m-[0_auto_1.5rem] bg-[var(--color-background)] rounded-[50%] flex items-center justify-center">
-
-
-
-
-
-
-
-
-        
-                <RefreshCw size={40} color="var(--color-text-muted)" />
-            </div>
-            <h3 className="m-[0_0_0.5rem_0] text-[1.25rem] font-[800] text-[var(--color-text)]">
-
-
-
-
-        
-                Sin CAPA Registradas
-            </h3>
-            <p className="m-[0_0_1.5rem_0] text-[var(--color-text-muted)] text-[0.95rem]">
-
-
-
-        
-                Creá Acciones Correctivas/Preventivas para mejora continua
-            </p>
-            <button
-        onClick={onAdd}
-        className="btn-primary w-[auto] m-[0]">
-
-        
-                <Plus size={20} className="mr-[0.5rem]" />
-                Primera CAPA
-            </button>
-        </div>);
-
-}
-
-// Modal de Crear CAPA
-function CreateCapaModal({ capa, setCapa, onSave, onClose, CAPA_TYPES, CAPA_SOURCES, PRIORITY, ROOT_CAUSE_METHODS }) {
-  return (
-    <div className="modal-fullscreen-overlay modal-overlay-glass" onClick={onClose}>
-            <div className="modal-fullscreen-content modal-glass max-w-[680px] p-[2rem] border-[1px_solid_var(--glass-border)]" onClick={(e) => e.stopPropagation()}>
-                <div className="flex justify-between items-center mb-[1.5rem] pb-[1rem] border-b border-[var(--color-border)]">
-                    <h2 className="m-[0] text-[1.4rem] font-[900] text-[var(--color-text)] flex items-center gap-[0.5rem]">
-                        <RefreshCw size={20} className="animate-spin-slow" color="var(--color-primary)" />
-                        Nueva Acción CAPA
-                    </h2>
-                    <button onClick={onClose} className="p-[0.4rem] bg-[rgba(239,_68,_68,_0.08)] border-none rounded-[var(--radius-md)] cursor-pointer text-[#ef4444] flex items-center justify-center"><XCircle size={20} /></button>
-                </div>
-                <div className="grid grid-template-columns-[1fr_1fr] gap-[1.25rem]">
-                    <div className="grid-column-[1_/_-1]">
-                        <label className="block mb-2 text-sm font-semibold text-slate-400">Título *</label>
-                        <input type="text" value={capa.title} onChange={(e) => setCapa({ ...capa, title: e.target.value })} className="capa-focus-glow bg-[var(--color-background)] border-[1px_solid_var(--glass-border-subtle)]" style={{ ...inputStyle }} placeholder="Ej: Fugas detectadas en sector de químicos" />
-                    </div>
-                    <div>
-                        <label className="block mb-2 text-sm font-semibold text-slate-400">Tipo de Acción *</label>
-                        <select value={capa.capaType} onChange={(e) => setCapa({ ...capa, capaType: e.target.value })} className="capa-focus-glow bg-[var(--color-background)] border-[1px_solid_var(--glass-border-subtle)]" style={{ ...inputStyle }}>
-                            {CAPA_TYPES.map((t) => <option key={t.id} value={t.id}>{t.icon} {t.name}</option>)}
-                        </select>
-                    </div>
-                    <div>
-                        <label className="block mb-2 text-sm font-semibold text-slate-400">Origen</label>
-                        <select value={capa.source} onChange={(e) => setCapa({ ...capa, source: e.target.value })} className="capa-focus-glow bg-[var(--color-background)] border-[1px_solid_var(--glass-border-subtle)]" style={{ ...inputStyle }}>
-                            {CAPA_SOURCES.map((s) => <option key={s.id} value={s.id}>{s.icon} {s.name}</option>)}
-                        </select>
-                    </div>
-                    <div>
-                        <label className="block mb-2 text-sm font-semibold text-slate-400">Prioridad</label>
-                        <select value={capa.priority} onChange={(e) => setCapa({ ...capa, priority: e.target.value })} className="capa-focus-glow bg-[var(--color-background)] border-[1px_solid_var(--glass-border-subtle)]" style={{ ...inputStyle }}>
-                            {Object.entries(PRIORITY).map(([k, v]: [string, any]) => <option key={k} value={k}>{v.icon} {v.label} ({v.days} días)</option>)}
-                        </select>
-                    </div>
-                    <div>
-                        <label className="block mb-2 text-sm font-semibold text-slate-400">Fecha Límite</label>
-                        <input type="date" value={capa.dueDate} onChange={(e) => setCapa({ ...capa, dueDate: e.target.value })} className="capa-focus-glow bg-[var(--color-background)] border-[1px_solid_var(--glass-border-subtle)]" style={{ ...inputStyle }} />
-                    </div>
-                    <div>
-                        <label className="block mb-2 text-sm font-semibold text-slate-400">Responsable</label>
-                        <input type="text" value={capa.responsible} onChange={(e) => setCapa({ ...capa, responsible: e.target.value })} className="capa-focus-glow bg-[var(--color-background)] border-[1px_solid_var(--glass-border-subtle)]" style={{ ...inputStyle }} placeholder="Nombre del responsable" />
-                    </div>
-                    <div>
-                        <label className="block mb-2 text-sm font-semibold text-slate-400">Proceso Relacionado</label>
-                        <input type="text" value={capa.relatedProcess} onChange={(e) => setCapa({ ...capa, relatedProcess: e.target.value })} className="capa-focus-glow bg-[var(--color-background)] border-[1px_solid_var(--glass-border-subtle)]" style={{ ...inputStyle }} placeholder="Ej: Gestión de Compras" />
-                    </div>
-                </div>
-                <div className="mt-[1.25rem]">
-                    <label className="block mb-2 text-sm font-semibold text-slate-400">Descripción del Problema *</label>
-                    <textarea value={capa.problemStatement} onChange={(e) => setCapa({ ...capa, problemStatement: e.target.value })} className="capa-focus-glow min-h-[80px] bg-[var(--color-background)] border-[1px_solid_var(--glass-border-subtle)] pt-[0.75rem]" style={{ ...inputStyle }} placeholder="Describí claramente el problema o no conformidad detectada..." />
-                </div>
-                <div className="mt-[1rem]">
-                    <label className="block mb-2 text-sm font-semibold text-slate-400">Descripción Adicional</label>
-                    <textarea value={capa.description} onChange={(e) => setCapa({ ...capa, description: e.target.value })} className="capa-focus-glow min-h-[60px] bg-[var(--color-background)] border-[1px_solid_var(--glass-border-subtle)] pt-[0.75rem]" style={{ ...inputStyle }} placeholder="Información complementaria..." />
-                </div>
-                <div className="flex gap-[1rem] mt-[1.75rem] pt-[1.25rem] border-t border-[var(--color-border)]">
-                    <button onClick={onClose} className="flex-[1] p-[0.85rem] bg-[transparent] border-[1px_solid_var(--glass-border)] rounded-[var(--radius-lg)] text-[var(--color-text-muted)] font-[800] cursor-pointer transition-[all_0.2s]">Cancelar</button>
-                    <button onClick={onSave} className="btn-primary flex-[1] m-[0] p-[0.85rem] font-[800]">Crear CAPA</button>
-                </div>
-            </div>
-        </div>);
-
+        <div className="flex gap-3 mt-6 pt-4 border-t border-[var(--color-border)]">
+          <button
+            type="button"
+            onClick={onClose}
+            style={{ boxShadow: 'none' }}
+            className="flex-1 py-2.5 bg-transparent border border-[var(--color-border)] rounded-md text-[var(--color-text)] text-sm font-semibold cursor-pointer"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            onClick={onSave}
+            style={{ boxShadow: 'none' }}
+            className="flex-1 py-2.5 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none rounded-md text-sm font-bold cursor-pointer"
+          >
+            Crear CAPA
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 // Modal de Detalle
-function CapaDetailModal({ capa, statusConfig, priorityConfig, capaType, onClose, onPreview, onPrint, onUpdateStatus, CAPA_TYPES, CAPA_SOURCES, CONTROL_HIERARCHY, onVerifyEffectiveness }: any) {
+function CapaDetailModal({
+  capa,
+  statusConfig,
+  priorityConfig,
+  capaType,
+  onClose,
+  onPreview,
+  onPrint,
+  onUpdateStatus,
+  CAPA_SOURCES,
+  onVerifyEffectiveness
+}: any) {
   const [showTimeline, setShowTimeline] = useState(false);
   const isOverdue = capa.dueDate && new Date(capa.dueDate) < new Date() && capa.status !== 'closed';
 
   return (
-    <div className="modal-fullscreen-overlay modal-overlay-glass" onClick={onClose}>
-            <div className="modal-fullscreen-content modal-glass max-w-[720px] p-[0] border-[1px_solid_var(--glass-border)] overflow-[hidden]" onClick={(e) => e.stopPropagation()}>
-                {/* Header */}
-                <div style={{ background: `linear-gradient(135deg, ${statusConfig.bg}, rgba(var(--color-surface-rgb), 0.95))`, borderBottom: `2.5px solid ${statusConfig.color}` }} className="p-[1.5rem_2rem] flex justify-between items-center">
-                    <div className="flex items-center gap-4">
-                        <div style={{ background: `linear-gradient(135deg, ${priorityConfig.color}, ${priorityConfig.color}cc)`, boxShadow: `0 8px 20px ${priorityConfig.color}25` }} className="w-[56px] h-[56px] rounded-[var(--radius-xl)] flex flex-col items-center justify-center text-[#fff]">
-                            <span className="text-[1.75rem] leading-tight">{priorityConfig.icon}</span>
-                        </div>
-                        <div>
-                            <div className="flex items-center gap-[0.5rem] mb-[0.25rem] flex-wrap">
-                                <span className="text-[0.65rem] font-[900] text-[var(--color-primary)] bg-[rgba(var(--color-primary-rgb),_0.08)] p-[0.25rem_0.5rem] rounded-[var(--radius-md)] border-[1px_solid_rgba(var(--color-primary-rgb),_0.15)]">{capa.id}</span>
-                                <h2 className="m-[0] text-[1.3rem] font-[900] text-[var(--color-text)] tracking-wider">{capaType?.icon} {capa.title}</h2>
-                            </div>
-                            <p className="m-[0] text-[var(--color-text-muted)] text-[0.8rem] font-[700]">{capaType?.name} • {statusConfig.label}</p>
-                        </div>
-                    </div>
-                    <button onClick={onClose} className="p-[0.4rem] bg-[rgba(239,_68,_68,_0.08)] border-none rounded-[var(--radius-md)] cursor-pointer text-[#ef4444] flex items-center justify-center"><XCircle size={22} /></button>
-                </div>
-
-                <div className="p-[2rem] max-h-[85vh] overflow-y-auto">
-                    {/* Info Grid */}
-                    <div className="grid grid-template-columns-[1fr_1fr] gap-[1.25rem] mb-[1.75rem] p-[1rem_1.25rem] bg-[var(--color-background)] border-[1px_solid_var(--glass-border-subtle)] rounded-[var(--radius-xl)]">
-                        <InfoDetail label="Origen" value={capa.source ? CAPA_SOURCES.find((s) => s.id === capa.source)?.name : '-'} />
-                        <InfoDetail label="Responsable" value={capa.responsible || '-'} />
-                        <InfoDetail label="Prioridad" value={<span style={{ color: priorityConfig.color }} className="font-[900]">{priorityConfig.icon} {priorityConfig.label}</span>} />
-                        <InfoDetail label="Fecha Límite" value={capa.dueDate ? new Date(capa.dueDate).toLocaleDateString('es-AR') : '-'} />
-                        {isOverdue && <InfoDetail label="Estado" value={<span className="text-[#dc2626] font-[900]">⚠️ VENCIDA</span>} />}
-                    </div>
-
-                    {/* Problem Statement */}
-                    <div className="mb-[1.75rem]">
-                        <h3 className="text-[0.8rem] font-[800] mb-[0.5rem] uppercase text-[var(--color-text-muted)] tracking-wider">Declaración del Problema</h3>
-                        <div className="p-[1.25rem] bg-[rgba(239,_68,_68,_0.03)] border-[1px_solid_rgba(239,_68,_68,_0.12)] rounded-[var(--radius-xl)]">
-                            <p className="m-[0] text-[0.9rem] text-[var(--color-text)] leading-tight font-[600]">{capa.problemStatement || 'No especificado'}</p>
-                        </div>
-                    </div>
-
-                    {/* Root Cause Analysis (5 Whys Preview) */}
-                    {capa.rootCause && (capa.rootCause.why1 || capa.rootCause.finalCause) &&
-          <div className="mb-[1.75rem]">
-                            <h3 className="text-[0.8rem] font-[800] mb-[0.75rem] uppercase text-[var(--color-text-muted)] tracking-wider">Análisis de Causa Raíz (5 Porqués)</h3>
-                            <div className="capa-why-container">
-                                <div className="capa-why-timeline" />
-                                {[1, 2, 3, 4, 5].map((num) => capa.rootCause[`why${num}`] &&
-              <div key={num} className="capa-why-node">
-                                        <div className="capa-why-badge">{num}</div>
-                                        <div className="font-[800] text-[var(--color-primary)] uppercase text-[0.7rem] mb-[0.15rem]">{num}° Porqué</div>
-                                        <div className="text-[0.85rem] font-[600] text-[var(--color-text)]">{capa.rootCause[`why${num}`]}</div>
-                                    </div>
-              )}
-                                {capa.rootCause.finalCause &&
-              <div className="capa-why-node capa-why-final-container mt-[0.5rem]">
-                                        <div className="capa-why-badge bg-[#10b981] border-color-[#10b981] text-[#fff]">✓</div>
-                                        <div className="text-[0.7rem] font-[900] text-[#10b981] uppercase mb-[0.15rem] tracking-wider">Causa Raíz Final</div>
-                                        <div className="text-[0.95rem] font-[800] text-[var(--color-text)]">{capa.rootCause.finalCause}</div>
-                                    </div>
-              }
-                            </div>
-                        </div>
-          }
-
-                    {/* Actions */}
-                    {capa.actions && capa.actions.length > 0 &&
-          <div className="mb-[1.75rem]">
-                            <h3 className="text-[0.8rem] font-[800] mb-[0.75rem] uppercase text-[var(--color-text-muted)] tracking-wider">Acciones del Plan ({capa.actions.length})</h3>
-                            <div className="flex flex-col gap-[0.6rem]">
-                                {capa.actions.map((action, idx) =>
-              <div key={action.id} style={{ background: action.status === 'completed' ? 'rgba(16, 185, 129, 0.04)' : 'var(--color-background)', border: `1px solid ${action.status === 'completed' ? '#10b981' : 'var(--glass-border-subtle)'}` }} className="p-[0.85rem_1.25rem] rounded-[var(--radius-xl)] shadow-sm">
-                                        <div className="flex items-center gap-[0.75rem]">
-                                            <div style={{ background: action.status === 'completed' ? '#10b981' : 'rgba(var(--color-primary-rgb), 0.1)', color: action.status === 'completed' ? '#fff' : 'var(--color-primary)' }} className="w-[28px] h-[28px] rounded-[50%] flex items-center text-[0.8rem] font-[900] shrink-0 justify-center">{idx + 1}</div>
-                                            <div className="flex-[1] min-w-0">
-                                                <div className="text-[0.9rem] font-[800] text-[var(--color-text)] truncate">{action.description}</div>
-                                                <div className="text-[0.75rem] text-[var(--color-text-muted)] font-[600]">Responsable: {action.responsible || 'N/A'} • Vence: {action.dueDate ? new Date(action.dueDate).toLocaleDateString('es-AR') : 'N/A'}</div>
-                                            </div>
-                                            <span style={{ background: action.status === 'completed' ? 'rgba(16, 185, 129, 0.1)' : 'rgba(245, 158, 11, 0.1)', color: action.status === 'completed' ? '#10b981' : '#f59e0b', border: `1px solid ${action.status === 'completed' ? '#10b98130' : '#f59e0b30'}` }} className="p-[0.25rem_0.6rem] rounded-[var(--radius-full)] text-[0.65rem] font-[900]">{action.status === 'completed' ? 'COMPLETADA' : 'PENDIENTE'}</span>
-                                        </div>
-                                    </div>
-              )}
-                            </div>
-                        </div>
-          }
-
-                    {/* Timeline */}
-                    {capa.timeline && capa.timeline.length > 0 &&
-          <div className="mb-[1.75rem]">
-                            <button onClick={() => setShowTimeline(!showTimeline)} className="flex items-center gap-[0.5rem] bg-[none] border-none cursor-pointer text-[var(--color-primary)] font-[800] text-[0.85rem] outline-[none]">
-                                <Clock size={16} />
-                                <span>{showTimeline ? 'Ocultar' : 'Ver'} Historial del Proceso ({capa.timeline.length})</span>
-                            </button>
-                            {showTimeline &&
-            <div className="mt-[0.75rem] p-[1.25rem] bg-[var(--color-background)] border-[1px_solid_var(--glass-border-subtle)] rounded-[var(--radius-xl)]">
-                                    {capa.timeline.map((event, idx) =>
-              <div key={idx} style={{ borderBottom: idx < capa.timeline.length - 1 ? '1px solid var(--glass-border-subtle)' : 'none' }} className="flex gap-[0.75rem] mb-[0.75rem] pb-[0.75rem]">
-                                            <div className="w-[10px] h-[10px] bg-[var(--color-primary)] rounded-[50%] mt-[5px] shrink-0 shadow-sm" />
-                                            <div>
-                                                <div className="text-[0.85rem] font-[700] text-[var(--color-text)]">{event.event}</div>
-                                                <div className="text-[0.75rem] text-[var(--color-text-muted)] font-[600]">{new Date(event.date).toLocaleString()} • {event.user}</div>
-                                            </div>
-                                        </div>
-              )}
-                                </div>
-            }
-                        </div>
-          }
-
-                    {/* Verificación de Eficacia */}
-                    {capa.status === 'closed' &&
-          <div style={{ background: capa.effectivenessVerified ? 'rgba(16, 185, 129, 0.05)' : 'rgba(245, 158, 11, 0.05)', border: `1px solid ${capa.effectivenessVerified ? 'rgba(16, 185, 129, 0.2)' : 'rgba(245, 158, 11, 0.2)'}` }} className="mb-[1.75rem] p-[1.25rem] rounded-[var(--radius-xl)]">
-                            <div className="flex justify-between items-center">
-                                <div>
-                                    <h3 style={{ color: capa.effectivenessVerified ? '#10b981' : '#f59e0b' }} className="text-[0.9rem] font-[800] m-[0_0_0.25rem]">
-                                        {capa.effectivenessVerified ? 'Eficacia Verificada' : 'Eficacia Pendiente de Verificación'}
-                                    </h3>
-                                    {capa.effectivenessVerified &&
-                <div className="text-[0.75rem] text-[var(--color-text-muted)] font-[600]">
-                                            Verificado el {new Date(capa.effectivenessVerificationDate || capa.closedAt).toLocaleDateString('es-AR')}
-                                        </div>
-                }
-                                </div>
-                                {!capa.effectivenessVerified &&
-              <button onClick={() => onVerifyEffectiveness(capa.id)} className="btn-primary m-[0] p-[0.6rem_1rem] bg-[linear-gradient(135deg,_#10b981,_#059669)] text-[0.8rem]">
-                                        Verificar Eficacia
-                                    </button>
-              }
-                            </div>
-                        </div>
-          }
-
-                    {/* Status Change Buttons */}
-                    <div className="flex gap-[0.5rem] flex-wrap mb-[1.5rem] border-t border-[var(--color-border)] pt-[1.5rem]">
-                        {capa.status === 'draft' && <button onClick={() => onUpdateStatus(capa.id, 'open')} className="btn-primary flex-[auto] m-[0] p-[0.75rem_1.25rem] font-[800]">Abrir CAPA</button>}
-                        {capa.status === 'open' && <button onClick={() => onUpdateStatus(capa.id, 'in_progress')} className="btn-primary flex-[auto] m-[0] p-[0.75rem_1.25rem] bg-[linear-gradient(135deg,_#3b82f6,_#2563eb)] font-[800]">Iniciar</button>}
-                        {capa.status === 'in_progress' && <button onClick={() => onUpdateStatus(capa.id, 'review')} className="btn-primary flex-[auto] m-[0] p-[0.75rem_1.25rem] bg-[linear-gradient(135deg,_#8b5cf6,_#7c3aed)] font-[800]">Enviar a Revisión</button>}
-                        {capa.status === 'review' && <button onClick={() => onUpdateStatus(capa.id, 'completed')} className="btn-primary flex-[auto] m-[0] p-[0.75rem_1.25rem] bg-[linear-gradient(135deg,_#16a34a,_#059669)] font-[800]">Completar</button>}
-                        {capa.status === 'completed' && <button onClick={() => onUpdateStatus(capa.id, 'closed')} className="btn-primary flex-[auto] m-[0] p-[0.75rem_1.25rem] bg-[linear-gradient(135deg,_#059669,_#047857)] font-[800]">Cerrar CAPA</button>}
-                    </div>
-
-                    <div className="flex gap-[0.75rem] mb-[1rem]">
-                        <button
-                          type="button"
-                          onClick={() => onPreview?.(capa)}
-                          className="flex-1 p-[0.75rem] bg-sky-600 hover:bg-sky-500 text-white rounded-[var(--radius-lg)] font-[800] text-[0.85rem] flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-md"
-                        >
-                          <Eye size={16} /> Vista Previa A4
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onPrint?.(capa)}
-                          className="flex-1 p-[0.75rem] bg-slate-700 hover:bg-slate-600 text-white rounded-[var(--radius-lg)] font-[800] text-[0.85rem] flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-md"
-                        >
-                          <Printer size={16} /> Imprimir / PDF
-                        </button>
-                    </div>
-
-                    <button onClick={onClose} className="w-[100%] p-[0.85rem] bg-[var(--color-surface)] border-[1px_solid_var(--glass-border)] rounded-[var(--radius-lg)] text-[var(--color-text)] font-[800] cursor-pointer transition-[all_0.2s]">Cerrar Vista</button>
-                </div>
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/65" onClick={onClose}>
+      <div
+        className="w-full max-w-[720px] max-h-[90vh] flex flex-col rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header plano */}
+        <div
+          className="px-6 py-4 border-b border-[var(--color-border)] flex justify-between items-start gap-4"
+          style={{ borderTop: `3px solid ${statusConfig.color}` }}
+        >
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 mb-1 flex-wrap">
+              <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text-muted)]">
+                {capa.id}
+              </span>
+              <span
+                className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded"
+                style={{ color: statusConfig.color, backgroundColor: `${statusConfig.color}14` }}
+              >
+                {statusConfig.label}
+              </span>
+              <span
+                className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded"
+                style={{ color: priorityConfig.color, backgroundColor: `${priorityConfig.color}14` }}
+              >
+                {priorityConfig.label}
+              </span>
             </div>
-        </div>);
+            <h2 className="m-0 text-base font-bold text-[var(--color-text)]">{capa.title}</h2>
+            <p className="m-0 text-xs text-[var(--color-text-muted)] mt-0.5">{capaType?.name || 'Acción CAPA'}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            style={{ boxShadow: 'none', padding: '0.35rem' }}
+            className="bg-transparent border border-[var(--color-border)] rounded-md cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-text)] shrink-0"
+          >
+            <XCircle size={18} />
+          </button>
+        </div>
 
+        <div className="p-6 overflow-y-auto flex-1">
+          {/* Info Grid */}
+          <div className="grid grid-cols-2 gap-4 mb-5 p-4 bg-[var(--color-background)] border border-[var(--color-border)] rounded-lg">
+            <InfoDetail label="Origen" value={capa.source ? CAPA_SOURCES.find((s: any) => s.id === capa.source)?.name || capa.source : '-'} />
+            <InfoDetail label="Responsable" value={capa.responsible || '-'} />
+            <InfoDetail label="Prioridad" value={<span style={{ color: priorityConfig.color }} className="font-bold">{priorityConfig.label}</span>} />
+            <InfoDetail label="Fecha Límite" value={capa.dueDate ? new Date(capa.dueDate).toLocaleDateString('es-AR') : '-'} />
+            {isOverdue && <InfoDetail label="Estado de Plazo" value={<span className="text-red-600 font-bold">VENCIDA</span>} />}
+          </div>
+
+          {/* Problem Statement */}
+          <div className="mb-5">
+            <h3 className="font-mono text-[11px] font-bold mb-2 uppercase text-[var(--color-text-muted)] tracking-wider">Declaración del Problema</h3>
+            <div className="p-3.5 bg-[var(--color-background)] border border-[var(--color-border)] rounded-lg">
+              <p className="m-0 text-sm text-[var(--color-text)] leading-relaxed">{capa.problemStatement || capa.description || 'No especificado'}</p>
+            </div>
+          </div>
+
+          {/* Root Cause Analysis */}
+          {capa.rootCause && (capa.rootCause.why1 || capa.rootCause.finalCause) && (
+            <div className="mb-5">
+              <h3 className="font-mono text-[11px] font-bold mb-2 uppercase text-[var(--color-text-muted)] tracking-wider">Análisis de Causa Raíz (5 Porqués)</h3>
+              <div className="flex flex-col gap-2">
+                {[1, 2, 3, 4, 5].map((num) => capa.rootCause[`why${num}`] && (
+                  <div key={num} className="p-3 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] flex items-start gap-3">
+                    <span className="font-mono text-xs font-bold w-6 h-6 rounded bg-[var(--color-surface)] border border-[var(--color-border)] flex items-center justify-center shrink-0 text-[var(--color-text)]">
+                      {num}
+                    </span>
+                    <div className="text-sm text-[var(--color-text)]">{capa.rootCause[`why${num}`]}</div>
+                  </div>
+                ))}
+                {capa.rootCause.finalCause && (
+                  <div className="p-3.5 rounded-md bg-[var(--color-background)] border border-[#16a34a]/40">
+                    <div className="font-mono text-[10px] font-bold text-[#16a34a] uppercase mb-1">Causa Raíz Final</div>
+                    <div className="text-sm font-semibold text-[var(--color-text)]">{capa.rootCause.finalCause}</div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Actions */}
+          {capa.actions && capa.actions.length > 0 && (
+            <div className="mb-5">
+              <h3 className="font-mono text-[11px] font-bold mb-2 uppercase text-[var(--color-text-muted)] tracking-wider">Acciones del Plan ({capa.actions.length})</h3>
+              <div className="flex flex-col gap-2">
+                {capa.actions.map((action: any, idx: number) => (
+                  <div key={action.id} className="p-3 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] flex items-center gap-3">
+                    <span className="font-mono text-xs font-bold w-6 h-6 rounded-full bg-[var(--color-surface)] border border-[var(--color-border)] flex items-center justify-center shrink-0">
+                      {idx + 1}
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-semibold text-[var(--color-text)] truncate">{action.description}</div>
+                      <div className="text-xs text-[var(--color-text-muted)]">
+                        Responsable: {action.responsible || 'N/A'} · Vence: {action.dueDate ? new Date(action.dueDate).toLocaleDateString('es-AR') : 'N/A'}
+                      </div>
+                    </div>
+                    <span
+                      className="font-mono text-[10px] font-bold px-2 py-0.5 rounded"
+                      style={{
+                        color: action.status === 'completed' ? '#16a34a' : '#d97706',
+                        backgroundColor: action.status === 'completed' ? 'rgba(22,163,74,0.1)' : 'rgba(217,119,6,0.1)'
+                      }}
+                    >
+                      {action.status === 'completed' ? 'COMPLETADA' : 'PENDIENTE'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Timeline */}
+          {capa.timeline && capa.timeline.length > 0 && (
+            <div className="mb-5">
+              <button
+                type="button"
+                onClick={() => setShowTimeline(!showTimeline)}
+                style={{ boxShadow: 'none', padding: 0 }}
+                className="inline-flex items-center gap-1.5 bg-transparent border-none cursor-pointer text-[var(--color-text)] font-semibold text-xs"
+              >
+                <Clock size={14} />
+                <span>{showTimeline ? 'Ocultar' : 'Ver'} historial del proceso ({capa.timeline.length})</span>
+              </button>
+              {showTimeline && (
+                <div className="mt-2.5 p-3.5 bg-[var(--color-background)] border border-[var(--color-border)] rounded-lg flex flex-col gap-2.5">
+                  {capa.timeline.map((event: any, idx: number) => (
+                    <div key={idx} className="flex gap-2.5 text-xs border-b last:border-b-0 border-[var(--color-border)] pb-2 last:pb-0">
+                      <span className="w-2 h-2 rounded-full bg-[#F59E0B] mt-1 shrink-0" />
+                      <div>
+                        <div className="font-semibold text-[var(--color-text)]">{event.event}</div>
+                        <div className="text-[var(--color-text-muted)]">{new Date(event.date).toLocaleString()} · {event.user}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Verificación de Eficacia */}
+          {capa.status === 'closed' && (
+            <div className="mb-5 p-4 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)] flex justify-between items-center gap-3 flex-wrap">
+              <div>
+                <h3
+                  className="text-sm font-bold m-0"
+                  style={{ color: capa.effectivenessVerified ? '#16a34a' : '#d97706' }}
+                >
+                  {capa.effectivenessVerified ? 'Eficacia Verificada' : 'Eficacia Pendiente de Verificación'}
+                </h3>
+                {capa.effectivenessVerified && (
+                  <div className="text-xs text-[var(--color-text-muted)] mt-0.5">
+                    Verificado el {new Date(capa.effectivenessVerificationDate || capa.closedAt).toLocaleDateString('es-AR')}
+                  </div>
+                )}
+              </div>
+              {!capa.effectivenessVerified && (
+                <button
+                  type="button"
+                  onClick={() => onVerifyEffectiveness(capa.id)}
+                  style={{ boxShadow: 'none' }}
+                  className="px-3.5 py-2 bg-[#16a34a] hover:bg-[#15803d] text-white border-none rounded-md text-xs font-bold cursor-pointer"
+                >
+                  Verificar Eficacia
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Acciones de flujo */}
+          <div className="flex gap-2.5 flex-wrap pt-4 border-t border-[var(--color-border)]">
+            {capa.status === 'draft' && (
+              <button type="button" onClick={() => onUpdateStatus(capa.id, 'open')} style={{ boxShadow: 'none' }} className="flex-1 py-2.5 px-4 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none rounded-md text-xs font-bold cursor-pointer">
+                Abrir CAPA
+              </button>
+            )}
+            {capa.status === 'open' && (
+              <button type="button" onClick={() => onUpdateStatus(capa.id, 'in_progress')} style={{ boxShadow: 'none' }} className="flex-1 py-2.5 px-4 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none rounded-md text-xs font-bold cursor-pointer">
+                Iniciar CAPA
+              </button>
+            )}
+            {capa.status === 'in_progress' && (
+              <button type="button" onClick={() => onUpdateStatus(capa.id, 'review')} style={{ boxShadow: 'none' }} className="flex-1 py-2.5 px-4 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none rounded-md text-xs font-bold cursor-pointer">
+                Enviar a Revisión
+              </button>
+            )}
+            {capa.status === 'review' && (
+              <button type="button" onClick={() => onUpdateStatus(capa.id, 'completed')} style={{ boxShadow: 'none' }} className="flex-1 py-2.5 px-4 bg-[#16a34a] hover:bg-[#15803d] text-white border-none rounded-md text-xs font-bold cursor-pointer">
+                Marcar Completada
+              </button>
+            )}
+            {capa.status === 'completed' && (
+              <button type="button" onClick={() => onUpdateStatus(capa.id, 'closed')} style={{ boxShadow: 'none' }} className="flex-1 py-2.5 px-4 bg-[#16a34a] hover:bg-[#15803d] text-white border-none rounded-md text-xs font-bold cursor-pointer">
+                Cerrar CAPA
+              </button>
+            )}
+          </div>
+
+          <div className="flex gap-2.5 mt-3">
+            <button
+              type="button"
+              onClick={() => onPreview?.(capa)}
+              style={{ boxShadow: 'none' }}
+              className="flex-1 py-2.5 px-3 bg-[var(--color-background)] hover:bg-[var(--color-border)]/40 text-[var(--color-text)] border border-[var(--color-border)] rounded-md font-semibold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Eye size={15} /> Vista Previa A4
+            </button>
+            <button
+              type="button"
+              onClick={() => onPrint?.(capa)}
+              style={{ boxShadow: 'none' }}
+              className="flex-1 py-2.5 px-3 bg-[var(--color-background)] hover:bg-[var(--color-border)]/40 text-[var(--color-text)] border border-[var(--color-border)] rounded-md font-semibold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Printer size={15} /> Imprimir / PDF
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 // Modal de Acción
-function CreateActionModal({ capa, onSave, onClose, CONTROL_HIERARCHY }) {
+function CreateActionModal({ onSave, onClose, CONTROL_HIERARCHY }: any) {
   const [action, setAction] = useState({ description: '', responsible: '', dueDate: '', controlType: '', expectedResult: '' });
 
   return (
-    <div className="modal-fullscreen-overlay modal-overlay-glass" onClick={onClose}>
-            <div className="modal-fullscreen-content modal-glass max-w-[580px] p-[2rem] border-[1px_solid_var(--glass-border)]" onClick={(e) => e.stopPropagation()}>
-                <div className="flex justify-between items-center mb-[1.5rem] pb-[1rem] border-b border-[var(--color-border)]">
-                    <h2 className="m-[0] text-[1.25rem] font-[900] text-[var(--color-text)] flex items-center gap-[0.5rem]">
-                        <Plus size={20} color="var(--color-primary)" />
-                        Nueva Acción en Plan
-                    </h2>
-                    <button onClick={onClose} className="p-[0.4rem] bg-[rgba(239,_68,_68,_0.08)] border-none rounded-[var(--radius-md)] cursor-pointer text-[#ef4444] flex items-center justify-center"><XCircle size={20} /></button>
-                </div>
-                <div className="mb-[1.25rem]">
-                    <label className="block mb-2 text-sm font-semibold text-slate-400">Descripción de la Acción *</label>
-                    <textarea value={action.description} onChange={(e) => setAction({ ...action, description: e.target.value })} className="capa-focus-glow min-h-[80px] bg-[var(--color-background)] border-[1px_solid_var(--glass-border-subtle)] pt-[0.75rem]" style={{ ...inputStyle }} placeholder="Describí la acción a implementar..." />
-                </div>
-                <div className="grid grid-template-columns-[1fr_1fr] gap-[1rem] mb-[1.25rem]">
-                    <div>
-                        <label className="block mb-2 text-sm font-semibold text-slate-400">Responsable</label>
-                        <input type="text" value={action.responsible} onChange={(e) => setAction({ ...action, responsible: e.target.value })} className="capa-focus-glow bg-[var(--color-background)] border-[1px_solid_var(--glass-border-subtle)]" style={{ ...inputStyle }} />
-                    </div>
-                    <div>
-                        <label className="block mb-2 text-sm font-semibold text-slate-400">Fecha Límite</label>
-                        <input type="date" value={action.dueDate} onChange={(e) => setAction({ ...action, dueDate: e.target.value })} className="capa-focus-glow bg-[var(--color-background)] border-[1px_solid_var(--glass-border-subtle)]" style={{ ...inputStyle }} />
-                    </div>
-                </div>
-                <div className="mb-6">
-                    <label className="block mb-2 text-sm font-semibold text-slate-400">Tipo de Control (Jerarquía)</label>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                        {CONTROL_HIERARCHY.map((ctrl) => {
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/65" onClick={onClose}>
+      <div
+        className="w-full max-w-[560px] rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] p-6"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex justify-between items-center mb-5 pb-3 border-b border-[var(--color-border)]">
+          <h2 className="m-0 text-base font-bold text-[var(--color-text)] flex items-center gap-2">
+            <Plus size={18} className="text-[#F59E0B]" />
+            Nueva Acción en Plan
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            style={{ boxShadow: 'none', padding: '0.35rem' }}
+            className="bg-transparent border border-[var(--color-border)] rounded-md cursor-pointer text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
+          >
+            <XCircle size={18} />
+          </button>
+        </div>
+
+        <div className="mb-4">
+          <label style={labelStyle}>Descripción de la Acción *</label>
+          <textarea
+            value={action.description}
+            onChange={(e) => setAction({ ...action, description: e.target.value })}
+            style={{ ...inputStyle, minHeight: '80px' }}
+            placeholder="Describí la acción a implementar..."
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+          <div>
+            <label style={labelStyle}>Responsable</label>
+            <input
+              type="text"
+              value={action.responsible}
+              onChange={(e) => setAction({ ...action, responsible: e.target.value })}
+              style={inputStyle}
+            />
+          </div>
+          <div>
+            <label style={labelStyle}>Fecha Límite</label>
+            <input
+              type="date"
+              value={action.dueDate}
+              onChange={(e) => setAction({ ...action, dueDate: e.target.value })}
+              style={inputStyle}
+            />
+          </div>
+        </div>
+
+        <div className="mb-6">
+          <label style={labelStyle}>Jerarquía de Control</label>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {CONTROL_HIERARCHY.map((ctrl: any) => {
               const isActive = action.controlType === ctrl.id;
               return (
                 <button
                   key={ctrl.id}
+                  type="button"
                   onClick={() => setAction({ ...action, controlType: ctrl.id })}
                   style={{
-
-                    background: isActive ? 'rgba(16, 185, 129, 0.08)' : 'var(--color-background)',
-                    border: `1.5px solid ${isActive ? '#10b981' : 'var(--glass-border-subtle)'}`,
-
-
-
-
-
-
-
-                    boxShadow: isActive ? '0 4px 12px rgba(16, 185, 129, 0.15)' : 'none'
-                  }} className="p-[0.6rem_0.4rem] rounded-[var(--radius-xl)] cursor-pointer flex flex-col items-center gap-[0.25rem] transition-[all_0.2s]">
-                  
-                                    <span className="text-[1.4rem]">{ctrl.icon}</span>
-                                    <span style={{ color: isActive ? '#10b981' : 'var(--color-text-muted)' }} className="text-[0.65rem] font-[900]">{ctrl.name}</span>
-                                </button>);
-
+                    boxShadow: 'none',
+                    borderColor: isActive ? '#F59E0B' : 'var(--color-border)',
+                    backgroundColor: isActive ? 'rgba(245, 158, 11, 0.1)' : 'var(--color-background)'
+                  }}
+                  className="p-2.5 rounded-md border cursor-pointer flex flex-col items-start gap-0.5 text-left transition-colors"
+                >
+                  <span className="font-mono text-[10px] font-bold text-[var(--color-text-muted)]">NIVEL {ctrl.level}</span>
+                  <span className="text-xs font-semibold text-[var(--color-text)]">{ctrl.name}</span>
+                </button>
+              );
             })}
-                    </div>
-                </div>
-                <div className="flex gap-[1rem] border-t border-[var(--color-border)] pt-[1.25rem]">
-                    <button onClick={onClose} className="flex-[1] p-[0.85rem] bg-[transparent] border-[1px_solid_var(--glass-border)] rounded-[var(--radius-lg)] text-[var(--color-text-muted)] font-[800] cursor-pointer transition-[all_0.2s]">Cancelar</button>
-                    <button onClick={() => onSave(action)} className="btn-primary flex-[1] m-[0] p-[0.85rem] font-[800]">Agregar Acción</button>
-                </div>
-            </div>
-        </div>);
+          </div>
+        </div>
 
+        <div className="flex gap-3 border-t border-[var(--color-border)] pt-4">
+          <button
+            type="button"
+            onClick={onClose}
+            style={{ boxShadow: 'none' }}
+            className="flex-1 py-2.5 bg-transparent border border-[var(--color-border)] rounded-md text-[var(--color-text)] text-sm font-semibold cursor-pointer"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            onClick={() => onSave(action)}
+            style={{ boxShadow: 'none' }}
+            className="flex-1 py-2.5 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none rounded-md text-sm font-bold cursor-pointer"
+          >
+            Agregar Acción
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
-function InfoDetail({ label, value }) {
+function InfoDetail({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div>
-            <div className="text-[0.7rem] font-[700] text-[var(--color-text-muted)] uppercase mb-[0.25rem]">{label}</div>
-            <div className="text-[0.95rem] font-[600] text-[var(--color-text)]">{typeof value === 'string' ? value : value}</div>
-        </div>);
-
+      <div className="font-mono text-[10px] font-semibold text-[var(--color-text-muted)] uppercase mb-1">{label}</div>
+      <div className="text-sm font-semibold text-[var(--color-text)]">{value}</div>
+    </div>
+  );
 }

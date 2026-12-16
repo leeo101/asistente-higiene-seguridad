@@ -1064,7 +1064,7 @@ REGLAS ESTRICTAS:
 // ==========================================
 // AI CHAT & VOICE DICTATION & EXAMS
 // ==========================================
-app.post('/api/ai-chat', aiLimiter, verifyFirebaseToken, async (req, res) => {
+app.post('/api/ai-chat', aiLimiter, verifyFirebaseToken, requirePro, async (req, res) => {
     try {
         const { message, messages, systemInstruction } = req.body || {};
         let prompt = '';
@@ -1225,7 +1225,7 @@ ${JSON.stringify(safeHistory, null, 2)}`;
 // ==========================================
 // EMERGENCY CHAT BOT
 // ==========================================
-app.post('/api/emergency-chat', aiLimiter, verifyFirebaseToken, async (req, res) => {
+app.post('/api/emergency-chat', aiLimiter, verifyFirebaseToken, requirePro, async (req, res) => {
     try {
         const { message, context = 'general', companyContext = '' } = req.body || {};
         if (!message || typeof message !== 'string') return res.status(400).json({ error: 'Mensaje requerido' });

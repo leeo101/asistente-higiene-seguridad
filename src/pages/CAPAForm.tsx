@@ -22,17 +22,17 @@ import RootCauseAnalyzer from '../components/RootCauseAnalyzer';
 import VoiceDictationButton from '../components/VoiceDictationButton';
 
 const CAPA_TYPES = [
-{ id: 'corrective', name: 'Correctiva', icon: '🔧' },
-{ id: 'preventive', name: 'Preventiva', icon: '🛡️' },
-{ id: 'improvement', name: 'Mejora', icon: '📈' },
-{ id: 'containment', name: 'Contención', icon: '🚨' }];
+{ id: 'corrective', name: 'Correctiva' },
+{ id: 'preventive', name: 'Preventiva' },
+{ id: 'improvement', name: 'Mejora' },
+{ id: 'containment', name: 'Contención' }];
 
 
 const PRIORITY = {
-  critical: { label: 'CRÍTICA', color: '#dc2626', days: 3, icon: '🚨' },
-  high: { label: 'ALTA', color: '#f59e0b', days: 7, icon: '⚠️' },
-  medium: { label: 'MEDIA', color: '#3b82f6', days: 15, icon: 'ℹ️' },
-  low: { label: 'BAJA', color: '#16a34a', days: 30, icon: '✅' }
+  critical: { label: 'CRÍTICA', color: '#dc2626', days: 3 },
+  high: { label: 'ALTA', color: '#d97706', days: 7 },
+  medium: { label: 'MEDIA', color: '#475569', days: 15 },
+  low: { label: 'BAJA', color: '#16a34a', days: 30 }
 };
 
 const labelStyle = {
@@ -226,9 +226,9 @@ export default function CAPAForm(): React.ReactElement | null {
         <ModuleFormDocument className="ats-editor-panel">
             <ModuleFormSection title="Metadatos Principales" icon={<Target />}>
                 <div className="flex flex-col gap-6 w-full">
-                    <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10">
+                    <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-background)]">
                         <div className="min-w-0 flex-1">
-                            <p className="m-0 text-xs font-extrabold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
+                            <p className="m-0 font-mono text-xs font-bold uppercase tracking-wide text-[var(--color-text)]">
                                 Dictado Manos Libres en Campo (IA)
                             </p>
                             <p className="m-0 mt-0.5 text-xs text-[var(--color-text-muted)]">
@@ -273,7 +273,7 @@ export default function CAPAForm(): React.ReactElement | null {
                     <div style={{ gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: isMobile ? '1rem' : '1.5rem' }} className="grid">
                         <div style={isMobile ? {} : { gridColumn: 'span 2' }}>
                             <div className="flex items-center gap-[0.5rem] mb-[0.5rem]">
-                                <div className="bg-[#eff6ff] p-[4px] rounded-[4px]"><FileText size={16} color="#3b82f6" /></div>
+                                <FileText size={15} className="text-[var(--color-text-muted)]" />
                                 <label style={{ ...labelStyle }} className="m-[0]">Título de la Acción *</label>
                             </div>
                             <input
@@ -286,7 +286,7 @@ export default function CAPAForm(): React.ReactElement | null {
                         </div>
                         <div>
                             <div className="flex items-center gap-[0.5rem] mb-[0.5rem]">
-                                <div className="bg-[#f0fdf4] p-[4px] rounded-[4px]"><Shield size={16} color="#16a34a" /></div>
+                                <Shield size={15} className="text-[var(--color-text-muted)]" />
                                 <label style={{ ...labelStyle }} className="m-[0]">Tipo de Acción</label>
                             </div>
                             <select
@@ -296,14 +296,14 @@ export default function CAPAForm(): React.ReactElement | null {
                 
                                 {CAPA_TYPES.map((t) =>
                 <option key={t.id} value={t.id} className="bg-[var(--color-surface)] text-[var(--color-text)]">
-                                        {t.icon} {t.name}
+                                        {t.name}
                                     </option>
                 )}
                             </select>
                         </div>
                         <div>
                             <div className="flex items-center gap-[0.5rem] mb-[0.5rem]">
-                                <div className="bg-[#fef3c7] p-[4px] rounded-[4px]"><AlertTriangle size={16} color="#d97706" /></div>
+                                <AlertTriangle size={15} className="text-[var(--color-text-muted)]" />
                                 <label style={{ ...labelStyle }} className="m-[0]">Prioridad</label>
                             </div>
                             <select
@@ -313,7 +313,7 @@ export default function CAPAForm(): React.ReactElement | null {
                 
                                 {Object.entries(PRIORITY).map(([k, v]) =>
                 <option key={k} value={k} className="bg-[var(--color-surface)] text-[var(--color-text)]">
-                                        {v.icon} {v.label}
+                                        {v.label}
                                     </option>
                 )}
                             </select>
@@ -442,7 +442,7 @@ export default function CAPAForm(): React.ReactElement | null {
             
                     </div>
                     
-                    <div style={{ gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: isMobile ? '1rem' : '1.5rem', padding: isMobile ? '1rem' : '1.5rem', borderRadius: isMobile ? '1rem' : 'var(--radius-xl)' }} className="grid bg-[var(--gradient-card)] border-[1px_solid_var(--glass-border)]">
+                    <div style={{ gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: isMobile ? '1rem' : '1.5rem', padding: isMobile ? '1rem' : '1.5rem', borderRadius: isMobile ? '1rem' : 'var(--radius-xl)' }} className="grid bg-[var(--color-background)] border border-[var(--color-border)]">
                         <div className="capa-verify-pill-group">
                             <button
               type="button"
@@ -477,8 +477,8 @@ export default function CAPAForm(): React.ReactElement | null {
             </ModuleFormSection>
 
             <ModuleFormSection title="Firmas y Autorizaciones" icon={<Pencil />}>
-                    <div className="capa-card rounded-[var(--radius-2xl)] p-[2rem]">
-                        <div className="no-print mb-[2.5rem] bg-[rgba(255,_255,_255,_0.02)] border-[1px_solid_var(--glass-border-subtle)] rounded-[var(--radius-xl)] flex gap-[1.5rem] items-center justify-center" style={{
+                    <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-5">
+                        <div className="no-print mb-6 bg-[var(--color-background)] border border-[var(--color-border)] rounded-lg flex gap-4 items-center justify-center" style={{
               padding: isMobile ? '1rem' : '1.5rem',
               flexDirection: isMobile ? 'column' : 'row'
             }}>
@@ -497,13 +497,14 @@ export default function CAPAForm(): React.ReactElement | null {
                   onClick={() => setShowSignatures((s) => ({ ...s, [item.id]: !s[item.id as keyof typeof showSignatures] }))}
                   style={{
                     padding: isMobile ? '0.4rem 0.75rem' : '0.5rem 1rem',
-                    borderColor: item.active ? 'var(--color-primary)' : 'var(--color-border)',
-                    background: item.active ? 'rgba(var(--color-primary-rgb), 0.1)' : 'transparent',
-                    color: item.active ? 'var(--color-primary-light)' : 'var(--color-text-muted)'
+                    borderColor: item.active ? '#F59E0B' : 'var(--color-border)',
+                    background: item.active ? 'rgba(245, 158, 11, 0.12)' : 'transparent',
+                    color: item.active ? 'var(--color-text)' : 'var(--color-text-muted)',
+                    boxShadow: 'none'
                   }} className="rounded-[20px] border-[1px_solid] cursor-pointer font-[700] text-[0.85rem] flex items-center gap-[0.5rem] transition-[all_0.2s]">
                   
                                         <div style={{
-                    background: item.active ? 'var(--color-primary)' : 'rgba(255,255,255,0.1)'
+                    background: item.active ? '#F59E0B' : 'var(--color-border)'
                   }} className="w-[12px] h-[12px] rounded-[50%] flex items-center justify-center transition-[all_0.2s]">
                                             {item.active && <CheckCircle2 size={8} color="#fff" />}
                                         </div>
@@ -550,7 +551,7 @@ export default function CAPAForm(): React.ReactElement | null {
               gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fit, minmax(280px, 1fr))'
             }}>
                             {showSignatures.operator &&
-              <div className="glass-card p-[1.25rem] rounded-[var(--radius-xl)] border-[1px_solid_var(--glass-border)]">
+              <div className="p-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-background)]">
                                     <SignatureCanvas
                   onSave={(sig) => setCapa((prev) => ({ ...prev, operatorSignature: sig || '' }))}
                   initialImage={capa.operatorSignature}
@@ -560,7 +561,7 @@ export default function CAPAForm(): React.ReactElement | null {
               }
                             
                             {showSignatures.professional &&
-              <div className="glass-card p-[1.25rem] rounded-[var(--radius-xl)] border-[1px_solid_var(--glass-border)]">
+              <div className="p-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-background)]">
                                     <SignatureCanvas
                   onSave={(sig) => setCapa((prev) => ({ ...prev, signature: sig || '' }))}
                   initialImage={capa.signature}
@@ -570,7 +571,7 @@ export default function CAPAForm(): React.ReactElement | null {
               }
 
                             {showSignatures.supervisor &&
-              <div className="glass-card p-[1.25rem] rounded-[var(--radius-xl)] border-[1px_solid_var(--glass-border)]">
+              <div className="p-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-background)]">
                                     <SignatureCanvas
                   onSave={(sig) => setCapa((prev) => ({ ...prev, supervisorSignature: sig || '' }))}
                   initialImage={capa.supervisorSignature}

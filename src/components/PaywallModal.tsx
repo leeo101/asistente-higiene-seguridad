@@ -6,9 +6,10 @@ import { useNavigate } from 'react-router-dom';
 interface PaywallModalProps {
   isOpen: boolean;
   onClose: () => void;
+  reason?: 'print' | 'ai' | 'module';
 }
 
-export default function PaywallModal({ isOpen, onClose }: PaywallModalProps): React.ReactElement | null {
+export default function PaywallModal({ isOpen, onClose, reason }: PaywallModalProps): React.ReactElement | null {
   const navigate = useNavigate();
   const [mounted, setMounted] = useState(false);
 
@@ -174,7 +175,11 @@ export default function PaywallModal({ isOpen, onClose }: PaywallModalProps): Re
               letterSpacing: '-0.02em'
             }}
           >
-            Desbloqueá todas las herramientas PRO
+            {reason === 'print'
+              ? '¡Tu documento está listo para imprimir!'
+              : reason === 'ai'
+                ? 'Función con Inteligencia Artificial exclusiva PRO'
+                : 'Desbloqueá todas las herramientas PRO'}
           </h2>
           <p
             style={{
@@ -185,7 +190,11 @@ export default function PaywallModal({ isOpen, onClose }: PaywallModalProps): Re
               lineHeight: 1.5
             }}
           >
-            Exportá informes PDF oficiales con tu logo y matrícula, sincronizá en la nube y utilizá el Asesor IA sin límites.
+            {reason === 'print'
+              ? 'Activá el Plan Profesional ($2 USD/mes) para imprimir y descargar tu informe en PDF oficial con tu logo, firma y matrícula.'
+              : reason === 'ai'
+                ? 'Activá el Plan Profesional ($2 USD/mes) para usar el Asesor IA, Cámara IA, escáner inteligente y generadores automáticos.'
+                : 'Exportá informes PDF oficiales con tu logo y matrícula, sincronizá en la nube y utilizá el Asesor IA sin límites.'}
           </p>
         </div>
 

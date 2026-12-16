@@ -263,32 +263,28 @@ export default function CommandCenterDashboard(): React.ReactElement {
   }, [allExpirations, currentMonthIdx]);
 
   return (
-    <div className="bg-white/95 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-7 backdrop-blur-md shadow-xl dark:shadow-2xl relative overflow-hidden mb-8">
-      {/* Background glow */}
-      <div className="absolute top-0 right-0 w-80 h-80 bg-blue-600/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-0 left-0 w-80 h-80 bg-amber-600/10 rounded-full blur-3xl pointer-events-none" />
-
+    <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-5 sm:p-6 relative overflow-hidden mb-8">
       {/* Header */}
-      <div className="flex items-center justify-between gap-4 flex-wrap pb-5 border-b border-slate-200 dark:border-slate-800 relative z-10">
-        <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-blue-500/20 shrink-0">
-            <ShieldAlert size={26} />
+      <div className="flex items-center justify-between gap-4 flex-wrap pb-4 border-b border-[var(--color-border)] relative z-10">
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] flex items-center justify-center text-[#F59E0B] shrink-0">
+            <ShieldAlert size={22} />
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white m-0 tracking-tight">
+              <h2 className="text-base sm:text-lg font-extrabold text-[var(--color-text)] m-0 tracking-tight">
                 {t('cmd.title')}
               </h2>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
-                {countryNorms.flag} {countryNorms.name} ({countryNorms.general})
+              <span className="font-mono px-2 py-0.5 rounded text-[11px] font-bold bg-[var(--color-background)] text-[var(--color-text-muted)] border border-[var(--color-border)] uppercase">
+                {countryNorms.name} · {countryNorms.general}
               </span>
               {activeCompany && (
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-500/30 flex items-center gap-1">
+                <span className="font-mono px-2 py-0.5 rounded text-[11px] font-bold bg-[#F59E0B]/10 text-[#D97706] dark:text-[#F59E0B] border border-[#F59E0B]/30 flex items-center gap-1">
                   <Building2 size={12} /> {activeCompany.name}
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 m-0 mt-0.5 font-medium">
+            <p className="text-xs text-[var(--color-text-muted)] m-0 mt-0.5">
               {t('cmd.subtitle')} ({countryNorms.lighting}, {countryNorms.noise}, {countryNorms.grounding})
             </p>
           </div>
@@ -299,40 +295,41 @@ export default function CommandCenterDashboard(): React.ReactElement {
           <button
             type="button"
             onClick={() => setSelectedFilter(selectedFilter === 'expired' ? 'all' : 'expired')}
-            className={`px-3 py-1.5 rounded-xl border text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer ${
+            className={`px-3 py-1.5 rounded-md border font-mono text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
               expiredCount > 0
                 ? selectedFilter === 'expired'
-                  ? 'bg-red-600 text-white border-red-500 shadow-lg shadow-red-500/30'
-                  : 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/30 hover:bg-red-500/20'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-500 border-slate-200 dark:border-slate-700'
+                  ? 'bg-[#DC2626] text-white border-[#DC2626]'
+                  : 'bg-[#DC2626]/10 text-[#DC2626] border-[#DC2626]/30 hover:border-[#DC2626]'
+                : 'bg-[var(--color-background)] text-[var(--color-text-muted)] border-[var(--color-border)]'
             }`}
           >
-            <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
+            <span className="w-2 h-2 rounded-full bg-[#DC2626]" />
             {expiredCount} {t('cmd.expired')}
           </button>
 
           <button
             type="button"
             onClick={() => setSelectedFilter(selectedFilter === 'warning' ? 'all' : 'warning')}
-            className={`px-3 py-1.5 rounded-xl border text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer ${
+            className={`px-3 py-1.5 rounded-md border font-mono text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
               warningCount > 0
                 ? selectedFilter === 'warning'
-                  ? 'bg-amber-500 text-white border-amber-400 shadow-lg shadow-amber-500/30'
-                  : 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30 hover:bg-amber-500/20'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-500 border-slate-200 dark:border-slate-700'
+                  ? 'bg-[#F59E0B] text-[#0B0D10] border-[#F59E0B]'
+                  : 'bg-[#F59E0B]/10 text-[#D97706] dark:text-[#F59E0B] border-[#F59E0B]/30 hover:border-[#F59E0B]'
+                : 'bg-[var(--color-background)] text-[var(--color-text-muted)] border-[var(--color-border)]'
             }`}
           >
-            <span className="w-2 h-2 rounded-full bg-amber-400" />
+            <span className="w-2 h-2 rounded-full bg-[#F59E0B]" />
             {warningCount} {t('cmd.upcoming')}
           </button>
 
           <button
             type="button"
             onClick={() => setSelectedFilter('all')}
-            className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+            style={selectedFilter === 'all' ? { background: '#F59E0B', color: '#0B0D10', borderColor: '#F59E0B' } : undefined}
+            className={`px-3 py-1.5 rounded-md border font-mono text-xs font-bold transition-colors cursor-pointer ${
               selectedFilter === 'all'
-                ? 'bg-blue-600 text-white border-blue-500 shadow-xs'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'
+                ? ''
+                : 'bg-[var(--color-background)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:border-[#F59E0B] hover:text-[var(--color-text)]'
             }`}
           >
             {t('cmd.all')} ({allExpirations.length})
@@ -341,15 +338,15 @@ export default function CommandCenterDashboard(): React.ReactElement {
       </div>
 
       {/* Línea de Tiempo Anual de Cumplimiento SRT (12 meses) */}
-      <div className="mt-4 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 relative z-10">
+      <div className="mt-4 p-3.5 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)] relative z-10">
         <div className="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
-          <span className="text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-            <Calendar size={13} className="text-blue-500" /> Cronograma Anual SRT ({new Date().getFullYear()})
+          <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--color-text)] flex items-center gap-1.5">
+            <Calendar size={13} className="text-[#F59E0B]" /> Cronograma Anual SRT ({new Date().getFullYear()})
           </span>
           <button
             type="button"
             onClick={() => navigate('/calendar')}
-            className="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline bg-transparent border-0 p-0 cursor-pointer flex items-center gap-1"
+            className="font-mono text-[11px] font-bold text-[#D97706] dark:text-[#F59E0B] hover:underline bg-transparent border-0 p-0 cursor-pointer flex items-center gap-1"
           >
             Abrir Calendario <ArrowRight size={12} />
           </button>
@@ -364,24 +361,24 @@ export default function CommandCenterDashboard(): React.ReactElement {
               <div
                 key={m}
                 title={`${m}: ${c.expired} vencidos, ${c.upcoming} por vencer`}
-                className={`rounded-xl px-1.5 py-1.5 text-center border transition-all ${
+                className={`rounded-md px-1.5 py-1.5 text-center border transition-colors ${
                   isNow
-                    ? 'border-blue-500 bg-blue-500/10 ring-1 ring-blue-500/30'
-                    : 'border-slate-200 dark:border-slate-700/70 bg-white dark:bg-slate-900/60'
+                    ? 'border-[#F59E0B] bg-[#F59E0B]/10'
+                    : 'border-[var(--color-border)] bg-[var(--color-surface)]'
                 }`}
               >
-                <div className={`text-[10px] font-extrabold ${isNow ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'}`}>
+                <div className={`font-mono text-[10px] font-bold uppercase ${isNow ? 'text-[#D97706] dark:text-[#F59E0B]' : 'text-[var(--color-text-muted)]'}`}>
                   {m}
                 </div>
                 <div className="mt-1 flex items-center justify-center gap-1 min-h-[14px]">
                   {hasExpired && (
-                    <span className="px-1 rounded text-[9px] font-black bg-red-500 text-white">{c.expired}</span>
+                    <span className="font-mono px-1 rounded text-[9px] font-bold bg-[#DC2626] text-white">{c.expired}</span>
                   )}
                   {hasUpcoming && (
-                    <span className="px-1 rounded text-[9px] font-black bg-amber-500 text-white">{c.upcoming}</span>
+                    <span className="font-mono px-1 rounded text-[9px] font-bold bg-[#F59E0B] text-[#0B0D10]">{c.upcoming}</span>
                   )}
                   {!hasExpired && !hasUpcoming && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500/60" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#16A34A]" />
                   )}
                 </div>
               </div>
@@ -395,7 +392,7 @@ export default function CommandCenterDashboard(): React.ReactElement {
         <button
           type="button"
           onClick={() => setIsMobileExpanded((prev) => !prev)}
-          className="w-full py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+          className="w-full py-2 px-3 rounded-md bg-[var(--color-background)] hover:border-[#F59E0B] border border-[var(--color-border)] text-[var(--color-text)] font-mono font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
         >
           <span>
             {isMobileExpanded
@@ -407,14 +404,14 @@ export default function CommandCenterDashboard(): React.ReactElement {
       </div>
 
       {/* Grid of Expiration Cards */}
-      <div className={`mt-5 relative z-10 ${!isMobileExpanded ? 'hidden sm:block' : 'block'}`}>
+      <div className={`mt-4 relative z-10 ${!isMobileExpanded ? 'hidden sm:block' : 'block'}`}>
         {filteredItems.length === 0 ? (
-          <div className="p-8 text-center bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center">
-            <div className="w-12 h-12 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-2">
-              <ShieldCheck size={26} />
+          <div className="p-6 text-center bg-[var(--color-background)] rounded-lg border border-[var(--color-border)] flex flex-col items-center justify-center">
+            <div className="w-11 h-11 rounded-md bg-[#16A34A]/10 border border-[#16A34A]/30 text-[#16A34A] flex items-center justify-center mb-2">
+              <ShieldCheck size={22} />
             </div>
-            <h4 className="text-sm font-black text-slate-900 dark:text-white m-0">{t('cmd.all_good_title')}</h4>
-            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 max-w-md m-0">
+            <h4 className="text-sm font-extrabold text-[var(--color-text)] m-0">{t('cmd.all_good_title')}</h4>
+            <p className="text-xs text-[var(--color-text-muted)] mt-1 max-w-md m-0">
               {t('cmd.all_good_sub')}
             </p>
           </div>
@@ -425,23 +422,23 @@ export default function CommandCenterDashboard(): React.ReactElement {
               return (
                 <div
                   key={item.id}
-                  className={`p-3.5 rounded-2xl border transition-all flex flex-col justify-between ${
+                  className={`p-3.5 rounded-lg border transition-colors flex flex-col justify-between bg-[var(--color-background)] ${
                     isExpired
-                      ? 'bg-red-50/90 dark:bg-red-950/20 border-red-300 dark:border-red-500/40 hover:border-red-500/70 shadow-sm'
-                      : 'bg-slate-50/90 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700/60 hover:border-slate-400 dark:hover:border-slate-600'
+                      ? 'border-[#DC2626]/50 hover:border-[#DC2626]'
+                      : 'border-[var(--color-border)] hover:border-[#F59E0B]'
                   }`}
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-1.5">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
+                      <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] flex items-center gap-1.5">
                         {getCategoryIcon(item.category)}
                         {adaptText(item.categoryLabel)}
                       </span>
                       <span
-                        className={`px-2 py-0.5 text-[10px] font-black rounded-md ${
+                        className={`font-mono px-2 py-0.5 text-[10px] font-bold rounded ${
                           isExpired
-                            ? 'bg-red-500/15 text-red-700 dark:text-red-300 border border-red-500/30'
-                            : 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30'
+                            ? 'bg-[#DC2626]/10 text-[#DC2626] border border-[#DC2626]/30'
+                            : 'bg-[#F59E0B]/10 text-[#D97706] dark:text-[#F59E0B] border border-[#F59E0B]/30'
                         }`}
                       >
                         {isExpired
@@ -450,22 +447,22 @@ export default function CommandCenterDashboard(): React.ReactElement {
                       </span>
                     </div>
 
-                    <h4 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white m-0 line-clamp-1">
+                    <h4 className="text-xs sm:text-sm font-extrabold text-[var(--color-text)] m-0 line-clamp-1">
                       {item.title}
                     </h4>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 m-0 line-clamp-1">
+                    <p className="text-[11px] text-[var(--color-text-muted)] mt-0.5 m-0 line-clamp-1">
                       {item.subtitle}
                     </p>
                   </div>
 
-                  <div className="mt-3 pt-2.5 border-t border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-medium text-slate-500 flex items-center gap-1">
+                  <div className="mt-3 pt-2.5 border-t border-[var(--color-border)] flex items-center justify-between gap-2">
+                    <span className="font-mono text-[10px] font-medium text-[var(--color-text-muted)] flex items-center gap-1">
                       <Calendar size={11} /> {item.expirationDate}
                     </span>
                     <button
                       type="button"
                       onClick={() => navigate(item.actionUrl)}
-                      className="px-2.5 py-1 rounded-lg bg-blue-600/15 dark:bg-blue-600/30 hover:bg-blue-600 text-blue-700 dark:text-blue-300 hover:text-white text-[11px] font-bold flex items-center gap-1 transition-all cursor-pointer border border-blue-500/30"
+                      className="px-2.5 py-1 rounded bg-[var(--color-surface)] hover:border-[#F59E0B] text-[var(--color-text)] text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer border border-[var(--color-border)]"
                     >
                       {item.actionLabel}
                       <ArrowRight size={12} />

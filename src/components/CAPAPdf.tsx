@@ -92,7 +92,7 @@ export default function CAPAPdf({ data: rawData, customId }: CAPAPdfProps): Reac
         id={elementId}
         className="pdf-container print-area w-full max-w-[210mm] min-h-0 h-auto p-[10mm_12mm] bg-white text-[#1e293b] shadow-sm rounded-lg box-border mx-auto text-[9pt]"
         style={{
-          borderTop: isCritical ? '12px solid #dc2626' : '12px solid #2563eb'
+          borderTop: isCritical ? '6px solid #dc2626' : '6px solid #0f172a'
         }}
       >
         <style type="text/css" media="print">
@@ -103,7 +103,7 @@ export default function CAPAPdf({ data: rawData, customId }: CAPAPdfProps): Reac
             .print-area {
               box-shadow: none !important; margin: 0 !important; padding: 5mm !important; 
               width: 100% !important; max-width: none !important; 
-              border-top: ${isCritical ? '12px solid #dc2626' : '12px solid #2563eb'} !important; border-radius: 0 !important; 
+              border-top: ${isCritical ? '6px solid #dc2626' : '6px solid #0f172a'} !important; border-radius: 0 !important; 
               min-height: auto !important; height: auto !important;
             }
           `}
@@ -115,8 +115,8 @@ export default function CAPAPdf({ data: rawData, customId }: CAPAPdfProps): Reac
             <p className="m-0 font-extrabold text-[0.65rem] uppercase text-[#64748b] tracking-wider">
               Sistema Integrado de Gestión EHS
             </p>
-            <p style={{ color: isCritical ? '#dc2626' : '#2563eb' }} className="m-0 font-black text-[0.8rem] uppercase">
-              ISO 45001 / ISO 9001 • Mejora Continua
+            <p style={{ color: isCritical ? '#dc2626' : '#0f172a' }} className="m-0 font-black text-[0.8rem] uppercase">
+              ISO 45001 / ISO 9001 · Mejora Continua
             </p>
           </div>
 
@@ -125,8 +125,8 @@ export default function CAPAPdf({ data: rawData, customId }: CAPAPdfProps): Reac
               CAPA
             </h1>
             <div
-              style={{ background: isCritical ? '#dc2626' : '#3b82f6' }}
-              className="mt-1 text-white px-3 py-1 rounded-xl text-[0.65rem] font-extrabold tracking-wider"
+              style={{ background: isCritical ? '#dc2626' : '#0f172a', color: isCritical ? '#ffffff' : '#f59e0b' }}
+              className="mt-1 px-3 py-1 rounded text-[0.65rem] font-mono font-bold tracking-wider"
             >
               PLAN DE ACCIÓN CORRECTIVA Y PREVENTIVA · PRIORIDAD {priorityLabel}
             </div>
@@ -221,7 +221,7 @@ export default function CAPAPdf({ data: rawData, customId }: CAPAPdfProps): Reac
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-[1.2rem]">
           <div className="border border-slate-300 p-4 rounded-lg bg-white flex flex-col">
             <span className="text-[0.7rem] font-[900] text-[#475569] block mb-2 border-b border-slate-200 pb-1 uppercase flex items-center gap-1.5">
-              <FileText size={14} className="text-blue-600" />
+              <FileText size={14} className="text-slate-600" />
               1. DESCRIPCIÓN DEL HALLAZGO / DESVIACIÓN TÉCNICA
             </span>
             <div className="text-[0.82rem] text-[#1e293b] leading-relaxed flex-1">
@@ -242,22 +242,22 @@ export default function CAPAPdf({ data: rawData, customId }: CAPAPdfProps): Reac
 
         {/* Sección 3: Análisis de Causa Raíz (5 Porqués / Ishikawa / Causa Final) */}
         {(whys.length > 0 || hasIshikawa || finalCause) && (
-          <div className="mb-[1.2rem] border border-blue-200 bg-blue-50/50 p-4 rounded-lg">
-            <h3 className="m-0 mb-2.5 text-[0.75rem] font-[900] text-blue-900 flex items-center gap-2 uppercase">
-              <GitFork size={15} className="text-blue-700" />
+          <div className="mb-[1.2rem] border border-slate-300 bg-slate-50/70 p-4 rounded-md">
+            <h3 className="m-0 mb-2.5 text-[0.75rem] font-[900] text-[#0f172a] flex items-center gap-2 uppercase">
+              <GitFork size={15} className="text-[#0f172a]" />
               3. METODOLOGÍA Y ANÁLISIS DE CAUSA RAÍZ
             </h3>
 
             {/* Secuencia de 5 Porqués */}
             {whys.length > 0 && (
               <div className="mb-3 space-y-1.5">
-                <span className="text-[0.65rem] font-[800] uppercase text-blue-800 tracking-wider block">
+                <span className="text-[0.65rem] font-mono font-bold uppercase text-slate-600 tracking-wider block">
                   Método de los 5 Porqués:
                 </span>
                 <div className="space-y-1">
                   {whys.map((why: string, idx: number) => (
-                    <div key={idx} className="flex items-start gap-2 bg-white/90 p-2 rounded border border-blue-100">
-                      <span className="font-extrabold text-blue-700 text-[0.75rem] min-w-[20px]">
+                    <div key={idx} className="flex items-start gap-2 bg-white p-2 rounded border border-slate-200">
+                      <span className="font-mono font-bold text-[#0f172a] text-[0.75rem] min-w-[20px]">
                         {idx + 1}º
                       </span>
                       <div className="text-[0.8rem] text-slate-800 flex-1">

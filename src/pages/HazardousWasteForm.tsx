@@ -103,6 +103,7 @@ export default function HazardousWasteForm(): React.ReactElement | null {
         title={isEdit ? 'Editar Partida de Residuo Peligroso' : 'Registrar Residuo Peligroso / Especial'}
         subtitle="Asignación de corriente Y, control de acopio transitorio y trazabilidad de Manifiesto"
         badge="Ley Nac. 24.051"
+        logoSrc="/logos/residuos-peligrosos.png"
       />
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">

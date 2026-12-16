@@ -5,7 +5,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Send, ShieldAlert, HardHat, Lightbulb, Gavel, Copy, Check, Download, Sparkles, Loader2,
   Mic, MicOff, History, ChevronDown, ChevronUp, RotateCcw, Clock, Database, Zap, Plus,
-  Trash2, Calendar, FileText, Share2, Search, Layers, CheckSquare, ArrowRight,
+  Trash2, Calendar, FileText, Share2, Search, Layers, CheckSquare, ArrowRight, Eye,
   Cloud, Cpu, RefreshCw, MessageSquarePlus, ClipboardCheck, ShieldCheck, Building2
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
@@ -17,8 +17,8 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { auth } from '../firebase';
 import { useSync } from '../contexts/SyncContext';
 import { DataTable } from '../components/DataTable';
-import PremiumHeader from '../components/PremiumHeader';
-import Breadcrumbs from '../components/Breadcrumbs';
+import ModuleHeader from '../components/ModuleHeader';
+import TableActions from '../components/TableActions';
 import QRModal from '../components/QRModal';
 import ShareModal from '../components/ShareModal';
 import AiAdvisorPdfGenerator from '../components/AiAdvisorPdfGenerator';
@@ -43,7 +43,6 @@ function DeleteConfirm({ onConfirm, onCancel }: { onConfirm: () => void; onCance
       onConfirm={onConfirm}
       title="¿Eliminar registro?"
       message="Esta acción no se puede deshacer."
-      iconEmoji="🗑️"
     />
   );
 }
@@ -67,37 +66,39 @@ function HistoryPanel({ onLoad }: { onLoad: (item: any) => void }) {
   if (history.length === 0) return null;
 
   return (
-    <div className="mb-6">
+    <div className="mb-5">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className={`w-full flex items-center justify-between bg-[var(--color-surface)] border border-[var(--color-border)] px-5 py-3.5 cursor-pointer transition-all ${
-          open ? 'rounded-t-2xl' : 'rounded-2xl'
+        style={{ boxShadow: 'none' }}
+        className={`w-full flex items-center justify-between bg-[var(--color-surface)] border border-[var(--color-border)] px-4 py-3 cursor-pointer transition-colors hover:border-[#F59E0B] ${
+          open ? 'rounded-t-lg' : 'rounded-lg'
         }`}
       >
-        <span className="flex items-center gap-2.5 font-bold text-sm text-[var(--color-text)]">
-          <History size={16} className="text-[var(--color-primary)]" />
-          Consultas anteriores ({history.length})
+        <span className="flex items-center gap-2 font-semibold text-sm text-[var(--color-text)]">
+          <History size={15} className="text-[var(--color-text-muted)]" />
+          Consultas anteriores
+          <span className="font-mono text-xs text-[var(--color-text-muted)]">({history.length})</span>
         </span>
         {open ? (
-          <ChevronUp size={16} className="text-[var(--color-text-muted)]" />
+          <ChevronUp size={15} className="text-[var(--color-text-muted)]" />
         ) : (
-          <ChevronDown size={16} className="text-[var(--color-text-muted)]" />
+          <ChevronDown size={15} className="text-[var(--color-text-muted)]" />
         )}
       </button>
       {open && (
-        <div className="border border-t-0 border-[var(--color-border)] rounded-b-2xl overflow-hidden divide-y divide-[var(--color-border)]">
+        <div className="border border-t-0 border-[var(--color-border)] rounded-b-lg overflow-hidden divide-y divide-[var(--color-border)]">
           {history.map((item) => (
             <div
               key={item.id}
-              className="px-5 py-3.5 flex items-center gap-4 bg-[var(--color-surface)] hover:bg-[var(--color-surface-hover)] transition-colors"
+              className="px-4 py-3 flex items-center gap-4 bg-[var(--color-surface)] hover:bg-[var(--color-surface-hover)] transition-colors"
             >
               <div className="flex-1 min-w-0">
                 <div className="font-semibold text-sm text-[var(--color-text)] truncate">
                   {item.task}
                 </div>
                 <div className="text-xs text-[var(--color-text-muted)] flex items-center gap-2 mt-0.5 flex-wrap">
-                  <span className="inline-flex items-center gap-1">
+                  <span className="inline-flex items-center gap-1 font-mono text-[11px]">
                     <Clock size={11} />
                     {new Date(item.date).toLocaleString(undefined, {
                       day: '2-digit',
@@ -108,7 +109,7 @@ function HistoryPanel({ onLoad }: { onLoad: (item: any) => void }) {
                     })}
                   </span>
                   {item.sector && item.sector !== 'general' && (
-                    <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-bold uppercase">
+                    <span className="px-1.5 py-0.5 rounded bg-[var(--color-background)] border border-[var(--color-border)] font-mono text-[10px] font-semibold uppercase text-[var(--color-text-muted)]">
                       {item.sector}
                     </span>
                   )}
@@ -118,7 +119,8 @@ function HistoryPanel({ onLoad }: { onLoad: (item: any) => void }) {
                 type="button"
                 onClick={() => onLoad(item)}
                 title="Cargar esta consulta"
-                className="bg-blue-500/10 border border-blue-500/20 rounded-lg px-3 py-1.5 text-[var(--color-primary)] cursor-pointer text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 hover:bg-blue-500/20 transition-colors"
+                style={{ boxShadow: 'none' }}
+                className="bg-[var(--color-background)] border border-[var(--color-border)] rounded-md px-3 py-1.5 text-[var(--color-text)] cursor-pointer text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 hover:border-[#F59E0B] transition-colors"
               >
                 <RotateCcw size={12} /> Cargar
               </button>
@@ -187,7 +189,7 @@ export default function AIChatAdvisor(): React.ReactElement | null {
 
   useEffect(() => {
     if (!loadingPaywall && !isPro) {
-      window.dispatchEvent(new CustomEvent('show-paywall'));
+      window.dispatchEvent(new CustomEvent('show-paywall', { detail: { reason: 'ai' } }));
       navigate('/');
     }
   }, [isPro, loadingPaywall, navigate]);
@@ -391,118 +393,147 @@ export default function AIChatAdvisor(): React.ReactElement | null {
     try {
       const doc = new jsPDF();
       const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
 
       const colors = {
-        primary: [37, 99, 235] as [number, number, number],
-        danger: [239, 68, 68] as [number, number, number],
-        success: [16, 185, 129] as [number, number, number],
-        warning: [249, 115, 22] as [number, number, number],
-        text: [31, 41, 55] as [number, number, number],
-        muted: [107, 114, 128] as [number, number, number],
-        border: [229, 231, 235] as [number, number, number]
+        graphite: [15, 23, 42] as [number, number, number],
+        slate: [51, 65, 85] as [number, number, number],
+        amber: [245, 158, 11] as [number, number, number],
+        danger: [220, 38, 38] as [number, number, number],
+        success: [22, 163, 74] as [number, number, number],
+        text: [15, 23, 42] as [number, number, number],
+        muted: [100, 116, 139] as [number, number, number],
+        border: [226, 232, 240] as [number, number, number],
+        surface: [248, 250, 252] as [number, number, number]
       };
 
-      // Header
-      doc.setFillColor(colors.primary[0], colors.primary[1], colors.primary[2]);
-      doc.rect(0, 0, pageWidth, 40, 'F');
+      const personalData = safeJsonParse<any>(localStorage.getItem('personalData'), {});
+      const profName = personalData.fullName || 'Profesional de HyS';
+      const profMat = personalData.matricula || personalData.license || '---';
+      const profTitle = personalData.profesion || personalData.profession || 'Higiene y Seguridad';
+      const companyName = personalData.empresa || personalData.company || '';
+      const userSignature = localStorage.getItem('userSignature');
 
-      doc.setTextColor(255, 255, 255);
-      doc.setFontSize(22);
+      // Industrial Técnico Header
+      doc.setFillColor(...colors.graphite);
+      doc.rect(0, 0, pageWidth, 34, 'F');
+      doc.setFillColor(...colors.amber);
+      doc.rect(0, 34, pageWidth, 1.5, 'F');
+
+      doc.setTextColor(248, 250, 252);
+      doc.setFontSize(17);
       doc.setFont('helvetica', 'bold');
-      doc.text('REPORTE ASESOR IA H&S', 15, 18);
-
-      doc.setFontSize(10);
-      doc.setFont('helvetica', 'normal');
-      const sourceLabel = targetResult.source === 'local-engine'
-        ? 'Motor Experto EHS Local (Offline)'
-        : 'Análisis Preventivo y Normativo con IA';
-      doc.text(sourceLabel, 15, 25);
+      doc.text('INFORME TÉCNICO · ASESOR H&S', 15, 15);
 
       doc.setFontSize(9);
-      const dateVal = targetResult.date ? new Date(targetResult.date) : new Date();
-      const countryVal = (targetResult.country || userCountry || 'argentina').toUpperCase();
-      doc.text(`Fecha: ${dateVal.toLocaleDateString()}`, pageWidth - 15, 14, { align: 'right' });
-      doc.text(`Contexto legal: ${countryVal}`, pageWidth - 15, 20, { align: 'right' });
-      if (targetResult.sector && targetResult.sector !== 'general') {
-        doc.text(`Rubro: ${String(targetResult.sector).toUpperCase()}`, pageWidth - 15, 26, { align: 'right' });
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(148, 163, 184);
+      const sourceLabel = targetResult.source === 'local-engine'
+        ? 'Motor Experto EHS Local (Offline)'
+        : 'Análisis Preventivo y Normativo · Asistente HYS';
+      doc.text(sourceLabel, 15, 22);
+      if (companyName) {
+        doc.setTextColor(226, 232, 240);
+        doc.text(`Establecimiento / Empresa: ${companyName}`, 15, 28);
       }
 
-      doc.setDrawColor(102, 146, 241);
-      doc.line(15, 32, pageWidth - 15, 32);
+      doc.setFontSize(8.5);
+      doc.setTextColor(226, 232, 240);
+      const dateVal = targetResult.date ? new Date(targetResult.date) : new Date();
+      const countryVal = (targetResult.country || userCountry || 'argentina').toUpperCase();
+      doc.text(`FECHA: ${dateVal.toLocaleDateString()}`, pageWidth - 15, 13, { align: 'right' });
+      doc.text(`MARCO: ${countryVal}`, pageWidth - 15, 19, { align: 'right' });
+      if (targetResult.sector && targetResult.sector !== 'general') {
+        doc.text(`RUBRO: ${String(targetResult.sector).toUpperCase()}`, pageWidth - 15, 25, { align: 'right' });
+      }
 
-      let currentY = 48;
+      let currentY = 43;
       const taskLines = doc.splitTextToSize(targetResult.task || 'Consulta H&S', pageWidth - 40);
-      const boxHeight = Math.max(22, 16 + taskLines.length * 5);
+      const boxHeight = Math.max(20, 14 + taskLines.length * 4.8);
 
-      doc.setFillColor(249, 250, 251);
-      doc.roundedRect(15, currentY, pageWidth - 30, boxHeight, 3, 3, 'F');
-      doc.setDrawColor(colors.border[0], colors.border[1], colors.border[2]);
-      doc.roundedRect(15, currentY, pageWidth - 30, boxHeight, 3, 3, 'S');
+      doc.setFillColor(...colors.surface);
+      doc.roundedRect(15, currentY, pageWidth - 30, boxHeight, 2, 2, 'F');
+      doc.setDrawColor(...colors.border);
+      doc.setLineWidth(0.3);
+      doc.roundedRect(15, currentY, pageWidth - 30, boxHeight, 2, 2, 'S');
+
+      doc.setTextColor(...colors.muted);
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'bold');
+      doc.text('TAREA / CONSULTA ANALIZADA', 20, currentY + 6.5);
 
       doc.setTextColor(...colors.text);
-      doc.setFontSize(10.5);
+      doc.setFontSize(10);
       doc.setFont('helvetica', 'bold');
-      doc.text('Descripción de la Tarea / Consulta:', 20, currentY + 8);
+      doc.text(taskLines, 20, currentY + 12.5);
 
-      doc.setFontSize(9.5);
-      doc.setFont('helvetica', 'normal');
-      doc.text(taskLines, 20, currentY + 14);
-
-      currentY += boxHeight + 10;
+      currentY += boxHeight + 8;
 
       const ensurePageSpace = (needed = 25) => {
-        if (currentY > doc.internal.pageSize.getHeight() - needed) {
+        if (currentY > pageHeight - needed - 12) {
           doc.addPage();
-          currentY = 20;
+          currentY = 18;
         }
       };
 
-      const createSection = (title: string, items: string[], color: [number, number, number]) => {
-        ensurePageSpace(30);
-        doc.setFillColor(color[0], color[1], color[2]);
-        doc.rect(15, currentY, 5, 8, 'F');
-        const bgR = Math.round(color[0] * 0.1 + 255 * 0.9);
-        const bgG = Math.round(color[1] * 0.1 + 255 * 0.9);
-        const bgB = Math.round(color[2] * 0.1 + 255 * 0.9);
-        doc.setFillColor(bgR, bgG, bgB);
-        doc.rect(20, currentY, pageWidth - 35, 8, 'F');
+      const createSection = (
+        title: string,
+        items: string[],
+        accent: [number, number, number],
+        numbered = false
+      ) => {
+        ensurePageSpace(28);
+        doc.setFillColor(...colors.surface);
+        doc.rect(15, currentY, pageWidth - 30, 7.5, 'F');
+        doc.setDrawColor(...colors.border);
+        doc.setLineWidth(0.25);
+        doc.rect(15, currentY, pageWidth - 30, 7.5, 'S');
+        doc.setFillColor(accent[0], accent[1], accent[2]);
+        doc.rect(15, currentY, 2.5, 7.5, 'F');
 
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(10.5);
-        doc.setTextColor(color[0], color[1], color[2]);
-        doc.text(title.toUpperCase(), 23, currentY + 5.8);
-        currentY += 12;
+        doc.setFontSize(9.5);
+        doc.setTextColor(...colors.graphite);
+        doc.text(title.toUpperCase(), 21, currentY + 5.2);
+        currentY += 10.5;
 
         if (!items || items.length === 0) {
           doc.setTextColor(...colors.muted);
           doc.setFont('helvetica', 'italic');
-          doc.setFontSize(9.5);
-          doc.text('No se detectaron elementos en esta sección.', 20, currentY + 2);
-          currentY += 10;
+          doc.setFontSize(9);
+          doc.text('Sin registros en esta sección.', 20, currentY + 2);
+          currentY += 8;
           return;
         }
 
         autoTable(doc, {
           startY: currentY,
-          body: items.map((item) => [item]),
+          body: items.map((item, idx) => [
+            numbered
+              ? `${idx + 1}. ${String(item).replace(/^(Paso\s*\d+\s*[:.-]?\s*|\d+[.)-]\s*)/i, '')}`
+              : String(item)
+          ]),
           columns: [{ header: '', dataKey: 'item' }],
           theme: 'plain',
           styles: {
-            fontSize: 9.2,
-            cellPadding: { top: 2, right: 4, bottom: 2, left: 2 },
-            textColor: colors.text
+            fontSize: 9,
+            cellPadding: { top: 1.8, right: 3, bottom: 1.8, left: numbered ? 1 : 3 },
+            textColor: colors.slate,
+            lineColor: colors.border
           },
           columnStyles: { 0: { cellWidth: pageWidth - 35 } },
-          margin: { left: 20 },
+          margin: { left: 19, bottom: 18 },
           didDrawCell: (data) => {
-            doc.setFillColor(color[0], color[1], color[2]);
-            doc.circle(18, data.cell.y + data.cell.height / 2, 0.8, 'F');
+            if (!numbered) {
+              doc.setFillColor(accent[0], accent[1], accent[2]);
+              doc.circle(18.5, data.cell.y + data.cell.height / 2, 0.75, 'F');
+            }
           },
           didDrawPage: (data) => {
             currentY = data.cursor ? data.cursor.y : currentY;
           }
         });
-        currentY += 8;
+        currentY += 6;
       };
 
       if (targetResult.chatResponse) {
@@ -510,83 +541,101 @@ export default function AIChatAdvisor(): React.ReactElement | null {
           .replace(/[#*`]/g, '')
           .split('\n')
           .map((l) => l.trim())
-          .filter(Boolean)
-          .slice(0, 12);
+          .filter(Boolean);
         if (cleanNarrative.length > 0) {
-          createSection('Guía del Asesor H&S', cleanNarrative, [79, 70, 229]);
+          createSection('Guía Técnica del Asesor', cleanNarrative, colors.slate);
         }
       }
 
       if (targetResult.planDeAccion?.length) {
-        createSection('Plan de Acción y Procedimientos', targetResult.planDeAccion, [14, 165, 233]);
+        createSection('Plan de Acción y Procedimientos', targetResult.planDeAccion, colors.amber, true);
       }
       createSection('Riesgos Detectados', targetResult.riesgos, colors.danger);
-      createSection('EPP Recomendado', targetResult.epp, colors.primary);
+      createSection('EPP Recomendado', targetResult.epp, colors.amber);
       createSection('Medidas Preventivas', targetResult.recomendaciones, colors.success);
 
       const countryLabel = countryVal.charAt(0) + countryVal.slice(1).toLowerCase();
-      createSection(`Marco Legal (${countryLabel})`, targetResult.normativa, [139, 92, 246]);
+      createSection(`Marco Legal (${countryLabel})`, targetResult.normativa, colors.slate);
 
       if (targetResult.modulosRecomendados?.length) {
         const modItems = targetResult.modulosRecomendados.map((m: any) => `${m.nombre} (${m.ruta}): ${m.motivo}`);
-        createSection('Módulos Recomendados de la Plataforma', modItems, [13, 148, 136]);
+        createSection('Módulos Recomendados de la Plataforma', modItems, colors.slate);
       }
 
       if (targetResult.followUps?.length) {
-        const fuItems = targetResult.followUps.map((f: any) => `Pregunta: ${f.question} -> ${f.summary}`);
-        createSection('Profundizaciones / Repreguntas', fuItems, [234, 88, 12]);
+        const fuItems = targetResult.followUps.map(
+          (f: any) => `Pregunta: ${f.question} — ${String(f.answer || f.summary).replace(/[#*`]/g, '').trim()}`
+        );
+        createSection('Profundizaciones / Repreguntas', fuItems, colors.slate);
       }
 
-      // Signature block
-      const personalData = safeJsonParse<any>(localStorage.getItem('personalData'), {});
-      const profName = personalData.fullName || 'Profesional de HyS';
-      const profMat = personalData.matricula || personalData.license || '---';
-      const profTitle = personalData.profesion || personalData.profession || 'Higiene y Seguridad';
-      const userSignature = localStorage.getItem('userSignature');
+      // Nota técnica de validación profesional + bloque de firma
+      currentY += 6;
+      ensurePageSpace(56);
 
-      currentY += 16;
-      ensurePageSpace(60);
+      doc.setFillColor(...colors.surface);
+      doc.setDrawColor(...colors.border);
+      doc.setLineWidth(0.25);
+      doc.roundedRect(15, currentY, pageWidth - 30, 12, 1.5, 1.5, 'FD');
+      doc.setFont('helvetica', 'italic');
+      doc.setFontSize(7.8);
+      doc.setTextColor(...colors.muted);
+      const disclaimer = doc.splitTextToSize(
+        'Nota técnica: Análisis orientativo generado por Asistente HYS. Su aplicación en obra o planta queda sujeta a verificación y validación en campo por el profesional matriculado interviniente.',
+        pageWidth - 38
+      );
+      doc.text(disclaimer, 19, currentY + 4.8);
+      currentY += 17;
 
       const signBoxWidth = 80;
       const signX = pageWidth - signBoxWidth - 15;
-      const signBoxHeight = 45;
+      const signBoxHeight = 42;
 
-      doc.setDrawColor(colors.border[0], colors.border[1], colors.border[2]);
+      doc.setDrawColor(...colors.border);
       doc.setLineWidth(0.3);
       doc.roundedRect(signX, currentY, signBoxWidth, signBoxHeight, 2, 2, 'S');
 
       try {
         if (userSignature) {
-          doc.addImage(userSignature, 'PNG', signX + 15, currentY + 2, 50, 20);
+          doc.addImage(userSignature, 'PNG', signX + 15, currentY + 2, 50, 18);
         } else {
           doc.setTextColor(...colors.muted);
           doc.setFont('helvetica', 'italic');
-          doc.setFontSize(9);
-          doc.text('Firma Digital Pendiente', signX + signBoxWidth / 2, currentY + 15, { align: 'center' });
+          doc.setFontSize(8.5);
+          doc.text('Firma Digital Pendiente', signX + signBoxWidth / 2, currentY + 13, { align: 'center' });
         }
       } catch (e) {
         console.warn('Could not insert signature image', e);
       }
 
-      doc.setDrawColor(colors.muted[0], colors.muted[1], colors.muted[2]);
-      doc.setLineWidth(0.4);
-      doc.line(signX + 10, currentY + 26, signX + signBoxWidth - 10, currentY + 26);
+      doc.setDrawColor(...colors.muted);
+      doc.setLineWidth(0.35);
+      doc.line(signX + 10, currentY + 23, signX + signBoxWidth - 10, currentY + 23);
 
       doc.setTextColor(...colors.text);
-      doc.setFontSize(10);
+      doc.setFontSize(9.5);
       doc.setFont('helvetica', 'bold');
-      doc.text(profName, signX + signBoxWidth / 2, currentY + 31, { align: 'center' });
+      doc.text(profName, signX + signBoxWidth / 2, currentY + 28.5, { align: 'center' });
 
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8);
+      doc.setFontSize(7.8);
       doc.setTextColor(...colors.muted);
-      doc.text(profTitle, signX + signBoxWidth / 2, currentY + 36, { align: 'center' });
-      doc.text(`Mat: ${profMat}`, signX + signBoxWidth / 2, currentY + 41, { align: 'center' });
+      doc.text(profTitle, signX + signBoxWidth / 2, currentY + 33.5, { align: 'center' });
+      doc.text(`Mat.: ${profMat}`, signX + signBoxWidth / 2, currentY + 38.5, { align: 'center' });
 
-      const pageHeight = doc.internal.pageSize.getHeight();
-      doc.setFontSize(7);
-      doc.setTextColor(...colors.muted);
-      doc.text('Generado por Asistente de Higiene y Seguridad Profesional', pageWidth / 2, pageHeight - 10, { align: 'center' });
+      // Paginación y pie técnico en todas las páginas
+      const totalPages = doc.getNumberOfPages();
+      for (let p = 1; p <= totalPages; p++) {
+        doc.setPage(p);
+        doc.setDrawColor(...colors.border);
+        doc.setLineWidth(0.25);
+        doc.line(15, pageHeight - 13, pageWidth - 15, pageHeight - 13);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7.5);
+        doc.setTextColor(...colors.muted);
+        doc.text('Asistente HYS · Informe Técnico de Seguridad e Higiene', 15, pageHeight - 8.5);
+        doc.text(`Página ${p} de ${totalPages}`, pageWidth - 15, pageHeight - 8.5, { align: 'right' });
+      }
 
       const slug = (targetResult.task || 'consulta')
         .toLowerCase()
@@ -859,8 +908,8 @@ export default function AIChatAdvisor(): React.ReactElement | null {
       accessor: 'date',
       sortable: true,
       render: (item: any) => (
-        <span className="flex items-center gap-1.5 text-[var(--color-text-muted)] whitespace-nowrap text-xs font-medium">
-          <Calendar size={14} /> {new Date(item.date).toLocaleDateString()}
+        <span className="inline-flex items-center gap-1.5 text-[var(--color-text-muted)] whitespace-nowrap font-mono text-xs">
+          <Calendar size={13} /> {new Date(item.date).toLocaleDateString()}
         </span>
       )
     },
@@ -869,22 +918,22 @@ export default function AIChatAdvisor(): React.ReactElement | null {
       accessor: 'task',
       sortable: true,
       render: (item: any) => (
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="bg-blue-500/10 p-2 rounded-lg text-[var(--color-primary)] shrink-0">
-            <Sparkles size={16} />
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="bg-[var(--color-background)] border border-[var(--color-border)] p-1.5 rounded-md text-[var(--color-text-muted)] shrink-0">
+            <Sparkles size={14} />
           </div>
           <div className="min-w-0">
-            <div className="font-bold text-sm text-[var(--color-text)] max-w-[300px] truncate">
+            <div className="font-semibold text-sm text-[var(--color-text)] max-w-[340px] truncate">
               {item.task || 'Sin nombre'}
             </div>
             <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
               {item.sector && item.sector !== 'general' && (
-                <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                <span className="font-mono text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text-muted)]">
                   {item.sector}
                 </span>
               )}
-              <span className="text-[10px] text-[var(--color-text-muted)]">
-                {(item.riesgos || []).length} riesgos • {(item.epp || []).length} EPP
+              <span className="font-mono text-[11px] text-[var(--color-text-muted)]">
+                {(item.riesgos || []).length} riesgos · {(item.epp || []).length} EPP
               </span>
             </div>
           </div>
@@ -895,42 +944,35 @@ export default function AIChatAdvisor(): React.ReactElement | null {
       header: 'Acciones',
       accessor: 'id',
       render: (item: any) => (
-        <div className="flex gap-1.5 flex-wrap">
-          <button
-            type="button"
-            onClick={() => handleLoadHistory(item)}
-            className="px-2.5 py-1.5 bg-[var(--color-background)] border border-[var(--color-border)] rounded-lg cursor-pointer text-xs font-bold text-[var(--color-text)] flex items-center gap-1 hover:border-blue-500 transition-colors"
-          >
-            <FileText size={14} /> Ver
-          </button>
-          <button
-            type="button"
-            onClick={() => handleDownloadPDF(item)}
-            title="Descargar PDF"
-            style={{ padding: '0.45rem' }}
-            className="!p-1.5 bg-violet-500/10 border border-violet-500/20 rounded-lg text-violet-600 dark:text-violet-400 cursor-pointer hover:bg-violet-500/20 transition-colors"
-          >
-            <Download size={14} />
-          </button>
-          <button
-            type="button"
-            onClick={() => setShareItem(item)}
-            title="Compartir"
-            style={{ padding: '0.45rem' }}
-            className="!p-1.5 bg-emerald-500/10 border border-emerald-500/20 rounded-lg text-emerald-600 dark:text-emerald-400 cursor-pointer hover:bg-emerald-500/20 transition-colors"
-          >
-            <Share2 size={14} />
-          </button>
-          <button
-            type="button"
-            onClick={() => setDeleteTarget(item.id)}
-            title="Eliminar"
-            style={{ padding: '0.45rem' }}
-            className="!p-1.5 bg-red-500/10 border border-red-500/20 rounded-lg text-red-500 cursor-pointer hover:bg-red-500/20 transition-colors"
-          >
-            <Trash2 size={14} />
-          </button>
-        </div>
+        <TableActions
+          actions={[
+            {
+              id: 'view',
+              icon: <Eye size={15} />,
+              label: 'Ver análisis',
+              onClick: () => handleLoadHistory(item)
+            },
+            {
+              id: 'pdf',
+              icon: <Download size={15} />,
+              label: 'Descargar PDF',
+              onClick: () => handleDownloadPDF(item)
+            },
+            {
+              id: 'share',
+              icon: <Share2 size={15} />,
+              label: 'Compartir',
+              onClick: () => setShareItem(item)
+            },
+            {
+              id: 'delete',
+              icon: <Trash2 size={15} />,
+              label: 'Eliminar',
+              onClick: () => setDeleteTarget(item.id),
+              danger: true
+            }
+          ]}
+        />
       )
     }
   ];
@@ -953,7 +995,9 @@ export default function AIChatAdvisor(): React.ReactElement | null {
   if (loadingPaywall) {
     return (
       <div className="container flex items-center justify-center min-h-[50vh]">
-        <div className="text-slate-500 font-bold">Cargando permisos...</div>
+        <div className="text-[var(--color-text-muted)] font-mono text-xs uppercase tracking-wider">
+          Cargando permisos...
+        </div>
       </div>
     );
   }
@@ -961,19 +1005,39 @@ export default function AIChatAdvisor(): React.ReactElement | null {
   if (!isPro) return null;
 
   return (
-    <div className="container max-w-[1200px] pb-32">
-      <Breadcrumbs />
-
-      <PremiumHeader
-        onBack={showForm ? () => setShowForm(false) : undefined}
+    <div className="container max-w-[1200px] pb-28">
+      <ModuleHeader
+        breadcrumbs={
+          showForm
+            ? [
+                { label: 'Inicio', to: '/' },
+                {
+                  label: 'Asesor IA',
+                  onClick: () => {
+                    setShowForm(false);
+                    navigate('/ai-advisor');
+                  }
+                },
+                { label: result ? 'Resultado' : 'Nueva Consulta' }
+              ]
+            : [
+                { label: 'Inicio', to: '/' },
+                { label: 'Asesor IA' }
+              ]
+        }
         title="Asesor de Seguridad IA"
-        subtitle="Análisis predictivo, normativo y preventivo con Inteligencia Artificial"
-        logoSrc="/logos/asistente-ia.png"
-      />
-
-      {!showForm ? (
-        <>
-          <div className="mb-6 flex gap-3 flex-wrap items-center">
+        subtitle="Análisis normativo, evaluación de riesgos y generación guiada de documentos SRT"
+        onBack={
+          showForm
+            ? () => {
+                setShowForm(false);
+                navigate('/ai-advisor');
+              }
+            : undefined
+        }
+        backLabel={showForm ? 'Volver al Historial' : 'Volver'}
+        action={
+          !showForm ? (
             <button
               type="button"
               onClick={() => {
@@ -981,30 +1045,40 @@ export default function AIChatAdvisor(): React.ReactElement | null {
                 setShowForm(true);
                 navigate('/ai-advisor/nueva');
               }}
-              className="flex-[0_1_auto] px-4 py-3 rounded-xl text-white border-none font-bold text-sm cursor-pointer flex items-center gap-2 whitespace-nowrap transition-transform hover:scale-[1.02] bg-emerald-500 hover:bg-emerald-600 shadow-md"
+              style={{ boxShadow: 'none' }}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none font-bold text-sm cursor-pointer transition-colors whitespace-nowrap"
             >
-              <Plus size={18} /> Nueva Consulta
+              <Plus size={16} /> Nueva Consulta
             </button>
-            <div className="flex-[1_1_280px] relative h-[48px]">
+          ) : undefined
+        }
+      />
+
+      {!showForm ? (
+        <>
+          <div className="mb-5 flex gap-2.5 flex-wrap items-center">
+            <div className="flex-[1_1_280px] relative h-[40px]">
               <Search
-                size={18}
-                className="pointer-events-none z-10 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                size={15}
+                className="pointer-events-none z-10 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]"
               />
               <input
                 type="text"
                 placeholder="Buscar por tarea, riesgo, EPP o normativa..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full h-[48px] pl-10 pr-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-sm font-medium focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all shadow-xs"
+                style={{ paddingLeft: '2.25rem', paddingRight: '0.85rem', marginBottom: 0 }}
+                className="w-full h-[40px] rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] text-sm outline-none focus:border-[#F59E0B] transition-colors"
               />
             </div>
             {history.length > 0 && (
               <button
                 type="button"
                 onClick={handleExportCSV}
-                className="flex-[0_1_auto] flex items-center gap-2 bg-[var(--color-primary)] border-none rounded-xl px-4 py-3 text-sm font-bold cursor-pointer text-white shadow-sm hover:opacity-95 transition-opacity"
+                style={{ boxShadow: 'none' }}
+                className="h-[40px] inline-flex items-center gap-1.5 bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[#F59E0B] rounded-md px-3.5 text-xs font-semibold cursor-pointer text-[var(--color-text)] transition-colors whitespace-nowrap"
               >
-                <Download size={18} /> Excel
+                <Download size={14} /> Exportar CSV
               </button>
             )}
           </div>
@@ -1012,9 +1086,10 @@ export default function AIChatAdvisor(): React.ReactElement | null {
           <DataTable
             data={filteredHistory}
             columns={columns}
+            hideHeader={true}
             searchPlaceholder="Buscar..."
             emptyMessage="No hay consultas registradas."
-            emptyIcon={<Sparkles size={32} className="text-slate-400" />}
+            emptyIcon={<Sparkles size={28} className="text-[var(--color-text-muted)]" />}
           />
 
           {qrTarget && <QRModal text={qrTarget.text} title={qrTarget.title} onClose={() => setQrTarget(null)} />}
@@ -1027,12 +1102,12 @@ export default function AIChatAdvisor(): React.ReactElement | null {
             title={`Análisis IA - ${shareItem?.task || ''}`}
             text={
               shareItem
-                ? `✨ Análisis de Seguridad (IA)\n📋 Tarea: ${shareItem.task}\n🚨 Riesgos: ${(shareItem.riesgos || []).slice(0, 2).join(', ')}...\n🛡️ EPP: ${(shareItem.epp || []).slice(0, 2).join(', ')}...\n📚 Normativa: ${(shareItem.normativa || []).join(', ')}`
+                ? `Análisis de Seguridad (IA)\nTarea: ${shareItem.task}\nRiesgos: ${(shareItem.riesgos || []).slice(0, 2).join(', ')}...\nEPP: ${(shareItem.epp || []).slice(0, 2).join(', ')}...\nNormativa: ${(shareItem.normativa || []).join(', ')}`
                 : ''
             }
             rawMessage={
               shareItem
-                ? `✨ Análisis de Seguridad (IA)\n📋 Tarea: ${shareItem.task}\n🚨 Riesgos: ${(shareItem.riesgos || []).slice(0, 2).join(', ')}...\n🛡️ EPP: ${(shareItem.epp || []).slice(0, 2).join(', ')}...\n📚 Normativa: ${(shareItem.normativa || []).join(', ')}`
+                ? `Análisis de Seguridad (IA)\nTarea: ${shareItem.task}\nRiesgos: ${(shareItem.riesgos || []).slice(0, 2).join(', ')}...\nEPP: ${(shareItem.epp || []).slice(0, 2).join(', ')}...\nNormativa: ${(shareItem.normativa || []).join(', ')}`
                 : ''
             }
             elementIdToPrint="pdf-content-ai"
@@ -1049,32 +1124,30 @@ export default function AIChatAdvisor(): React.ReactElement | null {
           <HistoryPanel onLoad={handleLoadHistory} />
 
           {/* Input Section */}
-          <div className="p-5 sm:p-7 mb-8 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] shadow-sm">
-            <div className="flex items-center gap-3 mb-2">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/15 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
-                <Sparkles size={20} />
-              </div>
-              <h3 className="m-0 text-lg sm:text-xl font-extrabold text-[var(--color-text)]">
+          <div className="p-5 sm:p-6 mb-6 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)]">
+            <div className="flex items-center gap-2.5 mb-1.5">
+              <Sparkles size={18} className="text-[#F59E0B] shrink-0" />
+              <h3 className="m-0 text-base sm:text-lg font-bold text-[var(--color-text)]">
                 ¿Qué necesitás hacer o qué te pidieron hoy?
               </h3>
             </div>
-            <p className="m-0 mb-5 text-[var(--color-text-muted)] text-sm font-medium sm:pl-[52px]">
-              Preguntale con total libertad (ej.: <em>&ldquo;necesito hacer un plano de evacuación&rdquo;</em>,{' '}
-              <em>&ldquo;me piden un ATS para soldadura en altura&rdquo;</em>). El Asesor IA te indica{' '}
-              <strong>qué hacer paso a paso, qué normativa aplica y te permite crear el documento en 1 clic</strong>.
+            <p className="m-0 mb-5 text-[var(--color-text-muted)] text-sm leading-relaxed">
+              Describí la tarea o consulta técnica (ej.: <em>&ldquo;necesito hacer un plano de evacuación&rdquo;</em>,{' '}
+              <em>&ldquo;me piden un ATS para soldadura en altura&rdquo;</em>). El asesor indica{' '}
+              <strong className="text-[var(--color-text)]">qué hacer paso a paso, qué normativa aplica y te permite crear el documento en 1 clic</strong>.
             </p>
 
             {/* Selectores de Rubro y Formato */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-4">
               <div>
-                <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-1.5">
-                  <Building2 size={13} /> Rubro Normativo
+                <label className="flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1.5">
+                  <Building2 size={12} /> Rubro Normativo
                 </label>
                 <select
                   value={sector}
                   onChange={(e) => setSector(e.target.value as AdvisorSector)}
                   disabled={loading}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-xs font-semibold outline-none focus:border-emerald-500"
+                  className="w-full h-[38px] px-3 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-xs font-medium outline-none focus:border-[#F59E0B] transition-colors"
                 >
                   {ADVISOR_SECTORS.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -1084,8 +1157,8 @@ export default function AIChatAdvisor(): React.ReactElement | null {
                 </select>
               </div>
               <div>
-                <label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-1.5">
-                  <FileText size={13} /> Formato de Respuesta
+                <label className="flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1.5">
+                  <FileText size={12} /> Formato de Respuesta
                 </label>
                 <div className="grid grid-cols-3 gap-1.5">
                   {ADVISOR_RESPONSE_MODES.map((m) => (
@@ -1094,10 +1167,11 @@ export default function AIChatAdvisor(): React.ReactElement | null {
                       type="button"
                       disabled={loading}
                       onClick={() => setMode(m.id)}
-                      className={`px-2 py-2 rounded-xl text-[11px] font-bold border transition-all cursor-pointer truncate ${
+                      style={{ boxShadow: 'none' }}
+                      className={`h-[38px] px-2 rounded-md text-xs font-semibold border transition-colors cursor-pointer truncate ${
                         mode === m.id
-                          ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                          : 'bg-[var(--color-background)] text-[var(--color-text)] border-[var(--color-border)] hover:border-emerald-500'
+                          ? 'bg-[#F59E0B] text-[#0B0D10] border-[#F59E0B]'
+                          : 'bg-[var(--color-background)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:border-[#F59E0B] hover:text-[var(--color-text)]'
                       }`}
                       title={m.desc}
                     >
@@ -1108,14 +1182,14 @@ export default function AIChatAdvisor(): React.ReactElement | null {
               </div>
             </div>
 
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-              <div className="relative group">
+            <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
+              <div className="relative">
                 <textarea
                   placeholder="Ej: Necesito hacer un plano de evacuación para un depósito, o me piden hacer un ATS para soldadura en altura..."
                   value={task}
                   onChange={(e) => setTask(e.target.value)}
                   disabled={loading}
-                  className="w-full min-h-[130px] p-4 pr-16 rounded-2xl border-2 border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-sm sm:text-base resize-y transition-all focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/20 outline-none leading-relaxed disabled:opacity-70"
+                  className="w-full min-h-[120px] p-3.5 pr-14 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-sm resize-y transition-colors focus:border-[#F59E0B] outline-none leading-relaxed disabled:opacity-70"
                 />
 
                 <button
@@ -1125,34 +1199,35 @@ export default function AIChatAdvisor(): React.ReactElement | null {
                   title={isListening ? 'Detener dictado' : 'Dictar por voz'}
                   style={{
                     padding: 0,
-                    width: '42px',
-                    height: '42px',
-                    minWidth: '42px',
-                    minHeight: '42px',
-                    borderRadius: '9999px'
+                    width: '36px',
+                    height: '36px',
+                    minWidth: '36px',
+                    minHeight: '36px',
+                    boxShadow: 'none'
                   }}
-                  className={`absolute right-3 top-3 !p-0 flex items-center justify-center transition-all z-10 cursor-pointer border ${
+                  className={`absolute right-2.5 top-2.5 flex items-center justify-center rounded-md transition-colors z-10 cursor-pointer border ${
                     isListening
-                      ? 'bg-red-500 text-white border-red-500 animate-pulse shadow-md'
-                      : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/25'
+                      ? 'bg-red-600 text-white border-red-600 animate-pulse'
+                      : 'bg-[var(--color-surface)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:border-[#F59E0B] hover:text-[var(--color-text)]'
                   }`}
                 >
-                  {isListening ? <MicOff size={18} className="shrink-0" /> : <Mic size={18} className="shrink-0" />}
+                  {isListening ? <MicOff size={16} className="shrink-0" /> : <Mic size={16} className="shrink-0" />}
                 </button>
               </div>
 
               {/* Quick Prompts */}
               {!task && !loading && (
-                <div className="flex flex-wrap gap-2 items-center">
-                  <span className="text-xs text-[var(--color-text-muted)] flex items-center gap-1 font-semibold">
-                    <Zap size={13} className="text-amber-500" /> Sugerencias:
+                <div className="flex flex-wrap gap-1.5 items-center">
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--color-text-muted)] flex items-center gap-1 mr-1">
+                    <Zap size={12} className="text-[#F59E0B]" /> Sugerencias:
                   </span>
                   {QUICK_PROMPTS.map((prompt, idx) => (
                     <button
                       key={idx}
                       type="button"
                       onClick={() => setTask(prompt)}
-                      className="bg-[var(--color-background)] border border-[var(--color-border)] rounded-full px-3 py-1.5 text-xs text-[var(--color-text)] cursor-pointer transition-all hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 hover:bg-emerald-500/5 text-left"
+                      style={{ boxShadow: 'none' }}
+                      className="bg-[var(--color-background)] border border-[var(--color-border)] rounded-md px-2.5 py-1 text-xs text-[var(--color-text)] cursor-pointer transition-colors hover:border-[#F59E0B] text-left"
                     >
                       {prompt}
                     </button>
@@ -1160,64 +1235,65 @@ export default function AIChatAdvisor(): React.ReactElement | null {
                 </div>
               )}
 
-              <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400 text-xs font-semibold bg-emerald-500/10 px-3.5 py-2 rounded-lg border border-emerald-500/20 w-fit">
-                <Database size={13} /> Cruzando contexto real del establecimiento (ATS, CAPAs, aptitudes y permisos)
-              </div>
+              <div className="flex items-center justify-between flex-wrap gap-3 pt-1">
+                <div className="inline-flex items-center gap-2 text-[var(--color-text-muted)] font-mono text-[11px] bg-[var(--color-background)] px-3 py-1.5 rounded-md border border-[var(--color-border)]">
+                  <Database size={12} className="text-[#16A34A] shrink-0" />
+                  <span>Cruzando contexto del establecimiento (ATS, CAPAs, aptitudes y permisos)</span>
+                </div>
 
-              <button
-                type="submit"
-                disabled={loading || !task.trim()}
-                className="flex items-center justify-center gap-2.5 py-3.5 px-8 text-base font-extrabold rounded-xl transition-all hover:scale-[1.01] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 w-full sm:w-fit sm:self-center text-white border-none cursor-pointer shadow-md"
-                style={{
-                  background: 'linear-gradient(135deg, #10b981 0%, #047857 100%)',
-                  boxShadow: '0 4px 16px rgba(16,185,129,0.35)'
-                }}
-              >
-                {loading ? (
-                  <>
-                    <Loader2 size={20} className="animate-spin" />
-                    <span className="min-w-0 text-left">{LOADING_MESSAGES[loadingTextIndex]}</span>
-                  </>
-                ) : (
-                  <>
-                    <Send size={20} />
-                    Generar Análisis IA
-                  </>
-                )}
-              </button>
+                <button
+                  type="submit"
+                  disabled={loading || !task.trim()}
+                  style={{ boxShadow: 'none' }}
+                  className="inline-flex items-center justify-center gap-2 py-2.5 px-6 text-sm font-bold rounded-md transition-colors disabled:cursor-not-allowed disabled:opacity-50 w-full sm:w-auto bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none cursor-pointer"
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 size={16} className="animate-spin" />
+                      <span className="min-w-0 text-left">{LOADING_MESSAGES[loadingTextIndex]}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send size={15} />
+                      Generar Análisis IA
+                    </>
+                  )}
+                </button>
+              </div>
             </form>
           </div>
 
           {/* Results Section */}
           {result && !loading && (
-            <div className="space-y-6">
+            <div className="space-y-5">
               {/* Header + Source Badge + Export Buttons */}
-              <div className="flex justify-between items-start sm:items-center flex-wrap gap-3">
+              <div className="flex justify-between items-start sm:items-center flex-wrap gap-3 pb-3 border-b border-[var(--color-border)]">
                 <div>
-                  <h2 className="m-0 text-xl sm:text-2xl font-extrabold text-[var(--color-text)]">
+                  <h2 className="m-0 text-lg sm:text-xl font-bold text-[var(--color-text)]">
                     Resultados del Análisis
                   </h2>
                   <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                     {result.source === 'local-engine' ? (
                       <>
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-                          <Cpu size={13} /> Motor Experto EHS Local (Offline)
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded font-mono text-[11px] font-semibold uppercase tracking-wider bg-[var(--color-surface)] text-[#D97706] dark:text-[#F59E0B] border border-[var(--color-border)]">
+                          <Cpu size={12} /> Motor Local EHS (Offline)
                         </span>
                         <button
                           type="button"
                           onClick={() => executeMainQuery(result.task || task)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 cursor-pointer hover:bg-blue-500/20 transition-colors"
+                          style={{ boxShadow: 'none' }}
+                          className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded font-mono text-[11px] font-semibold uppercase tracking-wider bg-[var(--color-surface)] text-[var(--color-text)] border border-[var(--color-border)] cursor-pointer hover:border-[#F59E0B] transition-colors"
                         >
-                          <RefreshCw size={12} /> Reintentar con IA en la Nube
+                          <RefreshCw size={11} /> Reintentar con IA Nube
                         </button>
                       </>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30">
-                        <Cloud size={13} /> IA en la Nube + Enriquecedor Normativo
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded font-mono text-[11px] font-semibold uppercase tracking-wider bg-[var(--color-surface)] text-[#16A34A] border border-[var(--color-border)]">
+                        <Cloud size={12} /> IA en la Nube · Enriquecedor Normativo
                       </span>
                     )}
                     {result.sector && result.sector !== 'general' && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 uppercase">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded font-mono text-[11px] font-semibold uppercase bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-muted)]">
                         {result.sector}
                       </span>
                     )}
@@ -1227,97 +1303,102 @@ export default function AIChatAdvisor(): React.ReactElement | null {
                 <div className="flex gap-2 flex-wrap">
                   <button
                     type="button"
-                    onClick={() => handleDownloadPDF(result)}
-                    className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-br from-violet-500 to-violet-700 text-white border-none text-sm font-bold shadow-sm cursor-pointer hover:opacity-95 transition-opacity"
+                    onClick={handleCopy}
+                    style={{ boxShadow: 'none' }}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md cursor-pointer text-xs font-semibold transition-colors border ${
+                      copied
+                        ? 'bg-[var(--color-surface)] border-[#16A34A] text-[#16A34A]'
+                        : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text)] hover:border-[#F59E0B]'
+                    }`}
                   >
-                    <Download size={16} /> Exportar PDF
+                    {copied ? <Check size={14} /> : <Copy size={14} />}
+                    {copied ? 'Copiado' : 'Copiar Todo'}
                   </button>
                   <button
                     type="button"
-                    onClick={handleCopy}
-                    className={`flex items-center gap-2 px-4 py-2.5 rounded-xl cursor-pointer text-sm font-bold transition-all border ${
-                      copied
-                        ? 'bg-emerald-500/10 border-emerald-500 text-emerald-600'
-                        : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text)] hover:border-blue-500'
-                    }`}
+                    onClick={() => handleDownloadPDF(result)}
+                    style={{ boxShadow: 'none' }}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none text-xs font-bold cursor-pointer transition-colors"
                   >
-                    {copied ? <Check size={16} /> : <Copy size={16} />}
-                    {copied ? 'Copiado' : 'Copiar Todo'}
+                    <Download size={14} /> Exportar PDF
                   </button>
                 </div>
               </div>
 
               {/* Barra de Acciones Directas: Convertir en Documento en 1 clic */}
-              <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-500/10 via-blue-500/10 to-indigo-500/10 border border-emerald-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
-                    <Zap size={14} /> Convertir este análisis en documento oficial (1 clic)
+                  <div className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text)] flex items-center gap-1.5">
+                    <Zap size={13} className="text-[#F59E0B]" /> Convertir en documento oficial (1 clic)
                   </div>
                   <p className="m-0 text-xs text-[var(--color-text-muted)] mt-0.5">
-                    Transferí automáticamente la tarea, riesgos, EPP y medidas sin volver a tipear.
+                    Transferí automáticamente tarea, riesgos, EPP y medidas sin volver a cargar datos.
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => navigate('/ats/nuevo', { state: { prefillFromAI: result } })}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold border-none cursor-pointer shadow-xs transition-colors"
+                    style={{ boxShadow: 'none' }}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-[var(--color-background)] hover:border-[#F59E0B] text-[var(--color-text)] text-xs font-semibold border border-[var(--color-border)] cursor-pointer transition-colors"
                   >
-                    <ShieldCheck size={14} /> Crear ATS Pre-cargado
+                    <ShieldCheck size={14} className="text-[#16A34A]" /> Crear ATS Pre-cargado
                   </button>
                   <button
                     type="button"
                     onClick={() => navigate('/toolbox-talk', { state: { prefillFromAI: result } })}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold border-none cursor-pointer shadow-xs transition-colors"
+                    style={{ boxShadow: 'none' }}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-[var(--color-background)] hover:border-[#F59E0B] text-[var(--color-text)] text-xs font-semibold border border-[var(--color-border)] cursor-pointer transition-colors"
                   >
-                    <MessageSquarePlus size={14} /> Charla de 5 Min
+                    <MessageSquarePlus size={14} className="text-[var(--color-text-muted)]" /> Charla de 5 Min
                   </button>
                   <button
                     type="button"
                     onClick={() => navigate('/capa', { state: { prefillFromAI: result } })}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold border-none cursor-pointer shadow-xs transition-colors"
+                    style={{ boxShadow: 'none' }}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-[var(--color-background)] hover:border-[#F59E0B] text-[var(--color-text)] text-xs font-semibold border border-[var(--color-border)] cursor-pointer transition-colors"
                   >
-                    <ClipboardCheck size={14} /> Hallazgo CAPA
+                    <ClipboardCheck size={14} className="text-[#F59E0B]" /> Hallazgo CAPA
                   </button>
                 </div>
               </div>
 
               {/* Módulos Recomendados */}
               {result.modulosRecomendados?.length > 0 && (
-                <div className="card p-5 sm:p-6 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] border-t-4 border-t-emerald-500 shadow-sm">
-                  <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
-                    <div className="flex items-center gap-2.5 text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-3 py-2 rounded-xl">
-                      <Layers size={20} />
-                      <h4 className="m-0 font-bold text-base sm:text-lg">
-                        ¿Qué Módulos usar para cada cosa y cómo hacerlo?
+                <div className="p-5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)]">
+                  <div className="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-[var(--color-border)] flex-wrap">
+                    <div className="flex items-center gap-2 text-[var(--color-text)]">
+                      <Layers size={16} className="text-[#F59E0B]" />
+                      <h4 className="m-0 font-bold text-sm sm:text-base">
+                        Módulos recomendados para esta gestión
                       </h4>
                     </div>
-                    <span className="text-xs text-[var(--color-text-muted)] font-medium">
-                      Hacé clic para abrir directamente la herramienta correspondiente
+                    <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--color-text-muted)]">
+                      Acceso directo
                     </span>
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                     {(result.modulosRecomendados || []).map((mod: any, i: number) => (
                       <div
                         key={i}
-                        className="p-4 rounded-xl bg-[var(--color-background)] border border-[var(--color-border)] hover:border-emerald-500 transition-all flex flex-col justify-between gap-3 group shadow-xs"
+                        className="p-4 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] flex flex-col justify-between gap-3"
                       >
                         <div className="space-y-2">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-extrabold text-sm sm:text-base text-[var(--color-text)] group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                            <span className="font-bold text-sm text-[var(--color-text)]">
                               {mod.nombre}
                             </span>
-                            <span className="text-[11px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 rounded-full font-mono font-bold shrink-0">
+                            <span className="text-[11px] bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-muted)] px-2 py-0.5 rounded font-mono shrink-0">
                               {mod.ruta}
                             </span>
                           </div>
                           <p className="text-xs sm:text-sm text-[var(--color-text)] m-0 leading-relaxed">
-                            <strong className="text-emerald-600 dark:text-emerald-400">¿Para qué sirve?: </strong>
+                            <strong className="text-[var(--color-text)]">Para qué sirve: </strong>
                             {mod.motivo}
                           </p>
                           {mod.comoUsarlo && (
-                            <div className="p-2.5 rounded-lg bg-emerald-500/5 border border-emerald-500/15 text-xs text-[var(--color-text-muted)] leading-relaxed">
-                              <strong className="text-[var(--color-text)]">¿Cómo hacerlo?: </strong>
+                            <div className="p-2.5 rounded-md bg-[var(--color-surface)] border border-[var(--color-border)] text-xs text-[var(--color-text-muted)] leading-relaxed">
+                              <strong className="text-[var(--color-text)]">Cómo hacerlo: </strong>
                               {mod.comoUsarlo}
                             </div>
                           )}
@@ -1325,10 +1406,11 @@ export default function AIChatAdvisor(): React.ReactElement | null {
                         <button
                           type="button"
                           onClick={() => navigate(mod.ruta)}
-                          className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white border-none text-xs font-extrabold transition-all cursor-pointer shadow-xs"
+                          style={{ boxShadow: 'none' }}
+                          className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-md bg-[var(--color-surface)] hover:border-[#F59E0B] text-[var(--color-text)] border border-[var(--color-border)] text-xs font-semibold transition-colors cursor-pointer"
                         >
-                          <span>Ir al Módulo ({mod.nombre})</span>
-                          <ArrowRight size={14} />
+                          <span>Abrir {mod.nombre}</span>
+                          <ArrowRight size={13} />
                         </button>
                       </div>
                     ))}
@@ -1338,14 +1420,14 @@ export default function AIChatAdvisor(): React.ReactElement | null {
 
               {/* Guía Narrativa */}
               {result.chatResponse && (
-                <div className="card p-5 sm:p-6 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] border-t-4 border-t-indigo-500 shadow-sm">
-                  <div className="flex items-center gap-2.5 text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 px-3 py-2 rounded-xl mb-4 w-fit">
-                    <Sparkles size={20} />
-                    <h4 className="m-0 font-bold text-base sm:text-lg">
-                      Guía del Asesor IA: ¿Qué hacer y cómo hacerlo?
+                <div className="p-5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)]">
+                  <div className="flex items-center gap-2 text-[var(--color-text)] pb-3 mb-4 border-b border-[var(--color-border)]">
+                    <Sparkles size={16} className="text-[#F59E0B]" />
+                    <h4 className="m-0 font-bold text-sm sm:text-base">
+                      Guía Técnica del Asesor
                     </h4>
                   </div>
-                  <div className="text-sm sm:text-[0.95rem] leading-relaxed text-[var(--color-text)] space-y-1.5">
+                  <div className="text-sm leading-relaxed text-[var(--color-text)] space-y-1.5">
                     {String(result.chatResponse)
                       .split('\n')
                       .map((line: string, idx: number) => {
@@ -1353,14 +1435,14 @@ export default function AIChatAdvisor(): React.ReactElement | null {
                         if (!trimmed) return <div key={idx} className="h-2" />;
                         if (trimmed.startsWith('## ')) {
                           return (
-                            <h3 key={idx} className="text-base font-extrabold text-indigo-600 dark:text-indigo-400 mt-3 mb-1">
+                            <h3 key={idx} className="text-sm font-bold text-[var(--color-text)] mt-3 mb-1">
                               {trimmed.replace(/^##\s+/, '')}
                             </h3>
                           );
                         }
                         if (trimmed.startsWith('### ')) {
                           return (
-                            <h4 key={idx} className="text-sm font-bold text-[var(--color-text)] mt-2.5 mb-1">
+                            <h4 key={idx} className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mt-2.5 mb-1">
                               {trimmed.replace(/^###\s+/, '')}
                             </h4>
                           );
@@ -1370,7 +1452,7 @@ export default function AIChatAdvisor(): React.ReactElement | null {
                           <p key={idx} className="m-0 leading-relaxed">
                             {parts.map((part, pIdx) =>
                               part.startsWith('**') && part.endsWith('**') ? (
-                                <strong key={pIdx} className="font-bold text-[var(--color-text)]">
+                                <strong key={pIdx} className="font-semibold text-[var(--color-text)]">
                                   {part.slice(2, -2)}
                                 </strong>
                               ) : (
@@ -1386,18 +1468,23 @@ export default function AIChatAdvisor(): React.ReactElement | null {
 
               {/* Plan de Acción Paso a Paso */}
               {result.planDeAccion?.length > 0 && (
-                <div className="card p-5 sm:p-6 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] border-t-4 border-t-sky-500 shadow-sm">
-                  <div className="flex items-center gap-2.5 text-sky-600 dark:text-sky-400 bg-sky-500/10 px-3 py-2 rounded-xl mb-4 w-fit">
-                    <CheckSquare size={20} />
-                    <h4 className="m-0 font-bold text-base sm:text-lg">Paso a Paso Operativo y de Gestión</h4>
+                <div className="p-5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)]">
+                  <div className="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-[var(--color-border)]">
+                    <div className="flex items-center gap-2 text-[var(--color-text)]">
+                      <CheckSquare size={16} className="text-[#16A34A]" />
+                      <h4 className="m-0 font-bold text-sm sm:text-base">Paso a Paso Operativo y de Gestión</h4>
+                    </div>
+                    <span className="font-mono text-[11px] text-[var(--color-text-muted)]">
+                      {result.planDeAccion.length} PASOS
+                    </span>
                   </div>
-                  <div className="flex flex-col gap-2.5">
+                  <div className="flex flex-col gap-2">
                     {(result.planDeAccion || []).map((step: string, i: number) => (
                       <div
                         key={i}
-                        className="flex items-start gap-3 p-3 rounded-xl bg-[var(--color-background)] border border-[var(--color-border)]"
+                        className="flex items-start gap-3 p-3 rounded-md bg-[var(--color-background)] border border-[var(--color-border)]"
                       >
-                        <span className="w-6 h-6 rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-400 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                        <span className="w-6 h-6 rounded bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] font-mono font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
                           {i + 1}
                         </span>
                         <p className="m-0 text-sm text-[var(--color-text)] leading-relaxed flex-1">
@@ -1410,11 +1497,16 @@ export default function AIChatAdvisor(): React.ReactElement | null {
               )}
 
               {/* Grilla 2x2: Riesgos, EPP, Medidas, Normativa */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <div className="card p-5 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] border-t-4 border-t-red-500 flex flex-col gap-3 shadow-sm">
-                  <div className="flex items-center gap-2.5 text-red-500 bg-red-500/10 px-3 py-2 rounded-xl">
-                    <ShieldAlert size={20} />
-                    <h4 className="m-0 font-bold text-base">Riesgos Detectados</h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="p-5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] flex flex-col gap-3">
+                  <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[var(--color-border)]">
+                    <div className="flex items-center gap-2 text-[var(--color-text)]">
+                      <ShieldAlert size={16} className="text-red-500" />
+                      <h4 className="m-0 font-bold text-sm">Riesgos Detectados</h4>
+                    </div>
+                    <span className="font-mono text-[11px] text-[var(--color-text-muted)]">
+                      {(result.riesgos || []).length}
+                    </span>
                   </div>
                   <ul className="m-0 pl-5 text-sm leading-relaxed text-[var(--color-text)] list-disc space-y-1.5">
                     {(result.riesgos || []).map((item: string, i: number) => (
@@ -1424,10 +1516,15 @@ export default function AIChatAdvisor(): React.ReactElement | null {
                   </ul>
                 </div>
 
-                <div className="card p-5 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] border-t-4 border-t-blue-500 flex flex-col gap-3 shadow-sm">
-                  <div className="flex items-center gap-2.5 text-blue-500 bg-blue-500/10 px-3 py-2 rounded-xl">
-                    <HardHat size={20} />
-                    <h4 className="m-0 font-bold text-base">EPP Recomendado</h4>
+                <div className="p-5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] flex flex-col gap-3">
+                  <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[var(--color-border)]">
+                    <div className="flex items-center gap-2 text-[var(--color-text)]">
+                      <HardHat size={16} className="text-[#F59E0B]" />
+                      <h4 className="m-0 font-bold text-sm">EPP Recomendado</h4>
+                    </div>
+                    <span className="font-mono text-[11px] text-[var(--color-text-muted)]">
+                      {(result.epp || []).length}
+                    </span>
                   </div>
                   <ul className="m-0 pl-5 text-sm leading-relaxed text-[var(--color-text)] list-disc space-y-1.5">
                     {(result.epp || []).map((item: string, i: number) => (
@@ -1437,10 +1534,15 @@ export default function AIChatAdvisor(): React.ReactElement | null {
                   </ul>
                 </div>
 
-                <div className="card p-5 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] border-t-4 border-t-emerald-500 flex flex-col gap-3 shadow-sm">
-                  <div className="flex items-center gap-2.5 text-emerald-500 bg-emerald-500/10 px-3 py-2 rounded-xl">
-                    <Lightbulb size={20} />
-                    <h4 className="m-0 font-bold text-base">Medidas Preventivas</h4>
+                <div className="p-5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] flex flex-col gap-3">
+                  <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[var(--color-border)]">
+                    <div className="flex items-center gap-2 text-[var(--color-text)]">
+                      <Lightbulb size={16} className="text-[#16A34A]" />
+                      <h4 className="m-0 font-bold text-sm">Medidas Preventivas</h4>
+                    </div>
+                    <span className="font-mono text-[11px] text-[var(--color-text-muted)]">
+                      {(result.recomendaciones || []).length}
+                    </span>
                   </div>
                   <ul className="m-0 pl-5 text-sm leading-relaxed text-[var(--color-text)] list-disc space-y-1.5">
                     {(result.recomendaciones || []).map((item: string, i: number) => (
@@ -1452,12 +1554,17 @@ export default function AIChatAdvisor(): React.ReactElement | null {
                   </ul>
                 </div>
 
-                <div className="card p-5 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] border-t-4 border-t-violet-500 flex flex-col gap-3 shadow-sm">
-                  <div className="flex items-center gap-2.5 text-violet-500 bg-violet-500/10 px-3 py-2 rounded-xl">
-                    <Gavel size={20} />
-                    <h4 className="m-0 font-bold text-base">
-                      Marco Legal ({(result.country || userCountry).charAt(0).toUpperCase() + (result.country || userCountry).slice(1)})
-                    </h4>
+                <div className="p-5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] flex flex-col gap-3">
+                  <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[var(--color-border)]">
+                    <div className="flex items-center gap-2 text-[var(--color-text)]">
+                      <Gavel size={16} className="text-[var(--color-text-muted)]" />
+                      <h4 className="m-0 font-bold text-sm">
+                        Marco Legal ({(result.country || userCountry).charAt(0).toUpperCase() + (result.country || userCountry).slice(1)})
+                      </h4>
+                    </div>
+                    <span className="font-mono text-[11px] text-[var(--color-text-muted)]">
+                      {(result.normativa || []).length}
+                    </span>
                   </div>
                   <ul className="m-0 pl-5 text-sm leading-relaxed text-[var(--color-text)] list-disc space-y-1.5">
                     {(result.normativa || []).map((item: string, i: number) => (
@@ -1469,23 +1576,23 @@ export default function AIChatAdvisor(): React.ReactElement | null {
               </div>
 
               {/* Historial de Repreguntas + Caja de Profundización */}
-              <div className="card p-5 sm:p-6 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] shadow-sm space-y-4">
-                <div className="flex items-center gap-2 text-base font-extrabold text-[var(--color-text)]">
-                  <MessageSquarePlus size={18} className="text-indigo-500" />
+              <div className="p-5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] space-y-4">
+                <div className="flex items-center gap-2 text-sm sm:text-base font-bold text-[var(--color-text)]">
+                  <MessageSquarePlus size={16} className="text-[#F59E0B]" />
                   Profundizar o repreguntar sobre este análisis
                 </div>
 
                 {result.followUps?.length > 0 && (
-                  <div className="space-y-3">
+                  <div className="space-y-2.5">
                     {result.followUps.map((fu: any) => (
                       <div
                         key={fu.id}
-                        className="p-3.5 rounded-xl bg-[var(--color-background)] border border-[var(--color-border)] space-y-1.5"
+                        className="p-3.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] space-y-1.5"
                       >
-                        <div className="text-xs font-extrabold text-indigo-600 dark:text-indigo-400">
-                          Tu repregunta: &ldquo;{fu.question}&rdquo;
+                        <div className="font-mono text-xs font-semibold text-[var(--color-text)]">
+                          Repregunta: &ldquo;{fu.question}&rdquo;
                         </div>
-                        <div className="text-xs sm:text-sm text-[var(--color-text)] whitespace-pre-line leading-relaxed">
+                        <div className="text-xs sm:text-sm text-[var(--color-text-muted)] whitespace-pre-line leading-relaxed">
                           {String(fu.answer || fu.summary).replace(/[#*`]/g, '')}
                         </div>
                       </div>
@@ -1500,14 +1607,15 @@ export default function AIChatAdvisor(): React.ReactElement | null {
                       type="button"
                       disabled={loadingFollowUp}
                       onClick={() => handleFollowUp(chip)}
-                      className="text-xs px-3 py-1.5 rounded-full bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] hover:border-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer transition-colors"
+                      style={{ boxShadow: 'none' }}
+                      className="text-xs px-2.5 py-1.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] hover:border-[#F59E0B] cursor-pointer transition-colors"
                     >
                       + {chip}
                     </button>
                   ))}
                 </div>
 
-                <div className="flex gap-2">
+                <div className="flex gap-2 flex-col sm:flex-row">
                   <input
                     type="text"
                     value={followUpInput}
@@ -1520,31 +1628,33 @@ export default function AIChatAdvisor(): React.ReactElement | null {
                     }}
                     disabled={loadingFollowUp}
                     placeholder="Ej: ¿Qué cambia si trabajan 2 contratistas a la vez o hay tensión cerca?"
-                    className="flex-1 px-4 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-sm outline-none focus:border-indigo-500"
+                    className="flex-1 h-[40px] px-3.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-sm outline-none focus:border-[#F59E0B] transition-colors"
                   />
                   <button
                     type="button"
                     disabled={loadingFollowUp || !followUpInput.trim()}
                     onClick={() => handleFollowUp(followUpInput)}
-                    className="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold border-none cursor-pointer disabled:opacity-50 flex items-center gap-1.5 shrink-0"
+                    style={{ boxShadow: 'none' }}
+                    className="h-[40px] px-4 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold border-none cursor-pointer disabled:opacity-50 inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors"
                   >
-                    {loadingFollowUp ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
+                    {loadingFollowUp ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
                     Repreguntar
                   </button>
                 </div>
               </div>
 
               {/* Nueva Consulta Button */}
-              <div className="pt-4 text-center">
+              <div className="pt-2 text-center">
                 <button
                   type="button"
                   onClick={() => {
                     handleNewQuery();
                     navigate('/ai-advisor/nueva');
                   }}
-                  className="inline-flex items-center gap-2.5 px-7 py-3.5 bg-[var(--color-surface)] hover:bg-blue-500/10 text-[var(--color-primary)] border-2 border-[var(--color-primary)] rounded-2xl font-extrabold text-sm sm:text-base cursor-pointer transition-all"
+                  style={{ boxShadow: 'none' }}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-[var(--color-surface)] hover:border-[#F59E0B] text-[var(--color-text)] border border-[var(--color-border)] rounded-md font-semibold text-sm cursor-pointer transition-colors"
                 >
-                  <RotateCcw size={18} /> Realizar Nueva Consulta
+                  <RotateCcw size={15} /> Realizar Nueva Consulta
                 </button>
               </div>
 

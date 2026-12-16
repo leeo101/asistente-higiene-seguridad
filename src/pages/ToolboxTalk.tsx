@@ -32,7 +32,8 @@ import SignatureCanvas from '../components/SignatureCanvas';
 import PdfSignatures from '../components/PdfSignatures';
 import { DataTable } from '../components/DataTable';
 import { downloadCSV } from '../services/exportCsv';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
+import TableActions, { TableActionItem } from '../components/TableActions';
 import PdfBrandingFooter from '../components/PdfBrandingFooter';
 import QRSignatureModal from '../components/QRSignatureModal';
 import { ModuleFormLayout, ModuleFormToolbar, ModuleActionBar } from '../components/module';
@@ -46,7 +47,7 @@ function DeleteConfirm({ onConfirm, onCancel }: any) {
       onConfirm={onConfirm}
       title="¿Eliminar registro?"
       message="Esta acción no se puede deshacer."
-      iconEmoji="🗑️" />);
+    />);
 
 
 }
@@ -579,13 +580,21 @@ Ninguna tarea es tan urgente como para realizarla sin las condiciones de segurid
         const asis = item.asistentes.filter((a) => a.nombre).length;
         const firm = item.asistentes.filter((a) => a.firma).length;
         const isComplete = firm === asis && asis > 0;
+        const firmColor = isComplete ? '#16a34a' : '#d97706';
         return (
-          <div className="flex items-center gap-2">
-            <span style={{ backgroundColor: '#f0fdf4', color: '#16a34a', border: '1px solid #bbf7d0', padding: '4px 10px', borderRadius: '6px', fontWeight: '900', fontSize: '11px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              <Users size={14} /> {asis} asist.
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] inline-flex items-center gap-1">
+              <Users size={12} className="text-[var(--color-text-muted)]" /> {asis} asist.
             </span>
-            <span style={{ backgroundColor: isComplete ? '#f0fdf4' : '#fffbeb', color: isComplete ? '#16a34a' : '#d97706', border: `1px solid ${isComplete ? '#bbf7d0' : '#fde68a'}`, padding: '4px 10px', borderRadius: '6px', fontWeight: '900', fontSize: '11px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              <CheckCircle2 size={14} /> {firm} firm.
+            <span
+              className="font-mono text-[11px] font-bold px-2 py-0.5 rounded inline-flex items-center gap-1"
+              style={{
+                color: firmColor,
+                backgroundColor: `${firmColor}14`,
+                border: `1px solid ${firmColor}30`
+              }}
+            >
+              <CheckCircle2 size={12} /> {firm} firm.
             </span>
           </div>
         );
@@ -594,45 +603,17 @@ Ninguna tarea es tan urgente como para realizarla sin las condiciones de segurid
     {
       header: 'Acciones',
       accessor: 'id',
-      render: (item: ToolboxTalk) => (
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <button 
-            onClick={() => setPreviewTalk(item)} 
-            title="Vista previa A4"
-            style={{ backgroundColor: '#0284c7', color: '#ffffff', border: 'none', padding: '4px 8px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Eye size={12} /> Previa
-          </button>
-          <button 
-            onClick={() => handleDirectPrintTalk(item)} 
-            title="Imprimir PDF directo"
-            style={{ backgroundColor: '#059669', color: '#ffffff', border: 'none', padding: '4px 8px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Printer size={12} /> PDF
-          </button>
-          <button 
-            onClick={() => handleCloneTalk(item)} 
-            title="Clonar charla para otro turno / cuadrilla"
-            style={{ backgroundColor: '#4f46e5', color: '#ffffff', border: 'none', padding: '4px 8px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Copy size={12} /> Clonar
-          </button>
-          <button 
-            onClick={() => handleEdit(item)} 
-            style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '4px 8px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Edit3 size={12} /> Editar
-          </button>
-          <button 
-            onClick={() => requirePro(() => setShareItem(item))} 
-            title="Compartir"
-            style={{ backgroundColor: '#2563eb', color: '#ffffff', border: 'none', padding: '4px 8px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Share2 size={12} />
-          </button>
-          <button 
-            onClick={() => setDeleteTarget(item.id)} 
-            title="Eliminar"
-            style={{ backgroundColor: '#dc2626', color: '#ffffff', border: 'none', padding: '4px 8px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Trash2 size={12} />
-          </button>
-        </div>
-      )
+      render: (item: ToolboxTalk) => {
+        const actions: TableActionItem[] = [
+          { id: 'preview', label: 'Vista previa A4', icon: <Eye size={15} />, onClick: () => setPreviewTalk(item) },
+          { id: 'pdf', label: 'Imprimir / PDF', icon: <Printer size={15} />, onClick: () => handleDirectPrintTalk(item) },
+          { id: 'clone', label: 'Clonar para otro turno', icon: <Copy size={15} />, onClick: () => handleCloneTalk(item) },
+          { id: 'edit', label: 'Editar charla', icon: <Edit3 size={15} />, onClick: () => handleEdit(item) },
+          { id: 'share', label: 'Compartir', icon: <Share2 size={15} />, onClick: () => requirePro(() => setShareItem(item)) },
+          { id: 'delete', label: 'Eliminar', icon: <Trash2 size={15} />, onClick: () => setDeleteTarget(item.id), danger: true }
+        ];
+        return <TableActions actions={actions} />;
+      }
     }
   ];
 
@@ -646,15 +627,14 @@ Ninguna tarea es tan urgente como para realizarla sin las condiciones de segurid
     <>
       <style>{printStyles}</style>
       <div className="container no-print pb-[6rem] max-w-[1200px] mx-auto">
-        <Breadcrumbs />
 
         <ShareModal
           isOpen={!!shareItem}
           open={!!shareItem}
           onClose={() => setShareItem(null)}
           title={`Charla de 5 Minutos — ${shareItem?.tema}`}
-          text={shareItem ? `📋 Charla de 5 Minutos\n📅 Fecha: ${shareItem.fecha}\n👷 Responsable: ${shareItem.responsable}\n🏢 Área: ${shareItem.area}\n📌 Tema: ${shareItem.tema}\n👥 Asistentes: ${shareItem.asistentes.filter((a) => a.nombre).length}` : ''}
-          rawMessage={shareItem ? `📋 Charla de 5 Minutos\n📅 Fecha: ${shareItem.fecha}\n👷 Responsable: ${shareItem.responsable}\n🏢 Área: ${shareItem.area}\n📌 Tema: ${shareItem.tema}\n👥 Asistentes: ${shareItem.asistentes.filter((a) => a.nombre).length}` : ''}
+          text={shareItem ? `Charla de 5 Minutos\nFecha: ${shareItem.fecha}\nResponsable: ${shareItem.responsable}\nÁrea: ${shareItem.area}\nTema: ${shareItem.tema}\nAsistentes: ${shareItem.asistentes.filter((a) => a.nombre).length}` : ''}
+          rawMessage={shareItem ? `Charla de 5 Minutos\nFecha: ${shareItem.fecha}\nResponsable: ${shareItem.responsable}\nÁrea: ${shareItem.area}\nTema: ${shareItem.tema}\nAsistentes: ${shareItem.asistentes.filter((a) => a.nombre).length}` : ''}
           elementIdToPrint="pdf-content"
           fileName={`Charla_5min_${shareItem?.tema?.replace(/\s+/g, '_') || 'sin_tema'}.pdf`} 
         />
@@ -662,145 +642,109 @@ Ninguna tarea es tan urgente como para realizarla sin las condiciones de segurid
         {deleteTarget && <DeleteConfirm onConfirm={confirmDelete} onCancel={() => setDeleteTarget(null)} />}
 
         {!showForm ? (
-          <div className="w-full">
-            <div className="no-print">
-              <PremiumHeader
-                title="Charla de 5 Minutos"
-                subtitle="Registro de asistentes y firma digital"
-                icon={<MessageSquare size={36} color="#ffffff" />}
-              />
+          <div className="w-full px-4 sm:px-6 pt-2 pb-8 max-w-7xl mx-auto">
+            <ModuleHeader
+              breadcrumbs={[
+                { label: 'Inicio', to: '/' },
+                { label: 'Charlas de 5 Minutos' }
+              ]}
+              title="Charlas de 5 Minutos"
+              subtitle="Registro diario de capacitación operativa, asistentes y firma digital · Ley 19.587"
+              action={
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForm(emptyTalk({
+                      empresa: activeCompany?.name || '',
+                      responsable: professional.name || '',
+                      cargoResponsable: professional.name ? 'Responsable H&S' : '',
+                    }));
+                    setEditId(null);
+                    setShowForm(true);
+                  }}
+                  style={{ boxShadow: 'none' }}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none rounded-md font-bold text-xs cursor-pointer transition-colors whitespace-nowrap"
+                >
+                  <Plus size={16} strokeWidth={2.5} /> Nueva Charla
+                </button>
+              }
+            />
+
+            {/* 4 KPI Cards uniformes */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+              <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+                <div className="flex items-center gap-2 mb-1.5">
+                  <span className="inline-block w-2 h-2 rounded-full bg-slate-500" />
+                  <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Charlas Dictadas</span>
+                </div>
+                <div className="text-2xl font-bold text-[var(--color-text)]">{totalCharlas}</div>
+                <div className="text-xs text-[var(--color-text-muted)] mt-1">Registradas en sistema</div>
+              </div>
+
+              <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+                <div className="flex items-center gap-2 mb-1.5">
+                  <span className="inline-block w-2 h-2 rounded-full bg-[#16a34a]" />
+                  <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Personal Capacitado</span>
+                </div>
+                <div className="text-2xl font-bold text-[#16a34a]">{totalAsistentes}</div>
+                <div className="text-xs text-[var(--color-text-muted)] mt-1">Trabajadores alcanzados</div>
+              </div>
+
+              <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+                <div className="flex items-center gap-2 mb-1.5">
+                  <span className="inline-block w-2 h-2 rounded-full bg-[#F59E0B]" />
+                  <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Firmas Obtenidas</span>
+                </div>
+                <div className="text-2xl font-bold text-[var(--color-text)]">{totalFirmados}</div>
+                <div className="text-xs text-[var(--color-text-muted)] mt-1">Registros validados</div>
+              </div>
+
+              <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+                <div className="flex items-center gap-2 mb-1.5">
+                  <span className="inline-block w-2 h-2 rounded-full bg-[#16a34a]" />
+                  <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Tasa de Firma</span>
+                </div>
+                <div className="text-2xl font-bold text-[var(--color-text)]">{tasaFirma}%</div>
+                <div className="text-xs text-[var(--color-text-muted)] mt-1">Cumplimiento digital</div>
+              </div>
             </div>
-            
-            <div className="p-4 sm:p-6 max-w-[1200px] mx-auto flex flex-col relative">
 
-              {/* Top Summary Cards (KPIs) - Estilo Aptitudes Médicas */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-2">
-                <div className="p-4 rounded-2xl border transition-all bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80">
-                  <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 mb-2">
-                    <span className="text-xs font-bold uppercase tracking-wider">Charlas Dictadas</span>
-                    <MessageSquare size={20} />
-                  </div>
-                  <div className="text-2xl font-black text-slate-900 dark:text-white">{totalCharlas}</div>
-                  <span className="text-[11px] text-slate-500">Registradas en sistema</span>
-                </div>
-
-                <div className="p-4 rounded-2xl border transition-all bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80">
-                  <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 mb-2">
-                    <span className="text-xs font-bold uppercase tracking-wider">Personal Capacitado</span>
-                    <Users size={20} />
-                  </div>
-                  <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{totalAsistentes}</div>
-                  <span className="text-[11px] text-slate-500">Trabajadores alcanzados</span>
-                </div>
-
-                <div className="p-4 rounded-2xl border transition-all bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80">
-                  <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-2">
-                    <span className="text-xs font-bold uppercase tracking-wider">Firmas Obtenidas</span>
-                    <CheckCircle2 size={20} />
-                  </div>
-                  <div className="text-2xl font-black text-amber-600 dark:text-amber-400">{totalFirmados}</div>
-                  <span className="text-[11px] text-slate-500">Registros validados</span>
-                </div>
-
-                <div className="p-4 rounded-2xl border transition-all bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80">
-                  <div className="flex items-center justify-between text-indigo-600 dark:text-indigo-400 mb-2">
-                    <span className="text-xs font-bold uppercase tracking-wider">Tasa de Firma</span>
-                    <Award size={20} />
-                  </div>
-                  <div className="text-2xl font-black text-indigo-600 dark:text-indigo-400">{tasaFirma}%</div>
-                  <span className="text-[11px] text-slate-500">Cumplimiento digital</span>
-                </div>
+            {/* Barra de búsqueda y exportación */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5 mb-4">
+              <div className="relative flex-1 min-w-[220px] max-w-md">
+                <Search
+                  size={16}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]"
+                />
+                <input
+                  type="text"
+                  placeholder="Buscar tema, área o responsable..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  style={{ paddingLeft: '2.25rem', paddingRight: '0.85rem', marginBottom: 0, height: '40px' }}
+                  className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] text-sm outline-none focus:border-[#F59E0B] transition-colors"
+                />
               </div>
 
-              {/* Barra de Búsqueda y Botón Nueva Charla al lado - Estilo Aptitudes Médicas */}
-              <div className="flex flex-row items-center justify-between gap-3 mt-6 mb-4">
-                <div className="relative flex-1 max-w-xs h-[38px]">
-                  <Search 
-                    size={16} 
-                    className="text-slate-400 pointer-events-none z-10" 
-                    style={{ 
-                      position: 'absolute', 
-                      left: '0.75rem', 
-                      top: 0, 
-                      bottom: 0, 
-                      marginTop: 'auto', 
-                      marginBottom: 'auto', 
-                      display: 'block' 
-                    }} 
-                  />
-                  <input 
-                    type="text" 
-                    placeholder="Buscar tema, área o responsable..." 
-                    value={searchTerm} 
-                    onChange={(e) => setSearchTerm(e.target.value)} 
-                    style={{ paddingLeft: '2.25rem', paddingRight: '0.75rem', height: '38px', width: '100%', boxSizing: 'border-box', outline: 'none' }}
-                    className="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-semibold text-slate-900 dark:text-white shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all" 
-                  />
-                </div>
+              {talks.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleExportCSV}
+                  style={{ boxShadow: 'none', height: '40px', padding: '0 0.85rem' }}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors"
+                >
+                  <Download size={14} /> CSV / Excel
+                </button>
+              )}
+            </div>
 
-                <div className="flex items-center gap-2">
-                  {talks.length > 0 && (
-                    <button 
-                      onClick={handleExportCSV}
-                      style={{
-                        backgroundColor: '#2563eb',
-                        color: '#ffffff',
-                        border: 'none',
-                        padding: '6px 14px',
-                        fontSize: '12px',
-                        fontWeight: '800',
-                        borderRadius: '8px',
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        whiteSpace: 'nowrap',
-                        height: '34px',
-                        boxShadow: '0 2px 6px rgba(37, 99, 235, 0.3)'
-                      }}>
-                      <Download size={14} />
-                      <span>Excel</span>
-                    </button>
-                  )}
-
-                  <button 
-                    onClick={() => {
-                      setForm(emptyTalk({
-                        empresa: activeCompany?.name || '',
-                        responsable: professional.name || '',
-                        cargoResponsable: professional.name ? 'Responsable H&S' : '',
-                      }));
-                      setEditId(null);
-                      setShowForm(true);
-                    }} 
-                    style={{
-                      backgroundColor: '#059669',
-                      color: '#ffffff',
-                      border: 'none',
-                      padding: '6px 14px',
-                      fontSize: '12px',
-                      fontWeight: '800',
-                      borderRadius: '8px',
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      whiteSpace: 'nowrap',
-                      height: '34px',
-                      boxShadow: '0 2px 6px rgba(5, 150, 105, 0.3)'
-                    }}>
-                    <Plus size={14} />
-                    <span>Nueva Charla</span>
-                  </button>
-                </div>
-              </div>
-
+            <div className="p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)]">
               <DataTable
                 data={filteredTalks}
                 columns={columns}
                 searchPlaceholder="Buscar..."
                 emptyMessage="No hay charlas registradas."
-                emptyIcon={<MessageSquare size={48} />} 
+                emptyIcon={<MessageSquare size={40} className="text-[var(--color-text-muted)] opacity-50" />}
               />
             </div>
           </div>
@@ -1200,7 +1144,7 @@ Ninguna tarea es tan urgente como para realizarla sin las condiciones de segurid
             </div>
 
             {previewTalk && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in no-print">
+              <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/70 no-print">
                 <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
                   <div className="flex items-center justify-between px-6 py-4 border-b border-slate-700/80 bg-slate-800/90 select-none">
                     <div className="flex items-center gap-3">
@@ -1222,13 +1166,13 @@ Ninguna tarea es tan urgente como para realizarla sin las condiciones de segurid
                         type="button"
                         disabled={downloadingPdf}
                         onClick={() => handleDownloadTalkPdf(previewTalk, 'pdf-modal-preview-talk')}
-                        className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-xl shadow-lg transition-all cursor-pointer"
+                        style={{ boxShadow: "none" }} className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white bg-slate-700 hover:bg-slate-600 disabled:opacity-50 rounded-md transition-colors cursor-pointer border border-slate-600"
                       >
                         {downloadingPdf ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} Descargar PDF
                       </button>
                       <button
                         onClick={() => handleDirectPrintTalk(previewTalk)}
-                        className="flex items-center gap-2 px-4 py-2 text-xs font-bold text-slate-950 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 rounded-xl shadow-lg shadow-amber-500/20 transition-all cursor-pointer"
+                        style={{ boxShadow: "none" }} className="flex items-center gap-2 px-4 py-2 text-xs font-bold text-[#0B0D10] bg-[#F59E0B] hover:bg-[#D97706] rounded-md transition-colors cursor-pointer border-none"
                       >
                         <Printer size={16} /> Imprimir
                       </button>
@@ -1298,7 +1242,7 @@ Ninguna tarea es tan urgente como para realizarla sin las condiciones de segurid
             )}
 
             {showImportModal && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm no-print">
+              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 no-print">
                 <div className="w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden flex flex-col max-h-[82vh]">
                   <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
                     <div>
@@ -1412,7 +1356,7 @@ Ninguna tarea es tan urgente como para realizarla sin las condiciones de segurid
                       <button
                         type="button"
                         onClick={handleConfirmImportWorkers}
-                        className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold cursor-pointer border-0"
+                        style={{ boxShadow: "none" }} className="px-4 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold cursor-pointer border-none"
                       >
                         Importar seleccionados
                       </button>

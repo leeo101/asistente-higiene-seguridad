@@ -389,6 +389,7 @@ export default function EmergencyPlan(): React.ReactElement | null {
           title="Planes de Emergencia y Evacuación"
           subtitle="Gestión de roles, brigadas de respuesta y cronograma de simulacros • Ley 19.587 / Res. 343/11"
           icon={<Siren size={36} color="#ffffff" />}
+          logoSrc="/logos/plan-emergencias.png"
           color="linear-gradient(135deg, #ef4444 0%, #dc2626 50%, #991b1b 100%)"
         />
 

@@ -301,7 +301,7 @@ export default function FireLoadPdfGenerator({ data, customId = "pdf-content" }:
                 <td className="bg-slate-100 p-1.5 font-bold border border-slate-300">Condición E1 (Red Hidrantes):</td>
                 <td className="p-1.5 border border-slate-300">
                   {reqHidrantes ? (
-                    <span className="text-rose-700 font-black">⚠️ EXIGIDA (Cuadro 2.1 Anexo VII)</span>
+                    <span className="text-rose-700 font-black">EXIGIDA (Cuadro 2.1 Anexo VII)</span>
                   ) : (
                     <span className="text-emerald-700 font-bold">✓ No exigida por superficie/riesgo</span>
                   )}
@@ -309,7 +309,7 @@ export default function FireLoadPdfGenerator({ data, customId = "pdf-content" }:
                 <td className="bg-slate-100 p-1.5 font-bold border border-slate-300">Condición E2 (Sprinklers):</td>
                 <td className="p-1.5 border border-slate-300">
                   {reqSprinklers ? (
-                    <span className="text-rose-700 font-black">⚠️ EXIGIDA (Carga térmica y superficie)</span>
+                    <span className="text-rose-700 font-black">EXIGIDA (Carga térmica y superficie)</span>
                   ) : (
                     <span className="text-emerald-700 font-bold">✓ No exigida reglamentariamente</span>
                   )}
@@ -323,8 +323,8 @@ export default function FireLoadPdfGenerator({ data, customId = "pdf-content" }:
                       {coverage.cumple
                         ? `✓ CUMPLE (${coverage.operativos} operativos vigentes / ${coverage.exigidos} exigidos)`
                         : coverage.deficit > 0
-                          ? `⚠️ DÉFICIT DE ${coverage.deficit} EXTINTOR(ES) (Instalados vigentes: ${coverage.operativos} / Exigidos: ${coverage.exigidos}${coverage.vencidos > 0 ? ` • ${coverage.vencidos} vencido(s)` : ''})`
-                          : `⚠️ REVISAR VENCIMIENTOS (${coverage.operativos} vigentes • ${coverage.vencidos} vencido(s) o fuera de servicio)`}
+                          ? `DÉFICIT DE ${coverage.deficit} EXTINTOR(ES) (Instalados vigentes: ${coverage.operativos} / Exigidos: ${coverage.exigidos}${coverage.vencidos > 0 ? ` · ${coverage.vencidos} vencido(s)` : ''})`
+                          : `REVISAR VENCIMIENTOS (${coverage.operativos} vigentes · ${coverage.vencidos} vencido(s) o fuera de servicio)`}
                     </span>
                   </td>
                 </tr>

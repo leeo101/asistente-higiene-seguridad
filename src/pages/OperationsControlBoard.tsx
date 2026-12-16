@@ -818,6 +818,7 @@ export default function OperationsControlBoard(): React.ReactElement {
             title="Tablero de Control: Hidrogrúas, Tanques, Izaje y Calibraciones"
             subtitle="Seguimiento unificado de vencimientos para transporte de cargas líquidas (petróleo, gasolina, agua), material tubular e izaje."
             icon={<Truck size={28} />}
+            logoSrc="/logos/hidrogruas-operaciones.png"
           />
 
           {/* ── TARJETAS SEMÁFORO DE VENCIMIENTOS (ALTO CONTRASTE EN CLARO Y OSCURO) ── */}

@@ -11,7 +11,8 @@ import {
 import { QRCodeSVG } from 'qrcode.react';
 import { useCompany } from '../contexts/CompanyContext';
 import { useSync } from '../contexts/SyncContext';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
+import TableActions from '../components/TableActions';
 import AnimatedPage from '../components/AnimatedPage';
 import ConfirmModal from '../components/ConfirmModal';
 import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
@@ -481,243 +482,235 @@ export default function ForkliftSrt960Manager(): React.ReactElement | null {
     toast.success('Base de datos exportada en formato CSV');
   };
 
+  const renderPrimaryAction = () => {
+    if (activeTab === 'drivers') {
+      return (
+        <button
+          type="button"
+          onClick={handleOpenNewDriver}
+          style={{ boxShadow: 'none' }}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none font-bold text-sm cursor-pointer transition-colors whitespace-nowrap"
+        >
+          <Plus size={16} /> Alta Conductor
+        </button>
+      );
+    }
+    if (activeTab === 'checks') {
+      return (
+        <button
+          type="button"
+          onClick={() => handleOpenNewCheck()}
+          style={{ boxShadow: 'none' }}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none font-bold text-sm cursor-pointer transition-colors whitespace-nowrap"
+        >
+          <Plus size={16} /> Nuevo Check Pre-op
+        </button>
+      );
+    }
+    if (activeTab === 'maintenance') {
+      return (
+        <button
+          type="button"
+          onClick={() => handleOpenMaintenance()}
+          style={{ boxShadow: 'none' }}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none font-bold text-sm cursor-pointer transition-colors whitespace-nowrap"
+        >
+          <Plus size={16} /> Registrar Service
+        </button>
+      );
+    }
+    return (
+      <button
+        type="button"
+        onClick={handleOpenNewVehicle}
+        style={{ boxShadow: 'none' }}
+        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none font-bold text-sm cursor-pointer transition-colors whitespace-nowrap"
+      >
+        <Plus size={16} /> Alta Autoelevador
+      </button>
+    );
+  };
+
   return (
     <AnimatedPage>
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 pb-24 text-slate-800 dark:text-slate-100 transition-colors" style={{ paddingTop: '7.5rem' }}>
-        {/* Header Premium */}
-        <PremiumHeader
+      <div className="container max-w-[1200px] pb-24 min-h-screen flex flex-col">
+        <ModuleHeader
+          breadcrumbs={[
+            { label: 'Inicio', to: '/' },
+            { label: 'Autoelevadores (SRT 960/15)' }
+          ]}
           title="Autoelevadores & Maquinaria"
-          subtitle="Gestión Integral de Vehículos Autopropulsados de Carga — Resolución S.R.T. N° 960/15"
-          badge="Res. SRT 960/15"
-          logoSrc="/logos/autoelevadores.png"
-        >
-          <div className="flex items-center gap-2 flex-wrap">
-            <button
-              onClick={exportAllToCsv}
-              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 shadow-sm flex items-center gap-1.5 transition-all cursor-pointer"
-            >
-              <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              Exportar CSV
-            </button>
-          </div>
-        </PremiumHeader>
+          subtitle="Gestión de vehículos autopropulsados de carga, carnets habilitantes y checklist diario · Res. SRT 960/15"
+          action={renderPrimaryAction()}
+        />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-6">
-          {/* Métricas y KPIs */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm relative overflow-hidden">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Flota de Equipos</span>
-                <div className="p-2 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                  <Truck className="w-5 h-5" />
-                </div>
+        <div className="space-y-5">
+          {/* 4 KPIs uniformes */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-4">
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+                  <span className="w-2 h-2 rounded-full bg-[#F59E0B]" />
+                  Flota de Equipos
+                </span>
+                <Truck size={15} className="text-[var(--color-text-muted)]" />
               </div>
-              <div className="text-2xl font-black text-slate-900 dark:text-white">
+              <div className="text-2xl font-extrabold font-mono text-[var(--color-text)]">
                 {metrics.totalVehicles}
               </div>
-              <div className="mt-1 flex items-center gap-2 text-xs">
-                <span className="text-emerald-600 dark:text-emerald-400 font-bold">{metrics.operativeVehicles} Operativos</span>
-                <span className="text-slate-400">•</span>
-                <span className={metrics.outOfServiceVehicles > 0 ? 'text-red-500 font-bold' : 'text-slate-400'}>
-                  {metrics.outOfServiceVehicles} Fuera de servicio
+              <div className="mt-1 flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]">
+                <span className="text-[#16A34A] font-semibold">{metrics.operativeVehicles} operativos</span>
+                <span>·</span>
+                <span className={metrics.outOfServiceVehicles > 0 ? 'text-red-600 dark:text-red-400 font-semibold' : ''}>
+                  {metrics.outOfServiceVehicles} fuera de serv.
                 </span>
               </div>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm relative overflow-hidden">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Conductores Habilitados</span>
-                <div className="p-2 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
-                  <Award className="w-5 h-5" />
-                </div>
+            <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-4">
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+                  <span className="w-2 h-2 rounded-full bg-slate-400" />
+                  Conductores
+                </span>
+                <Award size={15} className="text-[var(--color-text-muted)]" />
               </div>
-              <div className="text-2xl font-black text-slate-900 dark:text-white">
-                {metrics.activeDrivers} <span className="text-sm font-semibold text-slate-400">/ {metrics.totalDrivers}</span>
+              <div className="text-2xl font-extrabold font-mono text-[var(--color-text)]">
+                {metrics.activeDrivers}{' '}
+                <span className="text-sm font-semibold text-[var(--color-text-muted)]">/ {metrics.totalDrivers}</span>
               </div>
-              <div className="mt-1 flex items-center gap-2 text-xs">
+              <div className="mt-1 flex items-center gap-1.5 text-xs">
                 {metrics.expiringSoonDrivers > 0 ? (
-                  <span className="text-amber-500 font-bold">{metrics.expiringSoonDrivers} por vencer (&lt;30d)</span>
+                  <span className="text-[#D97706] dark:text-[#F59E0B] font-semibold">{metrics.expiringSoonDrivers} por vencer (&lt;30d)</span>
                 ) : (
-                  <span className="text-emerald-600 dark:text-emerald-400 font-bold">Todos con carnet al día</span>
+                  <span className="text-[#16A34A] font-semibold">Carnets al día</span>
                 )}
                 {metrics.expiredDrivers > 0 && (
-                  <span className="text-red-500 font-bold">({metrics.expiredDrivers} vencidos)</span>
+                  <span className="text-red-600 dark:text-red-400 font-semibold">({metrics.expiredDrivers} venc.)</span>
                 )}
               </div>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm relative overflow-hidden">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Conformidad Pre-op</span>
-                <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                  <ShieldCheck className="w-5 h-5" />
-                </div>
+            <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-4">
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+                  <span className="w-2 h-2 rounded-full bg-[#16A34A]" />
+                  Conformidad Pre-op
+                </span>
+                <ShieldCheck size={15} className="text-[var(--color-text-muted)]" />
               </div>
-              <div className="text-2xl font-black text-slate-900 dark:text-white">
+              <div className="text-2xl font-extrabold font-mono text-[#16A34A]">
                 {metrics.complianceRate}%
               </div>
-              <div className="mt-1 text-xs text-slate-500">
-                Basado en {metrics.totalChecks} inspecciones diarias registradas
+              <div className="mt-1 text-xs text-[var(--color-text-muted)]">
+                {metrics.totalChecks} inspecciones registradas
               </div>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm relative overflow-hidden">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Paradas Críticas (Art. 6)</span>
-                <div className="p-2 rounded-xl bg-red-500/10 text-red-600 dark:text-red-400">
-                  <AlertOctagon className="w-5 h-5" />
-                </div>
+            <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-4">
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+                  <span className="w-2 h-2 rounded-full bg-red-500" />
+                  Paradas Críticas
+                </span>
+                <AlertOctagon size={15} className="text-[var(--color-text-muted)]" />
               </div>
-              <div className="text-2xl font-black text-slate-900 dark:text-white">
+              <div className="text-2xl font-extrabold font-mono text-red-600 dark:text-red-400">
                 {metrics.checksWithFailure}
               </div>
-              <div className="mt-1 text-xs text-slate-500">
-                Inmovilizaciones automáticas por riesgo inminente
+              <div className="mt-1 text-xs text-[var(--color-text-muted)]">
+                Inmovilizaciones Art. 6 SRT 960
               </div>
             </div>
           </div>
 
-          {/* Banner de cumplimiento legal SRT */}
-          <div className="bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border-l-4 border-amber-500 rounded-2xl p-4 flex items-start gap-3">
-            <Info className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-            <div className="text-xs text-slate-700 dark:text-slate-300 space-y-1">
-              <p className="font-bold text-slate-900 dark:text-white">
-                Marco Legal Obligatorio: Resolución S.R.T. N° 960/15 (B.O. 06/05/2015)
-              </p>
-              <p>
-                Todo conductor debe contar con <strong>capacitación teórica-práctica mínima de 10 hs</strong>, evaluación médica periódica y <strong>credencial habilitante con vigencia máxima de 1 año</strong>. El checklist diario es obligatorio antes de cada turno; cualquier falla en ítems críticos inmoviliza inmediatamente el equipo.
-              </p>
+          {/* Nota normativa sobria */}
+          <div className="bg-[var(--color-surface)] border border-[var(--color-border)] border-l-4 border-l-[#F59E0B] rounded-lg p-3.5 flex items-start gap-3">
+            <Info size={16} className="text-[#F59E0B] shrink-0 mt-0.5" />
+            <div className="text-xs text-[var(--color-text-muted)] leading-relaxed">
+              <span className="font-mono font-bold text-[var(--color-text)] uppercase tracking-wider mr-1.5">
+                Res. S.R.T. 960/15:
+              </span>
+              Capacitación teórico-práctica mínima de <strong className="text-[var(--color-text)]">10 hs</strong>, apto médico vigente y credencial anual. El checklist diario previo al turno es obligatorio; cualquier desvío crítico inmoviliza el equipo.
             </div>
           </div>
 
-          {/* Tabs principales */}
-          <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3 flex-wrap gap-3">
-            <div className="flex items-center gap-1.5 p-1 bg-slate-200/60 dark:bg-slate-800/60 rounded-xl">
-              <button
-                onClick={() => setActiveTab('vehicles')}
-                className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-                  activeTab === 'vehicles'
-                    ? 'bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <Truck className="w-4 h-4" />
-                Padrón de Equipos ({vehicles.length})
-              </button>
-              <button
-                onClick={() => setActiveTab('drivers')}
-                className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-                  activeTab === 'drivers'
-                    ? 'bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <Award className="w-4 h-4" />
-                Conductores & Carnets ({drivers.length})
-              </button>
-              <button
-                onClick={() => setActiveTab('checks')}
-                className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-                  activeTab === 'checks'
-                    ? 'bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <CheckCircle2 className="w-4 h-4" />
-                Checklists Diarios ({checks.length})
-              </button>
-              <button
-                onClick={() => setActiveTab('maintenance')}
-                className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-                  activeTab === 'maintenance'
-                    ? 'bg-white dark:bg-slate-900 text-amber-600 dark:text-amber-400 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <Wrench className="w-4 h-4" />
-                Mantenimiento ({maintenances.length})
-              </button>
+          {/* Tabs + Buscador + Acciones secundarias */}
+          <div className="space-y-3">
+            <div className="flex items-center gap-1 border-b border-[var(--color-border)] overflow-x-auto hide-scrollbar">
+              {[
+                { id: 'vehicles', label: 'Equipos', count: vehicles.length, icon: <Truck size={15} /> },
+                { id: 'drivers', label: 'Conductores', count: drivers.length, icon: <Award size={15} /> },
+                { id: 'checks', label: 'Checklists Diarios', count: checks.length, icon: <CheckCircle2 size={15} /> },
+                { id: 'maintenance', label: 'Mantenimiento', count: maintenances.length, icon: <Wrench size={15} /> }
+              ].map((t) => {
+                const active = activeTab === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setActiveTab(t.id as any)}
+                    style={{ boxShadow: 'none' }}
+                    className={`flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold border-0 border-b-2 bg-transparent cursor-pointer whitespace-nowrap transition-colors ${
+                      active
+                        ? 'text-[var(--color-text)] border-b-[#F59E0B]'
+                        : 'text-[var(--color-text-muted)] border-b-transparent hover:text-[var(--color-text)]'
+                    }`}
+                  >
+                    <span className={active ? 'text-[#F59E0B]' : 'text-[var(--color-text-muted)]'}>{t.icon}</span>
+                    <span>{t.label}</span>
+                    <span
+                      className={`font-mono px-1.5 py-0.5 rounded text-[11px] font-bold ${
+                        active
+                          ? 'bg-[#F59E0B] text-[#0B0D10]'
+                          : 'bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-muted)]'
+                      }`}
+                    >
+                      {t.count}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
 
-            {/* Barra de búsqueda y botones principales */}
-            <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-              <div className="relative">
+            <div className="flex items-center justify-between gap-2.5 flex-wrap">
+              <div className="relative flex-1 min-w-[220px] max-w-md h-[40px]">
                 <Search
-                  className="w-4 h-4 text-slate-400 pointer-events-none z-10"
-                  style={{
-                    position: 'absolute',
-                    left: '0.85rem',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    display: 'block'
-                  }}
+                  size={15}
+                  className="text-[var(--color-text-muted)] pointer-events-none z-10 absolute left-3 top-1/2 -translate-y-1/2"
                 />
                 <input
                   type="text"
-                  placeholder="Buscar en el registro..."
+                  placeholder="Buscar por código, marca, conductor o fecha..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  style={{
-                    paddingLeft: '2.5rem',
-                    paddingRight: '0.75rem',
-                    height: '38px',
-                    minHeight: '38px',
-                    boxSizing: 'border-box'
-                  }}
-                  className="text-xs rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500 w-44 sm:w-56 shadow-xs font-semibold"
+                  style={{ paddingLeft: '2.25rem', paddingRight: '0.85rem', marginBottom: 0 }}
+                  className="w-full h-[40px] rounded-md bg-[var(--color-surface)] border border-[var(--color-border)] text-sm text-[var(--color-text)] outline-none focus:border-[#F59E0B] transition-colors"
                 />
               </div>
 
-              {activeTab === 'vehicles' && (
-                <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex items-center gap-2 flex-wrap">
+                {activeTab === 'vehicles' && (
                   <button
-                    onClick={handleOpenNewVehicle}
-                    className="px-4 py-2 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5 shadow-md shadow-emerald-600/20 transition-all cursor-pointer active:scale-95 whitespace-nowrap"
-                    style={{ minHeight: '38px' }}
-                  >
-                    <Plus className="w-4 h-4 stroke-[3]" />
-                    Alta Autoelevador
-                  </button>
-                  <button
+                    type="button"
                     onClick={() => handleOpenNewCheck()}
-                    className="px-3.5 py-2 rounded-xl text-xs font-black bg-amber-600 hover:bg-amber-700 text-white flex items-center gap-1.5 shadow-md shadow-amber-600/20 transition-all cursor-pointer active:scale-95 whitespace-nowrap"
-                    style={{ minHeight: '38px' }}
+                    style={{ boxShadow: 'none' }}
+                    className="h-[40px] px-3.5 rounded-md bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[#F59E0B] text-xs font-semibold text-[var(--color-text)] inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
                   >
-                    <CheckCircle2 className="w-4 h-4" />
+                    <CheckCircle2 size={14} className="text-[#16A34A]" />
                     Nuevo Check Pre-op
                   </button>
-                </div>
-              )}
-              {activeTab === 'drivers' && (
+                )}
                 <button
-                  onClick={handleOpenNewDriver}
-                  className="px-4 py-2 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5 shadow-md shadow-emerald-600/20 transition-all cursor-pointer active:scale-95 whitespace-nowrap"
-                  style={{ minHeight: '38px' }}
+                  type="button"
+                  onClick={exportAllToCsv}
+                  style={{ boxShadow: 'none' }}
+                  className="h-[40px] px-3.5 rounded-md bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[#F59E0B] text-xs font-semibold text-[var(--color-text)] inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
                 >
-                  <Plus className="w-4 h-4 stroke-[3]" />
-                  Alta Conductor
+                  <FileSpreadsheet size={14} />
+                  Exportar CSV
                 </button>
-              )}
-              {activeTab === 'checks' && (
-                <button
-                  onClick={() => handleOpenNewCheck()}
-                  className="px-4 py-2 rounded-xl text-xs font-black bg-amber-600 hover:bg-amber-700 text-white flex items-center gap-1.5 shadow-md shadow-amber-600/20 transition-all cursor-pointer active:scale-95 whitespace-nowrap"
-                  style={{ minHeight: '38px' }}
-                >
-                  <Plus className="w-4 h-4 stroke-[3]" />
-                  Nuevo Check Pre-operacional
-                </button>
-              )}
-              {activeTab === 'maintenance' && (
-                <button
-                  onClick={() => handleOpenMaintenance()}
-                  className="px-4 py-2 rounded-xl text-xs font-black bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-1.5 shadow-md shadow-blue-600/20 transition-all cursor-pointer active:scale-95 whitespace-nowrap"
-                  style={{ minHeight: '38px' }}
-                >
-                  <Plus className="w-4 h-4 stroke-[3]" />
-                  Registrar Service
-                </button>
-              )}
+              </div>
             </div>
           </div>
 
@@ -725,12 +718,14 @@ export default function ForkliftSrt960Manager(): React.ReactElement | null {
           {activeTab === 'vehicles' && (
             <div className="space-y-4">
               {vehicles.length === 0 ? (
-                <EmptyStateIllustrated
-                  title="No hay autoelevadores registrados"
-                  description="Comience agregando los vehículos autopropulsados para gestionar sus inspecciones y hojas de vida."
-                  actionLabel="Registrar Autoelevador"
-                  onAction={handleOpenNewVehicle}
-                />
+                <div className="bg-[var(--color-surface)] rounded-lg p-8 border border-[var(--color-border)] text-center">
+                  <EmptyStateIllustrated
+                    title="No hay autoelevadores registrados"
+                    description="Agregá los vehículos autopropulsados para gestionar sus inspecciones diarias y hojas de vida."
+                    actionLabel="Registrar Autoelevador"
+                    onAction={handleOpenNewVehicle}
+                  />
+                </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {vehicles
@@ -748,159 +743,157 @@ export default function ForkliftSrt960Manager(): React.ReactElement | null {
                       return (
                         <div
                           key={veh.id}
-                          className={`bg-white dark:bg-slate-900 border rounded-2xl p-5 shadow-sm transition-all hover:shadow-md relative overflow-hidden flex flex-col justify-between ${
+                          className={`bg-[var(--color-surface)] border rounded-lg p-4 flex flex-col justify-between ${
                             isOutOfService
-                              ? 'border-red-400 dark:border-red-800/80 bg-red-50/20 dark:bg-red-950/20'
+                              ? 'border-red-500/50'
                               : isMaintenance || readiness.extinguisherExpired || readiness.serviceOverdue
-                              ? 'border-amber-400 dark:border-amber-800/80'
-                              : 'border-slate-200 dark:border-slate-800'
+                              ? 'border-[#F59E0B]/60'
+                              : 'border-[var(--color-border)]'
                           }`}
                         >
-                          {(readiness.extinguisherExpired || readiness.serviceOverdue) && (
-                            <div className="mb-3 flex flex-wrap gap-1.5">
-                              {readiness.extinguisherExpired && (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-red-600 text-white">
-                                  <AlertTriangle className="w-3 h-3" /> MATAFUEGO VENCIDO
-                                </span>
-                              )}
-                              {readiness.serviceOverdue && (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-600 text-white">
-                                  <Wrench className="w-3 h-3" /> SERVICE VENCIDO (+{readiness.hoursOverdue} hs)
-                                </span>
-                              )}
-                            </div>
-                          )}
-                          {/* Banner de estado superior */}
-                          <div className="flex items-start justify-between gap-2 mb-3">
-                            <div>
-                              <div className="flex items-center gap-2">
-                                <span className="text-xl font-black text-slate-900 dark:text-white tracking-tight">
-                                  {veh.internalCode}
-                                </span>
-                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
-                                  isOutOfService
-                                    ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300 border border-red-300'
-                                    : isMaintenance
-                                    ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 border border-amber-300'
-                                    : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 border border-emerald-300'
-                                }`}>
-                                  {isOutOfService ? 'INMOVILIZADO / CRÍTICO' : isMaintenance ? 'EN SERVICE' : 'OPERATIVO'}
-                                </span>
+                          <div>
+                            {(readiness.extinguisherExpired || readiness.serviceOverdue) && (
+                              <div className="mb-2.5 flex flex-wrap gap-1.5">
+                                {readiness.extinguisherExpired && (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-mono text-[10px] font-bold bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/30">
+                                    <AlertTriangle size={11} /> MATAFUEGO VENCIDO
+                                  </span>
+                                )}
+                                {readiness.serviceOverdue && (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-mono text-[10px] font-bold bg-[#F59E0B]/15 text-[#D97706] dark:text-[#F59E0B] border border-[#F59E0B]/40">
+                                    <Wrench size={11} /> SERVICE (+{readiness.hoursOverdue} hs)
+                                  </span>
+                                )}
                               </div>
-                              <p className="text-xs font-semibold text-slate-500 mt-0.5">
-                                {veh.brand} {veh.model} ({veh.year})
-                              </p>
+                            )}
+
+                            <div className="flex items-start justify-between gap-2 pb-3 border-b border-[var(--color-border)]">
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="text-base font-extrabold font-mono text-[var(--color-text)]">
+                                    {veh.internalCode}
+                                  </span>
+                                  <span className={`font-mono px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${
+                                    isOutOfService
+                                      ? 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/30'
+                                      : isMaintenance
+                                      ? 'bg-[#F59E0B]/15 text-[#D97706] dark:text-[#F59E0B] border-[#F59E0B]/40'
+                                      : 'bg-emerald-500/10 text-[#16A34A] border-emerald-500/30'
+                                  }`}>
+                                    {isOutOfService ? 'INMOVILIZADO' : isMaintenance ? 'EN SERVICE' : 'OPERATIVO'}
+                                  </span>
+                                </div>
+                                <p className="text-xs text-[var(--color-text-muted)] m-0 mt-0.5 truncate">
+                                  {veh.brand} {veh.model} ({veh.year})
+                                </p>
+                              </div>
                             </div>
 
-                            <button
-                              onClick={() => setQrModalVehicle(veh)}
-                              title="Ver Código QR del equipo"
-                              className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-amber-500/10 hover:text-amber-600 transition-colors"
-                            >
-                              <QrCode className="w-4 h-4" />
-                            </button>
+                            <div className="grid grid-cols-2 gap-2 text-xs py-3 border-b border-[var(--color-border)]">
+                              <div>
+                                <span className="font-mono text-[10px] text-[var(--color-text-muted)] block uppercase">Capacidad</span>
+                                <span className="font-mono font-bold text-[var(--color-text)]">{veh.capacityKg} kg</span>
+                              </div>
+                              <div>
+                                <span className="font-mono text-[10px] text-[var(--color-text-muted)] block uppercase">Horómetro</span>
+                                <span className="font-mono font-bold text-[var(--color-text)]">{veh.currentHours} hs</span>
+                              </div>
+                              <div>
+                                <span className="font-mono text-[10px] text-[var(--color-text-muted)] block uppercase">Ubicación</span>
+                                <span className="text-[var(--color-text)] truncate block">{veh.sectorLocation}</span>
+                              </div>
+                              <div>
+                                <span className="font-mono text-[10px] text-[var(--color-text-muted)] block uppercase">Extintor</span>
+                                <span className="font-mono text-[var(--color-text)]">{veh.fireExtinguisherNumber}</span>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-1 flex-wrap mt-2.5">
+                              {veh.hasSeatbelt && (
+                                <span className="px-1.5 py-0.5 rounded bg-[var(--color-background)] border border-[var(--color-border)] text-[10px] font-mono text-[var(--color-text-muted)]">
+                                  Cinturón 3P
+                                </span>
+                              )}
+                              {veh.hasBackupAlarm && (
+                                <span className="px-1.5 py-0.5 rounded bg-[var(--color-background)] border border-[var(--color-border)] text-[10px] font-mono text-[var(--color-text-muted)]">
+                                  Alarma Rev
+                                </span>
+                              )}
+                              {veh.hasStrobeLight && (
+                                <span className="px-1.5 py-0.5 rounded bg-[var(--color-background)] border border-[var(--color-border)] text-[10px] font-mono text-[var(--color-text-muted)]">
+                                  Baliza 360°
+                                </span>
+                              )}
+                              {veh.hasBlueSpotlight && (
+                                <span className="px-1.5 py-0.5 rounded bg-[var(--color-background)] border border-[var(--color-border)] text-[10px] font-mono text-[var(--color-text-muted)]">
+                                  Blue Spot
+                                </span>
+                              )}
+                            </div>
                           </div>
 
-                          {/* Especificaciones */}
-                          <div className="grid grid-cols-2 gap-2 text-xs py-3 border-y border-slate-100 dark:border-slate-800/80 my-2">
-                            <div>
-                              <span className="text-[10px] text-slate-400 block font-bold uppercase">Capacidad</span>
-                              <span className="font-bold text-slate-800 dark:text-slate-200">{veh.capacityKg} kg</span>
-                            </div>
-                            <div>
-                              <span className="text-[10px] text-slate-400 block font-bold uppercase">Horómetro</span>
-                              <span className="font-bold text-slate-800 dark:text-slate-200">{veh.currentHours} hs</span>
-                            </div>
-                            <div>
-                              <span className="text-[10px] text-slate-400 block font-bold uppercase">Ubicación</span>
-                              <span className="font-medium text-slate-700 dark:text-slate-300 truncate block">{veh.sectorLocation}</span>
-                            </div>
-                            <div>
-                              <span className="text-[10px] text-slate-400 block font-bold uppercase">Extintor</span>
-                              <span className="font-medium text-slate-700 dark:text-slate-300">{veh.fireExtinguisherNumber}</span>
-                            </div>
-                          </div>
-
-                          {/* Medidas de seguridad instaladas */}
-                          <div className="flex items-center gap-1.5 flex-wrap my-1">
-                            {veh.hasSeatbelt && (
-                              <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-semibold text-slate-600 dark:text-slate-400">
-                                Cinturón 3P
-                              </span>
-                            )}
-                            {veh.hasBackupAlarm && (
-                              <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-semibold text-slate-600 dark:text-slate-400">
-                                Alarma Rev
-                              </span>
-                            )}
-                            {veh.hasStrobeLight && (
-                              <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-semibold text-slate-600 dark:text-slate-400">
-                                Baliza 360°
-                              </span>
-                            )}
-                            {veh.hasBlueSpotlight && (
-                              <span className="px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-900/30 text-[10px] font-semibold text-blue-600 dark:text-blue-400">
-                                Blue Spot
-                              </span>
-                            )}
-                          </div>
-
-                          {/* Acciones */}
-                          <div className="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex-wrap">
-                            <button
-                              onClick={() => handleOpenNewCheck(veh.id)}
-                              className="px-3 py-1.5 rounded-xl text-xs font-black bg-amber-500 hover:bg-amber-600 text-white flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
-                            >
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              Check Hoy
-                            </button>
-
-                            {(isOutOfService || isMaintenance) && (
+                          <div className="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-[var(--color-border)]">
+                            <div className="flex items-center gap-1.5">
                               <button
-                                onClick={() => {
-                                  handleOpenMaintenance(veh.id);
-                                  setMaintenanceForm(prev => ({
-                                    ...prev,
-                                    vehicleId: veh.id,
-                                    type: isOutOfService ? 'correctivo_urgente' : 'preventivo_programado',
-                                    description: isOutOfService
-                                      ? 'Reparación de falla crítica detectada en checklist pre-operacional y liberación operativa (Art. 6 Res. 960/15).'
-                                      : prev.description
-                                  }));
-                                }}
-                                title="Registrar reparación y liberar equipo a estado Operativo"
-                                className="px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
+                                type="button"
+                                onClick={() => handleOpenNewCheck(veh.id)}
+                                style={{ boxShadow: 'none' }}
+                                className="px-2.5 py-1.5 rounded-md text-xs font-bold bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap"
                               >
-                                <Wrench className="w-3.5 h-3.5" />
-                                Reparar y Liberar
+                                <CheckCircle2 size={13} /> Check Hoy
                               </button>
-                            )}
-
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <button
-                                onClick={() => generateForkliftEquipmentTagPdf(veh, activeCompany?.name)}
-                                title="Descargar Rótulo Oficial de Seguridad A4"
-                                className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-1 shadow-xs transition-all cursor-pointer"
-                              >
-                                <Printer className="w-3.5 h-3.5" />
-                                <span>Rótulo A4</span>
-                              </button>
-                              <button
-                                onClick={() => handleEditVehicle(veh)}
-                                title="Editar datos"
-                                className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-800 text-white flex items-center gap-1 shadow-xs transition-all cursor-pointer"
-                              >
-                                <Wrench className="w-3.5 h-3.5" />
-                                <span>Editar</span>
-                              </button>
-                              <button
-                                onClick={() => setDeleteTarget({ type: 'vehicle', id: veh.id })}
-                                title="Eliminar equipo"
-                                className="p-1.5 px-2 rounded-xl text-xs font-bold bg-rose-50 dark:bg-rose-950/40 text-rose-600 hover:bg-rose-600 hover:text-white border border-rose-200 dark:border-rose-900/50 transition-all cursor-pointer"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
+                              {(isOutOfService || isMaintenance) && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    handleOpenMaintenance(veh.id);
+                                    setMaintenanceForm(prev => ({
+                                      ...prev,
+                                      vehicleId: veh.id,
+                                      type: isOutOfService ? 'correctivo_urgente' : 'preventivo_programado',
+                                      description: isOutOfService
+                                        ? 'Reparación de falla crítica detectada en checklist pre-operacional y liberación operativa (Art. 6 Res. 960/15).'
+                                        : prev.description
+                                    }));
+                                  }}
+                                  title="Registrar reparación y liberar equipo"
+                                  style={{ boxShadow: 'none' }}
+                                  className="px-2.5 py-1.5 rounded-md text-xs font-semibold bg-emerald-500/10 text-[#16A34A] border border-emerald-500/30 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                                >
+                                  <Wrench size={12} /> Liberar
+                                </button>
+                              )}
                             </div>
+
+                            <TableActions
+                              actions={[
+                                {
+                                  id: 'qr',
+                                  icon: <QrCode size={15} />,
+                                  label: 'Código QR del equipo',
+                                  onClick: () => setQrModalVehicle(veh)
+                                },
+                                {
+                                  id: 'tag',
+                                  icon: <Printer size={15} />,
+                                  label: 'Descargar Rótulo A4',
+                                  onClick: () => generateForkliftEquipmentTagPdf(veh, activeCompany?.name)
+                                },
+                                {
+                                  id: 'edit',
+                                  icon: <Wrench size={15} />,
+                                  label: 'Editar ficha',
+                                  onClick: () => handleEditVehicle(veh)
+                                },
+                                {
+                                  id: 'delete',
+                                  icon: <Trash2 size={15} />,
+                                  label: 'Eliminar equipo',
+                                  onClick: () => setDeleteTarget({ type: 'vehicle', id: veh.id }),
+                                  danger: true
+                                }
+                              ]}
+                            />
                           </div>
                         </div>
                       );
@@ -914,12 +907,14 @@ export default function ForkliftSrt960Manager(): React.ReactElement | null {
           {activeTab === 'drivers' && (
             <div className="space-y-4">
               {drivers.length === 0 ? (
-                <EmptyStateIllustrated
-                  title="No hay conductores habilitados cargados"
-                  description="Registre a los maquinistas capacitados conforme al curso teórico-práctico de 10 hs (Res. SRT 960/15)."
-                  actionLabel="Habilitar Conductor"
-                  onAction={handleOpenNewDriver}
-                />
+                <div className="bg-[var(--color-surface)] rounded-lg p-8 border border-[var(--color-border)] text-center">
+                  <EmptyStateIllustrated
+                    title="No hay conductores habilitados cargados"
+                    description="Registrá a los maquinistas capacitados conforme al curso teórico-práctico de 10 hs (Res. SRT 960/15)."
+                    actionLabel="Habilitar Conductor"
+                    onAction={handleOpenNewDriver}
+                  />
+                </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {drivers
@@ -936,107 +931,93 @@ export default function ForkliftSrt960Manager(): React.ReactElement | null {
                       return (
                         <div
                           key={drv.id}
-                          className={`bg-white dark:bg-slate-900 border rounded-2xl p-5 shadow-sm transition-all hover:shadow-md relative flex flex-col justify-between ${
+                          className={`bg-[var(--color-surface)] border rounded-lg p-4 flex flex-col justify-between ${
                             isExpired
-                              ? 'border-red-400 dark:border-red-800 bg-red-50/20 dark:bg-red-950/20'
+                              ? 'border-red-500/50'
                               : daysLeft <= 30
-                              ? 'border-amber-400 dark:border-amber-800 bg-amber-50/20 dark:bg-amber-950/20'
-                              : 'border-slate-200 dark:border-slate-800'
+                              ? 'border-[#F59E0B]/60'
+                              : 'border-[var(--color-border)]'
                           }`}
                         >
                           <div>
-                            <div className="flex items-start justify-between gap-3 mb-2">
-                              <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center font-black text-sm">
-                                  {drv.fullName.charAt(0)}
-                                </div>
-                                <div>
-                                  <h4 className="font-black text-sm text-slate-900 dark:text-white leading-tight">
-                                    {drv.fullName}
-                                  </h4>
-                                  <p className="text-xs text-slate-500 mt-0.5">
-                                    DNI {drv.dni} | CUIL {drv.cuil}
-                                  </p>
-                                </div>
+                            <div className="flex items-start justify-between gap-2 pb-3 border-b border-[var(--color-border)]">
+                              <div className="min-w-0">
+                                <h4 className="font-bold text-sm text-[var(--color-text)] m-0 truncate">
+                                  {drv.fullName}
+                                </h4>
+                                <p className="font-mono text-[11px] text-[var(--color-text-muted)] m-0 mt-0.5">
+                                  DNI {drv.dni} · CUIL {drv.cuil}
+                                </p>
                               </div>
 
-                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
+                              <span className={`font-mono px-2 py-0.5 rounded text-[10px] font-bold uppercase border shrink-0 ${
                                 isExpired
-                                  ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300'
+                                  ? 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/30'
                                   : daysLeft <= 30
-                                  ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
-                                  : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
+                                  ? 'bg-[#F59E0B]/15 text-[#D97706] dark:text-[#F59E0B] border-[#F59E0B]/40'
+                                  : 'bg-emerald-500/10 text-[#16A34A] border-emerald-500/30'
                               }`}>
-                                {isExpired ? 'CARNET VENCIDO' : daysLeft <= 30 ? `VENCE EN ${daysLeft}D` : 'HABILITADO'}
+                                {isExpired ? 'VENCIDO' : daysLeft <= 30 ? `${daysLeft}D` : 'HABILITADO'}
                               </span>
                             </div>
 
-                            {/* Detalles de la habilitación */}
-                            <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3 my-3 text-xs space-y-1.5 border border-slate-100 dark:border-slate-800">
-                              <div className="flex justify-between">
-                                <span className="text-slate-400">N° Habilitación:</span>
-                                <span className="font-bold text-slate-700 dark:text-slate-200">{drv.licenseNumber}</span>
+                            <div className="bg-[var(--color-background)] rounded-md p-3 my-3 text-xs space-y-1.5 border border-[var(--color-border)]">
+                              <div className="flex justify-between gap-2">
+                                <span className="text-[var(--color-text-muted)]">N° Habilitación:</span>
+                                <span className="font-mono font-bold text-[var(--color-text)]">{drv.licenseNumber}</span>
                               </div>
-                              <div className="flex justify-between">
-                                <span className="text-slate-400">Capacitación SRT:</span>
-                                <span className="font-semibold text-slate-700 dark:text-slate-200">{drv.courseHours} horas (Aprobado)</span>
+                              <div className="flex justify-between gap-2">
+                                <span className="text-[var(--color-text-muted)]">Capacitación:</span>
+                                <span className="font-mono text-[var(--color-text)]">{drv.courseHours} hs</span>
                               </div>
-                              <div className="flex justify-between">
-                                <span className="text-slate-400">Apto Médico:</span>
-                                <span className={`font-semibold ${
-                                  drv.medicalFitStatus === 'apto' ? 'text-emerald-600' : 'text-amber-600'
-                                }`}>
-                                  {drv.medicalFitStatus === 'apto' ? 'Apto Sin Restricciones' : 'Apto con Restricción'}
+                              <div className="flex justify-between gap-2">
+                                <span className="text-[var(--color-text-muted)]">Apto Médico:</span>
+                                <span className={`font-semibold ${drv.medicalFitStatus === 'apto' ? 'text-[#16A34A]' : 'text-[#D97706] dark:text-[#F59E0B]'}`}>
+                                  {drv.medicalFitStatus === 'apto' ? 'Apto' : 'Con restricción'}
                                 </span>
                               </div>
-                              <div className="flex justify-between">
-                                <span className="text-slate-400">Vigencia Anual:</span>
-                                <span className="font-bold text-slate-800 dark:text-slate-200">{drv.expiryDate}</span>
+                              <div className="flex justify-between gap-2">
+                                <span className="text-[var(--color-text-muted)]">Vigencia:</span>
+                                <span className="font-mono font-bold text-[var(--color-text)]">{drv.expiryDate}</span>
                               </div>
                             </div>
 
-                            {/* Maquinaria autorizada */}
-                            <div className="text-xs">
-                              <span className="text-[10px] font-bold text-slate-400 uppercase block mb-1">
-                                Equipos Autorizados:
-                              </span>
-                              <div className="flex flex-wrap gap-1">
-                                {drv.authorizedVehicleTypes.map((t, idx) => (
-                                  <span key={idx} className="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300 text-[10px] font-semibold">
-                                    {t}
-                                  </span>
-                                ))}
-                              </div>
+                            <div className="flex flex-wrap gap-1">
+                              {drv.authorizedVehicleTypes.map((t, idx) => (
+                                <span key={idx} className="px-2 py-0.5 rounded bg-[var(--color-background)] border border-[var(--color-border)] text-[10px] text-[var(--color-text-muted)]">
+                                  {t}
+                                </span>
+                              ))}
                             </div>
                           </div>
 
-                          {/* Botón de impresión de Credencial Oficial y acciones */}
-                          <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 flex-wrap">
+                          <div className="mt-4 pt-3 border-t border-[var(--color-border)] flex items-center justify-between gap-2">
                             <button
+                              type="button"
                               onClick={() => generateForkliftCredentialPdf(drv, activeCompany?.name, activeCompany?.cuit)}
-                              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
+                              style={{ boxShadow: 'none' }}
+                              className="px-3 py-1.5 rounded-md text-xs font-semibold bg-[var(--color-background)] border border-[var(--color-border)] hover:border-[#F59E0B] text-[var(--color-text)] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                             >
-                              <Printer className="w-3.5 h-3.5" />
-                              Credencial PDF
+                              <Printer size={13} /> Credencial PDF
                             </button>
 
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                onClick={() => handleEditDriver(drv)}
-                                className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-800 text-white flex items-center gap-1 shadow-xs transition-all cursor-pointer"
-                                title="Editar datos del conductor"
-                              >
-                                <Wrench className="w-3.5 h-3.5" />
-                                <span>Editar</span>
-                              </button>
-                              <button
-                                onClick={() => setDeleteTarget({ type: 'driver', id: drv.id })}
-                                className="p-1.5 px-2 rounded-xl text-xs font-bold bg-rose-50 dark:bg-rose-950/40 text-rose-600 hover:bg-rose-600 hover:text-white border border-rose-200 dark:border-rose-900/50 transition-all cursor-pointer"
-                                title="Eliminar conductor"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
+                            <TableActions
+                              actions={[
+                                {
+                                  id: 'edit',
+                                  icon: <Wrench size={15} />,
+                                  label: 'Editar conductor',
+                                  onClick: () => handleEditDriver(drv)
+                                },
+                                {
+                                  id: 'delete',
+                                  icon: <Trash2 size={15} />,
+                                  label: 'Eliminar conductor',
+                                  onClick: () => setDeleteTarget({ type: 'driver', id: drv.id }),
+                                  danger: true
+                                }
+                              ]}
+                            />
                           </div>
                         </div>
                       );
@@ -1050,27 +1031,29 @@ export default function ForkliftSrt960Manager(): React.ReactElement | null {
           {activeTab === 'checks' && (
             <div className="space-y-4">
               {checks.length === 0 ? (
-                <EmptyStateIllustrated
-                  title="No hay inspecciones pre-operacionales"
-                  description="Realice la primera verificación previa al turno para garantizar la seguridad operativa y cumplir con el Art. 6."
-                  actionLabel="Realizar Check Pre-operacional"
-                  onAction={() => handleOpenNewCheck()}
-                />
+                <div className="bg-[var(--color-surface)] rounded-lg p-8 border border-[var(--color-border)] text-center">
+                  <EmptyStateIllustrated
+                    title="No hay inspecciones pre-operacionales"
+                    description="Realizá la primera verificación previa al turno para cumplir con el Art. 6 de Res. SRT 960/15."
+                    actionLabel="Realizar Check Pre-operacional"
+                    onAction={() => handleOpenNewCheck()}
+                  />
+                </div>
               ) : (
-                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+                <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg overflow-hidden">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-slate-100 dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200 dark:border-slate-800">
+                      <thead className="bg-[var(--color-background)] text-[var(--color-text-muted)] font-mono uppercase text-[10px] tracking-wider border-b border-[var(--color-border)]">
                         <tr>
-                          <th className="p-3.5">Fecha / Turno</th>
-                          <th className="p-3.5">Autoelevador</th>
-                          <th className="p-3.5">Conductor Habilitado</th>
-                          <th className="p-3.5">Horómetro</th>
-                          <th className="p-3.5">Resultado</th>
-                          <th className="p-3.5 text-right">Acciones</th>
+                          <th className="py-2.5 px-3.5">Fecha / Turno</th>
+                          <th className="py-2.5 px-3.5">Autoelevador</th>
+                          <th className="py-2.5 px-3.5">Conductor Habilitado</th>
+                          <th className="py-2.5 px-3.5">Horómetro</th>
+                          <th className="py-2.5 px-3.5">Resultado</th>
+                          <th className="py-2.5 px-3.5 text-right">Acciones</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                      <tbody className="divide-y divide-[var(--color-border)]">
                         {checks
                           .filter(c =>
                             c.vehicleCode.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -1082,58 +1065,51 @@ export default function ForkliftSrt960Manager(): React.ReactElement | null {
                             const veh = vehicles.find(v => v.id === check.vehicleId);
 
                             return (
-                              <tr
-                                key={check.id}
-                                className={`hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors ${
-                                  isBlocked ? 'bg-red-50/30 dark:bg-red-950/20' : ''
-                                }`}
-                              >
-                                <td className="p-3.5">
-                                  <span className="font-bold text-slate-900 dark:text-white block">{check.date}</span>
-                                  <span className="text-[10px] text-slate-500 uppercase">{check.shift}</span>
+                              <tr key={check.id} className="hover:bg-[var(--color-surface-hover)] transition-colors">
+                                <td className="py-2.5 px-3.5">
+                                  <span className="font-mono font-bold text-[var(--color-text)] block">{check.date}</span>
+                                  <span className="font-mono text-[10px] text-[var(--color-text-muted)] uppercase">{check.shift}</span>
                                 </td>
-                                <td className="p-3.5">
-                                  <span className="font-black text-amber-600 dark:text-amber-400">{check.vehicleCode}</span>
-                                  <span className="text-[10px] text-slate-400 block">{veh ? `${veh.brand} ${veh.model}` : ''}</span>
+                                <td className="py-2.5 px-3.5">
+                                  <span className="font-mono font-bold text-[var(--color-text)]">{check.vehicleCode}</span>
+                                  <span className="text-[11px] text-[var(--color-text-muted)] block">{veh ? `${veh.brand} ${veh.model}` : ''}</span>
                                 </td>
-                                <td className="p-3.5">
-                                  <span className="font-semibold text-slate-800 dark:text-slate-200 block">{check.driverName}</span>
-                                  <span className="text-[10px] text-slate-400">{check.driverCuil}</span>
+                                <td className="py-2.5 px-3.5">
+                                  <span className="font-semibold text-[var(--color-text)] block">{check.driverName}</span>
+                                  <span className="font-mono text-[10px] text-[var(--color-text-muted)]">{check.driverCuil}</span>
                                 </td>
-                                <td className="p-3.5 font-bold text-slate-700 dark:text-slate-300">
+                                <td className="py-2.5 px-3.5 font-mono font-semibold text-[var(--color-text)]">
                                   {check.startHours} hs
                                 </td>
-                                <td className="p-3.5">
+                                <td className="py-2.5 px-3.5">
                                   {isBlocked ? (
-                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300 border border-red-300">
-                                      <AlertOctagon className="w-3 h-3" />
-                                      BLOQUEADO / CRÍTICO
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-mono text-[10px] font-bold bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/30">
+                                      <AlertOctagon size={11} /> BLOQUEADO
                                     </span>
                                   ) : (
-                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 border border-emerald-300">
-                                      <CheckCircle2 className="w-3 h-3" />
-                                      APROBADO
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-mono text-[10px] font-bold bg-emerald-500/10 text-[#16A34A] border border-emerald-500/30">
+                                      <CheckCircle2 size={11} /> APROBADO
                                     </span>
                                   )}
                                 </td>
-                                <td className="p-3.5 text-right">
-                                  <div className="flex items-center justify-end gap-1.5">
-                                    <button
-                                      onClick={() => generateForkliftInspectionPdf(check, veh, activeCompany?.name, activeCompany?.cuit)}
-                                      title="Descargar Planilla Oficial Res. SRT 960/15 PDF"
-                                      className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 font-bold text-xs text-white flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
-                                    >
-                                      <Printer className="w-3.5 h-3.5" />
-                                      Planilla PDF
-                                    </button>
-                                    <button
-                                      onClick={() => setDeleteTarget({ type: 'check', id: check.id })}
-                                      className="p-1.5 px-2 rounded-xl text-xs font-bold bg-rose-50 dark:bg-rose-950/40 text-rose-600 hover:bg-rose-600 hover:text-white border border-rose-200 dark:border-rose-900/50 transition-all cursor-pointer"
-                                      title="Eliminar check"
-                                    >
-                                      <Trash2 className="w-3.5 h-3.5" />
-                                    </button>
-                                  </div>
+                                <td className="py-2.5 px-3.5 text-right">
+                                  <TableActions
+                                    actions={[
+                                      {
+                                        id: 'pdf',
+                                        icon: <Printer size={15} />,
+                                        label: 'Descargar Planilla PDF',
+                                        onClick: () => generateForkliftInspectionPdf(check, veh, activeCompany?.name, activeCompany?.cuit)
+                                      },
+                                      {
+                                        id: 'delete',
+                                        icon: <Trash2 size={15} />,
+                                        label: 'Eliminar registro',
+                                        onClick: () => setDeleteTarget({ type: 'check', id: check.id }),
+                                        danger: true
+                                      }
+                                    ]}
+                                  />
                                 </td>
                               </tr>
                             );
@@ -1150,12 +1126,14 @@ export default function ForkliftSrt960Manager(): React.ReactElement | null {
           {activeTab === 'maintenance' && (
             <div className="space-y-4">
               {maintenances.length === 0 ? (
-                <EmptyStateIllustrated
-                  title="No hay mantenimientos registrados"
-                  description="Lleve el libro de vida y mantenimiento preventivo por horómetro para asegurar la trazabilidad del parque automotor."
-                  actionLabel="Registrar Service"
-                  onAction={() => handleOpenMaintenance()}
-                />
+                <div className="bg-[var(--color-surface)] rounded-lg p-8 border border-[var(--color-border)] text-center">
+                  <EmptyStateIllustrated
+                    title="No hay mantenimientos registrados"
+                    description="Llevá el libro de vida y mantenimiento preventivo por horómetro para asegurar la trazabilidad de la flota."
+                    actionLabel="Registrar Service"
+                    onAction={() => handleOpenMaintenance()}
+                  />
+                </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {maintenances
@@ -1167,54 +1145,59 @@ export default function ForkliftSrt960Manager(): React.ReactElement | null {
                     .map((maint) => (
                       <div
                         key={maint.id}
-                        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3"
+                        className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-4 space-y-3"
                       >
-                        <div className="flex items-start justify-between">
+                        <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-[var(--color-border)]">
                           <div>
-                            <span className="text-sm font-black text-amber-600 dark:text-amber-400">
-                              {maint.vehicleCode}
-                            </span>
-                            <span className="text-xs text-slate-400 ml-2">
-                              {maint.date}
-                            </span>
-                            <h4 className="font-bold text-sm text-slate-900 dark:text-white mt-1 capitalize">
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono text-sm font-bold text-[var(--color-text)]">
+                                {maint.vehicleCode}
+                              </span>
+                              <span className="font-mono text-xs text-[var(--color-text-muted)]">
+                                {maint.date}
+                              </span>
+                            </div>
+                            <h4 className="font-semibold text-xs text-[var(--color-text-muted)] m-0 mt-0.5 capitalize">
                               {maint.type.replace('_', ' ')}
                             </h4>
                           </div>
 
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
-                            {maint.operatingHours} hs de motor
+                          <span className="font-mono px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-[#16A34A] border border-emerald-500/30">
+                            {maint.operatingHours} hs
                           </span>
                         </div>
 
-                        <p className="text-xs text-slate-600 dark:text-slate-300">
+                        <p className="text-xs text-[var(--color-text)] m-0 leading-relaxed">
                           {maint.description}
                         </p>
 
-                        <div className="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-3 text-xs space-y-1">
-                          <div className="flex justify-between">
-                            <span className="text-slate-400">Repuestos:</span>
-                            <span className="font-semibold text-slate-700 dark:text-slate-300">{maint.replacedItems || 'Ninguno'}</span>
+                        <div className="bg-[var(--color-background)] border border-[var(--color-border)] rounded-md p-3 text-xs space-y-1">
+                          <div className="flex justify-between gap-2">
+                            <span className="text-[var(--color-text-muted)]">Repuestos:</span>
+                            <span className="text-[var(--color-text)] text-right">{maint.replacedItems || 'Ninguno'}</span>
                           </div>
-                          <div className="flex justify-between">
-                            <span className="text-slate-400">Proveedor / Taller:</span>
-                            <span className="font-semibold text-slate-700 dark:text-slate-300">{maint.provider}</span>
+                          <div className="flex justify-between gap-2">
+                            <span className="text-[var(--color-text-muted)]">Proveedor / Taller:</span>
+                            <span className="text-[var(--color-text)] text-right">{maint.provider}</span>
                           </div>
-                          <div className="flex justify-between">
-                            <span className="text-slate-400">Próximo Service:</span>
-                            <span className="font-bold text-amber-600">{maint.nextDueHours} hs</span>
+                          <div className="flex justify-between gap-2">
+                            <span className="text-[var(--color-text-muted)]">Próximo Service:</span>
+                            <span className="font-mono font-bold text-[#D97706] dark:text-[#F59E0B]">{maint.nextDueHours} hs</span>
                           </div>
                         </div>
 
-                        <div className="flex justify-end pt-2">
-                          <button
-                            onClick={() => setDeleteTarget({ type: 'maintenance', id: maint.id })}
-                            className="p-1.5 px-2.5 rounded-xl text-xs font-bold bg-rose-50 dark:bg-rose-950/40 text-rose-600 hover:bg-rose-600 hover:text-white border border-rose-200 dark:border-rose-900/50 transition-all cursor-pointer flex items-center gap-1"
-                            title="Eliminar service"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            <span>Eliminar</span>
-                          </button>
+                        <div className="flex justify-end pt-1">
+                          <TableActions
+                            actions={[
+                              {
+                                id: 'delete',
+                                icon: <Trash2 size={15} />,
+                                label: 'Eliminar service',
+                                onClick: () => setDeleteTarget({ type: 'maintenance', id: maint.id }),
+                                danger: true
+                              }
+                            ]}
+                          />
                         </div>
                       </div>
                     ))}
@@ -1226,8 +1209,8 @@ export default function ForkliftSrt960Manager(): React.ReactElement | null {
 
         {/* MODAL: ALTA / EDICIÓN DE AUTOELEVADOR */}
         {showVehicleModal && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-md animate-fade-in">
-            <div className="relative w-full max-w-3xl max-h-[92vh] sm:max-h-[88vh] bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden my-auto animate-scale-up">
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-[#0B0D10]/85">
+            <div className="relative w-full max-w-3xl max-h-[92vh] sm:max-h-[88vh] bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden my-auto animate-scale-up">
               {/* Header fijo */}
               <div className="flex items-center justify-between p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
                 <div className="flex items-center gap-3">
@@ -1290,9 +1273,9 @@ export default function ForkliftSrt960Manager(): React.ReactElement | null {
                           onChange={(e) => setVehicleForm({ ...vehicleForm, status: e.target.value as any })}
                           className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white font-bold"
                         >
-                          <option value="operativo">🟢 Operativo / Habilitado</option>
-                          <option value="mantenimiento">🟡 En Service / Taller</option>
-                          <option value="fuera_de_servicio">🔴 Inmovilizado / Bloqueado</option>
+                          <option value="operativo">Operativo / Habilitado</option>
+                          <option value="mantenimiento">En Service / Taller</option>
+                          <option value="fuera_de_servicio">Inmovilizado / Bloqueado</option>
                         </select>
                       </div>
                     </div>
@@ -1554,8 +1537,8 @@ export default function ForkliftSrt960Manager(): React.ReactElement | null {
 
         {/* MODAL: ALTA / EDICIÓN DE CONDUCTOR (RES. SRT 960/15 ART. 4 Y 5) */}
         {showDriverModal && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-md animate-fade-in">
-            <div className="relative w-full max-w-3xl max-h-[92vh] sm:max-h-[88vh] bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden my-auto animate-scale-up">
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-[#0B0D10]/85">
+            <div className="relative w-full max-w-3xl max-h-[92vh] sm:max-h-[88vh] bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden my-auto animate-scale-up">
               {/* Header fijo */}
               <div className="flex items-center justify-between p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
                 <div className="flex items-center gap-3">
@@ -1905,8 +1888,8 @@ export default function ForkliftSrt960Manager(): React.ReactElement | null {
 
         {/* MODAL: MANTENIMIENTO PREVENTIVO */}
         {showMaintenanceModal && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-md animate-fade-in">
-            <div className="relative w-full max-w-lg max-h-[92vh] sm:max-h-[88vh] bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden my-auto animate-scale-up">
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-[#0B0D10]/85">
+            <div className="relative w-full max-w-lg max-h-[92vh] sm:max-h-[88vh] bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden my-auto animate-scale-up">
               <div className="flex items-center justify-between p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
                 <h3 className="font-black text-base sm:text-lg text-slate-900 dark:text-white flex items-center gap-2">
                   <Wrench className="w-5 h-5 text-amber-600" />
@@ -2032,8 +2015,8 @@ export default function ForkliftSrt960Manager(): React.ReactElement | null {
 
         {/* MODAL: VER CÓDIGO QR DEL EQUIPO */}
         {qrModalVehicle && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-slate-950/80 backdrop-blur-md animate-fade-in">
-            <div className="relative bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-sm w-full p-6 text-center space-y-4 my-auto animate-scale-up">
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-[#0B0D10]/85">
+            <div className="relative bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-2xl max-w-sm w-full p-6 text-center space-y-4 my-auto animate-scale-up">
               <div className="flex justify-between items-center">
                 <span className="font-bold text-xs uppercase tracking-wider text-slate-400">Rótulo Digital QR</span>
                 <button onClick={() => setQrModalVehicle(null)} className="text-slate-400 hover:text-slate-600 p-1 rounded-lg">

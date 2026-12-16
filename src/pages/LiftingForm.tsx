@@ -491,6 +491,7 @@ export default function LiftingForm(): React.ReactElement | null {
             title="Planes de Izaje"
             subtitle="Gestión e historial de maniobras de izaje seguro — ASME B30.5 / OSHA 1926.1400"
             icon={<Weight size={36} color="#ffffff" />}
+            logoSrc="/logos/izaje-gruas.png"
           />
         </div>
         

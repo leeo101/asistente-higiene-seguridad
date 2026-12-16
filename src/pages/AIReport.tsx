@@ -53,7 +53,7 @@ export default function AIReport(): React.ReactElement | null {
 
   useEffect(() => {
     if (!loading && !isPro) {
-      window.dispatchEvent(new CustomEvent('show-paywall'));
+      window.dispatchEvent(new CustomEvent('show-paywall', { detail: { reason: 'ai' } }));
       navigate('/');
     }
   }, [isPro, loading, navigate]);

@@ -17,7 +17,8 @@ import toast from 'react-hot-toast';
 import CompanyLogo from '../components/CompanyLogo';
 import PdfSignatures from '../components/PdfSignatures';
 import PdfBrandingFooter from '../components/PdfBrandingFooter';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
+import TableActions, { TableActionItem } from '../components/TableActions';
 import { getErrorMessage } from '../utils/errorUtils';
 import { apiFetch } from '../services/apiClient';
 import { auth } from '../firebase';
@@ -56,7 +57,6 @@ function DeleteConfirm({ onConfirm, onCancel }: any) {
       onConfirm={onConfirm}
       title="¿Eliminar estudio de Carga de Fuego?"
       message="Esta acción no se puede deshacer. Se removerá del historial local."
-      iconEmoji="🗑️"
     />
   );
 }
@@ -677,24 +677,15 @@ ${evalMetrics.requiereRociadoresAutomaticos ? 'Por densidad de carga térmica el
     {
       header: 'Acciones',
       accessor: 'id',
-      render: (item: any) => (
-        <div className="flex gap-1.5 flex-wrap">
-          <button
-            onClick={() => setPreviewItem(item)}
-            title="Vista Previa A4 Realista"
-            className="p-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white transition-colors cursor-pointer"
-          >
-            <Eye size={14} />
-          </button>
-          <button
-            onClick={() => handleDirectPrint(item)}
-            title="Imprimir PDF Directo"
-            className="p-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer"
-          >
-            <Printer size={14} />
-          </button>
-          <button
-            onClick={() => {
+      render: (item: any) => {
+        const actions: TableActionItem[] = [
+          { id: 'preview', label: 'Vista Previa A4', icon: <Eye size={15} />, onClick: () => setPreviewItem(item) },
+          { id: 'print', label: 'Imprimir / PDF', icon: <Printer size={15} />, onClick: () => handleDirectPrint(item) },
+          {
+            id: 'edit',
+            label: 'Editar Estudio',
+            icon: <FileText size={15} />,
+            onClick: () => {
               setFormData(item);
               if (item.showSignatures) setShowSignatures(item.showSignatures);
               if (item.professionalName) {
@@ -708,45 +699,23 @@ ${evalMetrics.requiereRociadoresAutomaticos ? 'Por densidad de carga térmica el
               }
               setShowForm(true);
               window.scrollTo(0, 0);
-            }}
-            title="Editar Estudio"
-            className="p-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white transition-colors"
-          >
-            <FileText size={14} />
-          </button>
-          <button
-            onClick={() => handleCloneStudy(item)}
-            title="Clonar para otro sector"
-            className="p-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-colors cursor-pointer"
-          >
-            <Copy size={14} />
-          </button>
-          <button
-            onClick={() => requirePro(() => {
+            }
+          },
+          { id: 'clone', label: 'Clonar para otro sector', icon: <Copy size={15} />, onClick: () => handleCloneStudy(item) },
+          {
+            id: 'qr',
+            label: 'Código QR',
+            icon: <QrCode size={15} />,
+            onClick: () => requirePro(() => {
               const url = `${window.location.origin}/v/${currentUser?.uid}/fireload/${item.id}?print=true`;
               setQrTarget({ text: url, title: `Carga de Fuego — ${item.sector}` });
-            })}
-            title="Código QR"
-            className="p-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition-colors"
-          >
-            <QrCode size={14} />
-          </button>
-          <button
-            onClick={() => requirePro(() => setShareItem(item))}
-            title="Compartir / PDF"
-            className="p-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
-          >
-            <Share2 size={14} />
-          </button>
-          <button
-            onClick={() => setDeleteTarget(item.id)}
-            title="Eliminar"
-            className="p-1.5 rounded-lg bg-red-500 hover:bg-red-600 text-white transition-colors"
-          >
-            <Trash2 size={14} />
-          </button>
-        </div>
-      )
+            })
+          },
+          { id: 'share', label: 'Compartir / PDF', icon: <Share2 size={15} />, onClick: () => requirePro(() => setShareItem(item)) },
+          { id: 'delete', label: 'Eliminar', icon: <Trash2 size={15} />, onClick: () => setDeleteTarget(item.id), danger: true }
+        ];
+        return <TableActions actions={actions} />;
+      }
     }
   ];
 
@@ -760,7 +729,7 @@ ${evalMetrics.requiereRociadoresAutomaticos ? 'Por densidad de carga térmica el
         open={!!shareItem}
         onClose={() => setShareItem(null)}
         title={`Carga de Fuego — ${(shareItem as any)?.sector || ''}`}
-        text={shareItem ? `🔥 Estudio Técnico de Carga de Fuego (Decreto 351/79 Anexo VII)\n🏢 Empresa: ${(shareItem as any).razonSocial || (shareItem as any).empresa}\n📍 Sector: ${(shareItem as any).sector}\n🔥 Carga Qf: ${((shareItem as any).metricas?.cargaFuegoKgM2 ?? (shareItem as any).results?.cargaDeFuego ?? 0).toFixed(2)} kg/m²\n🛡️ Resistencia: ${(shareItem as any).metricas?.resistenciaFuegoRequerida ?? (shareItem as any).results?.rfRequerida}\n🧯 Extintores: ${(shareItem as any).metricas?.minExtintores ?? (shareItem as any).results?.minMatafuegos ?? 2} unidades (${(shareItem as any).metricas?.potencialExtintorNominal ?? (shareItem as any).results?.potencialExtintor ?? '2A-10B:C'})\n\nGenerado con Asistente HYS` : ''}
+        text={shareItem ? `Estudio Técnico de Carga de Fuego (Decreto 351/79 Anexo VII)\nEmpresa: ${(shareItem as any).razonSocial || (shareItem as any).empresa}\nSector: ${(shareItem as any).sector}\nCarga Qf: ${((shareItem as any).metricas?.cargaFuegoKgM2 ?? (shareItem as any).results?.cargaDeFuego ?? 0).toFixed(2)} kg/m²\nResistencia: ${(shareItem as any).metricas?.resistenciaFuegoRequerida ?? (shareItem as any).results?.rfRequerida}\nExtintores: ${(shareItem as any).metricas?.minExtintores ?? (shareItem as any).results?.minMatafuegos ?? 2} unidades (${(shareItem as any).metricas?.potencialExtintorNominal ?? (shareItem as any).results?.potencialExtintor ?? '2A-10B:C'})\n\nGenerado con Asistente HYS` : ''}
         rawMessage=""
         elementIdToPrint="pdf-content"
         fileName={`Carga_de_Fuego_${(shareItem as any)?.sector || 'Estudio'}.pdf`}
@@ -782,44 +751,15 @@ ${evalMetrics.requiereRociadoresAutomaticos ? 'Por densidad de carga térmica el
 
       {!showForm ? (
         /* ─── VISTA 1: LISTADO DE HISTORIAL ─── */
-        <div className="animate-fade-in space-y-6">
-          <PremiumHeader
+        <div className="space-y-5">
+          <ModuleHeader
+            breadcrumbs={[
+              { label: 'Inicio', to: '/' },
+              { label: 'Carga de Fuego' }
+            ]}
             title="Estudios de Carga de Fuego"
-            subtitle={`Cálculo y Memoria Técnica según Decreto 351/79 Anexo VII • ${history.length} relevamientos`}
-            icon={<Flame size={36} className="text-white" />}
-          />
-
-          <div className="flex flex-wrap gap-3 items-center justify-between bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
-            <div className="flex-1 min-w-[240px] relative">
-              <Search size={16} className="absolute left-3 top-3.5 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Buscar por empresa, CUIT o sector..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-medium outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-
-            <select
-              value={filterEmpresa}
-              onChange={(e) => setFilterEmpresa(e.target.value)}
-              className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-xs font-bold outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer min-w-[180px]"
-            >
-              <option value="">Todas las empresas</option>
-              {Array.from(new Set(history.map((h: any) => h.razonSocial || h.empresa).filter(Boolean))).map((empresa: string) => (
-                <option key={empresa} value={empresa}>{empresa}</option>
-              ))}
-            </select>
-
-            <div className="flex gap-2 w-full sm:w-auto">
-              <button
-                type="button"
-                onClick={exportCsv}
-                className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 font-bold text-xs rounded-xl text-slate-700 dark:text-slate-200 transition-colors"
-              >
-                <Download size={15} /> Exportar CSV
-              </button>
+            subtitle="Decreto 351/79 Anexo VII · Cálculo de madera equivalente, resistencia F y dotación de extintores"
+            action={
               <button
                 type="button"
                 onClick={() => {
@@ -852,21 +792,104 @@ ${evalMetrics.requiereRociadoresAutomaticos ? 'Por densidad de carga térmica el
                   setShowForm(true);
                   window.scrollTo(0, 0);
                 }}
-                className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-gradient-to-r from-orange-500 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-white font-extrabold text-xs rounded-xl shadow-md transition-transform hover:scale-[1.02] active:scale-[0.98]"
+                style={{ boxShadow: 'none' }}
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none rounded-md font-bold text-xs cursor-pointer transition-colors whitespace-nowrap"
               >
                 <Plus size={16} strokeWidth={2.5} /> Nuevo Cálculo
               </button>
+            }
+          />
+
+          {/* 4 KPI Cards uniformes */}
+          {(() => {
+            const totalEstudios = history.length;
+            const avgQf = totalEstudios > 0
+              ? (history.reduce((acc, h) => acc + Number(h.metricas?.cargaFuegoKgM2 ?? h.results?.cargaDeFuego ?? 0), 0) / totalEstudios).toFixed(1)
+              : '0.0';
+            const totalExt = history.reduce((acc, h) => acc + Number(h.metricas?.minExtintores ?? h.results?.minMatafuegos ?? 0), 0);
+            const conHidrantes = history.filter((h) => h.metricas?.requiereRedHidrantes ?? h.results?.requiereRedHidrantes).length;
+            return (
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+                  <div className="flex items-center gap-2 mb-1.5">
+                    <span className="inline-block w-2 h-2 rounded-full bg-slate-500" />
+                    <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Relevamientos</span>
+                  </div>
+                  <div className="text-2xl font-bold text-[var(--color-text)]">{totalEstudios}</div>
+                  <div className="text-xs text-[var(--color-text-muted)] mt-1">Sectores calculados</div>
+                </div>
+                <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+                  <div className="flex items-center gap-2 mb-1.5">
+                    <span className="inline-block w-2 h-2 rounded-full bg-[#F59E0B]" />
+                    <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Qf Promedio</span>
+                  </div>
+                  <div className="text-2xl font-bold text-[var(--color-text)]">{avgQf} <span className="text-xs font-mono font-normal text-[var(--color-text-muted)]">kg/m²</span></div>
+                  <div className="text-xs text-[var(--color-text-muted)] mt-1">Madera equivalente</div>
+                </div>
+                <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+                  <div className="flex items-center gap-2 mb-1.5">
+                    <span className="inline-block w-2 h-2 rounded-full bg-[#16a34a]" />
+                    <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Extintores</span>
+                  </div>
+                  <div className="text-2xl font-bold text-[#16a34a]">{totalExt}</div>
+                  <div className="text-xs text-[var(--color-text-muted)] mt-1">Unidades exigidas</div>
+                </div>
+                <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+                  <div className="flex items-center gap-2 mb-1.5">
+                    <span className="inline-block w-2 h-2 rounded-full bg-[#dc2626]" />
+                    <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Red Hidrantes</span>
+                  </div>
+                  <div className="text-2xl font-bold" style={{ color: conHidrantes > 0 ? '#dc2626' : 'var(--color-text)' }}>{conHidrantes}</div>
+                  <div className="text-xs text-[var(--color-text-muted)] mt-1">Sectores con cond. E1</div>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* Barra de búsqueda y exportación */}
+          <div className="flex flex-wrap gap-2.5 items-center">
+            <div className="flex-1 min-w-[220px] relative">
+              <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]" />
+              <input
+                type="text"
+                placeholder="Buscar por empresa, CUIT o sector..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                style={{ paddingLeft: '2.25rem', paddingRight: '0.85rem', marginBottom: 0, height: '40px' }}
+                className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] text-sm outline-none focus:border-[#F59E0B] transition-colors"
+              />
             </div>
+
+            <select
+              value={filterEmpresa}
+              onChange={(e) => setFilterEmpresa(e.target.value)}
+              style={{ marginBottom: 0, height: '40px' }}
+              className="px-3 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] text-xs font-semibold outline-none focus:border-[#F59E0B] cursor-pointer min-w-[180px]"
+            >
+              <option value="">Todas las empresas</option>
+              {Array.from(new Set(history.map((h: any) => h.razonSocial || h.empresa).filter(Boolean))).map((empresa: string) => (
+                <option key={empresa} value={empresa}>{empresa}</option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              onClick={exportCsv}
+              style={{ boxShadow: 'none', height: '40px', padding: '0 0.85rem' }}
+              className="inline-flex items-center justify-center gap-1.5 bg-[var(--color-surface)] hover:bg-[var(--color-background)] border border-[var(--color-border)] font-semibold text-xs rounded-md text-[var(--color-text)] cursor-pointer transition-colors"
+            >
+              <Download size={14} /> CSV
+            </button>
           </div>
 
-          <div className="p-4 rounded-3xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
+          <div className="p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)]">
             <DataTable
               data={filteredHistory}
               columns={columns}
               searchPlaceholder="Buscar en historial..."
               searchFields={['empresa', 'razonSocial', 'cuit', 'sector']}
               emptyMessage="No se encontraron estudios de carga de fuego registrados."
-              emptyIcon={<Flame size={48} className="text-orange-500" />}
+              emptyIcon={<Flame size={40} className="text-[var(--color-text-muted)] opacity-50" />}
             />
           </div>
         </div>
@@ -1424,7 +1447,7 @@ ${evalMetrics.requiereRociadoresAutomaticos ? 'Por densidad de carga térmica el
 
       {/* Modal de Previsualización A4 Realista para Historial */}
       {previewItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/70">
           <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-700/80 bg-slate-800/90 select-none">
               <div className="flex items-center gap-3">
@@ -1478,13 +1501,13 @@ ${evalMetrics.requiereRociadoresAutomaticos ? 'Por densidad de carga térmica el
                     type="button"
                     disabled={downloadingPdf}
                     onClick={() => handleDownloadPdf('fireload-preview-modal', previewItem.sector, previewItem.fecha)}
-                    className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-xl shadow-lg transition-all cursor-pointer whitespace-nowrap"
+                    className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-[var(--color-surface)] hover:bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] disabled:opacity-50 rounded-md transition-all cursor-pointer whitespace-nowrap"
                   >
                     {downloadingPdf ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} <span className="hidden sm:inline">Descargar PDF</span>
                   </button>
                   <button
                     onClick={() => requirePro(() => printElementAsDocument('fireload-preview-modal', `Carga_de_Fuego_${previewItem.sector || 'Estudio'}`))}
-                    className="flex items-center gap-1.5 px-3 sm:px-4 py-2 text-xs font-bold text-slate-950 bg-gradient-to-r from-orange-400 to-amber-500 hover:from-orange-500 hover:to-amber-600 rounded-xl shadow-lg shadow-orange-500/20 transition-all cursor-pointer whitespace-nowrap"
+                    className="flex items-center gap-1.5 px-3 sm:px-4 py-2 text-xs font-bold text-slate-950 bg-[#F59E0B] hover:bg-[#D97706] rounded-md transition-all cursor-pointer whitespace-nowrap"
                   >
                     <Printer size={15} /> <span className="hidden sm:inline">Imprimir</span>
                   </button>
@@ -1529,7 +1552,7 @@ ${evalMetrics.requiereRociadoresAutomaticos ? 'Por densidad de carga térmica el
 
       {/* Modal de Previsualización A4 Realista para Formulario */}
       {formPreviewOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/70">
           <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-700/80 bg-slate-800/90 select-none">
               <div className="flex items-center gap-3">
@@ -1583,13 +1606,13 @@ ${evalMetrics.requiereRociadoresAutomaticos ? 'Por densidad de carga térmica el
                     type="button"
                     disabled={downloadingPdf}
                     onClick={() => handleDownloadPdf('fireload-form-preview-modal', formData.sector, formData.fecha)}
-                    className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-xl shadow-lg transition-all cursor-pointer whitespace-nowrap"
+                    className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-white bg-[var(--color-surface)] hover:bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] disabled:opacity-50 rounded-md transition-all cursor-pointer whitespace-nowrap"
                   >
                     {downloadingPdf ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} <span className="hidden sm:inline">Descargar PDF</span>
                   </button>
                   <button
                     onClick={() => requirePro(() => printElementAsDocument('fireload-form-preview-modal', `Carga_de_Fuego_${formData.sector || 'Estudio'}`))}
-                    className="flex items-center gap-1.5 px-3 sm:px-4 py-2 text-xs font-bold text-slate-950 bg-gradient-to-r from-orange-400 to-amber-500 hover:from-orange-500 hover:to-amber-600 rounded-xl shadow-lg shadow-orange-500/20 transition-all cursor-pointer whitespace-nowrap"
+                    className="flex items-center gap-1.5 px-3 sm:px-4 py-2 text-xs font-bold text-slate-950 bg-[#F59E0B] hover:bg-[#D97706] rounded-md transition-all cursor-pointer whitespace-nowrap"
                   >
                     <Printer size={15} /> <span className="hidden sm:inline">Imprimir</span>
                   </button>

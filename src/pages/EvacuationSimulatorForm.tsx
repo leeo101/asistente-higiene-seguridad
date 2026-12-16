@@ -279,6 +279,7 @@ export default function EvacuationSimulatorForm(): React.ReactElement | null {
             title={isEdit ? 'Editar Simulación de Evacuación' : 'Simulador de Evacuación (Teórico)'}
             subtitle="Cálculo de tiempos teóricos de escape basado en la Guía NFPA 101"
             icon={<Timer size={32} color="#ffffff" />}
+            logoSrc="/logos/simulador-evacuacion.png"
           />
 
           {/* Botón Volver Chiquito Arriba */}

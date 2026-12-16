@@ -540,6 +540,7 @@ export default function VentilationStudyManager(): React.ReactElement | null {
             subtitle="Cálculo de Caudales Mínimos, Renovaciones Horarias y Anemometría — Decreto 351/79 Cap. 11 y Anexo III"
             badge="Dec. 351/79 Cap. 11 y Anexo III"
             icon={<Wind size={36} color="#ffffff" />}
+            logoSrc="/logos/ventilacion.png"
             gradient="linear-gradient(135deg, #0f172a 0%, #0f766e 55%, #0284c7 100%)"
             onBack={() => navigate('/')}
           />

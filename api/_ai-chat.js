@@ -1,6 +1,6 @@
 import { GEMINI_FLASH_MODELS } from './_geminiModels.js';
 import { GoogleGenerativeAI } from '@google/generative-ai';
-import { verifyToken, setCorsHeaders } from './_verifyToken.js';
+import { verifyProToken, setCorsHeaders } from './_verifyToken.js';
 
 export default async function handler(req, res) {
     const corsOk = setCorsHeaders(req, res);
@@ -15,8 +15,8 @@ export default async function handler(req, res) {
         return res.status(405).json({ error: 'Method Not Allowed' });
     }
 
-    // 🔐 Verificación de token obligatoria para proteger cuota de IA
-    const user = await verifyToken(req, res);
+    // 🔐 Verificación de token + suscripción PRO obligatoria para proteger cuota de IA
+    const user = await verifyProToken(req, res);
     if (!user) return;
 
     try {

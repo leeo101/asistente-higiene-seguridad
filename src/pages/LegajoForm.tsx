@@ -641,6 +641,7 @@ export default function LegajoForm() {
           title={id ? 'Editar Legajo Técnico' : 'Nuevo Legajo Técnico'}
           subtitle="Decreto 351/79"
           icon={<Building2 size={32} color="#ffffff" />}
+          logoSrc="/logos/legajos-tecnicos.png"
           color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)" />
         
 

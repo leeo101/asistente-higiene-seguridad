@@ -9,9 +9,10 @@ function verifyMercadoPagoSignature(req, dataId) {
     const secret = process.env.MP_WEBHOOK_SECRET;
     if (!secret) {
         if (process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production') {
-            console.warn('[SECURITY] MP_WEBHOOK_SECRET no configurado en producción.');
+            console.error('[SECURITY] MP_WEBHOOK_SECRET no configurado en producción. Webhook rechazado (fail-closed).');
+            return false;
         }
-        return !secret; // Si no está configurado aún en env, no romper en dev; al definir MP_WEBHOOK_SECRET se exige estrictamente
+        return true; // Solo permitido sin secreto en desarrollo local
     }
     const xSignature = req.headers['x-signature'];
     const xRequestId = req.headers['x-request-id'] || '';

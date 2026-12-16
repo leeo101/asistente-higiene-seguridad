@@ -4,6 +4,16 @@ import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
 import { evaluateProAccess } from '../config/proAccountsRegistry';
 
+// Caché en memoria por UID para evitar race conditions, pantallas en blanco y
+// llamadas repetitivas con forceRefresh=true a Firebase Auth al navegar entre módulos.
+interface CachedClaims {
+  uid: string;
+  isPro: boolean;
+  isAdmin: boolean;
+  proExpiry: number;
+}
+let claimsCache: CachedClaims | null = null;
+
 /**
  * Hook de gestión de acceso PRO y Administración.
  * Valida JWT Custom Claims + fecha real de vencimiento (proExpiry / Firestore subscriptionData)
@@ -15,30 +25,53 @@ export function usePaywall() {
   const { syncPulse } = useSync();
   const [internalPulse, setInternalPulse] = useState(0);
 
-  const [isProClaim, setIsProClaim] = useState<boolean>(false);
-  const [claimExpiry, setClaimExpiry] = useState<number>(0);
-  const [isAdminClaim, setIsAdminClaim] = useState<boolean>(false);
-  const [loadingClaims, setLoadingClaims] = useState(true);
+  const cachedForUser = currentUser && claimsCache?.uid === currentUser.uid ? claimsCache : null;
+  const [isProClaim, setIsProClaim] = useState<boolean>(cachedForUser?.isPro ?? false);
+  const [claimExpiry, setClaimExpiry] = useState<number>(cachedForUser?.proExpiry ?? 0);
+  const [isAdminClaim, setIsAdminClaim] = useState<boolean>(cachedForUser?.isAdmin ?? false);
+  const [loadingClaims, setLoadingClaims] = useState<boolean>(Boolean(currentUser) && !cachedForUser);
 
-  // 1. Verificar isPro, proExpiry e isAdmin vía JWT Custom Claims (y refrescar tras pago)
+  // 1. Verificar isPro, proExpiry e isAdmin vía JWT Custom Claims.
+  // Usa el token cacheado por Firebase (false) en navegaciones normales para evitar
+  // throttling/errores de red, y solo fuerza refresh (true) tras evento subscription-updated.
   useEffect(() => {
+    let cancelled = false;
     if (currentUser) {
-      currentUser.getIdTokenResult(true)
+      const hasCache = claimsCache?.uid === currentUser.uid;
+      if (!hasCache) setLoadingClaims(true);
+
+      const shouldForceRefresh = internalPulse > 0;
+      currentUser.getIdTokenResult(shouldForceRefresh)
+        .catch(() => currentUser.getIdTokenResult(false))
         .then((idTokenResult) => {
-          setIsProClaim(!!idTokenResult.claims.isPro);
-          setClaimExpiry(Number(idTokenResult.claims.proExpiry || 0));
-          setIsAdminClaim(!!idTokenResult.claims.isAdmin);
+          if (cancelled) return;
+          const next: CachedClaims = {
+            uid: currentUser.uid,
+            isPro: !!idTokenResult.claims.isPro,
+            isAdmin: !!idTokenResult.claims.isAdmin,
+            proExpiry: Number(idTokenResult.claims.proExpiry || 0)
+          };
+          claimsCache = next;
+          setIsProClaim(next.isPro);
+          setClaimExpiry(next.proExpiry);
+          setIsAdminClaim(next.isAdmin);
         })
         .catch((err) => {
           console.error('[Paywall] Error al verificar claims del token:', err);
         })
-        .finally(() => setLoadingClaims(false));
+        .finally(() => {
+          if (!cancelled) setLoadingClaims(false);
+        });
     } else {
+      claimsCache = null;
       setIsProClaim(false);
       setClaimExpiry(0);
       setIsAdminClaim(false);
       setLoadingClaims(false);
     }
+    return () => {
+      cancelled = true;
+    };
   }, [currentUser, internalPulse]);
 
   // Escuchar cambios en localStorage o evento directo de actualización tras pago
@@ -88,9 +121,23 @@ export function usePaywall() {
     return false;
   }, [isAdminClaim, registryEval, localSubData, resolvedExpiryMs, syncPulse, internalPulse]);
 
+  // Respaldo con subscriptionData sincronizado desde Firestore (solo editable por Admin SDK)
+  // para que cuentas PRO/Admin activas no queden bloqueadas si falla el refresh del JWT.
+  const hasActiveLocalSub = useMemo(() => {
+    if (!currentUser) return false;
+    if (localSubData.status !== 'active') return false;
+    if (localSubData.provider === 'admin' || localSubData.provider === 'authorized_pro') return true;
+    const parsedExp = parseInt(String(localSubData.expiry || '0'), 10);
+    return Number.isFinite(parsedExp) && parsedExp > Date.now();
+  }, [currentUser, localSubData]);
+
   // Roles consolidados: el acceso PRO se corta automáticamente si pasó la fecha de vencimiento
-  const isAdmin = isAdminClaim || registryEval.isAdmin;
-  const isPro = isAdmin || (registryEval.isPro && !isSubscriptionDateExpired) || (isProClaim && !isSubscriptionDateExpired);
+  const isAdmin = isAdminClaim || registryEval.isAdmin || localSubData.provider === 'admin';
+  const isPro =
+    isAdmin ||
+    (registryEval.isPro && !isSubscriptionDateExpired) ||
+    (isProClaim && !isSubscriptionDateExpired) ||
+    (hasActiveLocalSub && !isSubscriptionDateExpired);
 
   // Auto-reparación de localStorage solo para cuentas del registro blindado
   useEffect(() => {
@@ -134,14 +181,14 @@ export function usePaywall() {
   const status = isPro ? 'active' : isExpired ? 'expired' : 'none';
   const isActive = isPro;
 
-  const requirePro = (action: (() => void) | (() => Promise<void>)) => {
-    if (!currentUser) {
-      navigate('/login');
+  const requirePro = (action: (() => void) | (() => Promise<void>), reason: 'print' | 'ai' | 'module' = 'module') => {
+    if (!isPro) {
+      const event = new CustomEvent('show-paywall', { detail: { reason } });
+      window.dispatchEvent(event);
       return;
     }
-    if (!isPro) {
-      const event = new CustomEvent('show-paywall');
-      window.dispatchEvent(event);
+    if (!currentUser) {
+      navigate('/login');
       return;
     }
     if (typeof action === 'function') action();

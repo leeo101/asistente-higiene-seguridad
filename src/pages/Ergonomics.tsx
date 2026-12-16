@@ -214,6 +214,7 @@ export default function Ergonomics(): React.ReactElement | null {
         title="Protocolo de Ergonomía Laboral"
         subtitle="Resolución S.R.T. N° 886/15 • Planillas 1, 2 y 3 (Identificación, Evaluación Biomecánica y Matriz de Acciones)"
         icon={<Accessibility size={36} color="#ffffff" />}
+        logoSrc="/logos/ergonomia.png"
       />
 
       {/* 4 Tarjetas KPI Interactivas por Nivel de Riesgo */}

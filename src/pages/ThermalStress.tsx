@@ -926,6 +926,7 @@ export default function ThermalStress(): React.ReactElement | null {
               title="Protocolos de Carga Térmica y Frío"
               subtitle={`Res. MTEySS 295/03 Anexo II & Res. SRT 30/2023 • ${filteredHistory.length} relevamientos`}
               icon={<ThermometerSun size={36} className="text-white" />}
+              logoSrc="/logos/estres-termico.png"
             />
 
             {/* Tarjetas KPI de Estado Térmico */}
@@ -1039,6 +1040,7 @@ export default function ThermalStress(): React.ReactElement | null {
               title={currentEditItem ? 'Editar Protocolo de Estrés Térmico' : 'Nuevo Protocolo de Estrés Térmico y Frío'}
               subtitle="Res. MTEySS 295/03 Anexo II & Res. SRT 30/2023 • Carga Térmica y Aclimatación"
               icon={<ThermometerSun size={36} className="text-white" />}
+              logoSrc="/logos/estres-termico.png"
             />
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

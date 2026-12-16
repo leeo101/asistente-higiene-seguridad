@@ -326,6 +326,7 @@ export default function GroundingProtocol(): React.ReactElement | null {
           title="Puesta a Tierra y Continuidad de Masas"
           subtitle="Protocolo Oficial conforme a la Resolución S.R.T. N° 900/15 y AEA 90364"
           icon={<Zap size={28} className="text-amber-400" />}
+          logoSrc="/logos/puesta-tierra.png"
           onBack={() => navigate('/')}
         />
 

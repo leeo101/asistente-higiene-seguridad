@@ -31,7 +31,8 @@ import {
   loadCombinedWorkersForTraining
 } from '../utils/trainingHelpers';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
+import TableActions, { TableActionItem } from '../components/TableActions';
 import toast from 'react-hot-toast';
 import { usePaywall } from '../hooks/usePaywall';
 import AdBanner from '../components/AdBanner';
@@ -44,21 +45,28 @@ import PdfBrandingFooter from '../components/PdfBrandingFooter';
 import { ModuleFormLayout, ModuleFormToolbar, ModuleActionBar } from '../components/module';
 import { downloadCSV } from '../services/exportCsv';
 
-function StatCard({ icon, label, value, color, gradient }: { icon: React.ReactNode; label: string; value: string | number; color: string; gradient: string; }) {
+function KpiCard({ label, value, sub, dotColor, valueColor }: {
+  label: string;
+  value: string | number;
+  sub?: string;
+  dotColor: string;
+  valueColor?: string;
+}) {
   return (
-    <div className="training-stat-card cursor-pointer">
-      <div className="training-stat-glow" style={{ background: `radial-gradient(circle, ${color}33 0%, transparent 70%)` }} />
-      <div className="flex items-center gap-[0.75rem] mb-[1rem] relative z-[1]">
-        <div style={{ background: gradient, boxShadow: `0 8px 24px ${color}30` }} className="w-[44px] h-[44px] rounded-[var(--radius-xl)] flex items-center justify-center text-[#ffffff]">
-          {React.cloneElement(icon as React.ReactElement<any>, { color: '#ffffff', size: 20 })}
-        </div>
+    <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+      <div className="flex items-center gap-2 mb-1.5">
+        <span className="inline-block w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: dotColor }} />
+        <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] truncate">
+          {label}
+        </span>
       </div>
-      <div className="relative z-[1] text-[2rem] font-[900] text-[var(--color-text)] leading-tight tracking-wider mb-[0.25rem]">
+      <div
+        className="text-2xl font-bold leading-tight text-[var(--color-text)]"
+        style={valueColor ? { color: valueColor } : undefined}
+      >
         {value}
       </div>
-      <div className="relative z-[1] text-[0.75rem] font-[700] text-[var(--color-text-muted)] uppercase tracking-wider">
-        {label}
-      </div>
+      {sub && <div className="text-xs text-[var(--color-text-muted)] mt-1 truncate">{sub}</div>}
     </div>
   );
 }
@@ -518,8 +526,8 @@ export default function TrainingManagement(): React.ReactElement | null {
       accessor: 'fecha',
       sortable: true,
       render: (item: any) => (
-        <span style={{ color: '#000000', fontWeight: 900, fontSize: '0.9rem' }} className="flex items-center gap-1.5 whitespace-nowrap">
-          <Calendar size={15} color="#059669" className="shrink-0" />
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap font-mono text-xs font-semibold text-[var(--color-text)]">
+          <Calendar size={14} className="text-[var(--color-text-muted)] shrink-0" />
           {item.fecha ? new Date(item.fecha + 'T12:00:00Z').toLocaleDateString('es-AR') : '—'}
         </span>
       )
@@ -529,18 +537,13 @@ export default function TrainingManagement(): React.ReactElement | null {
       accessor: 'tema',
       sortable: true,
       render: (item: any) => (
-        <div className="flex items-center gap-3 py-1">
-          <div className="bg-gradient-to-br from-emerald-600 to-teal-600 text-white p-2.5 rounded-xl shadow-md shrink-0">
-            <BookOpen size={18} />
-          </div>
-          <div className="flex flex-col">
-            <span style={{ color: '#000000', fontWeight: 900, fontSize: '0.98rem' }} className="leading-tight">
-              {item.tema}
-            </span>
-            <span style={{ backgroundColor: 'rgba(16, 185, 129, 0.15)', color: '#047857', border: '1px solid rgba(16, 185, 129, 0.3)', fontWeight: 800 }} className="px-2.5 py-0.5 rounded-md text-xs inline-block mt-1 w-fit">
-              {item.tipoCapacitacion || 'Seguridad e Higiene'}
-            </span>
-          </div>
+        <div className="flex flex-col gap-1 py-0.5 min-w-[200px]">
+          <span className="font-semibold text-sm text-[var(--color-text)] leading-snug">
+            {item.tema}
+          </span>
+          <span className="font-mono text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text-muted)] w-fit">
+            {item.tipoCapacitacion || 'Seguridad e Higiene'}
+          </span>
         </div>
       )
     },
@@ -550,10 +553,10 @@ export default function TrainingManagement(): React.ReactElement | null {
       sortable: true,
       render: (item: any) => (
         <div className="flex flex-col text-xs gap-0.5">
-          <span style={{ color: '#000000', fontWeight: 900, fontSize: '0.85rem' }}>
+          <span className="font-semibold text-[var(--color-text)]">
             {item.expositor || '—'}
           </span>
-          <span style={{ color: '#334155', fontWeight: 800, fontSize: '11px' }}>
+          <span className="text-[11px] text-[var(--color-text-muted)]">
             {item.lugar || item.ubicacion || 'Planta Industrial'}
           </span>
         </div>
@@ -563,9 +566,9 @@ export default function TrainingManagement(): React.ReactElement | null {
       header: 'Asistentes',
       accessor: 'asistentes',
       render: (item: any) => (
-        <span style={{ backgroundColor: 'rgba(16, 185, 129, 0.18)', color: '#065f46', border: '1px solid rgba(16, 185, 129, 0.4)', fontWeight: 900 }} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs w-fit">
-          <Users size={14} color="#059669" className="shrink-0" />
-          {item.asistentes?.length || 0} {item.asistentes?.length === 1 ? 'persona' : 'personas'}
+        <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[var(--color-text)] whitespace-nowrap">
+          <Users size={13} className="text-[var(--color-text-muted)] shrink-0" />
+          {item.asistentes?.length || 0}
         </span>
       )
     },
@@ -573,20 +576,20 @@ export default function TrainingManagement(): React.ReactElement | null {
       header: 'Duración',
       accessor: 'duracion',
       render: (item: any) => (
-        <span style={{ color: '#000000', fontWeight: 900, fontSize: '0.9rem' }} className="inline-flex items-center gap-1.5">
-          <Timer size={15} color="#d97706" className="shrink-0" />
+        <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[var(--color-text)] whitespace-nowrap">
+          <Timer size={13} className="text-[var(--color-text-muted)] shrink-0" />
           {item.duracion} hs
         </span>
       )
     },
     {
-      header: 'Horas-Hombre',
+      header: 'HHC',
       accessor: 'manHours',
       render: (item: any) => {
         const hhc = calculateTrainingManHours(item.asistentes?.length || 0, item.duracion);
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 font-extrabold text-xs">
-            ⚡ {hhc} HHC
+          <span className="inline-flex items-center font-mono text-xs font-semibold px-2 py-0.5 rounded bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] whitespace-nowrap">
+            {hhc} HHC
           </span>
         );
       }
@@ -598,104 +601,140 @@ export default function TrainingManagement(): React.ReactElement | null {
         const comp = evaluateTrainingSessionCompliance(item);
         const isOk = comp.dictamen === 'CONFORME';
         const isWarn = comp.dictamen === 'OBSERVADO';
+        const color = isOk ? '#16a34a' : isWarn ? '#d97706' : '#dc2626';
         return (
-          <span className={`px-2.5 py-1 rounded-full text-[0.7rem] font-black uppercase tracking-wider border inline-flex items-center gap-1 ${
-            isOk
-              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
-              : isWarn
-              ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20'
-              : 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20'
-          }`}>
-            {isOk ? '✓ CONFORME' : isWarn ? '⚠️ OBSERVADO' : '🛑 NO CONFORME'}
+          <span
+            className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded whitespace-nowrap"
+            style={{
+              color,
+              backgroundColor: `${color}14`,
+              border: `1px solid ${color}30`
+            }}
+          >
+            {comp.dictamen}
           </span>
         );
       }
     },
-
-
     {
       header: 'Acciones',
       accessor: 'id',
-      render: (item: any) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-          <button 
-            onClick={() => {
+      render: (item: any) => {
+        const failedCount = buildRetrainingDraftForFailed(item, 7).failedCount;
+        const actions: TableActionItem[] = [
+          {
+            id: 'preview',
+            label: 'Vista previa / Planilla PDF',
+            icon: <Eye size={15} />,
+            onClick: () => setSelectedTraining(item)
+          },
+          {
+            id: 'edit',
+            label: 'Editar capacitación',
+            icon: <Pencil size={15} />,
+            onClick: () => handleEdit(item)
+          },
+          {
+            id: 'exam-ai',
+            label: 'Generar Examen IA',
+            icon: <Sparkles size={15} />,
+            onClick: () => {
               setAiExamTopic(item.tema);
               setSelectedTraining(item);
               setShowAiExamModal(true);
-            }} 
-            title="Generar Examen con IA" 
-            style={{ backgroundColor: '#8b5cf6', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-             Examen IA
-          </button>
-
-          <button 
-            onClick={() => handleEdit(item)} 
-            title="Ver / Editar Capacitación" 
-            style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Pencil size={12} /> Editar
-          </button>
-
-          <button 
-            onClick={() => handleCloneTraining(item)} 
-            title="Clonar Capacitación para otro turno" 
-            style={{ backgroundColor: '#4f46e5', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Copy size={12} /> Clonar
-          </button>
-
-          {buildRetrainingDraftForFailed(item, 7).failedCount > 0 && (
-            <button
-              onClick={() => handleRetrainFailed(item)}
-              title="Generar Re-capacitación para asistentes desaprobados (< 7)"
-              style={{ backgroundColor: '#e11d48', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-            >
-              <RotateCcw size={12} /> Re-capacitar ({buildRetrainingDraftForFailed(item, 7).failedCount})
-            </button>
-          )}
-
-          <button 
-            onClick={() => requirePro(() => { const url = `${window.location.origin}/v/${currentUser?.uid}/training/${item.id}?print=true`; setQrTarget({ text: url, title: `Capacitación — ${item.tema}` }); })} 
-            title="Ver Código QR" 
-            style={{ backgroundColor: '#2563eb', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <QrCode size={12} /> QR
-          </button>
-
-          <button 
-            onClick={() => requirePro(() => setShareItem(item))} 
-            title="Compartir Informe" 
-            style={{ backgroundColor: '#10b981', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Share2 size={12} /> Compartir
-          </button>
-
-          <button 
-            onClick={() => setDeleteTarget(item.id)} 
-            title="Eliminar Registro" 
-            style={{ backgroundColor: '#dc2626', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Trash2 size={12} /> Eliminar
-          </button>
-        </div>
-      )
+            },
+            highlight: true
+          },
+          {
+            id: 'clone',
+            label: 'Clonar para otro turno',
+            icon: <Copy size={15} />,
+            onClick: () => handleCloneTraining(item)
+          },
+          ...(failedCount > 0
+            ? [{
+                id: 'retrain',
+                label: `Re-capacitar desaprobados (${failedCount})`,
+                icon: <RotateCcw size={15} />,
+                onClick: () => handleRetrainFailed(item),
+                highlight: true
+              }]
+            : []),
+          {
+            id: 'qr',
+            label: 'Código QR',
+            icon: <QrCode size={15} />,
+            onClick: () => requirePro(() => {
+              const url = `${window.location.origin}/v/${currentUser?.uid}/training/${item.id}?print=true`;
+              setQrTarget({ text: url, title: `Capacitación — ${item.tema}` });
+            })
+          },
+          {
+            id: 'share',
+            label: 'Compartir / PDF',
+            icon: <Share2 size={15} />,
+            onClick: () => requirePro(() => setShareItem(item))
+          },
+          {
+            id: 'delete',
+            label: 'Eliminar',
+            icon: <Trash2 size={15} />,
+            onClick: () => setDeleteTarget(item.id),
+            danger: true
+          }
+        ];
+        return <TableActions actions={actions} />;
+      }
     }
   ];
 
+  const inputBaseClass =
+    'w-full px-3.5 h-10 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-sm outline-none focus:border-[#F59E0B] transition-colors';
+  const labelBaseClass =
+    'font-mono text-[11px] font-semibold text-[var(--color-text-muted)] uppercase tracking-wider flex items-center gap-1.5';
+
   return (
     <AnimatedPage>
-      {/* Global Modals */}
+      {/* Modal de confirmación de borrado */}
       {deleteTarget && (
-        <div className="fixed inset-0 bg-black/60 z-[1000] flex items-center justify-center backdrop-blur-md">
-          <div className="bg-white/90 dark:bg-slate-900/90 max-w-[360px] w-[95%] text-center p-10 rounded-3xl border border-white/20 dark:border-slate-700 shadow-2xl relative backdrop-blur-xl">
-            <Trash2 size={48} className="text-red-500 mx-auto mb-6" />
-            <h3 className="m-0 text-xl font-extrabold text-slate-800 dark:text-slate-100">¿Eliminar capacitación?</h3>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-2 mb-6">Esta acción es permanente y no se podrá deshacer.</p>
-            <div className="flex gap-4">
-              <button onClick={() => setDeleteTarget(null)} className="flex-1 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer text-slate-700 dark:text-slate-300 font-bold hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">Cancelar</button>
-              <button onClick={confirmDelete} className="flex-1 py-3 rounded-xl bg-red-500 text-white border-none cursor-pointer font-bold shadow-lg shadow-red-500/30 hover:bg-red-600 transition-colors">Eliminar</button>
+        <div
+          className="fixed inset-0 bg-black/65 z-[1000] flex items-center justify-center p-4"
+          onClick={() => setDeleteTarget(null)}
+        >
+          <div
+            className="bg-[var(--color-surface)] max-w-[380px] w-full text-center p-6 rounded-lg border border-[var(--color-border)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-11 h-11 rounded-md bg-red-500/10 border border-red-500/20 text-red-600 flex items-center justify-center mx-auto mb-4">
+              <Trash2 size={22} />
+            </div>
+            <h3 className="m-0 text-base font-bold text-[var(--color-text)]">¿Eliminar capacitación?</h3>
+            <p className="text-xs text-[var(--color-text-muted)] mt-1.5 mb-5">
+              Esta acción es permanente y no se podrá deshacer.
+            </p>
+            <div className="flex gap-2.5">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                style={{ boxShadow: 'none' }}
+                className="flex-1 py-2.5 rounded-md bg-transparent border border-[var(--color-border)] cursor-pointer text-[var(--color-text)] text-xs font-semibold hover:bg-[var(--color-background)] transition-colors"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={confirmDelete}
+                style={{ boxShadow: 'none' }}
+                className="flex-1 py-2.5 rounded-md bg-red-600 hover:bg-red-700 text-white border-none cursor-pointer text-xs font-bold transition-colors"
+              >
+                Eliminar
+              </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* PDF offscreen para compartir/imprimir desde la lista — renderizado directo en el ciclo actual */}
+      {/* PDF offscreen para compartir/imprimir desde la lista */}
       <div className="ats-pdf-offscreen" aria-hidden="true">
         {shareItem && (
           printType === 'examen'
@@ -719,7 +758,7 @@ export default function TrainingManagement(): React.ReactElement | null {
           open={!!shareItem}
           onClose={() => setShareItem(null)}
           title={`Capacitación - ${shareItem?.tema || ''}`}
-          text={`📊 Capacitación\n📚 Tema: ${shareItem.tema}\n🧑‍🏫 Expositor: ${shareItem.expositor}\n📅 Fecha: ${shareItem.fecha}\n👥 Asistentes: ${shareItem.asistentes?.length}`}
+          text={`Capacitación\nTema: ${shareItem.tema}\nExpositor: ${shareItem.expositor}\nFecha: ${shareItem.fecha}\nAsistentes: ${shareItem.asistentes?.length || 0}`}
           rawMessage={''}
           elementIdToPrint="pdf-content-share"
           fileName={`Capacitacion_${shareItem?.tema || 'registro'}.pdf`}
@@ -731,394 +770,329 @@ export default function TrainingManagement(): React.ReactElement | null {
       <div className="container min-h-screen bg-[var(--color-background)] pb-[8rem]">
         {(!showForm && !showExamForm) ? (
           /* ==================== HISTORY / MAIN VIEW ==================== */
-          <div className="max-w-[1200px] m-[0_auto] px-2.5 sm:px-4 py-3 sm:py-6">
-            {/* Header con toque Dorado conservado */}
-            <div className="no-print mb-6">
-              <PremiumHeader
-                title="Gestión de Capacitaciones"
-                subtitle="Registros de formación, planillas de asistencia y evaluaciones del personal"
-                icon={<Users size={36} color="#ffffff" />}
-              />
-            </div>
-
-            {/* Action Bar Superior — BOTONES ORGANIZADOS Y BALANCEADOS EN GRID */}
-            <div className="bg-white dark:bg-slate-800 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-md mb-8">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 w-full">
-                {/* Botón Nueva Capacitación */}
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-2 pb-8">
+            <ModuleHeader
+              breadcrumbs={[
+                { label: 'Inicio', to: '/' },
+                { label: 'Capacitar — Gestión de Capacitaciones' }
+              ]}
+              title="Gestión de Capacitaciones"
+              subtitle="Res. SRT 905/15 · Dec. 351/79 Cap. 21 · Planillas de asistencia, horas-hombre y evaluaciones"
+              action={
                 <button
+                  type="button"
                   onClick={() => {
                     setEditingId(null);
                     setFormData(buildFreshForm());
                     setShowForm(true);
                   }}
-                  style={{
-                    backgroundColor: '#10b981',
-                    color: '#ffffff',
-                    boxShadow: '0 4px 15px rgba(16, 185, 129, 0.4)',
-                    border: 'none'
-                  }}
-                  className="w-full h-12 px-4 rounded-xl font-black text-sm cursor-pointer flex items-center justify-center gap-2 transition-all hover:bg-emerald-600 hover:scale-[1.01] active:scale-95"
+                  style={{ boxShadow: 'none' }}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none rounded-md font-bold text-xs cursor-pointer transition-colors whitespace-nowrap"
                 >
-                  <Plus size={20} strokeWidth={3} /> Nueva Capacitación
+                  <Plus size={16} strokeWidth={2.5} /> Nueva Capacitación
                 </button>
+              }
+            />
 
-                {/* Botón Escanear Planilla con IA */}
-                <button
-                  onClick={() => setIsScannerModalOpen(true)}
-                  style={{
-                    backgroundColor: '#10b981',
-                    color: '#ffffff',
-                    boxShadow: '0 4px 15px rgba(16, 185, 129, 0.4)',
-                    border: 'none'
-                  }}
-                  className="w-full h-12 px-4 rounded-xl font-black text-sm cursor-pointer flex items-center justify-center gap-2 transition-all hover:bg-emerald-600 hover:scale-[1.01] active:scale-95"
-                >
-                  <ScanLine size={20} strokeWidth={2.5} /> Escanear Planilla IA
-                </button>
-
-                {/* Botón Crear Examen */}
-                <button
-                  onClick={() => setShowExamForm(true)}
-                  style={{
-                    backgroundColor: '#8e44ad',
-                    color: '#ffffff',
-                    boxShadow: '0 4px 15px rgba(142, 68, 173, 0.4)',
-                    border: 'none'
-                  }}
-                  className="w-full h-12 px-4 rounded-xl font-black text-sm cursor-pointer flex items-center justify-center gap-2 transition-all hover:bg-purple-700 hover:scale-[1.01] active:scale-95"
-                >
-                  <FileText size={20} strokeWidth={2.5} /> Crear Examen
-                </button>
-
-                {/* Botón Exportar Excel / CSV */}
-                <button
-                  onClick={handleExportCSV}
-                  style={{
-                    backgroundColor: '#2563eb',
-                    color: '#ffffff',
-                    boxShadow: '0 4px 15px rgba(37, 99, 235, 0.4)',
-                    border: 'none'
-                  }}
-                  className="w-full h-12 px-4 rounded-xl font-black text-sm cursor-pointer flex items-center justify-center gap-2 transition-all hover:bg-blue-700 hover:scale-[1.01] active:scale-95"
-                >
-                  <Download size={18} strokeWidth={2.5} /> Exportar Excel / CSV
-                </button>
-              </div>
+            {/* 4 KPI Cards uniformes */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+              <KpiCard label="Charlas Dictadas" value={totalCharlas} sub="Sesiones registradas" dotColor="#64748b" />
+              <KpiCard label="Personal Capacitado" value={totalAsistentes} sub="Asistentes totales" dotColor="#16a34a" valueColor={totalAsistentes > 0 ? '#16a34a' : undefined} />
+              <KpiCard label="Horas Totales" value={`${totalHours} hs`} sub={`${annualPlan.totalManHours} HHC acumuladas`} dotColor="#f59e0b" />
+              <KpiCard label="Duración Promedio" value={`${avgDuration} hs`} sub="Por sesión formativa" dotColor="#64748b" />
             </div>
 
-            {/* Dashboard Stats */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-              <StatCard icon={<BookOpen />} label="Charlas Dictadas" value={totalCharlas} color="#8b5cf6" gradient="linear-gradient(135deg, #a855f7 0%, #7c3aed 100%)" />
-              <StatCard icon={<Users />} label="Personal Capacitado" value={totalAsistentes} color="#10b981" gradient="linear-gradient(135deg, #10b981 0%, #059669 100%)" />
-              <StatCard icon={<Timer />} label="Horas Totales" value={`${totalHours} hs`} color="#f59e0b" gradient="linear-gradient(135deg, #f59e0b 0%, #d97706 100%)" />
-              <StatCard icon={<Timer />} label="Duración Promedio" value={`${avgDuration} hs`} color="#3b82f6" gradient="linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)" />
-            </div>
-
-            {/* 🔬 Widget Programa Anual Res. SRT 905/15 & Dec. 351/79 Cap. 21 */}
-            <div className={`mb-8 p-6 rounded-3xl border shadow-md transition-all ${
-              annualPlan.dictamen === 'CONFORME'
-                ? 'bg-emerald-50/80 dark:bg-emerald-950/30 border-emerald-500/30'
-                : annualPlan.dictamen === 'OBSERVADO'
-                ? 'bg-amber-50/80 dark:bg-amber-950/30 border-amber-500/30'
-                : 'bg-slate-50/80 dark:bg-slate-900/40 border-slate-300 dark:border-slate-700'
-            }`}>
-              <div className="flex items-center justify-between flex-wrap gap-4 mb-4">
-                <div className="flex items-center gap-3">
-                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-xl font-black ${
-                    annualPlan.dictamen === 'CONFORME'
-                      ? 'bg-emerald-500 text-white shadow-emerald-500/30'
-                      : annualPlan.dictamen === 'OBSERVADO'
-                      ? 'bg-amber-500 text-white shadow-amber-500/30'
-                      : 'bg-blue-600 text-white'
-                  }`}>
-                    {annualPlan.dictamen === 'CONFORME' ? '✓' : annualPlan.dictamen === 'OBSERVADO' ? '⚠️' : '📋'}
+            {/* Widget Programa Anual Res. SRT 905/15 */}
+            <div className="mb-5 p-5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)]">
+              <div className="flex items-start justify-between flex-wrap gap-3 mb-4 pb-3 border-b border-[var(--color-border)]">
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap mb-1">
+                    <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+                      PROGRAMA ANUAL · RES. SRT 905/15
+                    </span>
+                    <span
+                      className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded"
+                      style={{
+                        color: annualPlan.dictamen === 'CONFORME' ? '#16a34a' : annualPlan.dictamen === 'OBSERVADO' ? '#d97706' : '#64748b',
+                        backgroundColor: annualPlan.dictamen === 'CONFORME' ? 'rgba(22,163,74,0.12)' : annualPlan.dictamen === 'OBSERVADO' ? 'rgba(217,119,6,0.12)' : 'rgba(100,116,139,0.12)'
+                      }}
+                    >
+                      {annualPlan.dictamen}
+                    </span>
                   </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        PROGRAMA ANUAL DE CAPACITACIÓN · RES. SRT 905/15
+                  <h3 className="m-0 text-sm font-bold text-[var(--color-text)]">
+                    Seguimiento Normativo de Formación Anual (Dec. 351/79 Cap. 21)
+                  </h3>
+                </div>
+
+                <div className="flex items-center gap-2 text-xs flex-wrap">
+                  <span className="font-mono px-2.5 py-1 rounded border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)]">
+                    <strong>{annualPlan.totalManHours}</strong> HHC
+                  </span>
+                  <span className="font-mono px-2.5 py-1 rounded border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)]">
+                    Prom: <strong style={{ color: annualPlan.averageHoursPerWorker >= 12 ? '#16a34a' : '#d97706' }}>{annualPlan.averageHoursPerWorker} hs/op</strong> (mín 12)
+                  </span>
+                  <span className="font-mono px-2.5 py-1 rounded border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)]">
+                    Temáticas: <strong style={{ color: '#16a34a' }}>{annualPlan.coveredMandatoryTopics.length}/6 ({annualPlan.coveragePercent}%)</strong>
+                  </span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                {MANDATORY_TRAINING_TOPICS.map((topic) => {
+                  const isCovered = annualPlan.coveredMandatoryTopics.includes(topic.key);
+                  return (
+                    <div
+                      key={topic.key}
+                      className="px-3 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-xs flex items-center justify-between gap-2"
+                    >
+                      <span className="font-medium text-[var(--color-text)] truncate" title={topic.title}>
+                        {topic.title}
                       </span>
-                      <span className={`px-2.5 py-0.5 rounded-full text-[0.7rem] font-black uppercase tracking-wider border ${
-                        annualPlan.dictamen === 'CONFORME'
-                          ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/40'
-                          : annualPlan.dictamen === 'OBSERVADO'
-                          ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/40'
-                          : 'bg-blue-500/20 text-blue-700 dark:text-blue-300 border-blue-500/40'
-                      }`}>
-                        {annualPlan.dictamen}
-                      </span>
+                      {isCovered ? (
+                        <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-[#16a34a]/12 text-[#16a34a] border border-[#16a34a]/30 shrink-0">
+                          CUBIERTO
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleStartMandatoryTopic(topic.key)}
+                          style={{ padding: '2px 8px', margin: 0, boxShadow: 'none' }}
+                          className="font-mono text-[10px] font-bold rounded shrink-0 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none cursor-pointer transition-colors"
+                        >
+                          + Dictar
+                        </button>
+                      )}
                     </div>
-                    <h3 className="m-0 text-base font-black text-slate-900 dark:text-white">
-                      Seguimiento Normativo de Formación Anual
-                    </h3>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3 text-xs font-bold flex-wrap">
-                  <div className="bg-white/80 dark:bg-slate-800/80 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700">
-                    ⚡ Total Horas-Hombre: <strong className="text-blue-600">{annualPlan.totalManHours} HHC</strong>
-                  </div>
-                  <div className="bg-white/80 dark:bg-slate-800/80 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700">
-                    ⏱️ Promedio: <strong className={annualPlan.averageHoursPerWorker >= 12 ? 'text-emerald-600' : 'text-amber-600'}>{annualPlan.averageHoursPerWorker} hs/operario</strong> / 12 hs mín
-                  </div>
-                  <div className="bg-white/80 dark:bg-slate-800/80 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700">
-                    🎯 Temáticas Cubiertas: <strong className="text-emerald-600">{annualPlan.coveredMandatoryTopics.length}/6 ({annualPlan.coveragePercent}%)</strong>
-                  </div>
-                </div>
-              </div>
-
-              {/* Grid de 6 Temáticas Obligatorias del Dec. 351/79 */}
-              <div className="mt-3">
-                <p className="text-[11px] font-black uppercase text-slate-500 dark:text-slate-400 tracking-wider mb-2">
-                  Temáticas Obligatorias Ley 19.587 / Dec. 351/79 Cap. 21:
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
-                  {MANDATORY_TRAINING_TOPICS.map((topic) => {
-                    const isCovered = annualPlan.coveredMandatoryTopics.includes(topic.key);
-                    return (
-                      <div
-                        key={topic.key}
-                        className={`p-2.5 rounded-xl border text-xs flex items-center justify-between gap-2 ${
-                          isCovered
-                            ? 'bg-emerald-100/60 dark:bg-emerald-900/30 border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200'
-                            : 'bg-white/60 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
-                        }`}
-                      >
-                        <span className="font-bold truncate" title={topic.title}>{topic.title}</span>
-                        {isCovered ? (
-                          <span className="px-2 py-0.5 rounded-md text-[10px] font-black shrink-0 bg-emerald-600 text-white">
-                            ✓ CUBIERTO
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => handleStartMandatoryTopic(topic.key)}
-                            style={{ padding: '3px 8px', margin: 0 }}
-                            className="px-2 py-0.5 rounded-md text-[10px] font-black shrink-0 bg-blue-600 hover:bg-blue-700 text-white border-none cursor-pointer transition-colors"
-                          >
-                            + Dictar
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
+                  );
+                })}
               </div>
 
               {annualPlan.alerts.length > 0 && (
-                <div className="mt-3 text-xs font-semibold text-amber-800 dark:text-amber-200 bg-amber-100/60 dark:bg-amber-900/30 p-2.5 rounded-xl border border-amber-200 dark:border-amber-700">
+                <div className="mt-3 text-xs text-[var(--color-text-muted)] bg-[var(--color-background)] px-3 py-2 rounded-md border-l-2 border-[#F59E0B]">
                   {annualPlan.alerts.join(' ')}
                 </div>
               )}
             </div>
 
-            {/* Filtros por Categoría */}
-            <div className="flex items-center gap-2.5 mb-6 overflow-x-auto pb-2 scrollbar-none flex-wrap">
-              <span className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest flex items-center gap-1.5 mr-2">
-                <Filter size={15} /> Categorías:
-              </span>
-              {['todos', 'Seguridad e Higiene', 'Emergencias', 'Ergonomía', 'Medio Ambiente'].map((cat) => {
-                const isActive = selectedTipoFilter.toLowerCase() === cat.toLowerCase();
-                const colors = categoryColorMap[cat] || categoryColorMap['todos'];
-                return (
-                  <button
-                    key={cat}
-                    onClick={() => setSelectedTipoFilter(cat)}
-                    style={{
-                      backgroundColor: isActive ? colors.activeBg : colors.inactiveBg,
-                      color: isActive ? colors.activeText : colors.inactiveText,
-                      border: `2px solid ${colors.border}`,
-                      boxShadow: isActive ? `0 4px 12px ${colors.activeBg}40` : 'none'
-                    }}
-                    className="px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer hover:scale-105"
-                  >
-                    {cat === 'todos' ? 'Todas las Capacitaciones' : cat}
-                  </button>
-                );
-              })}
+            {/* Barra de herramientas secundaria + filtros por categoría */}
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {['todos', 'Seguridad e Higiene', 'Emergencias', 'Ergonomía', 'Medio Ambiente'].map((cat) => {
+                  const isActive = selectedTipoFilter.toLowerCase() === cat.toLowerCase();
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setSelectedTipoFilter(cat)}
+                      style={{
+                        boxShadow: 'none',
+                        padding: '0.45rem 0.8rem',
+                        backgroundColor: isActive ? '#F59E0B' : 'var(--color-surface)',
+                        color: isActive ? '#0B0D10' : 'var(--color-text-muted)',
+                        borderColor: isActive ? '#F59E0B' : 'var(--color-border)'
+                      }}
+                      className="rounded-md border text-xs font-semibold cursor-pointer transition-colors"
+                    >
+                      {cat === 'todos' ? 'Todas' : cat}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => setIsScannerModalOpen(true)}
+                  style={{ boxShadow: 'none', padding: '0.45rem 0.85rem' }}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors"
+                >
+                  <ScanLine size={14} /> Escanear Planilla IA
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowExamForm(true)}
+                  style={{ boxShadow: 'none', padding: '0.45rem 0.85rem' }}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors"
+                >
+                  <FileText size={14} /> Crear Examen
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportCSV}
+                  style={{ boxShadow: 'none', padding: '0.45rem 0.85rem' }}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors"
+                >
+                  <Download size={14} /> CSV
+                </button>
+              </div>
             </div>
 
-            {/* Tabla de Resultados — DESLIZABLE HORIZONTALMENTE COMO EN MATAFUEGOS */}
-            <div className="bg-white dark:bg-slate-800 p-3 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-700 shadow-xl overflow-hidden">
+            {/* Tabla de Resultados */}
+            <div className="bg-[var(--color-surface)] p-4 sm:p-5 rounded-lg border border-[var(--color-border)] overflow-hidden">
               <DataTable
                 data={filteredHistory}
                 columns={columns}
                 searchPlaceholder="Buscar por tema, expositor, empresa o lugar..."
                 searchFields={['tema', 'expositor', 'empresa', 'lugar', 'ubicacion']}
                 emptyMessage="No hay capacitaciones registradas en esta categoría."
-                emptyIcon={<BookOpen size={48} className="text-emerald-500/40" />}
+                emptyIcon={<BookOpen size={40} className="text-[var(--color-text-muted)] opacity-50" />}
               />
             </div>
-
           </div>
-
         ) : (
           /* ==================== FORM / EXAM VIEW ==================== */
           <>
             <ModuleFormToolbar
               title={showExamForm ? 'Generador de Exámenes' : (editingId ? 'Editar Capacitación' : 'Nueva Capacitación')}
-              subtitle={showExamForm ? "Cree plantillas en blanco para evaluar capacitaciones" : "Complete los detalles y la asistencia de la charla"}
-              icon={showExamForm ? <FileText size={36} color="#ffffff" /> : <BookOpen size={36} color="#ffffff" />}
+              subtitle={showExamForm ? 'Cree plantillas en blanco para evaluar capacitaciones' : 'Complete los detalles y la asistencia de la charla'}
+              icon={showExamForm ? <FileText size={20} /> : <BookOpen size={20} />}
               onBack={() => { setShowForm(false); setShowExamForm(false); }}
             />
 
             <ModuleFormLayout>
-              <div className="p-[2rem] max-w-[1200px] m-[0_auto] flex flex-col relative">
+              <div className="p-4 sm:p-6 max-w-5xl mx-auto flex flex-col relative">
                 {showExamForm ? (
                   /* ===== EXAM BUILDER FORM ===== */
                   <div className="w-full">
-                    <div className="bg-white dark:bg-slate-800 p-8 mb-6 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-xl">
-                      <h2 className="text-lg font-extrabold mb-6 flex items-center gap-2 text-purple-600 dark:text-purple-400">
-                        <BookOpen size={20} /> Metadatos del Examen
+                    <div className="bg-[var(--color-surface)] p-6 mb-5 rounded-lg border border-[var(--color-border)]">
+                      <h2 className="text-sm font-bold mb-4 flex items-center gap-2 text-[var(--color-text)] uppercase font-mono tracking-wider">
+                        <BookOpen size={16} className="text-[#F59E0B]" /> Metadatos del Examen
                       </h2>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div className="col-span-full flex flex-col gap-2">
-                          <label className="text-sm font-extrabold text-slate-500 dark:text-slate-400">TEMA / TÍTULO DE LA CAPACITACIÓN</label>
-                          <input type="text" placeholder="Ej. Inducción de Seguridad..." value={formData.tema} onChange={(e) => handleInputChange('tema', e.target.value)} className="w-full px-4 h-12 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-bold outline-none focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10 transition-all" />
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="col-span-full flex flex-col gap-1.5">
+                          <label className={labelBaseClass}>Tema / Título de la Capacitación</label>
+                          <input type="text" placeholder="Ej. Inducción de Seguridad..." value={formData.tema} onChange={(e) => handleInputChange('tema', e.target.value)} className={inputBaseClass} />
                         </div>
-                        <div className="flex flex-col gap-2">
-                          <label className="text-sm font-extrabold text-slate-500 dark:text-slate-400">EXPOSITOR / INSTRUCTOR</label>
-                          <input type="text" value={formData.expositor} onChange={(e) => handleInputChange('expositor', e.target.value)} className="w-full px-4 h-12 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-medium outline-none focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10 transition-all" />
+                        <div className="flex flex-col gap-1.5">
+                          <label className={labelBaseClass}>Expositor / Instructor</label>
+                          <input type="text" value={formData.expositor} onChange={(e) => handleInputChange('expositor', e.target.value)} className={inputBaseClass} />
                         </div>
-                        <div className="flex flex-col gap-2">
-                          <label className="text-sm font-extrabold text-slate-500 dark:text-slate-400">FECHA DE EVALUACIÓN</label>
-                          <input type="date" value={formData.fecha} onChange={(e) => handleInputChange('fecha', e.target.value)} className="w-full px-4 h-12 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-medium outline-none focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10 transition-all" />
+                        <div className="flex flex-col gap-1.5">
+                          <label className={labelBaseClass}>Fecha de Evaluación</label>
+                          <input type="date" value={formData.fecha} onChange={(e) => handleInputChange('fecha', e.target.value)} className={inputBaseClass} />
                         </div>
-                        <div className="col-span-full flex flex-col gap-2">
-                          <label className="text-sm font-extrabold text-slate-500 dark:text-slate-400">EMPRESA / CONTRATISTA</label>
-                          <input type="text" placeholder="Si aplica a una subcontratista" value={formData.empresa} onChange={(e) => handleInputChange('empresa', e.target.value)} className="w-full px-4 h-12 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-medium outline-none focus:border-purple-500 focus:ring-4 focus:ring-purple-500/10 transition-all" />
+                        <div className="col-span-full flex flex-col gap-1.5">
+                          <label className={labelBaseClass}>Empresa / Contratista</label>
+                          <input type="text" placeholder="Si aplica a una subcontratista" value={formData.empresa} onChange={(e) => handleInputChange('empresa', e.target.value)} className={inputBaseClass} />
                         </div>
                       </div>
                     </div>
 
-                    <div className="bg-white dark:bg-slate-800 p-8 mb-6 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-xl">
-                      <div className="flex justify-between items-center mb-6">
-                        <h2 className="m-0 text-lg font-extrabold flex items-center gap-2 text-purple-600 dark:text-purple-400">
-                          <FileText size={20} /> Preguntas de Evaluación
+                    <div className="bg-[var(--color-surface)] p-6 mb-5 rounded-lg border border-[var(--color-border)]">
+                      <div className="flex justify-between items-center mb-4 gap-3 flex-wrap">
+                        <h2 className="m-0 text-sm font-bold flex items-center gap-2 text-[var(--color-text)] uppercase font-mono tracking-wider">
+                          <FileText size={16} className="text-[#F59E0B]" /> Preguntas de Evaluación
                         </h2>
-                        <button onClick={addPregunta} className="px-4 py-2 bg-purple-100 dark:bg-purple-900/40 hover:bg-purple-200 dark:hover:bg-purple-900/60 text-purple-700 dark:text-purple-300 rounded-full text-sm font-bold flex items-center gap-2 transition-colors">
-                          <Plus size={16} /> Agregar Pregunta
+                        <button
+                          type="button"
+                          onClick={addPregunta}
+                          style={{ boxShadow: 'none', padding: '0.45rem 0.85rem' }}
+                          className="bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none rounded-md text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                        >
+                          <Plus size={14} /> Agregar Pregunta
                         </button>
                       </div>
 
                       {(!formData.preguntas || formData.preguntas.length === 0) && (
-                        <p className="text-sm text-slate-500 dark:text-slate-400 italic m-0">No se cargaron preguntas. El examen saldrá solo con un renglón.</p>
+                        <p className="text-xs text-[var(--color-text-muted)] italic m-0">No se cargaron preguntas. El examen saldrá solo con un renglón.</p>
                       )}
 
-                      <div className="flex flex-col gap-4">
+                      <div className="flex flex-col gap-3">
                         {(formData.preguntas || []).map((pregunta, idx) => (
-                          <div key={idx} className="flex gap-4 items-center">
-                            <span className="font-extrabold text-purple-600 dark:text-purple-400">{idx + 1}.</span>
+                          <div key={idx} className="flex gap-2.5 items-center">
+                            <span className="font-mono text-xs font-bold text-[var(--color-text-muted)] w-6">{idx + 1}.</span>
                             <input
                               type="text"
                               value={pregunta.texto}
                               onChange={(e) => handlePreguntaChange(idx, e.target.value)}
                               placeholder="Escriba la pregunta a evaluar..."
-                              className="input-professional capa-focus-glow m-[0] h-[44px] flex-[1] rounded-[10px]"
+                              style={{ marginBottom: 0 }}
+                              className={`flex-1 ${inputBaseClass}`}
                             />
-                            <button onClick={() => removePregunta(idx)} className="w-11 h-11 bg-red-500/10 hover:bg-red-500/20 text-red-500 rounded-xl border-none flex items-center justify-center cursor-pointer transition-colors shrink-0">
-                              <Trash2 size={18} />
+                            <button
+                              type="button"
+                              onClick={() => removePregunta(idx)}
+                              style={{ boxShadow: 'none', padding: 0, width: '38px', height: '38px' }}
+                              className="bg-transparent hover:bg-red-500/10 text-[var(--color-text-muted)] hover:text-red-600 rounded-md border border-[var(--color-border)] flex items-center justify-center cursor-pointer transition-colors shrink-0"
+                            >
+                              <Trash2 size={15} />
                             </button>
                           </div>
                         ))}
                       </div>
                     </div>
                     <ModuleActionBar actions={[
-                      { id: 'print', label: 'IMPRIMIR EXAMEN', icon: <FileText size={18} />, variant: 'secondary', onClick: () => handlePrint('examen') }
+                      { id: 'print', label: 'IMPRIMIR EXAMEN', icon: <FileText size={18} />, variant: 'primary', onClick: () => handlePrint('examen') }
                     ]} />
                   </div>
                 ) : (
                   /* ===== REGULAR TRAINING FORM ===== */
                   <div className="w-full">
-                    {/* 🔬 Banner Normativo de la Sesión Formativa Res. SRT 905/15 */}
-                    <div className={`mb-6 p-4 rounded-2xl border shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${
-                      sessionCompliance.dictamen === 'CONFORME'
-                        ? 'bg-emerald-50/80 dark:bg-emerald-950/20 border-emerald-500/20'
-                        : sessionCompliance.dictamen === 'OBSERVADO'
-                        ? 'bg-amber-50/80 dark:bg-amber-950/20 border-amber-500/20'
-                        : 'bg-red-50/80 dark:bg-red-950/20 border-red-500/20'
-                    }`}>
-                      <div className="flex items-center gap-3">
-                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-black text-sm text-white shrink-0 ${
-                          sessionCompliance.dictamen === 'CONFORME' ? 'bg-emerald-600' : sessionCompliance.dictamen === 'OBSERVADO' ? 'bg-amber-600' : 'bg-red-600'
-                        }`}>
-                          {sessionCompliance.dictamen === 'CONFORME' ? '✓' : sessionCompliance.dictamen === 'OBSERVADO' ? '⚠️' : '🛑'}
+                    {/* Banner Normativo de la Sesión Res. SRT 905/15 */}
+                    <div className="mb-5 p-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                      <div>
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="font-mono text-[10px] font-semibold uppercase text-[var(--color-text-muted)] tracking-wider">
+                            AUDITORÍA DE SESIÓN · RES. SRT 905/15
+                          </span>
+                          <span
+                            className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded"
+                            style={{
+                              color: sessionCompliance.dictamen === 'CONFORME' ? '#16a34a' : sessionCompliance.dictamen === 'OBSERVADO' ? '#d97706' : '#dc2626',
+                              backgroundColor: sessionCompliance.dictamen === 'CONFORME' ? 'rgba(22,163,74,0.12)' : sessionCompliance.dictamen === 'OBSERVADO' ? 'rgba(217,119,6,0.12)' : 'rgba(220,38,38,0.12)'
+                            }}
+                          >
+                            {sessionCompliance.dictamen}
+                          </span>
                         </div>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="text-[10px] font-black uppercase text-slate-500 tracking-wider">
-                              AUDITORÍA DE SESIÓN · RES. SRT 905/15
-                            </span>
-                            <span className={`px-2 py-0.5 rounded-full text-[0.65rem] font-black uppercase tracking-wider border ${
-                              sessionCompliance.dictamen === 'CONFORME'
-                                ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30'
-                                : sessionCompliance.dictamen === 'OBSERVADO'
-                                ? 'bg-amber-50/10 text-amber-600 border-amber-500/30'
-                                : 'bg-red-50/10 text-red-600 border-red-500/30'
-                            }`}>
-                              {sessionCompliance.dictamen}
-                            </span>
-                          </div>
-                          <p className="m-0 text-xs font-bold text-slate-800 dark:text-slate-200">
-                            {sessionCompliance.dictamen === 'CONFORME'
-                              ? 'Sesión formativa con registro reglamentario y horas válidas'
-                              : sessionCompliance.alerts[0] || sessionCompliance.recommendations[0] || 'Completar datos'}
-                          </p>
-                        </div>
+                        <p className="m-0 text-xs font-medium text-[var(--color-text)]">
+                          {sessionCompliance.dictamen === 'CONFORME'
+                            ? 'Sesión formativa con registro reglamentario y horas válidas'
+                            : sessionCompliance.alerts[0] || sessionCompliance.recommendations[0] || 'Completar datos'}
+                        </p>
                       </div>
 
-                      <div className="flex items-center gap-2 self-end sm:self-auto text-xs font-bold flex-wrap">
-                        <span className="bg-white/80 dark:bg-slate-800/80 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300">
-                          ⚡ <strong>{sessionCompliance.manHours} HHC</strong>
+                      <div className="flex items-center gap-2 text-xs font-mono flex-wrap">
+                        <span className="bg-[var(--color-background)] px-2.5 py-1 rounded border border-[var(--color-border)] text-[var(--color-text)]">
+                          <strong>{sessionCompliance.manHours}</strong> HHC
                         </span>
-                        <span className="bg-white/80 dark:bg-slate-800/80 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300">
-                          👥 <strong>{sessionCompliance.totalAttendees} asistentes</strong>
+                        <span className="bg-[var(--color-background)] px-2.5 py-1 rounded border border-[var(--color-border)] text-[var(--color-text)]">
+                          <strong>{sessionCompliance.totalAttendees}</strong> asistentes
                         </span>
                         {sessionCompliance.averageScore > 0 && (
-                          <span className="bg-white/80 dark:bg-slate-800/80 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300">
-                            📝 Aprobación: <strong className="text-emerald-600">{sessionCompliance.passRatePercent}%</strong>
+                          <span className="bg-[var(--color-background)] px-2.5 py-1 rounded border border-[var(--color-border)] text-[var(--color-text)]">
+                            Aprobación: <strong style={{ color: '#16a34a' }}>{sessionCompliance.passRatePercent}%</strong>
                           </span>
                         )}
                       </div>
                     </div>
 
                     {/* General Metadata Panel */}
-                    <div className="bg-white dark:bg-slate-800 p-8 mb-6 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-xl">
-                      <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
-                        <h2 className="text-lg font-extrabold flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
-                          <BookOpen size={20} /> Metadatos de la Charla
+                    <div className="bg-[var(--color-surface)] p-6 mb-5 rounded-lg border border-[var(--color-border)]">
+                      <div className="flex items-center justify-between mb-5 flex-wrap gap-3 pb-3 border-b border-[var(--color-border)]">
+                        <h2 className="m-0 text-sm font-bold flex items-center gap-2 text-[var(--color-text)] uppercase font-mono tracking-wider">
+                          <BookOpen size={16} className="text-[#F59E0B]" /> Metadatos de la Charla
                         </h2>
                         <button
                           type="button"
                           onClick={() => setIsScannerModalOpen(true)}
-                          style={{
-                            backgroundColor: '#10b981',
-                            color: '#ffffff',
-                            boxShadow: '0 4px 12px rgba(16, 185, 129, 0.4)',
-                            border: 'none'
-                          }}
-                          className="w-full sm:w-auto px-5 py-3 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all cursor-pointer hover:bg-emerald-600 hover:scale-[1.02]"
+                          style={{ boxShadow: 'none', padding: '0.45rem 0.85rem' }}
+                          className="inline-flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] hover:border-[#F59E0B] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors"
                         >
-                          <ScanLine size={18} strokeWidth={2.5} /> Escanear Foto de Planilla con IA
+                          <ScanLine size={15} /> Escanear Foto de Planilla IA
                         </button>
-
-
                       </div>
 
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div className="col-span-full flex flex-col gap-2">
-                          <label className="text-sm font-extrabold text-slate-500 dark:text-slate-400 flex items-center gap-1.5 uppercase tracking-wide">
-                            <BookOpen size={16} /> Tema / Título de la Capacitación
-                          </label>
-                          <input type="text" placeholder="Ej. Inducción de Seguridad..." value={formData.tema} onChange={(e) => handleInputChange('tema', e.target.value)} className="w-full px-4 h-12 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-bold outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 transition-all" />
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="col-span-full flex flex-col gap-1.5">
+                          <label className={labelBaseClass}><BookOpen size={13} /> Tema / Título de la Capacitación</label>
+                          <input type="text" placeholder="Ej. Inducción de Seguridad..." value={formData.tema} onChange={(e) => handleInputChange('tema', e.target.value)} className={inputBaseClass} />
                         </div>
 
-                        <div className="flex flex-col gap-2">
-                          <label className="text-sm font-extrabold text-slate-500 dark:text-slate-400 flex items-center gap-1.5 uppercase tracking-wide">
-                            <Filter size={16} /> Tipo de Capacitación
-                          </label>
-                          <select value={formData.tipoCapacitacion || 'Seguridad e Higiene'} onChange={(e) => handleInputChange('tipoCapacitacion', e.target.value)} className="w-full px-4 h-12 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-semibold outline-none focus:border-emerald-500 transition-all">
+                        <div className="flex flex-col gap-1.5">
+                          <label className={labelBaseClass}><Filter size={13} /> Tipo de Capacitación</label>
+                          <select value={formData.tipoCapacitacion || 'Seguridad e Higiene'} onChange={(e) => handleInputChange('tipoCapacitacion', e.target.value)} className={inputBaseClass}>
                             <option value="Seguridad e Higiene">Seguridad e Higiene</option>
                             <option value="Emergencias">Emergencias / Incendios</option>
                             <option value="Ergonomía">Ergonomía / Salud Ocupacional</option>
@@ -1127,57 +1101,45 @@ export default function TrainingManagement(): React.ReactElement | null {
                           </select>
                         </div>
 
-                        <div className="flex flex-col gap-2">
-                          <label className="text-sm font-extrabold text-slate-500 dark:text-slate-400 flex items-center gap-1.5 uppercase tracking-wide">
-                            <Users size={16} /> Expositor / Instructor
-                          </label>
-                          <input type="text" value={formData.expositor} onChange={(e) => handleInputChange('expositor', e.target.value)} className="w-full px-4 h-12 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-medium outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 transition-all" />
+                        <div className="flex flex-col gap-1.5">
+                          <label className={labelBaseClass}><Users size={13} /> Expositor / Instructor</label>
+                          <input type="text" value={formData.expositor} onChange={(e) => handleInputChange('expositor', e.target.value)} className={inputBaseClass} />
                         </div>
 
-                        <div className="flex flex-col gap-2">
-                          <label className="text-sm font-extrabold text-slate-500 dark:text-slate-400 flex items-center gap-1.5 uppercase tracking-wide">
-                            <FileText size={16} /> Matrícula Profesional (Res. SRT 905/15)
-                          </label>
-                          <input type="text" placeholder="Ej. COPIME / CIEC / Mat. N°..." value={(formData as any).matriculaExpositor || ''} onChange={(e) => handleInputChange('matriculaExpositor', e.target.value)} className="w-full px-4 h-12 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-medium outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 transition-all" />
+                        <div className="flex flex-col gap-1.5">
+                          <label className={labelBaseClass}><FileText size={13} /> Matrícula Profesional (Res. SRT 905/15)</label>
+                          <input type="text" placeholder="Ej. COPIME / CIEC / Mat. N°..." value={(formData as any).matriculaExpositor || ''} onChange={(e) => handleInputChange('matriculaExpositor', e.target.value)} className={inputBaseClass} />
                         </div>
 
-                        <div className="flex flex-col gap-2">
-                          <label className="text-sm font-extrabold text-slate-500 dark:text-slate-400 flex items-center gap-1.5 uppercase tracking-wide">
-                            <Briefcase size={16} /> Sector / Lugar de Dictado
-                          </label>
-                          <input type="text" placeholder="Ej. Sala de Reuniones 1" value={formData.ubicacion} onChange={(e) => handleInputChange('ubicacion', e.target.value)} className="w-full px-4 h-12 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-medium outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 transition-all" />
+                        <div className="flex flex-col gap-1.5">
+                          <label className={labelBaseClass}><Briefcase size={13} /> Sector / Lugar de Dictado</label>
+                          <input type="text" placeholder="Ej. Sala de Reuniones 1" value={formData.ubicacion} onChange={(e) => handleInputChange('ubicacion', e.target.value)} className={inputBaseClass} />
                         </div>
 
-                        <div className="flex flex-col gap-2">
-                          <label className="text-sm font-extrabold text-slate-500 dark:text-slate-400 flex items-center gap-1.5 uppercase tracking-wide">
-                            <Calendar size={16} /> Fecha
-                          </label>
-                          <input type="date" value={formData.fecha} onChange={(e) => handleInputChange('fecha', e.target.value)} className="w-full px-4 h-12 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-medium outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 transition-all" />
+                        <div className="flex flex-col gap-1.5">
+                          <label className={labelBaseClass}><Calendar size={13} /> Fecha</label>
+                          <input type="date" value={formData.fecha} onChange={(e) => handleInputChange('fecha', e.target.value)} className={inputBaseClass} />
                         </div>
 
-                        <div className="flex flex-col gap-2">
-                          <label className="text-sm font-extrabold text-slate-500 dark:text-slate-400 flex items-center gap-1.5 uppercase tracking-wide">
-                            <Clock size={16} /> Duración (Horas)
-                          </label>
-                          <input type="number" min="0.5" step="0.5" value={formData.duracion} onChange={(e) => handleInputChange('duracion', e.target.value)} className="w-full px-4 h-12 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-medium outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 transition-all" />
+                        <div className="flex flex-col gap-1.5">
+                          <label className={labelBaseClass}><Clock size={13} /> Duración (Horas)</label>
+                          <input type="number" min="0.5" step="0.5" value={formData.duracion} onChange={(e) => handleInputChange('duracion', e.target.value)} className={inputBaseClass} />
                         </div>
 
-                        <div className="col-span-full flex flex-col gap-2">
-                          <label className="text-sm font-extrabold text-slate-500 dark:text-slate-400 flex items-center gap-1.5 uppercase tracking-wide">
-                            <FileText size={16} /> Empresa / Contratista (Opcional)
-                          </label>
-                          <input type="text" placeholder="Si aplica a una subcontratista específica" value={formData.empresa} onChange={(e) => handleInputChange('empresa', e.target.value)} className="w-full px-4 h-12 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-medium outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 transition-all" />
+                        <div className="col-span-full flex flex-col gap-1.5">
+                          <label className={labelBaseClass}><FileText size={13} /> Empresa / Contratista (Opcional)</label>
+                          <input type="text" placeholder="Si aplica a una subcontratista específica" value={formData.empresa} onChange={(e) => handleInputChange('empresa', e.target.value)} className={inputBaseClass} />
                         </div>
                       </div>
                     </div>
 
                     {/* Attendee Planilla Panel */}
-                    <div className="flex-1 p-8 mb-6 rounded-3xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50 shadow-xl">
-                      <div className="flex justify-between items-center mb-8 flex-wrap gap-4">
-                        <h2 className="m-0 text-lg font-extrabold flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
-                          <Users size={20} /> Planilla de Asistentes
+                    <div className="bg-[var(--color-surface)] p-6 mb-5 rounded-lg border border-[var(--color-border)]">
+                      <div className="flex justify-between items-center mb-5 flex-wrap gap-3 pb-3 border-b border-[var(--color-border)]">
+                        <h2 className="m-0 text-sm font-bold flex items-center gap-2 text-[var(--color-text)] uppercase font-mono tracking-wider">
+                          <Users size={16} className="text-[#F59E0B]" /> Planilla de Asistentes
                         </h2>
-                        <div className="flex gap-2.5 items-center flex-wrap">
+                        <div className="flex gap-2 items-center flex-wrap">
                           {availableWorkers.length > 0 && (
                             <select
                               defaultValue=""
@@ -1187,7 +1149,8 @@ export default function TrainingManagement(): React.ReactElement | null {
                                   e.target.value = '';
                                 }
                               }}
-                              className="px-3 py-1.5 rounded-xl border border-emerald-500/40 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
+                              style={{ marginBottom: 0, height: '34px' }}
+                              className="px-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-xs font-semibold text-[var(--color-text)] outline-none cursor-pointer"
                             >
                               <option value="">+ Importar trabajador del padrón ({availableWorkers.length})</option>
                               {availableWorkers.map((w, idx) => (
@@ -1197,61 +1160,87 @@ export default function TrainingManagement(): React.ReactElement | null {
                               ))}
                             </select>
                           )}
-                          <span className="text-xs font-extrabold bg-emerald-600 text-white px-3 py-1 rounded-full shadow-lg shadow-emerald-500/30">
+                          <span className="font-mono text-xs font-bold px-2.5 py-1 rounded bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)]">
                             {formData.asistentes.length} {formData.asistentes.length === 1 ? 'asistente' : 'asistentes'}
                           </span>
                         </div>
                       </div>
 
-                      <div className="flex flex-col gap-4">
+                      <div className="flex flex-col gap-3">
                         {formData.asistentes.map((asistente, i) => (
-                          <div key={i} className="training-asistente-card">
-                            <span className="training-asistente-badge">Asistente #{i + 1}</span>
-                            <div className={`grid gap-5 items-end mt-2 ${isMobile ? 'grid-cols-1' : 'grid-cols-[2fr_1.2fr_1.5fr_1fr_auto_auto]'}`}>
-                              <div className="flex flex-col gap-[0.4rem]">
-                                <label className="text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Nombre Completo</label>
-                                <input type="text" placeholder="Apellido y Nombre" value={asistente.nombre} onChange={(e) => handleArrayChange(i, 'nombre', e.target.value)} className="m-0 h-11 w-full px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 outline-none focus:border-emerald-500 transition-colors" />
+                          <div key={i} className="p-4 rounded-md border border-[var(--color-border)] bg-[var(--color-background)]">
+                            <div className="font-mono text-[10px] font-bold uppercase text-[var(--color-text-muted)] mb-2">
+                              Asistente #{i + 1}
+                            </div>
+                            <div className={`grid gap-3 items-end ${isMobile ? 'grid-cols-1' : 'grid-cols-[2fr_1.2fr_1.5fr_1fr_auto_auto]'}`}>
+                              <div className="flex flex-col gap-1">
+                                <label className={labelBaseClass}>Nombre Completo</label>
+                                <input type="text" placeholder="Apellido y Nombre" value={asistente.nombre} onChange={(e) => handleArrayChange(i, 'nombre', e.target.value)} style={{ marginBottom: 0 }} className={inputBaseClass} />
                               </div>
-                              <div className="flex flex-col gap-[0.4rem]">
-                                <label className="text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wide">DNI / CUIL</label>
-                                <input type="text" placeholder="Número de documento" value={asistente.dni} onChange={(e) => handleArrayChange(i, 'dni', e.target.value)} className="m-0 h-11 w-full px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 outline-none focus:border-emerald-500 transition-colors" />
+                              <div className="flex flex-col gap-1">
+                                <label className={labelBaseClass}>DNI / CUIL</label>
+                                <input type="text" placeholder="Documento" value={asistente.dni} onChange={(e) => handleArrayChange(i, 'dni', e.target.value)} style={{ marginBottom: 0 }} className={inputBaseClass} />
                               </div>
-                              <div className="flex flex-col gap-[0.4rem]">
-                                <label className="text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Puesto / Sector</label>
-                                <input type="text" placeholder="Ej. Operario" value={asistente.puesto} onChange={(e) => handleArrayChange(i, 'puesto', e.target.value)} className="m-0 h-11 w-full px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 outline-none focus:border-emerald-500 transition-colors" />
+                              <div className="flex flex-col gap-1">
+                                <label className={labelBaseClass}>Puesto / Sector</label>
+                                <input type="text" placeholder="Ej. Operario" value={asistente.puesto} onChange={(e) => handleArrayChange(i, 'puesto', e.target.value)} style={{ marginBottom: 0 }} className={inputBaseClass} />
                               </div>
-                              <div className="flex flex-col gap-[0.4rem]">
-                                <label className="text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Nota / Eval.</label>
-                                <input type="text" placeholder="Ej. Aprobado, 8" value={asistente.nota || ''} onChange={(e) => handleArrayChange(i, 'nota', e.target.value)} className="m-0 h-11 w-full px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 outline-none focus:border-emerald-500 transition-colors" />
+                              <div className="flex flex-col gap-1">
+                                <label className={labelBaseClass}>Nota / Eval.</label>
+                                <input type="text" placeholder="Ej. 8" value={asistente.nota || ''} onChange={(e) => handleArrayChange(i, 'nota', e.target.value)} style={{ marginBottom: 0 }} className={inputBaseClass} />
                               </div>
-                              <div className="flex flex-col gap-[0.4rem]">
-                                <label className="text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Firma</label>
+                              <div className="flex flex-col gap-1">
+                                <label className={labelBaseClass}>Firma</label>
                                 {asistente.firma ? (
-                                  <div className="h-11 border border-emerald-500 bg-emerald-500/5 rounded-xl flex items-center justify-center text-emerald-500 cursor-pointer px-2 transition-colors hover:bg-emerald-500/10 shrink-0" onClick={() => handleArrayChange(i, 'showSignatureModal', true)}>
-                                    <CheckCircle2 size={16} className="mr-[0.4rem]" /> Firmado
-                                  </div>
+                                  <button
+                                    type="button"
+                                    style={{ boxShadow: 'none', height: '40px', padding: '0 0.75rem' }}
+                                    className="border border-[#16a34a]/50 bg-[#16a34a]/10 rounded-md inline-flex items-center justify-center gap-1.5 text-[#16a34a] text-xs font-semibold cursor-pointer shrink-0"
+                                    onClick={() => handleArrayChange(i, 'showSignatureModal', true)}
+                                  >
+                                    <CheckCircle2 size={14} /> Firmado
+                                  </button>
                                 ) : (
-                                  <button className="h-11 m-0 rounded-xl px-4 flex items-center justify-center gap-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold transition-colors shrink-0" onClick={() => handleArrayChange(i, 'showSignatureModal', true)}>
-                                    <Pencil size={15} /> Firmar
+                                  <button
+                                    type="button"
+                                    style={{ boxShadow: 'none', height: '40px', padding: '0 0.75rem' }}
+                                    className="rounded-md inline-flex items-center justify-center gap-1.5 bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[#F59E0B] text-[var(--color-text)] text-xs font-semibold cursor-pointer shrink-0"
+                                    onClick={() => handleArrayChange(i, 'showSignatureModal', true)}
+                                  >
+                                    <Pencil size={13} /> Firmar
                                   </button>
                                 )}
                               </div>
 
                               {formData.asistentes.length > 1 ? (
-                                <div className={`flex ${isMobile ? 'justify-end w-full' : 'justify-center w-auto'}`}>
-                                  <button onClick={() => removeAsistente(i)} title="Eliminar Asistente" className={`h-11 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 flex items-center justify-center cursor-pointer transition-colors hover:bg-red-500/20 ${isMobile ? 'w-full mt-2' : 'w-11 mt-0'}`}>
-                                    <Trash2 size={18} />
-                                  </button>
-                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => removeAsistente(i)}
+                                  title="Eliminar Asistente"
+                                  style={{ boxShadow: 'none', padding: 0, width: isMobile ? '100%' : '40px', height: '40px' }}
+                                  className="rounded-md bg-transparent hover:bg-red-500/10 border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-red-600 flex items-center justify-center cursor-pointer transition-colors"
+                                >
+                                  <Trash2 size={15} />
+                                </button>
                               ) : (
-                                <div className="hidden sm:block w-[44px]"></div>
+                                <div className="hidden sm:block w-[40px]" />
                               )}
                             </div>
+
                             {asistente.showSignatureModal && (
-                              <div className="p-5 mt-4 rounded-xl border border-emerald-500 bg-white dark:bg-slate-800 shadow-lg">
-                                <div className="flex justify-between items-center mb-[1rem]">
-                                  <span className="font-extrabold text-emerald-600 dark:text-emerald-400">Firma de {asistente.nombre || `Asistente #${i + 1}`}</span>
-                                  <button onClick={() => handleArrayChange(i, 'showSignatureModal', false)} className="bg-red-500/10 hover:bg-red-500/20 text-red-500 border-none rounded-lg px-3 py-1.5 cursor-pointer font-bold text-sm transition-colors">Cerrar</button>
+                              <div className="p-4 mt-3 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)]">
+                                <div className="flex justify-between items-center mb-3">
+                                  <span className="font-semibold text-xs text-[var(--color-text)]">
+                                    Firma de {asistente.nombre || `Asistente #${i + 1}`}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleArrayChange(i, 'showSignatureModal', false)}
+                                    style={{ boxShadow: 'none', padding: '0.3rem 0.65rem' }}
+                                    className="bg-transparent border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] rounded-md cursor-pointer font-semibold text-xs"
+                                  >
+                                    Cerrar
+                                  </button>
                                 </div>
                                 <SignatureCanvas
                                   onSave={(sig) => { handleArrayChange(i, 'firma', sig); handleArrayChange(i, 'showSignatureModal', false); }}
@@ -1264,33 +1253,52 @@ export default function TrainingManagement(): React.ReactElement | null {
                         ))}
                       </div>
 
-                      <button onClick={addAsistente} className="w-full p-5 border-2 border-dashed border-emerald-400 dark:border-emerald-500/50 rounded-xl flex items-center justify-center gap-2 mt-6 text-emerald-600 dark:text-emerald-400 bg-emerald-500/5 hover:bg-emerald-500/10 font-extrabold cursor-pointer transition-colors">
-                        <UserPlus size={18} /> Añadir Fila de Asistente
+                      <button
+                        type="button"
+                        onClick={addAsistente}
+                        style={{ boxShadow: 'none' }}
+                        className="w-full py-3 border border-dashed border-[var(--color-border)] hover:border-[#F59E0B] rounded-md flex items-center justify-center gap-2 mt-4 text-[var(--color-text)] bg-[var(--color-background)] text-xs font-semibold cursor-pointer transition-colors"
+                      >
+                        <UserPlus size={15} /> Añadir Fila de Asistente
                       </button>
                     </div>
 
                     {/* Signatures & Approvals Panel */}
-                    <div className="bg-white dark:bg-slate-800 p-8 mt-6 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-xl">
-                      <h3 className="m-0 mb-8 flex items-center gap-3 text-emerald-600 dark:text-emerald-400 font-black text-xl uppercase tracking-widest">
-                        <Pencil size={24} /> Firmas y Autorizaciones
+                    <div className="bg-[var(--color-surface)] p-6 mb-5 rounded-lg border border-[var(--color-border)]">
+                      <h3 className="m-0 mb-4 flex items-center gap-2 text-[var(--color-text)] font-mono font-bold text-sm uppercase tracking-wider">
+                        <Pencil size={16} className="text-[#F59E0B]" /> Firmas y Autorizaciones
                       </h3>
 
-                      <div className={`no-print mb-8 p-6 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl flex items-center justify-between gap-4 ${isMobile ? 'flex-col' : 'flex-row'}`}>
-                        <div className="text-sm font-extrabold text-slate-800 dark:text-slate-100 uppercase tracking-wide">Incluir Firmas en el Documento:</div>
-                        <div className="flex gap-3 flex-wrap justify-center">
-                          <button type="button" className={`training-signature-pill ${showSignatures.operator ? 'training-signature-pill-active' : ''}`} onClick={() => setShowSignatures((s) => ({ ...s, operator: !s.operator }))}>
-                            <CheckCircle2 size={16} style={{ opacity: showSignatures.operator ? 1 : 0.4 }} /> Delegado / Asistente
-                          </button>
-                          <button type="button" className={`training-signature-pill ${showSignatures.professional ? 'training-signature-pill-active' : ''}`} onClick={() => setShowSignatures((s) => ({ ...s, professional: !s.professional }))}>
-                            <CheckCircle2 size={16} style={{ opacity: showSignatures.professional ? 1 : 0.4 }} /> Instructor / Expositor
-                          </button>
-                          <button type="button" className={`training-signature-pill ${showSignatures.supervisor ? 'training-signature-pill-active' : ''}`} onClick={() => setShowSignatures((s) => ({ ...s, supervisor: !s.supervisor }))}>
-                            <CheckCircle2 size={16} style={{ opacity: showSignatures.supervisor ? 1 : 0.4 }} /> Supervisión / Verificador
-                          </button>
+                      <div className={`no-print mb-5 p-4 bg-[var(--color-background)] border border-[var(--color-border)] rounded-md flex items-center justify-between gap-3 ${isMobile ? 'flex-col' : 'flex-row'}`}>
+                        <div className="font-mono text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-wider">
+                          Incluir Firmas en el Documento:
+                        </div>
+                        <div className="flex gap-2 flex-wrap justify-center">
+                          {[
+                            { key: 'operator', label: 'Delegado / Asistente', active: showSignatures.operator },
+                            { key: 'professional', label: 'Instructor / Expositor', active: showSignatures.professional },
+                            { key: 'supervisor', label: 'Supervisión / Verificador', active: showSignatures.supervisor }
+                          ].map((item) => (
+                            <button
+                              key={item.key}
+                              type="button"
+                              onClick={() => setShowSignatures((s) => ({ ...s, [item.key]: !s[item.key as keyof typeof s] }))}
+                              style={{
+                                boxShadow: 'none',
+                                padding: '0.4rem 0.75rem',
+                                borderColor: item.active ? '#F59E0B' : 'var(--color-border)',
+                                backgroundColor: item.active ? 'rgba(245, 158, 11, 0.12)' : 'var(--color-surface)'
+                              }}
+                              className="rounded-md border text-xs font-semibold text-[var(--color-text)] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                            >
+                              <CheckCircle2 size={14} style={{ color: item.active ? '#F59E0B' : 'var(--color-text-muted)', opacity: item.active ? 1 : 0.4 }} />
+                              {item.label}
+                            </button>
+                          ))}
                         </div>
                       </div>
 
-                      <div className="mb-[2.5rem]">
+                      <div className="mb-6">
                         <PdfSignatures
                           data={{ ...formData, professionalSignature: professional.signature, professionalName: professional.name, professionalLicense: professional.license, professionalStamp: professional.stamp }}
                           box1={showSignatures.operator ? { title: 'DELEGADO / ASISTENTE', subtitle: 'En representación de asistentes', signatureUrl: formData.operatorSignature || null, isProfessional: false } : null}
@@ -1302,19 +1310,19 @@ export default function TrainingManagement(): React.ReactElement | null {
                       </div>
 
                       {(showSignatures.operator || showSignatures.professional || showSignatures.supervisor) && (
-                        <div className="no-print mt-[2rem] pt-[2rem] border-t border-slate-200 dark:border-slate-700 grid gap-[1.5rem]" style={{ gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fit, minmax(280px, 1fr))' }}>
+                        <div className="no-print mt-5 pt-5 border-t border-[var(--color-border)] grid gap-4" style={{ gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fit, minmax(260px, 1fr))' }}>
                           {showSignatures.operator && (
-                            <div className="glass-card p-[1rem] rounded-[16px] border border-slate-200 dark:border-slate-700">
+                            <div className="p-4 rounded-md border border-[var(--color-border)] bg-[var(--color-background)]">
                               <SignatureCanvas onSave={(sig) => setFormData((prev) => ({ ...prev, operatorSignature: sig || '' }))} initialImage={formData.operatorSignature} label="Firma de Delegado / Asistente" />
                             </div>
                           )}
                           {showSignatures.professional && (
-                            <div className="glass-card p-[1rem] rounded-[16px] border border-slate-200 dark:border-slate-700">
+                            <div className="p-4 rounded-md border border-[var(--color-border)] bg-[var(--color-background)]">
                               <SignatureCanvas onSave={(sig) => setFormData((prev) => ({ ...prev, signature: sig || '' }))} initialImage={formData.signature} label="Firma de Instructor / Expositor" />
                             </div>
                           )}
                           {showSignatures.supervisor && (
-                            <div className="glass-card p-[1rem] rounded-[16px] border border-slate-200 dark:border-slate-700">
+                            <div className="p-4 rounded-md border border-[var(--color-border)] bg-[var(--color-background)]">
                               <SignatureCanvas onSave={(sig) => setFormData((prev) => ({ ...prev, supervisorSignature: sig || '' }))} initialImage={formData.supervisorSignature} label="Firma de Supervisión / Verificador" />
                             </div>
                           )}

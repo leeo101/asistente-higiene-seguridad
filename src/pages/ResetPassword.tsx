@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Lock, Eye, EyeOff, CheckCircle2, AlertCircle, ArrowLeft, ShieldCheck, Check } from 'lucide-react';
-import { API_BASE_URL } from '../config';
+import { apiFetch } from '../services/apiClient';
 import { auth } from '../firebase';
 import { confirmPasswordReset, verifyPasswordResetCode, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import toast from 'react-hot-toast';
@@ -90,13 +90,10 @@ export default function ResetPassword(): React.ReactElement | null {
       try {
         const cred = await signInWithEmailAndPassword(auth, email, passwords.new);
         const idToken = await cred.user.getIdToken();
-        await fetch(`${API_BASE_URL}/api/send-password-changed-email`, {
+        await apiFetch('/api/send-password-changed-email', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${idToken}`
-          },
-          body: JSON.stringify({ name: cred.user.displayName || userName })
+          headers: { 'Authorization': `Bearer ${idToken}` },
+          body: { name: cred.user.displayName || userName }
         }).catch(() => {});
         await signOut(auth).catch(() => {});
       } catch {

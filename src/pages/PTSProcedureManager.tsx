@@ -501,6 +501,7 @@ export default function PTSProcedureManager(): React.ReactElement | null {
           subtitle="Biblioteca y Generador Asistido de Procedimientos Operativos Estandarizados (SOP/POETS) bajo ISO 45001 y Ley 19.587 con matriz de control de riesgos y registro de difusión con firmas."
           badge="ISO 45001 / RES. SRT"
           icon={<FileText className="w-7 h-7 text-indigo-400" />}
+          logoSrc="/logos/procedimientos-pts.png"
         >
           <div className="flex flex-wrap gap-2">
             <button

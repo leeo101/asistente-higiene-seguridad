@@ -11,7 +11,7 @@ import ArcFlashPdfGenerator from '../components/ArcFlashPdfGenerator';
 import ArcFlashLabelModal from '../components/ArcFlashLabelModal';
 import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
 import { useCompany } from '../contexts/CompanyContext';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
 import AnimatedPage from '../components/AnimatedPage';
 import {
   ArcFlashPermitData,
@@ -293,61 +293,61 @@ export default function ArcFlashPermitForm(): React.ReactElement | null {
   return (
     <AnimatedPage>
       <div className="container pb-[6rem] min-h-[100vh] flex flex-col pt-4">
-        <PremiumHeader
-          title="Nuevo Permiso con Tensión / Arc Flash"
-          subtitle="Evaluación de energía incidente, frontera de arco eléctrico y categoría de EPP bajo NFPA 70E"
-          badge="NFPA 70E & Res. SRT 3068/14"
-          logoSrc="/logos/arco-electrico.png"
-          gradient="linear-gradient(135deg, #d97706 0%, #b45309 50%, #78350f 100%)"
+        <ModuleHeader
+          title={editPermit ? 'Editar Permiso con Tensión / Arc Flash' : 'Nuevo Permiso con Tensión / Arc Flash'}
+          subtitle="Evaluación de energía incidente, frontera de arco eléctrico y categoría de EPP bajo NFPA 70E y Res. SRT 3068/14"
           onBack={() => navigate('/arc-flash')}
-        />
-
-        <div className="max-w-4xl mx-auto w-full px-2 sm:px-4 mt-6">
-          {/* Barra Superior con Volver + Atajo LOTO + Etiqueta NFPA 70E */}
-          <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => navigate('/arc-flash')}
-              className="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
-            >
-              <ArrowLeft size={16} /> Volver a permisos
-            </button>
-
+          backLabel="Volver a permisos"
+          breadcrumbs={[
+            { label: 'Inicio', to: '/' },
+            { label: 'Arco Eléctrico', to: '/arc-flash' },
+            { label: editPermit ? `Editar ${permitNumber}` : 'Nuevo Permiso' },
+          ]}
+          action={
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => navigate('/loto/new')}
-                className="px-3 py-2 rounded-xl bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 text-white font-extrabold text-xs border-none cursor-pointer inline-flex items-center gap-1.5"
+                style={{ boxShadow: 'none' }}
+                className="px-3 py-2 rounded-md bg-[var(--color-surface)] hover:border-[#F59E0B] border border-[var(--color-border)] text-[var(--color-text)] font-semibold text-xs cursor-pointer inline-flex items-center gap-1.5 transition-colors"
                 title="Priorizar trabajo sin tensión aplicando bloqueo y etiquetado (Res. 3068/14)"
               >
-                <Lock size={14} /> Priorizar Desenergización (LOTO)
+                <Lock size={14} className="text-[var(--color-text-muted)]" /> Priorizar LOTO
               </button>
               <button
                 type="button"
                 onClick={() => setShowLabelModal(true)}
-                className="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs border-none cursor-pointer inline-flex items-center gap-1.5 shadow-xs"
+                style={{ boxShadow: 'none' }}
+                className="px-3 py-2 rounded-md bg-[var(--color-surface)] hover:border-[#F59E0B] border border-[var(--color-border)] text-[var(--color-text)] font-semibold text-xs cursor-pointer inline-flex items-center gap-1.5 transition-colors"
               >
-                <Tag size={14} /> Etiqueta Tablero NFPA 70E
+                <Tag size={14} className="text-[#F59E0B]" /> Etiqueta NFPA 70E
               </button>
             </div>
-          </div>
+          }
+        />
 
+        <div className="max-w-4xl mx-auto w-full px-1 sm:px-2 mt-5">
           {/* Semáforo Normativo en Vivo: BT vs MT/AT + Guantes + Aptitud Eléctrica */}
           <div className="mb-4 space-y-2">
-            <div className={`p-3 rounded-xl border text-xs font-extrabold flex flex-wrap items-center justify-between gap-2 ${
+            <div className={`p-3 rounded-md border text-xs font-semibold flex flex-wrap items-center justify-between gap-2 bg-[var(--color-surface)] ${
               nominalVoltageV > 1000
-                ? 'bg-red-500/10 border-red-500/40 text-red-700 dark:text-red-300'
-                : 'bg-blue-500/10 border-blue-500/30 text-blue-700 dark:text-blue-300'
+                ? 'border-[#DC2626]/50 text-[#DC2626] dark:text-[#F87171]'
+                : 'border-[var(--color-border)] text-[var(--color-text)]'
             }`}>
-              <span>⚡ Marco Normativo Activo: {calcResult.applicableRegulation}</span>
-              <span>Guante mínimo: Clase {gloveValidation.requiredMinClass}</span>
+              <span className="inline-flex items-center gap-1.5">
+                <Zap size={14} className="text-[#F59E0B]" />
+                <span>Marco Normativo Activo: <strong className="font-mono">{calcResult.applicableRegulation}</strong></span>
+              </span>
+              <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text-muted)]">
+                Guante mínimo: Clase {gloveValidation.requiredMinClass}
+              </span>
             </div>
 
             {gloveValidation.errors.length > 0 && (
-              <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-400 text-xs text-red-800 dark:text-red-200 space-y-1 font-bold">
+              <div className="p-3 rounded-md bg-[var(--color-surface)] border border-[#DC2626]/50 text-xs text-[#DC2626] dark:text-[#F87171] space-y-1 font-semibold">
                 {gloveValidation.errors.map((err, i) => (
                   <div key={i} className="flex items-start gap-1.5">
-                    <AlertTriangle size={14} className="shrink-0 mt-0.5 text-red-600" />
+                    <AlertTriangle size={14} className="shrink-0 mt-0.5" />
                     <span>{err}</span>
                   </div>
                 ))}
@@ -355,12 +355,12 @@ export default function ArcFlashPermitForm(): React.ReactElement | null {
             )}
 
             {electricianMedicalCheck && (
-              <div className={`p-2.5 rounded-xl border text-xs font-bold flex items-center gap-2 ${
+              <div className={`p-2.5 rounded-md border text-xs font-semibold flex items-center gap-2 bg-[var(--color-surface)] ${
                 electricianMedicalCheck.ok
-                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
-                  : 'bg-amber-500/10 border-amber-500/40 text-amber-800 dark:text-amber-300'
+                  ? 'border-[#16A34A]/40 text-[#16A34A]'
+                  : 'border-[#F59E0B]/50 text-[#D97706] dark:text-[#F59E0B]'
               }`}>
-                {electricianMedicalCheck.ok ? <CheckCircle2 size={15} /> : <AlertTriangle size={15} />}
+                {electricianMedicalCheck.ok ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />}
                 <span>Aptitud Médica ({leadElectrician}): {electricianMedicalCheck.label}</span>
               </div>
             )}
@@ -1156,99 +1156,44 @@ export default function ArcFlashPermitForm(): React.ReactElement | null {
                 Cancelar
               </button>
 
-              <div className="flex items-center gap-3 flex-wrap">
-                {/* Botón Vista Previa A4 */}
+              <div className="flex items-center gap-2.5 flex-wrap">
                 <button
                   type="button"
                   onClick={() => setShowPreviewModal(true)}
-                  style={{
-                    backgroundColor: '#ffffff',
-                    color: '#0f172a',
-                    border: '1px solid #cbd5e1',
-                    padding: '10px 18px',
-                    fontSize: '13px',
-                    fontWeight: 800,
-                    borderRadius: '10px',
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    minHeight: 'unset'
-                  }}
+                  style={{ boxShadow: 'none' }}
+                  className="px-3.5 py-2 rounded-md bg-[var(--color-surface)] hover:border-[#F59E0B] border border-[var(--color-border)] text-[var(--color-text)] text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 transition-colors"
                 >
-                  <Eye size={16} />
+                  <Eye size={15} className="text-[var(--color-text-muted)]" />
                   <span>Vista Previa A4</span>
                 </button>
 
-                {/* Botón Imprimir (Abre diálogo nativo con plantilla A4 mejorada) */}
                 <button
                   type="button"
                   onClick={() => handlePrintPDF(false)}
-                  style={{
-                    backgroundColor: '#0284c7',
-                    color: '#ffffff',
-                    border: 'none',
-                    padding: '10px 20px',
-                    fontSize: '13px',
-                    fontWeight: 800,
-                    borderRadius: '10px',
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    minHeight: 'unset',
-                    boxShadow: '0 4px 14px rgba(2, 132, 199, 0.35)'
-                  }}
+                  style={{ boxShadow: 'none' }}
+                  className="px-3.5 py-2 rounded-md bg-[var(--color-surface)] hover:border-[#F59E0B] border border-[var(--color-border)] text-[var(--color-text)] text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 transition-colors"
                 >
-                  <Printer size={16} />
-                  <span>Imprimir Permiso</span>
+                  <Printer size={15} className="text-[var(--color-text-muted)]" />
+                  <span>Imprimir</span>
                 </button>
 
-                {/* Botón Descargar PDF */}
                 <button
                   type="button"
                   onClick={() => handlePrintPDF(true)}
-                  style={{
-                    backgroundColor: '#0d9488',
-                    color: '#ffffff',
-                    border: 'none',
-                    padding: '10px 20px',
-                    fontSize: '13px',
-                    fontWeight: 800,
-                    borderRadius: '10px',
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    minHeight: 'unset',
-                    boxShadow: '0 4px 14px rgba(13, 148, 136, 0.35)'
-                  }}
+                  style={{ boxShadow: 'none' }}
+                  className="px-3.5 py-2 rounded-md bg-[var(--color-surface)] hover:border-[#F59E0B] border border-[var(--color-border)] text-[var(--color-text)] text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 transition-colors"
                 >
-                  <Download size={16} />
+                  <Download size={15} className="text-[var(--color-text-muted)]" />
                   <span>Descargar PDF</span>
                 </button>
 
-                {/* Botón Guardar / Emitir */}
                 <button
                   type="submit"
-                  style={{
-                    backgroundColor: '#059669',
-                    color: '#ffffff',
-                    border: 'none',
-                    padding: '10px 24px',
-                    fontSize: '13px',
-                    fontWeight: 800,
-                    borderRadius: '10px',
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    minHeight: 'unset',
-                    boxShadow: '0 4px 14px rgba(5, 150, 105, 0.4)'
-                  }}
+                  style={{ background: '#F59E0B', color: '#0B0D10', borderColor: '#F59E0B', boxShadow: 'none' }}
+                  className="px-5 py-2 rounded-md border text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5 hover:brightness-95 transition-all"
                 >
-                  <Save size={16} />
-                  <span>Emitir Permiso</span>
+                  <Save size={15} />
+                  <span>{editPermit ? 'Actualizar Permiso' : 'Emitir Permiso'}</span>
                 </button>
               </div>
             </div>
@@ -1277,110 +1222,44 @@ export default function ArcFlashPermitForm(): React.ReactElement | null {
 
         {/* MODAL DE VISTA PREVIA A4 OFICIAL */}
         {showPreviewModal && (
-          <div
-            style={{
-              position: 'fixed',
-              inset: 0,
-              backgroundColor: 'rgba(15, 23, 42, 0.78)',
-              backdropFilter: 'blur(4px)',
-              zIndex: 9999,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              padding: '1.25rem',
-              overflowY: 'auto'
-            }}
-          >
-            <div
-              style={{
-                width: '100%',
-                maxWidth: '210mm',
-                background: '#0f172a',
-                color: '#ffffff',
-                padding: '0.85rem 1.25rem',
-                borderRadius: '12px 12px 0 0',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: '0.75rem',
-                flexWrap: 'wrap'
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                <Zap size={18} color="#fbbf24" />
-                <span style={{ fontWeight: 900, fontSize: '0.9rem' }}>
-                  Vista Previa Oficial A4 — Permiso {permitNumber}
+          <div className="fixed inset-0 z-[9999] bg-black/75 flex flex-col items-center p-3 sm:p-5 overflow-y-auto no-print">
+            <div className="w-full max-w-[210mm] bg-[var(--color-surface)] border border-[var(--color-border)] rounded-t-lg px-4 py-3 flex justify-between items-center gap-3 flex-wrap">
+              <div className="flex items-center gap-2 min-w-0">
+                <Zap size={16} className="text-[#F59E0B] shrink-0" />
+                <span className="font-bold text-xs sm:text-sm text-[var(--color-text)] truncate">
+                  Vista Previa Oficial A4 · Permiso {permitNumber}
                 </span>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => handlePrintPDF(false)}
-                  style={{
-                    background: '#0284c7',
-                    color: '#ffffff',
-                    border: 'none',
-                    borderRadius: '8px',
-                    padding: '0.45rem 0.9rem',
-                    fontSize: '0.78rem',
-                    fontWeight: 800,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.4rem',
-                    cursor: 'pointer'
-                  }}
+                  style={{ boxShadow: 'none' }}
+                  className="px-3 py-1.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] hover:border-[#F59E0B] text-[var(--color-text)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
-                  <Printer size={15} /> Imprimir
+                  <Printer size={14} /> Imprimir
                 </button>
                 <button
                   type="button"
                   onClick={() => handlePrintPDF(true)}
-                  style={{
-                    background: '#059669',
-                    color: '#ffffff',
-                    border: 'none',
-                    borderRadius: '8px',
-                    padding: '0.45rem 0.9rem',
-                    fontSize: '0.78rem',
-                    fontWeight: 800,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.4rem',
-                    cursor: 'pointer'
-                  }}
+                  style={{ background: '#F59E0B', color: '#0B0D10', borderColor: '#F59E0B', boxShadow: 'none' }}
+                  className="px-3 py-1.5 rounded-md border text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer hover:brightness-95 transition-all"
                 >
-                  <Download size={15} /> Descargar PDF
+                  <Download size={14} /> Descargar PDF
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowPreviewModal(false)}
-                  style={{
-                    background: 'rgba(255,255,255,0.12)',
-                    color: '#ffffff',
-                    border: 'none',
-                    borderRadius: '8px',
-                    padding: '0.45rem 0.65rem',
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center'
-                  }}
+                  style={{ padding: '6px', boxShadow: 'none' }}
+                  className="rounded-md bg-transparent border border-transparent hover:border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] cursor-pointer inline-flex items-center"
                 >
                   <X size={16} />
                 </button>
               </div>
             </div>
 
-            <div
-              style={{
-                width: '100%',
-                maxWidth: '210mm',
-                background: '#ffffff',
-                boxShadow: '0 25px 50px -12px rgba(0,0,0,0.45)',
-                borderRadius: '0 0 12px 12px',
-                overflow: 'hidden'
-              }}
-            >
+            <div className="w-full max-w-[210mm] bg-white border-x border-b border-[var(--color-border)] rounded-b-lg overflow-hidden">
               <ArcFlashPdfGenerator
                 permit={currentPermitObject}
                 companyName={activeCompany?.name}

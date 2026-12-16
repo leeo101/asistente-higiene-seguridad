@@ -81,19 +81,19 @@ export default function HeaderNotifications() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          color: hasAlerts ? '#ef4444' : '#f59e0b',
+          color: hasAlerts ? '#DC2626' : '#F59E0B',
           flexShrink: 0,
-          background: hasAlerts ? 'rgba(239, 68, 68, 0.15)' : isDashboard ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.05)',
-          width: '42px',
-          height: '42px',
+          background: hasAlerts ? 'rgba(220, 38, 38, 0.1)' : 'var(--color-background)',
+          width: '40px',
+          height: '40px',
           padding: '0',
-          borderRadius: '12px',
+          borderRadius: '8px',
           border: hasAlerts
-            ? '1px solid rgba(239, 68, 68, 0.4)'
-            : isDashboard ? '1px solid rgba(255,255,255,0.1)' : '1px solid rgba(15,23,42,0.1)',
-          boxShadow: hasAlerts ? '0 0 12px rgba(239, 68, 68, 0.3)' : 'none',
+            ? '1px solid rgba(220, 38, 38, 0.4)'
+            : '1px solid var(--color-border)',
+          boxShadow: 'none',
           cursor: 'pointer',
-          transition: 'all 0.3s ease',
+          transition: 'all 0.2s ease',
           position: 'relative',
         }}
         title={hasAlerts

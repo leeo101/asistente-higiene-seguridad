@@ -17,7 +17,7 @@ import {
   QrCode,
   Cloud
 } from 'lucide-react';
-import { API_BASE_URL } from '../config';
+import { apiFetch } from '../services/apiClient';
 import { usePaywall } from '../hooks/usePaywall';
 import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
@@ -53,7 +53,7 @@ export default function Subscription(): React.ReactElement | null {
     let mounted = true;
     const loadExchangeRate = async () => {
       try {
-        const res = await fetch(`${API_BASE_URL}/api/exchange-rate`);
+        const res = await apiFetch('/api/exchange-rate', { auth: false });
         if (res.ok) {
           const data = await res.json();
           if (mounted && data?.rate && Number(data.rate) > 100) {
@@ -145,22 +145,17 @@ export default function Subscription(): React.ReactElement | null {
       (payment_id || session_id || preapproval_id || paypal_subscription_id || paypal_order_id)
     ) {
       setLoading(true);
-      currentUser?.getIdToken().then((token) => {
-        fetch(`${API_BASE_URL}/api/verify-payment`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`
-          },
-          body: JSON.stringify({
-            payment_id,
-            collection_id: payment_id,
-            session_id,
-            preapproval_id,
-            paypal_subscription_id,
-            paypal_order_id
-          })
-        })
+      apiFetch('/api/verify-payment', {
+        method: 'POST',
+        body: {
+          payment_id,
+          collection_id: payment_id,
+          session_id,
+          preapproval_id,
+          paypal_subscription_id,
+          paypal_order_id
+        }
+      })
           .then((res) => res.json())
           .then((data) => {
             if (data.success) {
@@ -181,7 +176,7 @@ export default function Subscription(): React.ReactElement | null {
               setShowPricing(false);
               toast.success(isAuto ? '¡Tarjeta adherida y suscripción PRO activada!' : '¡Suscripción activada con éxito!');
               trackMetaPurchase(data.plan === 'annual' ? 99 : 12, 'USD', `Plan Pro (${data.plan || 'monthly'})`);
-              return currentUser.getIdToken(true).then(() => {
+              return currentUser?.getIdToken(true).then(() => {
                 window.dispatchEvent(new Event('storage'));
                 window.dispatchEvent(new Event('subscription-updated'));
               });
@@ -197,7 +192,6 @@ export default function Subscription(): React.ReactElement | null {
             setLoading(false);
             window.history.replaceState({}, document.title, window.location.pathname);
           });
-      });
     }
   }, [isPro, currentUser]);
 
@@ -211,18 +205,13 @@ export default function Subscription(): React.ReactElement | null {
     setLoading(true);
     trackMetaInitiateCheckout(`Checkout - ${selectedPlan}`, selectedPlan === 'enterprise' ? 29 : selectedPlan === 'student' ? 6 : 12, 'USD');
     try {
-      const idToken = await currentUser.getIdToken();
-      const response = await fetch(`${API_BASE_URL}/api/create-paypal-subscription`, {
+      const response = await apiFetch('/api/create-paypal-subscription', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${idToken}`
-        },
-        body: JSON.stringify({
+        body: {
           planId: selectedPlan,
           promo: isCyberMonday ? 'cybermonday' : undefined,
           billingMode
-        })
+        }
       });
 
       if (!response.ok) {
@@ -259,18 +248,13 @@ export default function Subscription(): React.ReactElement | null {
     setLoading(true);
     trackMetaInitiateCheckout(`Checkout - ${selectedPlan}`, selectedPlan === 'enterprise' ? 29 : selectedPlan === 'student' ? 6 : 12, 'USD');
     try {
-      const idToken = await currentUser.getIdToken();
-      const response = await fetch(`${API_BASE_URL}/api/create-subscription`, {
+      const response = await apiFetch('/api/create-subscription', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${idToken}`
-        },
-        body: JSON.stringify({
+        body: {
           planId: selectedPlan,
           promo: isCyberMonday ? 'cybermonday' : undefined,
           billingMode
-        })
+        }
       });
 
       if (!response.ok) {
@@ -805,13 +789,8 @@ export default function Subscription(): React.ReactElement | null {
                               onClick={async () => {
                                 toast.dismiss(toastId);
                                 try {
-                                  const token = await currentUser?.getIdToken();
-                                  await fetch(`${API_BASE_URL}/api/cancel-subscription`, {
-                                    method: 'POST',
-                                    headers: {
-                                      'Content-Type': 'application/json',
-                                      ...(token ? { Authorization: `Bearer ${token}` } : {})
-                                    }
+                                  await apiFetch('/api/cancel-subscription', {
+                                    method: 'POST'
                                   });
                                 } catch (e) {
                                   console.warn('Error al cancelar en servidor:', e);

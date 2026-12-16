@@ -56,6 +56,8 @@ import {
 } from 'recharts';
 import { useSync } from '../contexts/SyncContext';
 import { useCompany } from '../contexts/CompanyContext';
+import { usePaywall } from '../hooks/usePaywall';
+import { generateExecutiveMonthlyPdf } from '../utils/executiveSummaryPdf';
 import toast from 'react-hot-toast';
 import confetti from 'canvas-confetti';
 import DailyNewsWidget from '../components/DailyNewsWidget';
@@ -245,6 +247,8 @@ export default function Dashboard(): React.ReactElement {
   const navigate = useNavigate();
   const { syncPulse } = useSync();
   const { activeCompany } = useCompany();
+  const { requirePro } = usePaywall();
+  const [generatingExecPdf, setGeneratingExecPdf] = useState(false);
 
   const [kpis, setKpis] = useState<KPIData>({
     accidentRate: 0,
@@ -719,6 +723,41 @@ export default function Dashboard(): React.ReactElement {
 
             <button
               type="button"
+              disabled={generatingExecPdf}
+              onClick={() =>
+                requirePro(async () => {
+                  setGeneratingExecPdf(true);
+                  const toastId = toast.loading('Generando Resumen Ejecutivo Mensual (PDF 1 pág.)...');
+                  try {
+                    await generateExecutiveMonthlyPdf(activeCompany);
+                    toast.success('Resumen Ejecutivo PDF descargado', { id: toastId });
+                  } catch {
+                    toast.error('No se pudo generar el PDF ejecutivo', { id: toastId });
+                  } finally {
+                    setGeneratingExecPdf(false);
+                  }
+                }, 'print')
+              }
+              style={{
+                background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
+                color: '#ffffff',
+                border: 'none',
+                padding: '9px 14px',
+                borderRadius: '11px',
+                fontSize: '0.78rem',
+                fontWeight: 900,
+                minHeight: 'unset',
+                boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)',
+                opacity: generatingExecPdf ? 0.7 : 1
+              }}
+              className="flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Download size={15} weight="bold" color="#ffffff" />
+              <span>{generatingExecPdf ? 'Generando...' : 'Resumen PDF (1 pág.)'}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => navigate('/management-report')}
               style={{
                 background: 'linear-gradient(135deg, #2563eb 0%, #4f46e5 100%)',
@@ -1096,14 +1135,14 @@ export default function Dashboard(): React.ReactElement {
             </h3>
             <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
               {[
-                { label: 'Escáner QR', path: '/asset-scanner', icon: <QrCode size={22} weight="duotone" />, color: '#0d9488' },
+                { label: 'Escáner QR', path: '/asset-scanner', icon: <QrCode size={22} weight="duotone" />, logoSrc: '/logos/escaner-qr.png', color: '#0d9488' },
                 { label: 'Calendario', path: '/calendar', icon: <CalendarIcon size={22} weight="duotone" />, color: '#2563eb' },
-                { label: 'Extintores', path: '/extintores', icon: <Flame size={22} weight="duotone" />, color: '#ef4444' },
-                { label: 'Control EPP', path: '/ppe-tracker', icon: <HardHat size={22} weight="duotone" />, color: '#0284c7' },
-                { label: 'Accidentes', path: '/accident-investigation', icon: <AlertTriangle size={22} weight="duotone" />, color: '#d97706' },
+                { label: 'Extintores', path: '/extintores', icon: <Flame size={22} weight="duotone" />, logoSrc: '/logos/matafuegos.png', color: '#ef4444' },
+                { label: 'Control EPP', path: '/ppe-tracker', icon: <HardHat size={22} weight="duotone" />, logoSrc: '/logos/control-epp.png', color: '#0284c7' },
+                { label: 'Accidentes', path: '/accident-investigation', icon: <AlertTriangle size={22} weight="duotone" />, logoSrc: '/logos/investigacion.png', color: '#d97706' },
                 { label: 'Sistema CAPA', path: '/capa', icon: <ClipboardList size={22} weight="duotone" />, color: '#8b5cf6' },
                 { label: 'Aptos Médicos', path: '/medical', icon: <Heartbeat size={22} weight="duotone" />, logoSrc: '/logos/aptitudes-medicas.png', color: '#10b981' },
-                { label: 'Ambiental', path: '/environmental-incidents', icon: <Leaf size={22} weight="duotone" />, color: '#059669' }
+                { label: 'Ambiental', path: '/environmental-incidents', icon: <Leaf size={22} weight="duotone" />, logoSrc: '/logos/medio-ambiente.png', color: '#059669' }
               ].map((item) => (
                 <button
                   key={item.path}

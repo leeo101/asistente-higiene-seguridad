@@ -257,6 +257,7 @@ export default function WorkPermitHistory(): React.ReactElement | null {
           title="Historial de Permisos de Trabajo"
           subtitle="Trazabilidad y Control de Tareas Críticas • Res. 311/03 / Ley 19.587"
           icon={<ShieldCheck size={36} color="#ffffff" />}
+          logoSrc="/logos/permisos-trabajo.png"
           color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)"
         />
 

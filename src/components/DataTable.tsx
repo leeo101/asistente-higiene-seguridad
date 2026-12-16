@@ -115,11 +115,15 @@ export function DataTable<T extends Record<string, any>>({
 
   if (data.length === 0) {
     return (
-      <div style={{ padding: isMobile ? '2rem 1rem' : '4rem 2rem' }} className="text-center text-[var(--color-text-muted)] bg-[var(--color-surface)] rounded-[var(--radius-xl)] border-[1px_solid_var(--color-border)]">
-        {emptyIcon && <div className="opacity-[0.2] mb-[1rem] flex justify-center">{emptyIcon}</div>}
-        <p style={{ fontSize: isMobile ? '0.9rem' : '1rem' }} className="mb-[1.5rem] font-[600]">{emptyMessage}</p>
+      <div style={{ padding: isMobile ? '2rem 1rem' : '3.5rem 2rem' }} className="text-center text-[var(--color-text-muted)] bg-[var(--color-surface)] rounded-lg border border-[var(--color-border)]">
+        {emptyIcon && <div className="opacity-[0.25] mb-[0.75rem] flex justify-center">{emptyIcon}</div>}
+        <p style={{ fontSize: isMobile ? '0.9rem' : '0.95rem' }} className="mb-[1.25rem] font-semibold">{emptyMessage}</p>
         {onEmptyAction && emptyActionLabel &&
-        <button onClick={onEmptyAction} className="btn-primary m-[0_auto]">
+        <button
+          onClick={onEmptyAction}
+          style={{ background: '#F59E0B', color: '#0B0D10', borderColor: '#F59E0B' }}
+          className="px-4 py-2 rounded-md border text-xs font-extrabold cursor-pointer hover:brightness-95 transition-all"
+        >
             {emptyActionLabel}
           </button>
         }
@@ -128,30 +132,22 @@ export function DataTable<T extends Record<string, any>>({
   }
 
   return (
-    <div className="bg-[var(--color-surface)] rounded-[var(--radius-xl)] border-[1px_solid_var(--glass-border-subtle)] shadow-sm overflow-[hidden] flex flex-col">
-
-
-
-
-
-
-
-      
+    <div className="bg-[var(--color-surface)] rounded-lg border border-[var(--color-border)] overflow-hidden flex flex-col">
       {/* Table Header Controls */}
       {!hideHeader && (
         <div style={{
-          padding: isMobile ? '1rem' : '1.25rem',
+          padding: isMobile ? '0.85rem' : '1rem 1.25rem',
           flexDirection: isMobile ? 'column' : 'row',
           alignItems: isMobile ? 'stretch' : 'center'
-        }} className="flex justify-between border-b border-[var(--color-border)] gap-[1rem] bg-[rgba(255,_255,_255,_0.02)]">
-          <div style={{ maxWidth: isMobile ? 'none' : '400px' }} className="relative flex-[1_1_auto] h-[42px]">
+        }} className="flex justify-between border-b border-[var(--color-border)] gap-[0.85rem] bg-[var(--color-surface)]">
+          <div style={{ maxWidth: isMobile ? 'none' : '380px' }} className="relative flex-[1_1_auto] h-[38px]">
             <Search 
-              size={18} 
+              size={16} 
               color="var(--color-text-muted)" 
               className="pointer-events-none z-10" 
               style={{ 
                 position: 'absolute', 
-                left: '0.85rem', 
+                left: '0.75rem', 
                 top: 0, 
                 bottom: 0, 
                 marginTop: 'auto', 
@@ -164,14 +160,14 @@ export function DataTable<T extends Record<string, any>>({
               placeholder={searchPlaceholder}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)} 
-              style={{ width: '100%', height: '42px', paddingLeft: '2.6rem', paddingRight: '1rem', boxSizing: 'border-box', outline: 'none' }}
-              className="rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-950 dark:text-slate-100 placeholder:text-slate-500 text-sm font-semibold focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all shadow-sm" 
+              style={{ width: '100%', height: '38px', paddingLeft: '2.35rem', paddingRight: '0.85rem', boxSizing: 'border-box', outline: 'none' }}
+              className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] placeholder:text-[var(--color-text-muted)] text-xs font-medium focus:border-[#F59E0B] transition-colors" 
             />
           </div>
           <div style={{
             justifyContent: isMobile ? 'flex-end' : 'flex-start'
-          }} className="flex items-center gap-[0.5rem] text-slate-800 dark:text-slate-300 font-bold text-[0.8rem]">
-            <Funnel size={16} />
+          }} className="flex items-center gap-[0.45rem] text-[var(--color-text-muted)] font-mono font-bold text-[11px] uppercase">
+            <Funnel size={14} />
             <span>{processedData.length} resultados</span>
           </div>
         </div>
@@ -187,7 +183,7 @@ export function DataTable<T extends Record<string, any>>({
               </React.Fragment>
             ))
           ) : (
-            <div className="p-8 text-center text-[var(--color-text-muted)] bg-[var(--color-background)] rounded-2xl border border-[var(--color-border)]">
+            <div className="p-8 text-center text-[var(--color-text-muted)] bg-[var(--color-background)] rounded-lg border border-[var(--color-border)]">
               No se encontraron coincidencias para "{searchTerm}"
             </div>
           )}
@@ -195,22 +191,22 @@ export function DataTable<T extends Record<string, any>>({
       ) : (
         <div style={{ overflowX: 'auto', width: '100%', WebkitOverflowScrolling: 'touch' }} className="overflow-x-auto w-full scrollbar-thin">
 
-          <table className="w-[100%] border-collapse-[collapse] text-left">
+          <table className="w-[100%] border-collapse text-left">
             <thead>
-              <tr className="bg-slate-100 dark:bg-slate-800 border-b-2 border-slate-300 dark:border-slate-700">
+              <tr className="bg-[var(--color-background)] border-b border-[var(--color-border)]">
                 {columns.map((col, i) => (
                   <th
                     key={i}
                     style={{ cursor: col.sortable ? 'pointer' : 'default' }}
                     onClick={() => col.sortable && requestSort(col.accessor)}
-                    className="p-[0.75rem_1rem] sm:p-[1rem_1.25rem] text-[0.75rem] uppercase font-black text-slate-900 dark:text-slate-100 whitespace-nowrap"
+                    className="py-2.5 px-3.5 font-mono text-[11px] uppercase tracking-wider font-bold text-[var(--color-text-muted)] whitespace-nowrap"
                   >
-                    <div className="flex items-center gap-[0.4rem]">
+                    <div className="flex items-center gap-[0.35rem]">
                       {col.header}
                       {col.sortable && (
-                        <div style={{ opacity: sortConfig.key === col.accessor ? 1 : 0.3 }} className="flex flex-col">
-                          <CaretUp size={10} weight={sortConfig.key === col.accessor && sortConfig.direction === 'ascending' ? 'bold' : 'regular'} color={sortConfig.key === col.accessor && sortConfig.direction === 'ascending' ? 'var(--color-primary)' : 'currentColor'} />
-                          <CaretDown size={10} weight={sortConfig.key === col.accessor && sortConfig.direction === 'descending' ? 'bold' : 'regular'} color={sortConfig.key === col.accessor && sortConfig.direction === 'descending' ? 'var(--color-primary)' : 'currentColor'} className="mt-[-4px]" />
+                        <div style={{ opacity: sortConfig.key === col.accessor ? 1 : 0.35 }} className="flex flex-col">
+                          <CaretUp size={10} weight={sortConfig.key === col.accessor && sortConfig.direction === 'ascending' ? 'bold' : 'regular'} color={sortConfig.key === col.accessor && sortConfig.direction === 'ascending' ? '#F59E0B' : 'currentColor'} />
+                          <CaretDown size={10} weight={sortConfig.key === col.accessor && sortConfig.direction === 'descending' ? 'bold' : 'regular'} color={sortConfig.key === col.accessor && sortConfig.direction === 'descending' ? '#F59E0B' : 'currentColor'} className="mt-[-4px]" />
                         </div>
                       )}
                     </div>
@@ -221,9 +217,9 @@ export function DataTable<T extends Record<string, any>>({
             <tbody>
               {paginatedData.length > 0 ? (
                 paginatedData.map((row, rowIndex) => (
-                  <tr key={rowIndex} onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(0,0,0,0.02)'} onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'} className="border-b border-slate-200 dark:border-slate-700 transition-colors">
+                  <tr key={rowIndex} className="border-b border-[var(--color-border)] last:border-b-0 hover:bg-[var(--color-surface-hover)] transition-colors">
                     {columns.map((col, colIndex) => (
-                      <td key={colIndex} className="p-[0.75rem_1rem] sm:p-[1rem_1.25rem] text-slate-900 dark:text-slate-100 text-[0.9rem] align-middle font-medium">
+                      <td key={colIndex} className="py-2.5 px-3.5 text-[var(--color-text)] text-xs sm:text-[0.84rem] align-middle font-medium">
                         {col.render ? col.render(row, (currentPage - 1) * itemsPerPage + rowIndex) : row[col.accessor as keyof T] as unknown as string || '—'}
                       </td>
                     ))}
@@ -231,7 +227,7 @@ export function DataTable<T extends Record<string, any>>({
                 ))
               ) : (
                 <tr>
-                  <td colSpan={columns.length} className="p-[3rem] text-center text-[var(--color-text-muted)]">
+                  <td colSpan={columns.length} className="p-[2.5rem] text-center text-[var(--color-text-muted)] text-xs font-medium">
                     No se encontraron coincidencias para "{searchTerm}"
                   </td>
                 </tr>

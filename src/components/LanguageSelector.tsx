@@ -34,29 +34,29 @@ export default function LanguageSelector() {
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="header-lang-btn flex items-center rounded-xl bg-slate-800/85 hover:bg-slate-700/95 border border-slate-700/80 text-slate-200 transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/40 cursor-pointer"
+        className="header-lang-btn flex items-center rounded-lg bg-[var(--color-background)] hover:border-[#F59E0B] border border-[var(--color-border)] text-[var(--color-text)] transition-colors focus:outline-none cursor-pointer"
         style={{
-          height: '38px',
-          padding: '0 0.55rem',
-          gap: '0.3rem',
+          height: '40px',
+          padding: '0 0.6rem',
+          gap: '0.35rem',
           fontSize: '0.72rem',
           flexShrink: 0,
         }}
         title={`${t('selector.lang_title')} & ${t('selector.framework_title')}`}
       >
-        <Globe size={14} className="text-blue-400 shrink-0" />
-        <span className="font-extrabold uppercase tracking-tight">
+        <Globe size={14} className="text-[#F59E0B] shrink-0" />
+        <span className="font-mono font-bold uppercase tracking-tight">
           {currentLangObj.code}
         </span>
-        <span className="text-slate-500 text-[10px]">|</span>
-        <span className="text-emerald-300 font-bold text-[11px] flex items-center gap-1">
+        <span className="text-[var(--color-border)] text-[10px]">|</span>
+        <span className="text-[var(--color-text-muted)] font-bold text-[11px] flex items-center gap-1">
           <span>{currentCountryObj.flag}</span>
-          <span className="hidden md:inline">{currentCountryObj.shortName}</span>
-          <span className="hidden lg:inline text-slate-400 font-mono text-[10px]">
+          <span className="hidden md:inline text-[var(--color-text)]">{currentCountryObj.shortName}</span>
+          <span className="hidden lg:inline text-[var(--color-text-muted)] font-mono text-[10px]">
             ({countryNorms.general})
           </span>
         </span>
-        <CaretDown size={11} className="text-slate-400 shrink-0" />
+        <CaretDown size={11} className="text-[var(--color-text-muted)] shrink-0" />
       </button>
 
       {isOpen && (

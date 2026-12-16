@@ -722,6 +722,7 @@ export default function FleetForm(): React.ReactElement | null {
             title="Control de Flota y Transporte de Cargas (Líquidas y Sólidas)"
             subtitle="Checklists pre-operacionales codificados (SGC) para vehículos livianos, cisternas (petróleo, gasolina, agua) y material tubular / hidrogrúa."
             icon={<CarFront size={32} color="#ffffff" />}
+            logoSrc="/logos/flota-cargas.png"
             color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)"
           />
 
@@ -1098,6 +1099,7 @@ export default function FleetForm(): React.ReactElement | null {
           }}
           title={isEdit ? 'Editar Inspección Vehicular y de Carga' : 'Nueva Inspección Vehicular y de Carga'}
           subtitle="Checklist pre-operacional codificado (SGC) con puntos 100% editables para flota liviana, cargas líquidas y material tubular."
+          logoSrc="/logos/flota-cargas.png"
           icon={<CarFront size={32} color="#ffffff" />}
           color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)"
         />

@@ -170,6 +170,7 @@ export default function RiskMapHistory(): React.ReactElement | null {
           title="Historial de Mapas de Riesgos"
           subtitle="Croquis, planos de evacuación e identificación de peligros ISO 7010 / ISO 45001"
           icon={<MapIcon size={36} color="#ffffff" />}
+          logoSrc="/logos/mapas.png"
         />
 
         {/* Top Summary Cards (KPIs) idéntico a Aptitudes Médicas */}

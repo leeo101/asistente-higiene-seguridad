@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import rateLimit from 'express-rate-limit';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import helmet from 'helmet';
 import compression from 'compression';
 import { MercadoPagoConfig, Preference, Payment, PreApproval } from 'mercadopago';
@@ -194,7 +194,7 @@ const authLimiter = rateLimit({
     standardHeaders: true,
     legacyHeaders: false,
     validate: { ip: false },
-    keyGenerator: (req) => req.body?.email || req.ip
+    keyGenerator: (req) => req.body?.email || ipKeyGenerator(req.ip || 'unknown')
 });
 
 // AI endpoints limiter - 20 requests per minute (to control costs)
@@ -208,7 +208,7 @@ const aiLimiter = rateLimit({
     keyGenerator: (req) => {
         // Use verified UID from Firebase token (set by verifyFirebaseToken middleware).
         // This cannot be spoofed by the client unlike req.body.uid.
-        return req.user?.uid || req.ip;
+        return req.user?.uid || ipKeyGenerator(req.ip || 'unknown');
     }
 });
 
@@ -220,7 +220,7 @@ const emailLimiter = rateLimit({
     standardHeaders: true,
     legacyHeaders: false,
     validate: { ip: false },
-    keyGenerator: (req) => req.body?.email || req.ip
+    keyGenerator: (req) => req.body?.email || ipKeyGenerator(req.ip || 'unknown')
 });
 
 // Admin endpoints limiter - 10 requests per minute

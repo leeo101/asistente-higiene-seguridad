@@ -43,7 +43,7 @@ export default function AIGeneralCameraManager(): React.ReactElement | null {
 
   useEffect(() => {
     if (!loading && !isPro) {
-      window.dispatchEvent(new CustomEvent('show-paywall'));
+      window.dispatchEvent(new CustomEvent('show-paywall', { detail: { reason: 'ai' } }));
       navigate('/');
     }
   }, [isPro, loading, navigate]);
@@ -203,6 +203,7 @@ export default function AIGeneralCameraManager(): React.ReactElement | null {
           subtitle="Detección computacional de condiciones inseguras, orden y limpieza y riesgos locativos"
           badge="ISO 31000 & Dec. 351/79"
           icon={<ShieldAlert size={36} color="#ffffff" />}
+          logoSrc="/logos/riesgos-ia.png"
           gradient="linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%)"
           onBack={() => navigate('/')}
         />

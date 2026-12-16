@@ -419,6 +419,7 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
           title="Espacios Confinados"
           subtitle="Permiso de Trabajo Seguro (PTSEC) • Res. S.R.T. N° 953/10 & Res. 295/03"
           icon={<Tent size={36} color="#ffffff" />}
+          logoSrc="/logos/espacios-confinados.png"
         />
 
         {/* Tarjeta Principal Estilo Aptitudes Médicas */}

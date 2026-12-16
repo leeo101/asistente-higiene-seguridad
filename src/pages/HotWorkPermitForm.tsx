@@ -283,6 +283,7 @@ export default function HotWorkPermitForm(): React.ReactElement | null {
           title="Trabajo en Caliente"
           subtitle="Prevención de incendios, corte y soldadura • NFPA 51B & Dec. 351/79 Cap. 18"
           icon={<Flame size={36} color="#ffffff" />}
+          logoSrc="/logos/trabajo-en-caliente.png"
         />
 
         {/* Tarjeta Principal Estilo Aptitudes Médicas */}

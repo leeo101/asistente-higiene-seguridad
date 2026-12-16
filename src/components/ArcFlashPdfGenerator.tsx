@@ -390,7 +390,9 @@ export const ArcFlashPdfGenerator: React.FC<ArcFlashPdfGeneratorProps> = ({
               <span style={{ fontSize: '8pt', fontWeight: 800, color: '#475569' }}>metros</span>
             </div>
             <div style={{ fontSize: '6.5pt', fontWeight: 700, color: '#475569' }}>
-              Radio de vallado perimetral
+              {permit.limitedApproachMeters != null && permit.restrictedApproachMeters != null
+                ? `LAL: ${permit.limitedApproachMeters} m · LAR: ${permit.restrictedApproachMeters} m`
+                : 'Radio de vallado perimetral'}
             </div>
           </div>
         </div>
@@ -423,7 +425,7 @@ export const ArcFlashPdfGenerator: React.FC<ArcFlashPdfGeneratorProps> = ({
                 border: `1px solid ${permit.isLiveWork ? '#f59e0b' : '#10b981'}`
               }}
             >
-              {permit.isLiveWork ? '⚡ TRABAJO CON TENSIÓN (TcT)' : '🔒 DESENERGIZADO / PROXIMIDAD'}
+              {permit.isLiveWork ? 'TRABAJO CON TENSIÓN (TcT)' : 'DESENERGIZADO / PROXIMIDAD'}
             </div>
           </div>
           <div style={{ fontSize: '7.5pt', fontWeight: 700, color: '#1e293b', lineHeight: 1.25 }}>

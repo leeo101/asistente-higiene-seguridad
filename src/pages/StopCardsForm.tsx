@@ -194,6 +194,7 @@ export default function StopCardsForm(): React.ReactElement | null {
               title={editData ? 'Editar Tarjeta STOP' : 'Nueva Tarjeta STOP'}
               subtitle="Reporte de condiciones o actos inseguros"
               icon={<AlertTriangle size={32} color="#ffffff" />}
+              logoSrc="/logos/tarjetas-stop.png"
               color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)"
             />
           </div>

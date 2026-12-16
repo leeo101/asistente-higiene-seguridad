@@ -163,6 +163,7 @@ export default function HazardousWasteManager(): React.ReactElement | null {
         title="Gestión de Residuos Peligrosos y Especiales"
         subtitle="Control de acopio transitorio, Manifiestos de transporte y Certificados de Disposición Final bajo Ley 24.051"
         badge="Ley Nac. 24.051 / 11.720"
+        logoSrc="/logos/residuos-peligrosos.png"
       />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">

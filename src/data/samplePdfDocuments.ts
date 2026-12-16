@@ -3,20 +3,20 @@ import type { PPEReceiptData } from '../components/PPEReceiptPdfGenerator';
 
 export const SAMPLE_GROUNDING_PROTOCOL: GroundingProtocol = {
   id: 'PAT-2026-900-042',
-  razonSocial: 'Logística & Distribución Sudamericana S.A.',
-  cuit: '30-71458920-4',
-  artNombre: 'Provincia ART',
-  establecimiento: 'Centro de Distribución Troncal Norte',
-  direccion: 'Ruta Panamericana Km 38.5, Colectora Oeste',
-  localidad: 'Tortuguitas (Malvinas Argentinas)',
-  provincia: 'Buenos Aires',
+  razonSocial: 'Tu Empresa / Cliente S.A.',
+  cuit: '30-00000000-0',
+  artNombre: 'ART Vigente',
+  establecimiento: 'Planta / Establecimiento Principal',
+  direccion: 'Dirección del Establecimiento',
+  localidad: 'Localidad',
+  provincia: 'Argentina',
   actividadPrincipal: 'Almacenamiento, logística y estiba pesada (CIIU 521020)',
   tipoInstalacion: 'Industrial',
   fechaMedicion: '2026-03-15',
   fechaVencimiento: '2027-03-15',
 
-  profesionalNombre: 'Lic. Ignacio M. Rossi',
-  profesionalMatricula: 'COPIME MAT-7482',
+  profesionalNombre: 'Tu Nombre — Matrícula N° XXXX',
+  profesionalMatricula: 'Matrícula N° XXXX',
   profesionalTitulo: 'Licenciado en Higiene y Seguridad en el Trabajo',
   colegioProfesional: 'Colegio Profesional de Ingeniería Mecánica y Electricista',
 
@@ -160,12 +160,12 @@ export const SAMPLE_GROUNDING_PROTOCOL: GroundingProtocol = {
 
 export const SAMPLE_FIRE_LOAD_DATA = {
   id: 'CF-2026-0089',
-  razonSocial: 'Metalúrgica & Maquinarias Industriales S.R.L.',
-  cuit: '30-68945123-8',
-  establecimiento: 'Planta de Fabricación y Almacén General',
-  direccion: 'Parque Industrial Pilar, Lote 42',
-  localidad: 'Pilar, Buenos Aires',
-  art: 'La Segunda ART',
+  razonSocial: 'Tu Empresa / Cliente S.A.',
+  cuit: '30-00000000-0',
+  establecimiento: 'Planta / Depósito Principal',
+  direccion: 'Dirección del Establecimiento',
+  localidad: 'Localidad, Provincia',
+  art: 'ART Vigente',
   sector: 'Nave N° 2 - Depósito de Insumos, Maderas y Plásticos',
   superficie: 850,
   actividadResumen: 'Almacenamiento de materia prima, palets de madera, piezas plásticas y embalajes de cartón',
@@ -194,17 +194,17 @@ export const SAMPLE_FIRE_LOAD_DATA = {
 
 export const SAMPLE_ATS_DATA = {
   id: 'ATS-2026-ALT-104',
-  empresa: 'Constructora del Plata S.A.',
-  cuit: '30-70984120-1',
-  obra: 'Edificio Torre Libertador - Piso 14',
-  tarea: 'Montaje de Paneles de Vidrio en Fachada Continua (Trabajo en Altura)',
+  empresa: 'Tu Empresa / Cliente S.A.',
+  cuit: '30-00000000-0',
+  obra: 'Obra / Sector de Trabajo',
+  tarea: 'Montaje de Paneles en Fachada (Trabajo en Altura)',
   fecha: '2026-04-02',
-  capatazNombre: 'Esteban R. Morales',
+  capatazNombre: 'Supervisor / Capataz de Obra',
   operatorSignature: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40"><path d="M10 30 Q 30 10 60 25 T 110 20" stroke="%230f172a" stroke-width="2" fill="none"/></svg>',
   capatazSignature: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40"><path d="M10 20 Q 40 35 70 15 T 110 30" stroke="%230f172a" stroke-width="2" fill="none"/></svg>',
   professionalSignature: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40"><path d="M15 25 Q 45 5 80 20 T 115 15" stroke="%231e3a8a" stroke-width="2" fill="none"/></svg>',
-  professionalName: 'Lic. Carla Fernández',
-  professionalLicense: 'Mat. Nac. 6289',
+  professionalName: 'Tu Nombre — Matrícula N° XXXX',
+  professionalLicense: 'Matrícula N° XXXX',
   epps: [
     'Casco de Seguridad para Altura Clase B con barbijoque de 3 puntos (IRAM 3620)',
     'Arnés Anticaídas Integral de 5 puntos (IRAM 3622-1)',
@@ -249,16 +249,16 @@ export const SAMPLE_ATS_DATA = {
 
 export const SAMPLE_PPE_RECEIPT_DATA: { items: any[]; receiptData: PPEReceiptData } = {
   receiptData: {
-    razonSocial: 'Transportes & Logística del Centro S.A.',
-    cuit: '30-71984250-8',
-    direccion: 'Av. Industrial 450, Centro de Cargas',
-    localidad: 'Rosario, Santa Fe',
-    trabajadorNombre: 'Marcelo Gómez',
-    trabajadorDni: '34.892.145',
-    puestoTrabajo: 'Operador de Autoelevador y Estiba Pesada',
+    razonSocial: 'Tu Empresa / Cliente S.A.',
+    cuit: '30-00000000-0',
+    direccion: 'Dirección del Establecimiento',
+    localidad: 'Localidad, Provincia',
+    trabajadorNombre: 'Nombre del Trabajador',
+    trabajadorDni: 'XX.XXX.XXX',
+    puestoTrabajo: 'Operador de Autoelevador y Estiba',
     observaciones: 'El trabajador recibe los EPP nuevos y certificados bajo norma IRAM. Se brinda instrucción sobre uso, limpieza, inspección diaria y guarda.',
-    professionalName: 'Lic. Ignacio M. Rossi',
-    professionalLicense: 'Mat. H&S 7482'
+    professionalName: 'Tu Nombre — Matrícula N° XXXX',
+    professionalLicense: 'Matrícula N° XXXX'
   },
   items: [
     {
@@ -269,7 +269,7 @@ export const SAMPLE_PPE_RECEIPT_DATA: { items: any[]; receiptData: PPEReceiptDat
       normaIram: 'IRAM 3610 / ISO 20345',
       fechaEntrega: '2026-03-01',
       vidaUtilMeses: 12,
-      firma: 'Marcelo Gómez'
+      firma: 'Firma del Trabajador'
     },
     {
       id: 2,
@@ -279,7 +279,7 @@ export const SAMPLE_PPE_RECEIPT_DATA: { items: any[]; receiptData: PPEReceiptDat
       normaIram: 'IRAM 3620',
       fechaEntrega: '2026-03-01',
       vidaUtilMeses: 24,
-      firma: 'Marcelo Gómez'
+      firma: 'Firma del Trabajador'
     },
     {
       id: 3,
@@ -289,7 +289,7 @@ export const SAMPLE_PPE_RECEIPT_DATA: { items: any[]; receiptData: PPEReceiptDat
       normaIram: 'IRAM 3630 / ANSI Z87.1',
       fechaEntrega: '2026-03-01',
       vidaUtilMeses: 6,
-      firma: 'Marcelo Gómez'
+      firma: 'Firma del Trabajador'
     },
     {
       id: 4,
@@ -299,7 +299,7 @@ export const SAMPLE_PPE_RECEIPT_DATA: { items: any[]; receiptData: PPEReceiptDat
       normaIram: 'IRAM 3859',
       fechaEntrega: '2026-03-01',
       vidaUtilMeses: 12,
-      firma: 'Marcelo Gómez'
+      firma: 'Firma del Trabajador'
     }
   ]
 };

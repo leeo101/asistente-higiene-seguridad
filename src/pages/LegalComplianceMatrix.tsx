@@ -293,6 +293,7 @@ export default function LegalComplianceMatrix(): React.ReactElement | null {
           title="Matriz de Cumplimiento Legal"
           subtitle={`Evaluación Periódica de Conformidad Legal — ISO 45001:2018 (Cláusula 9.1.2) & ${countryNorms.general} (${countryNorms.decree})`}
           badge={`ISO 45001 & ${countryNorms.general}`}
+          logoSrc="/logos/matriz-legal.png"
         >
           <div className="flex items-center gap-2 flex-wrap">
             <button

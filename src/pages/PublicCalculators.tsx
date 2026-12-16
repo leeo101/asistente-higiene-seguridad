@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Flame, Lightbulb, ArrowUp, Calculator, Plus, Trash2,
   CheckCircle2, AlertTriangle, FileDown, ShieldCheck, ArrowRight, BookOpen,
-  Volume2, ThermometerSun
+  Volume2, ThermometerSun, Shield, Activity, Wind
 } from 'lucide-react';
 import { calcFireLoadMetrics, FireMaterialItem } from '../components/FireLoadCalculatorWidget';
 import type { FireRiskLevel, FireVentilationType } from '../types/fireload';
@@ -11,7 +11,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import AnimatedPage from '../components/AnimatedPage';
 
-type CalcTab = 'fireload' | 'lighting' | 'dlc' | 'noise' | 'thermal';
+type CalcTab = 'fireload' | 'lighting' | 'dlc' | 'noise' | 'thermal' | 'extinguishers' | 'kpis' | 'ventilation';
 
 const TAB_META: Record<CalcTab, { path: string; title: string; description: string; h1: string; badge: string }> = {
   fireload: {
@@ -54,6 +54,30 @@ const TAB_META: Record<CalcTab, { path: string; title: string; description: stri
     h1: 'Calculadora de Estrés Térmico TGBH (Res. 295/03)',
     badge: 'Resolución MTEySS 295/03 · Res. SRT 30/23',
   },
+  extinguishers: {
+    path: '/calculadora-dotacion-extintores',
+    title: 'Calculadora de Dotación de Extintores (Dec. 351/79 Anexo VII) | Asistente HYS',
+    description:
+      'Calculá gratis cuántos matafuegos necesitás por superficie (1 cada 200 m²), potencial extintor mínimo y distancia máxima a recorrer según Decreto 351/79.',
+    h1: 'Calculadora de Dotación de Extintores (Dec. 351/79)',
+    badge: 'Decreto PEN 351/79 · Art. 176 y Anexo VII',
+  },
+  kpis: {
+    path: '/calculadora-indices-siniestralidad-srt',
+    title: 'Calculadora de Índices de Siniestralidad SRT (IF, IG, II) | Asistente HYS',
+    description:
+      'Calculá gratis el Índice de Frecuencia (IF), Índice de Gravedad (IG), Índice de Incidencia (II) y duración media de bajas según metodología oficial SRT.',
+    h1: 'Calculadora de Índices de Siniestralidad SRT (IF, IG, II)',
+    badge: 'Indicadores SRT / OIT · ISO 45001',
+  },
+  ventilation: {
+    path: '/calculadora-ventilacion-dec-351',
+    title: 'Calculadora de Ventilación Laboral y Renovaciones (Dec. 351/79) | Asistente HYS',
+    description:
+      'Calculá gratis el cubaje por persona, caudal mínimo de aire limpio (m³/h) y renovaciones por hora según Decreto 351/79 Capítulo 11 Art. 65.',
+    h1: 'Calculadora de Ventilación Laboral (Dec. 351/79 Cap. 11)',
+    badge: 'Decreto PEN 351/79 · Cap. 11 Art. 65',
+  },
 };
 
 const COMMON_MATERIALS: { nombre: string; poderCalorifico: number }[] = [
@@ -82,6 +106,9 @@ function getInitialTab(pathname: string): CalcTab {
   if (pathname.includes('dlc') || pathname.includes('altura')) return 'dlc';
   if (pathname.includes('ruido') || pathname.includes('nsce')) return 'noise';
   if (pathname.includes('termico') || pathname.includes('tgbh')) return 'thermal';
+  if (pathname.includes('extintor') || pathname.includes('matafuego')) return 'extinguishers';
+  if (pathname.includes('siniestralidad') || pathname.includes('indice') || pathname.includes('kpi')) return 'kpis';
+  if (pathname.includes('ventilacion') || pathname.includes('renovacion')) return 'ventilation';
   return 'fireload';
 }
 
@@ -213,6 +240,101 @@ export default function PublicCalculators(): React.ReactElement {
     return { rawTgbh, effectiveTgbh, tlvCont: limits.cont, regime, level };
   }, [solarLoad, tbh, tg, tbs, metabolic, clothingCav]);
 
+  // ── Estado: Dotación de Extintores (Dec. 351/79 Anexo VII) ──────────────
+  const [extArea, setExtArea] = useState<number>(350);
+  const [extRisk, setExtRisk] = useState<'R2' | 'R3' | 'R4'>('R3');
+  const [extFireLoad, setExtFireLoad] = useState<number>(28);
+  const [extFireClass, setExtFireClass] = useState<'A' | 'B' | 'ABC'>('ABC');
+
+  const extinguisherMetrics = useMemo(() => {
+    const minUnitsByArea = Math.max(1, Math.ceil(Math.max(1, extArea) / 200));
+    const maxTravelMeters = extFireClass === 'B' ? 15 : 20;
+
+    // Potencial extintor mínimo orientativo según Tabla 1 / Tabla 2 Anexo VII Dec. 351/79
+    let potentialA = '1A';
+    let potentialB = '4B';
+    if (extFireLoad <= 15) {
+      potentialA = extRisk === 'R2' ? '1A' : '1A';
+      potentialB = extRisk === 'R2' ? '6B' : '4B';
+    } else if (extFireLoad <= 30) {
+      potentialA = extRisk === 'R2' ? '2A' : '1A';
+      potentialB = extRisk === 'R2' ? '8B' : '6B';
+    } else if (extFireLoad <= 60) {
+      potentialA = extRisk === 'R2' ? '3A' : '2A';
+      potentialB = extRisk === 'R2' ? '10B' : '8B';
+    } else if (extFireLoad <= 100) {
+      potentialA = extRisk === 'R2' ? '6A' : '4A';
+      potentialB = extRisk === 'R2' ? '20B' : '10B';
+    } else {
+      potentialA = '10A';
+      potentialB = '40B';
+    }
+
+    const recommendedPotential =
+      extFireClass === 'A' ? potentialA : extFireClass === 'B' ? potentialB : `${potentialA} · ${potentialB} · C`;
+    const suggestedUnit =
+      extFireLoad > 60
+        ? 'Matafuego PQS ABC 10 kg (o carro 25/50 kg según riesgo)'
+        : extFireClass === 'B'
+          ? 'Matafuego PQS BC / CO₂ 5 kg o Espuma AFFF 10 L'
+          : 'Matafuego Polvo Químico Seco ABC 5 kg (IRAM 3523)';
+
+    return { minUnitsByArea, maxTravelMeters, recommendedPotential, suggestedUnit };
+  }, [extArea, extRisk, extFireLoad, extFireClass]);
+
+  // ── Estado: Índices de Siniestralidad SRT (IF, IG, II) ──────────────────
+  const [kpiAccidents, setKpiAccidents] = useState<number>(3);
+  const [kpiLostDays, setKpiLostDays] = useState<number>(42);
+  const [kpiWorkers, setKpiWorkers] = useState<number>(85);
+  const [kpiWorkedHours, setKpiWorkedHours] = useState<number>(163200);
+
+  const kpiMetrics = useMemo(() => {
+    const safeHours = Math.max(1, kpiWorkedHours);
+    const safeWorkers = Math.max(1, kpiWorkers);
+    const freqIndex = (kpiAccidents * 1_000_000) / safeHours; // IF
+    const sevIndex = (kpiLostDays * 1_000) / safeHours; // IG
+    const incIndex = (kpiAccidents * 1_000) / safeWorkers; // II
+    const avgDuration = kpiAccidents > 0 ? kpiLostDays / kpiAccidents : 0;
+    const status: 'ok' | 'caution' | 'danger' =
+      freqIndex <= 15 ? 'ok' : freqIndex <= 35 ? 'caution' : 'danger';
+    return { freqIndex, sevIndex, incIndex, avgDuration, status };
+  }, [kpiAccidents, kpiLostDays, kpiWorkers, kpiWorkedHours]);
+
+  // ── Estado: Ventilación Laboral (Dec. 351/79 Cap. 11 Art. 65) ───────────
+  const [ventLength, setVentLength] = useState<number>(15);
+  const [ventWidth, setVentWidth] = useState<number>(10);
+  const [ventHeight, setVentHeight] = useState<number>(3.5);
+  const [ventOccupants, setVentOccupants] = useState<number>(18);
+  const [ventActivity, setVentActivity] = useState<'sedentaria' | 'moderada'>('sedentaria');
+
+  const ventilationMetrics = useMemo(() => {
+    const volume = Math.max(1, ventLength * ventWidth * ventHeight);
+    const occupants = Math.max(1, ventOccupants);
+    const cubajePerPerson = volume / occupants;
+
+    // Tabla Art. 65 Dec. 351/79 (m³/h por persona según cubaje disponible)
+    const getFlowPerPerson = (cub: number, act: 'sedentaria' | 'moderada'): number => {
+      if (act === 'sedentaria') {
+        if (cub < 6) return 43;
+        if (cub < 9) return 29;
+        if (cub < 12) return 21;
+        if (cub < 15) return 15;
+        return 12;
+      }
+      if (cub < 6) return 65;
+      if (cub < 9) return 43;
+      if (cub < 12) return 31;
+      if (cub < 15) return 23;
+      return 18;
+    };
+
+    const flowPerPerson = getFlowPerPerson(cubajePerPerson, ventActivity);
+    const totalFlowM3h = flowPerPerson * occupants;
+    const renewalsPerHour = totalFlowM3h / volume;
+    const meetsMinCubaje = cubajePerPerson >= 3;
+    return { volume, cubajePerPerson, flowPerPerson, totalFlowM3h, renewalsPerHour, meetsMinCubaje };
+  }, [ventLength, ventWidth, ventHeight, ventOccupants, ventActivity]);
+
   const switchTab = (tab: CalcTab) => {
     setActiveTab(tab);
     navigate(TAB_META[tab].path, { replace: true });
@@ -228,8 +350,14 @@ export default function PublicCalculators(): React.ReactElement {
             ? '/noise-assessment/new'
             : activeTab === 'thermal'
               ? '/thermal-stress'
-              : '/working-at-height';
-    if (currentUser) {
+              : activeTab === 'extinguishers'
+                ? '/extintores'
+                : activeTab === 'kpis'
+                  ? '/safety-kpis'
+                  : activeTab === 'ventilation'
+                    ? '/ventilation'
+                    : '/working-at-height';
+    if (activeTab === 'extinguishers' || currentUser) {
       navigate(targetRoute);
     } else {
       navigate('/login', { state: { from: targetRoute } });
@@ -254,7 +382,7 @@ export default function PublicCalculators(): React.ReactElement {
         </header>
 
         {/* Selector de Calculadoras */}
-        <nav aria-label="Calculadoras H&S" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+        <nav aria-label="Calculadoras H&S" className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <button
             type="button"
             onClick={() => switchTab('fireload')}
@@ -318,6 +446,45 @@ export default function PublicCalculators(): React.ReactElement {
           >
             <ThermometerSun size={17} />
             <span>Estrés TGBH</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => switchTab('extinguishers')}
+            className={`flex items-center justify-center gap-2 p-3.5 rounded-2xl border font-bold text-xs sm:text-sm transition-all cursor-pointer ${
+              activeTab === 'extinguishers'
+                ? 'bg-red-500/15 border-red-500 text-red-600 dark:text-red-400 shadow-sm'
+                : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-red-500/50'
+            }`}
+          >
+            <Shield size={17} />
+            <span>Extintores 351/79</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => switchTab('kpis')}
+            className={`flex items-center justify-center gap-2 p-3.5 rounded-2xl border font-bold text-xs sm:text-sm transition-all cursor-pointer ${
+              activeTab === 'kpis'
+                ? 'bg-emerald-500/15 border-emerald-500 text-emerald-600 dark:text-emerald-400 shadow-sm'
+                : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-emerald-500/50'
+            }`}
+          >
+            <Activity size={17} />
+            <span>Índices IF / IG</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => switchTab('ventilation')}
+            className={`flex items-center justify-center gap-2 p-3.5 rounded-2xl border font-bold text-xs sm:text-sm transition-all cursor-pointer ${
+              activeTab === 'ventilation'
+                ? 'bg-teal-500/15 border-teal-500 text-teal-600 dark:text-teal-400 shadow-sm'
+                : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-teal-500/50'
+            }`}
+          >
+            <Wind size={17} />
+            <span>Ventilación 351/79</span>
           </button>
         </nav>
 
@@ -1016,7 +1183,329 @@ export default function PublicCalculators(): React.ReactElement {
           </section>
         )}
 
-        {/* CTA Conversión a Plataforma / PRO */}
+        {/* CALCULADORA 6: DOTACIÓN DE EXTINTORES (DEC. 351/79) */}
+        {activeTab === 'extinguishers' && (
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="lg:col-span-7 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl p-5 sm:p-6 space-y-5 shadow-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-extrabold uppercase text-[var(--color-text-muted)] mb-1.5">
+                    Superficie del sector (m²)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={extArea}
+                    onChange={(e) => setExtArea(Math.max(1, Number(e.target.value)))}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-extrabold uppercase text-[var(--color-text-muted)] mb-1.5">
+                    Carga de fuego estimada (kg/m²)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={extFireLoad}
+                    onChange={(e) => setExtFireLoad(Math.max(1, Number(e.target.value)))}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-extrabold uppercase text-[var(--color-text-muted)] mb-1.5">
+                    Nivel de Riesgo (Dec. 351/79)
+                  </label>
+                  <select
+                    value={extRisk}
+                    onChange={(e) => setExtRisk(e.target.value as 'R2' | 'R3' | 'R4')}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-bold"
+                  >
+                    <option value="R2">R2 — Inflamable</option>
+                    <option value="R3">R3 — Muy Combustible</option>
+                    <option value="R4">R4 — Combustible</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-extrabold uppercase text-[var(--color-text-muted)] mb-1.5">
+                    Clase de Fuego predominante
+                  </label>
+                  <select
+                    value={extFireClass}
+                    onChange={(e) => setExtFireClass(e.target.value as 'A' | 'B' | 'ABC')}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-bold"
+                  >
+                    <option value="ABC">Mixto (Clase A + B + C)</option>
+                    <option value="A">Sólidos combustibles (Clase A)</option>
+                    <option value="B">Líquidos inflamables (Clase B)</option>
+                  </select>
+                </div>
+              </div>
+              <p className="text-xs text-[var(--color-text-muted)] m-0">
+                Según Art. 176 del Decreto 351/79, se exige como mínimo <strong>1 matafuego cada 200 m² o fracción</strong>, respetando las distancias máximas de recorrido (20 m para Clase A y 15 m para Clase B).
+              </p>
+            </div>
+
+            <div className="lg:col-span-5 bg-slate-900 text-white rounded-3xl p-6 space-y-5 border border-slate-800 shadow-xl">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-red-400">Dotación Reglamentaria</span>
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-black">
+                  <CheckCircle2 size={14} /> DEC. 351/79
+                </span>
+              </div>
+              <div>
+                <div className="text-4xl font-black text-white">
+                  {extinguisherMetrics.minUnitsByArea}{' '}
+                  <span className="text-lg font-bold text-slate-400">
+                    {extinguisherMetrics.minUnitsByArea === 1 ? 'extintor mínimo' : 'extintores mínimos'}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-400 mt-1 mb-0">
+                  Potencial extintor mínimo requerido: <strong className="text-amber-300">{extinguisherMetrics.recommendedPotential}</strong>
+                </p>
+              </div>
+              <div className="p-4 rounded-2xl bg-slate-800/80 border border-slate-700/60 text-xs space-y-2">
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Distancia máxima a recorrer:</span>
+                  <strong className="text-white">{extinguisherMetrics.maxTravelMeters} metros</strong>
+                </div>
+                <div className="border-t border-slate-700 pt-2">
+                  <span className="text-slate-400 block mb-1">Equipo sugerido:</span>
+                  <strong className="text-emerald-300">{extinguisherMetrics.suggestedUnit}</strong>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* CALCULADORA 7: ÍNDICES DE SINIESTRALIDAD SRT (IF, IG, II) */}
+        {activeTab === 'kpis' && (
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="lg:col-span-7 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl p-5 sm:p-6 space-y-5 shadow-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-extrabold uppercase text-[var(--color-text-muted)] mb-1.5">
+                    Accidentes con baja (período)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={kpiAccidents}
+                    onChange={(e) => setKpiAccidents(Math.max(0, Number(e.target.value)))}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-extrabold uppercase text-[var(--color-text-muted)] mb-1.5">
+                    Días perdidos totales
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={kpiLostDays}
+                    onChange={(e) => setKpiLostDays(Math.max(0, Number(e.target.value)))}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-extrabold uppercase text-[var(--color-text-muted)] mb-1.5">
+                    Dotación promedio (trabajadores)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={kpiWorkers}
+                    onChange={(e) => setKpiWorkers(Math.max(1, Number(e.target.value)))}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-extrabold uppercase text-[var(--color-text-muted)] mb-1.5">
+                    Horas-hombre trabajadas (HHT)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={kpiWorkedHours}
+                    onChange={(e) => setKpiWorkedHours(Math.max(1, Number(e.target.value)))}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-bold"
+                  />
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setKpiWorkedHours(kpiWorkers * 160 * 12)}
+                className="text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 px-3 py-2 rounded-xl border border-blue-500/30 cursor-pointer"
+              >
+                Estimar HHT anual automático ({kpiWorkers} × 160 h × 12 meses = {(kpiWorkers * 1920).toLocaleString('es-AR')} h)
+              </button>
+            </div>
+
+            <div className="lg:col-span-5 bg-slate-900 text-white rounded-3xl p-6 space-y-5 border border-slate-800 shadow-xl">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-400">Indicadores SRT / OIT</span>
+                <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black ${
+                  kpiMetrics.status === 'ok'
+                    ? 'bg-emerald-500/20 text-emerald-300'
+                    : kpiMetrics.status === 'caution'
+                      ? 'bg-amber-500/20 text-amber-300'
+                      : 'bg-rose-500/20 text-rose-300'
+                }`}>
+                  {kpiMetrics.status === 'ok' ? 'BAJA SINIESTRALIDAD' : kpiMetrics.status === 'caution' ? 'ATENCIÓN' : 'ALERTA ALTA'}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="p-3.5 rounded-2xl bg-slate-800/80 border border-slate-700/60">
+                  <div className="text-[11px] text-slate-400 font-bold uppercase">Frecuencia (IF)</div>
+                  <div className="text-2xl font-black text-white mt-0.5">{kpiMetrics.freqIndex.toFixed(2)}</div>
+                </div>
+                <div className="p-3.5 rounded-2xl bg-slate-800/80 border border-slate-700/60">
+                  <div className="text-[11px] text-slate-400 font-bold uppercase">Gravedad (IG)</div>
+                  <div className="text-2xl font-black text-white mt-0.5">{kpiMetrics.sevIndex.toFixed(2)}</div>
+                </div>
+                <div className="p-3.5 rounded-2xl bg-slate-800/80 border border-slate-700/60">
+                  <div className="text-[11px] text-slate-400 font-bold uppercase">Incidencia (II ‰)</div>
+                  <div className="text-2xl font-black text-emerald-300 mt-0.5">{kpiMetrics.incIndex.toFixed(1)}</div>
+                </div>
+                <div className="p-3.5 rounded-2xl bg-slate-800/80 border border-slate-700/60">
+                  <div className="text-[11px] text-slate-400 font-bold uppercase">Duración Media</div>
+                  <div className="text-2xl font-black text-amber-300 mt-0.5">{kpiMetrics.avgDuration.toFixed(1)} d</div>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* CALCULADORA 8: VENTILACIÓN LABORAL (DEC. 351/79 CAP. 11) */}
+        {activeTab === 'ventilation' && (
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="lg:col-span-7 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl p-5 sm:p-6 space-y-5 shadow-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-extrabold uppercase text-[var(--color-text-muted)] mb-1.5">Largo (m)</label>
+                  <input
+                    type="number"
+                    min={1}
+                    step={0.5}
+                    value={ventLength}
+                    onChange={(e) => setVentLength(Math.max(1, Number(e.target.value)))}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-extrabold uppercase text-[var(--color-text-muted)] mb-1.5">Ancho (m)</label>
+                  <input
+                    type="number"
+                    min={1}
+                    step={0.5}
+                    value={ventWidth}
+                    onChange={(e) => setVentWidth(Math.max(1, Number(e.target.value)))}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-extrabold uppercase text-[var(--color-text-muted)] mb-1.5">Altura (m)</label>
+                  <input
+                    type="number"
+                    min={2}
+                    step={0.1}
+                    value={ventHeight}
+                    onChange={(e) => setVentHeight(Math.max(1, Number(e.target.value)))}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-bold"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-extrabold uppercase text-[var(--color-text-muted)] mb-1.5">Ocupantes simultáneos</label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={ventOccupants}
+                    onChange={(e) => setVentOccupants(Math.max(1, Number(e.target.value)))}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-extrabold uppercase text-[var(--color-text-muted)] mb-1.5">Tipo de actividad (Art. 65)</label>
+                  <select
+                    value={ventActivity}
+                    onChange={(e) => setVentActivity(e.target.value as 'sedentaria' | 'moderada')}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-bold"
+                  >
+                    <option value="sedentaria">Actividad sedentaria (oficina / liviana)</option>
+                    <option value="moderada">Actividad moderada (taller / planta)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 bg-slate-900 text-white rounded-3xl p-6 space-y-5 border border-slate-800 shadow-xl">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-teal-400">Caudal Mínimo Art. 65</span>
+                <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-black ${
+                  ventilationMetrics.meetsMinCubaje ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'
+                }`}>
+                  {ventilationMetrics.meetsMinCubaje ? 'CUBAJE OK' : 'CUBAJE < 3 m³/PERS'}
+                </span>
+              </div>
+              <div>
+                <div className="text-4xl font-black text-white">
+                  {Math.round(ventilationMetrics.totalFlowM3h).toLocaleString('es-AR')}{' '}
+                  <span className="text-lg font-bold text-slate-400">m³/h</span>
+                </div>
+                <p className="text-xs text-slate-400 mt-1 mb-0">
+                  Equivale a <strong className="text-teal-300">{ventilationMetrics.renewalsPerHour.toFixed(2)} renovaciones/hora</strong>
+                </p>
+              </div>
+              <div className="p-4 rounded-2xl bg-slate-800/80 border border-slate-700/60 text-xs space-y-2">
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Volumen del local:</span>
+                  <strong className="text-white">{ventilationMetrics.volume.toFixed(1)} m³</strong>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Cubaje por persona:</span>
+                  <strong className="text-white">{ventilationMetrics.cubajePerPerson.toFixed(1)} m³/pers</strong>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Aire limpio requerido por persona:</span>
+                  <strong className="text-emerald-300">{ventilationMetrics.flowPerPerson} m³/h</strong>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Módulos de Prueba Gratis sin publicidad */}
+        <section className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl p-5 sm:p-6 space-y-3">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <span className="text-[11px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                Probá la app sin publicidad
+              </span>
+              <h3 className="text-base sm:text-lg font-black text-[var(--color-text)] m-0">
+                4 módulos completos abiertos para que recorras y cargues tus datos gratis
+              </h3>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            {[
+              { label: 'ATS (Trabajo Seguro)', to: '/ats' },
+              { label: 'Control EPP 299/11', to: '/ppe-tracker' },
+              { label: 'Matafuegos / Extintores', to: '/extintores' },
+              { label: 'Checklists de Campo', to: '/checklists' },
+            ].map((mod) => (
+              <button
+                key={mod.to}
+                type="button"
+                onClick={() => navigate(mod.to)}
+                className="p-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-extrabold text-xs sm:text-sm text-center transition-all cursor-pointer"
+              >
+                {mod.label} →
+              </button>
+            ))}
+          </div>
+        </section>
         <section className="rounded-3xl bg-gradient-to-r from-blue-600 to-indigo-700 text-white p-6 sm:p-8 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
             <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-blue-100">

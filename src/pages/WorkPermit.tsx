@@ -638,6 +638,7 @@ export default function WorkPermit(): React.ReactElement | null {
             title="Permisos de Trabajo"
             subtitle="Gestión de Tareas Críticas y Permisos Especiales (Res. 311/03 / SRT)"
             icon={<ShieldCheck size={32} color="#ffffff" />}
+            logoSrc="/logos/permisos-trabajo.png"
             color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)"
           />
 
@@ -853,6 +854,7 @@ export default function WorkPermit(): React.ReactElement | null {
           title={editData ? 'Editar Permiso de Trabajo' : 'Nuevo Permiso de Trabajo'}
           subtitle="Gestión de Riesgos Especiales"
           icon={<ShieldCheck size={32} color="#ffffff" />}
+          logoSrc="/logos/permisos-trabajo.png"
           color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)" />
           
                         <div className="flex justify-between items-center flex-wrap gap-3 mt-4">

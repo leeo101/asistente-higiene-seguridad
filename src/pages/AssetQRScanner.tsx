@@ -124,7 +124,7 @@ export default function AssetQRScanner() {
   // Bloqueo PRO — solo usuarios con suscripción activa pueden usar el Escáner QR
   useEffect(() => {
     if (!loading && !isPro) {
-      window.dispatchEvent(new CustomEvent('show-paywall'));
+      window.dispatchEvent(new CustomEvent('show-paywall', { detail: { reason: 'module' } }));
       navigate('/');
     }
   }, [isPro, loading, navigate]);
@@ -950,6 +950,7 @@ export default function AssetQRScanner() {
           subtitle="Etiquetado inteligente QR/NFC, auditoría rápida en terreno y trazabilidad de inspecciones para equipos críticos"
           badge="ISO 55001 · Ley 19.587 · Control de Activos"
           icon={<QrCode size={36} color="#ffffff" />}
+          logoSrc="/logos/escaner-qr.png"
           gradient="linear-gradient(135deg, #047857 0%, #0d9488 50%, #0284c7 100%)"
         />
 

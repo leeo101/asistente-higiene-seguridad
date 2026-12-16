@@ -41,7 +41,7 @@ export default function ForkliftInspectionPdf({
     <div className="w-[100%] flex justify-center">
       <div
         id={customId}
-        className="pdf-container print-area w-[100%] max-w-[210mm] min-h-[297mm] p-[6mm_10mm] bg-[#ffffff] text-[#1e293b] box-shadow-none rounded-[8px] box-sizing-[border-box] m-[0_auto] text-[9pt] border-t-4 border-amber-600"
+        className="pdf-container print-area w-[100%] max-w-[210mm] min-h-[297mm] p-[6mm_10mm] bg-[#ffffff] text-[#1e293b] box-shadow-none rounded-[6px] box-sizing-[border-box] m-[0_auto] text-[9pt] border-t-4 border-[#0f172a]"
       >
         <style type="text/css" media="print">
           {`
@@ -65,7 +65,7 @@ export default function ForkliftInspectionPdf({
               padding: 0 !important; 
               width: 100% !important; 
               max-width: none !important; 
-              border-top: 4px solid #d97706 !important; 
+              border-top: 4px solid #0f172a !important; 
               border-radius: 0 !important; 
               min-height: 0 !important; 
               height: auto !important; 
@@ -230,7 +230,7 @@ export default function ForkliftInspectionPdf({
               </h3>
             </div>
             <span className="text-[6.2pt] font-mono text-slate-500 font-bold">
-              15 PUNTOS DE CONTROL REGISTRADOS
+              {DAILY_INSPECTION_ITEMS.length} PUNTOS DE CONTROL REGISTRADOS
             </span>
           </div>
 

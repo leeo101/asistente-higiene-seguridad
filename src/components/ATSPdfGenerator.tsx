@@ -53,15 +53,15 @@ interface ATSPdfGeneratorProps {
   pdfElementId?: string;
 }
 
-const EPP_LABELS: Record<string, { label: string; norm: string; icon: string }> = {
-  casco: { label: 'Casco de Seguridad', norm: 'IRAM 3620', icon: '🪖' },
-  guantes: { label: 'Guantes de Protección', norm: 'IRAM 3607', icon: '🧤' },
-  anteojos: { label: 'Protección Ocular', norm: 'IRAM 3630', icon: '🥽' },
-  auditiva: { label: 'Protección Auditiva', norm: 'IRAM 4060', icon: '🎧' },
-  arnes: { label: 'Arnés Cuerpo Completo', norm: 'IRAM 3622-1', icon: '🧗' },
-  calzado: { label: 'Calzado de Seguridad', norm: 'IRAM 3610', icon: '🥾' },
-  respiratoria: { label: 'Protección Respiratoria', norm: 'IRAM 3648', icon: '😷' },
-  chaleco: { label: 'Chaleco Reflectivo', norm: 'EN ISO 20471', icon: '🦺' }
+const EPP_LABELS: Record<string, { label: string; norm: string; code: string }> = {
+  casco: { label: 'Casco de Seguridad', norm: 'IRAM 3620', code: 'EPP-01' },
+  guantes: { label: 'Guantes de Protección', norm: 'IRAM 3607', code: 'EPP-02' },
+  anteojos: { label: 'Protección Ocular', norm: 'IRAM 3630', code: 'EPP-03' },
+  auditiva: { label: 'Protección Auditiva', norm: 'IRAM 4060', code: 'EPP-04' },
+  arnes: { label: 'Arnés Cuerpo Completo', norm: 'IRAM 3622-1', code: 'EPP-05' },
+  calzado: { label: 'Calzado de Seguridad', norm: 'IRAM 3610', code: 'EPP-06' },
+  respiratoria: { label: 'Protección Respiratoria', norm: 'IRAM 3648', code: 'EPP-07' },
+  chaleco: { label: 'Chaleco Reflectivo', norm: 'EN ISO 20471', code: 'EPP-08' }
 };
 
 function formatDate(fecha?: string): string {
@@ -114,12 +114,12 @@ const B: React.CSSProperties = {
 
 const secNum: React.CSSProperties = {
   ...B,
-  width: '22px',
-  height: '22px',
-  borderRadius: '6px',
-  fontSize: '11px',
-  backgroundColor: '#1d4ed8',
-  color: '#ffffff',
+  width: '20px',
+  height: '20px',
+  borderRadius: '4px',
+  fontSize: '10px',
+  backgroundColor: '#0f172a',
+  color: '#f59e0b',
   flexShrink: 0
 };
 
@@ -198,14 +198,14 @@ export default function ATSPdfGenerator({
   );
   const requiresPT = hasCritRisk || hasHighRisk || matchesKeyword;
 
-  const riskBg = hasCritRisk ? '#881337' : hasHighRisk ? '#b91c1c' : hasMedRisk ? '#d97706' : '#059669';
+  const riskBg = hasCritRisk ? '#881337' : hasHighRisk ? '#b91c1c' : hasMedRisk ? '#d97706' : '#16a34a';
   const riskLabel = hasCritRisk
-    ? '🛑 RIESGO CRÍTICO (REQUIERE PTAR)'
+    ? 'RIESGO CRÍTICO (REQUIERE PTAR)'
     : hasHighRisk
-    ? '⚠️ RIESGO ALTO (REQUIERE PTAR)'
+    ? 'RIESGO ALTO (REQUIERE PTAR)'
     : hasMedRisk
-    ? '🟡 RIESGO MEDIO'
-    : '🟢 RIESGO BAJO';
+    ? 'RIESGO MEDIO'
+    : 'RIESGO BAJO';
 
   let n = 1;
   const nEpps = epps.length > 0 ? n++ : null;
@@ -234,14 +234,14 @@ export default function ATSPdfGenerator({
           .print-area { box-shadow:none!important; margin:0!important; padding:0!important; width:100%!important; max-width:none!important; border:none!important; border-radius:0!important; }
         `}</style>
 
-        {/* Barra Tricolor Institucional de Seguridad */}
+        {/* Barra Técnica Superior */}
         <div
           style={{
-            height: '8px',
+            height: '4px',
             width: '100%',
-            borderRadius: '999px',
             marginBottom: '1rem',
-            background: 'linear-gradient(90deg, #1e3a8a 0%, #2563eb 35%, #f59e0b 70%, #059669 100%)'
+            backgroundColor: '#0f172a',
+            borderBottom: '2px solid #f59e0b'
           }}
         />
 
@@ -262,67 +262,39 @@ export default function ATSPdfGenerator({
 
         {/* Resumen Ejecutivo / Métricas de Control (KPIs) */}
         <div style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }} className="grid grid-cols-4 gap-2 mb-4">
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-800 flex items-center justify-center font-black text-sm shrink-0">
-              📋
-            </div>
-            <div>
-              <div className="text-[9px] font-black text-slate-500 uppercase">Secuencia</div>
-              <div className="text-sm font-black text-slate-900">{tareas.length} Pasos</div>
-            </div>
+          <div className="bg-slate-50 border border-slate-200 rounded-md p-2.5">
+            <div className="font-mono text-[8.5px] font-bold text-slate-500 uppercase tracking-wider">Secuencia</div>
+            <div className="text-sm font-black text-slate-900 mt-0.5">{tareas.length} Pasos</div>
           </div>
 
           <div
-            className={`border rounded-xl p-2.5 flex items-center gap-2.5 ${
+            className={`border rounded-md p-2.5 ${
               hasCritRisk
                 ? 'bg-rose-50 border-rose-300'
                 : hasHighRisk
                 ? 'bg-amber-50 border-amber-300'
-                : 'bg-emerald-50/60 border-emerald-200'
+                : 'bg-slate-50 border-slate-200'
             }`}
           >
+            <div className="font-mono text-[8.5px] font-bold text-slate-500 uppercase tracking-wider">Nivel Máximo</div>
             <div
-              className={`w-8 h-8 rounded-lg flex items-center justify-center font-black text-sm shrink-0 ${
-                hasCritRisk
-                  ? 'bg-rose-700 text-white'
-                  : hasHighRisk
-                  ? 'bg-amber-500 text-white'
-                  : 'bg-emerald-600 text-white'
+              className={`text-sm font-black mt-0.5 ${
+                hasCritRisk ? 'text-rose-800' : hasHighRisk ? 'text-amber-800' : 'text-emerald-700'
               }`}
             >
-              {hasCritRisk ? '🛑' : hasHighRisk ? '⚠️' : '✓'}
-            </div>
-            <div>
-              <div className="text-[9px] font-black text-slate-500 uppercase">Nivel Máximo</div>
-              <div
-                className={`text-sm font-black ${
-                  hasCritRisk ? 'text-rose-800' : hasHighRisk ? 'text-amber-800' : 'text-emerald-800'
-                }`}
-              >
-                {hasCritRisk ? 'Crítico (PTAR)' : hasHighRisk ? 'Alto Riesgo' : hasMedRisk ? 'Medio' : 'Bajo'}
-              </div>
+              {hasCritRisk ? 'Crítico (PTAR)' : hasHighRisk ? 'Alto Riesgo' : hasMedRisk ? 'Medio' : 'Bajo'}
             </div>
           </div>
 
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-800 flex items-center justify-center font-black text-sm shrink-0">
-              🛡️
-            </div>
-            <div>
-              <div className="text-[9px] font-black text-slate-500 uppercase">EPPs Exigidos</div>
-              <div className="text-sm font-black text-slate-900">{epps.length} Elementos</div>
-            </div>
+          <div className="bg-slate-50 border border-slate-200 rounded-md p-2.5">
+            <div className="font-mono text-[8.5px] font-bold text-slate-500 uppercase tracking-wider">EPPs Exigidos</div>
+            <div className="text-sm font-black text-slate-900 mt-0.5">{epps.length} Elementos</div>
           </div>
 
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-black text-sm shrink-0">
-              👥
-            </div>
-            <div>
-              <div className="text-[9px] font-black text-slate-500 uppercase">Cuadrilla</div>
-              <div className="text-sm font-black text-slate-900">
-                {trabajadores.length > 0 ? `${trabajadores.length} Operarios` : 'Acreditada'}
-              </div>
+          <div className="bg-slate-50 border border-slate-200 rounded-md p-2.5">
+            <div className="font-mono text-[8.5px] font-bold text-slate-500 uppercase tracking-wider">Cuadrilla</div>
+            <div className="text-sm font-black text-slate-900 mt-0.5">
+              {trabajadores.length > 0 ? `${trabajadores.length} Operarios` : 'Acreditada'}
             </div>
           </div>
         </div>
@@ -442,9 +414,9 @@ export default function ATSPdfGenerator({
         {requiresPT && (
           <div
             style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
-            className="mb-4 p-2.5 bg-rose-600 text-white font-black text-[11px] rounded-xl text-center uppercase tracking-wider shadow-2xs border-2 border-rose-800 flex items-center justify-center gap-2"
+            className="mb-4 p-2.5 bg-rose-700 text-white font-black text-[10.5px] rounded-md text-center uppercase tracking-wider border border-rose-900"
           >
-            🛑 ATENCIÓN: TAREA CON CONDICIÓN CRÍTICA — REQUIERE PERMISO DE TRABAJO DE ALTO RIESGO (PTAR) ADJUNTO
+            ATENCIÓN: TAREA CON CONDICIÓN CRÍTICA — REQUIERE PERMISO DE TRABAJO DE ALTO RIESGO (PTAR) ADJUNTO
           </div>
         )}
 
@@ -460,23 +432,20 @@ export default function ATSPdfGenerator({
               </div>
               <span className="text-[9px] font-extrabold text-slate-500 uppercase">Certificación Sello &quot;S&quot;</span>
             </div>
-            <div className="grid grid-cols-4 gap-2 p-2.5 bg-slate-50 border border-slate-300 rounded-xl">
+            <div className="grid grid-cols-4 gap-2 p-2.5 bg-slate-50 border border-slate-300 rounded-md">
               {epps.map((epp, idx) => {
                 const info = EPP_LABELS[String(epp).toLowerCase()] || {
                   label: String(epp).toUpperCase(),
                   norm: 'Res. SRT 299/11',
-                  icon: '🛡️'
+                  code: 'EPP'
                 };
                 return (
                   <div
                     key={idx}
-                    className="flex items-center gap-2 p-2 rounded-lg bg-white border border-blue-200"
+                    className="p-2 rounded bg-white border border-slate-200"
                   >
-                    <span className="text-sm shrink-0">{info.icon}</span>
-                    <div className="min-w-0">
-                      <div className="text-[10px] font-black text-slate-900 leading-tight">{info.label}</div>
-                      <div className="text-[8px] font-bold text-blue-700 uppercase">{info.norm}</div>
-                    </div>
+                    <div className="font-mono text-[8px] font-bold text-slate-500 uppercase">{info.norm}</div>
+                    <div className="text-[10px] font-black text-slate-900 leading-tight mt-0.5">{info.label}</div>
                   </div>
                 );
               })}
@@ -557,9 +526,9 @@ export default function ATSPdfGenerator({
                     <div className="text-xs font-bold text-slate-800 leading-snug">
                       <div>{t.control || '—'}</div>
                       {t.normativa && (
-                        <div className="text-[9.5px] font-bold text-blue-800 mt-1 flex items-center gap-1">
-                          <span className="bg-blue-100 text-blue-900 px-1.5 py-0.5 rounded text-[8.5px] font-black uppercase tracking-wider">
-                            ⚖️ Norma
+                        <div className="text-[9.5px] font-bold text-slate-700 mt-1 flex items-center gap-1">
+                          <span className="bg-slate-100 border border-slate-300 text-slate-800 px-1.5 py-0.5 rounded font-mono text-[8px] font-bold uppercase tracking-wider">
+                            NORMA
                           </span>
                           <span>{t.normativa}</span>
                         </div>
@@ -693,8 +662,8 @@ export default function ATSPdfGenerator({
                   <div className="h-44 w-full overflow-hidden bg-slate-900">
                     <img src={foto} alt={`Evidencia ${idx + 1}`} className="w-full h-full object-cover" />
                   </div>
-                  <div className="px-3 py-1.5 bg-slate-100 border-t border-slate-200 flex items-center justify-between text-[9px] font-black text-slate-600 uppercase">
-                    <span>📸 Evidencia Fotográfica #{idx + 1}</span>
+                  <div className="px-3 py-1.5 bg-slate-100 border-t border-slate-200 flex items-center justify-between font-mono text-[9px] font-bold text-slate-600 uppercase">
+                    <span>Evidencia Fotográfica #{idx + 1}</span>
                     <span>Fecha: {formatDate(data.fecha)}</span>
                   </div>
                 </div>
@@ -707,27 +676,27 @@ export default function ATSPdfGenerator({
         {equiposEmergencia.length > 0 && (
           <div style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }} className="mb-5">
             <div className="flex items-center gap-2 mb-2 pb-1 border-b-2 border-slate-800">
-              <span style={{ ...secNum, backgroundColor: '#b91c1c' }}>{nEmerg || '🧯'}</span>
+              <span style={{ ...secNum, backgroundColor: '#b91c1c', color: '#ffffff' }}>{nEmerg || 'E'}</span>
               <h3 className="text-xs font-black text-slate-900 m-0 uppercase tracking-wider">
                 EQUIPOS DE EMERGENCIA, CONTENCIÓN Y RESPUESTA EN ZONA
               </h3>
             </div>
-            <div className="flex flex-wrap gap-2 p-3 bg-rose-50/70 border border-rose-200 rounded-xl">
+            <div className="flex flex-wrap gap-2 p-3 bg-slate-50 border border-slate-300 rounded-md">
               {equiposEmergencia.map((eq: string, idx: number) => (
                 <span
                   key={idx}
                   style={{
                     ...B,
-                    backgroundColor: '#fee2e2',
-                    color: '#7f1d1d',
-                    border: '1px solid #fca5a5',
-                    padding: '5px 12px',
-                    borderRadius: '8px',
-                    fontSize: '10.5px',
+                    backgroundColor: '#ffffff',
+                    color: '#0f172a',
+                    border: '1px solid #cbd5e1',
+                    padding: '4px 10px',
+                    borderRadius: '4px',
+                    fontSize: '10px',
                     gap: '4px'
                   }}
                 >
-                  🧯 {eq}
+                  {eq}
                 </span>
               ))}
             </div>
@@ -739,7 +708,7 @@ export default function ATSPdfGenerator({
           <div style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }} className="mt-5 mb-5">
             <div className="flex items-center justify-between gap-2 mb-2 pb-1 border-b-2 border-slate-800">
               <div className="flex items-center gap-2">
-                <span style={{ ...secNum, backgroundColor: '#1e3a8a' }}>{nWorkers || '👥'}</span>
+                <span style={secNum}>{nWorkers || 'N'}</span>
                 <h3 className="text-xs font-black text-slate-900 m-0 uppercase tracking-wider">
                   NÓMINA DE CUADRILLA NOTIFICADA Y AUTORIZADA (CHARLA PREVIA 5 MIN)
                 </h3>

@@ -1,12 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
-  X, Zap, BarChart3, ClipboardCheck, ChevronRight, Sparkles, TrendingUp,
-  Volume2, Search, Settings, HelpCircle, Lock,
-  FileText, ShieldCheck, KeySquare, Send,
-  Camera, AlertCircle, PhoneCall, HeartPulse,
-  Activity, Mic, MicOff, Contact, QrCode, CreditCard, Award, Layers, ArrowRight } from
-'lucide-react';
+  X, BarChart3, ClipboardCheck, ChevronRight,
+  ShieldCheck, KeySquare, Send,
+  Camera, AlertCircle, Activity, Mic, QrCode, Layers, ArrowRight
+} from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { usePaywall } from '../hooks/usePaywall';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -30,12 +28,11 @@ export default function FloatingAssistant() {
   const [safetyScore, setSafetyScore] = useState(0);
   const [chatInput, setChatInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
-  const [freeQueriesUsed, setFreeQueriesUsed] = useState(0);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
-  // Tipado de mensajes con timestamp y modulos
   interface Message {
     role: 'ai' | 'user';
     text: string;
@@ -48,14 +45,14 @@ export default function FloatingAssistant() {
       const trimmed = line.trim();
       if (trimmed.startsWith('## ')) {
         return (
-          <div key={idx} className="font-extrabold text-[0.92rem] text-[var(--color-primary)] mt-2 mb-1">
+          <div key={idx} className="font-bold text-xs uppercase tracking-wider text-[var(--color-text)] mt-2 mb-1">
             {trimmed.replace('## ', '')}
           </div>
         );
       }
       if (trimmed.startsWith('### ')) {
         return (
-          <div key={idx} className="font-bold text-[0.88rem] text-[var(--color-text)] mt-1.5 mb-0.5">
+          <div key={idx} className="font-semibold text-xs text-[var(--color-text)] mt-1.5 mb-0.5">
             {trimmed.replace('### ', '')}
           </div>
         );
@@ -83,49 +80,44 @@ export default function FloatingAssistant() {
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        // Limpiar mensajes de más de 24 horas al cargar
         const dayInMs = 24 * 60 * 60 * 1000;
         const now = Date.now();
-        return parsed.filter((m: Message) => now - m.timestamp < dayInMs);
-      } catch (e) {
-        return [{ role: 'ai', text: '¡Hola! ¿En qué puedo ayudarte con la seguridad hoy?', timestamp: Date.now() }];
-      }
+        const valid = parsed.filter((m: Message) => now - m.timestamp < dayInMs);
+        if (valid.length > 0) return valid;
+      } catch {}
     }
-    return [{ role: 'ai', text: '¡Hola! ¿En qué puedo ayudarte con la seguridad hoy?', timestamp: Date.now() }];
+    return [{ role: 'ai', text: 'Hola. ¿En qué consulta técnica de Higiene y Seguridad te ayudo hoy?', timestamp: Date.now() }];
   });
 
-  // Guardar mensajes y limpiar antiguos periódicamente
   useEffect(() => {
     const dayInMs = 24 * 60 * 60 * 1000;
     const now = Date.now();
     const filtered = messages.filter((m) => now - m.timestamp < dayInMs);
-
-    // Si se filtraron mensajes, actualizamos el estado
     if (filtered.length !== messages.length) {
       setMessages(filtered);
     }
-
-    localStorage.setItem('ai_assistant_messages', JSON.stringify(filtered));
+    try {
+      localStorage.setItem('ai_assistant_messages', JSON.stringify(filtered));
+    } catch {}
   }, [messages]);
 
-  // Calcular un "Safety Pulse" (Score) basado en datos locales
   useEffect(() => {
     const calculateScore = () => {
       const keys = [
-      'ats_history', 'inspections_history',
-      'work_permits_history', 'ehs_audits_db',
-      'loto_procedures_db'];
-
+        'ats_history',
+        'inspections_history',
+        'work_permits_history',
+        'ehs_audits_db',
+        'loto_procedures_db'
+      ];
       let totalRecords = 0;
       keys.forEach((k) => {
         const data = localStorage.getItem(k);
         const records = safeJsonParse<any[]>(data, []);
         if (Array.isArray(records)) totalRecords += records.length;
       });
-
-      // Lógica simple de score: cada registro suma, capeado en 100
-      const score = Math.min(Math.round(totalRecords / 50 * 100), 100);
-      setSafetyScore(score || 15); // Base de 15%
+      const score = Math.min(Math.round((totalRecords / 50) * 100), 100);
+      setSafetyScore(score || 15);
     };
 
     calculateScore();
@@ -133,7 +125,6 @@ export default function FloatingAssistant() {
     return () => window.removeEventListener('storage', calculateScore);
   }, []);
 
-  // Scroll automático en chat
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth <= 768);
     handleResize();
@@ -147,10 +138,14 @@ export default function FloatingAssistant() {
     }
   }, [messages, activeTab]);
 
-  // Cerrar al hacer clic fuera y bloquear scroll en móvil
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (
+        menuRef.current &&
+        !menuRef.current.contains(target) &&
+        (!triggerRef.current || !triggerRef.current.contains(target))
+      ) {
         setIsOpen(false);
       }
     };
@@ -173,32 +168,34 @@ export default function FloatingAssistant() {
     };
   }, [isOpen, isMobile]);
 
-  const toggleAssistant = () => setIsOpen(!isOpen);
+  const toggleAssistant = () => setIsOpen((prev) => !prev);
 
   const handleSOS = () => {
-    setMessages((prev) => [...prev,
-    { role: 'user', text: '🚨 ¡AUXILIO! EMERGENCIA DETECTADA', timestamp: Date.now() },
-    { role: 'ai', text: '⚠️ PROTOCOLO DE EMERGENCIA ACTIVADO\n\n1. Mantené la calma.\n2. Llamá al 911 (Emergencias).\n3. No muevas al herido si sospechás lesión de columna.\n4. Si hay fuego, evacuar por las salidas señalizadas.\n\n¿Qué tipo de emergencia es? (Incendio, Accidente, Derrame)', timestamp: Date.now() }]
-    );
+    setMessages((prev) => [
+      ...prev,
+      { role: 'user', text: 'EMERGENCIA DETECTADA — ACTIVAR PROTOCOLO S.O.S', timestamp: Date.now() },
+      {
+        role: 'ai',
+        text: 'PROTOCOLO DE EMERGENCIA ACTIVADO\n\n1. Mantené la calma y asegurá la escena.\n2. Llamá al 911 / Emergencias Médicas (107) / Bomberos (100).\n3. No muevas al herido si sospechás lesión de columna.\n4. Si hay fuego o fuga, evacuá hacia el punto de encuentro.\n\nIndicá el tipo de emergencia (Incendio, Accidente, Derrame).',
+        timestamp: Date.now()
+      }
+    ]);
     setActiveTab('chat');
-    toast.error('Protocolo S.O.S Activado', { icon: '🚨', duration: 5000 });
+    toast.error('Protocolo S.O.S activado', { duration: 4000 });
   };
 
   const handlePhotoAnalysis = () => {
     if (!isPro) {
-      toast.error('Análisis Visual con IA es una función PRO 💎');
-      navigate('/subscribe');
+      window.dispatchEvent(new CustomEvent('show-paywall', { detail: { reason: 'ai' } }));
       return;
     }
     setIsOpen(false);
-    toast.success('Abriendo Cámara de Visión IA real...');
     navigate('/ai-general-camera');
   };
 
   const handleVoiceDictation = () => {
     if (!isPro) {
-      toast.error('Dictado de Campo con IA es una función PRO 💎');
-      navigate('/subscribe');
+      window.dispatchEvent(new CustomEvent('show-paywall', { detail: { reason: 'ai' } }));
       return;
     }
     const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -212,7 +209,7 @@ export default function FloatingAssistant() {
       recognition.interimResults = false;
       recognition.maxAlternatives = 1;
       setIsListening(true);
-      toast('🎤 Escuchando dictado en español...', { id: 'voice-assistant' });
+      toast('Escuchando dictado en español...', { id: 'voice-assistant' });
       recognition.onresult = (event: any) => {
         const transcript = event?.results?.[0]?.[0]?.transcript?.trim();
         setIsListening(false);
@@ -237,24 +234,23 @@ export default function FloatingAssistant() {
 
   const handleWeeklyReport = () => {
     if (!isPro) {
-      toast.error('Los Reportes Gerenciales IA son una función PRO 💎');
-      navigate('/subscribe');
+      window.dispatchEvent(new CustomEvent('show-paywall', { detail: { reason: 'ai' } }));
       return;
     }
 
-    toast.loading('Escaneando base de datos semanal...', { id: 'report' });
+    toast.loading('Escaneando actividad semanal...', { id: 'report' });
 
     setTimeout(() => {
-      // Lógica de escaneo real de localStorage
       const atsCount = safeGetLocalStorage<any[]>('ats_history', []).length;
       const accidentCount = safeGetLocalStorage<any[]>('accident_history', []).length;
       const inspCount = safeGetLocalStorage<any[]>('inspections_history', []).length;
 
-      const reportText = `📊 REPORTE GERENCIAL SEMANAL (IA)\n\n• Gestión: ${atsCount} ATS generados.\n• Control: ${inspCount} Inspecciones realizadas.\n• Seguridad: ${accidentCount} Accidentes reportados.\n\n💡 CONCLUSIÓN IA: "La actividad preventiva es estable. Se recomienda reforzar la supervisión en tareas de altura debido al incremento de ATS en dicha categoría."\n\n¿Querés que exporte este resumen a PDF comercial?`;
+      const reportText = `## RESUMEN OPERATIVO SEMANAL\n\n• **ATS generados:** ${atsCount}\n• **Inspecciones registradas:** ${inspCount}\n• **Accidentes reportados:** ${accidentCount}\n\n**Recomendación técnica:** Revisar vencimientos de extintores y capacitaciones pendientes antes del cierre mensual.`;
 
       setMessages((prev) => [...prev, { role: 'ai', text: reportText, timestamp: Date.now() }]);
-      toast.success('Reporte generado', { id: 'report' });
-    }, 2000);
+      setActiveTab('chat');
+      toast.success('Resumen generado', { id: 'report' });
+    }, 600);
   };
 
   const handleSendMessage = async (e?: React.FormEvent) => {
@@ -262,8 +258,7 @@ export default function FloatingAssistant() {
     if (!chatInput.trim() || isTyping) return;
 
     if (!isPro) {
-      toast.error('El Asistente Virtual IA es exclusivo para suscripciones PRO 💎', { duration: 5000 });
-      navigate('/subscribe');
+      window.dispatchEvent(new CustomEvent('show-paywall', { detail: { reason: 'ai' } }));
       return;
     }
 
@@ -280,8 +275,8 @@ export default function FloatingAssistant() {
         } catch {
           try {
             token = await auth.currentUser.getIdToken(true);
-          } catch (e) {
-            console.warn('[FloatingAssistant] Error obteniendo token:', e);
+          } catch (err) {
+            console.warn('[FloatingAssistant] Error obteniendo token:', err);
           }
         }
       }
@@ -292,24 +287,18 @@ export default function FloatingAssistant() {
         isChat: true
       });
 
-      const executeRequest = async (authToken: string) => {
-        return await apiFetch('/api/ai-advisor', {
+      let rawData: any = {};
+      try {
+        const response = await apiFetch('/api/ai-advisor', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${authToken}`
+            Authorization: `Bearer ${token}`
           },
           body: payload
         });
-      };
-
-      let rawData: any = {};
-      try {
-        let response = await executeRequest(token);
         if (response.ok) {
           rawData = await response.json().catch(() => ({}));
-        } else {
-          rawData = {};
         }
       } catch {
         rawData = {};
@@ -320,41 +309,45 @@ export default function FloatingAssistant() {
       let aiText = data.chatResponse;
       if (!aiText) {
         const parts: string[] = [];
-        if (data.task) parts.push(`📋 **${data.task}**`);
+        if (data.task) parts.push(`## ${data.task}`);
         if (data.planDeAccion?.length) {
-          parts.push(`🚀 **Plan de Acción Sugerido:**\n` + data.planDeAccion.map((p: string, i: number) => `${i + 1}. ${p}`).join('\n'));
+          parts.push(`**Plan de Acción Sugerido:**\n` + data.planDeAccion.map((p: string, i: number) => `${i + 1}. ${p}`).join('\n'));
         }
         if (data.riesgos?.length) {
-          parts.push(`🚨 **Riesgos Principales:**\n` + data.riesgos.map((r: string) => `• ${r}`).join('\n'));
+          parts.push(`**Riesgos Principales:**\n` + data.riesgos.map((r: string) => `• ${r}`).join('\n'));
         }
         if (data.epp?.length) {
-          parts.push(`🛡️ **EPP y Equipamiento:**\n` + data.epp.map((e: string) => `• ${e}`).join('\n'));
+          parts.push(`**EPP y Equipamiento:**\n` + data.epp.map((ep: string) => `• ${ep}`).join('\n'));
         }
         if (data.recomendaciones?.length) {
-          parts.push(`💡 **Medidas Preventivas:**\n` + data.recomendaciones.map((rec: string) => `• ${rec}`).join('\n'));
+          parts.push(`**Medidas Preventivas:**\n` + data.recomendaciones.map((rec: string) => `• ${rec}`).join('\n'));
         }
         if (data.normativa?.length) {
-          parts.push(`⚖️ **Marco Legal:**\n` + data.normativa.map((n: string) => `• ${n}`).join('\n'));
+          parts.push(`**Marco Legal:**\n` + data.normativa.map((n: string) => `• ${n}`).join('\n'));
         }
-        aiText = parts.join('\n\n') || (data.recomendaciones ? data.recomendaciones.join('\n\n') : "Entendido. Recordá siempre verificar tus EPP antes de comenzar.");
+        aiText = parts.join('\n\n') || (data.recomendaciones ? data.recomendaciones.join('\n\n') : 'Entendido. Verificá los EPP y controles aplicables antes de iniciar la tarea.');
       }
 
       const modules = Array.isArray(data.modulosRecomendados) ? data.modulosRecomendados : [];
 
       setTimeout(() => {
-        setMessages((prev) => [...prev, {
-          role: 'ai',
-          text: aiText,
-          timestamp: Date.now(),
-          modules: modules.length > 0 ? modules : undefined
-        }]);
+        setMessages((prev) => [
+          ...prev,
+          {
+            role: 'ai',
+            text: aiText,
+            timestamp: Date.now(),
+            modules: modules.length > 0 ? modules : undefined
+          }
+        ]);
         setIsTyping(false);
-        if (!isPro) setFreeQueriesUsed((prev) => prev + 1);
-      }, 400);
-
+      }, 300);
     } catch (err) {
-      console.error("Chat Error:", err);
-      setMessages((prev) => [...prev, { role: 'ai', text: "Lo siento, tuve un problema de conexión. ¿Podés repetir?", timestamp: Date.now() }]);
+      console.error('Chat Error:', err);
+      setMessages((prev) => [
+        ...prev,
+        { role: 'ai', text: 'Hubo un problema de conexión. Intentá nuevamente en unos segundos.', timestamp: Date.now() }
+      ]);
       setIsTyping(false);
     }
   };
@@ -362,477 +355,488 @@ export default function FloatingAssistant() {
   if (!currentUser) return null;
 
   const quickActions = [
-  { label: 'Nuevo ATS', icon: <ShieldCheck size={18} />, color: '#10b981', path: '/ats' },
-  { label: 'Auditoría', icon: <ClipboardCheck size={18} />, color: '#3b82f6', path: '/audit/new' },
-  { label: 'Permiso Crítico', icon: <KeySquare size={18} />, color: '#f59e0b', path: '/work-permit' },
-  { label: 'Investigación', icon: <BarChart3 size={18} />, color: '#ef4444', path: '/accident-investigation' }];
-
+    { label: 'Nuevo ATS', sub: 'Análisis de Trabajo Seguro', icon: <ShieldCheck size={16} />, path: '/ats' },
+    { label: 'Auditoría EHS', sub: 'ISO 45001 / Relevamiento', icon: <ClipboardCheck size={16} />, path: '/audit/new' },
+    { label: 'Permiso Crítico', sub: 'Altura, caliente, confinados', icon: <KeySquare size={16} />, path: '/work-permit' },
+    { label: 'Investigación', sub: 'Árbol de causas y accidentes', icon: <BarChart3 size={16} />, path: '/accident-investigation' }
+  ];
 
   const getContextualTips = () => {
     const path = location.pathname;
     if (path.includes('/ats')) {
       return [
-        "Sugerir riesgos para trabajo en altura",
-        "Medidas preventivas para excavaciones",
-        "EPP obligatorio en zonas operativas"
+        'Sugerir riesgos para trabajo en altura',
+        'Medidas preventivas para excavaciones',
+        'EPP obligatorio en zonas operativas'
       ];
     }
     if (path.includes('/loto')) {
       return [
-        "Verificación de energía cero",
-        "Pasos para colocación de candados",
-        "Procedimiento de desbloqueo seguro"
+        'Verificación de energía cero',
+        'Pasos para colocación de candados',
+        'Procedimiento de desbloqueo seguro'
       ];
     }
     if (path.includes('/fire-load')) {
       return [
-        "Poder calorífico por tipo de material",
-        "Resistencia al fuego requerida (F30/F60)",
-        "Distribución de extintores según superficie"
+        'Poder calorífico por tipo de material',
+        'Resistencia al fuego requerida (F30/F60)',
+        'Distribución de extintores según superficie'
       ];
     }
     if (path.includes('/working-at-height')) {
       return [
-        "Puntos de anclaje normados (22 KN)",
-        "Inspección previa de arnés de seguridad",
-        "Checklist para montaje de andamios"
+        'Puntos de anclaje normados (22 kN)',
+        'Inspección previa de arnés de seguridad',
+        'Checklist para montaje de andamios'
       ];
     }
     if (path.includes('/confined-space')) {
       return [
-        "Medición de atmósfera (Oxígeno y LEL)",
-        "Vigía en exterior y comunicación",
-        "Plan de rescate para espacio confinado"
+        'Medición de atmósfera (Oxígeno y LEL)',
+        'Vigía en exterior y comunicación',
+        'Plan de rescate para espacio confinado'
       ];
     }
     if (path.includes('/extintores') || path.includes('/extinguisher')) {
       return [
-        "Presión del manómetro en rango verde",
-        "Control de tarjeta de inspección",
-        "Distancia máxima de recorrido"
+        'Presión del manómetro en rango verde',
+        'Control de tarjeta de inspección',
+        'Distancia máxima de recorrido'
       ];
     }
     return [
-      "Necesito hacer un plano de evacuación, ¿cómo lo hago?",
-      "Me piden hacer un ATS, ¿qué pasos sigo y qué módulo uso?",
-      "¿Qué necesito para armar un Programa de Seguridad en Obra?"
+      '¿Cómo armo un plano de evacuación?',
+      'Pasos para confeccionar un ATS',
+      'Requisitos del Programa de Seguridad en Obra'
     ];
   };
 
   const aiTips = getContextualTips();
 
-
   return (
     <>
-            {/* Menu Panel - Moved outside so it can be freely centered */}
-            {isOpen &&
-      <div
-        style={{
-          ...(isMobile ? {
-            bottom: '0',
-            left: '0',
-            width: '100vw',
-            transform: 'none'
-          } : {
-            bottom: 'calc(2rem + 5rem)',
-            right: '2rem',
-            width: '360px'
-          })
-        }} className="fixed z-[10000] pointer-events-none flex flex-col">
-        
-                    <div
-          ref={menuRef}
-          className="assistant-panel-anim w-[100%] pointer-events-[all] flex flex-col p-[1.2rem] overflow-y-auto bg-[var(--color-surface)] shadow-sm border-[1px_solid_var(--color-border)] rounded-[24px]"
+      {/* Backdrop móvil */}
+      {isOpen && isMobile && (
+        <div
+          onClick={() => setIsOpen(false)}
+          className="fixed inset-0 bg-black/60 z-[9998]"
+        />
+      )}
+
+      {/* Panel del Asistente */}
+      {isOpen && (
+        <div
           style={{
-            maxHeight: isMobile ? '88vh' : 'calc(100vh - 120px)',
-            height: isMobile ? '88vh' : '540px',
-            borderRadius: isMobile ? '24px 24px 0 0' : '24px',
-            borderBottom: isMobile ? 'none' : '1px solid var(--color-border)',
-            boxSizing: 'border-box'
-          }}>
-          
-                    {/* Header */}
-                    <div className="flex items-center justify-between mb-[1.2rem] px-1">
-                        <div className="flex items-center gap-[0.9rem]">
-                                <div className="w-[56px] h-[52px] bg-transparent flex flex-col items-center justify-center p-[2px]">
-                                    <img src="/logo-short.png?v=3" alt="HYS" className="w-[48px] h-[28px] object-contain" />
-                                    <span className="text-[7.5px] font-[900] tracking-[0.6px] text-[var(--color-text)] uppercase leading-none mt-[2px]">ASISTENTE</span>
-                                </div>
-                            <div>
-                                <h4 className="m-[0] text-[1.05rem] font-[900] tracking-wider text-[var(--color-text)]">Asistente IA</h4>
-                                <div className="flex items-center gap-[0.4rem]">
-                                    <span style={{ background: isPro ? '#10b981' : '#f59e0b', boxShadow: isPro ? '0 0 10px #10b98188' : '0 0 10px #f59e0b88' }} className="w-[8px] h-[8px] rounded-[50%]"></span>
-                                    <span className="text-[0.75rem] text-[var(--color-text-muted)] font-[700]">
-                                        {isPro ? 'Miembro PRO' : 'Plan Básico'}
-                                    </span>
-                                </div>
-                            </div>
+            pointerEvents: 'auto',
+            ...(isMobile
+              ? { bottom: '0', left: '0', width: '100vw' }
+              : { bottom: '5.5rem', right: '1.5rem', width: '370px' })
+          }}
+          className="fixed z-[10000] flex flex-col"
+        >
+          <div
+            ref={menuRef}
+            className="w-full flex flex-col p-4 overflow-hidden bg-[var(--color-surface)] border border-[var(--color-border)]"
+            style={{
+              pointerEvents: 'auto',
+              maxHeight: isMobile ? '86vh' : 'calc(100vh - 110px)',
+              height: isMobile ? '86vh' : '540px',
+              borderRadius: isMobile ? '12px 12px 0 0' : '10px',
+              borderBottom: isMobile ? 'none' : '1px solid var(--color-border)',
+              boxSizing: 'border-box',
+              boxShadow: '0 12px 32px rgba(0, 0, 0, 0.22)'
+            }}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between pb-3 mb-3 border-b border-[var(--color-border)]">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] flex items-center justify-center shrink-0 p-1">
+                  <img src="/logo-short.png?v=3" alt="HYS" className="w-full h-full object-contain" />
+                </div>
+                <div className="min-w-0">
+                  <h4 className="m-0 text-sm font-bold text-[var(--color-text)] truncate">Asistente Técnico HYS</h4>
+                  <div className="flex items-center gap-1.5 mt-0.5">
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: isPro ? '#16a34a' : '#F59E0B' }}
+                    />
+                    <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+                      {isPro ? 'PRO ACTIVO' : 'PLAN BÁSICO'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                {!isPro && (
+                  <button
+                    type="button"
+                    onClick={() => { setIsOpen(false); navigate('/subscribe'); }}
+                    style={{ boxShadow: 'none', padding: '0.25rem 0.6rem' }}
+                    className="bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] font-mono text-[10px] font-bold rounded border-none cursor-pointer"
+                  >
+                    PRO
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setIsOpen(false)}
+                  style={{ boxShadow: 'none', padding: '0.35rem' }}
+                  aria-label="Cerrar asistente"
+                  className="bg-transparent border border-[var(--color-border)] hover:border-[#F59E0B] rounded-md text-[var(--color-text-muted)] hover:text-[var(--color-text)] cursor-pointer flex items-center justify-center"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            </div>
+
+            {/* Nivel de Cumplimiento */}
+            {activeTab !== 'chat' && (
+              <div className="bg-[var(--color-background)] rounded-md p-3 mb-3 border border-[var(--color-border)]">
+                <div className="flex justify-between items-center mb-1.5">
+                  <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+                    ACTIVIDAD DE GESTIÓN
+                  </span>
+                  <span className="font-mono text-xs font-bold text-[var(--color-text)]">{safetyScore}%</span>
+                </div>
+                <div className="h-1.5 bg-[var(--color-border)] rounded-full overflow-hidden">
+                  <div
+                    style={{ width: `${safetyScore}%`, backgroundColor: '#F59E0B' }}
+                    className="h-full rounded-full transition-all duration-500"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Tabs sobrios */}
+            <div className="flex border-b border-[var(--color-border)] mb-3">
+              {(['actions', 'chat', 'id'] as const).map((tab) => {
+                const active = activeTab === tab;
+                return (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => setActiveTab(tab)}
+                    style={{
+                      boxShadow: 'none',
+                      padding: '0.5rem 0.5rem',
+                      borderBottom: active ? '2px solid #F59E0B' : '2px solid transparent',
+                      borderRadius: 0
+                    }}
+                    className={`flex-1 bg-transparent border-x-0 border-t-0 text-xs font-semibold cursor-pointer transition-colors ${
+                      active ? 'text-[var(--color-text)]' : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+                    }`}
+                  >
+                    {tab === 'actions' ? 'Acciones' : tab === 'chat' ? 'Consultor IA' : 'Credencial'}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Contenido */}
+            <div className={`hide-scrollbar flex-1 min-h-0 flex flex-col ${activeTab !== 'chat' ? 'overflow-y-auto' : 'overflow-hidden'}`}>
+              {activeTab === 'id' ? (
+                <div className="space-y-3">
+                  <div
+                    className="rounded-lg p-4 bg-[#0F172A] text-[#F8FAFC] border border-[#232830]"
+                    style={{ borderTop: '3px solid #F59E0B' }}
+                  >
+                    <div className="flex justify-between items-start mb-4">
+                      <div>
+                        <div className="font-mono text-[9px] uppercase tracking-widest text-[#94A3B8]">
+                          CREDENCIAL DIGITAL H&S
                         </div>
-                        <div className="flex gap-[0.6rem] items-center">
-                            {!isPro &&
-              <button
-                onClick={() => navigate('/subscribe')} className="p-[0.35rem_0.7rem] bg-[var(--gradient-premium)] text-[white] text-[0.7rem] font-[900] rounded-[10px] border-none shadow-sm cursor-pointer">
-
-
-
-
-
-                
-                                    PRO
-                                </button>
-              }
-                            <button onClick={() => setIsOpen(false)} className="p-[0.5rem] bg-[rgba(0,0,0,0.03)] border-none rounded-[50%] text-[var(--color-text-muted)] cursor-pointer flex items-center justify-center">
-                                <X size={18} />
-                            </button>
-                        </div>
-                    </div>
-
-                    {/* Safety Score Section */}
-                    {activeTab !== 'chat' && (
-                      <div className="bg-[rgba(59,_130,_246,_0.04)] rounded-[18px] p-[0.9rem] mb-[1rem] border-[1px_solid_rgba(59,_130,_246,_0.08)]">
-                        <div className="flex justify-between items-center mb-[0.5rem]">
-                            <span style={{ letterSpacing: '0.3px' }} className="text-[0.72rem] font-[800] text-[var(--color-primary)]">NIVEL DE CUMPLIMIENTO</span>
-                            <span className="text-[0.95rem] font-[900] text-[var(--color-primary)]">{safetyScore}%</span>
-                        </div>
-                        <div className="h-[7px] bg-[rgba(0,0,0,0.06)] rounded-[10px] overflow-hidden">
-                            <div style={{ width: `${safetyScore}%` }} className="h-[100%] bg-[var(--gradient-premium)] rounded-[10px] transition-[width_1.2s_cubic-bezier(0.34,_1.56,_0.64,_1)]"></div>
+                        <div className="font-mono text-[10px] font-bold text-[#F59E0B] mt-0.5">
+                          {isPro ? 'MIEMBRO PRO' : 'PLAN BÁSICO'}
                         </div>
                       </div>
-                    )}
-
-                    {/* Tabs Control */}
-                    <div className="flex gap-1 mb-[1.2rem] p-[3px] bg-[rgba(0,0,0,0.04)] dark:bg-[rgba(255,255,255,0.04)] rounded-[14px]">
-                        {(['actions', 'chat', 'id'] as const).map((tab) => (
-                          <button
-                            key={tab}
-                            onClick={() => setActiveTab(tab)}
-                            style={{
-                              background: activeTab === tab ? 'var(--color-surface)' : 'transparent',
-                              color: activeTab === tab ? 'var(--color-primary)' : 'var(--color-text-muted)',
-                              boxShadow: activeTab === tab ? '0 2px 8px rgba(0,0,0,0.12)' : 'none',
-                              fontWeight: activeTab === tab ? 800 : 600,
-                            }}
-                            className="flex-1 py-[0.55rem] text-[0.75rem] rounded-[11px] border-none transition-all duration-200 cursor-pointer">
-                            {tab === 'actions' ? 'Acciones' : tab === 'chat' ? 'Chat' : 'H&S ID'}
-                          </button>
-                        ))}
+                      <img src="/logo-short.png?v=3" alt="HYS" className="h-5 object-contain" />
                     </div>
 
-                    {/* Content Area */}
-                    <div
-            className={`hide-scrollbar flex-1 min-h-0 flex flex-col ${activeTab !== 'chat' ? 'overflow-y-auto' : 'overflow-hidden'}`}>
-
-            
-                        {activeTab === 'id' ?
-            <div className="page-transition p-[0.5rem_0]">
-                                {/* Digital ID Card */}
-                                <div className="bg-[linear-gradient(135deg,_#1e293b_0%,_#0f172a_100%)] rounded-[24px] p-[1.5rem] relative overflow-[hidden] shadow-sm border-[1px_solid_rgba(255,255,255,0.1)] text-[white]">
-
-
-
-
-
-
-
-
-                
-                                    {/* Chip & Logo */}
-                                    <div className="flex justify-between items-start mb-[1.5rem]">
-                                        <div className="w-[40px] h-[30px] bg-[linear-gradient(135deg,_#fcd34d_0%,_#fbbf24_100%)] rounded-[6px] opacity-80"></div>
-                                        <div className="text-right">
-                                            <div style={{ letterSpacing: '1px' }} className="text-[0.55rem] font-[900] opacity-60">H&S IDENTIFICATION</div>
-                                            <img src="/logo-short.png?v=3" alt="Logo" className="h-[22px] mt-[4px] ml-auto object-contain" />
-                                        </div>
-                                    </div>
-
-                                    {/* User Info */}
-                                    <div className="flex gap-[1rem] items-center mb-[1.2rem]">
-                                        <div className="w-[60px] h-[60px] rounded-[16px] overflow-[hidden] border-[2px_solid_var(--color-primary)] bg-[#1e293b] flex items-center justify-center shadow-sm">
-
-
-
-
-                    
-                                            {currentUser?.photoURL ?
-                    <img src={currentUser.photoURL} alt="Profile" className="w-full h-full object-cover" /> :
-
-                    <div className="text-[white] font-[800] text-[1.4rem]">
-                                                    {currentUser?.displayName?.charAt(0) || 'P'}
-                                                </div>
-                    }
-                                        </div>
-                                        <div className="flex-[1] min-w-0">
-                                            <div className="text-[1rem] font-[900] leading-tight truncate">
-                                                {currentUser?.displayName || 'Profesional H&S'}
-                                            </div>
-                                            <div className="text-[0.65rem] text-[var(--color-primary)] font-[800] mt-[3px] tracking-wider">
-                                                ESPECIALISTA CERTIFICADO
-                                            </div>
-                                            <div style={{
-
-                      background: isPro ? 'rgba(234, 179, 8, 0.2)' : 'rgba(255,255,255,0.05)',
-
-                      color: isPro ? '#fcd34d' : '#cbd5e1', border: `1px solid ${isPro ? '#fcd34d44' : '#cbd5e122'}`
-                    }} className="inline-block mt-[8px] p-[2px_10px] rounded-[20px] text-[0.6rem] font-[900]">
-                                                {isPro ? '⭐ MIEMBRO PRO' : 'PLAN ESTÁNDAR'}
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {/* QR & Number */}
-                                    <div className="flex justify-between items-end pt-[1rem]" style={{ borderTop: '1px solid rgba(255,255,255,0.1)' }}>
-                                        <div className="min-w-0">
-                                            <div className="text-[0.5rem] opacity-[0.5] mb-[2px]">NÚMERO DE LICENCIA</div>
-                                            <div className="text-[0.6rem] opacity-[0.8] tracking-wider">
-                                                {currentUser?.uid?.substring(0, 14).toUpperCase()}
-                                            </div>
-                                        </div>
-                                        <div className="bg-[white] p-[4px] rounded-[8px] flex items-center justify-center shadow-sm">
-
-
-
-                    
-                                            <QrCode size={38} color="#0f172a" />
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <button
-                onClick={() => {
-                  const text = `Esta es la Credencial Digital de Higiene y Seguridad de ${currentUser?.displayName}.\nID: ${currentUser?.uid}`;
-                  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`);
-                }} className="w-[100%] mt-[1.2rem] p-[0.9rem] bg-[var(--color-background)] border-[1px_solid_var(--color-border)] rounded-[16px] font-[800] text-[0.85rem] flex items-center justify-center gap-[0.7rem] cursor-pointer text-[var(--color-text)]">
-
-
-
-
-
-
-
-                
-                                    <Send size={18} color="var(--color-primary)" /> Compartir mi Perfil
-                                </button>
-                            </div> :
-            activeTab === 'actions' ?
-            <div className="grid grid-template-columns-[1fr] gap-[0.75rem]">
-                                {quickActions.slice(0, isPro ? 4 : 2).map((action, i) =>
-              <button
-                key={i}
-                onClick={() => {navigate(action.path);setIsOpen(false);}}
-
-
-
-
-
-
-
-
-                className="hover-lift flex items-center justify-between p-[0.9rem_1.1rem] bg-[var(--color-background)] rounded-[16px] border-[1px_solid_var(--color-border)] text-left cursor-pointer w-[100%] transition-[all_0.2s_ease] shadow-sm">
-                
-                                        <div className="flex items-center gap-[0.9rem]">
-                                            <div style={{
-
-                    background: `${action.color}15`,
-
-                    color: action.color
-                  }} className="w-[36px] h-[36px] rounded-[10px] flex items-center justify-center">
-                                                {action.icon}
-                                            </div>
-                                            <span className="font-[800] text-[0.9rem] text-[var(--color-text)]">{action.label}</span>
-                                        </div>
-                                        <ChevronRight size={18} color="var(--color-text-light)" />
-                                    </button>
-              )}
-                                {!isPro && (
-                                  <div
-                                    onClick={() => navigate('/subscribe')} className="p-[1rem] bg-[rgba(59,_130,_246,_0.04)] rounded-[16px] border-[1px_dashed_rgba(59,_130,_246,_0.3)] text-center cursor-pointer">
-                                    <span className="text-[0.8rem] font-[800] text-[var(--color-primary)]">+ Desbloquear acciones PRO</span>
-                                  </div>
-                                )}
-                            </div> :
-
-            <div className="flex flex-col flex-1 min-h-[320px]">
-                                <div className="hide-scrollbar flex-1 min-h-[180px] max-h-[360px] overflow-y-auto mb-[0.6rem] flex flex-col gap-[1rem] pr-[4px] pb-[0.5rem]">
-                                    {messages.map((m, idx) => (
-                                        <div key={idx} style={{ alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start' }} className="flex gap-[0.5rem] max-w-[90%] animation-[fadeIn_0.3s_ease]">
-                                            {m.role === 'ai' && (
-                                                <div className="w-[34px] h-[34px] bg-transparent flex-shrink-0 flex flex-col items-center justify-center p-[1px]">
-                                                    <img src="/logo-short.png?v=3" alt="IA" className="w-[28px] h-[16px] object-contain" />
-                                                    <span className="text-[4.5px] font-[900] text-[var(--color-text)] uppercase leading-none mt-[1px]">ASISTENTE</span>
-                                                </div>
-                                            )}
-                                            <div style={{
-                                                borderRadius: m.role === 'user' ? '18px 18px 4px 18px' : '4px 18px 18px 18px',
-                                                background: m.role === 'user' ? 'var(--color-primary)' : 'var(--color-surface)',
-                                                color: m.role === 'user' ? '#ffffff' : 'var(--color-text)',
-                                                border: m.role === 'user' ? 'none' : '1px solid var(--color-border)',
-                                                boxShadow: m.role === 'user' ? '0 6px 14px rgba(59, 130, 246, 0.25)' : 'var(--shadow-sm)'
-                                            }} className="p-[0.75rem_1rem] text-[0.85rem] leading-relaxed font-medium">
-                                                {m.role === 'user' ? (
-                                                    <div className="whitespace-pre-wrap">{m.text}</div>
-                                                ) : (
-                                                    <div>
-                                                        {renderFormattedMessageText(m.text)}
-                                                        {m.modules && m.modules.length > 0 && (
-                                                            <div className="mt-3 pt-2.5 border-t border-[var(--color-border)] flex flex-col gap-2">
-                                                                <span className="text-[0.72rem] font-bold text-[var(--color-primary)] flex items-center gap-1">
-                                                                    <Layers size={13} /> Módulos recomendados para tu tarea:
-                                                                </span>
-                                                                <div className="flex flex-col gap-1.5">
-                                                                    {m.modules.map((mod, modIdx) => (
-                                                                        <button
-                                                                            key={modIdx}
-                                                                            type="button"
-                                                                            onClick={() => {
-                                                                                navigate(mod.ruta);
-                                                                                setIsOpen(false);
-                                                                            }}
-                                                                            className="flex items-center justify-between text-left p-2 rounded-xl bg-[rgba(59,130,246,0.06)] hover:bg-[rgba(59,130,246,0.15)] border border-[rgba(59,130,246,0.2)] transition-all cursor-pointer text-xs group"
-                                                                        >
-                                                                            <div className="min-w-0 flex-1 pr-1.5">
-                                                                                <div className="font-bold text-[var(--color-primary)] truncate">{mod.nombre}</div>
-                                                                                {mod.motivo && <div className="text-[0.68rem] text-[var(--color-text)] mt-0.5 leading-snug">{mod.motivo}</div>}
-                                                                                {mod.comoUsarlo && <div className="text-[0.65rem] text-[var(--color-text-muted)] mt-0.5 leading-snug"><strong>Cómo usarlo:</strong> {mod.comoUsarlo}</div>}
-                                                                            </div>
-                                                                            <ArrowRight size={14} className="text-[var(--color-primary)] flex-shrink-0 group-hover:translate-x-1 transition-transform" />
-                                                                        </button>
-                                                                    ))}
-                                                                </div>
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                )}
-                                            </div>
-                                        </div>
-                                    ))}
-                                    {isTyping && (
-                                        <div className="flex gap-[0.5rem] align-self-[flex-start] max-w-[88%] animation-[fadeIn_0.3s_ease]">
-                                            <div className="w-[34px] h-[34px] bg-transparent flex-shrink-0 flex flex-col items-center justify-center p-[1px]">
-                                                <img src="/logo-short.png?v=3" alt="IA" className="w-[28px] h-[16px] object-contain" />
-                                                <span className="text-[4.5px] font-[900] text-[var(--color-text)] uppercase leading-none mt-[1px]">ASISTENTE</span>
-                                            </div>
-                                            <div className="p-[0.75rem_1rem] rounded-[4px_18px_18px_18px] bg-[var(--color-surface)] border-[1px_solid_var(--color-border)] flex items-center gap-[0.5rem]">
-                                                <div className="dot-flashing transform-[scale(0.8)]"></div>
-                                            </div>
-                                        </div>
-                                    )}
-                                    <div ref={chatEndRef} />
-                                </div>
-
-                                {/* Chips de sugerencias ultra compactos */}
-                                <div className="hide-scrollbar flex gap-1.5 overflow-x-auto mb-2 pb-1 flex-nowrap" style={{ WebkitOverflowScrolling: 'touch' }}>
-                                    {aiTips.map((tip, i) => (
-                                        <button
-                                            key={i}
-                                            onClick={() => setChatInput(tip)}
-                                            className="flex-shrink-0 whitespace-nowrap px-3 py-1 bg-[var(--color-background)] border border-[var(--color-border)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] rounded-full text-[0.7rem] font-semibold text-[var(--color-text-muted)] cursor-pointer transition-all"
-                                        >
-                                            {tip}
-                                        </button>
-                                    ))}
-                                </div>
-
-                                <form onSubmit={handleSendMessage} className="mb-2 w-full">
-                                    <div
-                                      className="flex items-center gap-1 rounded-[12px] p-1 w-full transition-all bg-[var(--color-surface)] border border-[var(--color-border)] focus-within:border-[var(--color-primary)] focus-within:ring-2 focus-within:ring-[var(--color-primary)]/20 shadow-sm"
-                                    >
-                                        <input
-                                            type="text"
-                                            value={chatInput}
-                                            onChange={(e) => setChatInput(e.target.value)}
-                                            placeholder={isTyping ? 'La IA está pensando...' : 'Preguntale algo a la IA...'}
-                                            disabled={isTyping}
-                                            className="flex-1 min-w-0 h-[34px] py-0 px-2 border-none bg-transparent text-[var(--color-text)] text-[0.85rem] outline-none font-medium placeholder:text-[var(--color-text-muted)]" />
-                                        <div className="flex items-center gap-1 flex-shrink-0">
-                                            <button
-                                                type="button" onClick={handleWeeklyReport} title="Reporte Semanal IA"
-                                                style={{ background: '#3b82f6' }}
-                                                className="border-none rounded-[8px] w-[34px] h-[34px] flex items-center justify-center cursor-pointer p-0 transition-transform hover:scale-105 active:scale-95 shadow-sm text-white">
-                                                <BarChart3 size={16} strokeWidth={2.5} color="#ffffff" className="w-4 h-4 text-white flex-shrink-0" style={{ width: '16px', height: '16px', minWidth: '16px', minHeight: '16px', display: 'block' }} />
-                                            </button>
-                                            <button
-                                                type="button" onClick={handleVoiceDictation} title="Dictar por Voz"
-                                                style={{ background: isListening ? '#dc2626' : '#10b981' }}
-                                                className="border-none rounded-[8px] w-[34px] h-[34px] flex items-center justify-center cursor-pointer p-0 transition-transform hover:scale-105 active:scale-95 shadow-sm text-white">
-                                                {isListening ? (
-                                                  <Activity size={16} color="#ffffff" className="animate-pulse w-4 h-4 text-white flex-shrink-0" style={{ width: '16px', height: '16px', minWidth: '16px', minHeight: '16px', display: 'block' }} />
-                                                ) : (
-                                                  <Mic size={16} strokeWidth={2.5} color="#ffffff" className="w-4 h-4 text-white flex-shrink-0" style={{ width: '16px', height: '16px', minWidth: '16px', minHeight: '16px', display: 'block' }} />
-                                                )}
-                                            </button>
-                                            <button
-                                                type="submit" disabled={!chatInput.trim() || isTyping}
-                                                style={{
-                                                    background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-                                                    opacity: !chatInput.trim() || isTyping ? 0.45 : 1,
-                                                }}
-                                                className="border-none rounded-[8px] w-[34px] h-[34px] flex items-center justify-center cursor-pointer transition-transform p-0 flex-shrink-0 hover:scale-105 active:scale-95 shadow-sm text-white">
-                                                <Send size={16} strokeWidth={2.5} color="#ffffff" className="w-4 h-4 text-white flex-shrink-0 ml-[1px]" style={{ width: '16px', height: '16px', minWidth: '16px', minHeight: '16px', display: 'block' }} />
-                                            </button>
-                                        </div>
-                                    </div>
-                                </form>
-                                 
-                                <div className="flex gap-1.5 w-full mt-1">
-                                    <button
-                                        onClick={handleSOS}
-                                        className="flex-1 py-1 px-1.5 bg-[#dc2626] hover:bg-[#b91c1c] text-white rounded-md border-none font-black text-[0.68rem] flex items-center justify-center gap-1 cursor-pointer shadow-sm transition-all">
-                                        <AlertCircle size={13} color="#ffffff" className="flex-shrink-0" /> S.O.S
-                                    </button>
-                                    <button
-                                        onClick={() => setIsScannerOpen(true)}
-                                        className="flex-1 py-1 px-1.5 bg-[#2563eb] hover:bg-[#1d4ed8] text-white rounded-md border-none font-extrabold text-[0.68rem] flex items-center justify-center gap-1 cursor-pointer shadow-sm transition-all">
-                                        <QrCode size={13} color="#ffffff" className="flex-shrink-0" /> Escáner
-                                    </button>
-                                    <button
-                                        onClick={handlePhotoAnalysis}
-                                        className="flex-1 py-1 px-1.5 bg-[#7c3aed] hover:bg-[#6d28d9] text-white rounded-md border-none font-extrabold text-[0.68rem] flex items-center justify-center gap-1 cursor-pointer shadow-sm transition-all">
-                                        <Camera size={13} color="#ffffff" className="flex-shrink-0" /> {isPro ? 'Visión' : 'PRO'}
-                                    </button>
-                                </div>
-                            </div>
-            }
+                    <div className="flex gap-3 items-center mb-4">
+                      <div className="w-12 h-12 rounded-md overflow-hidden border border-[#F59E0B]/60 bg-[#13161B] flex items-center justify-center shrink-0">
+                        {currentUser?.photoURL ? (
+                          <img src={currentUser.photoURL} alt="Perfil" className="w-full h-full object-cover" />
+                        ) : (
+                          <span className="font-bold text-lg text-[#F8FAFC]">
+                            {currentUser?.displayName?.charAt(0) || 'P'}
+                          </span>
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-sm font-bold text-[#F8FAFC] truncate">
+                          {currentUser?.displayName || 'Profesional H&S'}
+                        </div>
+                        <div className="font-mono text-[10px] text-[#94A3B8] uppercase mt-0.5">
+                          Especialista en Higiene y Seguridad
+                        </div>
+                      </div>
                     </div>
+
+                    <div className="flex justify-between items-end pt-3 border-t border-[#232830]">
+                      <div className="min-w-0">
+                        <div className="font-mono text-[9px] text-[#94A3B8]">ID PROFESIONAL</div>
+                        <div className="font-mono text-xs text-[#F8FAFC] tracking-wider">
+                          {currentUser?.uid?.substring(0, 14).toUpperCase()}
+                        </div>
+                      </div>
+                      <div className="bg-white p-1 rounded flex items-center justify-center">
+                        <QrCode size={32} color="#0F172A" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const text = `Credencial Digital de Higiene y Seguridad de ${currentUser?.displayName || 'Profesional H&S'}.\nID: ${currentUser?.uid}`;
+                      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`);
+                    }}
+                    style={{ boxShadow: 'none' }}
+                    className="w-full py-2.5 px-3 bg-[var(--color-background)] border border-[var(--color-border)] hover:border-[#F59E0B] rounded-md font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer text-[var(--color-text)] transition-colors"
+                  >
+                    <Send size={14} /> Compartir credencial por WhatsApp
+                  </button>
                 </div>
-            </div>
-      }
-            
-            {isScannerOpen && <GlobalQRScanner onClose={() => setIsScannerOpen(false)} />}
+              ) : activeTab === 'actions' ? (
+                <div className="flex flex-col gap-2">
+                  {quickActions.slice(0, isPro ? 4 : 2).map((action, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => { navigate(action.path); setIsOpen(false); }}
+                      style={{ boxShadow: 'none' }}
+                      className="flex items-center justify-between p-3 bg-[var(--color-background)] hover:border-[#F59E0B] rounded-md border border-[var(--color-border)] text-left cursor-pointer w-full transition-colors"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-8 h-8 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] flex items-center justify-center shrink-0">
+                          {action.icon}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="font-semibold text-xs text-[var(--color-text)] truncate">{action.label}</div>
+                          <div className="text-[11px] text-[var(--color-text-muted)] truncate">{action.sub}</div>
+                        </div>
+                      </div>
+                      <ChevronRight size={15} className="text-[var(--color-text-muted)] shrink-0" />
+                    </button>
+                  ))}
 
-            {/* Backdrop for mobile to click outside and close easily */}
-            {isOpen && isMobile &&
-      <div
+                  {!isPro && (
+                    <button
+                      type="button"
+                      onClick={() => { setIsOpen(false); navigate('/subscribe'); }}
+                      style={{ boxShadow: 'none' }}
+                      className="p-3 bg-[var(--color-background)] rounded-md border border-dashed border-[#F59E0B] text-center cursor-pointer text-xs font-bold text-[var(--color-text)]"
+                    >
+                      Desbloquear todos los módulos PRO
+                    </button>
+                  )}
 
-        onClick={() => setIsOpen(false)} className="fixed inset-0 bg-[rgba(0,0,0,0.4)] z-[9998] backdrop-blur-xs" />
+                  <div className="pt-2 mt-1 border-t border-[var(--color-border)] grid grid-cols-3 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={handleSOS}
+                      style={{ boxShadow: 'none', padding: '0.45rem 0.5rem' }}
+                      className="rounded-md border border-red-500/40 bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-400 font-mono font-bold text-[11px] flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                      <AlertCircle size={13} /> S.O.S
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsScannerOpen(true)}
+                      style={{ boxShadow: 'none', padding: '0.45rem 0.5rem' }}
+                      className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] hover:border-[#F59E0B] text-[var(--color-text)] font-semibold text-[11px] flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                      <QrCode size={13} /> QR
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handlePhotoAnalysis}
+                      style={{ boxShadow: 'none', padding: '0.45rem 0.5rem' }}
+                      className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] hover:border-[#F59E0B] text-[var(--color-text)] font-semibold text-[11px] flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                      <Camera size={13} /> {isPro ? 'Visión' : 'PRO'}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-col flex-1 min-h-0">
+                  <div className="hide-scrollbar flex-1 min-h-[160px] overflow-y-auto mb-2 flex flex-col gap-2.5 pr-1">
+                    {messages.map((m, idx) => (
+                      <div
+                        key={idx}
+                        style={{ alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start' }}
+                        className="flex gap-2 max-w-[92%]"
+                      >
+                        <div
+                          className="px-3 py-2 text-xs leading-relaxed rounded-md"
+                          style={
+                            m.role === 'user'
+                              ? { backgroundColor: '#F59E0B', color: '#0B0D10', fontWeight: 600 }
+                              : { backgroundColor: 'var(--color-background)', color: 'var(--color-text)', border: '1px solid var(--color-border)' }
+                          }
+                        >
+                          {m.role === 'user' ? (
+                            <div className="whitespace-pre-wrap">{m.text}</div>
+                          ) : (
+                            <div>
+                              {renderFormattedMessageText(m.text)}
+                              {m.modules && m.modules.length > 0 && (
+                                <div className="mt-2.5 pt-2 border-t border-[var(--color-border)] flex flex-col gap-1.5">
+                                  <span className="font-mono text-[10px] font-bold uppercase text-[var(--color-text-muted)] flex items-center gap-1">
+                                    <Layers size={12} /> Módulos sugeridos:
+                                  </span>
+                                  {m.modules.map((mod, modIdx) => (
+                                    <button
+                                      key={modIdx}
+                                      type="button"
+                                      onClick={() => { navigate(mod.ruta); setIsOpen(false); }}
+                                      style={{ boxShadow: 'none' }}
+                                      className="flex items-center justify-between text-left p-2 rounded bg-[var(--color-surface)] hover:border-[#F59E0B] border border-[var(--color-border)] transition-colors cursor-pointer text-xs"
+                                    >
+                                      <div className="min-w-0 flex-1 pr-1.5">
+                                        <div className="font-bold text-[var(--color-text)] truncate">{mod.nombre}</div>
+                                        {mod.motivo && <div className="text-[11px] text-[var(--color-text-muted)] mt-0.5 leading-snug">{mod.motivo}</div>}
+                                      </div>
+                                      <ArrowRight size={13} className="text-[#F59E0B] shrink-0" />
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                    {isTyping && (
+                      <div className="self-start px-3 py-2 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-xs text-[var(--color-text-muted)] font-mono">
+                        Consultando normativa...
+                      </div>
+                    )}
+                    <div ref={chatEndRef} />
+                  </div>
 
-      }
+                  {/* Chips de sugerencias */}
+                  <div className="hide-scrollbar flex gap-1.5 overflow-x-auto mb-2 pb-0.5 flex-nowrap">
+                    {aiTips.map((tip, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => setChatInput(tip)}
+                        style={{ boxShadow: 'none', padding: '0.25rem 0.6rem' }}
+                        className="shrink-0 whitespace-nowrap bg-[var(--color-background)] border border-[var(--color-border)] hover:border-[#F59E0B] rounded-md text-[11px] font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text)] cursor-pointer transition-colors"
+                      >
+                        {tip}
+                      </button>
+                    ))}
+                  </div>
 
-            <div style={{ bottom: isMobile ? (/\/(new|edit|nuevo)/.test(location.pathname) ? '9rem' : '5.5rem') : '2rem', right: isMobile ? '0.75rem' : '2rem' }} className="fixed z-[9999] pointer-events-none transition-[bottom_0.3s_ease]">
-                {/* Main Trigger Button - Sin fondo blanco, solo las letras HYS + ASISTENTE abajo */}
-                <button
-          onClick={toggleAssistant}
-          className={`w-[72px] h-[64px] rounded-[16px] bg-transparent border-none flex flex-col items-center justify-center text-[var(--color-text)] cursor-pointer pointer-events-[all] transition-[all_0.35s_cubic-bezier(0.175,_0.885,_0.32,_1.275)] relative overflow-[visible] p-[2px] ${!isOpen ? "assistant-trigger-active" : ""}`}
-          style={{
-            background: 'transparent',
-            boxShadow: 'none',
-            transform: isOpen ? 'scale(0.92)' : 'scale(1)'
-          }}>
-          
-                {isOpen ?
-          <div className="w-[48px] h-[48px] rounded-full bg-slate-900/80 border border-white/20 flex items-center justify-center shadow-lg">
-            <X size={24} color="#ffffff" />
-          </div> :
-
-          <div className="flex flex-col items-center justify-center w-full h-full">
-                        <img src="/logo-short.png?v=3" alt="HYS" className="w-[62px] h-[34px] object- filter-[drop-shadow(0_3px_8px_rgba(0,0,0,0.65))]" />
-                        <span className="text-[9px] font-[900] tracking-[0.8px] text-[var(--color-text)] dark:text-white uppercase leading-none mt-[3px] filter-[drop-shadow(0_2px_4px_rgba(0,0,0,0.85))]">
-                          ASISTENTE
-                        </span>
+                  {/* Input de chat */}
+                  <form onSubmit={handleSendMessage} className="w-full">
+                    <div className="flex items-center gap-1 rounded-md p-1 w-full bg-[var(--color-background)] border border-[var(--color-border)] focus-within:border-[#F59E0B]">
+                      <input
+                        type="text"
+                        value={chatInput}
+                        onChange={(e) => setChatInput(e.target.value)}
+                        placeholder={isTyping ? 'Consultando...' : 'Escribí tu consulta técnica...'}
+                        disabled={isTyping}
+                        style={{ marginBottom: 0, padding: '0 0.5rem', height: '32px' }}
+                        className="flex-1 min-w-0 border-none bg-transparent text-[var(--color-text)] text-xs outline-none placeholder:text-[var(--color-text-muted)]"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleWeeklyReport}
+                        title="Resumen semanal"
+                        style={{ boxShadow: 'none', padding: 0, width: '30px', height: '30px' }}
+                        className="rounded bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[#F59E0B] text-[var(--color-text-muted)] hover:text-[var(--color-text)] flex items-center justify-center cursor-pointer shrink-0"
+                      >
+                        <BarChart3 size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleVoiceDictation}
+                        title="Dictar por voz"
+                        style={{
+                          boxShadow: 'none',
+                          padding: 0,
+                          width: '30px',
+                          height: '30px',
+                          backgroundColor: isListening ? '#dc2626' : 'var(--color-surface)',
+                          color: isListening ? '#ffffff' : 'var(--color-text-muted)'
+                        }}
+                        className="rounded border border-[var(--color-border)] hover:border-[#F59E0B] flex items-center justify-center cursor-pointer shrink-0"
+                      >
+                        {isListening ? <Activity size={14} className="animate-pulse" /> : <Mic size={14} />}
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={!chatInput.trim() || isTyping}
+                        title="Enviar"
+                        style={{
+                          boxShadow: 'none',
+                          padding: 0,
+                          width: '32px',
+                          height: '30px',
+                          opacity: !chatInput.trim() || isTyping ? 0.45 : 1
+                        }}
+                        className="rounded bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none flex items-center justify-center cursor-pointer shrink-0"
+                      >
+                        <Send size={14} />
+                      </button>
                     </div>
-          }
-                
-            </button>
+                  </form>
+                </div>
+              )}
             </div>
-        </>);
+          </div>
+        </div>
+      )}
 
+      {isScannerOpen && <GlobalQRScanner onClose={() => setIsScannerOpen(false)} />}
+
+      {/* Botón Flotante Trigger (pointer-events-auto explícito para garantizar el click) */}
+      <div
+        style={{
+          bottom: isMobile ? (/\/(new|edit|nuevo)/.test(location.pathname) ? '8.5rem' : '5rem') : '1.5rem',
+          right: isMobile ? '0.85rem' : '1.5rem',
+          pointerEvents: 'auto'
+        }}
+        className="fixed z-[9999] transition-[bottom_0.25s_ease]"
+      >
+        <button
+          ref={triggerRef}
+          type="button"
+          onClick={toggleAssistant}
+          aria-label={isOpen ? 'Cerrar Asistente HYS' : 'Abrir Asistente HYS'}
+          style={{
+            pointerEvents: 'auto',
+            padding: isOpen ? '0' : '0.45rem 0.75rem',
+            width: isOpen ? '44px' : 'auto',
+            height: '44px',
+            backgroundColor: isOpen ? '#F59E0B' : 'var(--color-surface)',
+            color: isOpen ? '#0B0D10' : 'var(--color-text)',
+            border: isOpen ? '1px solid #F59E0B' : '1px solid var(--color-border)',
+            boxShadow: '0 6px 20px rgba(0, 0, 0, 0.16)'
+          }}
+          className="rounded-lg flex items-center justify-center gap-2 cursor-pointer transition-colors hover:border-[#F59E0B]"
+        >
+          {isOpen ? (
+            <X size={20} strokeWidth={2.5} />
+          ) : (
+            <>
+              <img src="/logo-short.png?v=3" alt="HYS" className="w-7 h-5 object-contain shrink-0" />
+              <span className="font-mono text-[11px] font-bold uppercase tracking-wider leading-none">
+                Asistente
+              </span>
+              <span
+                className="w-2 h-2 rounded-full shrink-0"
+                style={{ backgroundColor: '#F59E0B' }}
+              />
+            </>
+          )}
+        </button>
+      </div>
+    </>
+  );
 }

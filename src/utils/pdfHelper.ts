@@ -94,6 +94,17 @@ function convertModernColor(val: string): string {
 const NEEDS_CONVERSION = (v: string) =>
   v.includes('oklch') || v.includes('oklab') || v.includes('color(srgb');
 
+function isPrintBlockedForFreeUser(): boolean {
+  if (typeof document === 'undefined') return false;
+  return document.body.classList.contains('not-pro-user');
+}
+
+function triggerPrintPaywall(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('show-paywall', { detail: { reason: 'print' } }));
+  }
+}
+
 /**
  * Imprime un elemento HTML en una ventana aislada usando el motor nativo del navegador.
  * Produce calidad vectorial idéntica a Ctrl+P — fuentes, colores y diseño perfectos.
@@ -103,6 +114,10 @@ export async function printElementAsDocument(
   title: string = 'Documento',
   isLandscape: boolean = false
 ): Promise<void> {
+  if (isPrintBlockedForFreeUser()) {
+    triggerPrintPaywall();
+    return;
+  }
   // Buscar la instancia más específica (preferir el nodo interno .pdf-container / .print-area si existen IDs duplicados)
   const matchingEls = Array.from(document.querySelectorAll(`[id="${elementId}"]`)) as HTMLElement[];
   const el =
@@ -357,6 +372,11 @@ export async function printElementAsDocument(
  *  - Timeout de 35s con limpieza garantizada del DOM
  */
 export async function generatePdfBlob(elementId: string, isLandscape: boolean = false): Promise<Blob> {
+  if (isPrintBlockedForFreeUser()) {
+    triggerPrintPaywall();
+    throw new Error('PRO_PRINT_REQUIRED');
+  }
+
   const TIMEOUT_MS = 35000;
 
   const generatePromise = (async (): Promise<Blob> => {

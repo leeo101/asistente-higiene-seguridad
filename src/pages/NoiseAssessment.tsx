@@ -417,6 +417,7 @@ export default function NoiseAssessment(): React.ReactElement | null {
           title="Evaluación de Ruido en Ambiente de Trabajo"
           subtitle="Mediciones de Nivel Sonoro Continuo Equivalente • Res. SRT 85/12 / Res. 295/03"
           icon={<Volume2 size={36} color="#ffffff" />}
+          logoSrc="/logos/ruido.png"
           color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)" 
         />
 

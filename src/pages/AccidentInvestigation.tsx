@@ -1035,6 +1035,7 @@ export default function AccidentInvestigation(): React.ReactElement | null {
               title="Investigaciones de Accidentes"
               subtitle="Gestión de siniestros laborales y análisis de causa raíz — Res. SRT 7/2026 y Dec. 549/2025"
               icon={<AlertTriangle size={36} color="#ffffff" />}
+              logoSrc="/logos/investigacion.png"
             />
           </div>
 

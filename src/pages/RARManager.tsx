@@ -287,6 +287,7 @@ export default function RARManager(): React.ReactElement | null {
           title="Nómina de Expuestos (RAR)"
           subtitle="Relevamiento de Agentes de Riesgo · Res. S.R.T. N° 37/10 y Dec. 658/96"
           icon={<Stethoscope size={36} color="#ffffff" />}
+          logoSrc="/logos/nomina-rar.png"
           gradient="linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%)"
           onBack={() => navigate('/')}
         />

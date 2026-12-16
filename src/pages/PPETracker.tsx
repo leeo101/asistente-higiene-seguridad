@@ -13,7 +13,8 @@ import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
 import SignatureCanvas from '../components/SignatureCanvas';
 import PPEReceiptPdfGenerator from '../components/PPEReceiptPdfGenerator';
 import QRSignatureModal from '../components/QRSignatureModal';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
+import TableActions, { TableActionItem } from '../components/TableActions';
 import AnimatedPage from '../components/AnimatedPage';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import { useSync } from '../contexts/SyncContext';
@@ -832,81 +833,87 @@ export default function PPETracker(): React.ReactElement {
 
   return (
     <AnimatedPage>
-      <div
-        className="min-h-screen bg-slate-50 dark:bg-slate-950 pb-28 text-slate-800 dark:text-slate-100"
-        style={{ paddingTop: '6.5rem' }}
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-          {/* Encabezado Principal */}
-          <PremiumHeader
+      <div className="min-h-screen bg-[var(--color-background)] pb-28 text-[var(--color-text)] pt-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-5">
+          <ModuleHeader
+            breadcrumbs={[
+              { label: 'Inicio', to: '/' },
+              { label: 'Control de EPP' }
+            ]}
             title="Control y Entrega de EPP"
-            subtitle="Constancia Oficial Anexo I · Res. S.R.T. N° 299/11 & Res. SIyC 18/25 (Marcado AR)"
-            badge={activeCompany ? activeCompany.name : 'Res. SRT 299/11'}
-            icon={<HardHat size={34} color="#ffffff" />}
-            gradient="linear-gradient(135deg, #047857 0%, #059669 50%, #0d9488 100%)"
+            subtitle="Res. SRT 299/11 · Res. SIyC 18/25 (Marcado AR) · Constancias, legajos por trabajador y vencimientos"
+            action={
+              <button
+                type="button"
+                onClick={() => {
+                  if (activeTab !== 'delivery') resetDeliveryForm();
+                  setActiveTab('delivery');
+                }}
+                style={{ boxShadow: 'none' }}
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none rounded-md font-bold text-xs cursor-pointer transition-colors whitespace-nowrap"
+              >
+                <Plus size={16} strokeWidth={2.5} /> {editingItemId !== null ? 'Editando Entrega' : 'Nueva Entrega'}
+              </button>
+            }
           />
 
-          {/* 4 Tarjetas KPI */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600">
-                <ShieldCheck size={22} />
+          {/* 4 Tarjetas KPI uniformes */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+              <div className="flex items-center gap-2 mb-1.5">
+                <span className="inline-block w-2 h-2 rounded-full bg-[#16a34a]" />
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Cumplimiento</span>
               </div>
-              <div>
-                <span className="text-[11px] font-bold uppercase text-slate-400 block">Cumplimiento</span>
-                <span className="text-2xl font-black text-emerald-600">{stats.compliancePct}%</span>
-                <span className="text-[10px] text-slate-500 block">{stats.uniqueWorkers} operario(s)</span>
-              </div>
+              <div className="text-2xl font-bold text-[#16a34a]">{stats.compliancePct}%</div>
+              <div className="text-xs text-[var(--color-text-muted)] mt-1">{stats.uniqueWorkers} operario(s)</div>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600">
-                <PackageCheck size={22} />
+            <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+              <div className="flex items-center gap-2 mb-1.5">
+                <span className="inline-block w-2 h-2 rounded-full bg-slate-500" />
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">EPPs Vigentes</span>
               </div>
-              <div>
-                <span className="text-[11px] font-bold uppercase text-slate-400 block">EPPs Vigentes</span>
-                <span className="text-2xl font-black text-slate-900 dark:text-white">{stats.vigentes}</span>
-                <span className="text-[10px] text-slate-500 block">de {stats.total} entregados</span>
-              </div>
+              <div className="text-2xl font-bold text-[var(--color-text)]">{stats.vigentes}</div>
+              <div className="text-xs text-[var(--color-text-muted)] mt-1">de {stats.total} entregados</div>
             </div>
 
-            <div
+            <button
+              type="button"
               onClick={() => { setActiveTab('inventory'); setStatusFilter('expiring'); }}
-              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-amber-400 rounded-2xl p-4 shadow-xs flex items-center gap-3 cursor-pointer transition-colors"
+              style={{ boxShadow: 'none' }}
+              className="text-left rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[#F59E0B] p-4 cursor-pointer transition-colors"
             >
-              <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600">
-                <Clock size={22} />
+              <div className="flex items-center gap-2 mb-1.5">
+                <span className="inline-block w-2 h-2 rounded-full bg-[#F59E0B]" />
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Por Vencer (≤30d)</span>
               </div>
-              <div>
-                <span className="text-[11px] font-bold uppercase text-slate-400 block">Por Vencer (≤30d)</span>
-                <span className="text-2xl font-black text-amber-600">{stats.porVencer}</span>
-                <span className="text-[10px] text-slate-500 block">Planificar recambio</span>
-              </div>
-            </div>
+              <div className="text-2xl font-bold text-[#d97706]">{stats.porVencer}</div>
+              <div className="text-xs text-[var(--color-text-muted)] mt-1">Planificar recambio</div>
+            </button>
 
-            <div
+            <button
+              type="button"
               onClick={() => { setActiveTab('inventory'); setStatusFilter(stats.vencidos > 0 ? 'expired' : 'uncertified'); }}
-              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-rose-400 rounded-2xl p-4 shadow-xs flex items-center gap-3 cursor-pointer transition-colors"
+              style={{ boxShadow: 'none' }}
+              className="text-left rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[#dc2626] p-4 cursor-pointer transition-colors"
             >
-              <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600">
-                <AlertTriangle size={22} />
+              <div className="flex items-center gap-2 mb-1.5">
+                <span className="inline-block w-2 h-2 rounded-full bg-[#dc2626]" />
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Vencidos / Sin Cert.</span>
               </div>
-              <div>
-                <span className="text-[11px] font-bold uppercase text-slate-400 block">Vencidos / Sin Cert.</span>
-                <span className="text-2xl font-black text-rose-600">
-                  {stats.vencidos}
-                  {stats.sinCertCritica > 0 ? <span className="text-sm font-bold"> (+{stats.sinCertCritica})</span> : null}
-                </span>
-                <span className="text-[10px] text-slate-500 block">Acción inmediata</span>
+              <div className="text-2xl font-bold text-[#dc2626]">
+                {stats.vencidos}
+                {stats.sinCertCritica > 0 ? <span className="text-sm font-semibold"> (+{stats.sinCertCritica})</span> : null}
               </div>
-            </div>
+              <div className="text-xs text-[var(--color-text-muted)] mt-1">Acción inmediata</div>
+            </button>
           </div>
 
           {/* Alerta de desvíos con derivación directa a CAPA */}
           {stats.expiredOrUncertified.length > 0 && (
-            <div className="bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 text-xs text-rose-800 dark:text-rose-200">
-                <AlertTriangle size={18} className="text-rose-600 shrink-0" />
+            <div className="rounded-lg border border-[var(--color-border)] border-l-4 border-l-[#dc2626] bg-[var(--color-surface)] p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 text-xs text-[var(--color-text)]">
+                <AlertTriangle size={16} className="text-[#dc2626] shrink-0" />
                 <span>
                   <strong>Atención Res. SRT 299/11:</strong> Hay <strong>{stats.vencidos}</strong> EPP(s) vencido(s)
                   {stats.sinCertCritica > 0 ? ` y ${stats.sinCertCritica} EPP(s) crítico(s) sin certificación IRAM/AR` : ''}.
@@ -915,97 +922,98 @@ export default function PPETracker(): React.ReactElement {
               <button
                 type="button"
                 onClick={handleCreateCapaFromAlerts}
-                className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold border-0 cursor-pointer inline-flex items-center gap-1.5 shadow-xs"
+                style={{ boxShadow: 'none', padding: '0.45rem 0.85rem' }}
+                className="rounded-md bg-[#dc2626] hover:bg-[#b91c1c] text-white text-xs font-bold border-none cursor-pointer inline-flex items-center gap-1.5 transition-colors"
               >
                 <ClipboardList size={14} /> Derivar a CAPA
               </button>
             </div>
           )}
 
-          {/* Navegación en 3 Vistas + Acciones Globales */}
-          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3">
-            <div className="grid grid-cols-3 w-full sm:w-auto sm:inline-flex bg-slate-200/80 dark:bg-slate-900 p-1 rounded-2xl border border-slate-300 dark:border-slate-800 gap-1">
-              <button
-                type="button"
-                onClick={() => setActiveTab('workers')}
-                className={`px-2 sm:px-3.5 py-2.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-extrabold border-0 cursor-pointer inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-all ${
-                  activeTab === 'workers'
-                    ? 'bg-emerald-600 text-white shadow-sm'
-                    : 'bg-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <Users size={14} className="shrink-0" /> <span className="truncate">Operarios ({workerDossiers.length})</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('inventory')}
-                className={`px-2 sm:px-3.5 py-2.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-extrabold border-0 cursor-pointer inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-all ${
-                  activeTab === 'inventory'
-                    ? 'bg-emerald-600 text-white shadow-sm'
-                    : 'bg-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <Layers size={14} className="shrink-0" /> <span className="truncate">Inventario ({companyItems.length})</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (activeTab !== 'delivery') resetDeliveryForm();
-                  setActiveTab('delivery');
-                }}
-                className={`px-2 sm:px-3.5 py-2.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-extrabold border-0 cursor-pointer inline-flex items-center justify-center gap-1 sm:gap-1.5 transition-all ${
-                  activeTab === 'delivery'
-                    ? 'bg-blue-600 text-white shadow-sm'
-                    : 'bg-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <Plus size={14} className="shrink-0" /> <span className="truncate">{editingItemId !== null ? 'Editando' : 'Entregar'}</span>
-              </button>
+          {/* Tabs sobrios + acciones globales */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--color-border)] pb-2">
+            <div className="flex items-center gap-1 overflow-x-auto">
+              {[
+                { id: 'workers' as ActiveTab, label: 'Operarios', count: workerDossiers.length, icon: <Users size={14} /> },
+                { id: 'inventory' as ActiveTab, label: 'Inventario', count: companyItems.length, icon: <Layers size={14} /> },
+                { id: 'delivery' as ActiveTab, label: editingItemId !== null ? 'Editando' : 'Registrar Entrega', icon: <Plus size={14} /> },
+              ].map((tab) => {
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      if (tab.id === 'delivery' && activeTab !== 'delivery') resetDeliveryForm();
+                      setActiveTab(tab.id);
+                    }}
+                    style={{
+                      boxShadow: 'none',
+                      padding: '0.55rem 0.85rem',
+                      borderBottom: isActive ? '2px solid #F59E0B' : '2px solid transparent',
+                      borderRadius: 0
+                    }}
+                    className={`inline-flex items-center gap-1.5 bg-transparent border-x-0 border-t-0 cursor-pointer text-xs font-semibold whitespace-nowrap transition-colors ${
+                      isActive ? 'text-[var(--color-text)]' : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+                    }`}
+                  >
+                    {tab.icon}
+                    <span>{tab.label}</span>
+                    {tab.count !== undefined && (
+                      <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-muted)]">
+                        {tab.count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="flex items-center gap-2 pb-1 sm:pb-0">
               <button
                 type="button"
                 onClick={() => openReceiptModal('all')}
                 disabled={companyItems.length === 0}
-                className="flex-1 sm:flex-none justify-center px-3.5 py-2.5 sm:py-2 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white text-xs font-extrabold border-0 cursor-pointer inline-flex items-center gap-1.5 shadow-xs"
+                style={{ boxShadow: 'none', padding: '0.45rem 0.85rem' }}
+                className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-background)] disabled:opacity-50 text-[var(--color-text)] text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 transition-colors"
               >
-                <FileSignature size={15} /> Constancia 299/11
+                <FileSignature size={14} /> Constancia 299/11
               </button>
               <button
                 type="button"
                 onClick={handleExportCsv}
                 disabled={companyItems.length === 0}
-                className="px-3.5 py-2.5 sm:py-2 rounded-xl bg-slate-800 hover:bg-slate-900 disabled:opacity-50 text-white text-xs font-bold border-0 cursor-pointer inline-flex items-center justify-center gap-1.5"
+                style={{ boxShadow: 'none', padding: '0.45rem 0.85rem' }}
+                className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-background)] disabled:opacity-50 text-[var(--color-text)] text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 transition-colors"
               >
-                <Download size={15} /> CSV
+                <Download size={14} /> CSV
               </button>
             </div>
           </div>
 
           {/* Buscador común para Vistas 1 y 2 */}
           {activeTab !== 'delivery' && (
-            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3">
-              <div className="relative w-full sm:flex-1 sm:max-w-md h-[40px]">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5">
+              <div className="relative w-full sm:flex-1 sm:max-w-md">
                 <Search
                   size={16}
-                  className="text-slate-400 pointer-events-none z-10"
-                  style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)' }}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]"
                 />
                 <input
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="Buscar trabajador, DNI, puesto, EPP, marca o norma..."
-                  style={{ paddingLeft: '2.25rem', paddingRight: searchTerm ? '2.25rem' : '0.75rem', marginBottom: 0 }}
-                  className="w-full h-[40px] text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-800 dark:text-slate-100 focus:outline-none focus:border-emerald-500 shadow-xs"
+                  style={{ paddingLeft: '2.25rem', paddingRight: searchTerm ? '2.25rem' : '0.85rem', marginBottom: 0, height: '40px' }}
+                  className="w-full text-sm bg-[var(--color-surface)] border border-[var(--color-border)] rounded-md text-[var(--color-text)] outline-none focus:border-[#F59E0B] transition-colors"
                 />
                 {searchTerm && (
                   <button
                     type="button"
                     onClick={() => setSearchTerm('')}
                     aria-label="Limpiar búsqueda"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 bg-transparent border-0 cursor-pointer"
+                    style={{ boxShadow: 'none', padding: '0.25rem' }}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] hover:text-[var(--color-text)] bg-transparent border-0 cursor-pointer"
                   >
                     <X size={14} />
                   </button>
@@ -1022,20 +1030,26 @@ export default function PPETracker(): React.ReactElement {
                       { id: 'expired', label: `Vencidos (${stats.vencidos})` },
                       { id: 'uncertified', label: `Sin Cert. (${stats.sinCertCritica})` },
                     ] as Array<{ id: PPEStatusFilter; label: string }>
-                  ).map((chip) => (
-                    <button
-                      key={chip.id}
-                      type="button"
-                      onClick={() => setStatusFilter(chip.id)}
-                      className={`px-3 py-1.5 rounded-lg text-[11px] font-extrabold border cursor-pointer transition-colors ${
-                        statusFilter === chip.id
-                          ? 'bg-slate-900 dark:bg-emerald-600 text-white border-transparent'
-                          : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-emerald-400'
-                      }`}
-                    >
-                      {chip.label}
-                    </button>
-                  ))}
+                  ).map((chip) => {
+                    const isActive = statusFilter === chip.id;
+                    return (
+                      <button
+                        key={chip.id}
+                        type="button"
+                        onClick={() => setStatusFilter(chip.id)}
+                        style={{
+                          boxShadow: 'none',
+                          padding: '0.35rem 0.7rem',
+                          backgroundColor: isActive ? '#F59E0B' : 'var(--color-surface)',
+                          color: isActive ? '#0B0D10' : 'var(--color-text-muted)',
+                          borderColor: isActive ? '#F59E0B' : 'var(--color-border)'
+                        }}
+                        className="rounded-md text-xs font-semibold border cursor-pointer transition-colors"
+                      >
+                        {chip.label}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -1140,7 +1154,7 @@ export default function PPETracker(): React.ReactElement {
                                       Entrega: {formatPPEDateAr(it.purchaseDate)}
                                       {it.certStandard ? ` · ${it.certStandard}` : ''}
                                       {it.hasARMark ? ' [AR]' : ''}
-                                      {missCert ? ' · ⚠️ Falta cert.' : ''}
+                                      {missCert ? ' · Falta cert.' : ''}
                                     </span>
                                   </div>
                                 </div>
@@ -1152,41 +1166,20 @@ export default function PPETracker(): React.ReactElement {
                       </div>
 
                       {/* Acciones del Legajo del Trabajador */}
-                      <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-slate-800 flex-wrap">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <button
-                            type="button"
-                            onClick={() => handleQuickPrintWorker(dossier)}
-                            className="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-extrabold border-0 cursor-pointer inline-flex items-center gap-1.5"
-                          >
-                            <Printer size={13} /> Imprimir PDF
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => openReceiptModal(dossier.workerName)}
-                            className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold border-0 cursor-pointer inline-flex items-center gap-1.5"
-                          >
-                            <FileSignature size={13} /> Constancia 299/11
-                          </button>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          {(dossier.vencidos > 0 || dossier.porVencer > 0) && (
-                            <button
-                              type="button"
-                              onClick={() => handleRenewWorkerExpired(dossier)}
-                              className="px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-extrabold border border-amber-300 cursor-pointer inline-flex items-center gap-1"
-                            >
-                              <RefreshCw size={12} /> Renovar ({dossier.vencidos + dossier.porVencer})
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => handleAddForWorker(dossier)}
-                            className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-bold border border-slate-200 dark:border-slate-700 cursor-pointer inline-flex items-center gap-1"
-                          >
-                            <Plus size={12} /> Sumar EPP
-                          </button>
-                        </div>
+                      <div className="flex items-center justify-between gap-2 pt-3 border-t border-[var(--color-border)] flex-wrap">
+                        <span className="font-mono text-[10px] uppercase text-[var(--color-text-muted)]">
+                          {dossier.items.length} EPP(s) en legajo
+                        </span>
+                        <TableActions
+                          actions={[
+                            { id: 'print', label: 'Imprimir PDF', icon: <Printer size={15} />, onClick: () => handleQuickPrintWorker(dossier) },
+                            { id: 'receipt', label: 'Constancia Res. 299/11', icon: <FileSignature size={15} />, onClick: () => openReceiptModal(dossier.workerName) },
+                            ...((dossier.vencidos > 0 || dossier.porVencer > 0)
+                              ? [{ id: 'renew', label: `Renovar (${dossier.vencidos + dossier.porVencer})`, icon: <RefreshCw size={15} />, onClick: () => handleRenewWorkerExpired(dossier), highlight: true }]
+                              : []),
+                            { id: 'add', label: 'Sumar EPP al trabajador', icon: <Plus size={15} />, onClick: () => handleAddForWorker(dossier) }
+                          ]}
+                        />
                       </div>
                     </div>
                   );
@@ -1242,7 +1235,7 @@ export default function PPETracker(): React.ReactElement {
                               </span>
                             </div>
                             <p className="text-xs text-slate-600 dark:text-slate-400 m-0 mt-0.5">
-                              👤 <strong>{item.responsible}</strong>
+                              <strong>{item.responsible}</strong>
                               {item.workerDni ? ` (DNI ${item.workerDni})` : ''}
                               {item.puesto ? ` · ${item.puesto}` : ''}
                             </p>
@@ -1253,16 +1246,16 @@ export default function PPETracker(): React.ReactElement {
 
                       <div className="flex flex-wrap gap-1.5 text-[10px]">
                         <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold">
-                          📅 Entrega: {formatPPEDateAr(item.purchaseDate)}
+                          Entrega: {formatPPEDateAr(item.purchaseDate)}
                         </span>
                         {expiryIso && (
                           <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold">
-                            ⏳ Vence: {formatPPEDateAr(expiryIso)}
+                            Vence: {formatPPEDateAr(expiryIso)}
                           </span>
                         )}
                         {(item.brand || item.model) && (
                           <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold">
-                            🏷️ {[item.brand, item.model].filter(Boolean).join(' ')}
+                            {[item.brand, item.model].filter(Boolean).join(' ')}
                           </span>
                         )}
                         {item.batchNumber && (
@@ -1272,51 +1265,25 @@ export default function PPETracker(): React.ReactElement {
                         )}
                         {missCert ? (
                           <span className="px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 font-black">
-                            ⚠️ Falta certificación obligatoria
+                            Falta certificación obligatoria
                           </span>
                         ) : (
                           <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-bold">
-                            ✓ {[item.certStandard, item.certNumber].filter(Boolean).join(' ') || 'Certificado'}
+                            {[item.certStandard, item.certNumber].filter(Boolean).join(' ') || 'Certificado'}
                             {item.hasARMark ? ' · [AR]' : ''}
                           </span>
                         )}
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-100 dark:border-slate-800">
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => handleRenewSingle(item)}
-                            className="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-[11px] font-extrabold border border-amber-300 cursor-pointer inline-flex items-center gap-1"
-                          >
-                            <RefreshCw size={12} /> Renovar
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => openReceiptModal(item.responsible)}
-                            className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-extrabold border border-emerald-300 cursor-pointer inline-flex items-center gap-1"
-                          >
-                            <FileSignature size={12} /> Constancia
-                          </button>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => handleStartEdit(item)}
-                            title="Editar"
-                            className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 text-slate-600 dark:text-slate-300 hover:text-blue-700 border-0 cursor-pointer"
-                          >
-                            <Pencil size={14} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setDeleteTarget(item)}
-                            title="Eliminar"
-                            className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-rose-100 text-slate-600 dark:text-slate-300 hover:text-rose-700 border-0 cursor-pointer"
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        </div>
+                      <div className="flex items-center justify-end gap-2 pt-2.5 border-t border-[var(--color-border)]">
+                        <TableActions
+                          actions={[
+                            { id: 'renew', label: 'Renovar EPP', icon: <RefreshCw size={15} />, onClick: () => handleRenewSingle(item) },
+                            { id: 'receipt', label: 'Constancia 299/11', icon: <FileSignature size={15} />, onClick: () => openReceiptModal(item.responsible) },
+                            { id: 'edit', label: 'Editar', icon: <Pencil size={15} />, onClick: () => handleStartEdit(item) },
+                            { id: 'delete', label: 'Eliminar', icon: <Trash2 size={15} />, onClick: () => setDeleteTarget(item), danger: true }
+                          ]}
+                        />
                       </div>
                     </div>
                   );
@@ -1865,7 +1832,7 @@ export default function PPETracker(): React.ReactElement {
 
         {/* ── MODAL DE CONSTANCIA OFICIAL RES. SRT 299/11 ── */}
         {isReceiptModalOpen && (
-          <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 overflow-y-auto">
+          <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-3 overflow-y-auto">
             <div className="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-2xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
                 <div>
@@ -2070,7 +2037,7 @@ export default function PPETracker(): React.ReactElement {
 
         {/* ── MODAL VISTA PREVIA A4 ── */}
         {isPreviewModalOpen && (
-          <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+          <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-2 sm:p-4">
             <div className="w-full max-w-[1050px] h-[92vh] bg-slate-900 rounded-2xl border border-slate-700 flex flex-col overflow-hidden shadow-2xl">
               <div className="px-5 py-3.5 bg-slate-800 border-b border-slate-700 flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-2.5">

@@ -23,7 +23,8 @@ import toast from 'react-hot-toast';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useCompany } from '../contexts/CompanyContext';
 import { useSync } from '../contexts/SyncContext';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
+import TableActions from '../components/TableActions';
 import AnimatedPage from '../components/AnimatedPage';
 import ConfirmModal from '../components/ConfirmModal';
 import { drawJsPdfSignatures } from '../utils/jsPdfSignatureHelper';
@@ -574,107 +575,14 @@ export default function AlcoholDrugControl(): React.ReactElement {
   return (
     <AnimatedPage>
       <div
-        className="min-h-screen bg-slate-50 dark:bg-slate-950 pb-24 text-slate-800 dark:text-slate-100 transition-colors"
-        style={{ paddingTop: '6.5rem' }}
+        className="min-h-screen bg-[var(--color-background)] pb-24 text-[var(--color-text)] transition-colors"
+        style={{ paddingTop: '5.5rem' }}
       >
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6">
-          <PremiumHeader
+          <ModuleHeader
             title="Control de Alcoholemia y Drogas (P.S.A.)"
-            subtitle="Matriz anual cuatrimestral de controles al personal con seguimiento de resultados positivos/negativos, alertas de cobertura y exportación oficial."
-            icon={<ShieldCheck size={28} />}
-          />
-
-          {/* ── KPIs ── */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-5 mb-6">
-            <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs">
-              <div className="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">
-                <span>Personal en Nómina</span>
-                <Users size={16} className="text-blue-500" />
-              </div>
-              <div className="text-2xl font-black text-slate-900 dark:text-white">{metrics.totalWorkers}</div>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs">
-              <div className="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">
-                <span>Controles ({selectedYear})</span>
-                <ClipboardCheck size={16} className="text-emerald-500" />
-              </div>
-              <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
-                {metrics.totalTests}{' '}
-                <span className="text-xs font-bold text-slate-500">({metrics.totalNeg} neg.)</span>
-              </div>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xs">
-              <div className="flex items-center justify-between text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">
-                <span>Positivos ({selectedYear})</span>
-                <AlertTriangle size={16} className={metrics.totalPos > 0 ? 'text-red-500' : 'text-slate-400'} />
-              </div>
-              <div className={`text-2xl font-black ${metrics.totalPos > 0 ? 'text-red-600 dark:text-red-400' : 'text-slate-900 dark:text-white'}`}>
-                {metrics.totalPos}
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setOnlyMissingCurrentQ((v) => !v)}
-              className={`text-left p-4 rounded-2xl border shadow-2xs cursor-pointer transition-all ${
-                onlyMissingCurrentQ
-                  ? 'bg-amber-100 dark:bg-amber-500/20 border-amber-400'
-                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-amber-400'
-              }`}
-            >
-              <div className="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">
-                <span>Sin Control en {currentQ}° Cuatr.</span>
-                <Calendar size={16} className="text-amber-500" />
-              </div>
-              <div className="text-2xl font-black text-amber-600 dark:text-amber-400">
-                {metrics.missingCurrentQ}{' '}
-                <span className="text-[11px] font-bold text-slate-500">
-                  {onlyMissingCurrentQ ? '(filtro activo)' : '(clic para filtrar)'}
-                </span>
-              </div>
-            </button>
-          </div>
-
-          {/* ── BARRA DE ACCIONES Y FILTROS ── */}
-          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 mb-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2.5 flex-1">
-              <div className="relative flex-1 min-w-[200px] max-w-xs">
-                <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Buscar por apellido, nombre o DNI..."
-                  className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-white"
-                />
-              </div>
-
-              <select
-                value={selectedYear}
-                onChange={(e) => setSelectedYear(Number(e.target.value))}
-                className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-extrabold text-slate-900 dark:text-white cursor-pointer"
-              >
-                {[CURRENT_YEAR - 1, CURRENT_YEAR, CURRENT_YEAR + 1].map((yr) => (
-                  <option key={yr} value={yr}>
-                    Año {yr}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                value={quarterFilter}
-                onChange={(e) => setQuarterFilter(Number(e.target.value) as 0 | 1 | 2 | 3)}
-                className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-extrabold text-slate-900 dark:text-white cursor-pointer"
-              >
-                <option value={0}>Todo el Año (3 Cuatrimestres)</option>
-                <option value={1}>1° Cuatrimestre (Ene–Abr)</option>
-                <option value={2}>2° Cuatrimestre (May–Ago)</option>
-                <option value={3}>3° Cuatrimestre (Sep–Dic)</option>
-              </select>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
+            subtitle="Matriz anual cuatrimestral de controles al personal, cobertura y exportación oficial"
+            action={
               <button
                 type="button"
                 onClick={() => {
@@ -689,36 +597,168 @@ export default function AlcoholDrugControl(): React.ReactElement {
                   });
                   setTestModalOpen(true);
                 }}
-                className="px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs border-none cursor-pointer flex items-center gap-1.5 shadow-xs"
+                style={{ background: '#F59E0B', color: '#0B0D10', borderColor: '#F59E0B', boxShadow: 'none' }}
+                className="px-4 py-2 rounded-md border text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5 hover:brightness-95 transition-all"
               >
-                <Plus size={15} /> Registrar Control
+                <Plus size={15} />
+                <span>Registrar Control</span>
               </button>
+            }
+          />
 
+          {/* ── KPIs UNIFICADOS ── */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-5 mb-5">
+            <div className="p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)]">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="w-2 h-2 rounded-full bg-[#64748B] shrink-0" />
+                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] truncate">
+                  Personal en Nómina
+                </span>
+              </div>
+              <div className="font-mono text-2xl font-extrabold text-[var(--color-text)] leading-none">
+                {metrics.totalWorkers}
+              </div>
+              <span className="text-[11px] text-[var(--color-text-muted)] mt-1.5 block">
+                Trabajadores activos
+              </span>
+            </div>
+
+            <div className="p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)]">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="w-2 h-2 rounded-full bg-[#16A34A] shrink-0" />
+                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] truncate">
+                  Controles ({selectedYear})
+                </span>
+              </div>
+              <div className="font-mono text-2xl font-extrabold text-[#16A34A] leading-none">
+                {metrics.totalTests}
+              </div>
+              <span className="text-[11px] text-[var(--color-text-muted)] mt-1.5 block">
+                {metrics.totalNeg} negativos registrados
+              </span>
+            </div>
+
+            <div className="p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)]">
+              <div className="flex items-center gap-2 mb-2">
+                <span
+                  style={{ backgroundColor: metrics.totalPos > 0 ? '#DC2626' : '#64748B' }}
+                  className="w-2 h-2 rounded-full shrink-0"
+                />
+                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] truncate">
+                  Positivos ({selectedYear})
+                </span>
+              </div>
+              <div className={`font-mono text-2xl font-extrabold leading-none ${metrics.totalPos > 0 ? 'text-[#DC2626] dark:text-[#F87171]' : 'text-[var(--color-text)]'}`}>
+                {metrics.totalPos}
+              </div>
+              <span className="text-[11px] text-[var(--color-text-muted)] mt-1.5 block">
+                {metrics.totalPos > 0 ? 'Requiere seguimiento' : 'Sin incidentes'}
+              </span>
+            </div>
+
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => setOnlyMissingCurrentQ((v) => !v)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setOnlyMissingCurrentQ((v) => !v);
+                }
+              }}
+              className={`p-4 rounded-lg bg-[var(--color-surface)] border cursor-pointer transition-colors ${
+                onlyMissingCurrentQ
+                  ? 'border-[#F59E0B] ring-1 ring-[#F59E0B]/30'
+                  : 'border-[var(--color-border)] hover:border-[var(--color-border-hover)]'
+              }`}
+            >
+              <div className="flex items-center gap-2 mb-2">
+                <span className="w-2 h-2 rounded-full bg-[#D97706] shrink-0" />
+                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] truncate">
+                  Sin Control ({currentQ}° Cuatr.)
+                </span>
+              </div>
+              <div className="font-mono text-2xl font-extrabold text-[#D97706] dark:text-[#F59E0B] leading-none">
+                {metrics.missingCurrentQ}
+              </div>
+              <span className="text-[11px] text-[var(--color-text-muted)] mt-1.5 block">
+                {onlyMissingCurrentQ ? 'Filtro activo · clic para quitar' : 'Clic para filtrar pendientes'}
+              </span>
+            </div>
+          </div>
+
+          {/* ── BARRA DE HERRAMIENTAS SOBRIA ── */}
+          <div className="mb-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 flex-1">
+              <div className="relative flex-1 min-w-[200px] max-w-xs">
+                <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] pointer-events-none" />
+                <input
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="Buscar por apellido, nombre o DNI..."
+                  style={{ paddingLeft: '2.2rem', marginBottom: 0 }}
+                  className="w-full pr-3 py-2 rounded-md bg-[var(--color-surface)] border border-[var(--color-border)] focus:border-[#F59E0B] outline-none text-xs font-medium text-[var(--color-text)] placeholder:text-[var(--color-text-muted)] transition-colors"
+                />
+              </div>
+
+              <select
+                value={selectedYear}
+                onChange={(e) => setSelectedYear(Number(e.target.value))}
+                style={{ marginBottom: 0 }}
+                className="px-3 py-2 rounded-md bg-[var(--color-surface)] border border-[var(--color-border)] focus:border-[#F59E0B] outline-none font-mono text-xs font-semibold text-[var(--color-text)] cursor-pointer"
+              >
+                {[CURRENT_YEAR - 1, CURRENT_YEAR, CURRENT_YEAR + 1].map((yr) => (
+                  <option key={yr} value={yr}>
+                    Año {yr}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={quarterFilter}
+                onChange={(e) => setQuarterFilter(Number(e.target.value) as 0 | 1 | 2 | 3)}
+                style={{ marginBottom: 0 }}
+                className="px-3 py-2 rounded-md bg-[var(--color-surface)] border border-[var(--color-border)] focus:border-[#F59E0B] outline-none text-xs font-semibold text-[var(--color-text)] cursor-pointer"
+              >
+                <option value={0}>Todo el Año (3 Cuatrimestres)</option>
+                <option value={1}>1° Cuatrimestre (Ene–Abr)</option>
+                <option value={2}>2° Cuatrimestre (May–Ago)</option>
+                <option value={3}>3° Cuatrimestre (Sep–Dic)</option>
+              </select>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => {
                   setWorkerForm({ id: '', fullName: '', dni: '', sector: '' });
                   setWorkerModalOpen(true);
                 }}
-                className="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600 text-white font-extrabold text-xs border-none cursor-pointer flex items-center gap-1.5"
+                style={{ boxShadow: 'none' }}
+                className="px-3 py-2 rounded-md bg-[var(--color-surface)] hover:bg-[var(--color-surface-hover)] border border-[var(--color-border)] text-[var(--color-text)] font-semibold text-xs cursor-pointer inline-flex items-center gap-1.5 transition-colors"
               >
-                <UserPlus size={15} /> Agregar Trabajador
+                <UserPlus size={14} className="text-[var(--color-text-muted)]" />
+                <span>Agregar Trabajador</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleExportExcel}
-                className="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs border-none cursor-pointer flex items-center gap-1.5"
+                style={{ boxShadow: 'none' }}
+                className="px-3 py-2 rounded-md bg-[var(--color-surface)] hover:bg-[var(--color-surface-hover)] border border-[var(--color-border)] text-[var(--color-text)] font-semibold text-xs cursor-pointer inline-flex items-center gap-1.5 transition-colors"
               >
-                <Download size={15} /> Excel
+                <Download size={14} className="text-[var(--color-text-muted)]" />
+                <span>Excel</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleExportPdf}
-                className="px-3.5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-xs border-none cursor-pointer flex items-center gap-1.5"
+                style={{ boxShadow: 'none' }}
+                className="px-3 py-2 rounded-md bg-[var(--color-surface)] hover:bg-[var(--color-surface-hover)] border border-[var(--color-border)] text-[var(--color-text)] font-semibold text-xs cursor-pointer inline-flex items-center gap-1.5 transition-colors"
               >
-                <FileText size={15} /> PDF
+                <FileText size={14} className="text-[var(--color-text-muted)]" />
+                <span>PDF</span>
               </button>
 
               {workers.some((w) => DEMO_IDS.has(w.id)) && (
@@ -728,10 +768,12 @@ export default function AlcoholDrugControl(): React.ReactElement {
                     setWorkers((prev) => prev.filter((w) => !DEMO_IDS.has(w.id)));
                     toast.success('Datos de ejemplo eliminados');
                   }}
-                  className="px-3 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 dark:bg-red-500/15 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-500/30 font-extrabold text-xs cursor-pointer flex items-center gap-1.5"
+                  style={{ boxShadow: 'none' }}
+                  className="px-3 py-2 rounded-md bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[#DC2626] hover:border-red-500/40 font-semibold text-xs cursor-pointer inline-flex items-center gap-1.5 transition-colors"
                   title="Eliminar los trabajadores de ejemplo"
                 >
-                  <Trash2 size={14} /> Limpiar Ejemplos
+                  <Trash2 size={14} />
+                  <span>Limpiar Ejemplos</span>
                 </button>
               )}
             </div>
@@ -739,9 +781,9 @@ export default function AlcoholDrugControl(): React.ReactElement {
 
           {/* ── VISTA MÓVIL EN TARJETAS (CELULAR) vs MATRIZ DESKTOP ── */}
           {isMobile ? (
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {filteredWorkers.length === 0 ? (
-              <div className="p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center text-xs font-bold text-slate-500">
+              <div className="p-8 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] text-center text-xs font-semibold text-[var(--color-text-muted)]">
                 No hay trabajadores que coincidan con el filtro seleccionado.
               </div>
             ) : (
@@ -759,21 +801,21 @@ export default function AlcoholDrugControl(): React.ReactElement {
                 return (
                   <div
                     key={`mob-${w.id}`}
-                    className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3"
+                    className="p-3.5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] space-y-2.5"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <h3 className="m-0 text-sm font-black text-slate-900 dark:text-white leading-snug">{w.fullName}</h3>
-                        <p className="m-0 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                          DNI: <strong className="text-slate-800 dark:text-slate-200">{w.dni}</strong>
+                      <div className="min-w-0">
+                        <h3 className="m-0 text-sm font-bold text-[var(--color-text)] leading-snug truncate">{w.fullName}</h3>
+                        <p className="m-0 text-[11px] text-[var(--color-text-muted)]">
+                          <span className="font-mono font-semibold">DNI {w.dni}</span>
                           {w.sector ? ` · ${w.sector}` : ''}
                         </p>
                       </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="px-2 py-0.5 rounded-md bg-amber-400/90 text-slate-950 font-black text-[10px]">
+                      <div className="flex items-center gap-1.5 shrink-0 font-mono">
+                        <span className={`px-2 py-0.5 rounded border text-[10px] font-bold ${posTests.length > 0 ? 'bg-red-500/10 text-[#DC2626] border-red-500/30' : 'bg-[var(--color-background)] text-[var(--color-text-muted)] border-[var(--color-border)]'}`}>
                           POS: {posTests.length}
                         </span>
-                        <span className="px-2 py-0.5 rounded-md bg-lime-500/90 text-slate-950 font-black text-[10px]">
+                        <span className="px-2 py-0.5 rounded border bg-[#16A34A]/10 text-[#16A34A] border-[#16A34A]/30 font-bold text-[10px]">
                           NEG: {negTests.length}
                         </span>
                       </div>
@@ -786,22 +828,22 @@ export default function AlcoholDrugControl(): React.ReactElement {
                           <div
                             key={qNum}
                             onClick={() => setDetailWorkerId(w.id)}
-                            className="p-2 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 cursor-pointer"
+                            className="p-2 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] cursor-pointer"
                           >
-                            <div className="text-[10px] font-black uppercase text-sky-700 dark:text-sky-300 mb-1">
+                            <div className="font-mono text-[10px] font-bold uppercase text-[var(--color-text-muted)] mb-1">
                               {qNum}° Cuatr.
                             </div>
                             {qTests.length === 0 ? (
-                              <span className="text-[10px] font-semibold text-slate-400">Sin control</span>
+                              <span className="text-[10px] text-[var(--color-text-muted)] opacity-70">Sin control</span>
                             ) : (
                               <div className="flex flex-wrap gap-1">
                                 {qTests.map((t) => (
                                   <span
                                     key={t.id}
-                                    className={`px-1.5 py-0.5 rounded text-[10px] font-black ${
+                                    className={`font-mono px-1.5 py-0.5 rounded text-[10px] font-bold ${
                                       t.result === 'positivo'
-                                        ? 'bg-red-100 dark:bg-red-500/25 text-red-800 dark:text-red-200'
-                                        : 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-200'
+                                        ? 'bg-red-500/15 text-[#DC2626] dark:text-[#F87171]'
+                                        : 'bg-[#16A34A]/15 text-[#16A34A]'
                                     }`}
                                   >
                                     {formatShortDate(t.date)}
@@ -814,52 +856,51 @@ export default function AlcoholDrugControl(): React.ReactElement {
                       })}
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTestForm({
-                            workerId: w.id,
-                            date: new Date().toISOString().slice(0, 10),
-                            type: 'ambos',
-                            result: 'negativo',
-                            reading: '0,00 g/L',
-                            deviceId: '',
-                            notes: ''
-                          });
-                          setTestModalOpen(true);
-                        }}
-                        className="flex-1 py-2 px-3 rounded-xl bg-blue-600 text-white font-extrabold text-xs border-none cursor-pointer flex items-center justify-center gap-1"
-                      >
-                        <Plus size={14} /> Control
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDetailWorkerId(w.id)}
-                        className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 cursor-pointer"
-                        title="Historial"
-                      >
-                        <Eye size={14} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setWorkerForm({ id: w.id, fullName: w.fullName, dni: w.dni, sector: w.sector || '' });
-                          setWorkerModalOpen(true);
-                        }}
-                        className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 cursor-pointer"
-                        title="Editar"
-                      >
-                        <Pencil size={14} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDelete({ open: true, workerId: w.id })}
-                        className="p-2 rounded-xl bg-red-100 dark:bg-red-500/15 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-500/30 cursor-pointer"
-                        title="Eliminar"
-                      >
-                        <Trash2 size={14} />
-                      </button>
+                    <div className="flex items-center justify-end pt-2 border-t border-[var(--color-border)]">
+                      <TableActions
+                        actions={[
+                          {
+                            id: 'add-test',
+                            label: 'Registrar control a este trabajador',
+                            icon: <Plus size={15} />,
+                            highlight: true,
+                            onClick: () => {
+                              setTestForm({
+                                workerId: w.id,
+                                date: new Date().toISOString().slice(0, 10),
+                                type: 'ambos',
+                                result: 'negativo',
+                                reading: '0,00 g/L',
+                                deviceId: '',
+                                notes: ''
+                              });
+                              setTestModalOpen(true);
+                            },
+                          },
+                          {
+                            id: 'history',
+                            label: 'Ver historial de controles',
+                            icon: <Eye size={15} />,
+                            onClick: () => setDetailWorkerId(w.id),
+                          },
+                          {
+                            id: 'edit',
+                            label: 'Editar trabajador',
+                            icon: <Pencil size={15} />,
+                            onClick: () => {
+                              setWorkerForm({ id: w.id, fullName: w.fullName, dni: w.dni, sector: w.sector || '' });
+                              setWorkerModalOpen(true);
+                            },
+                          },
+                          {
+                            id: 'delete',
+                            label: 'Eliminar trabajador',
+                            icon: <Trash2 size={15} />,
+                            danger: true,
+                            onClick: () => setConfirmDelete({ open: true, workerId: w.id }),
+                          },
+                        ]}
+                      />
                     </div>
                   </div>
                 );
@@ -868,51 +909,51 @@ export default function AlcoholDrugControl(): React.ReactElement {
           </div>
           ) : (
           /* ── MATRIZ ANUAL POR CUATRIMESTRE (DESKTOP / TABLET) ── */
-          <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs overflow-x-auto">
+          <div className="rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-slate-200/80 dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-[11px] font-black uppercase border-b border-slate-300 dark:border-slate-700">
-                  <th rowSpan={2} className="py-2.5 px-3 border-r border-slate-300 dark:border-slate-700 min-w-[210px]">
+                <tr className="bg-[var(--color-background)] text-[var(--color-text-muted)] font-mono text-[10px] font-bold uppercase tracking-wider border-b border-[var(--color-border)]">
+                  <th rowSpan={2} className="py-2.5 px-3 border-r border-[var(--color-border)] min-w-[210px]">
                     Apellido y Nombre
                   </th>
-                  <th rowSpan={2} className="py-2.5 px-2.5 border-r border-slate-300 dark:border-slate-700 whitespace-nowrap">
+                  <th rowSpan={2} className="py-2.5 px-2.5 border-r border-[var(--color-border)] whitespace-nowrap">
                     DNI
                   </th>
-                  <th rowSpan={2} className="py-2.5 px-2 border-r border-slate-300 dark:border-slate-700 text-center">
+                  <th rowSpan={2} className="py-2.5 px-2 border-r border-[var(--color-border)] text-center">
                     Resultado
                   </th>
-                  <th rowSpan={2} className="py-2.5 px-2 border-r border-slate-300 dark:border-slate-700 text-center">
+                  <th rowSpan={2} className="py-2.5 px-2 border-r border-[var(--color-border)] text-center">
                     Cant.
                   </th>
                   {visibleQuarters.map((vq) => (
                     <th
                       key={vq.q}
                       colSpan={vq.months.length}
-                      className="py-2 px-2 text-center border-r border-slate-300 dark:border-slate-700 bg-sky-100/80 dark:bg-sky-900/40 text-sky-950 dark:text-sky-200"
+                      className="py-2 px-2 text-center border-r border-[var(--color-border)] text-[var(--color-text)]"
                     >
                       {vq.label}
                     </th>
                   ))}
-                  <th rowSpan={2} className="py-2.5 px-2.5 text-right">
+                  <th rowSpan={2} className="py-2.5 px-3 text-right">
                     Acciones
                   </th>
                 </tr>
-                <tr className="bg-slate-100 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 text-[10px] font-black uppercase border-b border-slate-300 dark:border-slate-700">
+                <tr className="bg-[var(--color-background)] text-[var(--color-text-muted)] font-mono text-[10px] font-bold uppercase border-b border-[var(--color-border)]">
                   {visibleMonths.map((m) => (
                     <th
                       key={m.idx}
-                      className="py-2 px-1.5 text-center border-r border-slate-200 dark:border-slate-700 min-w-[74px]"
+                      className="py-1.5 px-1.5 text-center border-r border-[var(--color-border)] min-w-[70px]"
                     >
-                      {m.name}
+                      {m.short}
                     </th>
                   ))}
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+              <tbody className="divide-y divide-[var(--color-border)]">
                 {filteredWorkers.length === 0 ? (
                   <tr>
-                    <td colSpan={5 + visibleMonths.length} className="py-10 text-center text-slate-500 font-bold">
+                    <td colSpan={5 + visibleMonths.length} className="py-10 text-center text-[var(--color-text-muted)] font-medium">
                       No hay trabajadores que coincidan con el filtro seleccionado.
                     </td>
                   </tr>
@@ -928,28 +969,30 @@ export default function AlcoholDrugControl(): React.ReactElement {
                     return (
                       <React.Fragment key={w.id}>
                         {/* Sub-fila 1: POSITIVO */}
-                        <tr className="hover:bg-slate-50/80 dark:hover:bg-slate-800/30">
+                        <tr className="hover:bg-[var(--color-surface-hover)] transition-colors">
                           <td
                             rowSpan={2}
-                            className="py-2.5 px-3 font-black text-slate-900 dark:text-white border-r border-slate-200 dark:border-slate-800 align-middle"
+                            className="py-2.5 px-3 font-bold text-[var(--color-text)] border-r border-[var(--color-border)] align-middle"
                           >
-                            <div>{w.fullName}</div>
+                            <div className="text-[13px] leading-snug">{w.fullName}</div>
                             {w.sector && (
-                              <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                              <div className="text-[11px] font-normal text-[var(--color-text-muted)] mt-0.5">
                                 {w.sector}
                               </div>
                             )}
                           </td>
                           <td
                             rowSpan={2}
-                            className="py-2.5 px-2.5 font-bold text-slate-700 dark:text-slate-300 border-r border-slate-200 dark:border-slate-800 align-middle whitespace-nowrap"
+                            className="py-2.5 px-2.5 font-mono text-[11px] font-semibold text-[var(--color-text-muted)] border-r border-[var(--color-border)] align-middle whitespace-nowrap"
                           >
                             {w.dni}
                           </td>
-                          <td className="py-1.5 px-2 text-center border-r border-slate-200 dark:border-slate-800 bg-amber-400/90 dark:bg-amber-500/80 text-slate-950 font-black text-[10px]">
-                            POSITIVO
+                          <td className="py-1.5 px-2 text-center border-r border-[var(--color-border)] font-mono text-[10px] font-bold">
+                            <span className="inline-block px-1.5 py-0.5 rounded bg-red-500/10 text-[#DC2626] dark:text-[#F87171] border border-red-500/25">
+                              POSITIVO
+                            </span>
                           </td>
-                          <td className="py-1.5 px-2 text-center border-r border-slate-200 dark:border-slate-800 font-black text-slate-900 dark:text-white">
+                          <td className={`py-1.5 px-2 text-center border-r border-[var(--color-border)] font-mono font-bold ${posTests.length > 0 ? 'text-[#DC2626] dark:text-[#F87171]' : 'text-[var(--color-text-muted)]'}`}>
                             {posTests.length}
                           </td>
                           {visibleMonths.map((m) => {
@@ -958,9 +1001,9 @@ export default function AlcoholDrugControl(): React.ReactElement {
                               <td
                                 key={`pos-${m.idx}`}
                                 onClick={() => setDetailWorkerId(w.id)}
-                                className={`py-1.5 px-1.5 text-center border-r border-slate-200 dark:border-slate-800 cursor-pointer whitespace-nowrap text-[11px] ${
+                                className={`py-1.5 px-1.5 text-center border-r border-[var(--color-border)] cursor-pointer whitespace-nowrap font-mono text-[11px] ${
                                   hits.length > 0
-                                    ? 'bg-red-100 dark:bg-red-500/25 text-red-900 dark:text-red-200 font-black'
+                                    ? 'bg-red-500/15 text-[#DC2626] dark:text-[#F87171] font-bold'
                                     : ''
                                 }`}
                                 title={hits.length > 0 ? 'Clic para ver detalle' : ''}
@@ -971,70 +1014,68 @@ export default function AlcoholDrugControl(): React.ReactElement {
                           })}
                           <td
                             rowSpan={2}
-                            className="py-2 px-2 text-right align-middle whitespace-nowrap"
+                            className="py-2 px-2.5 text-right align-middle whitespace-nowrap"
                           >
-                            <div className="inline-flex items-center gap-1">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setTestForm({
-                                    workerId: w.id,
-                                    date: new Date().toISOString().slice(0, 10),
-                                    type: 'ambos',
-                                    result: 'negativo',
-                                    reading: '0,00 g/L',
-                                    deviceId: '',
-                                    notes: ''
-                                  });
-                                  setTestModalOpen(true);
-                                }}
-                                className="p-1.5 rounded-lg bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-500/30 cursor-pointer"
-                                title="Registrar control a este trabajador"
-                              >
-                                <Plus size={13} />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setDetailWorkerId(w.id)}
-                                className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 cursor-pointer"
-                                title="Ver historial de controles"
-                              >
-                                <Eye size={13} />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setWorkerForm({
-                                    id: w.id,
-                                    fullName: w.fullName,
-                                    dni: w.dni,
-                                    sector: w.sector || ''
-                                  });
-                                  setWorkerModalOpen(true);
-                                }}
-                                className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 cursor-pointer"
-                                title="Editar trabajador"
-                              >
-                                <Pencil size={13} />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDelete({ open: true, workerId: w.id })}
-                                className="p-1.5 rounded-lg bg-red-100 dark:bg-red-500/15 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-500/30 cursor-pointer"
-                                title="Eliminar trabajador"
-                              >
-                                <Trash2 size={13} />
-                              </button>
-                            </div>
+                            <TableActions
+                              actions={[
+                                {
+                                  id: 'add-test',
+                                  label: 'Registrar control a este trabajador',
+                                  icon: <Plus size={15} />,
+                                  highlight: true,
+                                  onClick: () => {
+                                    setTestForm({
+                                      workerId: w.id,
+                                      date: new Date().toISOString().slice(0, 10),
+                                      type: 'ambos',
+                                      result: 'negativo',
+                                      reading: '0,00 g/L',
+                                      deviceId: '',
+                                      notes: ''
+                                    });
+                                    setTestModalOpen(true);
+                                  },
+                                },
+                                {
+                                  id: 'history',
+                                  label: 'Ver historial de controles',
+                                  icon: <Eye size={15} />,
+                                  onClick: () => setDetailWorkerId(w.id),
+                                },
+                                {
+                                  id: 'edit',
+                                  label: 'Editar trabajador',
+                                  icon: <Pencil size={15} />,
+                                  onClick: () => {
+                                    setWorkerForm({
+                                      id: w.id,
+                                      fullName: w.fullName,
+                                      dni: w.dni,
+                                      sector: w.sector || ''
+                                    });
+                                    setWorkerModalOpen(true);
+                                  },
+                                },
+                                {
+                                  id: 'delete',
+                                  label: 'Eliminar trabajador',
+                                  icon: <Trash2 size={15} />,
+                                  danger: true,
+                                  onClick: () => setConfirmDelete({ open: true, workerId: w.id }),
+                                },
+                              ]}
+                            />
                           </td>
                         </tr>
 
                         {/* Sub-fila 2: NEGATIVO */}
-                        <tr className="border-b-2 border-slate-300 dark:border-slate-700 hover:bg-slate-50/80 dark:hover:bg-slate-800/30">
-                          <td className="py-1.5 px-2 text-center border-r border-slate-200 dark:border-slate-800 bg-lime-500/90 dark:bg-lime-600/80 text-slate-950 font-black text-[10px]">
-                            NEGATIVO
+                        <tr className="border-b-2 border-[var(--color-border)] hover:bg-[var(--color-surface-hover)] transition-colors">
+                          <td className="py-1.5 px-2 text-center border-r border-[var(--color-border)] font-mono text-[10px] font-bold">
+                            <span className="inline-block px-1.5 py-0.5 rounded bg-[#16A34A]/10 text-[#16A34A] border border-[#16A34A]/25">
+                              NEGATIVO
+                            </span>
                           </td>
-                          <td className="py-1.5 px-2 text-center border-r border-slate-200 dark:border-slate-800 font-black text-slate-900 dark:text-white">
+                          <td className="py-1.5 px-2 text-center border-r border-[var(--color-border)] font-mono font-bold text-[var(--color-text)]">
                             {negTests.length}
                           </td>
                           {visibleMonths.map((m) => {
@@ -1043,9 +1084,9 @@ export default function AlcoholDrugControl(): React.ReactElement {
                               <td
                                 key={`neg-${m.idx}`}
                                 onClick={() => setDetailWorkerId(w.id)}
-                                className={`py-1.5 px-1.5 text-center border-r border-slate-200 dark:border-slate-800 cursor-pointer whitespace-nowrap text-[11px] ${
+                                className={`py-1.5 px-1.5 text-center border-r border-[var(--color-border)] cursor-pointer whitespace-nowrap font-mono text-[11px] ${
                                   hits.length > 0
-                                    ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-900 dark:text-emerald-200 font-bold'
+                                    ? 'bg-[#16A34A]/10 text-[#16A34A] font-semibold'
                                     : ''
                                 }`}
                                 title={hits.length > 0 ? 'Clic para ver detalle' : ''}
@@ -1068,29 +1109,30 @@ export default function AlcoholDrugControl(): React.ReactElement {
 
       {/* ── MODAL: REGISTRAR CONTROL ── */}
       {testModalOpen && (
-        <div className="fixed inset-0 z-[1100] bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[1100] bg-black/70 flex items-center justify-center p-4">
           <form
             onSubmit={saveTest}
-            className="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4 text-slate-900 dark:text-slate-100"
+            className="w-full max-w-lg rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] p-6 space-y-4 text-[var(--color-text)]"
           >
-            <div className="flex items-center justify-between">
-              <h3 className="m-0 text-lg font-black">Registrar Control de Alcoholemia / P.S.A.</h3>
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--color-border)]">
+              <h3 className="m-0 text-base font-extrabold">Registrar Control de Alcoholemia / P.S.A.</h3>
               <button
                 type="button"
                 onClick={() => setTestModalOpen(false)}
-                className="p-1.5 rounded-lg bg-transparent border-none text-slate-500 cursor-pointer"
+                style={{ padding: '4px', boxShadow: 'none' }}
+                className="rounded-md bg-transparent border-none text-[var(--color-text-muted)] hover:text-[var(--color-text)] cursor-pointer"
               >
                 <X size={18} />
               </button>
             </div>
 
             <div>
-              <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">Trabajador *</label>
+              <label className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] block mb-1.5">Trabajador *</label>
               <select
                 required
                 value={testForm.workerId}
                 onChange={(e) => setTestForm({ ...testForm, workerId: e.target.value })}
-                className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white"
+                className="w-full p-2.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] focus:border-[#F59E0B] outline-none text-sm text-[var(--color-text)]"
               >
                 <option value="">Seleccionar trabajador...</option>
                 {workers.map((w) => (
@@ -1103,21 +1145,21 @@ export default function AlcoholDrugControl(): React.ReactElement {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">Fecha *</label>
+                <label className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] block mb-1.5">Fecha *</label>
                 <input
                   type="date"
                   required
                   value={testForm.date}
                   onChange={(e) => setTestForm({ ...testForm, date: e.target.value })}
-                  className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white"
+                  className="w-full p-2.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] focus:border-[#F59E0B] outline-none font-mono text-sm text-[var(--color-text)]"
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">Tipo de Control</label>
+                <label className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] block mb-1.5">Tipo de Control</label>
                 <select
                   value={testForm.type}
                   onChange={(e) => setTestForm({ ...testForm, type: e.target.value as AlcoholDrugTest['type'] })}
-                  className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white"
+                  className="w-full p-2.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] focus:border-[#F59E0B] outline-none text-sm text-[var(--color-text)]"
                 >
                   <option value="ambos">Alcoholemia + Drogas</option>
                   <option value="alcoholemia">Alcoholemia</option>
@@ -1125,60 +1167,63 @@ export default function AlcoholDrugControl(): React.ReactElement {
                 </select>
               </div>
               <div>
-                <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">Resultado *</label>
+                <label className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] block mb-1.5">Resultado *</label>
                 <select
                   value={testForm.result}
                   onChange={(e) => setTestForm({ ...testForm, result: e.target.value as AlcoholDrugTest['result'] })}
-                  className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-900 dark:text-white"
+                  style={{ color: testForm.result === 'positivo' ? '#DC2626' : '#16A34A' }}
+                  className="w-full p-2.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] focus:border-[#F59E0B] outline-none text-sm font-bold"
                 >
-                  <option value="negativo">🟢 NEGATIVO</option>
-                  <option value="positivo">🟠 POSITIVO</option>
+                  <option value="negativo">NEGATIVO</option>
+                  <option value="positivo">POSITIVO</option>
                 </select>
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">Lectura / Valor (Opc.)</label>
+                <label className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] block mb-1.5">Lectura / Valor (Opc.)</label>
                 <input
                   value={testForm.reading}
                   onChange={(e) => setTestForm({ ...testForm, reading: e.target.value })}
                   placeholder="Ej: 0,00 g/L"
-                  className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white"
+                  className="w-full p-2.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] focus:border-[#F59E0B] outline-none font-mono text-sm text-[var(--color-text)]"
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">ID Alcoholímetro / Kit (Opc.)</label>
+                <label className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] block mb-1.5">ID Alcoholímetro / Kit (Opc.)</label>
                 <input
                   value={testForm.deviceId}
                   onChange={(e) => setTestForm({ ...testForm, deviceId: e.target.value })}
                   placeholder="Ej: ALC-01"
-                  className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white"
+                  className="w-full p-2.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] focus:border-[#F59E0B] outline-none font-mono text-sm text-[var(--color-text)]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">Observaciones (Opc.)</label>
+              <label className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] block mb-1.5">Observaciones (Opc.)</label>
               <input
                 value={testForm.notes}
                 onChange={(e) => setTestForm({ ...testForm, notes: e.target.value })}
                 placeholder="Ej: Control aleatorio ingreso a turno / Testigo presente"
-                className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white"
+                className="w-full p-2.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] focus:border-[#F59E0B] outline-none text-sm text-[var(--color-text)]"
               />
             </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+            <div className="flex justify-end gap-2 pt-3 border-t border-[var(--color-border)]">
               <button
                 type="button"
                 onClick={() => setTestModalOpen(false)}
-                className="px-4 py-2 rounded-xl bg-transparent border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
+                style={{ boxShadow: 'none' }}
+                className="px-4 py-2 rounded-md bg-[var(--color-surface)] border border-[var(--color-border)] text-xs font-semibold text-[var(--color-text)] cursor-pointer hover:bg-[var(--color-surface-hover)] transition-colors"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 rounded-xl bg-blue-600 text-white text-xs font-extrabold border-none cursor-pointer"
+                style={{ background: '#F59E0B', color: '#0B0D10', borderColor: '#F59E0B', boxShadow: 'none' }}
+                className="px-5 py-2 rounded-md border text-xs font-extrabold cursor-pointer hover:brightness-95 transition-all"
               >
                 Guardar Control
               </button>
@@ -1189,26 +1234,27 @@ export default function AlcoholDrugControl(): React.ReactElement {
 
       {/* ── MODAL: AGREGAR / EDITAR TRABAJADOR ── */}
       {workerModalOpen && (
-        <div className="fixed inset-0 z-[1100] bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[1100] bg-black/70 flex items-center justify-center p-4">
           <form
             onSubmit={saveWorker}
-            className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4 text-slate-900 dark:text-slate-100"
+            className="w-full max-w-md rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] p-6 space-y-4 text-[var(--color-text)]"
           >
-            <div className="flex items-center justify-between">
-              <h3 className="m-0 text-lg font-black">
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--color-border)]">
+              <h3 className="m-0 text-base font-extrabold">
                 {workerForm.id ? 'Editar Trabajador' : 'Agregar Trabajador'}
               </h3>
               <button
                 type="button"
                 onClick={() => setWorkerModalOpen(false)}
-                className="p-1.5 rounded-lg bg-transparent border-none text-slate-500 cursor-pointer"
+                style={{ padding: '4px', boxShadow: 'none' }}
+                className="rounded-md bg-transparent border-none text-[var(--color-text-muted)] hover:text-[var(--color-text)] cursor-pointer"
               >
                 <X size={18} />
               </button>
             </div>
 
             <div>
-              <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">
+              <label className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] block mb-1.5">
                 Apellido y Nombre *
               </label>
               <input
@@ -1216,42 +1262,44 @@ export default function AlcoholDrugControl(): React.ReactElement {
                 value={workerForm.fullName}
                 onChange={(e) => setWorkerForm({ ...workerForm, fullName: e.target.value })}
                 placeholder="Ej: GÓMEZ, CARLOS ALBERTO"
-                className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white"
+                className="w-full p-2.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] focus:border-[#F59E0B] outline-none text-sm text-[var(--color-text)]"
               />
             </div>
 
             <div>
-              <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">DNI *</label>
+              <label className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] block mb-1.5">DNI *</label>
               <input
                 required
                 value={workerForm.dni}
                 onChange={(e) => setWorkerForm({ ...workerForm, dni: e.target.value })}
                 placeholder="Ej: 32.000.804"
-                className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white"
+                className="w-full p-2.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] focus:border-[#F59E0B] outline-none font-mono text-sm text-[var(--color-text)]"
               />
             </div>
 
             <div>
-              <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">Sector (Opcional)</label>
+              <label className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] block mb-1.5">Sector (Opcional)</label>
               <input
                 value={workerForm.sector}
                 onChange={(e) => setWorkerForm({ ...workerForm, sector: e.target.value })}
                 placeholder="Ej: Operaciones / Transporte"
-                className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white"
+                className="w-full p-2.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] focus:border-[#F59E0B] outline-none text-sm text-[var(--color-text)]"
               />
             </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+            <div className="flex justify-end gap-2 pt-3 border-t border-[var(--color-border)]">
               <button
                 type="button"
                 onClick={() => setWorkerModalOpen(false)}
-                className="px-4 py-2 rounded-xl bg-transparent border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
+                style={{ boxShadow: 'none' }}
+                className="px-4 py-2 rounded-md bg-[var(--color-surface)] border border-[var(--color-border)] text-xs font-semibold text-[var(--color-text)] cursor-pointer hover:bg-[var(--color-surface-hover)] transition-colors"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 rounded-xl bg-blue-600 text-white text-xs font-extrabold border-none cursor-pointer"
+                style={{ background: '#F59E0B', color: '#0B0D10', borderColor: '#F59E0B', boxShadow: 'none' }}
+                className="px-5 py-2 rounded-md border text-xs font-extrabold cursor-pointer hover:brightness-95 transition-all"
               >
                 Guardar Trabajador
               </button>
@@ -1262,24 +1310,27 @@ export default function AlcoholDrugControl(): React.ReactElement {
 
       {/* ── MODAL: HISTORIAL DE CONTROLES DEL TRABAJADOR ── */}
       {detailWorker && (
-        <div className="fixed inset-0 z-[1100] bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-xl rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4 max-h-[85vh] overflow-y-auto text-slate-900 dark:text-slate-100">
-            <div className="flex items-center justify-between">
+        <div className="fixed inset-0 z-[1100] bg-black/70 flex items-center justify-center p-4">
+          <div className="w-full max-w-xl rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] p-6 space-y-4 max-h-[85vh] overflow-y-auto text-[var(--color-text)]">
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--color-border)]">
               <div>
-                <h3 className="m-0 text-base font-black">{detailWorker.fullName}</h3>
-                <p className="m-0 text-xs text-slate-500">DNI: {detailWorker.dni} · Controles registrados ({selectedYear})</p>
+                <h3 className="m-0 text-base font-extrabold">{detailWorker.fullName}</h3>
+                <p className="m-0 text-xs text-[var(--color-text-muted)] mt-0.5">
+                  <span className="font-mono">DNI {detailWorker.dni}</span> · Controles registrados ({selectedYear})
+                </p>
               </div>
               <button
                 type="button"
                 onClick={() => setDetailWorkerId(null)}
-                className="p-1.5 rounded-lg bg-transparent border-none text-slate-500 cursor-pointer"
+                style={{ padding: '4px', boxShadow: 'none' }}
+                className="rounded-md bg-transparent border-none text-[var(--color-text-muted)] hover:text-[var(--color-text)] cursor-pointer"
               >
                 <X size={18} />
               </button>
             </div>
 
             {detailWorker.tests.filter((t) => t.date.startsWith(`${selectedYear}-`)).length === 0 ? (
-              <p className="text-xs text-slate-500 text-center py-6">Sin controles registrados en {selectedYear}.</p>
+              <p className="text-xs text-[var(--color-text-muted)] text-center py-6">Sin controles registrados en {selectedYear}.</p>
             ) : (
               <div className="space-y-2">
                 {detailWorker.tests
@@ -1288,38 +1339,41 @@ export default function AlcoholDrugControl(): React.ReactElement {
                   .map((t) => (
                     <div
                       key={t.id}
-                      className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3"
+                      className="p-3 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] flex items-center justify-between gap-3"
                     >
                       <div className="space-y-0.5 text-xs">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-black text-slate-900 dark:text-white">{t.date}</span>
+                          <span className="font-mono font-bold text-[var(--color-text)]">{t.date}</span>
                           <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                            className={`font-mono px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${
                               t.result === 'positivo'
-                                ? 'bg-red-100 dark:bg-red-500/20 text-red-800 dark:text-red-300'
-                                : 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300'
+                                ? 'bg-red-500/10 text-[#DC2626] dark:text-[#F87171] border-red-500/30'
+                                : 'bg-[#16A34A]/10 text-[#16A34A] border-[#16A34A]/30'
                             }`}
                           >
                             {t.result}
                           </span>
-                          <span className="text-[10px] font-bold uppercase text-slate-500">
+                          <span className="font-mono text-[10px] font-semibold uppercase text-[var(--color-text-muted)]">
                             {t.type === 'ambos' ? 'Alcoholemia + Drogas' : t.type}
                           </span>
                         </div>
-                        <div className="text-[11px] text-slate-600 dark:text-slate-400">
+                        <div className="text-[11px] text-[var(--color-text-muted)]">
                           {t.reading && `Lectura: ${t.reading}`}
                           {t.deviceId && ` · Equipo: ${t.deviceId}`}
                           {t.notes && ` · ${t.notes}`}
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => deleteTest(detailWorker.id, t.id)}
-                        className="p-2 rounded-lg bg-red-100 dark:bg-red-500/15 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-500/30 cursor-pointer shrink-0"
-                        title="Eliminar control"
-                      >
-                        <Trash2 size={14} />
-                      </button>
+                      <TableActions
+                        actions={[
+                          {
+                            id: 'del-test',
+                            label: 'Eliminar control',
+                            icon: <Trash2 size={15} />,
+                            danger: true,
+                            onClick: () => deleteTest(detailWorker.id, t.id),
+                          },
+                        ]}
+                      />
                     </div>
                   ))}
               </div>

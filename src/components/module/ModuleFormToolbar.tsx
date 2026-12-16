@@ -61,22 +61,22 @@ export function ModuleFormToolbar({
               style={{
                 marginBottom: 0,
                 marginRight: '0.5rem',
-                padding: '0.45rem 0.85rem',
-                borderRadius: '0.75rem',
-                background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
-                color: '#ffffff',
-                border: 'none',
-                fontWeight: 800,
+                padding: '0.4rem 0.75rem',
+                borderRadius: '6px',
+                background: 'var(--color-background)',
+                color: 'var(--color-text)',
+                border: '1px solid var(--color-border)',
+                fontWeight: 600,
                 fontSize: '0.76rem',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.35rem',
                 cursor: 'pointer',
-                boxShadow: '0 4px 12px rgba(79, 70, 229, 0.28)',
+                boxShadow: 'none',
                 flexShrink: 0
               }}
             >
-              <ArrowLeft size={16} style={{ flexShrink: 0 }} /> Atrás
+              <ArrowLeft size={15} style={{ flexShrink: 0 }} /> Volver
             </button>
           )}
           {icon && <span className="module-form-toolbar__icon">{icon}</span>}

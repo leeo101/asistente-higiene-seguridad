@@ -421,6 +421,7 @@ export default function ChemicalSafety(): React.ReactElement | null {
           title="Seguridad Química & Contaminantes"
           subtitle="Res. MTEySS N° 295/03 Anexo IV (CMP, CMP-CPT, Vía Dérmica) & Res. SRT N° 801/15 (SGA / GHS)"
           icon={<FlaskConical size={36} color="#ffffff" />}
+          logoSrc="/logos/seguridad-quimica.png"
         />
 
         {/* Tarjetas Resumen */}

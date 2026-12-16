@@ -40,7 +40,7 @@ export default function AICamera(): React.ReactElement | null {
 
   useEffect(() => {
     if (!loading && !isPro) {
-      window.dispatchEvent(new CustomEvent('show-paywall'));
+      window.dispatchEvent(new CustomEvent('show-paywall', { detail: { reason: 'ai' } }));
       navigate('/');
     }
   }, [isPro, loading, navigate]);
@@ -427,115 +427,96 @@ export default function AICamera(): React.ReactElement | null {
   if (!isPro) return null;
 
   return (
-    <div className="container pb-24 md:pb-8 pt-4 md:pt-8 relative min-h-[100vh] flex flex-col gap-3 sm:gap-4 bg-[var(--color-bg)]">
-      {/* Header Moderno con Botón Volver Destacado */}
-      <div 
+    <div className="container max-w-[1100px] pb-24 md:pb-8 pt-4 md:pt-6 relative min-h-[100vh] flex flex-col gap-3 sm:gap-4">
+      {/* Barra superior técnica */}
+      <div
         style={{ zIndex: 100 }}
-        className="grid grid-cols-[auto_1fr_auto] items-center p-2.5 sm:p-3 px-3 sm:px-4 bg-slate-900/90 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl gap-2"
+        className="grid grid-cols-[auto_1fr_auto] items-center p-2.5 sm:p-3 px-3 sm:px-4 bg-[var(--color-surface)] rounded-lg border border-[var(--color-border)] gap-2"
       >
-        <button 
+        <button
           type="button"
-          onClick={() => navigate(-1)} 
-          style={{
-            margin: 0,
-            padding: '0 12px',
-            height: '38px',
-            fontSize: '0.75rem',
-            background: 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)',
-            border: '1px solid rgba(255,255,255,0.2)',
-            color: '#ffffff',
-            boxShadow: '0 4px 15px rgba(0,0,0,0.4)',
-            cursor: 'pointer'
-          }}
-          className="flex items-center justify-center gap-1.5 rounded-xl font-black transition-all hover:scale-105 active:scale-95 shrink-0"
+          onClick={() => navigate(-1)}
+          style={{ margin: 0, padding: '0 12px', height: '36px', fontSize: '0.75rem', boxShadow: 'none' }}
+          className="flex items-center justify-center gap-1.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] hover:border-[#F59E0B] text-[var(--color-text)] font-semibold transition-colors cursor-pointer shrink-0"
           title="Volver al Historial"
         >
-          <ArrowLeft size={15} className="text-blue-400 shrink-0" />
-          <span>VOLVER</span>
+          <ArrowLeft size={14} className="shrink-0" />
+          <span>Volver</span>
         </button>
         <div className="flex flex-col items-center text-center min-w-0">
-          <h1 className="m-0 text-sm sm:text-base font-black text-white flex items-center gap-1.5 truncate">
-            <Camera size={17} className="text-blue-400 shrink-0" /> Escaneo EPP
+          <h1 className="m-0 text-sm sm:text-base font-bold text-[var(--color-text)] flex items-center gap-1.5 truncate">
+            <Camera size={16} className="text-[#F59E0B] shrink-0" /> Escaneo EPP
           </h1>
-          <span className="text-[0.6rem] sm:text-[0.65rem] font-black text-blue-400 uppercase tracking-widest flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping shrink-0" /> Visión Artificial EHS
+          <span className="font-mono text-[10px] font-semibold text-[var(--color-text-muted)] uppercase tracking-wider">
+            Visión Artificial · Dec. 351/79
           </span>
         </div>
-        <div className="w-[78px] sm:w-[88px] shrink-0" />
+        <div className="w-[74px] shrink-0" />
       </div>
 
-      {/* Contenedor de Cámara Moderno */}
-      <div className="flex-1 relative min-h-[65vh] sm:min-h-[70vh] rounded-3xl overflow-hidden bg-black border border-white/10 shadow-2xl">
+      {/* Visor de Cámara */}
+      <div className="flex-1 relative min-h-[65vh] sm:min-h-[70vh] rounded-lg overflow-hidden bg-[#0B0D10] border border-[var(--color-border)]">
         {!capturedImage ? (
           <>
             <video
               ref={videoRef}
               autoPlay
-              playsInline 
-              className="absolute inset-0 w-full h-full object-cover" 
+              playsInline
+              className="absolute inset-0 w-full h-full object-cover"
             />
 
             {/* HUD Status Pill */}
-            <div className="absolute top-3.5 left-3 sm:left-1/2 sm:-translate-x-1/2 z-20 px-3 py-1.5 rounded-full bg-slate-900/85 backdrop-blur-md border border-slate-600 text-slate-200 text-[11px] sm:text-xs font-bold flex items-center gap-1.5 shadow-lg max-w-[calc(100%-4.75rem)] truncate">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-              <span className="truncate">IA LISTA · Detección de EPP</span>
+            <div className="absolute top-3.5 left-3 sm:left-1/2 sm:-translate-x-1/2 z-20 px-3 py-1.5 rounded-md bg-[#13161B]/95 border border-[#232830] text-[#F8FAFC] font-mono text-[11px] font-semibold flex items-center gap-2 max-w-[calc(100%-4.75rem)] truncate">
+              <span className="w-2 h-2 rounded-full bg-[#16A34A] shrink-0" />
+              <span className="truncate">LISTO · DETECCIÓN DE EPP</span>
             </div>
 
-            {/* Cuadro de Enfoque con Láser Animado */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[82%] sm:w-[75%] h-[54%] sm:h-[60%] rounded-3xl border border-slate-600 pointer-events-none overflow-hidden">
-              {/* Esquinas de enfoque */}
-              <div className="absolute top-0 left-0 w-6 h-6 border-t-4 border-l-4 border-blue-500 rounded-tl-xl shadow-[0_0_8px_rgba(59,130,246,0.5)]" />
-              <div className="absolute top-0 right-0 w-6 h-6 border-t-4 border-r-4 border-blue-500 rounded-tr-xl shadow-[0_0_8px_rgba(59,130,246,0.5)]" />
-              <div className="absolute bottom-0 left-0 w-6 h-6 border-b-4 border-l-4 border-blue-500 rounded-bl-xl shadow-[0_0_8px_rgba(59,130,246,0.5)]" />
-              <div className="absolute bottom-0 right-0 w-6 h-6 border-b-4 border-r-4 border-blue-500 rounded-br-xl shadow-[0_0_8px_rgba(59,130,246,0.5)]" />
-              
-              {/* Línea Láser Animada */}
-              <div className="w-full h-0.5 bg-gradient-to-r from-transparent via-blue-500/40 to-transparent shadow-none animate-pulse" style={{ animationDuration: '2s' }} />
+            {/* Cuadro de Enfoque Técnico */}
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[82%] sm:w-[75%] h-[54%] sm:h-[60%] rounded-md border border-white/15 pointer-events-none">
+              <div className="absolute top-0 left-0 w-6 h-6 border-t-2 border-l-2 border-[#F59E0B]" />
+              <div className="absolute top-0 right-0 w-6 h-6 border-t-2 border-r-2 border-[#F59E0B]" />
+              <div className="absolute bottom-0 left-0 w-6 h-6 border-b-2 border-l-2 border-[#F59E0B]" />
+              <div className="absolute bottom-0 right-0 w-6 h-6 border-b-2 border-r-2 border-[#F59E0B]" />
             </div>
 
-            {/* Controles de cámara superior con Glassmorphism */}
-            <div className="absolute top-3.5 right-3.5 flex flex-col gap-2.5 z-20">
-              <button 
+            {/* Controles de cámara */}
+            <div className="absolute top-3.5 right-3.5 flex flex-col gap-2 z-20">
+              <button
                 type="button"
-                onClick={toggleTorch} 
-                style={{ margin: 0, padding: 0, width: '44px', height: '44px' }}
-                className={`rounded-2xl backdrop-blur-md flex items-center justify-center cursor-pointer transition-all duration-300 ${
-                  torchOn 
-                    ? 'bg-amber-500/30 border border-amber-400 text-amber-300 shadow-[0_0_20px_rgba(245,158,11,0.4)]' 
-                    : 'bg-slate-900/70 border border-white/20 text-white hover:bg-slate-800/80'
+                onClick={toggleTorch}
+                style={{ margin: 0, padding: 0, width: '40px', height: '40px', boxShadow: 'none' }}
+                className={`rounded-md flex items-center justify-center cursor-pointer transition-colors border ${
+                  torchOn
+                    ? 'bg-[#F59E0B] border-[#F59E0B] text-[#0B0D10]'
+                    : 'bg-[#13161B]/90 border-[#232830] text-[#F8FAFC] hover:border-[#F59E0B]'
                 }`}
                 title="Linterna / Flash"
               >
-                {torchOn ? <Zap size={20} fill="currentColor" /> : <ZapOff size={20} />}
+                {torchOn ? <Zap size={18} fill="currentColor" /> : <ZapOff size={18} />}
               </button>
 
-              <button 
+              <button
                 type="button"
-                onClick={switchCamera} 
-                style={{ margin: 0, padding: 0, width: '44px', height: '44px' }}
-                className="rounded-2xl bg-slate-900/70 backdrop-blur-md border border-white/20 text-white flex items-center justify-center cursor-pointer transition-all duration-300 hover:bg-slate-800/80"
+                onClick={switchCamera}
+                style={{ margin: 0, padding: 0, width: '40px', height: '40px', boxShadow: 'none' }}
+                className="rounded-md bg-[#13161B]/90 border border-[#232830] text-[#F8FAFC] flex items-center justify-center cursor-pointer transition-colors hover:border-[#F59E0B]"
                 title="Cambiar Cámara"
               >
-                <FlipHorizontal size={20} />
+                <FlipHorizontal size={18} />
               </button>
             </div>
 
-            {/* Botón de Captura Simétrico y Acceso a Cámara Nativa HD / Galería */}
+            {/* Controles inferiores */}
             <div className="absolute bottom-4 sm:bottom-6 left-0 w-full grid grid-cols-[1fr_auto_1fr] items-center gap-2.5 sm:gap-4 z-20 px-3 sm:px-6">
               <div className="flex justify-end">
                 <button
                   type="button"
                   onClick={handleNativeCapture}
-                  style={{
-                    margin: 0,
-                    padding: '0 12px',
-                    height: '42px',
-                    fontSize: '0.76rem'
-                  }}
-                  className="rounded-2xl bg-slate-900/90 hover:bg-slate-800 text-white font-black flex items-center justify-center gap-1.5 border border-blue-400/60 shadow-xl backdrop-blur-md transition-all active:scale-95 cursor-pointer whitespace-nowrap w-full max-w-[130px]"
+                  style={{ margin: 0, padding: '0 12px', height: '40px', fontSize: '0.76rem', boxShadow: 'none' }}
+                  className="rounded-md bg-[#13161B] hover:border-[#F59E0B] text-[#F8FAFC] font-semibold flex items-center justify-center gap-1.5 border border-[#232830] transition-colors cursor-pointer whitespace-nowrap w-full max-w-[130px]"
                   title="Abrir cámara del teléfono en alta resolución"
                 >
-                  <Camera size={15} className="text-blue-400 shrink-0" />
+                  <Camera size={15} className="text-[#F59E0B] shrink-0" />
                   <span>Cámara HD</span>
                 </button>
               </div>
@@ -543,19 +524,12 @@ export default function AICamera(): React.ReactElement | null {
               <button
                 type="button"
                 onClick={handleCapture}
-                style={{
-                  margin: 0,
-                  padding: 0,
-                  width: '60px',
-                  height: '60px',
-                  borderRadius: '9999px',
-                  outline: 'none'
-                }}
-                className="group relative rounded-full bg-white/15 backdrop-blur-md cursor-pointer flex items-center justify-center border-2 border-white/70 transition-all duration-300 hover:scale-105 active:scale-95 shadow-xl shrink-0"
+                style={{ margin: 0, padding: 0, width: '58px', height: '58px', borderRadius: '9999px', boxShadow: 'none' }}
+                className="rounded-full bg-[#13161B] cursor-pointer flex items-center justify-center border-2 border-[#F59E0B] transition-transform active:scale-95 shrink-0"
                 title="Capturar desde visor web"
               >
-                <div className="w-[46px] h-[46px] rounded-full bg-blue-600 border-2 border-white group-hover:bg-blue-500 transition-all duration-300 flex items-center justify-center shadow-inner">
-                  <Camera className="text-white" size={20} />
+                <div className="w-[44px] h-[44px] rounded-full bg-[#F59E0B] hover:bg-[#D97706] transition-colors flex items-center justify-center">
+                  <Camera className="text-[#0B0D10]" size={20} />
                 </div>
               </button>
 
@@ -565,16 +539,16 @@ export default function AICamera(): React.ReactElement | null {
                     margin: 0,
                     marginBottom: 0,
                     padding: '0 12px',
-                    height: '42px',
+                    height: '40px',
                     fontSize: '0.76rem',
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center'
                   }}
-                  className="rounded-2xl bg-slate-900/90 hover:bg-slate-800 text-white font-black gap-1.5 border border-white/25 shadow-xl backdrop-blur-md transition-all active:scale-95 cursor-pointer whitespace-nowrap w-full max-w-[130px]"
+                  className="rounded-md bg-[#13161B] hover:border-[#F59E0B] text-[#F8FAFC] font-semibold gap-1.5 border border-[#232830] transition-colors cursor-pointer whitespace-nowrap w-full max-w-[130px]"
                   title="Subir imagen desde galería o archivo"
                 >
-                  <Upload size={15} className="text-emerald-400 shrink-0" />
+                  <Upload size={15} className="text-[#16A34A] shrink-0" />
                   <span>Subir Foto</span>
                   <input type="file" accept="image/*" onChange={handleGalleryUpload} className="hidden" />
                 </label>
@@ -582,107 +556,91 @@ export default function AICamera(): React.ReactElement | null {
             </div>
           </>
         ) : (
+          <div className="relative w-full h-full min-h-[65vh] flex flex-col justify-end">
+            <img src={capturedImage} alt="Captured" className="absolute inset-0 w-full h-full object-cover" />
 
-        <div className="relative w-[100%] h-[100%] min-h-[65vh] flex flex-col justify-end">
-                        <img src={capturedImage} alt="Captured" className="absolute inset-0 w-[100%] h-[100%] object-cover" />
+            {isAnalyzing && (
+              <div className="absolute inset-0 bg-[#0B0D10]/85 flex flex-col items-center justify-center text-[#F8FAFC] z-[50] p-4 text-center">
+                <div className="w-12 h-12 rounded-full border-2 border-[#232830] border-t-[#F59E0B] animate-spin mb-4" />
+                <p className="font-bold text-base m-0">Analizando Operario...</p>
+                <p className="font-mono text-xs text-[#94A3B8] mt-1">
+                  Detectando Elementos de Protección Personal (EPP)
+                </p>
+              </div>
+            )}
 
-                        {isAnalyzing &&
-                          <div className="absolute top-[0] left-[0] w-[100%] h-[100%] bg-[rgba(0,0,0,0.75)] flex flex-col items-center justify-center text-white z-[50] p-4 text-center">
-                                <div className="relative flex items-center justify-center mb-[1.5rem]">
-                                    {/* Spinner giratorio exterior */}
-                                    <div className="absolute w-[80px] h-[80px] rounded-full border-2 border-white/20 border-l-blue-500 animate-spin" />
-                                    {/* Logo en escala de grises en el centro, pulsando */}
-                                    <img 
-                                        src="/logo.png" 
-                                        alt="Cargando" 
-                                        className="w-[50px] h-[50px] object-contain filter grayscale opacity-80 animate-pulse" 
-                                    />
-                                </div>
-                                <p className="font-[800] text-[1.15rem] tracking-wide m-0">Analizando Operario...</p>
-                                <p className="text-[0.8rem] text-slate-300 mt-1">Detectando Elementos de Protección Personal (EPP)</p>
-                            </div>
-                        }
+            {analysisResult && (
+              <div className="relative z-20 w-full p-4 sm:p-5 box-border bg-[#0B0D10]/95 border-t border-[#232830] text-[#F8FAFC]">
+                <div className="flex flex-col gap-2.5 mb-3">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {analysisResult.helmetUsed ? (
+                      <div className="bg-emerald-500/15 border border-[#16A34A] px-2.5 py-1 rounded font-mono text-xs font-bold text-[#16A34A] flex items-center gap-1.5">
+                        <ShieldCheck size={14} className="shrink-0" /> CASCO DETECTADO
+                      </div>
+                    ) : (
+                      <div className="bg-red-500/15 border border-red-500 px-2.5 py-1 rounded font-mono text-xs font-bold text-red-400 flex items-center gap-1.5">
+                        <TriangleAlert size={14} className="shrink-0" /> FALTA CASCO
+                      </div>
+                    )}
+                    {analysisResult.riskLevel && (
+                      <div className="px-2.5 py-1 rounded font-mono text-xs font-bold bg-[#13161B] border border-[#232830] text-[#F8FAFC]">
+                        RIESGO: {analysisResult.riskLevel.toUpperCase()}
+                      </div>
+                    )}
+                  </div>
 
-                        {analysisResult &&
-                          <div className="relative z-20 w-[100%] p-4 sm:p-6 box-border bg-gradient-to-t from-slate-950 via-slate-950/95 to-transparent text-white">
-                                <div className="flex flex-col gap-2.5 mb-3">
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                        {analysisResult.helmetUsed ?
-                                          <div className="bg-emerald-600 px-3 py-1.5 rounded-xl flex items-center gap-1.5 text-white shadow">
-                                              <ShieldCheck size={16} className="shrink-0" /> <span className="font-extrabold text-xs">Casco Detectado</span>
-                                          </div> :
-
-                                          <div className="bg-red-600 px-3 py-1.5 rounded-xl flex items-center gap-1.5 text-white shadow">
-                                              <TriangleAlert size={16} className="shrink-0" /> <span className="font-extrabold text-xs">⚠️ FALTA CASCO</span>
-                                          </div>
-                                        }
-                                        {analysisResult.riskLevel &&
-                                          <div style={{
-                                            background: analysisResult.riskLevel.toLowerCase() === 'crítico' ? '#dc2626' :
-                                            analysisResult.riskLevel.toLowerCase() === 'alto' ? '#ea580c' :
-                                            analysisResult.riskLevel.toLowerCase() === 'medio' ? '#ca8a04' : '#16a34a'
-                                          }} className="px-3 py-1.5 rounded-xl text-xs font-black text-white flex items-center shadow">
-                                              RIESGO: {analysisResult.riskLevel.toUpperCase()}
-                                          </div>
-                                        }
-                                    </div>
-                                    
-                                    {analysisResult.immediateAction &&
-                                      <div className="bg-red-950/80 border border-red-500/40 p-2.5 rounded-xl">
-                                          <p className="m-0 text-xs text-red-200 font-bold leading-snug">
-                                              ⚠️ Acción Inmediata: {analysisResult.immediateAction}
-                                          </p>
-                                      </div>
-                                    }
-                                    {analysisResult.applicableLegislation && analysisResult.applicableLegislation.length > 0 &&
-                                      <div className="bg-emerald-950/80 border border-emerald-500/40 p-2.5 rounded-xl">
-                                          <p className="m-0 text-xs text-emerald-200 font-bold leading-snug">
-                                              ⚖️ Ley/Norma: {analysisResult.applicableLegislation.join(', ')}
-                                          </p>
-                                      </div>
-                                    }
-                                </div>
-                                <div className="grid grid-cols-2 sm:flex gap-2.5 w-full mt-3">
-                                    <button
-                                      type="button"
-                                      onClick={handleNativeCapture}
-                                      style={{ margin: 0, padding: '0 12px', height: '44px', fontSize: '0.8rem' }}
-                                      className="sm:flex-1 rounded-xl bg-blue-600 hover:bg-blue-500 border border-blue-400 text-white flex items-center justify-center gap-1.5 font-extrabold cursor-pointer shadow-md transition-all active:scale-95 whitespace-nowrap"
-                                      title="Tomar otra foto con la cámara nativa"
-                                    >
-                                        <Camera size={15} className="shrink-0" />
-                                        <span>Cámara HD</span>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={handleRetry}
-                                      style={{ margin: 0, padding: '0 12px', height: '44px', fontSize: '0.8rem' }}
-                                      className="sm:flex-1 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-white/25 text-white flex items-center justify-center gap-1.5 font-bold cursor-pointer transition-all active:scale-95 whitespace-nowrap"
-                                    >
-                                        <RefreshCw size={15} className="shrink-0" />
-                                        <span>Reintentar</span>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={handleSaveReport}
-                                      disabled={isSaving}
-                                      style={{ margin: 0, padding: '0 16px', height: '44px', fontSize: '0.86rem', opacity: isSaving ? 0.7 : 1 }}
-                                      className="col-span-2 sm:flex-[2] rounded-xl bg-emerald-600 hover:bg-emerald-500 border-none text-white flex items-center justify-center gap-2 font-black cursor-pointer shadow-md transition-all active:scale-95 whitespace-nowrap"
-                                    >
-                                        {isSaving ? (
-                                            <div className="relative flex items-center justify-center">
-                                                <div className="w-[18px] h-[18px] rounded-full border border-white/30 border-t-white animate-spin mr-2" />
-                                                <span>Guardando...</span>
-                                            </div>
-                                        ) : 'Generar Informe Técnico'}
-                                    </button>
-                                </div>
-                            </div>
-                        }
+                  {analysisResult.immediateAction && (
+                    <div className="bg-[#13161B] border border-red-500/40 p-2.5 rounded-md">
+                      <p className="m-0 text-xs text-red-300 leading-snug">
+                        <strong className="font-mono uppercase">Acción Inmediata:</strong> {analysisResult.immediateAction}
+                      </p>
                     </div>
-                )}
-            </div>
-            <canvas ref={canvasRef} className="hidden" />
-        </div>
+                  )}
+                  {analysisResult.applicableLegislation && analysisResult.applicableLegislation.length > 0 && (
+                    <div className="bg-[#13161B] border border-[#232830] p-2.5 rounded-md">
+                      <p className="m-0 text-xs text-[#94A3B8] leading-snug">
+                        <strong className="font-mono uppercase text-[#F8FAFC]">Normativa:</strong>{' '}
+                        {analysisResult.applicableLegislation.join(', ')}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-2 sm:flex gap-2 w-full mt-3">
+                  <button
+                    type="button"
+                    onClick={handleNativeCapture}
+                    style={{ margin: 0, padding: '0 12px', height: '40px', fontSize: '0.78rem', boxShadow: 'none' }}
+                    className="sm:flex-1 rounded-md bg-[#13161B] hover:border-[#F59E0B] border border-[#232830] text-[#F8FAFC] flex items-center justify-center gap-1.5 font-semibold cursor-pointer transition-colors whitespace-nowrap"
+                  >
+                    <Camera size={14} className="shrink-0" />
+                    <span>Cámara HD</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleRetry}
+                    style={{ margin: 0, padding: '0 12px', height: '40px', fontSize: '0.78rem', boxShadow: 'none' }}
+                    className="sm:flex-1 rounded-md bg-[#13161B] hover:border-[#F59E0B] border border-[#232830] text-[#F8FAFC] flex items-center justify-center gap-1.5 font-semibold cursor-pointer transition-colors whitespace-nowrap"
+                  >
+                    <RefreshCw size={14} className="shrink-0" />
+                    <span>Reintentar</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSaveReport}
+                    disabled={isSaving}
+                    style={{ margin: 0, padding: '0 16px', height: '40px', fontSize: '0.82rem', boxShadow: 'none', opacity: isSaving ? 0.7 : 1 }}
+                    className="col-span-2 sm:flex-[2] rounded-md bg-[#F59E0B] hover:bg-[#D97706] border-none text-[#0B0D10] flex items-center justify-center gap-2 font-bold cursor-pointer transition-colors whitespace-nowrap"
+                  >
+                    {isSaving ? 'Guardando...' : 'Generar Informe Técnico'}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+      <canvas ref={canvasRef} className="hidden" />
+    </div>
   );
 }

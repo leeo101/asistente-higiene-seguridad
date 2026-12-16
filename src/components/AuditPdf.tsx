@@ -172,7 +172,7 @@ export default function AuditPdf({
           margin: '0 auto',
           fontSize: '8.5pt',
           fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
-          borderTop: '5px solid #1e3a8a'
+          borderTop: '4px solid #0f172a'
         }}
       >
         <style type="text/css" media="print">
@@ -198,7 +198,7 @@ export default function AuditPdf({
               padding: 0 !important; 
               width: 100% !important; 
               max-width: none !important; 
-              border-top: 5px solid #1e3a8a !important; 
+              border-top: 4px solid #0f172a !important; 
               border-radius: 0 !important; 
               min-height: 0 !important; 
               height: auto !important; 
@@ -669,7 +669,7 @@ export default function AuditPdf({
           >
             <div
               style={{
-                backgroundColor: '#1e3a8a',
+                backgroundColor: '#0f172a',
                 color: '#ffffff',
                 padding: '3px 8px',
                 fontSize: '6.2pt',
@@ -701,7 +701,7 @@ export default function AuditPdf({
           >
             <div
               style={{
-                backgroundColor: '#1e3a8a',
+                backgroundColor: '#0f172a',
                 color: '#ffffff',
                 padding: '3px 8px',
                 fontSize: '6.2pt',

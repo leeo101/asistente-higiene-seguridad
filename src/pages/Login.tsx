@@ -1,6 +1,7 @@
 import { useNavigate, useLocation, NavigateFunction, Location } from 'react-router-dom';
 import React, { useEffect, useState, useRef, ChangeEvent, FormEvent } from 'react';
-import { User, Lock, LogIn, Mail, ArrowLeft, ArrowRight, CheckCircle2, AlertCircle, ShieldCheck, CreditCard, Award, GraduationCap, Phone, MapPin, Smartphone, ExternalLink, Eye, EyeOff, Shield, LucideIcon, Check, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
+import { User, Lock, LogIn, Mail, ArrowLeft, ArrowRight, CheckCircle2, AlertCircle, ShieldCheck, CreditCard, Award, GraduationCap, Phone, MapPin, Smartphone, ExternalLink, Eye, EyeOff, Shield, LucideIcon, Check, ChevronDown, ChevronUp, Sparkles, Sun, Moon } from 'lucide-react';
+import CadGridWaveCanvas from '../components/landing/CadGridWaveCanvas';
 
 // ─── Brute-force protection constants ────────────────────────────────────────
 const MAX_ATTEMPTS = 5;
@@ -10,7 +11,7 @@ const LOCKOUT_KEY = 'login_lockout_until';
 import { User as FirebaseUser, sendPasswordResetEmail } from 'firebase/auth';
 import { auth } from '../firebase';
 import { useAuth } from '../contexts/AuthContext';
-import { API_BASE_URL } from '../config';
+import { apiFetch } from '../services/apiClient';
 import { countryList } from '../data/legislationData';
 import { PROFESSION_GROUPS, DEFAULT_PROFESSION } from '../data/professionOptions';
 import { trackMetaRegistration } from '../utils/metaPixel';
@@ -286,13 +287,9 @@ export default function Login(): React.ReactElement {
       try {
         const idToken = await auth.currentUser?.getIdToken();
         if (idToken) {
-          fetch(`${API_BASE_URL}/api/welcome-email`, {
+          apiFetch('/api/welcome-email', {
             method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${idToken}`
-            },
-            body: JSON.stringify({ name })
+            body: { name }
           }).catch((err) => console.error('[WELCOME EMAIL ERR]', err));
         }
       } catch (error) {
@@ -339,10 +336,10 @@ export default function Login(): React.ReactElement {
     try {
       // 1. Priorizar nuestro endpoint propio (/api/forgot-password) que envía email con logo Asistente HYS
       //    y enlace directo a https://asistentehs.com/reset-password?oobCode=...
-      const apiRes = await fetch(`${API_BASE_URL}/api/forgot-password`, {
+      const apiRes = await apiFetch('/api/forgot-password', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim() })
+        auth: false,
+        body: { email: email.trim() }
       });
 
       if (apiRes.ok) {
@@ -381,52 +378,94 @@ export default function Login(): React.ReactElement {
     passwordStrength.special
   ].filter(Boolean).length;
 
+  const [isDark, setIsDark] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    try {
+      const saved = localStorage.getItem('hys_landing_theme');
+      if (saved === 'light') return false;
+      if (saved === 'dark') return true;
+    } catch {
+      // ignore
+    }
+    return true;
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('hys_landing_theme', isDark ? 'dark' : 'light');
+    } catch {
+      // ignore
+    }
+  }, [isDark]);
+
+  const pageBg = isDark ? 'bg-[#0B0D10] text-[#F8FAFC]' : 'bg-[#F8FAFC] text-[#0F172A]';
+  const cardBg = isDark ? 'bg-[#13161B] border-[#232830]' : 'bg-[#FFFFFF] border-[#E2E8F0]';
+  const insetBg = isDark ? 'bg-[#0B0D10] border-[#232830]' : 'bg-[#F8FAFC] border-[#E2E8F0]';
+  const textPrimary = isDark ? 'text-[#F8FAFC]' : 'text-[#0F172A]';
+  const textSecondary = isDark ? 'text-[#94A3B8]' : 'text-[#475569]';
+  const divider = isDark ? 'border-[#232830]' : 'border-[#E2E8F0]';
+  const inputColorHex = isDark ? '#F8FAFC' : '#0F172A';
+  const optionClass = isDark ? 'bg-[#13161B] text-[#F8FAFC]' : 'bg-[#FFFFFF] text-[#0F172A]';
+
   return (
-    <div className="min-h-screen bg-[#020617] text-white flex items-center justify-center p-4 sm:p-6 lg:p-8 relative overflow-hidden selection:bg-blue-600 selection:text-white">
-      {/* Ambient background glow */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[500px] bg-blue-600/15 rounded-full blur-[140px] pointer-events-none" />
-      <div className="absolute bottom-1/4 left-1/2 -translate-x-1/2 translate-y-1/2 w-[500px] h-[400px] bg-indigo-600/15 rounded-full blur-[140px] pointer-events-none" />
+    <div
+      className={`landing-industrial ${isDark ? 'landing-dark' : 'landing-light'} min-h-screen flex items-center justify-center p-4 sm:p-6 lg:p-8 relative overflow-hidden transition-colors duration-200 ${pageBg}`}
+      style={{ fontFamily: "'Inter', system-ui, -apple-system, sans-serif" }}
+    >
+      <CadGridWaveCanvas isDark={isDark} />
 
       {/* Main Centered Container */}
-      <div className="relative z-10 w-full max-w-[500px] mx-auto rounded-3xl border border-white/10 bg-slate-900/90 backdrop-blur-2xl shadow-2xl p-5 sm:p-8 my-4 sm:my-6">
-        {/* Top Brand Logo */}
-        <div className="flex items-center justify-between mb-5 sm:mb-6">
+      <div className={`relative z-10 w-full max-w-[480px] mx-auto rounded-lg border p-5 sm:p-8 my-4 sm:my-6 ${cardBg}`}>
+        {/* Top Brand Logo + Theme Toggle + Back */}
+        <div className="flex items-center justify-between gap-2 mb-5 sm:mb-6">
           <div
-            className="flex items-center gap-2 sm:gap-2.5 cursor-pointer group"
+            className="flex items-center gap-2 cursor-pointer"
             onClick={() => navigate('/')}
           >
             <img
-              src="/logo.png?v=3"
+              src="/logo-nav.png"
               alt="Logo Asistente HYS"
-              className="h-9 sm:h-10 w-auto object-contain drop-shadow-md group-hover:scale-105 transition-transform"
+              className="h-7 sm:h-8 w-auto object-contain"
               onError={(e) => { e.currentTarget.style.display = 'none'; }}
             />
-            <span className="font-black text-lg sm:text-xl tracking-tight text-white flex items-center gap-1.5">
+            <span className={`font-extrabold text-base sm:text-lg tracking-tight flex items-center gap-1.5 ${textPrimary}`}>
               Asistente HYS
-              <span className="text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded bg-blue-500/20 text-blue-400 border border-blue-500/30">PRO</span>
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={() => navigate('/')}
-            className="text-xs font-semibold text-slate-400 hover:text-white flex items-center gap-1 transition-colors bg-transparent border-none cursor-pointer"
-          >
-            <span>Volver</span>
-            <ArrowRight size={14} />
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsDark((prev) => !prev)}
+              title={isDark ? 'Cambiar a Modo Claro' : 'Cambiar a Modo Oscuro'}
+              aria-label={isDark ? 'Cambiar a Modo Claro' : 'Cambiar a Modo Oscuro'}
+              className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-md border text-[11px] font-mono uppercase tracking-wider cursor-pointer transition-colors ${insetBg} ${textPrimary}`}
+            >
+              {isDark ? <Sun size={13} /> : <Moon size={13} />}
+              <span className="hidden sm:inline">{isDark ? 'Claro' : 'Oscuro'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('/')}
+              className={`text-xs font-semibold flex items-center gap-1 transition-colors px-2.5 py-1.5 rounded-md border cursor-pointer ${insetBg} ${textSecondary}`}
+            >
+              <span>Inicio</span>
+              <ArrowRight size={13} />
+            </button>
+          </div>
         </div>
 
         {/* View Switcher Tabs (Only if not in forgot view) */}
         {view !== 'forgot' && (
-          <div className="grid grid-cols-2 p-1 bg-white/5 border border-white/10 rounded-2xl mb-5 sm:mb-6">
+          <div className={`grid grid-cols-2 p-1 rounded-md border mb-5 sm:mb-6 ${insetBg}`}>
             <button
               type="button"
               onClick={() => { setView('login'); setStatus({ type: '', message: '' }); }}
-              className={`py-2 sm:py-2.5 text-xs sm:text-sm font-bold rounded-xl transition-all cursor-pointer border-none flex items-center justify-center gap-1.5 sm:gap-2 ${
+              className={`py-2 sm:py-2.5 text-xs sm:text-sm font-bold rounded-md transition-colors cursor-pointer border-0 flex items-center justify-center gap-1.5 ${
                 view === 'login'
-                  ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-600/30'
-                  : 'text-slate-400 hover:text-white bg-transparent'
+                  ? 'bg-[#F59E0B] text-[#0B0D10]'
+                  : `bg-transparent ${textSecondary}`
               }`}
             >
               <LogIn size={15} />
@@ -435,10 +474,10 @@ export default function Login(): React.ReactElement {
             <button
               type="button"
               onClick={() => { setView('register'); setStatus({ type: '', message: '' }); }}
-              className={`py-2 sm:py-2.5 text-xs sm:text-sm font-bold rounded-xl transition-all cursor-pointer border-none flex items-center justify-center gap-1.5 sm:gap-2 ${
+              className={`py-2 sm:py-2.5 text-xs sm:text-sm font-bold rounded-md transition-colors cursor-pointer border-0 flex items-center justify-center gap-1.5 ${
                 view === 'register'
-                  ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-600/30'
-                  : 'text-slate-400 hover:text-white bg-transparent'
+                  ? 'bg-[#F59E0B] text-[#0B0D10]'
+                  : `bg-transparent ${textSecondary}`
               }`}
             >
               <User size={15} />
@@ -452,65 +491,78 @@ export default function Login(): React.ReactElement {
           <button
             type="button"
             onClick={() => { setView('login'); setStatus({ type: '', message: '' }); }}
-            className="inline-flex items-center gap-2 text-sm font-bold text-blue-400 hover:text-blue-300 mb-6 transition-colors bg-transparent border-none cursor-pointer"
+            className={`inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider font-bold mb-5 px-3 py-1.5 rounded-md border cursor-pointer ${insetBg} ${textPrimary}`}
           >
-            <ArrowLeft size={16} />
+            <ArrowLeft size={14} />
             <span>Volver a Iniciar Sesión</span>
           </button>
         )}
 
         {/* HEADINGS BY VIEW */}
         {view === 'login' && (
-          <div className="mb-6 text-center sm:text-left">
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight" style={{ color: '#ffffff' }}>
-              Bienvenido de nuevo
+          <div className="mb-5 text-left">
+            <span className={`font-mono text-[10px] uppercase tracking-wider font-semibold ${textSecondary}`}>
+              ACCESO A PLATAFORMA · H&S
+            </span>
+            <h1 className={`text-xl sm:text-2xl font-extrabold tracking-tight mt-1 mb-1 ${textPrimary}`}>
+              Ingresá a tu cuenta
             </h1>
-            <p className="text-sm mt-1" style={{ color: '#94a3b8' }}>
-              Ingresá a tu Centro de Control de Higiene y Seguridad.
+            <p className={`text-xs sm:text-sm m-0 ${textSecondary}`}>
+              Continuá con tus ATS, protocolos SRT e informes mensuales.
             </p>
           </div>
         )}
 
         {view === 'register' && (
-          <div className="mb-6 text-center sm:text-left">
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight" style={{ color: '#ffffff' }}>
-              Creá tu Cuenta Profesional
+          <div className="mb-5 text-left">
+            <span className={`font-mono text-[10px] uppercase tracking-wider font-semibold ${textSecondary}`}>
+              4 MÓDULOS LIBRES · SIN PUBLICIDAD
+            </span>
+            <h1 className={`text-xl sm:text-2xl font-extrabold tracking-tight mt-1 mb-1 ${textPrimary}`}>
+              Creá tu cuenta gratis
             </h1>
-            <p className="text-sm mt-1" style={{ color: '#94a3b8' }}>
-              Empezá gratis en 30 segundos • Sin tarjeta requerida.
+            <p className={`text-xs sm:text-sm m-0 ${textSecondary}`}>
+              Empezá en 30 segundos. Sin tarjeta requerida.
             </p>
           </div>
         )}
 
         {view === 'forgot' && (
-          <div className="mb-6 text-center sm:text-left">
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight" style={{ color: '#ffffff' }}>
-              Recuperar Contraseña
+          <div className="mb-5 text-left">
+            <span className={`font-mono text-[10px] uppercase tracking-wider font-semibold ${textSecondary}`}>
+              RECUPERACIÓN SEGURA
+            </span>
+            <h1 className={`text-xl sm:text-2xl font-extrabold tracking-tight mt-1 mb-1 ${textPrimary}`}>
+              Recuperar contraseña
             </h1>
-            <p className="text-sm mt-1" style={{ color: '#94a3b8' }}>
-              Te enviaremos un enlace seguro a tu casilla de correo para restablecerla.
+            <p className={`text-xs sm:text-sm m-0 ${textSecondary}`}>
+              Te enviamos un enlace a tu correo para crear una clave nueva.
             </p>
           </div>
         )}
 
         {/* GOOGLE SIGN IN BUTTON (Only for login and register) */}
         {view !== 'forgot' && (
-          <div className="mb-6">
+          <div className="mb-5">
             <button
               type="button"
               onClick={handleGoogleSignIn}
-              className="w-full py-3 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-sm flex items-center justify-center gap-3 shadow-md hover:shadow-lg transition-all cursor-pointer border-none"
+              className={`w-full py-2.5 px-4 rounded-md border font-bold text-sm flex items-center justify-center gap-2.5 transition-colors cursor-pointer ${
+                isDark
+                  ? 'bg-[#F8FAFC] hover:bg-[#E2E8F0] text-[#0B0D10] border-[#232830]'
+                  : 'bg-[#FFFFFF] hover:bg-[#F1F5F9] text-[#0F172A] border-[#CBD5E1]'
+              }`}
             >
-              <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+              <svg width="17" height="17" viewBox="0 0 20 20" fill="none">
                 <path d="M18.125 8.125H10V11.875H14.6875C14.3125 13.875 12.875 15.5 10 15.5C6.6875 15.5 4.0625 12.8125 4.0625 10C4.0625 7.1875 6.6875 4.5 10 4.5C11.5625 4.5 12.875 5.0625 13.875 6.0625L16.5625 3.375C14.875 1.8125 12.5625 1 10 1C4.5625 1 0 5.5625 0 11C0 16.4375 4.5625 21 10 21C15.4375 21 19.375 17 19.375 12.5C19.375 11.6875 19.3125 10.9375 19.1875 10.1875H18.125V8.125Z" fill="#4285F4" />
               </svg>
               <span>Continuar con Google</span>
             </button>
 
-            <div className="flex items-center gap-3 my-5 text-[11px] text-slate-500 font-bold uppercase tracking-wider">
-              <div className="flex-1 h-px bg-white/10" />
+            <div className={`flex items-center gap-3 my-4 font-mono text-[10px] uppercase tracking-wider ${textSecondary}`}>
+              <div className={`flex-1 border-t ${divider}`} />
               <span>o con tu correo</span>
-              <div className="flex-1 h-px bg-white/10" />
+              <div className={`flex-1 border-t ${divider}`} />
             </div>
           </div>
         )}
@@ -520,13 +572,13 @@ export default function Login(): React.ReactElement {
           <form onSubmit={handleLogin} className="space-y-4">
             {/* Lockout banner */}
             {isLockedOut && (
-              <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center gap-3 text-left">
-                <Shield size={22} className="text-red-400 shrink-0" />
+              <div className="p-3.5 rounded-md bg-red-500/10 border border-red-500/30 flex items-center gap-3 text-left">
+                <Shield size={20} className="text-red-500 shrink-0" />
                 <div>
-                  <div className="text-sm font-bold text-red-400">Cuenta bloqueada temporalmente</div>
-                  <div className="text-xs text-slate-400 mt-0.5">
-                    Demasiados intentos fallidos. Podés reintentar en{' '}
-                    <strong className="text-red-400 font-bold">
+                  <div className="text-xs font-bold text-red-500">Cuenta bloqueada temporalmente</div>
+                  <div className={`text-xs mt-0.5 ${textSecondary}`}>
+                    Demasiados intentos fallidos. Reintentá en{' '}
+                    <strong className="text-red-500 font-mono">
                       {Math.floor(lockoutSecondsLeft / 60)}:{String(lockoutSecondsLeft % 60).padStart(2, '0')}
                     </strong>
                   </div>
@@ -536,18 +588,18 @@ export default function Login(): React.ReactElement {
 
             {/* Remaining attempts indicator */}
             {!isLockedOut && loginAttempts > 0 && loginAttempts < MAX_ATTEMPTS && (
-              <div className="p-2.5 px-3 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-400 text-xs flex items-center gap-2">
+              <div className="p-2.5 px-3 rounded-md bg-[#F59E0B]/10 border border-[#F59E0B]/30 text-[#D97706] text-xs flex items-center gap-2">
                 <AlertCircle size={14} className="shrink-0" />
                 <span>Te quedan {MAX_ATTEMPTS - loginAttempts} intento{MAX_ATTEMPTS - loginAttempts !== 1 ? 's' : ''} antes del bloqueo temporal.</span>
               </div>
             )}
 
             <div>
-              <label htmlFor="email" className="block text-xs font-bold uppercase tracking-wider mb-2" style={{ color: '#cbd5e1' }}>
+              <label htmlFor="email" className={`block font-mono text-[11px] font-semibold uppercase tracking-wider mb-1.5 ${textSecondary}`}>
                 Correo Electrónico
               </label>
-              <div className="flex items-center rounded-xl bg-white/5 border border-white/15 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all overflow-hidden px-3.5 py-1">
-                <Mail size={18} className="text-slate-400 shrink-0 mr-2.5" />
+              <div className={`flex items-center rounded-md border focus-within:border-[#F59E0B] transition-colors overflow-hidden px-3 py-0.5 ${insetBg}`}>
+                <Mail size={16} className={`shrink-0 mr-2.5 ${textSecondary}`} />
                 <input
                   type="email"
                   id="email"
@@ -555,18 +607,18 @@ export default function Login(): React.ReactElement {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="w-full py-2 bg-transparent text-white placeholder-slate-500 text-sm focus:outline-none border-none shadow-none"
-                  style={{ background: 'transparent', border: 'none', color: '#ffffff', outline: 'none', boxShadow: 'none', margin: 0, padding: '0.6rem 0' }}
+                  className="w-full py-2 bg-transparent text-sm focus:outline-none border-none shadow-none"
+                  style={{ background: 'transparent', border: 'none', color: inputColorHex, outline: 'none', boxShadow: 'none', margin: 0, padding: '0.55rem 0' }}
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="password" className="block text-xs font-bold uppercase tracking-wider mb-2" style={{ color: '#cbd5e1' }}>
+              <label htmlFor="password" className={`block font-mono text-[11px] font-semibold uppercase tracking-wider mb-1.5 ${textSecondary}`}>
                 Contraseña
               </label>
-              <div className="flex items-center rounded-xl bg-white/5 border border-white/15 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all overflow-hidden px-3.5 py-1">
-                <Lock size={18} className="text-slate-400 shrink-0 mr-2.5" />
+              <div className={`flex items-center rounded-md border focus-within:border-[#F59E0B] transition-colors overflow-hidden px-3 py-0.5 ${insetBg}`}>
+                <Lock size={16} className={`shrink-0 mr-2.5 ${textSecondary}`} />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   id="password"
@@ -574,35 +626,35 @@ export default function Login(): React.ReactElement {
                   value={password}
                   onChange={handlePasswordChange}
                   required
-                  className="w-full py-2 bg-transparent text-white placeholder-slate-500 text-sm focus:outline-none border-none shadow-none"
-                  style={{ background: 'transparent', border: 'none', color: '#ffffff', outline: 'none', boxShadow: 'none', margin: 0, padding: '0.6rem 0' }}
+                  className="w-full py-2 bg-transparent text-sm focus:outline-none border-none shadow-none"
+                  style={{ background: 'transparent', border: 'none', color: inputColorHex, outline: 'none', boxShadow: 'none', margin: 0, padding: '0.55rem 0' }}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="p-1 text-slate-400 hover:text-white transition-colors bg-transparent border-none cursor-pointer shrink-0 ml-1"
+                  className={`p-1 bg-transparent border-0 cursor-pointer shrink-0 ml-1 ${textSecondary}`}
                 >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
             </div>
 
             {/* Remember Me and Forgot Password */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
               <label className="flex items-center gap-2 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="w-4 h-4 rounded border-white/20 bg-white/10 text-blue-600 focus:ring-0 cursor-pointer"
+                  className="w-4 h-4 rounded accent-[#F59E0B] cursor-pointer"
                 />
-                <span className="text-xs font-medium" style={{ color: '#cbd5e1' }}>Recordarme</span>
+                <span className={`text-xs font-medium ${textSecondary}`}>Recordarme</span>
               </label>
 
               <button
                 type="button"
                 onClick={() => { setView('forgot'); setStatus({ type: '', message: '' }); }}
-                className="text-xs font-bold text-blue-400 hover:text-blue-300 transition-colors bg-transparent border-none cursor-pointer p-0"
+                className="text-xs font-bold text-[#F59E0B] hover:underline bg-transparent border-0 cursor-pointer p-0"
               >
                 ¿Olvidaste tu contraseña?
               </button>
@@ -610,10 +662,10 @@ export default function Login(): React.ReactElement {
 
             {/* Status Message */}
             {status.message && (
-              <div className={`p-3 rounded-xl text-xs flex items-center gap-2 ${
-                status.type === 'error' ? 'bg-red-500/10 border border-red-500/30 text-red-400' : 'bg-white/5 border border-white/10 text-slate-300'
+              <div className={`p-3 rounded-md text-xs flex items-center gap-2 border ${
+                status.type === 'error' ? 'bg-red-500/10 border-red-500/30 text-red-500' : `${insetBg} ${textSecondary}`
               }`}>
-                {status.type === 'error' && <AlertCircle size={16} className="shrink-0" />}
+                {status.type === 'error' && <AlertCircle size={15} className="shrink-0" />}
                 <span>{status.message}</span>
               </div>
             )}
@@ -621,7 +673,7 @@ export default function Login(): React.ReactElement {
             <button
               type="submit"
               disabled={status.type === 'loading' || isLockedOut}
-              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-500 hover:from-blue-500 hover:to-indigo-500 text-white font-extrabold text-sm shadow-xl shadow-blue-600/30 transition-all cursor-pointer border-none disabled:opacity-50 disabled:cursor-not-allowed mt-2"
+              className="w-full py-3 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] font-bold text-sm transition-colors cursor-pointer border-0 disabled:opacity-50 disabled:cursor-not-allowed mt-1"
             >
               {isLockedOut ? `Bloqueado (${lockoutSecondsLeft}s)` : status.type === 'loading' ? 'Iniciando sesión...' : 'Ingresar a mi cuenta'}
             </button>
@@ -632,30 +684,30 @@ export default function Login(): React.ReactElement {
         {view === 'register' && (
           <form onSubmit={handleRegister} className="space-y-4">
             <div>
-              <label htmlFor="name" className="block text-xs font-bold uppercase tracking-wider mb-2" style={{ color: '#cbd5e1' }}>
+              <label htmlFor="name" className={`block font-mono text-[11px] font-semibold uppercase tracking-wider mb-1.5 ${textSecondary}`}>
                 Nombre Completo
               </label>
-              <div className="flex items-center rounded-xl bg-white/5 border border-white/15 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all overflow-hidden px-3.5 py-1">
-                <User size={18} className="text-slate-400 shrink-0 mr-2.5" />
+              <div className={`flex items-center rounded-md border focus-within:border-[#F59E0B] transition-colors overflow-hidden px-3 py-0.5 ${insetBg}`}>
+                <User size={16} className={`shrink-0 mr-2.5 ${textSecondary}`} />
                 <input
                   type="text"
                   id="name"
-                  placeholder="Lic. María González"
+                  placeholder="Tu Nombre y Apellido"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   required
-                  className="w-full py-2 bg-transparent text-white placeholder-slate-500 text-sm focus:outline-none border-none shadow-none"
-                  style={{ background: 'transparent', border: 'none', color: '#ffffff', outline: 'none', boxShadow: 'none', margin: 0, padding: '0.6rem 0' }}
+                  className="w-full py-2 bg-transparent text-sm focus:outline-none border-none shadow-none"
+                  style={{ background: 'transparent', border: 'none', color: inputColorHex, outline: 'none', boxShadow: 'none', margin: 0, padding: '0.55rem 0' }}
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="email" className="block text-xs font-bold uppercase tracking-wider mb-2" style={{ color: '#cbd5e1' }}>
+              <label htmlFor="email" className={`block font-mono text-[11px] font-semibold uppercase tracking-wider mb-1.5 ${textSecondary}`}>
                 Correo Electrónico
               </label>
-              <div className="flex items-center rounded-xl bg-white/5 border border-white/15 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all overflow-hidden px-3.5 py-1">
-                <Mail size={18} className="text-slate-400 shrink-0 mr-2.5" />
+              <div className={`flex items-center rounded-md border focus-within:border-[#F59E0B] transition-colors overflow-hidden px-3 py-0.5 ${insetBg}`}>
+                <Mail size={16} className={`shrink-0 mr-2.5 ${textSecondary}`} />
                 <input
                   type="email"
                   id="email"
@@ -663,19 +715,19 @@ export default function Login(): React.ReactElement {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="w-full py-2 bg-transparent text-white placeholder-slate-500 text-sm focus:outline-none border-none shadow-none"
-                  style={{ background: 'transparent', border: 'none', color: '#ffffff', outline: 'none', boxShadow: 'none', margin: 0, padding: '0.6rem 0' }}
+                  className="w-full py-2 bg-transparent text-sm focus:outline-none border-none shadow-none"
+                  style={{ background: 'transparent', border: 'none', color: inputColorHex, outline: 'none', boxShadow: 'none', margin: 0, padding: '0.55rem 0' }}
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label htmlFor="password" className="block text-xs font-bold uppercase tracking-wider mb-2" style={{ color: '#cbd5e1' }}>
+                <label htmlFor="password" className={`block font-mono text-[11px] font-semibold uppercase tracking-wider mb-1.5 ${textSecondary}`}>
                   Contraseña
                 </label>
-                <div className="flex items-center rounded-xl bg-white/5 border border-white/15 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all overflow-hidden px-3.5 py-1">
-                  <Lock size={18} className="text-slate-400 shrink-0 mr-2.5" />
+                <div className={`flex items-center rounded-md border focus-within:border-[#F59E0B] transition-colors overflow-hidden px-3 py-0.5 ${insetBg}`}>
+                  <Lock size={16} className={`shrink-0 mr-2 ${textSecondary}`} />
                   <input
                     type={showPassword ? 'text' : 'password'}
                     id="password"
@@ -683,25 +735,25 @@ export default function Login(): React.ReactElement {
                     value={password}
                     onChange={handlePasswordChange}
                     required
-                    className="w-full py-2 bg-transparent text-white placeholder-slate-500 text-sm focus:outline-none border-none shadow-none"
-                    style={{ background: 'transparent', border: 'none', color: '#ffffff', outline: 'none', boxShadow: 'none', margin: 0, padding: '0.6rem 0' }}
+                    className="w-full py-2 bg-transparent text-sm focus:outline-none border-none shadow-none"
+                    style={{ background: 'transparent', border: 'none', color: inputColorHex, outline: 'none', boxShadow: 'none', margin: 0, padding: '0.55rem 0' }}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="p-1 text-slate-400 hover:text-white bg-transparent border-none cursor-pointer shrink-0 ml-1"
+                    className={`p-1 bg-transparent border-0 cursor-pointer shrink-0 ml-1 ${textSecondary}`}
                   >
-                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
                 </div>
               </div>
 
               <div>
-                <label htmlFor="confirmPassword" className="block text-xs font-bold uppercase tracking-wider mb-2" style={{ color: '#cbd5e1' }}>
-                  Confirmar Contraseña
+                <label htmlFor="confirmPassword" className={`block font-mono text-[11px] font-semibold uppercase tracking-wider mb-1.5 ${textSecondary}`}>
+                  Confirmar
                 </label>
-                <div className="flex items-center rounded-xl bg-white/5 border border-white/15 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all overflow-hidden px-3.5 py-1">
-                  <Lock size={18} className="text-slate-400 shrink-0 mr-2.5" />
+                <div className={`flex items-center rounded-md border focus-within:border-[#F59E0B] transition-colors overflow-hidden px-3 py-0.5 ${insetBg}`}>
+                  <Lock size={16} className={`shrink-0 mr-2 ${textSecondary}`} />
                   <input
                     type={showPassword ? 'text' : 'password'}
                     id="confirmPassword"
@@ -709,8 +761,8 @@ export default function Login(): React.ReactElement {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     required
-                    className="w-full py-2 bg-transparent text-white placeholder-slate-500 text-sm focus:outline-none border-none shadow-none"
-                    style={{ background: 'transparent', border: 'none', color: '#ffffff', outline: 'none', boxShadow: 'none', margin: 0, padding: '0.6rem 0' }}
+                    className="w-full py-2 bg-transparent text-sm focus:outline-none border-none shadow-none"
+                    style={{ background: 'transparent', border: 'none', color: inputColorHex, outline: 'none', boxShadow: 'none', margin: 0, padding: '0.55rem 0' }}
                   />
                 </div>
               </div>
@@ -718,48 +770,48 @@ export default function Login(): React.ReactElement {
 
             {/* Password Strength Meter */}
             {password && (
-              <div className="p-3 rounded-xl bg-white/5 border border-white/10 space-y-2">
+              <div className={`p-3 rounded-md border space-y-2 ${insetBg}`}>
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-400">Seguridad de la clave:</span>
-                  <span className={`font-bold ${
-                    strengthScore <= 2 ? 'text-red-400' : strengthScore <= 4 ? 'text-amber-400' : 'text-emerald-400'
+                  <span className={textSecondary}>Seguridad de la clave:</span>
+                  <span className={`font-mono font-bold uppercase text-[11px] ${
+                    strengthScore <= 2 ? 'text-red-500' : strengthScore <= 4 ? 'text-[#F59E0B]' : 'text-[#16A34A]'
                   }`}>
-                    {strengthScore <= 2 ? 'Débil' : strengthScore <= 4 ? 'Media' : 'Excelente'}
+                    {strengthScore <= 2 ? 'Débil' : strengthScore <= 4 ? 'Media' : 'Segura'}
                   </span>
                 </div>
-                <div className="w-full bg-white/10 h-1.5 rounded-full overflow-hidden">
+                <div className={`w-full h-1.5 rounded-sm overflow-hidden ${isDark ? 'bg-[#232830]' : 'bg-[#E2E8F0]'}`}>
                   <div
                     className={`h-full transition-all duration-300 ${
-                      strengthScore <= 2 ? 'w-2/5 bg-red-500' : strengthScore <= 4 ? 'w-4/5 bg-amber-500' : 'w-full bg-emerald-500'
+                      strengthScore <= 2 ? 'w-2/5 bg-red-500' : strengthScore <= 4 ? 'w-4/5 bg-[#F59E0B]' : 'w-full bg-[#16A34A]'
                     }`}
                   />
                 </div>
-                <div className="flex flex-wrap gap-2 text-[10px]">
-                  <span className={passwordStrength.length ? 'text-emerald-400' : 'text-slate-500'}>✓ 8+ carácteres</span>
-                  <span className={passwordStrength.uppercase ? 'text-emerald-400' : 'text-slate-500'}>✓ Mayúscula</span>
-                  <span className={passwordStrength.lowercase ? 'text-emerald-400' : 'text-slate-500'}>✓ Minúscula</span>
-                  <span className={passwordStrength.number ? 'text-emerald-400' : 'text-slate-500'}>✓ Número</span>
-                  <span className={passwordStrength.special ? 'text-emerald-400' : 'text-slate-500'}>✓ Símbolo</span>
+                <div className="flex flex-wrap gap-2 font-mono text-[10px]">
+                  <span className={passwordStrength.length ? 'text-[#16A34A]' : textSecondary}>8+ car.</span>
+                  <span className={passwordStrength.uppercase ? 'text-[#16A34A]' : textSecondary}>Mayúscula</span>
+                  <span className={passwordStrength.lowercase ? 'text-[#16A34A]' : textSecondary}>Minúscula</span>
+                  <span className={passwordStrength.number ? 'text-[#16A34A]' : textSecondary}>Número</span>
+                  <span className={passwordStrength.special ? 'text-[#16A34A]' : textSecondary}>Símbolo</span>
                 </div>
               </div>
             )}
 
             <div>
-              <label htmlFor="country" className="block text-xs font-bold uppercase tracking-wider mb-2" style={{ color: '#cbd5e1' }}>
+              <label htmlFor="country" className={`block font-mono text-[11px] font-semibold uppercase tracking-wider mb-1.5 ${textSecondary}`}>
                 País & Normativa Aplicable
               </label>
-              <div className="flex items-center rounded-xl bg-white/5 border border-white/15 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all overflow-hidden px-3.5 py-1">
-                <MapPin size={18} className="text-slate-400 shrink-0 mr-2.5" />
+              <div className={`flex items-center rounded-md border focus-within:border-[#F59E0B] transition-colors overflow-hidden px-3 py-0.5 ${insetBg}`}>
+                <MapPin size={16} className={`shrink-0 mr-2.5 ${textSecondary}`} />
                 <select
                   id="country"
                   value={country}
                   onChange={(e) => setCountry(e.target.value)}
                   required
-                  className="w-full py-2 bg-transparent text-white text-sm focus:outline-none border-none shadow-none cursor-pointer"
-                  style={{ background: 'transparent', border: 'none', color: '#ffffff', outline: 'none', boxShadow: 'none', margin: 0, padding: '0.6rem 0' }}
+                  className="w-full py-2 bg-transparent text-sm focus:outline-none border-none shadow-none cursor-pointer"
+                  style={{ background: 'transparent', border: 'none', color: inputColorHex, outline: 'none', boxShadow: 'none', margin: 0, padding: '0.55rem 0' }}
                 >
                   {countryList.map((c) => (
-                    <option key={c.code} value={c.code} className="bg-slate-900 text-white">
+                    <option key={c.code} value={c.code} className={optionClass}>
                       {c.name}
                     </option>
                   ))}
@@ -768,26 +820,26 @@ export default function Login(): React.ReactElement {
             </div>
 
             {/* Optional Collapsible Profile Block */}
-            <div className="rounded-xl border border-white/10 bg-white/5 overflow-hidden transition-all">
+            <div className={`rounded-md border overflow-hidden ${insetBg}`}>
               <button
                 type="button"
                 onClick={() => setShowOptionalProfile(!showOptionalProfile)}
-                className="w-full p-3.5 flex items-center justify-between text-left text-xs font-bold text-blue-400 hover:text-blue-300 bg-transparent border-none cursor-pointer transition-colors"
+                className={`w-full p-3 flex items-center justify-between text-left text-xs font-bold bg-transparent border-0 cursor-pointer ${textPrimary}`}
               >
                 <span className="flex items-center gap-2">
-                  <Award size={16} />
-                  <span>Preconfigurar Membrete de Informes (Opcional)</span>
+                  <Award size={15} className="text-[#F59E0B]" />
+                  <span>Preconfigurar Matrícula y Membrete (Opcional)</span>
                 </span>
-                {showOptionalProfile ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                {showOptionalProfile ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
               </button>
 
               {showOptionalProfile && (
-                <div className="p-4 pt-1 space-y-3 border-t border-white/10 text-left">
+                <div className={`p-3.5 pt-3 space-y-3 border-t text-left ${divider}`}>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-400 mb-1">Título / Rama Profesional</label>
-                      <div className="flex items-center rounded-lg bg-slate-950/80 border border-white/10 px-2.5 py-0.5">
-                        <Award size={14} className="text-slate-400 shrink-0 mr-2" />
+                      <label className={`block font-mono text-[10px] uppercase font-semibold mb-1 ${textSecondary}`}>Título Profesional</label>
+                      <div className={`flex items-center rounded-md border px-2.5 py-0.5 ${cardBg}`}>
+                        <Award size={14} className={`shrink-0 mr-2 ${textSecondary}`} />
                         <select
                           value={isCustomTitle ? 'CUSTOM_OPTION' : profession}
                           onChange={(e) => {
@@ -800,21 +852,21 @@ export default function Login(): React.ReactElement {
                               setProfession(val);
                             }
                           }}
-                          className="w-full py-1.5 bg-transparent text-white text-xs focus:outline-none border-none"
-                          style={{ background: 'transparent', border: 'none', color: '#ffffff', outline: 'none', margin: 0, padding: '0.4rem 0' }}
+                          className="w-full py-1.5 bg-transparent text-xs focus:outline-none border-none"
+                          style={{ background: 'transparent', border: 'none', color: inputColorHex, outline: 'none', margin: 0, padding: '0.4rem 0' }}
                         >
-                          <option value="" className="bg-slate-900 text-white">Seleccione su rama o título...</option>
+                          <option value="" className={optionClass}>Seleccione su rama o título...</option>
                           {PROFESSION_GROUPS.map((grp) => (
-                            <optgroup key={grp.label} label={grp.label} className="bg-slate-900 text-amber-400 font-bold">
+                            <optgroup key={grp.label} label={grp.label} className={optionClass}>
                               {grp.options.map((opt) => (
-                                <option key={opt} value={opt} className="bg-slate-900 text-white">
+                                <option key={opt} value={opt} className={optionClass}>
                                   {opt}
                                 </option>
                               ))}
                             </optgroup>
                           ))}
-                          <option value="CUSTOM_OPTION" className="bg-slate-900 text-amber-300">
-                            ✍️ Otra Especialidad / Título Personalizado...
+                          <option value="CUSTOM_OPTION" className={optionClass}>
+                            Otra especialidad / Título personalizado...
                           </option>
                         </select>
                       </div>
@@ -824,21 +876,21 @@ export default function Login(): React.ReactElement {
                           placeholder="Escriba su título profesional completo..."
                           value={profession}
                           onChange={(e) => setProfession(e.target.value)}
-                          className="w-full mt-2 py-1.5 px-2.5 bg-slate-950 border border-amber-500/40 rounded-lg text-white text-xs placeholder-slate-500 focus:outline-none focus:border-amber-400"
+                          className={`w-full mt-2 py-1.5 px-2.5 border rounded-md text-xs focus:outline-none focus:border-[#F59E0B] ${cardBg} ${textPrimary}`}
                         />
                       )}
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-400 mb-1">Matrícula Profesional</label>
-                      <div className="flex items-center rounded-lg bg-slate-950/80 border border-white/10 px-2.5 py-0.5">
-                        <Award size={14} className="text-slate-400 shrink-0 mr-2" />
+                      <label className={`block font-mono text-[10px] uppercase font-semibold mb-1 ${textSecondary}`}>Matrícula Profesional</label>
+                      <div className={`flex items-center rounded-md border px-2.5 py-0.5 ${cardBg}`}>
+                        <Award size={14} className={`shrink-0 mr-2 ${textSecondary}`} />
                         <input
                           type="text"
-                          placeholder="Ej: MP 8421"
+                          placeholder="Ej: Matrícula N° XXXX"
                           value={license}
                           onChange={(e) => setLicense(e.target.value)}
-                          className="w-full py-1.5 bg-transparent text-white text-xs placeholder-slate-600 focus:outline-none border-none"
-                          style={{ background: 'transparent', border: 'none', color: '#ffffff', outline: 'none', margin: 0, padding: '0.4rem 0' }}
+                          className="w-full py-1.5 bg-transparent text-xs focus:outline-none border-none"
+                          style={{ background: 'transparent', border: 'none', color: inputColorHex, outline: 'none', margin: 0, padding: '0.4rem 0' }}
                         />
                       </div>
                     </div>
@@ -846,30 +898,30 @@ export default function Login(): React.ReactElement {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-400 mb-1">DNI / Cédula</label>
-                      <div className="flex items-center rounded-lg bg-slate-950/80 border border-white/10 px-2.5 py-0.5">
-                        <CreditCard size={14} className="text-slate-400 shrink-0 mr-2" />
+                      <label className={`block font-mono text-[10px] uppercase font-semibold mb-1 ${textSecondary}`}>DNI / Cédula</label>
+                      <div className={`flex items-center rounded-md border px-2.5 py-0.5 ${cardBg}`}>
+                        <CreditCard size={14} className={`shrink-0 mr-2 ${textSecondary}`} />
                         <input
                           type="text"
                           placeholder="Identificación"
                           value={dni}
                           onChange={(e) => setDni(e.target.value)}
-                          className="w-full py-1.5 bg-transparent text-white text-xs placeholder-slate-600 focus:outline-none border-none"
-                          style={{ background: 'transparent', border: 'none', color: '#ffffff', outline: 'none', margin: 0, padding: '0.4rem 0' }}
+                          className="w-full py-1.5 bg-transparent text-xs focus:outline-none border-none"
+                          style={{ background: 'transparent', border: 'none', color: inputColorHex, outline: 'none', margin: 0, padding: '0.4rem 0' }}
                         />
                       </div>
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-400 mb-1">Teléfono</label>
-                      <div className="flex items-center rounded-lg bg-slate-950/80 border border-white/10 px-2.5 py-0.5">
-                        <Phone size={14} className="text-slate-400 shrink-0 mr-2" />
+                      <label className={`block font-mono text-[10px] uppercase font-semibold mb-1 ${textSecondary}`}>Teléfono</label>
+                      <div className={`flex items-center rounded-md border px-2.5 py-0.5 ${cardBg}`}>
+                        <Phone size={14} className={`shrink-0 mr-2 ${textSecondary}`} />
                         <input
                           type="tel"
                           placeholder="+54 9..."
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
-                          className="w-full py-1.5 bg-transparent text-white text-xs placeholder-slate-600 focus:outline-none border-none"
-                          style={{ background: 'transparent', border: 'none', color: '#ffffff', outline: 'none', margin: 0, padding: '0.4rem 0' }}
+                          className="w-full py-1.5 bg-transparent text-xs focus:outline-none border-none"
+                          style={{ background: 'transparent', border: 'none', color: inputColorHex, outline: 'none', margin: 0, padding: '0.4rem 0' }}
                         />
                       </div>
                     </div>
@@ -879,21 +931,21 @@ export default function Login(): React.ReactElement {
             </div>
 
             {/* Terms and Privacy Checkbox */}
-            <label className="flex items-center gap-3 p-3 rounded-xl border border-white/10 bg-white/5 cursor-pointer select-none">
+            <label className={`flex items-center gap-3 p-3 rounded-md border cursor-pointer select-none ${insetBg}`}>
               <input
                 type="checkbox"
                 checked={acceptedTerms}
                 onChange={(e) => setAcceptedTerms(e.target.checked)}
-                className="w-4 h-4 rounded border-white/20 bg-white/10 text-blue-600 focus:ring-0 cursor-pointer"
+                className="w-4 h-4 rounded accent-[#F59E0B] cursor-pointer"
               />
-              <span className="text-xs font-medium" style={{ color: '#cbd5e1' }}>
+              <span className={`text-xs font-medium ${textSecondary}`}>
                 Acepto los Términos de Servicio y las{' '}
                 <a
                   href="/privacy"
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
-                  className="text-blue-400 font-bold hover:underline"
+                  className="landing-accent-link font-bold hover:underline"
                 >
                   Políticas de Privacidad
                 </a>
@@ -902,10 +954,10 @@ export default function Login(): React.ReactElement {
 
             {/* Status Message */}
             {status.message && (
-              <div className={`p-3 rounded-xl text-xs flex items-center gap-2 ${
-                status.type === 'error' ? 'bg-red-500/10 border border-red-500/30 text-red-400' : 'bg-white/5 border border-white/10 text-slate-300'
+              <div className={`p-3 rounded-md text-xs flex items-center gap-2 border ${
+                status.type === 'error' ? 'bg-red-500/10 border-red-500/30 text-red-500' : `${insetBg} ${textSecondary}`
               }`}>
-                {status.type === 'error' && <AlertCircle size={16} className="shrink-0" />}
+                {status.type === 'error' && <AlertCircle size={15} className="shrink-0" />}
                 <span>{status.message}</span>
               </div>
             )}
@@ -913,9 +965,9 @@ export default function Login(): React.ReactElement {
             <button
               type="submit"
               disabled={status.type === 'loading'}
-              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-500 hover:from-blue-500 hover:to-indigo-500 text-white font-extrabold text-sm shadow-xl shadow-blue-600/30 transition-all cursor-pointer border-none disabled:opacity-50 mt-2"
+              className="w-full py-3 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] font-bold text-sm transition-colors cursor-pointer border-0 disabled:opacity-50 mt-1"
             >
-              {status.type === 'loading' ? 'Creando cuenta...' : 'Crear Cuenta Profesional'}
+              {status.type === 'loading' ? 'Creando cuenta...' : 'Crear Cuenta Gratis'}
             </button>
           </form>
         )}
@@ -924,11 +976,11 @@ export default function Login(): React.ReactElement {
         {view === 'forgot' && (
           <form onSubmit={handleForgotPassword} className="space-y-4">
             <div>
-              <label htmlFor="email" className="block text-xs font-bold uppercase tracking-wider mb-2" style={{ color: '#cbd5e1' }}>
+              <label htmlFor="email" className={`block font-mono text-[11px] font-semibold uppercase tracking-wider mb-1.5 ${textSecondary}`}>
                 Correo Electrónico
               </label>
-              <div className="flex items-center rounded-xl bg-white/5 border border-white/15 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all overflow-hidden px-3.5 py-1">
-                <Mail size={18} className="text-slate-400 shrink-0 mr-2.5" />
+              <div className={`flex items-center rounded-md border focus-within:border-[#F59E0B] transition-colors overflow-hidden px-3 py-0.5 ${insetBg}`}>
+                <Mail size={16} className={`shrink-0 mr-2.5 ${textSecondary}`} />
                 <input
                   type="email"
                   id="email"
@@ -936,19 +988,19 @@ export default function Login(): React.ReactElement {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="w-full py-2 bg-transparent text-white placeholder-slate-500 text-sm focus:outline-none border-none shadow-none"
-                  style={{ background: 'transparent', border: 'none', color: '#ffffff', outline: 'none', boxShadow: 'none', margin: 0, padding: '0.6rem 0' }}
+                  className="w-full py-2 bg-transparent text-sm focus:outline-none border-none shadow-none"
+                  style={{ background: 'transparent', border: 'none', color: inputColorHex, outline: 'none', boxShadow: 'none', margin: 0, padding: '0.55rem 0' }}
                 />
               </div>
             </div>
 
             {status.message && (
-              <div className={`p-3.5 rounded-xl text-xs flex items-start gap-2.5 ${
+              <div className={`p-3 rounded-md text-xs flex items-start gap-2.5 border ${
                 status.type === 'error'
-                  ? 'bg-red-500/10 border border-red-500/30 text-red-400'
-                  : 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-300'
+                  ? 'bg-red-500/10 border-red-500/30 text-red-500'
+                  : 'bg-[#16A34A]/10 border-[#16A34A]/30 text-[#16A34A]'
               }`}>
-                {status.type === 'error' ? <AlertCircle size={16} className="shrink-0 mt-0.5" /> : <CheckCircle2 size={16} className="text-emerald-400 shrink-0 mt-0.5" />}
+                {status.type === 'error' ? <AlertCircle size={15} className="shrink-0 mt-0.5" /> : <CheckCircle2 size={15} className="shrink-0 mt-0.5" />}
                 <span className="leading-relaxed">{status.message}</span>
               </div>
             )}
@@ -956,7 +1008,7 @@ export default function Login(): React.ReactElement {
             <button
               type="submit"
               disabled={status.type === 'loading'}
-              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-500 hover:from-blue-500 hover:to-indigo-500 text-white font-extrabold text-sm shadow-xl shadow-blue-600/30 transition-all cursor-pointer border-none disabled:opacity-50 mt-2"
+              className="w-full py-3 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] font-bold text-sm transition-colors cursor-pointer border-0 disabled:opacity-50 mt-1"
             >
               {status.type === 'loading' ? 'Enviando...' : 'Enviar Enlace de Recuperación'}
             </button>
@@ -964,13 +1016,13 @@ export default function Login(): React.ReactElement {
         )}
 
         {/* Form Bottom Micro-copy & Trust */}
-        <div className="pt-6 mt-6 border-t border-white/10 text-center text-xs text-slate-400 flex items-center justify-center gap-4">
+        <div className={`pt-5 mt-6 border-t text-center font-mono text-[10px] uppercase tracking-wider flex items-center justify-center gap-3 ${divider} ${textSecondary}`}>
           <span className="flex items-center gap-1.5">
-            <ShieldCheck size={14} className="text-emerald-400" />
-            <span>Conexión Segura TLS 256-bit</span>
+            <ShieldCheck size={13} className="text-[#16A34A]" />
+            <span>Conexión TLS 256-bit</span>
           </span>
-          <span>•</span>
-          <span>Soporte HyS</span>
+          <span>·</span>
+          <span>Asistente HYS</span>
         </div>
       </div>
     </div>

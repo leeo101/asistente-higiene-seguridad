@@ -742,6 +742,7 @@ export default function LightingReport(): React.ReactElement | null {
               title="Estudios de Iluminación"
               subtitle={`Gestión e historial de estudios de luxometría laboral — ${countryNorms.lighting}`}
               icon={<Lightbulb size={36} color="#ffffff" />}
+              logoSrc="/logos/iluminacion.png"
               color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)"
             />
           </div>
@@ -1035,6 +1036,7 @@ export default function LightingReport(): React.ReactElement | null {
         title={location.state?.editData ? 'Editar Protocolo de Iluminación' : 'Nuevo Estudio de Iluminación'}
         subtitle={`Medición según ${countryNorms.lighting}`}
         icon={<Lightbulb size={32} color="#ffffff" />}
+        logoSrc="/logos/iluminacion.png"
         color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)" />
 
             <ModuleActionBar

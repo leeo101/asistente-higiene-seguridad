@@ -272,6 +272,7 @@ export default function EvacuationSimulatorHistory(): React.ReactElement | null 
           title="Simulador de Evacuación"
           subtitle="Gestión de simulaciones teóricas de tiempos de escape (NFPA 101)"
           icon={<Timer size={36} color="#ffffff" />}
+          logoSrc="/logos/simulador-evacuacion.png"
         />
 
         {/* Tarjetas KPI Superiores (Idénticas a Aptitudes Médicas) */}

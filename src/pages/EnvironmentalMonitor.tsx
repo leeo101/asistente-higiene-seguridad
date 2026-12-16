@@ -145,6 +145,7 @@ export default function EnvironmentalMonitor(): React.ReactElement | null {
           title="Monitoreo & Historial Ambiental"
           subtitle="ISO 14001 • Gestión de impacto ambiental, calidad de aire, agua, ruido y efluentes"
           icon={<Leaf size={36} color="#ffffff" />}
+          logoSrc="/logos/medio-ambiente.png"
         />
 
         {/* Top Summary Cards (KPIs) idéntico a Aptitudes Médicas */}

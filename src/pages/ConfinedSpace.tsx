@@ -709,6 +709,7 @@ export default function ConfinedSpace(): React.ReactElement | null {
         title="Espacios Confinados"
         subtitle="Res. S.R.T. N° 953/10 & Res. 295/03 • Permisos PTSEC, monitoreo atmosférico y rescate"
         icon={<Tent size={36} color="#ffffff" />}
+        logoSrc="/logos/espacios-confinados.png"
       />
 
       {/* Top Summary Cards (KPIs) — Estilo Aptitudes Médicas */}

@@ -396,6 +396,7 @@ export default function SafetyKPIs(): React.ReactElement {
         title="KPIs de Seguridad"
         subtitle="IF • IG • IFCA • Incidencia — Estadísticas Oficiales"
         icon={<BarChart3 size={32} color="#ffffff" />}
+        logoSrc="/logos/kpis-seguridad.png"
         color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)" />
         
 
@@ -672,6 +673,7 @@ export default function SafetyKPIs(): React.ReactElement {
         title={editing ? 'Editar Período KPI' : 'Ingresar Período KPI'}
         subtitle="Registrá los datos mensuales para calcular tus índices de seguridad automáticamente."
         icon={<BarChart3 size={32} color="#ffffff" />}
+        logoSrc="/logos/kpis-seguridad.png"
         color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)" />
 
                 <div className="bg-white dark:bg-slate-800 p-6 sm:p-10 mt-6 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-xl">

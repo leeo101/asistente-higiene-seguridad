@@ -3,13 +3,14 @@ import {
   Shield, Plus, Search, Calendar, HeartPulse, UserCheck, AlertTriangle, 
   FileText, CheckCircle2, XCircle, QrCode, ExternalLink, Trash2, Filter, 
   Building2, User, HardHat, FileSpreadsheet, Sparkles, Zap, Truck, ArrowUpRight, ArrowLeft, X,
-  Download, Clock, AlertOctagon, Info, Pencil, Printer, Eye, EyeOff, RefreshCw, Camera, Moon, Paperclip
+  Download, Clock, AlertOctagon, Info, Pencil, Printer, Eye, EyeOff, RefreshCw, Camera, Moon, Paperclip, Lock
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
 import { useCompany } from '../contexts/CompanyContext';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
+import TableActions from '../components/TableActions';
 import { DataTable } from '../components/DataTable';
 import AnimatedPage from '../components/AnimatedPage';
 import ConfirmModal from '../components/ConfirmModal';
@@ -636,7 +637,7 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
       header: 'Fecha',
       accessor: 'examDate',
       render: (item: any) => (
-        <span className="text-slate-900 dark:text-slate-100 font-black text-xs block whitespace-nowrap">
+        <span className="font-mono text-[var(--color-text)] font-semibold text-xs block whitespace-nowrap">
           {new Date(item.examDate).toLocaleDateString('es-AR')}
         </span>
       )
@@ -645,13 +646,14 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
       header: 'Trabajador',
       accessor: 'workerName',
       render: (item: any) => (
-        <div>
-          <div className="text-slate-900 dark:text-white font-black text-sm leading-tight">{item.workerName}</div>
-          <div className="text-slate-700 dark:text-slate-300 font-bold text-xs mt-0.5">
-            DNI: {item.dni} {item.jobTitle ? `• ${item.jobTitle}` : ''}
+        <div className="min-w-[160px]">
+          <div className="text-[var(--color-text)] font-bold text-[13px] leading-snug">{item.workerName}</div>
+          <div className="text-[var(--color-text-muted)] text-[11px] mt-0.5 flex items-center gap-1.5 flex-wrap">
+            <span className="font-mono">DNI {item.dni}</span>
+            {item.jobTitle && <span>· {item.jobTitle}</span>}
           </div>
           {item.company && (
-            <div className="text-slate-500 dark:text-slate-400 text-[11px] font-semibold mt-0.5">
+            <div className="text-[var(--color-text-muted)] text-[11px] opacity-80 mt-0.5">
               {item.company}
             </div>
           )}
@@ -665,11 +667,11 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
         const label = OFFICIAL_MEDICAL_APTITUDE_REGULATORY_CRITERIA.examTypesMap[item.examType as MedicalExamType] || item.examType.replace('_', ' ');
         return (
           <div>
-            <span className="text-slate-800 dark:text-slate-200 font-extrabold text-xs block">
+            <span className="text-[var(--color-text)] font-semibold text-xs block">
               {label}
             </span>
             {item.estudiosRealizados && item.estudiosRealizados.length > 0 && (
-              <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400">
+              <span className="font-mono text-[10px] text-[var(--color-text-muted)]">
                 {item.estudiosRealizados.length} estudio(s)
               </span>
             )}
@@ -684,51 +686,59 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
         <div>
           {getResultBadge(item.result, item.expirationDate)}
           {item.restricciones && (
-            <div className="text-[11px] text-orange-700 dark:text-orange-300 mt-1 max-w-[200px] truncate font-semibold" title={item.restricciones}>
+            <div className="text-[11px] text-[#D97706] dark:text-[#F59E0B] mt-1 max-w-[200px] truncate font-medium" title={item.restricciones}>
               Restric: {item.restricciones}
             </div>
           )}
           {item.preexistencias && (
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 max-w-[200px] truncate" title={confidentialMode ? 'Oculto por Modo Confidencial (Ley 26.529)' : item.preexistencias}>
-              {confidentialMode ? '🔒 Preexistencia (Confidencial)' : `Preex: ${item.preexistencias}`}
+            <div className="text-[11px] text-[var(--color-text-muted)] mt-0.5 max-w-[200px] truncate inline-flex items-center gap-1" title={confidentialMode ? 'Oculto por Modo Confidencial (Ley 26.529)' : item.preexistencias}>
+              {confidentialMode ? (
+                <>
+                  <Lock size={11} className="shrink-0" />
+                  <span>Preexistencia (Confidencial)</span>
+                </>
+              ) : (
+                <span>Preex: {item.preexistencias}</span>
+              )}
             </div>
           )}
         </div>
       )
     },
     {
-      header: 'Habilitaciones Especiales',
+      header: 'Habilitaciones',
       accessor: 'clearances',
       render: (item: any) => {
         const hasAny = item.allowHeight || item.allowConfined || item.allowMachinery || item.allowElectrical || item.allowNightShift;
         if (!hasAny) {
-          return <span className="text-slate-400 text-[11px] italic">Sin habilitaciones críticas</span>;
+          return <span className="text-[var(--color-text-muted)] text-[11px] opacity-70">Sin habilitaciones</span>;
         }
+        const chipCls = 'inline-flex items-center gap-1 bg-[var(--color-background)] text-[var(--color-text-muted)] border border-[var(--color-border)] px-1.5 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap';
         return (
           <div className="flex gap-1 flex-wrap max-w-[220px]">
             {item.allowHeight && (
-              <span className="bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-500/30 px-1.5 py-0.5 rounded text-[10px] font-extrabold">
-                🏗️ Altura
+              <span className={chipCls}>
+                <HardHat size={11} /> Altura
               </span>
             )}
             {item.allowConfined && (
-              <span className="bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 px-1.5 py-0.5 rounded text-[10px] font-extrabold">
-                🛡️ Confinados
+              <span className={chipCls}>
+                <Shield size={11} /> Confinados
               </span>
             )}
             {item.allowMachinery && (
-              <span className="bg-orange-50 dark:bg-orange-500/20 text-orange-700 dark:text-orange-300 border border-orange-200 dark:border-orange-500/30 px-1.5 py-0.5 rounded text-[10px] font-extrabold">
-                🚜 Clark
+              <span className={chipCls}>
+                <Truck size={11} /> Clark
               </span>
             )}
             {item.allowElectrical && (
-              <span className="bg-purple-50 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-500/30 px-1.5 py-0.5 rounded text-[10px] font-extrabold">
-                ⚡ Eléctrico
+              <span className={chipCls}>
+                <Zap size={11} /> Eléctrico
               </span>
             )}
             {item.allowNightShift && (
-              <span className="bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30 px-1.5 py-0.5 rounded text-[10px] font-extrabold">
-                🌙 Nocturno
+              <span className={chipCls}>
+                <Moon size={11} /> Nocturno
               </span>
             )}
           </div>
@@ -739,14 +749,14 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
       header: 'Vencimiento',
       accessor: 'expirationDate',
       render: (item: any) => {
-        if (!item.expirationDate) return <span className="text-slate-400 text-xs">-</span>;
+        if (!item.expirationDate) return <span className="text-[var(--color-text-muted)] text-xs">—</span>;
         const days = getMedicalDaysRemaining(item.expirationDate);
         const isExpired = days !== null && days < 0;
         const isExpiring = days !== null && days >= 0 && days <= 30;
         return (
-          <span className={`font-black text-xs whitespace-nowrap ${isExpired ? 'text-red-600 dark:text-red-400' : isExpiring ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-slate-100'}`}>
+          <span className={`font-mono font-bold text-xs whitespace-nowrap ${isExpired ? 'text-[#DC2626]' : isExpiring ? 'text-[#D97706] dark:text-[#F59E0B]' : 'text-[var(--color-text)]'}`}>
             {new Date(item.expirationDate).toLocaleDateString('es-AR')}
-            {isExpired ? ' (Vencido)' : isExpiring ? ` (${days}d)` : ''}
+            {isExpired ? ' (Venc.)' : isExpiring ? ` (${days}d)` : ''}
           </span>
         );
       }
@@ -757,75 +767,72 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
       render: (item: any) => {
         const cat = getMedicalStatusCategory(item);
         return (
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {(cat === 'expired' || cat === 'expiring') && (
-              <button
-                onClick={() => handleRenew(item)}
-                title="Renovar examen conservando historial previo"
-                className="px-2 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
-              >
-                <RefreshCw size={12} /> Renovar
-              </button>
-            )}
-            {item.certificateAttachment && (
-              <button
-                onClick={() => setAttachmentPreview(item.certificateAttachment)}
-                title="Ver certificado médico escaneado"
-                className="px-2 py-1 rounded-md bg-slate-700 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
-              >
-                <Paperclip size={12} /> Adj.
-              </button>
-            )}
-            <button
-              onClick={() => setPreviewItem(item)}
-              title="Vista Previa e Impresión A4"
-              className="px-2 py-1 rounded-md bg-sky-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
-            >
-              <Eye size={12} /> Previa
-            </button>
-            <button
-              onClick={() => setShareItem(item)}
-              title="Ver / Compartir PDF"
-              className="px-2 py-1 rounded-md bg-teal-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
-            >
-              <FileText size={12} /> PDF
-            </button>
-            <button
-              onClick={() => {
-                setShowSignatures(item.showSignatures || { operator: true, supervisor: true, professional: true });
-                setFormData({
-                  ...item,
-                  allowNightShift: Boolean(item.allowNightShift),
-                  estudiosRealizados: item.estudiosRealizados || [],
-                  certificateAttachment: item.certificateAttachment || '',
-                  operatorSignature: item.operatorSignature || '',
-                  supervisorSignature: item.supervisorSignature || '',
-                  professionalSignature: item.professionalSignature || professional.signature || '',
-                  professionalStamp: item.professionalStamp || professional.stamp || '',
-                  professionalName: item.professionalName || professional.name || '',
-                  professionalLicense: item.professionalLicense || professional.license || '',
-                  professionalTitle: item.professionalTitle || professional.title || ''
-                });
-                setShowForm(true);
-              }}
-              className="px-2 py-1 rounded-md bg-amber-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
-            >
-              <Pencil size={12} /> Editar
-            </button>
-            <button
-              onClick={() => setQrModal(item)}
-              className="px-2 py-1 rounded-md bg-blue-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
-            >
-              <QrCode size={12} /> QR
-            </button>
-            <button
-              onClick={() => handleDelete(item.id)}
-              title="Eliminar registro"
-              className="px-2 py-1 rounded-md bg-red-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
-            >
-              <Trash2 size={12} />
-            </button>
-          </div>
+          <TableActions
+            actions={[
+              {
+                id: 'renew',
+                label: 'Renovar examen (conserva historial)',
+                icon: <RefreshCw size={15} />,
+                highlight: true,
+                hidden: !(cat === 'expired' || cat === 'expiring'),
+                onClick: () => handleRenew(item),
+              },
+              {
+                id: 'attachment',
+                label: 'Ver certificado adjunto',
+                icon: <Paperclip size={15} />,
+                hidden: !item.certificateAttachment,
+                onClick: () => setAttachmentPreview(item.certificateAttachment),
+              },
+              {
+                id: 'preview',
+                label: 'Vista previa e impresión A4',
+                icon: <Eye size={15} />,
+                onClick: () => setPreviewItem(item),
+              },
+              {
+                id: 'pdf',
+                label: 'Descargar / Compartir PDF',
+                icon: <FileText size={15} />,
+                onClick: () => setShareItem(item),
+              },
+              {
+                id: 'qr',
+                label: 'Código QR de verificación',
+                icon: <QrCode size={15} />,
+                onClick: () => setQrModal(item),
+              },
+              {
+                id: 'edit',
+                label: 'Editar examen',
+                icon: <Pencil size={15} />,
+                onClick: () => {
+                  setShowSignatures(item.showSignatures || { operator: true, supervisor: true, professional: true });
+                  setFormData({
+                    ...item,
+                    allowNightShift: Boolean(item.allowNightShift),
+                    estudiosRealizados: item.estudiosRealizados || [],
+                    certificateAttachment: item.certificateAttachment || '',
+                    operatorSignature: item.operatorSignature || '',
+                    supervisorSignature: item.supervisorSignature || '',
+                    professionalSignature: item.professionalSignature || professional.signature || '',
+                    professionalStamp: item.professionalStamp || professional.stamp || '',
+                    professionalName: item.professionalName || professional.name || '',
+                    professionalLicense: item.professionalLicense || professional.license || '',
+                    professionalTitle: item.professionalTitle || professional.title || ''
+                  });
+                  setShowForm(true);
+                },
+              },
+              {
+                id: 'delete',
+                label: 'Eliminar registro',
+                icon: <Trash2 size={15} />,
+                danger: true,
+                onClick: () => handleDelete(item.id),
+              },
+            ]}
+          />
         );
       }
     }
@@ -846,111 +853,132 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
   return (
     <AnimatedPage>
       <div className="container pb-[6rem] min-h-[100vh] flex flex-col pt-4">
-        <PremiumHeader
+        <ModuleHeader
           title="Aptitudes Médicas"
           subtitle="Gestión de exámenes preocupacionales, periódicos y vencimientos clínicos"
-          logoSrc="/logos/aptitudes-medicas.png"
+          onBack={showForm ? () => { setShowForm(false); resetForm(); } : undefined}
+          backLabel={showForm ? 'Volver al Historial' : 'Volver'}
+          breadcrumbs={
+            showForm
+              ? [
+                  { label: 'Inicio', to: '/' },
+                  { label: 'Aptitudes Médicas', onClick: () => { setShowForm(false); resetForm(); } },
+                  { label: formData.id ? 'Editar Examen' : 'Nuevo Examen' },
+                ]
+              : undefined
+          }
+          action={
+            !showForm ? (
+              <button
+                type="button"
+                onClick={() => { resetForm(); setShowForm(true); }}
+                style={{ background: '#F59E0B', color: '#0B0D10', borderColor: '#F59E0B', boxShadow: 'none' }}
+                className="px-4 py-2 rounded-md border text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5 hover:brightness-95 transition-all"
+              >
+                <Plus size={15} />
+                <span>Nuevo Examen</span>
+              </button>
+            ) : undefined
+          }
         />
 
-        {/* Top Summary Cards (KPIs) */}
+        {/* Top Summary Cards (KPIs) — Uniforme, limpio y neutro */}
         {!showForm && (
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mt-6">
-            <div 
-              onClick={() => setStatusFilter('all')}
-              className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-                statusFilter === 'all' 
-                  ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-500 shadow-md' 
-                  : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-blue-400'
-              }`}>
-              <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 mb-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Total</span>
-                <HeartPulse size={18} />
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mt-5">
+            {[
+              {
+                key: 'all' as const,
+                active: statusFilter === 'all',
+                label: 'Total',
+                value: metrics.total,
+                sub: 'Exámenes cargados',
+                dotColor: '#64748B',
+                numClass: 'text-[var(--color-text)]',
+              },
+              {
+                key: 'valid' as const,
+                active: statusFilter === 'valid',
+                label: 'Aptos Vigentes',
+                value: metrics.valid,
+                sub: 'Personal habilitado',
+                dotColor: '#16A34A',
+                numClass: 'text-[#16A34A]',
+              },
+              {
+                key: 'expiring' as const,
+                active: statusFilter === 'expiring',
+                label: 'Por Vencer (≤30d)',
+                value: metrics.expiring,
+                sub: 'Programar turno',
+                dotColor: '#D97706',
+                numClass: 'text-[#D97706] dark:text-[#F59E0B]',
+              },
+              {
+                key: 'preexistencia' as const,
+                active: statusFilter === 'preexistencia',
+                label: 'Con Observación',
+                value: metrics.preexistencia,
+                sub: 'Preex. / Restricciones',
+                dotColor: '#EA580C',
+                numClass: 'text-[#EA580C] dark:text-[#FB923C]',
+              },
+              {
+                key: 'expired' as const,
+                active: statusFilter === 'expired' || statusFilter === 'no_apto',
+                label: 'Vencidos / No Aptos',
+                value: metrics.expired + metrics.noApto,
+                sub: 'Requiere acción',
+                dotColor: '#DC2626',
+                numClass: 'text-[#DC2626] dark:text-[#F87171]',
+                spanFullMobile: true,
+              },
+            ].map((kpi) => (
+              <div
+                key={kpi.key}
+                onClick={() => setStatusFilter(kpi.key)}
+                className={`${kpi.spanFullMobile ? 'col-span-2 md:col-span-1' : ''} p-4 rounded-lg bg-[var(--color-surface)] border transition-colors cursor-pointer ${
+                  kpi.active
+                    ? 'border-[#F59E0B] ring-1 ring-[#F59E0B]/30'
+                    : 'border-[var(--color-border)] hover:border-[var(--color-border-hover)]'
+                }`}
+              >
+                <div className="flex items-center gap-2 mb-2">
+                  <span
+                    style={{ backgroundColor: kpi.dotColor }}
+                    className="w-2 h-2 rounded-full shrink-0"
+                  />
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] truncate">
+                    {kpi.label}
+                  </span>
+                </div>
+                <div className={`font-mono text-2xl font-extrabold leading-none ${kpi.numClass}`}>
+                  {kpi.value}
+                </div>
+                <span className="text-[11px] text-[var(--color-text-muted)] mt-1.5 block">
+                  {kpi.sub}
+                </span>
               </div>
-              <div className="text-2xl font-black text-slate-900 dark:text-white">{metrics.total}</div>
-              <span className="text-[11px] text-slate-500">Exámenes cargados</span>
-            </div>
-
-            <div 
-              onClick={() => setStatusFilter('valid')}
-              className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-                statusFilter === 'valid' 
-                  ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 shadow-md' 
-                  : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-emerald-400'
-              }`}>
-              <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 mb-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Aptos Vigentes</span>
-                <CheckCircle2 size={18} />
-              </div>
-              <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{metrics.valid}</div>
-              <span className="text-[11px] text-slate-500">Personal habilitado</span>
-            </div>
-
-            <div 
-              onClick={() => setStatusFilter('expiring')}
-              className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-                statusFilter === 'expiring' 
-                  ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 shadow-md' 
-                  : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-amber-400'
-              }`}>
-              <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Por Vencer (≤30d)</span>
-                <Clock size={18} />
-              </div>
-              <div className="text-2xl font-black text-amber-600 dark:text-amber-400">{metrics.expiring}</div>
-              <span className="text-[11px] text-slate-500">Programar turno</span>
-            </div>
-
-            <div 
-              onClick={() => setStatusFilter('preexistencia')}
-              className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-                statusFilter === 'preexistencia' 
-                  ? 'bg-orange-50 dark:bg-orange-950/40 border-orange-500 shadow-md' 
-                  : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-orange-400'
-              }`}>
-              <div className="flex items-center justify-between text-orange-600 dark:text-orange-400 mb-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Con Observación</span>
-                <AlertTriangle size={18} />
-              </div>
-              <div className="text-2xl font-black text-orange-600 dark:text-orange-400">{metrics.preexistencia}</div>
-              <span className="text-[11px] text-slate-500">Preex. / Restricciones</span>
-            </div>
-
-            <div 
-              onClick={() => setStatusFilter('expired')}
-              className={`col-span-2 md:col-span-1 p-4 rounded-2xl border transition-all cursor-pointer ${
-                statusFilter === 'expired' || statusFilter === 'no_apto'
-                  ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-500 shadow-md' 
-                  : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-rose-400'
-              }`}>
-              <div className="flex items-center justify-between text-rose-600 dark:text-rose-400 mb-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Vencidos / No Aptos</span>
-                <XCircle size={18} />
-              </div>
-              <div className="text-2xl font-black text-rose-600 dark:text-rose-400">{metrics.expired + metrics.noApto}</div>
-              <span className="text-[11px] text-slate-500">Requiere acción</span>
-            </div>
+            ))}
           </div>
         )}
 
         {/* Form View */}
         {showForm ? (
-          <div className="glass-card p-6 sm:p-8 mt-6 rounded-3xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl space-y-6">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-700 flex-wrap gap-3">
+          <div className="p-5 sm:p-6 mt-5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] space-y-6">
+            <div className="flex items-center justify-between pb-4 border-b border-[var(--color-border)] flex-wrap gap-3">
               <div className="flex items-center gap-3">
                 <button 
+                  type="button"
                   onClick={() => setShowForm(false)} 
-                  className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer mr-1"
+                  className="p-2 rounded-md bg-[var(--color-background)] hover:border-[#F59E0B] border border-[var(--color-border)] text-[var(--color-text)] transition-colors cursor-pointer"
                   title="Volver al Historial">
-                  <ArrowLeft size={20} />
+                  <ArrowLeft size={18} />
                 </button>
-                <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
-                  <FileText size={22} />
-                </div>
                 <div>
-                  <h2 className="m-0 text-xl font-extrabold text-slate-900 dark:text-white">
+                  <h2 className="m-0 text-base sm:text-lg font-extrabold text-[var(--color-text)]">
                     {formData.id ? 'Editar Examen Médico' : 'Nuevo Registro de Examen Médico'}
                   </h2>
-                  <p className="m-0 text-xs text-slate-500 dark:text-slate-400 font-medium">Complete los datos clínicos del trabajador</p>
+                  <p className="m-0 text-xs text-[var(--color-text-muted)]">Complete los datos clínicos del trabajador (Res. SRT 37/10)</p>
                 </div>
               </div>
 
@@ -959,7 +987,7 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
                 <div className="w-full sm:w-auto">
                   <select 
                     onChange={(e) => handleSelectWorkerFromLegajo(e.target.value)}
-                    className="w-full sm:w-auto p-2 rounded-xl bg-slate-100 dark:bg-slate-700 border border-slate-300 dark:border-slate-600 text-xs font-bold text-slate-700 dark:text-slate-200 outline-none cursor-pointer">
+                    className="w-full sm:w-auto px-3 py-2 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-xs font-semibold text-[var(--color-text)] outline-none focus:border-[#F59E0B] cursor-pointer">
                     <option value="">-- Cargar desde Legajo / Nómina --</option>
                     {legajos.map((l: any, i: number) => (
                       <option key={i} value={l.dni}>{l.name} (DNI: {l.dni})</option>
@@ -969,17 +997,16 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
               )}
             </div>
 
-
             {/* Live Regulatory Assessment Banner */}
             {(() => {
               const comp = evaluateMedicalFitnessCompliance(formData);
               if (comp.alerts.length > 0) {
                 return (
-                  <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/60 space-y-2">
-                    <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300 font-extrabold text-xs uppercase tracking-wider">
-                      <AlertOctagon size={16} /> Auditoría Regulatoria Res. S.R.T. N° 37/2010
+                  <div className="p-3.5 rounded-md bg-[var(--color-background)] border border-[#F59E0B]/50 space-y-1.5">
+                    <div className="flex items-center gap-2 text-[#D97706] dark:text-[#F59E0B] font-mono font-bold text-[11px] uppercase tracking-wider">
+                      <AlertOctagon size={15} /> Auditoría Regulatoria · Res. SRT 37/10
                     </div>
-                    <ul className="m-0 pl-4 space-y-1 text-xs text-amber-900 dark:text-amber-200 font-semibold list-disc">
+                    <ul className="m-0 pl-4 space-y-1 text-xs text-[var(--color-text)] font-medium list-disc">
                       {comp.alerts.map((alert, idx) => (
                         <li key={idx}>{alert}</li>
                       ))}
@@ -988,94 +1015,94 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
                 );
               }
               return (
-                <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-300 dark:border-emerald-700/50 flex items-center gap-2.5 text-xs text-emerald-800 dark:text-emerald-300 font-bold">
-                  <CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
-                  <span>Aptitud clínica y vigencia conforme a los requerimientos de la Res. S.R.T. N° 37/2010 y Ley N° 19.587.</span>
+                <div className="p-3 rounded-md bg-[var(--color-background)] border border-[#16A34A]/40 flex items-center gap-2.5 text-xs text-[var(--color-text)] font-medium">
+                  <CheckCircle2 size={15} className="text-[#16A34A] flex-shrink-0" />
+                  <span>Aptitud clínica y vigencia conforme a Res. SRT 37/10 y Ley 19.587.</span>
                 </div>
               );
             })()}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
               <div>
-                <label className="block text-xs font-extrabold mb-1.5 text-slate-700 dark:text-slate-300 uppercase tracking-wider">Nombre del Trabajador *</label>
+                <label className="block font-mono text-[11px] font-bold mb-1.5 text-[var(--color-text-muted)] uppercase tracking-wider">Nombre del Trabajador *</label>
                 <input 
                   type="text" 
                   value={formData.workerName} 
                   onChange={(e) => setFormData({ ...formData, workerName: e.target.value })} 
-                  className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none font-semibold text-sm text-slate-900 dark:text-white" 
+                  className="w-full p-2.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] focus:border-[#F59E0B] outline-none font-medium text-sm text-[var(--color-text)]" 
                   placeholder="Ej. Juan Pérez" 
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-extrabold mb-1.5 text-slate-700 dark:text-slate-300 uppercase tracking-wider">DNI / CUIL *</label>
+                <label className="block font-mono text-[11px] font-bold mb-1.5 text-[var(--color-text-muted)] uppercase tracking-wider">DNI / CUIL *</label>
                 <input 
                   type="text" 
                   value={formData.dni} 
                   onChange={(e) => setFormData({ ...formData, dni: e.target.value })} 
-                  className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none font-semibold text-sm text-slate-900 dark:text-white" 
-                  placeholder="Sin puntos ni guiones (o XX-XXXXXXXX-X)" 
+                  className="w-full p-2.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] focus:border-[#F59E0B] outline-none font-mono font-medium text-sm text-[var(--color-text)]" 
+                  placeholder="Sin puntos ni guiones" 
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-extrabold mb-1.5 text-slate-700 dark:text-slate-300 uppercase tracking-wider">Puesto / Tarea *</label>
+                <label className="block font-mono text-[11px] font-bold mb-1.5 text-[var(--color-text-muted)] uppercase tracking-wider">Puesto / Tarea *</label>
                 <input 
                   type="text" 
                   value={formData.jobTitle} 
                   onChange={(e) => setFormData({ ...formData, jobTitle: e.target.value })} 
-                  className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none font-semibold text-sm text-slate-900 dark:text-white" 
+                  className="w-full p-2.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] focus:border-[#F59E0B] outline-none font-medium text-sm text-[var(--color-text)]" 
                   placeholder="Ej. Operador de Montacargas, Soldador..." 
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-extrabold mb-1.5 text-slate-700 dark:text-slate-300 uppercase tracking-wider">Razón Social Empleador</label>
+                <label className="block font-mono text-[11px] font-bold mb-1.5 text-[var(--color-text-muted)] uppercase tracking-wider">Razón Social Empleador</label>
                 <input 
                   type="text" 
                   value={formData.company} 
                   onChange={(e) => setFormData({ ...formData, company: e.target.value })} 
-                  className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none font-semibold text-sm text-slate-900 dark:text-white" 
-                  placeholder="Ej. Logística Industrial S.A." 
+                  className="w-full p-2.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] focus:border-[#F59E0B] outline-none font-medium text-sm text-[var(--color-text)]" 
+                  placeholder="Ej. Tu Empresa / Cliente S.A." 
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-extrabold mb-1.5 text-slate-700 dark:text-slate-300 uppercase tracking-wider">CUIT Empresa</label>
+                <label className="block font-mono text-[11px] font-bold mb-1.5 text-[var(--color-text-muted)] uppercase tracking-wider">CUIT Empresa</label>
                 <input 
                   type="text" 
                   value={formData.cuitEmpresa} 
                   onChange={(e) => setFormData({ ...formData, cuitEmpresa: e.target.value })} 
-                  className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none font-semibold text-sm text-slate-900 dark:text-white" 
+                  className="w-full p-2.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] focus:border-[#F59E0B] outline-none font-mono font-medium text-sm text-[var(--color-text)]" 
                   placeholder="Ej. 30-71234567-9" 
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-extrabold mb-1.5 text-slate-700 dark:text-slate-300 uppercase tracking-wider">Aseguradora de Riesgos (A.R.T.)</label>
+                <label className="block font-mono text-[11px] font-bold mb-1.5 text-[var(--color-text-muted)] uppercase tracking-wider">Aseguradora de Riesgos (A.R.T.)</label>
                 <input 
                   type="text" 
                   value={formData.artNombre} 
                   onChange={(e) => setFormData({ ...formData, artNombre: e.target.value })} 
-                  className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none font-semibold text-sm text-slate-900 dark:text-white" 
+                  className="w-full p-2.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] focus:border-[#F59E0B] outline-none font-medium text-sm text-[var(--color-text)]" 
                   placeholder="Ej. La Segunda ART, Prevención ART..." 
                 />
               </div>
 
-              {/* 🏥 Matriz Res. SRT 37/10 Interactiva - Exámenes Sugeridos + Batería Realizada */}
-              <div className="col-span-full p-4 rounded-2xl bg-gradient-to-r from-blue-900/10 to-indigo-900/10 border border-blue-500/20 space-y-3">
+              {/* Matriz Res. SRT 37/10 Interactiva - Exámenes Sugeridos + Batería Realizada */}
+              <div className="col-span-full p-4 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)] space-y-3">
                 <div className="flex items-center justify-between flex-wrap gap-2">
-                  <div className="font-black text-xs text-blue-600 dark:text-blue-400 uppercase tracking-wider">
-                    Guía Interactiva Res. SRT 37/10 — Presets por Riesgo (clic para autocompletar estudios)
+                  <div className="font-mono font-bold text-[11px] text-[var(--color-text)] uppercase tracking-wider">
+                    Guía Res. SRT 37/10 — Presets por Riesgo (clic para autocompletar estudios)
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-1.5">
                   {[
-                    { id: 'altura', label: '🏗️ Altura (>2m)', studies: ['Electroencefalograma (EEG)', 'Electrocardiograma (ECG)', 'Audiometría Tonal', 'Agudeza y Campo Visual', 'Laboratorio Completo'], flag: 'allowHeight' },
-                    { id: 'chofer', label: '🚚 Chofer / Flota', studies: ['Psicotécnico', 'Electroencefalograma (EEG)', 'Agudeza y Campo Visual', 'Audiometría Tonal', 'Electrocardiograma (ECG)'], flag: 'allowMachinery' },
-                    { id: 'electricista', label: '⚡ Riesgo Eléctrico', studies: ['Electrocardiograma (ECG)', 'Electroencefalograma (EEG)', 'Laboratorio Completo', 'Psicotécnico'], flag: 'allowElectrical' },
-                    { id: 'clarkista', label: '🚜 Autoelevador', studies: ['Psicotécnico', 'Agudeza y Campo Visual', 'Audiometría Tonal'], flag: 'allowMachinery' },
-                    { id: 'ruido', label: '🎧 Ruido > 85 dBA', studies: ['Audiometría Tonal'], flag: null }
+                    { id: 'altura', label: 'Altura (>2m)', studies: ['Electroencefalograma (EEG)', 'Electrocardiograma (ECG)', 'Audiometría Tonal', 'Agudeza y Campo Visual', 'Laboratorio Completo'], flag: 'allowHeight' },
+                    { id: 'chofer', label: 'Chofer / Flota', studies: ['Psicotécnico', 'Electroencefalograma (EEG)', 'Agudeza y Campo Visual', 'Audiometría Tonal', 'Electrocardiograma (ECG)'], flag: 'allowMachinery' },
+                    { id: 'electricista', label: 'Riesgo Eléctrico', studies: ['Electrocardiograma (ECG)', 'Electroencefalograma (EEG)', 'Laboratorio Completo', 'Psicotécnico'], flag: 'allowElectrical' },
+                    { id: 'clarkista', label: 'Autoelevador', studies: ['Psicotécnico', 'Agudeza y Campo Visual', 'Audiometría Tonal'], flag: 'allowMachinery' },
+                    { id: 'ruido', label: 'Ruido > 85 dBA', studies: ['Audiometría Tonal'], flag: null }
                   ].map(puesto => (
                     <button
                       type="button"
@@ -1092,7 +1119,7 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
                         });
                         toast.success(`Estudios de ${puesto.label} agregados`);
                       }}
-                      className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-900/30 border border-slate-200 dark:border-slate-700 text-xs font-extrabold text-slate-800 dark:text-slate-200 shadow-xs cursor-pointer transition-colors"
+                      className="px-2.5 py-1.5 rounded-md bg-[var(--color-surface)] hover:border-[#F59E0B] border border-[var(--color-border)] text-xs font-semibold text-[var(--color-text)] cursor-pointer transition-colors"
                       title={puesto.studies.join(', ')}>
                       + {puesto.label}
                     </button>
@@ -1101,10 +1128,10 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
 
                 {/* Sugerencia automática desde RAR (Res. SRT 37/10) */}
                 {rarSuggestion.agents.length > 0 && (
-                  <div className="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/30 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="p-3 rounded-md bg-[var(--color-surface)] border border-[#F59E0B]/40 flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div>
-                      <strong className="text-indigo-700 dark:text-indigo-300">🔗 Detectado en RAR para este DNI:</strong>{' '}
-                      <span className="text-slate-700 dark:text-slate-300">{rarSuggestion.agents.slice(0, 3).join(', ')}</span>
+                      <strong className="font-mono text-[#D97706] dark:text-[#F59E0B] uppercase text-[11px]">Detectado en RAR:</strong>{' '}
+                      <span className="text-[var(--color-text)]">{rarSuggestion.agents.slice(0, 3).join(', ')}</span>
                     </div>
                     {rarSuggestion.studies.length > 0 && (
                       <button
@@ -1116,7 +1143,8 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
                           }));
                           toast.success('Estudios periódicos sugeridos por RAR agregados');
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-extrabold border-none cursor-pointer"
+                        style={{ background: '#F59E0B', color: '#0B0D10', borderColor: '#F59E0B' }}
+                        className="px-2.5 py-1 rounded border text-[11px] font-bold cursor-pointer"
                       >
                         + Aplicar estudios ESOP ({rarSuggestion.studies.length})
                       </button>
@@ -1125,8 +1153,8 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
                 )}
 
                 {/* Batería de Estudios Realizados (multi-selección) */}
-                <div className="pt-2 border-t border-blue-500/15">
-                  <div className="text-[11px] font-extrabold text-slate-600 dark:text-slate-300 uppercase mb-2">
+                <div className="pt-2.5 border-t border-[var(--color-border)]">
+                  <div className="font-mono text-[10px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider mb-2">
                     Batería de Estudios Realizados ({formData.estudiosRealizados.length} seleccionados):
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -1144,10 +1172,11 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
                                 : [...prev.estudiosRealizados, study]
                             }))
                           }
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer transition-colors ${
+                          style={active ? { background: '#F59E0B', color: '#0B0D10', borderColor: '#F59E0B' } : undefined}
+                          className={`px-2.5 py-1 rounded text-[11px] font-semibold border cursor-pointer transition-colors ${
                             active
-                              ? 'bg-blue-600 text-white border-blue-600'
-                              : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700'
+                              ? ''
+                              : 'bg-[var(--color-surface)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:text-[var(--color-text)] hover:border-[var(--color-border-hover)]'
                           }`}
                         >
                           {active ? '✓ ' : '+ '}{study}
@@ -1159,11 +1188,11 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
               </div>
 
               <div>
-                <label className="block text-xs font-extrabold mb-1.5 text-slate-700 dark:text-slate-300 uppercase tracking-wider">Tipo de Examen (Res. SRT 37/10)</label>
+                <label className="block font-mono text-[11px] font-bold mb-1.5 text-[var(--color-text-muted)] uppercase tracking-wider">Tipo de Examen (Res. SRT 37/10)</label>
                 <select 
                   value={formData.examType} 
                   onChange={(e) => setFormData({ ...formData, examType: e.target.value as MedicalExamType })} 
-                  className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none font-semibold text-sm text-slate-900 dark:text-white cursor-pointer">
+                  className="w-full p-2.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] focus:border-[#F59E0B] outline-none font-medium text-sm text-[var(--color-text)] cursor-pointer">
                   <option value="preocupacional">Preocupacional o de Ingreso (Art. 2°)</option>
                   <option value="periodico">Periódico de Salud Ocupacional (Art. 3°)</option>
                   <option value="transferencia">Previo a Transferencia de Tareas (Art. 4°)</option>
@@ -1173,13 +1202,12 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
               </div>
 
               <div>
-                <label className="block text-xs font-extrabold mb-1.5 text-slate-700 dark:text-slate-300 uppercase tracking-wider">Dictamen Clínico (Res. SRT 37/10)</label>
+                <label className="block font-mono text-[11px] font-bold mb-1.5 text-[var(--color-text-muted)] uppercase tracking-wider">Dictamen Clínico (Res. SRT 37/10)</label>
                 <select 
                   value={formData.result} 
                   onChange={(e) => {
                     const nextResult = e.target.value as MedicalFitnessVerdict;
                     setFormData(prev => {
-                      // Si pasa a no apto, deshabilitamos tareas críticas automáticamente
                       const isNoApto = nextResult === 'no_apto' || nextResult === 'no_apto_temporario';
                       return {
                         ...prev,
@@ -1191,69 +1219,69 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
                       };
                     });
                   }} 
-                  className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none font-extrabold text-sm cursor-pointer"
+                  className="w-full p-2.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] focus:border-[#F59E0B] outline-none font-bold text-sm cursor-pointer"
                   style={{
-                    color: formData.result === 'apto' ? '#10b981' : 
-                           formData.result === 'no_apto' ? '#ef4444' : 
-                           formData.result === 'no_apto_temporario' ? '#a21caf' : '#f59e0b'
+                    color: formData.result === 'apto' ? '#16A34A' : 
+                           formData.result === 'no_apto' ? '#DC2626' : 
+                           formData.result === 'no_apto_temporario' ? '#9333EA' : '#D97706'
                   }}>
-                  <option value="apto">🟢 APTO SIN RESTRICCIONES</option>
-                  <option value="apto_con_preexistencias">🟡 APTO CON PREEXISTENCIAS (Art. 2° y 3°)</option>
-                  <option value="apto_con_restricciones">🟠 APTO CON RESTRICCIONES (Tareas acotadas)</option>
-                  <option value="no_apto_temporario">⏳ NO APTO TEMPORARIO (Tratamiento agudo)</option>
-                  <option value="no_apto">🔴 NO APTO (Incompatibilidad laboral)</option>
+                  <option value="apto">APTO SIN RESTRICCIONES</option>
+                  <option value="apto_con_preexistencias">APTO CON PREEXISTENCIAS (Art. 2° y 3°)</option>
+                  <option value="apto_con_restricciones">APTO CON RESTRICCIONES (Tareas acotadas)</option>
+                  <option value="no_apto_temporario">NO APTO TEMPORARIO (Tratamiento agudo)</option>
+                  <option value="no_apto">NO APTO (Incompatibilidad laboral)</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-xs font-extrabold mb-1.5 text-slate-700 dark:text-slate-300 uppercase tracking-wider">Fecha del Examen</label>
+                <label className="block font-mono text-[11px] font-bold mb-1.5 text-[var(--color-text-muted)] uppercase tracking-wider">Fecha del Examen</label>
                 <input 
                   type="date" 
                   value={formData.examDate} 
                   onChange={(e) => handleExamDateChange(e.target.value)} 
-                  className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none font-semibold text-sm text-slate-900 dark:text-white" 
+                  className="w-full p-2.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] focus:border-[#F59E0B] outline-none font-mono font-medium text-sm text-[var(--color-text)]" 
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-extrabold mb-1.5 text-slate-700 dark:text-slate-300 uppercase tracking-wider">Fecha Vencimiento (1 Año auto)</label>
+                <label className="block font-mono text-[11px] font-bold mb-1.5 text-[var(--color-text-muted)] uppercase tracking-wider">Fecha Vencimiento (1 Año auto)</label>
                 <input 
                   type="date" 
                   value={formData.expirationDate} 
                   onChange={(e) => setFormData({ ...formData, expirationDate: e.target.value })} 
-                  className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none font-semibold text-sm text-slate-900 dark:text-white" 
+                  className="w-full p-2.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] focus:border-[#F59E0B] outline-none font-mono font-medium text-sm text-[var(--color-text)]" 
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-extrabold mb-1.5 text-slate-700 dark:text-slate-300 uppercase tracking-wider">Clínica / Centro Evaluador</label>
+                <label className="block font-mono text-[11px] font-bold mb-1.5 text-[var(--color-text-muted)] uppercase tracking-wider">Clínica / Centro Evaluador</label>
                 <input 
                   type="text" 
                   value={formData.clinic} 
                   onChange={(e) => setFormData({ ...formData, clinic: e.target.value })} 
-                  className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none font-semibold text-sm text-slate-900 dark:text-white" 
+                  className="w-full p-2.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] focus:border-[#F59E0B] outline-none font-medium text-sm text-[var(--color-text)]" 
                   placeholder="Lugar de realización" 
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-extrabold mb-1.5 text-slate-700 dark:text-slate-300 uppercase tracking-wider">Médico Evaluador Laboral</label>
+                <label className="block font-mono text-[11px] font-bold mb-1.5 text-[var(--color-text-muted)] uppercase tracking-wider">Médico Evaluador Laboral</label>
                 <input 
                   type="text" 
                   value={formData.doctor} 
                   onChange={(e) => setFormData({ ...formData, doctor: e.target.value })} 
-                  className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none font-semibold text-sm text-slate-900 dark:text-white" 
+                  className="w-full p-2.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] focus:border-[#F59E0B] outline-none font-medium text-sm text-[var(--color-text)]" 
                   placeholder="Dr. Nombre Apellido" 
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-extrabold mb-1.5 text-slate-700 dark:text-slate-300 uppercase tracking-wider">Matrícula Profesional (MN / MP)</label>
+                <label className="block font-mono text-[11px] font-bold mb-1.5 text-[var(--color-text-muted)] uppercase tracking-wider">Matrícula Profesional (MN / MP)</label>
                 <input 
                   type="text" 
                   value={formData.doctorLicense} 
                   onChange={(e) => setFormData({ ...formData, doctorLicense: e.target.value })} 
-                  className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none font-semibold text-sm text-slate-900 dark:text-white" 
+                  className="w-full p-2.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] focus:border-[#F59E0B] outline-none font-mono font-medium text-sm text-[var(--color-text)]" 
                   placeholder="Ej. MN 123456 / MP 9876" 
                 />
               </div>
@@ -1261,18 +1289,18 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
 
             {/* Asiento de Preexistencias (Condicional) */}
             {(formData.result === 'apto_con_preexistencias' || (formData.result as any) === 'preexistencias') && (
-              <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 space-y-2">
-                <label className="block text-xs font-black text-amber-800 dark:text-amber-300 uppercase tracking-wider">
-                  ⚠️ Declaración de Preexistencias Clínicas (Obligatorio Res. SRT 37/10 Art. 2° y 3°)
+              <div className="p-4 rounded-lg bg-[var(--color-background)] border border-[#F59E0B]/50 space-y-2">
+                <label className="block font-mono text-[11px] font-bold text-[#D97706] dark:text-[#F59E0B] uppercase tracking-wider">
+                  Declaración de Preexistencias Clínicas (Obligatorio Res. SRT 37/10 Art. 2° y 3°)
                 </label>
                 <textarea 
                   value={formData.preexistencias} 
                   onChange={(e) => setFormData({ ...formData, preexistencias: e.target.value })} 
                   rows={2} 
-                  className="w-full p-3 rounded-xl bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 focus:border-amber-500 outline-none font-semibold text-sm text-slate-900 dark:text-white" 
+                  className="w-full p-2.5 rounded-md bg-[var(--color-surface)] border border-[var(--color-border)] focus:border-[#F59E0B] outline-none font-medium text-sm text-[var(--color-text)]" 
                   placeholder="Detallar patologías preexistentes, secuelas quirúrgicas, cicatrices, prótesis o alteraciones congénitas asentadas para deslinde legal..." 
                 />
-                <span className="text-[11px] text-amber-700 dark:text-amber-400 font-medium block">
+                <span className="text-[11px] text-[var(--color-text-muted)] block">
                   Nota legal: Las preexistencias no impiden la contratación pero eximen a la ART y al empleador de contingencias incapacitantes preconstituidas.
                 </span>
               </div>
@@ -1280,264 +1308,97 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
 
             {/* Asiento de Restricciones Operativas (Condicional) */}
             {formData.result === 'apto_con_restricciones' && (
-              <div className="p-4 rounded-2xl bg-orange-50 dark:bg-orange-950/40 border border-orange-300 dark:border-orange-700 space-y-2">
-                <label className="block text-xs font-black text-orange-800 dark:text-orange-300 uppercase tracking-wider">
-                  ⚠️ Detalle de Restricciones Operativas en Puesto de Trabajo
+              <div className="p-4 rounded-lg bg-[var(--color-background)] border border-[#EA580C]/50 space-y-2">
+                <label className="block font-mono text-[11px] font-bold text-[#EA580C] dark:text-[#FB923C] uppercase tracking-wider">
+                  Detalle de Restricciones Operativas en Puesto de Trabajo
                 </label>
                 <textarea 
                   value={formData.restricciones} 
                   onChange={(e) => setFormData({ ...formData, restricciones: e.target.value })} 
                   rows={2} 
-                  className="w-full p-3 rounded-xl bg-white dark:bg-slate-900 border border-orange-300 dark:border-orange-700 focus:border-orange-500 outline-none font-semibold text-sm text-slate-900 dark:text-white" 
+                  className="w-full p-2.5 rounded-md bg-[var(--color-surface)] border border-[var(--color-border)] focus:border-[#F59E0B] outline-none font-medium text-sm text-[var(--color-text)]" 
                   placeholder="Ej. Prohibido levantar cargas superiores a 10 kg; uso obligatorio de protección auditiva doble; pausas activas cada 2 horas..." 
                 />
-                <span className="text-[11px] text-orange-700 dark:text-orange-400 font-medium block">
+                <span className="text-[11px] text-[var(--color-text-muted)] block">
                   El Servicio de Higiene y Seguridad debe verificar el estricto cumplimiento de estas limitaciones operativas en la línea de trabajo.
                 </span>
               </div>
             )}
 
-            {/* Rediseño de Habilitaciones Clínicas Especiales con tarjetas activas redondeadas e iconos */}
-            <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="block text-xs font-black text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+            {/* Habilitaciones Clínicas Especiales — Tarjetas neutras técnicas */}
+            <div className="p-4 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)] space-y-3">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <span className="block font-mono text-[11px] font-bold text-[var(--color-text)] uppercase tracking-wider">
                   Habilitaciones Clínicas Especiales para Tareas de Alto Riesgo
                 </span>
                 {(formData.result === 'no_apto' || formData.result === 'no_apto_temporario') && (
-                  <span className="text-[11px] font-extrabold text-rose-600 dark:text-rose-400 bg-rose-100 dark:bg-rose-950/60 px-2 py-0.5 rounded-md">
-                    ⛔ Inhabilitadas por Dictamen NO APTO
+                  <span className="font-mono text-[10px] font-bold text-[#DC2626] bg-[#DC2626]/10 border border-[#DC2626]/30 px-2 py-0.5 rounded uppercase">
+                    Inhabilitadas por Dictamen NO APTO
                   </span>
                 )}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                
-                {/* Altura */}
-                <div 
-                  onClick={() => {
-                    if (formData.result === 'no_apto' || formData.result === 'no_apto_temporario') {
-                      toast.error('Contradicción clínica: Operario calificado como NO APTO no puede realizar trabajos en altura.');
-                      return;
-                    }
-                    setFormData(prev => ({ ...prev, allowHeight: !prev.allowHeight }));
-                  }}
-                  style={{
-                    backgroundColor: formData.allowHeight ? '#dcfce7' : '#fff5f5',
-                    border: formData.allowHeight ? '2px solid #16a34a' : '1px solid #fca5a5',
-                    color: formData.allowHeight ? '#15803d' : '#991b1b',
-                    padding: '12px 14px',
-                    borderRadius: '12px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    cursor: (formData.result === 'no_apto' || formData.result === 'no_apto_temporario') ? 'not-allowed' : 'pointer',
-                    userSelect: 'none',
-                    opacity: (formData.result === 'no_apto' || formData.result === 'no_apto_temporario') ? 0.6 : 1
-                  }}>
-                  <div className="flex items-center gap-2.5">
-                    <ArrowUpRight size={18} style={{ color: formData.allowHeight ? '#16a34a' : '#dc2626' }} />
-                    <span style={{ fontSize: '12px', fontWeight: '800' }}>Trabajo en Altura (&gt;2m)</span>
-                  </div>
-                  <div style={{
-                    width: '22px',
-                    height: '22px',
-                    borderRadius: '6px',
-                    backgroundColor: formData.allowHeight ? '#16a34a' : '#ef4444',
-                    color: '#ffffff',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '13px',
-                    fontWeight: '900'
-                  }}>
-                    {formData.allowHeight ? '✓' : '✕'}
-                  </div>
-                </div>
-
-                {/* Confinados */}
-                <div 
-                  onClick={() => {
-                    if (formData.result === 'no_apto' || formData.result === 'no_apto_temporario') {
-                      toast.error('Contradicción clínica: Operario calificado como NO APTO no puede ingresar a espacios confinados.');
-                      return;
-                    }
-                    setFormData(prev => ({ ...prev, allowConfined: !prev.allowConfined }));
-                  }}
-                  style={{
-                    backgroundColor: formData.allowConfined ? '#dcfce7' : '#fff5f5',
-                    border: formData.allowConfined ? '2px solid #16a34a' : '1px solid #fca5a5',
-                    color: formData.allowConfined ? '#15803d' : '#991b1b',
-                    padding: '12px 14px',
-                    borderRadius: '12px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    cursor: (formData.result === 'no_apto' || formData.result === 'no_apto_temporario') ? 'not-allowed' : 'pointer',
-                    userSelect: 'none',
-                    opacity: (formData.result === 'no_apto' || formData.result === 'no_apto_temporario') ? 0.6 : 1
-                  }}>
-                  <div className="flex items-center gap-2.5">
-                    <Shield size={18} style={{ color: formData.allowConfined ? '#16a34a' : '#dc2626' }} />
-                    <span style={{ fontSize: '12px', fontWeight: '800' }}>Espacios Confinados</span>
-                  </div>
-                  <div style={{
-                    width: '22px',
-                    height: '22px',
-                    borderRadius: '6px',
-                    backgroundColor: formData.allowConfined ? '#16a34a' : '#ef4444',
-                    color: '#ffffff',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '13px',
-                    fontWeight: '900'
-                  }}>
-                    {formData.allowConfined ? '✓' : '✕'}
-                  </div>
-                </div>
-
-                {/* Maquinaria */}
-                <div 
-                  onClick={() => {
-                    if (formData.result === 'no_apto' || formData.result === 'no_apto_temporario') {
-                      toast.error('Contradicción clínica: Operario calificado como NO APTO no puede operar autoelevadores ni maquinaria.');
-                      return;
-                    }
-                    setFormData(prev => ({ ...prev, allowMachinery: !prev.allowMachinery }));
-                  }}
-                  style={{
-                    backgroundColor: formData.allowMachinery ? '#dcfce7' : '#fff5f5',
-                    border: formData.allowMachinery ? '2px solid #16a34a' : '1px solid #fca5a5',
-                    color: formData.allowMachinery ? '#15803d' : '#991b1b',
-                    padding: '12px 14px',
-                    borderRadius: '12px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    cursor: (formData.result === 'no_apto' || formData.result === 'no_apto_temporario') ? 'not-allowed' : 'pointer',
-                    userSelect: 'none',
-                    opacity: (formData.result === 'no_apto' || formData.result === 'no_apto_temporario') ? 0.6 : 1
-                  }}>
-                  <div className="flex items-center gap-2.5">
-                    <Truck size={18} style={{ color: formData.allowMachinery ? '#16a34a' : '#dc2626' }} />
-                    <span style={{ fontSize: '12px', fontWeight: '800' }}>Maquinaria / Clark</span>
-                  </div>
-                  <div style={{
-                    width: '22px',
-                    height: '22px',
-                    borderRadius: '6px',
-                    backgroundColor: formData.allowMachinery ? '#16a34a' : '#ef4444',
-                    color: '#ffffff',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '13px',
-                    fontWeight: '900'
-                  }}>
-                    {formData.allowMachinery ? '✓' : '✕'}
-                  </div>
-                </div>
-
-                {/* Eléctrico */}
-                <div 
-                  onClick={() => {
-                    if (formData.result === 'no_apto' || formData.result === 'no_apto_temporario') {
-                      toast.error('Contradicción clínica: Operario calificado como NO APTO no puede intervenir instalaciones con tensión.');
-                      return;
-                    }
-                    setFormData(prev => ({ ...prev, allowElectrical: !prev.allowElectrical }));
-                  }}
-                  style={{
-                    backgroundColor: formData.allowElectrical ? '#dcfce7' : '#fff5f5',
-                    border: formData.allowElectrical ? '2px solid #16a34a' : '1px solid #fca5a5',
-                    color: formData.allowElectrical ? '#15803d' : '#991b1b',
-                    padding: '12px 14px',
-                    borderRadius: '12px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    cursor: (formData.result === 'no_apto' || formData.result === 'no_apto_temporario') ? 'not-allowed' : 'pointer',
-                    userSelect: 'none',
-                    opacity: (formData.result === 'no_apto' || formData.result === 'no_apto_temporario') ? 0.6 : 1
-                  }}>
-                  <div className="flex items-center gap-2.5">
-                    <Zap size={18} style={{ color: formData.allowElectrical ? '#16a34a' : '#dc2626' }} />
-                    <span style={{ fontSize: '12px', fontWeight: '800' }}>Riesgo Eléctrico</span>
-                  </div>
-                  <div style={{
-                    width: '22px',
-                    height: '22px',
-                    borderRadius: '6px',
-                    backgroundColor: formData.allowElectrical ? '#16a34a' : '#ef4444',
-                    color: '#ffffff',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '13px',
-                    fontWeight: '900'
-                  }}>
-                    {formData.allowElectrical ? '✓' : '✕'}
-                  </div>
-                </div>
-
-                {/* Turno Nocturno / Trabajo Solitario */}
-                <div 
-                  onClick={() => {
-                    if (formData.result === 'no_apto' || formData.result === 'no_apto_temporario') {
-                      toast.error('Contradicción clínica: Operario NO APTO no puede habilitarse para turno nocturno.');
-                      return;
-                    }
-                    setFormData(prev => ({ ...prev, allowNightShift: !prev.allowNightShift }));
-                  }}
-                  style={{
-                    backgroundColor: formData.allowNightShift ? '#dcfce7' : '#fff5f5',
-                    border: formData.allowNightShift ? '2px solid #16a34a' : '1px solid #fca5a5',
-                    color: formData.allowNightShift ? '#15803d' : '#991b1b',
-                    padding: '12px 14px',
-                    borderRadius: '12px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    cursor: (formData.result === 'no_apto' || formData.result === 'no_apto_temporario') ? 'not-allowed' : 'pointer',
-                    userSelect: 'none',
-                    opacity: (formData.result === 'no_apto' || formData.result === 'no_apto_temporario') ? 0.6 : 1
-                  }}>
-                  <div className="flex items-center gap-2.5">
-                    <Moon size={18} style={{ color: formData.allowNightShift ? '#16a34a' : '#dc2626' }} />
-                    <span style={{ fontSize: '12px', fontWeight: '800' }}>Turno Nocturno / Solitario</span>
-                  </div>
-                  <div style={{
-                    width: '22px',
-                    height: '22px',
-                    borderRadius: '6px',
-                    backgroundColor: formData.allowNightShift ? '#16a34a' : '#ef4444',
-                    color: '#ffffff',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '13px',
-                    fontWeight: '900'
-                  }}>
-                    {formData.allowNightShift ? '✓' : '✕'}
-                  </div>
-                </div>
-
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                {[
+                  { key: 'allowHeight' as const, label: 'Trabajo en Altura (>2m)', icon: <HardHat size={16} />, err: 'Contradicción clínica: Operario NO APTO no puede realizar trabajos en altura.' },
+                  { key: 'allowConfined' as const, label: 'Espacios Confinados', icon: <Shield size={16} />, err: 'Contradicción clínica: Operario NO APTO no puede ingresar a espacios confinados.' },
+                  { key: 'allowMachinery' as const, label: 'Maquinaria / Clark', icon: <Truck size={16} />, err: 'Contradicción clínica: Operario NO APTO no puede operar autoelevadores ni maquinaria.' },
+                  { key: 'allowElectrical' as const, label: 'Riesgo Eléctrico', icon: <Zap size={16} />, err: 'Contradicción clínica: Operario NO APTO no puede intervenir instalaciones con tensión.' },
+                  { key: 'allowNightShift' as const, label: 'Turno Nocturno', icon: <Moon size={16} />, err: 'Contradicción clínica: Operario NO APTO no puede habilitarse para turno nocturno.' },
+                ].map((h) => {
+                  const isNoApto = formData.result === 'no_apto' || formData.result === 'no_apto_temporario';
+                  const active = Boolean(formData[h.key]);
+                  return (
+                    <button
+                      key={h.key}
+                      type="button"
+                      onClick={() => {
+                        if (isNoApto) {
+                          toast.error(h.err);
+                          return;
+                        }
+                        setFormData(prev => ({ ...prev, [h.key]: !prev[h.key] }));
+                      }}
+                      className={`px-3 py-2.5 rounded-md border flex items-center justify-between gap-2 text-left transition-colors ${
+                        isNoApto ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
+                      } ${
+                        active
+                          ? 'bg-[var(--color-surface)] border-[#16A34A] text-[var(--color-text)]'
+                          : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-[var(--color-border-hover)]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className={active ? 'text-[#16A34A]' : 'text-[var(--color-text-muted)]'}>{h.icon}</span>
+                        <span className="text-xs font-semibold truncate">{h.label}</span>
+                      </div>
+                      <span
+                        className={`w-4 h-4 rounded-sm flex items-center justify-center shrink-0 border ${
+                          active
+                            ? 'bg-[#16A34A] border-[#16A34A] text-white'
+                            : 'bg-transparent border-[var(--color-border)]'
+                        }`}
+                      >
+                        {active && <CheckCircle2 size={11} />}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             {/* Adjuntar Certificado Médico Escaneado (Foto / Cámara) */}
-            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3">
+            <div className="p-4 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)] flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="text-xs font-black text-slate-800 dark:text-slate-100 uppercase">
+                <div className="font-mono text-[11px] font-bold text-[var(--color-text)] uppercase tracking-wider">
                   Certificado Médico Original (Clínica / ART)
                 </div>
-                <p className="m-0 text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="m-0 text-xs text-[var(--color-text-muted)] mt-0.5">
                   Adjuntá una foto del certificado sellado por el médico laboral como respaldo documental.
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <label className="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-slate-700 text-white text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5">
-                  <Camera size={14} /> {formData.certificateAttachment ? 'Cambiar Foto' : 'Adjuntar Foto / Escaneo'}
+                <label className="px-3 py-2 rounded-md bg-[var(--color-surface)] hover:border-[#F59E0B] border border-[var(--color-border)] text-[var(--color-text)] text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 transition-colors">
+                  <Camera size={14} className="text-[var(--color-text-muted)]" /> {formData.certificateAttachment ? 'Cambiar Foto' : 'Adjuntar Foto / Escaneo'}
                   <input type="file" accept="image/*" capture="environment" onChange={handleAttachmentUpload} className="hidden" />
                 </label>
                 {formData.certificateAttachment && (
@@ -1545,14 +1406,15 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
                     <button
                       type="button"
                       onClick={() => setAttachmentPreview(formData.certificateAttachment)}
-                      className="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold border-none cursor-pointer"
+                      className="px-3 py-2 rounded-md bg-[var(--color-surface)] hover:border-[#F59E0B] border border-[var(--color-border)] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors"
                     >
                       Ver
                     </button>
                     <button
                       type="button"
                       onClick={() => setFormData(prev => ({ ...prev, certificateAttachment: '' }))}
-                      className="p-2 rounded-xl bg-red-100 dark:bg-red-500/20 text-red-600 border-none cursor-pointer"
+                      title="Quitar adjunto"
+                      className="p-2 rounded-md bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[#DC2626] hover:border-red-500/40 cursor-pointer transition-colors"
                     >
                       <Trash2 size={14} />
                     </button>
@@ -1563,42 +1425,37 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
 
             {/* Observaciones Generales */}
             <div>
-              <label className="block text-xs font-extrabold mb-1.5 text-slate-700 dark:text-slate-300 uppercase tracking-wider">Observaciones Generales y Recomendaciones Clínicas</label>
+              <label className="block font-mono text-[11px] font-bold mb-1.5 text-[var(--color-text-muted)] uppercase tracking-wider">Observaciones Generales y Recomendaciones Clínicas</label>
               <textarea 
                 value={formData.notes} 
                 onChange={(e) => setFormData({ ...formData, notes: e.target.value })} 
                 rows={3} 
-                className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none font-semibold text-sm text-slate-900 dark:text-white" 
+                className="w-full p-2.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] focus:border-[#F59E0B] outline-none font-medium text-sm text-[var(--color-text)]" 
                 placeholder="Ej. Se sugiere control oftalmológico anual. Uso de lentes recetados obligatorio durante la jornada laboral..." 
               />
             </div>
 
-            {/* ─── SECCIÓN 4: FIRMAS DIGITALIZADAS Y AUTORIZACIONES (ESTILO ATS) ─── */}
-            <div className="pt-6 border-t border-slate-200 dark:border-slate-700 space-y-6">
+            {/* ─── SECCIÓN 4: FIRMAS DIGITALIZADAS Y AUTORIZACIONES ─── */}
+            <div className="pt-5 border-t border-[var(--color-border)] space-y-5">
               <div className="flex items-center justify-between flex-wrap gap-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400">
-                    <Pencil size={20} />
-                  </div>
-                  <div>
-                    <h4 className="m-0 font-black text-sm uppercase text-slate-900 dark:text-white tracking-tight">
-                      4. Firmas Digitalizadas y Validación Documental
-                    </h4>
-                    <p className="m-0 text-xs text-slate-500 dark:text-slate-400 font-medium mt-0.5">
-                      Si el obrero no está presente ahora, su recuadro queda en blanco para que firme luego en el lugar. El Profesional H&amp;S queda firmado digitalmente.
-                    </p>
-                  </div>
+                <div>
+                  <h4 className="m-0 font-mono font-bold text-xs uppercase text-[var(--color-text)] tracking-wider">
+                    Firmas Digitalizadas y Validación Documental
+                  </h4>
+                  <p className="m-0 text-xs text-[var(--color-text-muted)] mt-0.5">
+                    Si el trabajador no está presente ahora, su recuadro queda en blanco para que firme luego en obra. El Profesional H&amp;S queda firmado digitalmente.
+                  </p>
                 </div>
               </div>
 
               {/* Selector de Firmas a Incluir en el Certificado */}
-              <div className="p-5 bg-slate-100/80 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl flex flex-col gap-3 items-center justify-center">
-                <div className="text-slate-800 dark:text-slate-200 font-extrabold text-xs uppercase tracking-wider">
-                  INCLUIR FIRMAS EN EL CERTIFICADO IMPRESO / PDF:
+              <div className="p-4 bg-[var(--color-background)] border border-[var(--color-border)] rounded-lg flex flex-col gap-2.5 items-center justify-center">
+                <div className="font-mono text-[10px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider">
+                  Incluir firmas en el certificado impreso / PDF
                 </div>
-                <div className="flex gap-3 flex-wrap justify-center">
+                <div className="flex gap-2 flex-wrap justify-center">
                   {[
-                    { id: 'operator', label: 'Trabajador / Obrero (Opcional en obra)' },
+                    { id: 'operator', label: 'Trabajador (Opcional en obra)' },
                     { id: 'supervisor', label: 'Médico Evaluador Laboral' },
                     { id: 'professional', label: 'Profesional H&S (Digitalizada)' }
                   ].map((sig) => {
@@ -1606,12 +1463,11 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
                     return (
                       <label
                         key={sig.id}
-                        className="flex items-center gap-2 cursor-pointer select-none px-4 py-2 rounded-full font-extrabold text-xs transition-all whitespace-nowrap"
-                        style={{
-                          border: isChecked ? '1.5px solid #059669' : '1px solid #cbd5e1',
-                          background: isChecked ? 'rgba(5, 150, 105, 0.12)' : 'transparent',
-                          color: isChecked ? '#059669' : '#64748b'
-                        }}
+                        className={`flex items-center gap-2 cursor-pointer select-none px-3 py-1.5 rounded-md font-semibold text-xs transition-colors whitespace-nowrap border ${
+                          isChecked
+                            ? 'bg-[var(--color-surface)] border-[#16A34A] text-[var(--color-text)]'
+                            : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)]'
+                        }`}
                       >
                         <input
                           type="checkbox"
@@ -1620,13 +1476,11 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
                           className="hidden"
                         />
                         <div
-                          style={{
-                            border: isChecked ? '2px solid #059669' : '2px solid #94a3b8',
-                            background: isChecked ? '#059669' : 'transparent'
-                          }}
-                          className="w-4 h-4 rounded flex items-center justify-center transition-all"
+                          className={`w-4 h-4 rounded-sm flex items-center justify-center border transition-colors ${
+                            isChecked ? 'border-[#16A34A] bg-[#16A34A]' : 'border-[var(--color-border)] bg-transparent'
+                          }`}
                         >
-                          {isChecked && <CheckCircle2 size={12} color="white" />}
+                          {isChecked && <CheckCircle2 size={11} color="white" />}
                         </div>
                         {sig.label}
                       </label>
@@ -1636,23 +1490,22 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
               </div>
 
               {/* Vista Previa Visual en Vivo de los Recuadros de Firma en el Contenido */}
-              <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
-                <div className="text-[11px] font-black uppercase tracking-wider text-slate-400 text-center mb-1">
-                  VISTA PREVIA DE FIRMAS EN EL DOCUMENTO
+              <div className="bg-white rounded-lg p-4 border border-[var(--color-border)]">
+                <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400 text-center mb-1">
+                  Vista previa de firmas en el documento
                 </div>
                 <PdfSignatures
                   data={{
                     ...formData,
                     showSignatures,
-                    professionalSignature: formData.professionalSignature || professional.signature,
-                    professionalStamp: formData.professionalStamp || professional.stamp,
-                    professionalName: formData.professionalName || professional.name,
-                    professionalLicense: formData.professionalLicense || professional.license,
-                    professionalTitle: formData.professionalTitle || professional.title
+                    operatorSignature: formData.operatorSignature || null,
+                    supervisorSignature: formData.supervisorSignature || null,
+                    professionalSignature: formData.professionalSignature || professional.signature || null,
+                    professionalStamp: formData.professionalStamp || professional.stamp || null
                   }}
                   box1={showSignatures.operator ? {
-                    title: 'NOTIFICACIÓN DEL TRABAJADOR',
-                    subtitle: (formData.workerName || 'FIRMA EN LUGAR / ACLARACIÓN').toUpperCase(),
+                    title: 'TRABAJADOR / OPERARIO EVALUADO',
+                    subtitle: (formData.workerName || 'FIRMA DEL TRABAJADOR').toUpperCase(),
                     signatureUrl: formData.operatorSignature || null,
                     isProfessional: false
                   } : null}
@@ -1676,9 +1529,9 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
               </div>
 
               {/* Paneles Interactivos de Firma Digital en Pantalla */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-2">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
                 {showSignatures.operator && (
-                  <div className="p-4 bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xs">
+                  <div className="p-3.5 bg-[var(--color-background)] border border-[var(--color-border)] rounded-lg">
                     <SignatureCanvas
                       onSave={(sig) => setFormData((prev) => ({ ...prev, operatorSignature: sig || '' }))}
                       initialImage={formData.operatorSignature}
@@ -1688,7 +1541,7 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
                 )}
 
                 {showSignatures.supervisor && (
-                  <div className="p-4 bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xs">
+                  <div className="p-3.5 bg-[var(--color-background)] border border-[var(--color-border)] rounded-lg">
                     <SignatureCanvas
                       onSave={(sig) => setFormData((prev) => ({ ...prev, supervisorSignature: sig || '' }))}
                       initialImage={formData.supervisorSignature}
@@ -1698,7 +1551,7 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
                 )}
 
                 {showSignatures.professional && (
-                  <div className="p-4 bg-emerald-50/40 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/60 rounded-2xl shadow-xs">
+                  <div className="p-3.5 bg-[var(--color-background)] border border-[var(--color-border)] rounded-lg">
                     <SignatureCanvas
                       onSave={(sig) => setFormData((prev) => ({ ...prev, professionalSignature: sig || '' }))}
                       initialImage={formData.professionalSignature || professional.signature || ''}
@@ -1709,13 +1562,13 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
               </div>
             </div>
 
-            {/* Form Actions - Botones Cancelar, Vista Previa/Imprimir y Guardar destacados */}
-            <div className="flex flex-wrap items-center justify-end gap-3 pt-6 border-t border-slate-200 dark:border-slate-700">
+            {/* Form Actions — 1 solo CTA sólido principal + secundarios sobrios */}
+            <div className="flex flex-wrap items-center justify-end gap-2.5 pt-5 border-t border-[var(--color-border)]">
               <button 
                 type="button"
                 onClick={() => { setShowForm(false); resetForm(); }} 
-                style={{ backgroundColor: '#dc2626', color: '#ffffff', border: 'none', padding: '12px 24px', fontSize: '13px', fontWeight: '900', borderRadius: '12px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '8px', boxShadow: '0 4px 12px rgba(220, 38, 38, 0.3)' }}>
-                <ArrowLeft size={18} /> Cancelar / Volver
+                className="px-4 py-2 rounded-md bg-[var(--color-surface)] hover:bg-[var(--color-surface-hover)] border border-[var(--color-border)] text-[var(--color-text)] text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 transition-colors">
+                <ArrowLeft size={15} /> Cancelar
               </button>
               <button
                 type="button"
@@ -1729,15 +1582,16 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
                   professionalTitle: formData.professionalTitle || professional.title || '',
                   showSignatures
                 })}
-                style={{ backgroundColor: '#0284c7', color: '#ffffff', border: 'none', padding: '12px 24px', fontSize: '13px', fontWeight: '900', borderRadius: '12px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '8px', boxShadow: '0 4px 12px rgba(2, 132, 199, 0.3)' }}
+                className="px-4 py-2 rounded-md bg-[var(--color-surface)] hover:border-[#F59E0B] border border-[var(--color-border)] text-[var(--color-text)] text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 transition-colors"
               >
-                <Printer size={18} /> Vista Previa / Imprimir A4
+                <Printer size={15} className="text-[var(--color-text-muted)]" /> Vista Previa / Imprimir A4
               </button>
               <button 
                 type="button"
                 onClick={handleSave} 
-                style={{ backgroundColor: '#059669', color: '#ffffff', border: 'none', padding: '12px 28px', fontSize: '13px', fontWeight: '900', borderRadius: '12px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '8px', boxShadow: '0 4px 14px rgba(5, 150, 105, 0.4)' }}>
-                <CheckCircle2 size={18} />
+                style={{ background: '#F59E0B', color: '#0B0D10', borderColor: '#F59E0B' }}
+                className="px-5 py-2 rounded-md border text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5 hover:brightness-95 transition-all">
+                <CheckCircle2 size={15} />
                 <span>{formData.id ? 'Actualizar Examen' : 'Guardar Examen'}</span>
               </button>
             </div>
@@ -1745,37 +1599,49 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
         ) : (
 
           /* Table & Search History Section */
-          <div className="mt-6 space-y-4">
+          <div className="mt-5 space-y-3.5">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-              {/* Input de Busqueda */}
+              {/* Input de Búsqueda */}
               <div className="relative flex-1 max-w-md">
                 <Search 
-                  size={16} 
-                  className="text-slate-400 pointer-events-none z-10 absolute left-3 top-1/2 -translate-y-1/2" 
+                  size={15} 
+                  className="text-[var(--color-text-muted)] pointer-events-none z-10 absolute left-3 top-1/2 -translate-y-1/2" 
                 />
                 <input 
                   type="text" 
                   placeholder="Buscar trabajador, DNI o empresa..." 
                   value={searchTerm} 
                   onChange={(e) => setSearchTerm(e.target.value)} 
-                  style={{ paddingLeft: '2.25rem', marginBottom: 0 }}
-                  className="w-full py-2 pr-3 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-900 dark:text-white shadow-xs focus:border-blue-500 outline-none transition-all" 
+                  style={{ paddingLeft: '2.2rem', marginBottom: 0 }}
+                  className="w-full py-2 pr-3 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-md text-xs font-medium text-[var(--color-text)] placeholder:text-[var(--color-text-muted)] focus:border-[#F59E0B] outline-none transition-colors" 
                 />
               </div>
 
+              {/* Acciones secundarias sobrias */}
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setConfidentialMode(v => !v)}
                   title="Ocultar preexistencias y diagnósticos sensibles (Ley 26.529)"
-                  className={`px-3 py-2 rounded-xl border text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5 ${
+                  className={`px-3 py-2 rounded-md border text-xs font-semibold cursor-pointer inline-flex items-center gap-2 transition-colors bg-[var(--color-surface)] text-[var(--color-text)] ${
                     confidentialMode
-                      ? 'bg-slate-900 text-amber-300 border-amber-400'
-                      : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700'
+                      ? 'border-[#F59E0B]'
+                      : 'border-[var(--color-border)] hover:border-[var(--color-border-hover)]'
                   }`}
                 >
-                  {confidentialMode ? <EyeOff size={14} /> : <Eye size={14} />}
-                  <span>{confidentialMode ? 'Confidencial ON' : 'Confidencial'}</span>
+                  {confidentialMode ? <EyeOff size={14} className="text-[#D97706] dark:text-[#F59E0B]" /> : <Eye size={14} className="text-[var(--color-text-muted)]" />}
+                  <span>Confidencial</span>
+                  <span
+                    className={`relative inline-flex h-4 w-7 items-center rounded-full transition-colors ${
+                      confidentialMode ? 'bg-[#F59E0B]' : 'bg-[var(--color-border)]'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${
+                        confidentialMode ? 'translate-x-3.5' : 'translate-x-0.5'
+                      }`}
+                    />
+                  </span>
                 </button>
 
                 <button
@@ -1789,45 +1655,42 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
                       .then(() => toast.success('Excel de aptitudes médicas descargado'))
                       .catch(() => toast.error('Error al exportar Excel'));
                   }}
-                  className="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-extrabold border-none cursor-pointer inline-flex items-center gap-1.5"
+                  className="px-3 py-2 rounded-md bg-[var(--color-surface)] hover:bg-[var(--color-surface-hover)] border border-[var(--color-border)] text-[var(--color-text)] text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 transition-colors"
                 >
-                  <Download size={14} /> Excel
+                  <Download size={14} className="text-[var(--color-text-muted)]" />
+                  <span>Excel</span>
                 </button>
 
                 <button 
                   type="button"
                   onClick={exportToCsv}
-                  className="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold border-none cursor-pointer inline-flex items-center gap-1.5">
-                  <FileSpreadsheet size={14} /> CSV
-                </button>
-
-                <button 
-                  type="button"
-                  onClick={() => { resetForm(); setShowForm(true); }} 
-                  className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold border-none cursor-pointer inline-flex items-center gap-1.5 shadow-sm">
-                  <Plus size={14} /> Nuevo Examen
+                  className="px-3 py-2 rounded-md bg-[var(--color-surface)] hover:bg-[var(--color-surface-hover)] border border-[var(--color-border)] text-[var(--color-text)] text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 transition-colors"
+                >
+                  <FileSpreadsheet size={14} className="text-[var(--color-text-muted)]" />
+                  <span>CSV</span>
                 </button>
               </div>
             </div>
 
-            {/* Filter Tabs (Dark Mode Safe) */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
+            {/* Filter Tabs */}
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
               {[
-                { id: 'all', label: `Todos (${metrics.total})`, activeCls: 'bg-blue-600 text-white border-blue-600' },
-                { id: 'valid', label: `Aptos (${metrics.valid})`, activeCls: 'bg-emerald-600 text-white border-emerald-600' },
-                { id: 'expiring', label: `Por Vencer (${metrics.expiring})`, activeCls: 'bg-amber-500 text-white border-amber-500' },
-                { id: 'preexistencia', label: `Observación (${metrics.preexistencia})`, activeCls: 'bg-orange-600 text-white border-orange-600' },
-                { id: 'expired', label: `Vencidos (${metrics.expired})`, activeCls: 'bg-red-600 text-white border-red-600' },
-                { id: 'no_apto', label: `No Aptos (${metrics.noApto})`, activeCls: 'bg-rose-800 text-white border-rose-800' }
+                { id: 'all', label: `Todos (${metrics.total})` },
+                { id: 'valid', label: `Aptos (${metrics.valid})` },
+                { id: 'expiring', label: `Por Vencer (${metrics.expiring})` },
+                { id: 'preexistencia', label: `Observación (${metrics.preexistencia})` },
+                { id: 'expired', label: `Vencidos (${metrics.expired})` },
+                { id: 'no_apto', label: `No Aptos (${metrics.noApto})` }
               ].map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
                   onClick={() => setStatusFilter(tab.id as any)}
-                  className={`px-3 py-1.5 rounded-lg border font-extrabold whitespace-nowrap cursor-pointer transition-colors ${
+                  style={statusFilter === tab.id ? { background: '#F59E0B', color: '#0B0D10', borderColor: '#F59E0B' } : undefined}
+                  className={`px-3 py-1.5 rounded-md border font-bold whitespace-nowrap cursor-pointer transition-colors ${
                     statusFilter === tab.id
-                      ? tab.activeCls
-                      : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
+                      ? ''
+                      : 'bg-[var(--color-surface)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:text-[var(--color-text)] hover:border-[var(--color-border-hover)]'
                   }`}
                 >
                   {tab.label}
@@ -1837,9 +1700,9 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
 
             {/* Vista Móvil en Tarjetas vs DataTable Desktop */}
             {isMobile ? (
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {filtered.length === 0 ? (
-                  <div className="p-8 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center text-xs font-bold text-slate-500">
+                  <div className="p-8 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] text-center text-xs font-semibold text-[var(--color-text-muted)]">
                     No hay registros médicos cargados para este filtro.
                   </div>
                 ) : (
@@ -1847,83 +1710,108 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
                     const cat = getMedicalStatusCategory(item);
                     const days = getMedicalDaysRemaining(item.expirationDate);
                     return (
-                      <div key={item.id} className="p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xs space-y-3">
+                      <div key={item.id} className="p-3.5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] space-y-2.5">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <h3 className="m-0 text-sm font-black text-slate-900 dark:text-white truncate">{item.workerName}</h3>
-                            <p className="m-0 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                              DNI: <strong className="text-slate-800 dark:text-slate-200">{item.dni}</strong>{item.jobTitle ? ` · ${item.jobTitle}` : ''}
+                            <h3 className="m-0 text-sm font-bold text-[var(--color-text)] truncate">{item.workerName}</h3>
+                            <p className="m-0 text-xs text-[var(--color-text-muted)]">
+                              <span className="font-mono font-semibold">DNI {item.dni}</span>{item.jobTitle ? ` · ${item.jobTitle}` : ''}
                             </p>
                           </div>
                           <div className="shrink-0">{getResultBadge(item.result, item.expirationDate)}</div>
                         </div>
 
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900/60 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
-                          <span>Examen: <strong>{item.examDate}</strong></span>
-                          <span className={days !== null && days < 0 ? 'text-red-600 dark:text-red-400 font-black' : days !== null && days <= 30 ? 'text-amber-600 dark:text-amber-400 font-black' : 'font-bold'}>
-                            Vence: {item.expirationDate || '-'}
+                        <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-[var(--color-text-muted)] bg-[var(--color-background)] p-2 rounded-md border border-[var(--color-border)]">
+                          <span>Examen: <strong className="text-[var(--color-text)]">{item.examDate}</strong></span>
+                          <span className={days !== null && days < 0 ? 'text-[#DC2626] font-bold' : days !== null && days <= 30 ? 'text-[#D97706] dark:text-[#F59E0B] font-bold' : 'font-semibold text-[var(--color-text)]'}>
+                            Vence: {item.expirationDate || '—'}
                           </span>
                         </div>
 
                         {(item.restricciones || item.preexistencias) && (
                           <div className="text-[11px] space-y-0.5">
-                            {item.restricciones && <div className="text-orange-700 dark:text-orange-300 font-semibold">Restricciones: {item.restricciones}</div>}
+                            {item.restricciones && <div className="text-[#D97706] dark:text-[#F59E0B] font-medium">Restricciones: {item.restricciones}</div>}
                             {item.preexistencias && (
-                              <div className="text-slate-500 dark:text-slate-400">
-                                {confidentialMode ? '🔒 Preexistencia registrada (oculta por Ley 26.529)' : `Preexistencias: ${item.preexistencias}`}
+                              <div className="text-[var(--color-text-muted)] inline-flex items-center gap-1">
+                                {confidentialMode ? (
+                                  <>
+                                    <Lock size={11} className="shrink-0" />
+                                    <span>Preexistencia registrada (oculta por Ley 26.529)</span>
+                                  </>
+                                ) : (
+                                  <span>Preexistencias: {item.preexistencias}</span>
+                                )}
                               </div>
                             )}
                           </div>
                         )}
 
-                        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200 dark:border-slate-700">
-                          {(cat === 'expired' || cat === 'expiring') && (
-                            <button type="button" onClick={() => handleRenew(item)} className="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-extrabold border-none cursor-pointer inline-flex items-center gap-1">
-                              <RefreshCw size={13} /> Renovar
-                            </button>
-                          )}
-                          <button type="button" onClick={() => setPreviewItem(item)} className="px-2.5 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-extrabold border-none cursor-pointer inline-flex items-center gap-1">
-                            <Eye size={13} /> Previa
-                          </button>
-                          <button type="button" onClick={() => setShareItem(item)} className="px-2.5 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-extrabold border-none cursor-pointer inline-flex items-center gap-1">
-                            <FileText size={13} /> PDF
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setShowSignatures(item.showSignatures || { operator: true, supervisor: true, professional: true });
-                              setFormData({
-                                ...item,
-                                cuitEmpresa: item.cuitEmpresa || '',
-                                artNombre: item.artNombre || '',
-                                doctorLicense: item.doctorLicense || '',
-                                preexistencias: item.preexistencias || '',
-                                restricciones: item.restricciones || '',
-                                notes: item.notes || '',
-                                allowNightShift: Boolean(item.allowNightShift),
-                                estudiosRealizados: item.estudiosRealizados || [],
-                                certificateAttachment: item.certificateAttachment || '',
-                                operatorSignature: item.operatorSignature || '',
-                                supervisorSignature: item.supervisorSignature || '',
-                                professionalSignature: item.professionalSignature || professional.signature || '',
-                                professionalStamp: item.professionalStamp || professional.stamp || '',
-                                professionalName: item.professionalName || professional.name || '',
-                                professionalLicense: item.professionalLicense || professional.license || '',
-                                professionalTitle: item.professionalTitle || professional.title || ''
-                              });
-                              setShowForm(true);
-                            }}
-                            className="p-1.5 rounded-lg bg-amber-600 text-white border-none cursor-pointer"
-                            aria-label="Editar"
-                          >
-                            <Pencil size={13} />
-                          </button>
-                          <button type="button" onClick={() => setQrModal(item)} className="p-1.5 rounded-lg bg-blue-600 text-white border-none cursor-pointer" aria-label="QR">
-                            <QrCode size={13} />
-                          </button>
-                          <button type="button" onClick={() => handleDelete(item.id)} className="p-1.5 rounded-lg bg-red-600 text-white border-none cursor-pointer ml-auto" aria-label="Eliminar">
-                            <Trash2 size={13} />
-                          </button>
+                        <div className="flex items-center justify-end pt-2 border-t border-[var(--color-border)]">
+                          <TableActions
+                            actions={[
+                              {
+                                id: 'renew',
+                                label: 'Renovar examen',
+                                icon: <RefreshCw size={15} />,
+                                highlight: true,
+                                hidden: !(cat === 'expired' || cat === 'expiring'),
+                                onClick: () => handleRenew(item),
+                              },
+                              {
+                                id: 'preview',
+                                label: 'Vista previa e impresión A4',
+                                icon: <Eye size={15} />,
+                                onClick: () => setPreviewItem(item),
+                              },
+                              {
+                                id: 'pdf',
+                                label: 'Descargar / Compartir PDF',
+                                icon: <FileText size={15} />,
+                                onClick: () => setShareItem(item),
+                              },
+                              {
+                                id: 'qr',
+                                label: 'Código QR',
+                                icon: <QrCode size={15} />,
+                                onClick: () => setQrModal(item),
+                              },
+                              {
+                                id: 'edit',
+                                label: 'Editar examen',
+                                icon: <Pencil size={15} />,
+                                onClick: () => {
+                                  setShowSignatures(item.showSignatures || { operator: true, supervisor: true, professional: true });
+                                  setFormData({
+                                    ...item,
+                                    cuitEmpresa: item.cuitEmpresa || '',
+                                    artNombre: item.artNombre || '',
+                                    doctorLicense: item.doctorLicense || '',
+                                    preexistencias: item.preexistencias || '',
+                                    restricciones: item.restricciones || '',
+                                    notes: item.notes || '',
+                                    allowNightShift: Boolean(item.allowNightShift),
+                                    estudiosRealizados: item.estudiosRealizados || [],
+                                    certificateAttachment: item.certificateAttachment || '',
+                                    operatorSignature: item.operatorSignature || '',
+                                    supervisorSignature: item.supervisorSignature || '',
+                                    professionalSignature: item.professionalSignature || professional.signature || '',
+                                    professionalStamp: item.professionalStamp || professional.stamp || '',
+                                    professionalName: item.professionalName || professional.name || '',
+                                    professionalLicense: item.professionalLicense || professional.license || '',
+                                    professionalTitle: item.professionalTitle || professional.title || ''
+                                  });
+                                  setShowForm(true);
+                                },
+                              },
+                              {
+                                id: 'delete',
+                                label: 'Eliminar registro',
+                                icon: <Trash2 size={15} />,
+                                danger: true,
+                                onClick: () => handleDelete(item.id),
+                              },
+                            ]}
+                          />
                         </div>
                       </div>
                     );
@@ -1931,55 +1819,60 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
                 )}
               </div>
             ) : (
-              <div className="glass-card p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
-                <DataTable
-                  data={filtered}
-                  columns={columns}
-                  hideHeader={true}
-                  emptyMessage="No hay registros médicos cargados."
-                  emptyIcon={<HeartPulse size={48} />} 
-                />
-              </div>
+              <DataTable
+                data={filtered}
+                columns={columns}
+                hideHeader={true}
+                emptyMessage="No hay registros médicos cargados."
+                emptyIcon={<HeartPulse size={44} />} 
+              />
             )}
           </div>
         )}
 
         {/* QR Modal */}
         {qrModal && (
-          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-            <div className="bg-white dark:bg-slate-900 rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl relative border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 p-4">
+            <div className="bg-[var(--color-surface)] rounded-lg p-6 max-w-sm w-full text-center relative border border-[var(--color-border)] space-y-4">
               <button 
+                type="button"
                 onClick={() => setQrModal(null)} 
-                className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 bg-transparent border-none cursor-pointer">
-                <XCircle size={24} />
+                aria-label="Cerrar"
+                className="absolute top-3.5 right-3.5 p-1 rounded-md text-[var(--color-text-muted)] hover:text-[var(--color-text)] bg-transparent border-none cursor-pointer">
+                <X size={18} />
               </button>
 
-              <div className="w-14 h-14 rounded-2xl bg-blue-100 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto">
-                <QrCode size={28} />
+              <div className="w-11 h-11 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-[#F59E0B] flex items-center justify-center mx-auto">
+                <QrCode size={22} />
               </div>
 
               <div>
-                <h3 className="text-lg font-extrabold text-slate-900 dark:text-white m-0">Credencial del Trabajador</h3>
-                <p className="text-slate-500 dark:text-slate-400 text-xs font-medium mt-1">{qrModal.workerName} (DNI: {qrModal.dni})</p>
+                <h3 className="text-base font-extrabold text-[var(--color-text)] m-0">Credencial del Trabajador</h3>
+                <p className="text-[var(--color-text-muted)] text-xs mt-1 m-0">
+                  {qrModal.workerName} · <span className="font-mono">DNI {qrModal.dni}</span>
+                </p>
               </div>
               
-              <div className="bg-white p-4 rounded-2xl inline-block border border-slate-200 shadow-sm">
+              <div className="bg-white p-4 rounded-md inline-block border border-[var(--color-border)]">
                 <QRCodeSVG value={`${window.location.origin}/worker-portal/${qrModal.dni}`} size={180} />
               </div>
 
-              <p className="text-xs text-slate-400">
-                Escaneá este código QR para verificar la habilitación clínica y capacitaciones de este trabajador en tiempo real.
+              <p className="text-xs text-[var(--color-text-muted)] m-0">
+                Escaneá este código QR para verificar la habilitación clínica y capacitaciones en tiempo real.
               </p>
 
               <div className="flex gap-2">
                 <button 
+                  type="button"
                   onClick={() => { setQrModal(null); navigate(`/worker-portal/${qrModal.dni}`); }} 
-                  style={{ backgroundColor: '#2563eb', color: '#ffffff', border: 'none', padding: '10px', borderRadius: '10px', fontWeight: '800', fontSize: '12px', cursor: 'pointer', flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
-                  <ExternalLink size={14} /> Portal
+                  style={{ background: '#F59E0B', color: '#0B0D10', borderColor: '#F59E0B' }}
+                  className="flex-1 py-2 px-3 rounded-md border text-xs font-extrabold cursor-pointer inline-flex items-center justify-center gap-1.5 hover:brightness-95 transition-all">
+                  <ExternalLink size={14} /> Abrir Portal
                 </button>
                 <button 
+                  type="button"
                   onClick={() => setQrModal(null)} 
-                  style={{ backgroundColor: '#475569', color: '#ffffff', border: 'none', padding: '10px 16px', borderRadius: '10px', fontWeight: '800', fontSize: '12px', cursor: 'pointer' }}>
+                  className="py-2 px-4 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] text-xs font-semibold cursor-pointer hover:border-[var(--color-border-hover)] transition-colors">
                   Cerrar
                 </button>
               </div>
@@ -1989,44 +1882,48 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
 
         {/* Modal de Vista Previa A4 e Impresión Directa */}
         {previewItem && (
-          <div className="fixed inset-0 z-[9999] flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in no-print">
-            <div className="relative w-full max-w-[920px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
-              <div className="flex items-center justify-between px-6 py-4 border-b border-slate-700/80 bg-slate-800/90 select-none">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-emerald-500/20 text-emerald-400 rounded-xl">
-                    <FileText size={20} />
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center p-2 sm:p-4 bg-black/75 no-print">
+            <div className="relative w-full max-w-[920px] h-[92vh] flex flex-col bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg overflow-hidden">
+              <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--color-border)] bg-[var(--color-surface)] select-none">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="p-2 bg-[var(--color-background)] border border-[var(--color-border)] text-[#F59E0B] rounded-md shrink-0">
+                    <FileText size={18} />
                   </div>
-                  <div>
-                    <h2 className="text-base sm:text-lg font-bold text-white leading-tight m-0">
-                      Vista Previa de Impresión A4 (1 Hoja)
+                  <div className="min-w-0">
+                    <h2 className="text-sm sm:text-base font-extrabold text-[var(--color-text)] leading-tight m-0 truncate">
+                      Vista Previa de Impresión A4
                     </h2>
-                    <p className="text-xs text-slate-400 m-0">
-                      Certificado de Aptitud Médica • {previewItem.workerName || 'Trabajador'} (DNI: {previewItem.dni || '-'})
+                    <p className="text-xs text-[var(--color-text-muted)] m-0 truncate">
+                      Certificado de Aptitud Médica · {previewItem.workerName || 'Trabajador'} (DNI: {previewItem.dni || '-'})
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0">
                   <button
+                    type="button"
                     onClick={() => printElementAsDocument('pdf-modal-preview-medical', `Aptitud_Medica_${previewItem.workerName || 'Trabajador'}`)}
-                    style={{ backgroundColor: '#f59e0b', color: '#0f172a', border: 'none', padding: '8px 16px', fontSize: '12px', fontWeight: '900', borderRadius: '10px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                    style={{ background: '#F59E0B', color: '#0B0D10', borderColor: '#F59E0B' }}
+                    className="px-3.5 py-2 rounded-md border text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5 hover:brightness-95 transition-all"
                   >
-                    <Printer size={16} /> Imprimir / PDF
+                    <Printer size={15} /> Imprimir / PDF
                   </button>
                   <button
+                    type="button"
                     onClick={() => setPreviewItem(null)}
-                    className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer bg-transparent border-none"
+                    className="p-2 text-[var(--color-text-muted)] hover:text-[var(--color-text)] rounded-md transition-colors cursor-pointer bg-transparent border border-transparent hover:border-[var(--color-border)]"
                     title="Cerrar vista previa"
                   >
-                    <XCircle size={20} />
+                    <X size={18} />
                   </button>
                 </div>
               </div>
 
-              <div className="flex-1 overflow-y-auto p-4 sm:p-8 bg-slate-950/70 flex justify-center">
-                <div className="w-full max-w-[210mm] bg-white rounded-lg shadow-2xl overflow-hidden border border-slate-300">
+              <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-[var(--color-background)] flex justify-center">
+                <div className="w-full max-w-[210mm] bg-white rounded-md overflow-hidden border border-[var(--color-border)]">
                   <MedicalPdfGenerator
                     medicalData={previewItem}
+                    confidentialMode={confidentialMode}
                     pdfElementId="pdf-modal-preview-medical"
                   />
                 </div>
@@ -2050,23 +1947,23 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
         )}
 
         <div className="ats-pdf-offscreen" style={{ position: 'absolute', left: '-9999px', top: '-9999px' }} aria-hidden="true">
-          <MedicalPdfGenerator medicalData={shareItem} pdfElementId="pdf-content" />
+          <MedicalPdfGenerator medicalData={shareItem} confidentialMode={confidentialMode} pdfElementId="pdf-content" />
         </div>
 
         {/* Modal de Vista Previa de Certificado Escaneado */}
         {attachmentPreview && (
           <div
             onClick={() => setAttachmentPreview(null)}
-            className="fixed inset-0 z-[10000] bg-black/80 backdrop-blur-xs flex items-center justify-center p-4"
+            className="fixed inset-0 z-[10000] bg-black/75 flex items-center justify-center p-4"
           >
-            <div onClick={(e) => e.stopPropagation()} className="relative max-w-2xl w-full bg-white dark:bg-slate-900 rounded-2xl p-4 space-y-3 shadow-2xl">
-              <div className="flex items-center justify-between">
-                <h3 className="m-0 text-sm font-black text-slate-900 dark:text-white">Certificado Médico Adjunto</h3>
-                <button type="button" onClick={() => setAttachmentPreview(null)} aria-label="Cerrar" className="p-1.5 rounded-lg bg-transparent border-none text-slate-500 cursor-pointer">
+            <div onClick={(e) => e.stopPropagation()} className="relative max-w-2xl w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-4 space-y-3">
+              <div className="flex items-center justify-between pb-2 border-b border-[var(--color-border)]">
+                <h3 className="m-0 text-sm font-extrabold text-[var(--color-text)]">Certificado Médico Adjunto</h3>
+                <button type="button" onClick={() => setAttachmentPreview(null)} aria-label="Cerrar" className="p-1.5 rounded-md bg-transparent border-none text-[var(--color-text-muted)] hover:text-[var(--color-text)] cursor-pointer">
                   <X size={18} />
                 </button>
               </div>
-              <img src={attachmentPreview} alt="Certificado médico" className="w-full max-h-[75vh] object-contain rounded-xl border border-slate-200 dark:border-slate-700" />
+              <img src={attachmentPreview} alt="Certificado médico" className="w-full max-h-[75vh] object-contain rounded-md border border-[var(--color-border)]" />
             </div>
           </div>
         )}

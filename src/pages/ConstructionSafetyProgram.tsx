@@ -366,6 +366,7 @@ export default function ConstructionSafetyProgram(): React.ReactElement | null {
           subtitle="Confección y presentación formal ante la ART conforme a Dec. 911/96 y Res. SRT 51/97, 35/98 y 319/99"
           badge="Dec. 911/96 & Res. 51/97"
           icon={<HardHat size={36} color="#ffffff" />}
+          logoSrc="/logos/programa-seguridad-obra.png"
           gradient="linear-gradient(135deg, #d97706 0%, #b45309 50%, #78350f 100%)"
           onBack={() => navigate('/')}
         />

@@ -157,7 +157,7 @@ export default function ProfessionalChat(): React.ReactElement {
 
   useEffect(() => {
     if (!loading && !isPro) {
-      window.dispatchEvent(new CustomEvent('show-paywall'));
+      window.dispatchEvent(new CustomEvent('show-paywall', { detail: { reason: 'module' } }));
       navigate('/');
     }
   }, [isPro, loading, navigate]);

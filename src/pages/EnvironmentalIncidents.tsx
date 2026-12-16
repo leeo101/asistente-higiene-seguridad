@@ -211,6 +211,7 @@ export default function EnvironmentalIncidents() {
           title="Incidentes Ambientales"
           subtitle="Registro y seguimiento según ISO 14001"
           icon={<Leaf size={32} color="#ffffff" />}
+          logoSrc="/logos/medio-ambiente.png"
           color="linear-gradient(135deg, #10b981 0%, #059669 100%)">
           
                     <button onClick={() => {

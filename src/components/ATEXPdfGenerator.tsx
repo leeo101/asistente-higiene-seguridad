@@ -15,7 +15,9 @@ import PdfSignatures from './PdfSignatures';
 import {
   ATEXZoneAssessment,
   ATEX_ZONES_GUIDE,
-  ATEX_MANDATORY_CONTROLS
+  ATEX_MANDATORY_CONTROLS,
+  getRequiredTempClass,
+  evaluateATEXAssessmentStatus
 } from '../data/atexData';
 
 interface ATEXPdfGeneratorProps {
@@ -124,21 +126,27 @@ export const ATEXPdfGenerator: React.FC<ATEXPdfGeneratorProps> = ({
   const zoneTheme = getZoneTheme();
 
   const controlsObj = assessment.safetyControls || {
-    groundingBonding: true,
-    gasDetectionSystem: true,
-    nonSparkingTools: true,
-    antistaticFootwearRequired: true,
-    hotWorkPermitMandatory: true,
-    exConduitSealsVerified: true,
-    explosionReliefVenting: true,
-    areaSignageAtExPosted: true
+    groundingBonding: false,
+    gasDetectionSystem: false,
+    nonSparkingTools: false,
+    antistaticFootwearRequired: false,
+    hotWorkPermitMandatory: false,
+    exConduitSealsVerified: false,
+    explosionReliefVenting: false,
+    areaSignageAtExPosted: false
   };
 
   const totalControls = ATEX_MANDATORY_CONTROLS.length;
-  const checkedControls = ATEX_MANDATORY_CONTROLS.filter(c => {
-    const val = (controlsObj as any)[c.key];
-    return val === undefined ? true : Boolean(val);
-  }).length;
+  const checkedControls = ATEX_MANDATORY_CONTROLS.filter(c => Boolean((controlsObj as any)[c.key])).length;
+
+  const evalSummary = evaluateATEXAssessmentStatus(
+    assessment.equipmentList || [],
+    controlsObj as any,
+    assessment.assignedZone,
+    assessment.ignitionTempC
+  );
+  const needsAction = assessment.status === 'action_required' || evalSummary.nonCompliantCount > 0;
+  const requiredTempClass = getRequiredTempClass(assessment.ignitionTempC);
 
   // Configuración de firmas estilo ATS
   const showOperator = assessment.showSignatures?.operator ?? true;
@@ -294,8 +302,24 @@ export const ATEXPdfGenerator: React.FC<ATEXPdfGeneratorProps> = ({
           <div style={{ fontSize: '7pt', color: '#334155', marginTop: '3px', fontWeight: 700 }}>
             FECHA: {assessment.date ? new Date(assessment.date + 'T12:00:00').toLocaleDateString('es-AR') : '-'}
           </div>
-          <div style={{ fontSize: '6.8pt', color: '#b45309', fontWeight: 800 }}>
+          <div style={{ fontSize: '6.8pt', color: '#475569', fontWeight: 700, marginTop: '2px' }}>
             NORMA: IEC 60079 / IRAM-IAP
+          </div>
+          <div style={{ marginTop: '3px' }}>
+            <span
+              style={{
+                display: 'inline-block',
+                padding: '1.5px 6px',
+                borderRadius: '4px',
+                fontSize: '6.2pt',
+                fontWeight: 900,
+                backgroundColor: needsAction ? '#fef2f2' : '#f0fdf4',
+                color: needsAction ? '#dc2626' : '#16a34a',
+                border: needsAction ? '1px solid #fecaca' : '1px solid #bbf7d0'
+              }}
+            >
+              {needsAction ? 'DICTAMEN: ACCIÓN REQUERIDA' : 'DICTAMEN: CONFORME / VIGENTE'}
+            </span>
           </div>
         </div>
       </div>
@@ -403,7 +427,7 @@ export const ATEXPdfGenerator: React.FC<ATEXPdfGeneratorProps> = ({
               {zoneInfo.epl} · {zoneInfo.category}
             </div>
             <div style={{ fontSize: '6.5pt', fontWeight: 700, color: '#475569' }}>
-              {zoneInfo.type === 'gas' ? 'Atmósfera Gaseosa (Grupo II)' : 'Atmósfera Polvo (Grupo III)'}
+              {zoneInfo.type === 'gas' ? 'Atmósfera Gaseosa (Grupo II)' : 'Atmósfera Polvo (Grupo III)'} · Clase T° mín: {requiredTempClass}
             </div>
           </div>
         </div>
@@ -602,8 +626,7 @@ export const ATEXPdfGenerator: React.FC<ATEXPdfGeneratorProps> = ({
           }}
         >
           {ATEX_MANDATORY_CONTROLS.map((ctrl, idx) => {
-            const rawVal = (controlsObj as any)[ctrl.key];
-            const isCompliant = rawVal === undefined ? true : Boolean(rawVal);
+            const isCompliant = Boolean((controlsObj as any)[ctrl.key]);
 
             return (
               <div
@@ -714,7 +737,7 @@ export const ATEXPdfGenerator: React.FC<ATEXPdfGeneratorProps> = ({
               </tr>
             </thead>
             <tbody>
-              {equipmentList.slice(0, 6).map((eq, i) => {
+              {equipmentList.map((eq, i) => {
                 const isOk = eq.complianceStatus === 'compliant';
                 const isNon = eq.complianceStatus === 'non_compliant';
                 return (

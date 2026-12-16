@@ -20,9 +20,21 @@ export default defineConfig({
       workbox: {
         cleanupOutdatedCaches: true,
         navigateFallback: '/index.html',
-        maximumFileSizeToCacheInBytes: 5000000,
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
-        globIgnores: ['**/pdf-*.js', '**/excel-*.js', '**/charts-*.js'],
+        maximumFileSizeToCacheInBytes: 3000000,
+        // Precache solo del App Shell esencial (~1.7 MB en vez de ~12.3 MB); el resto de módulos y logos se cachean bajo demanda en runtime
+        globPatterns: [
+          'index.html',
+          'offline.html',
+          'assets/index-*.{js,css}',
+          'assets/vendor-*.js',
+          'assets/firebase-*.js',
+          'assets/icons-*.js',
+          'favicon*.{ico,png}',
+          'logo*.png',
+          'pwa-*.png',
+          'apple-touch-icon.png'
+        ],
+        globIgnores: ['**/pdf-*.js', '**/excel-*.js', '**/charts-*.js', '**/html5-qrcode-scanner-*.js', '**/landing/**'],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/firestore\.googleapis\.com\/.*/i,
@@ -48,24 +60,24 @@ export default defineConfig({
             }
           },
           {
-            urlPattern: /.(?:png|jpg|jpeg|svg|gif|webp)$/i,
+            urlPattern: /\.(?:png|jpg|jpeg|svg|gif|webp)$/i,
             handler: 'CacheFirst',
             options: {
               cacheName: 'images-cache',
               expiration: {
-                maxEntries: 100,
+                maxEntries: 150,
                 maxAgeSeconds: 60 * 60 * 24 * 30 // 30 days
               }
             }
           },
           {
-            urlPattern: /.(?:js|css)$/i,
+            urlPattern: /\.(?:js|css)$/i,
             handler: 'StaleWhileRevalidate',
             options: {
               cacheName: 'static-resources',
               expiration: {
-                maxEntries: 100,
-                maxAgeSeconds: 60 * 60 * 24 * 7 // 7 days
+                maxEntries: 250,
+                maxAgeSeconds: 60 * 60 * 24 * 14 // 14 days
               }
             }
           }

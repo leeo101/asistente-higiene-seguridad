@@ -686,6 +686,7 @@ export default function ContractorMatrix() {
           title="MATRIZ DE LEGAJO DE CONTRATISTAS"
           subtitle="Control de cumplimiento documental y semáforo de acceso a obra/planta"
           icon={<Building2 className="text-white" size={28} />}
+          logoSrc="/logos/matriz-contratistas.png"
           onBack={() => navigate('/')}
         >
           {/* Estilos inline forzados para los botones del header */}

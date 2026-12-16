@@ -1,0 +1,39 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // =========================================================================
+    // REGLAS DE SEGURIDAD FIREBASE STORAGE — Asistente HYS
+    // Principio: denegar todo por defecto; solo imágenes <= 10 MB del propietario.
+    // =========================================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isValidImageUpload() {
+      return request.resource != null
+        && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    // Carpetas por módulo aisladas por UID: /{folder}/{uid}/{fileName}
+    match /{folder}/{uid}/{allPaths=**} {
+      allow read: if isAuthenticated() && request.auth.uid == uid;
+      allow write: if isAuthenticated()
+                   && request.auth.uid == uid
+                   && folder in [
+                     'camera_inspections',
+                     'general_risk_inspections',
+                     'inspection_photos',
+                     'extinguisher_photos',
+                     'users',
+                     'uploads'
+                   ]
+                   && isValidImageUpload();
+    }
+
+    // Deny-all por defecto
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

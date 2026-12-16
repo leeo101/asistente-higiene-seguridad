@@ -219,6 +219,7 @@ export default function Legislation(): React.ReactElement | null {
         title="Legislación"
         subtitle="Biblioteca Legal y Normativa"
         icon={<Gavel size={32} color="#ffffff" />}
+        logoSrc="/logos/legislacion.png"
         color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)" />
       
 
