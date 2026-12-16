@@ -51,7 +51,7 @@
             ]
         },
         {
-            "source": "/(.*).(js|css|woff|woff2|ttf)",
+            "source": "/assets/(.*).(js|css|woff|woff2|ttf)",
             "headers": [
                 {
                     "key": "Cache-Control",
@@ -69,11 +69,11 @@
             ]
         },
         {
-            "source": "/index.html",
+            "source": "/(index.html|sw.js|registerSW.js|manifest.webmanifest)",
             "headers": [
                 {
                     "key": "Cache-Control",
-                    "value": "public, max-age=0, must-revalidate"
+                    "value": "no-cache, no-store, must-revalidate"
                 }
             ]
         },

@@ -31,38 +31,49 @@ import NativePermissionRequester from './components/NativePermissionRequester';
 import AutoAdsManager from './components/ads/AutoAdsManager';
 import { Building2, HardHat } from 'lucide-react';
 
-// Lazy-load heavy global overlays so initial 4G paint stays fast
-const GlobalSearch = lazy(() => import('./components/GlobalSearch'));
-const FloatingAssistant = lazy(() => import('./components/FloatingAssistant'));
-const PaywallModal = lazy(() => import('./components/PaywallModal'));
-const OnboardingTour = lazy(() => import('./components/OnboardingTour'));
-// Custom lazy loader that catches chunk errors and reloads
+// Custom lazy loader that clears stale PWA caches and reloads once on post-deploy chunk errors
 const lazyWithRetry = (componentImport: () => Promise<any>) =>
   lazy(async () => {
-    let pageHasAlreadyBeenForceRefreshed = false;
+    const RELOAD_KEY = 'hys_chunk_reload_ts';
+    let recentlyReloaded = false;
     try {
-      pageHasAlreadyBeenForceRefreshed = JSON.parse(
-        window.sessionStorage.getItem('page-has-been-force-refreshed') || 'false'
-      );
-    } catch (e) {
-      console.error('[LAZY] Error parsing refresh flag:', e);
+      const lastTs = Number(window.sessionStorage.getItem(RELOAD_KEY) || '0');
+      recentlyReloaded = Date.now() - lastTs < 15000;
+    } catch {
+      recentlyReloaded = false;
     }
 
     try {
       const component = await componentImport();
-      window.sessionStorage.setItem('page-has-been-force-refreshed', 'false');
       return component;
     } catch (error) {
-      console.error('[LAZY] CRITICAL: Failed to load module!', error);
-      if (!pageHasAlreadyBeenForceRefreshed) {
-        console.warn('[LAZY] Attempting force refresh to recover from chunk failure...');
-        window.sessionStorage.setItem('page-has-been-force-refreshed', 'true');
+      console.warn('[LAZY] Chunk desactualizado tras deploy, recargando versión nueva...', error);
+      if (!recentlyReloaded) {
+        try {
+          window.sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
+          if ('caches' in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map((k) => caches.delete(k)));
+          }
+          if ('serviceWorker' in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map((r) => r.update().catch(() => r.unregister())));
+          }
+        } catch {
+          // ignore
+        }
         window.location.reload();
-        return { default: () => null }; // Return dummy to satisfy lazy
+        return { default: () => null };
       }
       throw error;
     }
   });
+
+// Lazy-load heavy global overlays so initial 4G paint stays fast
+const GlobalSearch = lazyWithRetry(() => import('./components/GlobalSearch'));
+const FloatingAssistant = lazyWithRetry(() => import('./components/FloatingAssistant'));
+const PaywallModal = lazyWithRetry(() => import('./components/PaywallModal'));
+const OnboardingTour = lazyWithRetry(() => import('./components/OnboardingTour'));
 
 // LAZY LOADED PAGES — incluyendo Home y Login para reducir bundle inicial
 const Home = lazyWithRetry(() => import('./pages/Home'));

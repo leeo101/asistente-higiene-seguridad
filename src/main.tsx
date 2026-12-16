@@ -30,8 +30,34 @@ if (typeof Node === 'function' && Node.prototype) {
   };
 }
 
-// Silenciar rechazos no controlados causados por timeouts transitorios de red de reCAPTCHA / App Check
+// Recuperación automática cuando un deploy nuevo reemplaza hashes de chunks JS/CSS
+// mientras el usuario tenía una pestaña o Service Worker con el index.html anterior.
 if (typeof window !== 'undefined') {
+  const CHUNK_RELOAD_KEY = 'hys_chunk_reload_ts';
+  const recoverFromChunkError = async () => {
+    try {
+      const lastTs = Number(window.sessionStorage.getItem(CHUNK_RELOAD_KEY) || '0');
+      if (Date.now() - lastTs < 15000) return;
+      window.sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.update().catch(() => r.unregister())));
+      }
+    } catch {
+      // ignore
+    }
+    window.location.reload();
+  };
+
+  window.addEventListener('vite:preloadError', (event) => {
+    event.preventDefault();
+    void recoverFromChunkError();
+  });
+
   window.addEventListener('unhandledrejection', (event) => {
     const reason = event.reason;
     const msg = (
@@ -39,6 +65,15 @@ if (typeof window !== 'undefined') {
         ? reason
         : reason?.message || reason?.name || ''
     );
+    if (
+      /Failed to fetch dynamically imported module/i.test(msg) ||
+      /Importing a module script failed/i.test(msg) ||
+      /Loading chunk [\d\w-]+ failed/i.test(msg)
+    ) {
+      event.preventDefault();
+      void recoverFromChunkError();
+      return;
+    }
     if (
       /recaptcha/i.test(msg) ||
       /tiempo de espera agotado para recaptcha/i.test(msg) ||
@@ -81,6 +116,10 @@ if (import.meta.env.VITE_SENTRY_DSN) {
       'Error invoking postMessage: Java object is gone',
       /Error invoking postMessage: Java object is gone/i,
       /Java object is gone/i,
+      /Failed to fetch dynamically imported module/i,
+      /Importing a module script failed/i,
+      /Loading chunk [\d\w-]+ failed/i,
+      /Unable to preload CSS/i,
     ],
     denyUrls: [
       /googlesyndication\.com/i,
@@ -111,7 +150,10 @@ if (import.meta.env.VITE_SENTRY_DSN) {
          /excedió la cuota/i.test(errorMsg) ||
          /recaptcha/i.test(errorMsg) ||
          /tiempo de espera agotado/i.test(errorMsg) ||
-         /java object is gone/i.test(errorMsg))
+         /java object is gone/i.test(errorMsg) ||
+         /failed to fetch dynamically imported module/i.test(errorMsg) ||
+         /importing a module script failed/i.test(errorMsg) ||
+         /loading chunk .* failed/i.test(errorMsg))
       ) {
         return null;
       }

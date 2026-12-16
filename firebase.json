@@ -103,7 +103,7 @@
         ]
       },
       {
-        "source": "**/*.@(js|css)",
+        "source": "/assets/**/*.@(js|css)",
         "headers": [
           {
             "key": "Cache-Control",
@@ -121,7 +121,7 @@
         ]
       },
       {
-        "source": "/index.html",
+        "source": "/@(index.html|sw.js|registerSW.js|manifest.webmanifest)",
         "headers": [
           {
             "key": "Cache-Control",
