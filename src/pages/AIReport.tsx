@@ -16,6 +16,7 @@ import {
   ClipboardCheck
 } from 'lucide-react';
 import ShareModal from '../components/ShareModal';
+import SignatureCanvas from '../components/SignatureCanvas';
 import { usePaywall } from '../hooks/usePaywall';
 import { useSync } from '../contexts/SyncContext';
 import AiReportPdfGenerator from '../components/AiReportPdfGenerator';
@@ -50,6 +51,9 @@ export default function AIReport(): React.ReactElement | null {
     supervisor: true,
     professional: true
   });
+  const [operatorSignature, setOperatorSignature] = useState('');
+  const [supervisorSignature, setSupervisorSignature] = useState('');
+  const [supervisorName, setSupervisorName] = useState('');
 
   useEffect(() => {
     if (!loading && !isPro) {
@@ -79,6 +83,16 @@ export default function AIReport(): React.ReactElement | null {
       setNotes(parsedData.notes || parsedData.observations || '');
       setImmediateAction(parsedData.analysis?.immediateAction || '');
       setRiskLevel(parsedData.analysis?.riskLevel || (parsedData.analysis?.ppeComplete ? 'Bajo' : 'Alto'));
+      setOperatorSignature(parsedData.operatorSignature || '');
+      setSupervisorSignature(parsedData.supervisorSignature || parsedData.capatazSignature || '');
+      setSupervisorName(parsedData.supervisorName || '');
+      if (parsedData.showSignatures && typeof parsedData.showSignatures === 'object') {
+        setShowSignatures({
+          operator: parsedData.showSignatures.operator !== false,
+          supervisor: parsedData.showSignatures.supervisor !== false,
+          professional: parsedData.showSignatures.professional !== false
+        });
+      }
       setPpeOverrides({
         helmetUsed: Boolean(parsedData.analysis?.helmetUsed),
         shoesUsed: Boolean(parsedData.analysis?.shoesUsed),
@@ -119,8 +133,12 @@ export default function AIReport(): React.ReactElement | null {
     company,
     location,
     workerName,
+    supervisorName,
     taskDescription,
     notes,
+    operatorSignature,
+    supervisorSignature,
+    showSignatures,
     analysis: {
       ...(data.analysis || {}),
       riskLevel,
@@ -147,8 +165,12 @@ export default function AIReport(): React.ReactElement | null {
                 company: mergedReportData.company,
                 location: mergedReportData.location,
                 workerName: mergedReportData.workerName,
+                supervisorName: mergedReportData.supervisorName,
                 taskDescription: mergedReportData.taskDescription,
                 notes: mergedReportData.notes,
+                operatorSignature: mergedReportData.operatorSignature,
+                supervisorSignature: mergedReportData.supervisorSignature,
+                showSignatures: mergedReportData.showSignatures,
                 ppeComplete: mergedReportData.analysis?.ppeComplete,
                 analysis: mergedReportData.analysis
               }
@@ -291,34 +313,67 @@ export default function AIReport(): React.ReactElement | null {
       />
 
       {/* BARRA SUPERIOR RESPONSIVA */}
-      <div className="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-5 bg-white dark:bg-slate-900 p-3 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+      <div
+        className="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-5 p-3 sm:p-4 rounded-lg"
+        style={{
+          backgroundColor: 'var(--color-surface)',
+          border: '1px solid var(--color-border)'
+        }}
+      >
         <button
           type="button"
           onClick={() => navigate(-1)}
-          style={{ margin: 0, padding: '0 14px', height: '40px', fontSize: '0.78rem' }}
-          className="flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-white border-none rounded-xl font-black transition-all shadow-sm cursor-pointer w-full sm:w-auto"
+          style={{
+            margin: 0,
+            padding: '0 12px',
+            height: '36px',
+            fontSize: '0.78rem',
+            backgroundColor: 'var(--color-background)',
+            color: 'var(--color-text)',
+            border: '1px solid var(--color-border)',
+            boxShadow: 'none'
+          }}
+          className="flex items-center justify-center gap-2 rounded-md font-semibold cursor-pointer w-full sm:w-auto"
         >
-          <ArrowLeft size={16} className="text-blue-400 shrink-0" />
-          <span>VOLVER AL HISTORIAL</span>
+          <ArrowLeft size={15} className="shrink-0" />
+          <span>Volver al Historial</span>
         </button>
 
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
           <button
             type="button"
             onClick={handleSaveChanges}
-            style={{ margin: 0, padding: '0 12px', height: '40px', fontSize: '0.76rem' }}
-            className="flex items-center justify-center gap-1.5 rounded-xl font-extrabold text-white bg-slate-700 hover:bg-slate-600 border-none cursor-pointer shadow-sm transition-all whitespace-nowrap"
+            style={{
+              margin: 0,
+              padding: '0 11px',
+              height: '36px',
+              fontSize: '0.76rem',
+              backgroundColor: 'var(--color-background)',
+              color: 'var(--color-text)',
+              border: '1px solid var(--color-border)',
+              boxShadow: 'none'
+            }}
+            className="flex items-center justify-center gap-1.5 rounded-md font-semibold cursor-pointer whitespace-nowrap"
           >
-            <Save size={15} className="shrink-0" />
+            <Save size={14} className="shrink-0" />
             <span>Guardar</span>
           </button>
           <button
             type="button"
             onClick={handleCreateCapaFromReport}
-            style={{ margin: 0, padding: '0 12px', height: '40px', fontSize: '0.76rem' }}
-            className="flex items-center justify-center gap-1.5 rounded-xl font-extrabold text-white bg-amber-600 hover:bg-amber-500 border-none cursor-pointer shadow-sm transition-all whitespace-nowrap"
+            style={{
+              margin: 0,
+              padding: '0 11px',
+              height: '36px',
+              fontSize: '0.76rem',
+              backgroundColor: 'var(--color-background)',
+              color: 'var(--color-text)',
+              border: '1px solid var(--color-border)',
+              boxShadow: 'none'
+            }}
+            className="flex items-center justify-center gap-1.5 rounded-md font-semibold cursor-pointer whitespace-nowrap"
           >
-            <ClipboardCheck size={15} className="shrink-0" />
+            <ClipboardCheck size={14} className="shrink-0" />
             <span>Crear CAPA</span>
           </button>
           <button
@@ -327,46 +382,89 @@ export default function AIReport(): React.ReactElement | null {
               handleSaveChanges();
               requirePro(() => setShowShare(true));
             }}
-            style={{ margin: 0, padding: '0 12px', height: '40px', fontSize: '0.76rem' }}
-            className="flex items-center justify-center gap-1.5 rounded-xl font-extrabold text-white bg-sky-600 hover:bg-sky-500 border-none cursor-pointer shadow-sm transition-all whitespace-nowrap"
+            style={{
+              margin: 0,
+              padding: '0 11px',
+              height: '36px',
+              fontSize: '0.76rem',
+              backgroundColor: 'var(--color-background)',
+              color: 'var(--color-text)',
+              border: '1px solid var(--color-border)',
+              boxShadow: 'none'
+            }}
+            className="flex items-center justify-center gap-1.5 rounded-md font-semibold cursor-pointer whitespace-nowrap"
           >
-            <Share2 size={15} className="shrink-0" />
+            <Share2 size={14} className="shrink-0" />
             <span>Compartir</span>
           </button>
           <button
             type="button"
             onClick={handleDownloadDirectPdf}
-            style={{ margin: 0, padding: '0 12px', height: '40px', fontSize: '0.76rem' }}
-            className="flex items-center justify-center gap-1.5 rounded-xl font-extrabold text-white bg-violet-600 hover:bg-violet-500 border-none cursor-pointer shadow-sm transition-all whitespace-nowrap"
+            style={{
+              margin: 0,
+              padding: '0 11px',
+              height: '36px',
+              fontSize: '0.76rem',
+              backgroundColor: 'var(--color-background)',
+              color: 'var(--color-text)',
+              border: '1px solid var(--color-border)',
+              boxShadow: 'none'
+            }}
+            className="flex items-center justify-center gap-1.5 rounded-md font-semibold cursor-pointer whitespace-nowrap"
           >
-            <Download size={15} className="shrink-0" />
+            <Download size={14} className="shrink-0" />
             <span>Descargar PDF</span>
           </button>
           <button
             type="button"
             onClick={handlePrint}
-            style={{ margin: 0, padding: '0 12px', height: '40px', fontSize: '0.76rem' }}
-            className="flex items-center justify-center gap-1.5 rounded-xl font-extrabold text-white bg-emerald-600 hover:bg-emerald-500 border-none cursor-pointer shadow-sm transition-all whitespace-nowrap"
+            style={{
+              margin: 0,
+              padding: '0 14px',
+              height: '36px',
+              fontSize: '0.78rem',
+              backgroundColor: '#F59E0B',
+              color: '#0B0D10',
+              border: 'none',
+              boxShadow: 'none'
+            }}
+            className="flex items-center justify-center gap-1.5 rounded-md font-bold cursor-pointer whitespace-nowrap"
           >
-            <Printer size={15} className="shrink-0" />
+            <Printer size={14} className="shrink-0" />
             <span>Imprimir A4</span>
           </button>
         </div>
       </div>
 
       {/* PANEL DE EDICIÓN TÉCNICA (NO SE IMPRIME, ACTUALIZA EL PDF EN VIVO) */}
-      <div className="no-print bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 mb-6 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-200 dark:border-slate-800">
+      <div
+        className="no-print rounded-lg p-4 sm:p-5 mb-6"
+        style={{
+          backgroundColor: 'var(--color-surface)',
+          border: '1px solid var(--color-border)'
+        }}
+      >
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b"
+          style={{ borderColor: 'var(--color-border)' }}
+        >
           <div>
-            <h3 className="m-0 text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-              <FileText size={18} className="text-blue-600 dark:text-blue-400 shrink-0" />
+            <h3 className="m-0 text-sm sm:text-base font-bold flex items-center gap-2" style={{ color: 'var(--color-text)' }}>
+              <FileText size={16} className="shrink-0" style={{ color: 'var(--color-text-muted)' }} />
               Datos Técnicos del Acta (Edición en Vivo para el PDF)
             </h3>
-            <p className="m-0 text-xs text-slate-500 dark:text-slate-400">
-              Completá o ajustá los datos del relevamiento antes de exportar o compartir el PDF oficial.
+            <p className="m-0 text-xs" style={{ color: 'var(--color-text-muted)' }}>
+              Completá o ajustá los datos y firmas digitales antes de exportar o imprimir el PDF oficial.
             </p>
           </div>
-          <span className="text-[11px] font-black uppercase px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+          <span
+            className="text-[10px] font-mono font-bold uppercase px-2.5 py-1 rounded"
+            style={{
+              backgroundColor: 'var(--color-background)',
+              color: 'var(--color-text-muted)',
+              border: '1px solid var(--color-border)'
+            }}
+          >
             {isGeneralRisks ? 'Modo: Riesgos IA' : 'Modo: Cámara EPP IA'}
           </span>
         </div>
@@ -527,50 +625,127 @@ export default function AIReport(): React.ReactElement | null {
           </div>
         )}
 
-        {/* Configuración de Firmas */}
-        <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <span className="text-xs font-extrabold text-slate-600 dark:text-slate-300 uppercase">
-            Firmas a incluir en el PDF A4:
-          </span>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 w-full sm:w-auto">
-            {[
-              { key: 'operator', label: isGeneralRisks ? 'Resp. Sector' : 'Operador' },
-              { key: 'supervisor', label: 'Supervisor' },
-              { key: 'professional', label: 'Profesional' }
-            ].map((sig) => {
-              const checked = Boolean((showSignatures as any)[sig.key]);
-              return (
-                <button
-                  key={sig.key}
-                  type="button"
-                  onClick={() =>
-                    setShowSignatures((prev) => ({
-                      ...prev,
-                      [sig.key]: !(prev as any)[sig.key]
-                    }))
-                  }
-                  style={{
-                    margin: 0,
-                    padding: '0 12px',
-                    height: '34px',
-                    fontSize: '0.74rem',
-                    backgroundColor: checked ? '#eff6ff' : 'transparent',
-                    color: checked ? '#1d4ed8' : '#64748b',
-                    border: `1.5px solid ${checked ? '#3b82f6' : '#cbd5e1'}`
-                  }}
-                  className="rounded-xl font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition-all"
-                >
-                  <CheckCircle2 size={13} className={checked ? 'text-blue-600' : 'text-slate-400'} />
-                  <span>{sig.label}</span>
-                </button>
-              );
-            })}
+        {/* Configuración de Firmas y Captura Digital (igual que en ATS) */}
+        <div
+          className="pt-3.5 border-t space-y-4"
+          style={{ borderColor: 'var(--color-border)' }}
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <span
+              className="text-[11px] font-mono font-bold uppercase tracking-wider"
+              style={{ color: 'var(--color-text-muted)' }}
+            >
+              Incluir Firmas en el PDF A4:
+            </span>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 w-full sm:w-auto">
+              {[
+                { key: 'operator', label: isGeneralRisks ? 'Resp. Sector' : 'Operador' },
+                { key: 'supervisor', label: 'Supervisor' },
+                { key: 'professional', label: 'Profesional H&S' }
+              ].map((sig) => {
+                const checked = Boolean((showSignatures as any)[sig.key]);
+                return (
+                  <button
+                    key={sig.key}
+                    type="button"
+                    onClick={() =>
+                      setShowSignatures((prev) => ({
+                        ...prev,
+                        [sig.key]: !(prev as any)[sig.key]
+                      }))
+                    }
+                    style={{
+                      margin: 0,
+                      padding: '0 12px',
+                      height: '34px',
+                      fontSize: '0.74rem',
+                      backgroundColor: checked ? '#F59E0B' : 'var(--color-background)',
+                      color: checked ? '#0B0D10' : 'var(--color-text-muted)',
+                      border: `1px solid ${checked ? '#F59E0B' : 'var(--color-border)'}`,
+                      boxShadow: 'none'
+                    }}
+                    className="rounded-md font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <CheckCircle2 size={13} />
+                    <span>{sig.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
+
+          {/* Captura de Firmas Digitales en Pantalla */}
+          {(showSignatures.operator || showSignatures.supervisor) && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+              {showSignatures.operator && (
+                <div
+                  className="p-3.5 rounded-lg"
+                  style={{
+                    backgroundColor: 'var(--color-background)',
+                    border: '1px solid var(--color-border)'
+                  }}
+                >
+                  <SignatureCanvas
+                    onSave={(sig) => setOperatorSignature(sig || '')}
+                    initialImage={operatorSignature}
+                    label={
+                      isGeneralRisks
+                        ? 'Firma Digital — Responsable del Sector'
+                        : 'Firma Digital — Trabajador / Operador'
+                    }
+                  />
+                </div>
+              )}
+
+              {showSignatures.supervisor && (
+                <div
+                  className="p-3.5 rounded-lg space-y-2.5"
+                  style={{
+                    backgroundColor: 'var(--color-background)',
+                    border: '1px solid var(--color-border)'
+                  }}
+                >
+                  <div>
+                    <label
+                      style={{ margin: '0 0 4px 0', fontSize: '0.7rem', fontWeight: 700 }}
+                      className="uppercase block font-mono"
+                    >
+                      Nombre del Supervisor / Empleador (opcional)
+                    </label>
+                    <input
+                      type="text"
+                      value={supervisorName}
+                      onChange={(e) => setSupervisorName(e.target.value)}
+                      placeholder="Ej: Jefe de Planta / Supervisor de Turno"
+                      style={{
+                        margin: 0,
+                        padding: '0.45rem 0.7rem',
+                        height: '34px',
+                        fontSize: '0.8rem',
+                        backgroundColor: 'var(--color-surface)',
+                        color: 'var(--color-text)',
+                        border: '1px solid var(--color-border)'
+                      }}
+                      className="w-full rounded-md font-medium"
+                    />
+                  </div>
+                  <SignatureCanvas
+                    onSave={(sig) => setSupervisorSignature(sig || '')}
+                    initialImage={supervisorSignature}
+                    label="Firma Digital — Supervisor / Empleador"
+                  />
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
       {/* VISTA PREVIA Y DOCUMENTO IMPRIMIBLE A4 */}
-      <div className="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-x-auto">
+      <div
+        className="bg-white rounded-lg overflow-x-auto"
+        style={{ border: '1px solid var(--color-border)' }}
+      >
         <AiReportPdfGenerator data={mergedReportData} showSignatures={showSignatures} />
       </div>
     </div>

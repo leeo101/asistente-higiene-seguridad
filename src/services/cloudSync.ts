@@ -7,8 +7,10 @@
 import { db } from '../firebase';
 import { safeJsonParse } from '../utils/storageHelper';
 import {
+  collection,
   doc,
   getDoc,
+  getDocs,
   setDoc,
   updateDoc,
   onSnapshot,
@@ -734,7 +736,11 @@ export const SYNC_COLLECTIONS: string[] = [
   'ops_tanks_hydros_db',
   'ops_rigging_gear_db',
   'ops_hydro_drivers_db',
-  'ops_calibration_eq_db'
+  'ops_calibration_eq_db',
+  'ops_cistern_pins_db',
+  'ehs_alcohol_drug_db',
+  'ehs_emergency_plans',
+  'ai_general_camera_history'
 ];
 
 
@@ -753,87 +759,197 @@ export const SYNC_VALUES: string[] = [
 ];
 
 /**
- *Al iniciar sesión: descarga todo desde Firestore → localStorage (respetando cambios locales pendientes).
+ * Aplica un documento individual descargado de users/{uid}/data/{key} al localStorage.
+ * Retorna true si hubo un cambio real respecto al valor local actual.
+ */
+function applyCloudDocToLocal(
+  key: string,
+  rawData: Record<string, unknown>,
+  dirtyKeys: string[],
+  fromCache: boolean
+): boolean {
+  if (!rawData || typeof rawData !== 'object') return false;
+
+  // Caso especial: firma y sello (fusiona nube + local para no perder trazos válidos)
+  if (key === 'signatureStampData') {
+    const localRaw = localStorage.getItem('signatureStampData');
+    const localParsed = localRaw ? safeJsonParse<any>(localRaw, null) : null;
+    const cloudSig =
+      typeof rawData.signature === 'string' && rawData.signature.length > 3500
+        ? rawData.signature
+        : null;
+    const localSig =
+      typeof localParsed?.signature === 'string' && localParsed.signature.length > 3500
+        ? localParsed.signature
+        : null;
+    const cloudStamp =
+      typeof rawData.stamp === 'string' &&
+      rawData.stamp.length > 150 &&
+      rawData.stamp.length !== 3058
+        ? rawData.stamp
+        : null;
+    const localStamp =
+      typeof localParsed?.stamp === 'string' &&
+      localParsed.stamp.length > 150 &&
+      localParsed.stamp.length !== 3058
+        ? localParsed.stamp
+        : null;
+    const merged = {
+      signature: cloudSig || localSig || null,
+      stamp: cloudStamp || localStamp || null
+    };
+    const nextStr = JSON.stringify(merged);
+    if (localRaw !== nextStr) {
+      try {
+        localStorage.setItem(key, nextStr);
+        if (merged.signature) {
+          localStorage.setItem('capturedSignature', merged.signature);
+        }
+        removeFromDirty('signatureStampData');
+        window.dispatchEvent(new Event('signatureStampUpdated'));
+        return true;
+      } catch (e) {
+        console.warn(`[cloudSync] Fallo setItem en ${key}:`, e);
+      }
+    }
+    return false;
+  }
+
+  if (dirtyKeys.includes(key)) return false;
+
+  // 1. Colección (documento con campo `items: [...]`)
+  if (Array.isArray(rawData.items)) {
+    const items = rawData.items;
+    const localRaw = localStorage.getItem(key);
+    const localArr = safeJsonParse<unknown[]>(localRaw, []);
+    // Nunca pisar datos locales existentes con un array vacío proveniente solo de caché offline
+    if (fromCache && items.length === 0 && localArr.length > 0) return false;
+    const nextStr = JSON.stringify(items);
+    if (localRaw !== nextStr) {
+      try {
+        localStorage.setItem(key, nextStr);
+        return true;
+      } catch (e) {
+        console.warn(`[cloudSync] Fallo setItem colección ${key}:`, e);
+      }
+    }
+    return false;
+  }
+
+  // 2. Valor simple (SYNC_VALUES o documento con `{ value, updatedAt }`)
+  if (SYNC_VALUES.includes(key) || ('value' in rawData && Object.keys(rawData).filter(k => k !== 'updatedAt').length === 1)) {
+    let val = rawData.value;
+    if (val === null || val === undefined) return false;
+    if (typeof val === 'object' && val !== null && 'value' in (val as Record<string, unknown>)) {
+      val = (val as Record<string, unknown>).value;
+    }
+    const strVal = String(val);
+    if (localStorage.getItem(key) !== strVal) {
+      try {
+        localStorage.setItem(key, strVal);
+        return true;
+      } catch (e) {
+        console.warn(`[cloudSync] Fallo setItem valor ${key}:`, e);
+      }
+    }
+    return false;
+  }
+
+  // 3. Documento objeto (personalData, subscriptionData, ehs_corporate_branding, etc.)
+  const { updatedAt: _u, ...rest } = rawData;
+  if (Object.keys(rest).length === 0) return false;
+  const nextStr = JSON.stringify(rest);
+  if (localStorage.getItem(key) !== nextStr) {
+    try {
+      localStorage.setItem(key, nextStr);
+      return true;
+    } catch (e) {
+      console.warn(`[cloudSync] Fallo setItem doc ${key}:`, e);
+    }
+  }
+  return false;
+}
+
+/**
+ * Al iniciar sesión: descarga TODOS los documentos de users/{uid}/data en UNA sola consulta
+ * (rápido, sin perder colecciones nuevas y priorizando documentos livianos antes de fotos pesadas).
  */
 export async function pullAllFromCloud(uid: string): Promise<void> {
   if (!uid) return;
   const dirtyKeys = getDirtyKeys();
-  
-  for (const key of SYNC_COLLECTIONS) {
-    if (dirtyKeys.includes(key)) continue;
-    const items = await loadCollection(uid, key);
-    if (items.length > 0) {
-      try {
-        localStorage.setItem(key, JSON.stringify(items));
-      } catch (e) {
-        console.warn(`[cloudSync] Fallo pull setItem en ${key}:`, e);
-      }
-    }
-  }
-  
-  for (const key of SYNC_DOCUMENTS) {
-    const data = await loadDocument(uid, key);
-    if (data && Object.keys(data).length > 0) {
-      try {
-        if (key === 'signatureStampData') {
-          const localRaw = localStorage.getItem('signatureStampData');
-          const localParsed = localRaw ? safeJsonParse<any>(localRaw, null) : null;
-          const cloudSig =
-            typeof (data as any).signature === 'string' && (data as any).signature.length > 3500
-              ? (data as any).signature
-              : null;
-          const localSig =
-            typeof localParsed?.signature === 'string' && localParsed.signature.length > 3500
-              ? localParsed.signature
-              : null;
-          const cloudStamp =
-            typeof (data as any).stamp === 'string' &&
-            (data as any).stamp.length > 150 &&
-            (data as any).stamp.length !== 3058
-              ? (data as any).stamp
-              : null;
-          const localStamp =
-            typeof localParsed?.stamp === 'string' &&
-            localParsed.stamp.length > 150 &&
-            localParsed.stamp.length !== 3058
-              ? localParsed.stamp
-              : null;
-          const merged = {
-            signature: cloudSig || localSig || null,
-            stamp: cloudStamp || localStamp || null
-          };
-          localStorage.setItem(key, JSON.stringify(merged));
-          if (merged.signature) {
-            localStorage.setItem('capturedSignature', merged.signature);
-          }
-          removeFromDirty('signatureStampData');
-          window.dispatchEvent(new Event('signatureStampUpdated'));
-          continue;
-        }
-        if (dirtyKeys.includes(key)) continue;
-        localStorage.setItem(key, JSON.stringify(data));
-      } catch (e) {
-        console.warn(`[cloudSync] Fallo pull setItem en ${key}:`, e);
-      }
-    }
-  }
 
-  for (const key of SYNC_VALUES) {
-    if (dirtyKeys.includes(key)) continue;
-    const val = await getValue(uid, key);
-    if (val !== null && val !== undefined) {
-      let strVal = String(val);
-      // Si por versiones previas vino envuelto en { value: "..." }, desenvolverlo
-      if (typeof val === 'object' && val !== null && 'value' in (val as Record<string, unknown>)) {
-        strVal = String((val as Record<string, unknown>).value);
-      }
+  try {
+    const colRef = collection(db, 'users', uid, 'data');
+    const snap = await getDocs(colRef);
+
+    // Ordenar por tamaño ascendente para que datos críticos (ATS, coordenadas, perfil, reportes)
+    // siempre entren en localStorage incluso si alguna colección con fotos roza la cuota de 5 MB.
+    const entries = snap.docs.map((d) => {
+      const data = d.data() as Record<string, unknown>;
+      let size = 0;
       try {
-        localStorage.setItem(key, strVal);
-      } catch (e) {
-        console.warn(`[cloudSync] Fallo pull setItem en ${key}:`, e);
+        size = JSON.stringify(data).length;
+      } catch {
+        size = 0;
       }
+      return { key: d.id, data, size };
+    });
+    entries.sort((a, b) => a.size - b.size);
+
+    for (const entry of entries) {
+      applyCloudDocToLocal(entry.key, entry.data, dirtyKeys, snap.metadata.fromCache);
     }
+  } catch (error) {
+    console.warn('[cloudSync] Error en pullAllFromCloud (getDocs):', (error as Error).message);
   }
+}
+
+/**
+ * Listener unificado en tiempo real sobre toda la subcolección users/{uid}/data.
+ * Reemplaza 68 listeners individuales por 1 sola suscripción eficiente y segura.
+ */
+export function listenToAllUserData(
+  uid: string,
+  onChanged: () => void
+): Unsubscribe {
+  if (!uid) return () => {};
+
+  const colRef = collection(db, 'users', uid, 'data');
+  return onSnapshot(
+    colRef,
+    (snap: QuerySnapshot) => {
+      // Ignorar snapshots vacíos que vienen de caché offline sin haber recibido respuesta del servidor
+      if (snap.metadata.fromCache && snap.empty) return;
+
+      const dirtyKeys = getDirtyKeys();
+      let changed = false;
+
+      const entries = snap.docs.map((d) => {
+        const data = d.data() as Record<string, unknown>;
+        let size = 0;
+        try {
+          size = JSON.stringify(data).length;
+        } catch {
+          size = 0;
+        }
+        return { key: d.id, data, size };
+      });
+      entries.sort((a, b) => a.size - b.size);
+
+      for (const entry of entries) {
+        if (applyCloudDocToLocal(entry.key, entry.data, dirtyKeys, snap.metadata.fromCache)) {
+          changed = true;
+        }
+      }
+
+      if (changed) {
+        onChanged();
+      }
+    },
+    (err) => {
+      console.warn('[cloudSync] Error en listenToAllUserData:', err.message);
+    }
+  );
 }
 
 /**

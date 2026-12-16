@@ -226,7 +226,7 @@ export default function AiReportPdfGenerator({
   return (
     <div
       id="pdf-content"
-      className="card report-print ai-camera-pdf-root bg-white text-slate-900 box-border"
+      className="card report-print pdf-container print-area ai-camera-pdf-root bg-white text-slate-900 box-border"
       style={{
         width: '100%',
         maxWidth: '210mm',
@@ -236,7 +236,8 @@ export default function AiReportPdfGenerator({
         color: '#0f172a',
         fontFamily: "'Inter', 'Segoe UI', Arial, sans-serif",
         boxShadow: 'none',
-        border: 'none'
+        border: 'none',
+        overflow: 'hidden'
       }}
     >
       <style type="text/css" media="print">{`
@@ -245,6 +246,21 @@ export default function AiReportPdfGenerator({
         .ai-camera-pdf-root, .ai-camera-pdf-root * {
           -webkit-print-color-adjust: exact !important;
           print-color-adjust: exact !important;
+          box-sizing: border-box !important;
+        }
+        .ai-camera-pdf-root table {
+          width: 100% !important;
+          min-width: 0 !important;
+          max-width: 100% !important;
+          table-layout: fixed !important;
+          border-collapse: collapse !important;
+        }
+        .ai-camera-pdf-root th,
+        .ai-camera-pdf-root td {
+          word-wrap: break-word !important;
+          overflow-wrap: break-word !important;
+          word-break: break-word !important;
+          white-space: normal !important;
         }
         .no-break, .pdf-signatures-wrapper, .pdf-brand-container {
           page-break-inside: avoid !important;
@@ -327,11 +343,11 @@ export default function AiReportPdfGenerator({
             >
               {isGeneralRisks
                 ? isCompliant
-                  ? '✓ ENTORNO OPERATIVO CONFORME — SIN DESVÍOS CRÍTICOS EVIDENTES'
-                  : `⚠️ CONDICIÓN INSEGURA DETECTADA (${totalFindings} HALLAZGO/S)`
+                  ? 'ENTORNO OPERATIVO CONFORME — SIN DESVÍOS CRÍTICOS EVIDENTES'
+                  : `CONDICIÓN INSEGURA DETECTADA (${totalFindings} HALLAZGO/S)`
                 : isCompliant
-                ? '✓ CUMPLIMIENTO DE EPP CONFORME A NORMATIVA VIGENTE'
-                : '⚠️ INCUMPLIMIENTO DE EPP — REQUIERE REGULARIZACIÓN INMEDIATA'}
+                ? 'CUMPLIMIENTO DE EPP CONFORME A NORMATIVA VIGENTE'
+                : 'INCUMPLIMIENTO DE EPP — REQUIERE REGULARIZACIÓN INMEDIATA'}
             </div>
           </div>
 
@@ -412,7 +428,7 @@ export default function AiReportPdfGenerator({
         >
           I. IDENTIFICACIÓN DEL ESTABLECIMIENTO Y TRAZABILIDAD DEL ESCANEO
         </div>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.71rem', border: '1px solid #cbd5e1' }}>
+        <table style={{ width: '100%', minWidth: 0, maxWidth: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', fontSize: '0.7rem', border: '1px solid #cbd5e1' }}>
           <tbody>
             <tr>
               <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 800, color: '#475569', width: '18%' }}>
@@ -611,7 +627,7 @@ export default function AiReportPdfGenerator({
               >
                 {isCompliant
                   ? 'MEDIDA DE MANTENIMIENTO PREVENTIVO'
-                  : '⚠️ ACCIÓN CORRECTIVA INMEDIATA (PLAZO: INMEDIATO / < 24 HS)'}
+                  : 'ACCIÓN CORRECTIVA INMEDIATA (PLAZO: INMEDIATO / < 24 HS)'}
               </div>
               <p style={{ margin: 0, fontSize: '0.72rem', fontWeight: 700, color: isCompliant ? '#14532d' : '#881337', lineHeight: 1.4 }}>
                 {immediateActionText}
@@ -660,14 +676,14 @@ export default function AiReportPdfGenerator({
         </div>
 
         {!isGeneralRisks ? (
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.67rem', border: '1px solid #cbd5e1' }}>
+          <table style={{ width: '100%', minWidth: 0, maxWidth: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', fontSize: '0.66rem', border: '1px solid #cbd5e1' }}>
             <thead>
               <tr style={{ backgroundColor: '#f1f5f9', color: '#1e293b', textAlign: 'left' }}>
-                <th style={{ padding: '5px 7px', border: '1px solid #cbd5e1', width: '9%', fontWeight: 900 }}>CÓD.</th>
-                <th style={{ padding: '5px 7px', border: '1px solid #cbd5e1', width: '25%', fontWeight: 900 }}>ELEMENTO DE PROTECCIÓN (EPP)</th>
-                <th style={{ padding: '5px 7px', border: '1px solid #cbd5e1', width: '17%', fontWeight: 900 }}>CERTIFICACIÓN / IRAM</th>
-                <th style={{ padding: '5px 7px', border: '1px solid #cbd5e1', width: '14%', fontWeight: 900, textAlign: 'center' }}>ESTADO IA</th>
-                <th style={{ padding: '5px 7px', border: '1px solid #cbd5e1', width: '35%', fontWeight: 900 }}>PRESCRIPCIÓN TÉCNICA / ACCIÓN</th>
+                <th style={{ padding: '5px 6px', border: '1px solid #cbd5e1', width: '9%', fontWeight: 900 }}>CÓD.</th>
+                <th style={{ padding: '5px 6px', border: '1px solid #cbd5e1', width: '25%', fontWeight: 900 }}>ELEMENTO DE PROTECCIÓN (EPP)</th>
+                <th style={{ padding: '5px 6px', border: '1px solid #cbd5e1', width: '18%', fontWeight: 900 }}>CERTIFICACIÓN / IRAM</th>
+                <th style={{ padding: '5px 6px', border: '1px solid #cbd5e1', width: '14%', fontWeight: 900, textAlign: 'center' }}>ESTADO IA</th>
+                <th style={{ padding: '5px 6px', border: '1px solid #cbd5e1', width: '34%', fontWeight: 900 }}>PRESCRIPCIÓN TÉCNICA / ACCIÓN</th>
               </tr>
             </thead>
             <tbody>
@@ -696,7 +712,7 @@ export default function AiReportPdfGenerator({
                         border: `1px solid ${item.pass ? '#86efac' : item.required ? '#fca5a5' : '#fde68a'}`
                       }}
                     >
-                      {item.pass ? '✓ CUMPLE' : item.required ? '✕ FALTA EPP' : 'VERIFICAR'}
+                      {item.pass ? 'CUMPLE' : item.required ? 'FALTA EPP' : 'VERIFICAR'}
                     </span>
                   </td>
                   <td style={{ padding: '5px 7px', border: '1px solid #cbd5e1', color: '#1e293b', lineHeight: 1.35 }}>
@@ -707,7 +723,7 @@ export default function AiReportPdfGenerator({
             </tbody>
           </table>
         ) : (
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.68rem', border: '1px solid #cbd5e1' }}>
+          <table style={{ width: '100%', minWidth: 0, maxWidth: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', fontSize: '0.67rem', border: '1px solid #cbd5e1' }}>
             <thead>
               <tr style={{ backgroundColor: '#f1f5f9', color: '#1e293b', textAlign: 'left' }}>
                 <th style={{ padding: '5px 6px', border: '1px solid #cbd5e1', width: '6%', textAlign: 'center', fontWeight: 900 }}>N°</th>
@@ -864,36 +880,54 @@ export default function AiReportPdfGenerator({
       </div>
 
       {/* 7. FIRMAS Y SELLO PROFESIONAL */}
-      <PdfSignatures
-        data={{
-          ...data,
-          professionalSignature: signature?.signature || data.professionalSignature,
-          professionalStamp: signature?.stamp || data.professionalStamp,
-          professionalName: profName,
-          professionalLicense: profLicense
-        }}
-        box1={
-          showSignatures.operator !== false
-            ? {
-                title: isGeneralRisks ? 'RESPONSABLE DEL SECTOR' : 'TRABAJADOR / OPERADOR',
-                subtitle: 'Notificado · Firma y Aclaración',
-                signatureUrl: null,
-                isProfessional: false
-              }
-            : null
-        }
-        box3={
-          showSignatures.supervisor !== false
-            ? {
-                title: 'SUPERVISOR / EMPLEADOR',
-                subtitle: 'Toma de Conocimiento',
-                signatureUrl: null,
-                isProfessional: false
-              }
-            : null
-        }
-        box2={showSignatures.professional !== false ? undefined : null}
-      />
+      {(showSignatures.operator !== false ||
+        showSignatures.supervisor !== false ||
+        showSignatures.professional !== false) && (
+        <PdfSignatures
+          hideFooter={true}
+          data={{
+            ...data,
+            operatorSignature: data.operatorSignature || null,
+            supervisorSignature: data.supervisorSignature || data.capatazSignature || null,
+            professionalSignature: signature?.signature || data.professionalSignature,
+            professionalStamp: signature?.stamp || data.professionalStamp,
+            professionalName: profName,
+            professionalLicense: profLicense
+          }}
+          box1={
+            showSignatures.operator !== false
+              ? {
+                  title: isGeneralRisks ? 'RESPONSABLE DEL SECTOR' : 'TRABAJADOR / OPERADOR',
+                  subtitle: (workerName || 'Notificado · Firma y Aclaración').toUpperCase(),
+                  signatureUrl: data.operatorSignature || null,
+                  isProfessional: false
+                }
+              : null
+          }
+          box2={
+            showSignatures.supervisor !== false
+              ? {
+                  title: 'SUPERVISOR / EMPLEADOR',
+                  subtitle: (data.supervisorName || 'Toma de Conocimiento').toUpperCase(),
+                  signatureUrl: data.supervisorSignature || data.capatazSignature || null,
+                  isProfessional: false
+                }
+              : null
+          }
+          box3={
+            showSignatures.professional !== false
+              ? {
+                  title: 'PROFESIONAL ACTUANTE',
+                  subtitle: (profName || 'Servicio de Higiene y Seguridad').toUpperCase(),
+                  signatureUrl: signature?.signature || data.professionalSignature || null,
+                  stampUrl: signature?.stamp || data.professionalStamp || null,
+                  isProfessional: true,
+                  license: profLicense
+                }
+              : null
+          }
+        />
+      )}
 
       <PdfBrandingFooter />
     </div>

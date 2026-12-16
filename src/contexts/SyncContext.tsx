@@ -8,12 +8,7 @@ import {
   getDirtyKeys,
   saveCollection,
   saveDocument,
-  SYNC_COLLECTIONS,
-  SYNC_DOCUMENTS,
-  SYNC_VALUES,
-  listenToCollection,
-  listenToDocument,
-  listenToValue
+  listenToAllUserData
 } from '../services/cloudSync';
 
 export interface SyncActionsType {
@@ -131,132 +126,14 @@ export const SyncProvider: React.FC<SyncProviderProps> = ({ children }) => {
     syncOnLogin();
   }, [currentUser?.uid]);
 
-  // Escucha cambios en tiempo real desde otros dispositivos
+  // Escucha cambios en tiempo real desde otros dispositivos (1 sola suscripción unificada)
   useEffect(() => {
-    if (!currentUser) return;
-    const unsubscribes: (() => void)[] = [];
-
-    SYNC_COLLECTIONS.forEach(key => {
-      const unsub = listenToCollection(currentUser.uid, key, (items: unknown[]) => {
-        // Ignorar snapshots si tenemos datos sucios locales pendientes de subir
-        if (getDirtyKeys().includes(key)) return;
-
-        let local: unknown[] = [];
-        try {
-          const raw = localStorage.getItem(key);
-          local = safeJsonParse<unknown[]>(raw, []);
-        } catch {
-          local = [];
-        }
-
-        if (JSON.stringify(local) !== JSON.stringify(items)) {
-          try {
-            localStorage.setItem(key, JSON.stringify(items));
-          } catch (e) {
-            console.warn(`[SyncContext] Fallo setItem listener en ${key}:`, e);
-          }
-          setSyncPulse(p => p + 1);
-          window.dispatchEvent(new Event('storage'));
-        }
-      });
-      unsubscribes.push(unsub);
+    if (!currentUser?.uid) return;
+    const unsub = listenToAllUserData(currentUser.uid, () => {
+      setSyncPulse(p => p + 1);
+      window.dispatchEvent(new Event('storage'));
     });
-
-    SYNC_DOCUMENTS.forEach(key => {
-      const unsub = listenToDocument(currentUser.uid, key, (data: any) => {
-        let local: any = null;
-        try {
-          const raw = localStorage.getItem(key);
-          local = safeJsonParse<any>(raw, null);
-        } catch {
-          local = null;
-        }
-
-        if (key === 'signatureStampData') {
-          const cloudSig =
-            typeof data?.signature === 'string' && data.signature.length > 3500
-              ? data.signature
-              : null;
-          const localSig =
-            typeof local?.signature === 'string' && local.signature.length > 3500
-              ? local.signature
-              : null;
-          const cloudStamp =
-            typeof data?.stamp === 'string' &&
-            data.stamp.length > 150 &&
-            data.stamp.length !== 3058
-              ? data.stamp
-              : null;
-          const localStamp =
-            typeof local?.stamp === 'string' &&
-            local.stamp.length > 150 &&
-            local.stamp.length !== 3058
-              ? local.stamp
-              : null;
-          const merged = {
-            signature: cloudSig || localSig || null,
-            stamp: cloudStamp || localStamp || null
-          };
-          if (JSON.stringify(local) !== JSON.stringify(merged)) {
-            try {
-              localStorage.setItem(key, JSON.stringify(merged));
-              if (merged.signature) {
-                localStorage.setItem('capturedSignature', merged.signature);
-              }
-            } catch (e) {
-              console.warn(`[SyncContext] Fallo setItem listener doc en ${key}:`, e);
-            }
-            setSyncPulse(p => p + 1);
-            window.dispatchEvent(new Event('signatureStampUpdated'));
-            window.dispatchEvent(new Event('storage'));
-          }
-          return;
-        }
-
-        if (getDirtyKeys().includes(key)) return;
-
-        if (JSON.stringify(local) !== JSON.stringify(data)) {
-          try {
-            if (data) localStorage.setItem(key, JSON.stringify(data));
-            else localStorage.removeItem(key);
-          } catch (e) {
-            console.warn(`[SyncContext] Fallo setItem listener doc en ${key}:`, e);
-          }
-          setSyncPulse(p => p + 1);
-          window.dispatchEvent(new Event('storage'));
-        }
-      });
-      unsubscribes.push(unsub);
-    });
-
-    SYNC_VALUES.forEach(key => {
-      const unsub = listenToValue(currentUser.uid, key, (val: any) => {
-        if (getDirtyKeys().includes(key)) return;
-
-        const local = localStorage.getItem(key);
-        let incoming: string | null = null;
-        if (val !== null && val !== undefined) {
-          if (typeof val === 'object' && 'value' in val) {
-            incoming = String(val.value);
-          } else {
-            incoming = String(val);
-          }
-        }
-
-        if (local !== incoming) {
-          try {
-            if (incoming !== null) localStorage.setItem(key, incoming);
-            else localStorage.removeItem(key);
-          } catch (e) {
-            console.warn(`[SyncContext] Fallo setItem listener val en ${key}:`, e);
-          }
-          setSyncPulse(p => p + 1);
-        }
-      });
-      unsubscribes.push(unsub);
-    });
-
-    return () => unsubscribes.forEach(u => u());
+    return () => unsub();
   }, [currentUser?.uid]);
 
   const uid = currentUser?.uid ?? null;
