@@ -34,7 +34,7 @@ import {
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useSync } from '../contexts/SyncContext';
 import AnimatedPage from '../components/AnimatedPage';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
 import { toast } from 'react-hot-toast';
 
 const MONTHS = [
@@ -716,405 +716,194 @@ export default function SafetyCalendar(): React.ReactElement | null {
 
   return (
     <AnimatedPage>
-      <div
-        className="container min-h-[100vh] flex flex-col px-3 sm:px-4"
-        style={{ paddingTop: '7.25rem', paddingBottom: '6.5rem' }}
-      >
-        {/* Encabezado Principal con Contraste Garantizado */}
-        <PremiumHeader
+      <div className="container max-w-7xl mx-auto min-h-[100vh] flex flex-col px-4 sm:px-6 pt-2 pb-24">
+        <ModuleHeader
+          breadcrumbs={[
+            { label: 'Inicio', to: '/' },
+            { label: 'Calendario H&S' }
+          ]}
           title="Calendario Anual y Agenda H&S"
-          subtitle="Planificación preventiva de inspecciones, capacitaciones, simulacros y vencimientos legales sincronizados"
-          badge="ISO 45001 · Planificación Anual H&S"
-          icon={<CalendarDays size={36} color="#ffffff" />}
-          gradient="linear-gradient(135deg, #1e40af 0%, #2563eb 50%, #4f46e5 100%)"
+          subtitle="ISO 45001 · Planificación preventiva de inspecciones, capacitaciones, simulacros y vencimientos legales"
+          action={
+            <button
+              type="button"
+              onClick={() => openCreateModal()}
+              style={{ boxShadow: 'none' }}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none rounded-md font-bold text-xs cursor-pointer transition-colors whitespace-nowrap"
+            >
+              <Plus size={16} strokeWidth={2.5} /> Nuevo Evento
+            </button>
+          }
         />
 
-        {/* Tarjetas KPI de Resumen */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-4 mt-5">
-          <div
+        {/* 4 Tarjetas KPI uniformes */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+          <button
+            type="button"
             onClick={() => setActiveFilter(null)}
             style={{
-              padding: '0.85rem 1rem',
-              borderRadius: '18px',
-              background: !activeFilter ? 'rgba(37, 99, 235, 0.12)' : 'var(--color-surface)',
-              border: !activeFilter ? '2px solid #2563eb' : '1px solid var(--color-border)',
-              boxShadow: 'var(--shadow-sm)',
-              cursor: 'pointer'
+              boxShadow: 'none',
+              borderColor: !activeFilter ? '#F59E0B' : 'var(--color-border)'
             }}
+            className="text-left p-4 rounded-lg border bg-[var(--color-surface)] hover:border-[#F59E0B] transition-colors cursor-pointer"
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#2563eb', marginBottom: '6px' }}>
-              <span style={{ fontSize: '0.68rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.4px' }}>
-                Total Agenda
-              </span>
-              <CalendarIcon size={18} />
+            <div className="flex items-center gap-2 mb-1.5">
+              <span className="inline-block w-2 h-2 rounded-full bg-slate-500" />
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Total Agenda</span>
             </div>
-            <div style={{ fontSize: '1.45rem', fontWeight: 900, color: 'var(--color-text)', lineHeight: 1.1 }}>
-              {metrics.total}
+            <div className="text-2xl font-bold text-[var(--color-text)]">{metrics.total}</div>
+            <div className="text-xs text-[var(--color-text-muted)] mt-1">Eventos manuales y automáticos</div>
+          </button>
+
+          <div className="p-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)]">
+            <div className="flex items-center gap-2 mb-1.5">
+              <span className="inline-block w-2 h-2 rounded-full bg-[#F59E0B]" />
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">En {MONTHS[currentMonth]}</span>
             </div>
-            <span style={{ fontSize: '0.68rem', fontWeight: 600, color: 'var(--color-text-muted)' }}>
-              Eventos manuales y automáticos
-            </span>
+            <div className="text-2xl font-bold text-[var(--color-text)]">{metrics.thisMonth}</div>
+            <div className="text-xs text-[var(--color-text-muted)] mt-1">Compromisos de este mes</div>
           </div>
 
-          <div
-            style={{
-              padding: '0.85rem 1rem',
-              borderRadius: '18px',
-              background: 'var(--color-surface)',
-              border: '1px solid var(--color-border)',
-              boxShadow: 'var(--shadow-sm)'
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#6366f1', marginBottom: '6px' }}>
-              <span style={{ fontSize: '0.68rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.4px' }}>
-                En {MONTHS[currentMonth]}
-              </span>
-              <CalendarDays size={18} />
+          <div className="p-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)]">
+            <div className="flex items-center gap-2 mb-1.5">
+              <span className="inline-block w-2 h-2 rounded-full bg-[#d97706]" />
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Próximos 7 Días</span>
             </div>
-            <div style={{ fontSize: '1.45rem', fontWeight: 900, color: '#6366f1', lineHeight: 1.1 }}>
-              {metrics.thisMonth}
-            </div>
-            <span style={{ fontSize: '0.68rem', fontWeight: 600, color: 'var(--color-text-muted)' }}>
-              Compromisos de este mes
-            </span>
+            <div className="text-2xl font-bold text-[#d97706]">{metrics.urgent7Days}</div>
+            <div className="text-xs text-[var(--color-text-muted)] mt-1">Atención prioritaria</div>
           </div>
 
-          <div
-            style={{
-              padding: '0.85rem 1rem',
-              borderRadius: '18px',
-              background: 'var(--color-surface)',
-              border: '1px solid var(--color-border)',
-              boxShadow: 'var(--shadow-sm)'
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#d97706', marginBottom: '6px' }}>
-              <span style={{ fontSize: '0.68rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.4px' }}>
-                Próximos 7 Días
-              </span>
-              <BellDot size={18} />
-            </div>
-            <div style={{ fontSize: '1.45rem', fontWeight: 900, color: '#d97706', lineHeight: 1.1 }}>
-              {metrics.urgent7Days}
-            </div>
-            <span style={{ fontSize: '0.68rem', fontWeight: 600, color: 'var(--color-text-muted)' }}>
-              Atención prioritaria
-            </span>
-          </div>
-
-          <div
+          <button
+            type="button"
             onClick={() => setActiveFilter('Legal')}
             style={{
-              padding: '0.85rem 1rem',
-              borderRadius: '18px',
-              background: activeFilter === 'Legal' ? 'rgba(220, 38, 38, 0.12)' : 'var(--color-surface)',
-              border: activeFilter === 'Legal' ? '2px solid #dc2626' : '1px solid var(--color-border)',
-              boxShadow: 'var(--shadow-sm)',
-              cursor: 'pointer'
+              boxShadow: 'none',
+              borderColor: activeFilter === 'Legal' ? '#dc2626' : 'var(--color-border)'
             }}
+            className="text-left p-4 rounded-lg border bg-[var(--color-surface)] hover:border-[#dc2626] transition-colors cursor-pointer"
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#dc2626', marginBottom: '6px' }}>
-              <span style={{ fontSize: '0.68rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.4px' }}>
-                Vencidos / Legales
-              </span>
-              <AlertTriangle size={18} />
+            <div className="flex items-center gap-2 mb-1.5">
+              <span className="inline-block w-2 h-2 rounded-full bg-[#dc2626]" />
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Vencidos / Legales</span>
             </div>
-            <div style={{ fontSize: '1.45rem', fontWeight: 900, color: '#dc2626', lineHeight: 1.1 }}>
-              {metrics.overdue}
-            </div>
-            <span style={{ fontSize: '0.68rem', fontWeight: 600, color: 'var(--color-text-muted)' }}>
-              Requieren regularización
-            </span>
-          </div>
+            <div className="text-2xl font-bold text-[#dc2626]">{metrics.overdue}</div>
+            <div className="text-xs text-[var(--color-text-muted)] mt-1">Requieren regularización</div>
+          </button>
         </div>
 
-        {/* Barra de Control del Calendario (Navegación de Mes, Buscador, Vista y Botones de Acción) */}
-        <div
-          style={{
-            marginTop: '1.25rem',
-            padding: '1rem',
-            borderRadius: '20px',
-            background: 'var(--color-surface)',
-            border: '1px solid var(--color-border)',
-            boxShadow: 'var(--shadow-sm)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '14px'
-          }}
-        >
+        {/* Barra de Control del Calendario */}
+        <div className="p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] flex flex-col gap-3">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            {/* Título del Mes Activo + Controles Anterior / Hoy / Siguiente */}
+            {/* Mes activo + Anterior / HOY / Siguiente */}
             <div className="flex items-center justify-between sm:justify-start flex-wrap gap-3 w-full lg:w-auto">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div
-                  style={{
-                    width: '40px',
-                    height: '40px',
-                    borderRadius: '12px',
-                    background: 'linear-gradient(135deg, #2563eb, #4f46e5)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: '#ffffff',
-                    boxShadow: '0 4px 12px rgba(37, 99, 235, 0.3)',
-                    flexShrink: 0
-                  }}
-                >
-                  <CalendarIcon size={20} color="#ffffff" />
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] flex items-center justify-center text-[var(--color-text)] shrink-0">
+                  <CalendarIcon size={17} />
                 </div>
                 <div>
-                  <h2
-                    style={{
-                      margin: 0,
-                      fontSize: '1.2rem',
-                      fontWeight: 900,
-                      color: 'var(--color-text)',
-                      letterSpacing: '-0.02em',
-                      lineHeight: 1.15
-                    }}
-                  >
-                    {MONTHS[currentMonth]}{' '}
-                    <span style={{ color: '#2563eb' }}>{currentYear}</span>
+                  <h2 className="m-0 text-base font-bold text-[var(--color-text)] leading-tight">
+                    {MONTHS[currentMonth]} <span className="font-mono text-[#F59E0B]">{currentYear}</span>
                   </h2>
-                  <span style={{ fontSize: '0.73rem', fontWeight: 700, color: 'var(--color-text-muted)' }}>
+                  <span className="font-mono text-[11px] text-[var(--color-text-muted)]">
                     {allEvents.length} evento{allEvents.length !== 1 ? 's' : ''} visible{allEvents.length !== 1 ? 's' : ''}
                   </span>
                 </div>
               </div>
 
-              {/* Botonera Mes Anterior / HOY / Mes Siguiente */}
-              <div
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  padding: '4px',
-                  borderRadius: '12px',
-                  background: 'var(--color-background)',
-                  border: '1px solid var(--color-border)'
-                }}
-              >
+              <div className="inline-flex items-center gap-1 p-0.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)]">
                 <button
                   type="button"
                   onClick={prevMonth}
                   title="Mes anterior"
-                  style={{
-                    backgroundColor: '#2563eb',
-                    color: '#ffffff',
-                    border: 'none',
-                    borderRadius: '8px',
-                    width: '34px',
-                    height: '34px',
-                    padding: 0,
-                    minHeight: 'unset',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer'
-                  }}
+                  style={{ boxShadow: 'none', padding: 0, width: '32px', height: '32px' }}
+                  className="bg-transparent hover:bg-[var(--color-surface)] text-[var(--color-text)] border-none rounded flex items-center justify-center cursor-pointer transition-colors"
                 >
-                  <ChevronLeft size={18} color="#ffffff" />
+                  <ChevronLeft size={16} />
                 </button>
-
                 <button
                   type="button"
                   onClick={goToday}
-                  style={{
-                    background: 'linear-gradient(135deg, #059669, #0d9488)',
-                    color: '#ffffff',
-                    border: 'none',
-                    borderRadius: '8px',
-                    padding: '0 12px',
-                    height: '34px',
-                    minHeight: 'unset',
-                    fontSize: '0.75rem',
-                    fontWeight: 900,
-                    cursor: 'pointer',
-                    letterSpacing: '0.4px'
-                  }}
+                  style={{ boxShadow: 'none', padding: '0 0.65rem', height: '32px' }}
+                  className="bg-[var(--color-surface)] hover:border-[#F59E0B] text-[var(--color-text)] border border-[var(--color-border)] rounded font-mono text-[11px] font-bold cursor-pointer transition-colors"
                 >
                   HOY
                 </button>
-
                 <button
                   type="button"
                   onClick={nextMonth}
                   title="Mes siguiente"
-                  style={{
-                    backgroundColor: '#2563eb',
-                    color: '#ffffff',
-                    border: 'none',
-                    borderRadius: '8px',
-                    width: '34px',
-                    height: '34px',
-                    padding: 0,
-                    minHeight: 'unset',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer'
-                  }}
+                  style={{ boxShadow: 'none', padding: 0, width: '32px', height: '32px' }}
+                  className="bg-transparent hover:bg-[var(--color-surface)] text-[var(--color-text)] border-none rounded flex items-center justify-center cursor-pointer transition-colors"
                 >
-                  <ChevronRight size={18} color="#ffffff" />
+                  <ChevronRight size={16} />
                 </button>
               </div>
             </div>
 
-            {/* Controles Derecha: Buscador + Conmutador Mes/Lista + Exportar CSV + Nuevo Evento */}
-            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 w-full lg:w-auto">
-              {/* Buscador */}
-              <div className="relative w-full sm:w-56">
+            {/* Buscador + Vista Mes/Lista + CSV */}
+            <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+              <div className="relative flex-1 min-w-[200px] sm:w-56">
                 <Search
                   size={15}
-                  style={{
-                    position: 'absolute',
-                    left: '11px',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    color: '#64748b',
-                    pointerEvents: 'none'
-                  }}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]"
                 />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Buscar evento o sector..."
-                  style={{
-                    width: '100%',
-                    height: '38px',
-                    paddingLeft: '34px',
-                    paddingRight: searchQuery ? '30px' : '12px',
-                    paddingTop: '6px',
-                    paddingBottom: '6px',
-                    marginBottom: 0,
-                    borderRadius: '10px',
-                    background: 'var(--color-background)',
-                    border: '1px solid var(--color-border)',
-                    color: 'var(--color-text)',
-                    fontSize: '0.8rem',
-                    fontWeight: 600,
-                    boxSizing: 'border-box'
-                  }}
+                  style={{ paddingLeft: '2.25rem', paddingRight: searchQuery ? '2rem' : '0.75rem', marginBottom: 0, height: '38px' }}
+                  className="w-full rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] text-xs outline-none focus:border-[#F59E0B] transition-colors"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
-                    style={{
-                      position: 'absolute',
-                      right: '6px',
-                      top: '50%',
-                      transform: 'translateY(-50%)',
-                      background: 'transparent',
-                      border: 'none',
-                      padding: '4px',
-                      minHeight: 'unset',
-                      color: '#64748b',
-                      cursor: 'pointer',
-                      boxShadow: 'none'
-                    }}
+                    style={{ boxShadow: 'none', padding: '0.2rem' }}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 bg-transparent border-none text-[var(--color-text-muted)] hover:text-[var(--color-text)] cursor-pointer"
                   >
-                    <X size={14} />
+                    <X size={13} />
                   </button>
                 )}
               </div>
 
-              <div className="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto">
-                {/* Conmutador Vista Mes / Lista */}
-                <div
-                  style={{
-                    display: 'inline-flex',
-                    padding: '3px',
-                    borderRadius: '11px',
-                    background: 'var(--color-background)',
-                    border: '1px solid var(--color-border)'
-                  }}
-                  className="shrink-0"
-                >
-                  {(['month', 'list'] as const).map((v) => {
-                    const active = view === v;
-                    return (
-                      <button
-                        key={v}
-                        type="button"
-                        onClick={() => setView(v)}
-                        style={{
-                          background: active ? '#2563eb' : 'transparent',
-                          color: active ? '#ffffff' : 'var(--color-text-muted)',
-                          border: 'none',
-                          borderRadius: '8px',
-                          padding: '6px 10px',
-                          minHeight: 'unset',
-                          fontSize: '0.76rem',
-                          fontWeight: 800,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          cursor: 'pointer',
-                          boxShadow: active ? '0 2px 8px rgba(37, 99, 235, 0.3)' : 'none'
-                        }}
-                      >
-                        {v === 'month' ? <CalendarDays size={14} /> : <List size={14} />}
-                        <span>{v === 'month' ? 'Mes' : 'Lista'}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Botón Exportar CSV */}
-                <button
-                  type="button"
-                  onClick={handleExportCSV}
-                  style={{
-                    backgroundColor: '#0284c7',
-                    color: '#ffffff',
-                    border: 'none',
-                    borderRadius: '11px',
-                    padding: '9px 12px',
-                    minHeight: 'unset',
-                    fontSize: '0.78rem',
-                    fontWeight: 800,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '5px',
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 12px rgba(2, 132, 199, 0.3)'
-                  }}
-                  className="shrink-0"
-                  title="Exportar agenda anual a Excel / CSV"
-                >
-                  <FileSpreadsheet size={15} color="#ffffff" />
-                  <span>CSV</span>
-                </button>
-
-                {/* Botón Nuevo Evento */}
-                <button
-                  type="button"
-                  onClick={() => openCreateModal()}
-                  style={{
-                    background: 'linear-gradient(135deg, #059669, #0d9488)',
-                    color: '#ffffff',
-                    border: 'none',
-                    borderRadius: '11px',
-                    padding: '9px 14px',
-                    minHeight: 'unset',
-                    fontSize: '0.78rem',
-                    fontWeight: 900,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '5px',
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 14px rgba(5, 150, 105, 0.35)'
-                  }}
-                  className="flex-1 sm:flex-initial"
-                >
-                  <Plus size={16} strokeWidth={2.5} color="#ffffff" />
-                  <span>Nuevo Evento</span>
-                </button>
+              <div className="inline-flex p-0.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] shrink-0">
+                {(['month', 'list'] as const).map((v) => {
+                  const active = view === v;
+                  return (
+                    <button
+                      key={v}
+                      type="button"
+                      onClick={() => setView(v)}
+                      style={{
+                        boxShadow: 'none',
+                        backgroundColor: active ? '#F59E0B' : 'transparent',
+                        color: active ? '#0B0D10' : 'var(--color-text-muted)',
+                        border: 'none',
+                        padding: '5px 10px',
+                        borderRadius: '4px',
+                        fontSize: '0.75rem',
+                        fontWeight: active ? 700 : 600,
+                        cursor: 'pointer'
+                      }}
+                      className="inline-flex items-center gap-1"
+                    >
+                      {v === 'month' ? <CalendarDays size={13} /> : <List size={13} />}
+                      <span>{v === 'month' ? 'Mes' : 'Lista'}</span>
+                    </button>
+                  );
+                })}
               </div>
+
+              <button
+                type="button"
+                onClick={handleExportCSV}
+                style={{ boxShadow: 'none', height: '38px', padding: '0 0.8rem' }}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] hover:border-[#F59E0B] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors shrink-0"
+                title="Exportar agenda anual a Excel / CSV"
+              >
+                <FileSpreadsheet size={14} /> CSV
+              </button>
             </div>
           </div>
 
@@ -1133,9 +922,10 @@ export default function SafetyCalendar(): React.ReactElement | null {
               type="button"
               onClick={() => setActiveFilter(null)}
               style={{
-                background: !activeFilter ? '#2563eb' : 'var(--color-background)',
-                color: !activeFilter ? '#ffffff' : 'var(--color-text)',
-                border: !activeFilter ? '1px solid #2563eb' : '1px solid var(--color-border)',
+                background: !activeFilter ? '#F59E0B' : 'var(--color-background)',
+                color: !activeFilter ? '#0B0D10' : 'var(--color-text)',
+                border: !activeFilter ? '1px solid #F59E0B' : '1px solid var(--color-border)',
+                boxShadow: 'none',
                 padding: '6px 14px',
                 borderRadius: '999px',
                 fontSize: '0.75rem',
@@ -1190,15 +980,15 @@ export default function SafetyCalendar(): React.ReactElement | null {
 
         {/* Layout Principal en 2 Columnas en Desktop (8 Cols Calendario/Lista + 4 Cols Panel Lateral) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6 items-start">
-          {/* 🗓️ COLUMNA IZQUIERDA (8 cols): Grilla Mensual o Vista de Lista */}
-          <div className="lg:col-span-8">
+          {/* COLUMNA IZQUIERDA (8 cols): Grilla Mensual o Vista de Lista */}
+          <div className="lg:col-span-8 min-w-0">
             <div
               style={{
                 background: 'var(--color-surface)',
                 border: '1px solid var(--color-border)',
-                borderRadius: '22px',
+                borderRadius: '10px',
                 overflow: 'hidden',
-                boxShadow: 'var(--shadow-md)'
+                boxShadow: 'none'
               }}
             >
               {view === 'month' ? (
@@ -1207,7 +997,7 @@ export default function SafetyCalendar(): React.ReactElement | null {
                   <div
                     style={{
                       display: 'grid',
-                      gridTemplateColumns: 'repeat(7, 1fr)',
+                      gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
                       width: '100%',
                       borderBottom: '1px solid var(--color-border)',
                       background: 'var(--color-background)'
@@ -1219,11 +1009,13 @@ export default function SafetyCalendar(): React.ReactElement | null {
                         style={{
                           textAlign: 'center',
                           padding: '10px 4px',
-                          fontSize: '0.72rem',
-                          fontWeight: 900,
-                          color: i === 0 || i === 6 ? '#64748b' : 'var(--color-text)',
+                          fontSize: '0.7rem',
+                          fontWeight: 800,
+                          color: i === 0 || i === 6 ? 'var(--color-text-muted)' : 'var(--color-text)',
                           textTransform: 'uppercase',
-                          letterSpacing: '0.05em'
+                          letterSpacing: '0.05em',
+                          fontFamily: 'var(--font-mono, monospace)',
+                          minWidth: 0
                         }}
                       >
                         <span className="hidden sm:inline">{d}</span>
@@ -1236,7 +1028,7 @@ export default function SafetyCalendar(): React.ReactElement | null {
                   <div
                     style={{
                       display: 'grid',
-                      gridTemplateColumns: 'repeat(7, 1fr)',
+                      gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
                       width: '100%'
                     }}
                   >
@@ -1246,6 +1038,8 @@ export default function SafetyCalendar(): React.ReactElement | null {
                         key={`empty-${i}`}
                         style={{
                           minHeight: 'clamp(64px, 9vw, 102px)',
+                          minWidth: 0,
+                          overflow: 'hidden',
                           borderRight: '1px solid var(--color-border)',
                           borderBottom: '1px solid var(--color-border)',
                           background: 'var(--color-background)',
@@ -1274,6 +1068,8 @@ export default function SafetyCalendar(): React.ReactElement | null {
                           onMouseLeave={() => setHoveredDay(null)}
                           style={{
                             minHeight: 'clamp(64px, 9vw, 102px)',
+                            minWidth: 0,
+                            overflow: 'hidden',
                             borderRight: '1px solid var(--color-border)',
                             borderBottom: '1px solid var(--color-border)',
                             padding: '6px',
@@ -1284,53 +1080,53 @@ export default function SafetyCalendar(): React.ReactElement | null {
                             position: 'relative',
                             boxSizing: 'border-box',
                             background: isSelected
-                              ? 'rgba(37, 99, 235, 0.12)'
+                              ? 'rgba(245, 158, 11, 0.1)'
                               : isToday
-                              ? 'rgba(16, 185, 129, 0.08)'
+                              ? 'rgba(22, 163, 74, 0.08)'
                               : isWeekend
                               ? 'rgba(100, 116, 139, 0.04)'
                               : 'transparent',
                             outline: isSelected
-                              ? '2px solid #2563eb'
+                              ? '2px solid #F59E0B'
                               : isToday
-                              ? '2px solid #10b981'
+                              ? '2px solid #16A34A'
                               : 'none',
                             outlineOffset: '-2px',
                             transition: 'background 0.15s ease'
                           }}
                         >
-                          {/* Fila superior de celda: Número de día + indicador hoy */}
+                          {/* Fila superior de celda: Número de día + contador */}
                           <div
                             style={{
                               display: 'flex',
                               alignItems: 'center',
-                              justifyContent: 'space-between'
+                              justifyContent: 'space-between',
+                              minWidth: 0
                             }}
                           >
                             <span
                               style={{
-                                width: '26px',
-                                height: '26px',
-                                borderRadius: '50%',
+                                width: '24px',
+                                height: '24px',
+                                borderRadius: '6px',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                fontSize: '0.76rem',
-                                fontWeight: isToday || isSelected ? 900 : 700,
+                                fontSize: '0.74rem',
+                                fontWeight: isToday || isSelected ? 800 : 700,
                                 background: isToday
-                                  ? '#10b981'
+                                  ? '#16A34A'
                                   : isSelected
-                                  ? '#2563eb'
+                                  ? '#F59E0B'
                                   : 'transparent',
-                                color:
-                                  isToday || isSelected
-                                    ? '#ffffff'
-                                    : isWeekend
-                                    ? 'var(--color-text-muted)'
-                                    : 'var(--color-text)',
-                                boxShadow: isToday
-                                  ? '0 2px 8px rgba(16, 185, 129, 0.4)'
-                                  : 'none'
+                                color: isToday
+                                  ? '#ffffff'
+                                  : isSelected
+                                  ? '#0B0D10'
+                                  : isWeekend
+                                  ? 'var(--color-text-muted)'
+                                  : 'var(--color-text)',
+                                boxShadow: 'none'
                               }}
                             >
                               {day}
@@ -1340,11 +1136,13 @@ export default function SafetyCalendar(): React.ReactElement | null {
                               <span
                                 style={{
                                   fontSize: '0.62rem',
-                                  fontWeight: 900,
-                                  padding: '1px 6px',
-                                  borderRadius: '999px',
-                                  backgroundColor: 'rgba(37, 99, 235, 0.14)',
-                                  color: '#2563eb'
+                                  fontWeight: 700,
+                                  padding: '1px 5px',
+                                  borderRadius: '4px',
+                                  backgroundColor: 'var(--color-background)',
+                                  border: '1px solid var(--color-border)',
+                                  color: 'var(--color-text-muted)',
+                                  fontFamily: 'var(--font-mono, monospace)'
                                 }}
                                 className="hidden sm:inline-block"
                               >
@@ -1353,8 +1151,8 @@ export default function SafetyCalendar(): React.ReactElement | null {
                             )}
                           </div>
 
-                          {/* Eventos en Desktop (píldoras legibles) */}
-                          <div className="hidden sm:flex flex-col gap-1 overflow-hidden flex-1 w-full">
+                          {/* Eventos en Desktop (píldoras truncadas sin desbordar la columna) */}
+                          <div className="hidden sm:flex flex-col gap-1 overflow-hidden flex-1 w-full min-w-0">
                             {dayEvs.slice(0, 3).map((ev, k) => {
                               const meta = EVENT_TYPES[ev.type] || EVENT_TYPES.Other;
                               return (
@@ -1364,12 +1162,14 @@ export default function SafetyCalendar(): React.ReactElement | null {
                                     background: meta.bg,
                                     color: meta.color,
                                     border: `1px solid ${meta.border}`,
-                                    borderRadius: '6px',
-                                    padding: '2px 5px',
+                                    borderRadius: '4px',
+                                    padding: '2px 4px',
                                     display: 'flex',
                                     alignItems: 'center',
-                                    gap: '4px',
-                                    minWidth: 0
+                                    gap: '3px',
+                                    minWidth: 0,
+                                    maxWidth: '100%',
+                                    overflow: 'hidden'
                                   }}
                                   title={`${ev.time} - ${ev.title}`}
                                 >
@@ -1378,12 +1178,14 @@ export default function SafetyCalendar(): React.ReactElement | null {
                                   </span>
                                   <span
                                     style={{
-                                      fontSize: '0.64rem',
-                                      fontWeight: 800,
+                                      fontSize: '0.63rem',
+                                      fontWeight: 700,
                                       overflow: 'hidden',
                                       textOverflow: 'ellipsis',
                                       whiteSpace: 'nowrap',
-                                      flex: 1
+                                      flex: 1,
+                                      minWidth: 0,
+                                      display: 'block'
                                     }}
                                   >
                                     {ev.title}
@@ -1395,9 +1197,10 @@ export default function SafetyCalendar(): React.ReactElement | null {
                               <span
                                 style={{
                                   fontSize: '0.62rem',
-                                  fontWeight: 800,
-                                  color: '#2563eb',
-                                  paddingLeft: '4px'
+                                  fontWeight: 700,
+                                  color: 'var(--color-text-muted)',
+                                  paddingLeft: '2px',
+                                  fontFamily: 'var(--font-mono, monospace)'
                                 }}
                               >
                                 +{dayEvs.length - 3} más
@@ -1709,17 +1512,17 @@ export default function SafetyCalendar(): React.ReactElement | null {
             </div>
           </div>
 
-          {/* 🔔 COLUMNA DERECHA (4 cols): Día Seleccionado + Próximos Vencimientos */}
-          <div className="lg:col-span-4 space-y-5">
+          {/* COLUMNA DERECHA (4 cols): Día Seleccionado + Próximos Vencimientos */}
+          <div className="lg:col-span-4 space-y-5 min-w-0">
             {/* Tarjeta 1: Detalle del Día Seleccionado */}
             {selectedDay && (
               <div
                 style={{
                   background: 'var(--color-surface)',
-                  border: '2px solid #2563eb',
-                  borderRadius: '22px',
-                  padding: '1.25rem',
-                  boxShadow: '0 10px 28px -6px rgba(37, 99, 235, 0.2)'
+                  border: '1px solid var(--color-border)',
+                  borderRadius: '10px',
+                  padding: '1.15rem',
+                  boxShadow: 'none'
                 }}
               >
                 <div
@@ -1733,14 +1536,15 @@ export default function SafetyCalendar(): React.ReactElement | null {
                     borderBottom: '1px solid var(--color-border)'
                   }}
                 >
-                  <div>
+                  <div style={{ minWidth: 0 }}>
                     <span
                       style={{
-                        fontSize: '0.68rem',
-                        fontWeight: 900,
+                        fontSize: '0.65rem',
+                        fontWeight: 800,
                         textTransform: 'uppercase',
-                        color: '#2563eb',
-                        letterSpacing: '0.5px'
+                        color: 'var(--color-text-muted)',
+                        letterSpacing: '0.06em',
+                        fontFamily: 'var(--font-mono, monospace)'
                       }}
                     >
                       Fecha Seleccionada
@@ -1748,8 +1552,8 @@ export default function SafetyCalendar(): React.ReactElement | null {
                     <h3
                       style={{
                         margin: '2px 0 0',
-                        fontSize: '0.98rem',
-                        fontWeight: 900,
+                        fontSize: '0.95rem',
+                        fontWeight: 800,
                         color: 'var(--color-text)',
                         textTransform: 'capitalize'
                       }}
@@ -1766,23 +1570,24 @@ export default function SafetyCalendar(): React.ReactElement | null {
                     type="button"
                     onClick={() => openCreateModal(selectedDay)}
                     style={{
-                      background: 'linear-gradient(135deg, #059669, #0d9488)',
-                      color: '#ffffff',
+                      background: '#F59E0B',
+                      color: '#0B0D10',
                       border: 'none',
-                      padding: '7px 12px',
-                      borderRadius: '10px',
+                      padding: '6px 11px',
+                      borderRadius: '6px',
                       fontSize: '0.74rem',
-                      fontWeight: 900,
+                      fontWeight: 800,
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '5px',
                       cursor: 'pointer',
                       minHeight: 'unset',
-                      flexShrink: 0
+                      flexShrink: 0,
+                      boxShadow: 'none'
                     }}
                     title="Agendar evento en este día"
                   >
-                    <Plus size={14} color="#ffffff" />
+                    <Plus size={14} color="#0B0D10" />
                     <span>Agendar Aquí</span>
                   </button>
                 </div>
@@ -1790,14 +1595,14 @@ export default function SafetyCalendar(): React.ReactElement | null {
                 {selectedEvents.length === 0 ? (
                   <div
                     style={{
-                      padding: '1.25rem 0.75rem',
+                      padding: '1.15rem 0.75rem',
                       textAlign: 'center',
                       background: 'var(--color-background)',
-                      borderRadius: '14px',
+                      borderRadius: '8px',
                       border: '1px dashed var(--color-border)'
                     }}
                   >
-                    <p style={{ margin: 0, fontSize: '0.8rem', fontWeight: 700, color: 'var(--color-text-muted)' }}>
+                    <p style={{ margin: 0, fontSize: '0.8rem', fontWeight: 600, color: 'var(--color-text-muted)' }}>
                       No hay compromisos cargados para este día.
                     </p>
                   </div>
@@ -1809,10 +1614,11 @@ export default function SafetyCalendar(): React.ReactElement | null {
                         <div
                           key={i}
                           style={{
-                            padding: '12px',
-                            borderRadius: '14px',
+                            padding: '11px',
+                            borderRadius: '8px',
                             background: 'var(--color-background)',
-                            border: `1px solid ${meta.border}`
+                            border: '1px solid var(--color-border)',
+                            borderLeft: `3px solid ${meta.color}`
                           }}
                         >
                           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
@@ -1891,21 +1697,22 @@ export default function SafetyCalendar(): React.ReactElement | null {
                               type="button"
                               onClick={() => exportToGoogleCalendar(ev)}
                               style={{
-                                backgroundColor: '#2563eb',
-                                color: '#ffffff',
-                                border: 'none',
-                                padding: '5px 10px',
-                                borderRadius: '8px',
+                                backgroundColor: 'var(--color-surface)',
+                                color: 'var(--color-text)',
+                                border: '1px solid var(--color-border)',
+                                padding: '4px 9px',
+                                borderRadius: '6px',
                                 fontSize: '0.7rem',
-                                fontWeight: 800,
+                                fontWeight: 700,
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: '4px',
                                 cursor: 'pointer',
-                                minHeight: 'unset'
+                                minHeight: 'unset',
+                                boxShadow: 'none'
                               }}
                             >
-                              <CalendarPlus size={13} color="#ffffff" />
+                              <CalendarPlus size={12} />
                               <span>Google Calendar</span>
                             </button>
 
@@ -1915,21 +1722,22 @@ export default function SafetyCalendar(): React.ReactElement | null {
                                   type="button"
                                   onClick={() => openEditModal(ev)}
                                   style={{
-                                    backgroundColor: '#d97706',
-                                    color: '#ffffff',
-                                    border: 'none',
-                                    padding: '5px 10px',
-                                    borderRadius: '8px',
+                                    backgroundColor: 'var(--color-surface)',
+                                    color: 'var(--color-text)',
+                                    border: '1px solid var(--color-border)',
+                                    padding: '4px 9px',
+                                    borderRadius: '6px',
                                     fontSize: '0.7rem',
-                                    fontWeight: 800,
+                                    fontWeight: 700,
                                     display: 'inline-flex',
                                     alignItems: 'center',
                                     gap: '4px',
                                     cursor: 'pointer',
-                                    minHeight: 'unset'
+                                    minHeight: 'unset',
+                                    boxShadow: 'none'
                                   }}
                                 >
-                                  <Pencil size={13} color="#ffffff" />
+                                  <Pencil size={12} />
                                   <span>Editar</span>
                                 </button>
 
@@ -1937,21 +1745,22 @@ export default function SafetyCalendar(): React.ReactElement | null {
                                   type="button"
                                   onClick={() => deleteEvent(ev)}
                                   style={{
-                                    backgroundColor: '#dc2626',
-                                    color: '#ffffff',
-                                    border: 'none',
-                                    padding: '5px 10px',
-                                    borderRadius: '8px',
+                                    backgroundColor: 'var(--color-surface)',
+                                    color: '#dc2626',
+                                    border: '1px solid var(--color-border)',
+                                    padding: '4px 9px',
+                                    borderRadius: '6px',
                                     fontSize: '0.7rem',
-                                    fontWeight: 800,
+                                    fontWeight: 700,
                                     display: 'inline-flex',
                                     alignItems: 'center',
                                     gap: '4px',
                                     cursor: 'pointer',
-                                    minHeight: 'unset'
+                                    minHeight: 'unset',
+                                    boxShadow: 'none'
                                   }}
                                 >
-                                  <Trash2 size={13} color="#ffffff" />
+                                  <Trash2 size={12} />
                                   <span>Eliminar</span>
                                 </button>
                               </>
@@ -1970,9 +1779,9 @@ export default function SafetyCalendar(): React.ReactElement | null {
               style={{
                 background: 'var(--color-surface)',
                 border: '1px solid var(--color-border)',
-                borderRadius: '22px',
-                padding: '1.25rem',
-                boxShadow: 'var(--shadow-sm)'
+                borderRadius: '10px',
+                padding: '1.15rem',
+                boxShadow: 'none'
               }}
             >
               <div
@@ -1986,20 +1795,21 @@ export default function SafetyCalendar(): React.ReactElement | null {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <div
                     style={{
-                      width: '34px',
-                      height: '34px',
-                      borderRadius: '10px',
-                      backgroundColor: 'rgba(220, 38, 38, 0.14)',
+                      width: '32px',
+                      height: '32px',
+                      borderRadius: '6px',
+                      backgroundColor: 'var(--color-background)',
+                      border: '1px solid var(--color-border)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       color: '#dc2626'
                     }}
                   >
-                    <Bell size={18} />
+                    <Bell size={16} />
                   </div>
                   <div>
-                    <h3 style={{ margin: 0, fontSize: '0.96rem', fontWeight: 900, color: 'var(--color-text)' }}>
+                    <h3 style={{ margin: 0, fontSize: '0.94rem', fontWeight: 800, color: 'var(--color-text)' }}>
                       Próximos Vencimientos
                     </h3>
                     <span style={{ fontSize: '0.7rem', fontWeight: 600, color: 'var(--color-text-muted)' }}>
@@ -2011,13 +1821,13 @@ export default function SafetyCalendar(): React.ReactElement | null {
 
               {upcoming.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '2rem 0.5rem' }}>
-                  <CheckCircle2 size={36} style={{ margin: '0 auto 8px', color: '#10b981' }} />
-                  <p style={{ margin: 0, fontSize: '0.85rem', fontWeight: 800, color: 'var(--color-text)' }}>
+                  <CheckCircle2 size={32} style={{ margin: '0 auto 8px', color: '#16A34A' }} />
+                  <p style={{ margin: 0, fontSize: '0.84rem', fontWeight: 700, color: 'var(--color-text)' }}>
                     Todo al día, sin vencimientos críticos pendientes.
                   </p>
                 </div>
               ) : (
-                <div className="space-y-2.5">
+                <div className="space-y-2">
                   {upcoming.map((ev, i) => {
                     const d = diffDays(ev.date);
                     const u = urgencyBadge(d);
@@ -2034,11 +1844,11 @@ export default function SafetyCalendar(): React.ReactElement | null {
                           }
                         }}
                         style={{
-                          padding: '10px 12px',
-                          borderRadius: '14px',
+                          padding: '9px 11px',
+                          borderRadius: '8px',
                           background: 'var(--color-background)',
                           border: '1px solid var(--color-border)',
-                          borderLeft: `4px solid ${meta.color}`,
+                          borderLeft: `3px solid ${meta.color}`,
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'space-between',
@@ -2049,8 +1859,8 @@ export default function SafetyCalendar(): React.ReactElement | null {
                         <div style={{ minWidth: 0, flex: 1 }}>
                           <div
                             style={{
-                              fontSize: '0.83rem',
-                              fontWeight: 800,
+                              fontSize: '0.82rem',
+                              fontWeight: 700,
                               color: 'var(--color-text)',
                               overflow: 'hidden',
                               textOverflow: 'ellipsis',
@@ -2061,13 +1871,14 @@ export default function SafetyCalendar(): React.ReactElement | null {
                           </div>
                           <div
                             style={{
-                              fontSize: '0.72rem',
+                              fontSize: '0.71rem',
                               fontWeight: 600,
                               color: 'var(--color-text-muted)',
                               display: 'flex',
                               alignItems: 'center',
                               gap: '5px',
-                              marginTop: '3px'
+                              marginTop: '3px',
+                              fontFamily: 'var(--font-mono, monospace)'
                             }}
                           >
                             <Clock size={11} />
@@ -2095,10 +1906,11 @@ export default function SafetyCalendar(): React.ReactElement | null {
                               backgroundColor: u.bg,
                               color: u.color,
                               border: `1px solid ${u.border}`,
-                              padding: '2px 8px',
-                              borderRadius: '999px',
-                              fontSize: '0.62rem',
-                              fontWeight: 900
+                              padding: '2px 7px',
+                              borderRadius: '4px',
+                              fontSize: '0.6rem',
+                              fontWeight: 800,
+                              fontFamily: 'var(--font-mono, monospace)'
                             }}
                           >
                             {u.label}
@@ -2110,22 +1922,23 @@ export default function SafetyCalendar(): React.ReactElement | null {
                               exportToGoogleCalendar(ev);
                             }}
                             style={{
-                              backgroundColor: '#2563eb',
-                              color: '#ffffff',
-                              border: 'none',
-                              padding: '3px 8px',
-                              borderRadius: '6px',
+                              backgroundColor: 'var(--color-surface)',
+                              color: 'var(--color-text)',
+                              border: '1px solid var(--color-border)',
+                              padding: '3px 7px',
+                              borderRadius: '5px',
                               fontSize: '0.65rem',
-                              fontWeight: 800,
+                              fontWeight: 700,
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: '3px',
                               cursor: 'pointer',
-                              minHeight: 'unset'
+                              minHeight: 'unset',
+                              boxShadow: 'none'
                             }}
                             title="Añadir a Google Calendar"
                           >
-                            <CalendarPlus size={11} color="#ffffff" />
+                            <CalendarPlus size={11} />
                             <span>Google</span>
                           </button>
                         </div>
@@ -2146,8 +1959,7 @@ export default function SafetyCalendar(): React.ReactElement | null {
               position: 'fixed',
               inset: 0,
               backgroundColor: 'rgba(2, 6, 23, 0.82)',
-              backdropFilter: 'blur(8px)',
-              zIndex: 99999,
+                            zIndex: 99999,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',

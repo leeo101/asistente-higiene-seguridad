@@ -63,7 +63,7 @@ import confetti from 'canvas-confetti';
 import DailyNewsWidget from '../components/DailyNewsWidget';
 import DailyAIInsight from '../components/DailyAIInsight';
 import UnifiedAlertsHub from '../components/UnifiedAlertsHub';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 interface KPIData {
@@ -128,54 +128,56 @@ const CHART_COLORS = {
   purple: '#8b5cf6'
 };
 
+// Colores de indicador semántico (solo punto de estado, nunca fondos de arcoíris)
 const CARD_GRADIENTS = {
-  blue: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-  green: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
-  orange: 'linear-gradient(135deg, #d97706 0%, #b45309 100%)',
-  red: 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)',
-  purple: 'linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)',
-  cyan: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
-  teal: 'linear-gradient(135deg, #0d9488 0%, #0f766e 100%)',
-  indigo: 'linear-gradient(135deg, #4f46e5 0%, #4338ca 100%)'
+  blue: '#64748b',
+  green: '#16a34a',
+  orange: '#d97706',
+  red: '#dc2626',
+  purple: '#64748b',
+  cyan: '#f59e0b',
+  teal: '#16a34a',
+  indigo: '#64748b'
 };
 
 const KPICard: React.FC<KPICardProps> = ({ icon: IconComp, title, subtitle, value, trend, gradient, onClick }) => (
-  <div
+  <button
+    type="button"
     onClick={onClick}
-    style={{ background: gradient }}
-    className={`p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl text-white shadow-md border border-white/15 transition-all duration-200 flex flex-col justify-between min-w-0 ${
-      onClick ? 'cursor-pointer hover:-translate-y-1 hover:shadow-xl' : ''
+    style={{ boxShadow: 'none' }}
+    className={`text-left p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] transition-colors flex flex-col justify-between min-w-0 ${
+      onClick ? 'cursor-pointer hover:border-[#F59E0B]' : 'cursor-default'
     }`}
   >
-    <div className="flex items-center justify-between gap-2 mb-2.5 sm:mb-3">
-      <div
-        style={{ backgroundColor: 'rgba(255,255,255,0.2)' }}
-        className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0"
-      >
-        <IconComp size={20} weight="bold" color="#ffffff" />
+    <div className="flex items-center justify-between gap-2 mb-2">
+      <div className="flex items-center gap-2 min-w-0">
+        <span className="inline-block w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: gradient }} />
+        <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] truncate">
+          {title}
+        </span>
       </div>
-      {trend !== undefined && (
-        <div
-          style={{ backgroundColor: 'rgba(255,255,255,0.22)' }}
-          className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] sm:text-xs font-black"
-        >
-          {trend >= 0 ? <TrendUp weight="bold" size={12} /> : <TrendDown weight="bold" size={12} />}
-          {Math.abs(trend).toFixed(1)}%
-        </div>
-      )}
+      <IconComp size={15} weight="regular" className="text-[var(--color-text-muted)] shrink-0" />
     </div>
     <div>
-      <div className="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider opacity-90 truncate">
-        {title}
+      <div className="flex items-baseline gap-2">
+        <div className="text-2xl font-bold leading-tight text-[var(--color-text)] truncate">
+          {value}
+        </div>
+        {trend !== undefined && (
+          <span
+            className="font-mono text-[10px] font-bold inline-flex items-center gap-0.5"
+            style={{ color: trend <= 0 ? '#16a34a' : '#dc2626' }}
+          >
+            {trend >= 0 ? <TrendUp weight="bold" size={11} /> : <TrendDown weight="bold" size={11} />}
+            {Math.abs(trend).toFixed(1)}%
+          </span>
+        )}
       </div>
-      <div className="text-xl sm:text-3xl font-black leading-tight tracking-tight mt-0.5 truncate">
-        {value}
-      </div>
-      <div className="text-[10px] sm:text-xs font-semibold opacity-85 mt-1 truncate">
+      <div className="text-xs text-[var(--color-text-muted)] mt-1 truncate">
         {subtitle}
       </div>
     </div>
-  </div>
+  </button>
 );
 
 const AnimatedCounter: React.FC<{ value: number }> = ({ value }) => {
@@ -197,9 +199,7 @@ const AnimatedCounter: React.FC<{ value: number }> = ({ value }) => {
               origin: { y: 0.6 },
               zIndex: 9999
             });
-          } catch {
-            // ignore
-          }
+          } catch {}
         }
       } else {
         setDisplay(start);
@@ -208,15 +208,20 @@ const AnimatedCounter: React.FC<{ value: number }> = ({ value }) => {
     return () => clearInterval(timer);
   }, [value]);
 
-  const label = value >= 180 ? '🏆 Récord Preventivo' : value >= 30 ? '✅ Meta Mensual' : '🚨 En Seguimiento';
+  const statusColor = value >= 30 ? '#16a34a' : '#d97706';
+  const label = value >= 180 ? 'RÉCORD PREVENTIVO' : value >= 30 ? 'META MENSUAL' : 'EN SEGUIMIENTO';
   return (
     <div className="text-center">
-      <div className="text-4xl sm:text-5xl font-black leading-none tracking-tighter drop-shadow-md">
+      <div className="font-mono text-4xl sm:text-5xl font-bold leading-none tracking-tight text-[var(--color-text)]">
         {display}
       </div>
       <div
-        style={{ backgroundColor: 'rgba(255,255,255,0.22)' }}
-        className="mt-2 inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-black tracking-wide uppercase"
+        className="mt-2.5 inline-flex items-center px-2.5 py-0.5 rounded font-mono text-[10px] font-bold tracking-wider uppercase"
+        style={{
+          color: statusColor,
+          backgroundColor: `${statusColor}14`,
+          border: `1px solid ${statusColor}30`
+        }}
       >
         {label}
       </div>
@@ -586,45 +591,37 @@ export default function Dashboard(): React.ReactElement {
 
   return (
     <AnimatedPage>
-      <div
-        className="container max-w-7xl mx-auto px-3 sm:px-4"
-        style={{ paddingTop: '7.25rem', paddingBottom: '6.5rem' }}
-      >
-        {/* ── ENCABEZADO OFICIAL CON DESPEJE SUPERIOR GARANTIZADO ── */}
-        <div className="mb-5">
-          <PremiumHeader
-            title="Dashboard Ejecutivo & Control H&S"
-            subtitle={
-              activeCompany
-                ? `Indicadores en tiempo real, alertas y cumplimiento operativo — ${activeCompany.name}`
-                : 'Monitoreo integral en tiempo real de indicadores reactivos y proactivos, activos QR y alertas preventivas'
-            }
-            badge="ISO 45001 · Tablero de Comando"
-            icon={<BarChart3 size={36} color="#ffffff" />}
-            gradient="linear-gradient(135deg, #0f172a 0%, #1e40af 50%, #0284c7 100%)"
-          />
-        </div>
-
-        {/* ── BARRA DE ACCIONES EJECUTIVAS (100% Responsiva en Celular) ── */}
-        <div
-          style={{
-            backgroundColor: 'var(--color-surface)',
-            borderColor: 'var(--color-border)'
-          }}
-          className="mb-6 p-3.5 sm:p-4 rounded-2xl border shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3"
-        >
-          {/* Selector de Período */}
-          <div className="flex items-center justify-between sm:justify-start gap-2 flex-wrap">
-            <span className="text-xs font-black uppercase tracking-wider mr-1" style={{ color: 'var(--color-text-muted)' }}>
-              Período de Análisis:
-            </span>
-            <div
-              style={{
-                backgroundColor: 'var(--color-background)',
-                borderColor: 'var(--color-border)'
-              }}
-              className="inline-flex p-1 rounded-xl border gap-1"
+      <div className="container max-w-7xl mx-auto px-4 sm:px-6 pt-2 pb-24">
+        <ModuleHeader
+          breadcrumbs={[
+            { label: 'Inicio', to: '/' },
+            { label: 'Dashboard' }
+          ]}
+          title="Dashboard de Control H&S"
+          subtitle={
+            activeCompany
+              ? `ISO 45001 · Indicadores operativos, alertas y cumplimiento — ${activeCompany.name}`
+              : 'ISO 45001 · Monitoreo integral de indicadores reactivos, proactivos, activos QR y alertas'
+          }
+          action={
+            <button
+              type="button"
+              onClick={() => navigate('/management-report')}
+              style={{ boxShadow: 'none' }}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none rounded-md font-bold text-xs cursor-pointer transition-colors whitespace-nowrap"
             >
+              <FileText size={15} weight="bold" /> Reporte Mensual
+            </button>
+          }
+        />
+
+        {/* ── BARRA DE PERÍODO Y HERRAMIENTAS ── */}
+        <div className="mb-5 p-3.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+              Período:
+            </span>
+            <div className="inline-flex p-0.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] gap-0.5">
               {[
                 { key: 'week' as const, label: '7 Días' },
                 { key: 'month' as const, label: 'Mes Actual' },
@@ -637,14 +634,14 @@ export default function Dashboard(): React.ReactElement {
                     type="button"
                     onClick={() => setSelectedPeriod(p.key)}
                     style={{
-                      backgroundColor: active ? '#2563eb' : 'transparent',
-                      color: active ? '#ffffff' : 'var(--color-text-muted)',
+                      boxShadow: 'none',
+                      backgroundColor: active ? '#F59E0B' : 'transparent',
+                      color: active ? '#0B0D10' : 'var(--color-text-muted)',
                       border: 'none',
-                      padding: '6px 12px',
-                      borderRadius: '8px',
+                      padding: '5px 11px',
+                      borderRadius: '4px',
                       fontSize: '0.75rem',
-                      fontWeight: 800,
-                      minHeight: 'unset',
+                      fontWeight: active ? 700 : 600,
                       cursor: 'pointer'
                     }}
                   >
@@ -655,70 +652,35 @@ export default function Dashboard(): React.ReactElement {
             </div>
           </div>
 
-          {/* Botones de Acción con Alto Contraste */}
-          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => {
                 loadDashboardData();
                 toast.success('Indicadores actualizados');
               }}
-              style={{
-                backgroundColor: 'var(--color-background)',
-                color: 'var(--color-text)',
-                borderColor: 'var(--color-border)',
-                padding: '9px 13px',
-                borderRadius: '11px',
-                borderWidth: '1px',
-                borderStyle: 'solid',
-                fontSize: '0.78rem',
-                fontWeight: 800,
-                minHeight: 'unset'
-              }}
-              className="flex items-center justify-center gap-1.5 cursor-pointer hover:border-blue-500"
+              style={{ boxShadow: 'none', padding: '0.45rem 0.8rem' }}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] hover:border-[#F59E0B] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors"
             >
-              <RefreshCw size={15} weight="bold" />
-              <span>Actualizar</span>
+              <RefreshCw size={14} weight="bold" /> Actualizar
             </button>
 
             <button
               type="button"
               onClick={() => setShowCustomizeModal(true)}
-              style={{
-                backgroundColor: 'var(--color-background)',
-                color: 'var(--color-text)',
-                borderColor: 'var(--color-border)',
-                padding: '9px 13px',
-                borderRadius: '11px',
-                borderWidth: '1px',
-                borderStyle: 'solid',
-                fontSize: '0.78rem',
-                fontWeight: 800,
-                minHeight: 'unset'
-              }}
-              className="flex items-center justify-center gap-1.5 cursor-pointer hover:border-blue-500"
+              style={{ boxShadow: 'none', padding: '0.45rem 0.8rem' }}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] hover:border-[#F59E0B] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors"
             >
-              <Filter size={15} weight="bold" />
-              <span>Personalizar</span>
+              <Filter size={14} weight="bold" /> Personalizar
             </button>
 
             <button
               type="button"
               onClick={handleExportDashboardCSV}
-              style={{
-                backgroundColor: '#0284c7',
-                color: '#ffffff',
-                border: 'none',
-                padding: '9px 14px',
-                borderRadius: '11px',
-                fontSize: '0.78rem',
-                fontWeight: 800,
-                minHeight: 'unset'
-              }}
-              className="flex items-center justify-center gap-1.5 cursor-pointer"
+              style={{ boxShadow: 'none', padding: '0.45rem 0.8rem' }}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] hover:border-[#F59E0B] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors"
             >
-              <Download size={15} weight="bold" color="#ffffff" />
-              <span>Exportar CSV</span>
+              <Download size={14} weight="bold" /> CSV
             </button>
 
             <button
@@ -738,42 +700,11 @@ export default function Dashboard(): React.ReactElement {
                   }
                 }, 'print')
               }
-              style={{
-                background: 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
-                color: '#ffffff',
-                border: 'none',
-                padding: '9px 14px',
-                borderRadius: '11px',
-                fontSize: '0.78rem',
-                fontWeight: 900,
-                minHeight: 'unset',
-                boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)',
-                opacity: generatingExecPdf ? 0.7 : 1
-              }}
-              className="flex items-center justify-center gap-1.5 cursor-pointer"
+              style={{ boxShadow: 'none', padding: '0.45rem 0.85rem', opacity: generatingExecPdf ? 0.65 : 1 }}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] hover:border-[#F59E0B] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors"
             >
-              <Download size={15} weight="bold" color="#ffffff" />
+              <Download size={14} weight="bold" />
               <span>{generatingExecPdf ? 'Generando...' : 'Resumen PDF (1 pág.)'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => navigate('/management-report')}
-              style={{
-                background: 'linear-gradient(135deg, #2563eb 0%, #4f46e5 100%)',
-                color: '#ffffff',
-                border: 'none',
-                padding: '9px 15px',
-                borderRadius: '11px',
-                fontSize: '0.78rem',
-                fontWeight: 900,
-                minHeight: 'unset',
-                boxShadow: '0 4px 14px rgba(37, 99, 235, 0.35)'
-              }}
-              className="flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <FileText size={15} weight="bold" color="#ffffff" />
-              <span>Reporte Mensual</span>
             </button>
           </div>
         </div>
@@ -785,9 +716,8 @@ export default function Dashboard(): React.ReactElement {
             style={{
               position: 'fixed',
               inset: 0,
-              backgroundColor: 'rgba(2, 6, 23, 0.8)',
-              backdropFilter: 'blur(8px)',
-              zIndex: 99999,
+              backgroundColor: 'rgba(0, 0, 0, 0.65)',
+                            zIndex: 99999,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -801,7 +731,7 @@ export default function Dashboard(): React.ReactElement {
                 color: 'var(--color-text)',
                 borderColor: 'var(--color-border)'
               }}
-              className="border-2 rounded-3xl p-5 sm:p-6 max-w-md w-full shadow-2xl max-h-[90vh] overflow-y-auto"
+              className="border rounded-lg p-5 sm:p-6 max-w-md w-full max-h-[90vh] overflow-y-auto"
             >
               <div className="flex items-center justify-between pb-3 mb-4 border-b" style={{ borderColor: 'var(--color-border)' }}>
                 <div>
@@ -946,7 +876,7 @@ export default function Dashboard(): React.ReactElement {
                 backgroundColor: 'var(--color-surface)',
                 borderColor: 'var(--color-border)'
               }}
-              className="lg:col-span-4 p-4 sm:p-5 rounded-2xl sm:rounded-3xl border shadow-sm flex flex-col justify-between"
+              className="lg:col-span-4 p-4 sm:p-5 rounded-lg border shadow-sm flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between mb-3">
@@ -1003,12 +933,12 @@ export default function Dashboard(): React.ReactElement {
             {/* Contador de Días sin Accidentes (3 cols) */}
             <div
               onClick={() => navigate('/safety-kpis')}
-              style={{ background: CARD_GRADIENTS.purple }}
-              className="lg:col-span-3 p-4 sm:p-5 rounded-2xl sm:rounded-3xl text-white shadow-md flex flex-col items-center justify-center cursor-pointer hover:-translate-y-0.5 transition-all"
+              style={{ borderTop: '3px solid #F59E0B' }}
+              className="lg:col-span-3 p-4 sm:p-5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[#F59E0B] flex flex-col items-center justify-center cursor-pointer transition-colors"
             >
-              <div className="flex items-center justify-center gap-1.5 mb-2 opacity-90">
-                <Clock size={18} weight="bold" />
-                <span className="text-xs font-black uppercase tracking-wider">Días sin Accidentes</span>
+              <div className="flex items-center justify-center gap-1.5 mb-2 text-[var(--color-text-muted)]">
+                <Clock size={15} weight="bold" />
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider">Días sin Accidentes</span>
               </div>
               <AnimatedCounter value={kpis.daysWithoutAccidents} />
             </div>
@@ -1028,7 +958,7 @@ export default function Dashboard(): React.ReactElement {
                 className="p-3 sm:px-4 rounded-2xl border flex items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <Robot size={20} weight="duotone" color="#3b82f6" className="shrink-0" />
+                  <Robot size={18} weight="regular" className="text-[#F59E0B] shrink-0" />
                   <span className="text-xs font-bold truncate" style={{ color: 'var(--color-text)' }}>
                     ¿Consultas técnicas o legales sobre normativas?
                   </span>
@@ -1037,8 +967,8 @@ export default function Dashboard(): React.ReactElement {
                   type="button"
                   onClick={() => navigate('/ai-advisor')}
                   style={{
-                    backgroundColor: '#2563eb',
-                    color: '#ffffff',
+                    backgroundColor: '#F59E0B',
+                    color: '#0B0D10',
                     border: 'none',
                     padding: '6px 12px',
                     borderRadius: '8px',
@@ -1131,7 +1061,7 @@ export default function Dashboard(): React.ReactElement {
         {widgetConfig.showQuickActions && (
           <div className="mb-6">
             <h3 className="m-0 mb-3 text-sm sm:text-base font-black flex items-center gap-2" style={{ color: 'var(--color-text)' }}>
-              <Zap size={18} weight="fill" color="#2563eb" /> Accesos Rápidos de Gestión en Terreno
+              <Zap size={18} weight="fill" color="#F59E0B" /> Accesos Rápidos de Gestión en Terreno
             </h3>
             <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
               {[
@@ -1157,7 +1087,7 @@ export default function Dashboard(): React.ReactElement {
                     borderWidth: '1px',
                     borderStyle: 'solid'
                   }}
-                  className="flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-blue-500 transition-all shadow-xs"
+                  className="flex flex-col items-center justify-center gap-2 cursor-pointer hover:border-[#F59E0B] transition-all shadow-xs"
                 >
                   {(item as any).logoSrc ? (
                     <div className="w-11 h-11 flex items-center justify-center">
@@ -1196,7 +1126,7 @@ export default function Dashboard(): React.ReactElement {
                 backgroundColor: 'var(--color-surface)',
                 borderColor: 'var(--color-border)'
               }}
-              className="lg:col-span-7 p-4 sm:p-6 rounded-2xl sm:rounded-3xl border shadow-sm"
+              className="lg:col-span-7 p-4 sm:p-6 rounded-lg border shadow-sm"
             >
               <div className="flex items-center justify-between gap-2 mb-4 flex-wrap">
                 <div>
@@ -1263,7 +1193,7 @@ export default function Dashboard(): React.ReactElement {
                 backgroundColor: 'var(--color-surface)',
                 borderColor: 'var(--color-border)'
               }}
-              className="lg:col-span-5 p-4 sm:p-6 rounded-2xl sm:rounded-3xl border shadow-sm flex flex-col justify-between"
+              className="lg:col-span-5 p-4 sm:p-6 rounded-lg border shadow-sm flex flex-col justify-between"
             >
               <div>
                 <h3 className="m-0 text-sm sm:text-base font-black" style={{ color: 'var(--color-text)' }}>
@@ -1335,7 +1265,7 @@ export default function Dashboard(): React.ReactElement {
                 borderColor: 'var(--color-border)',
                 borderTop: '4px solid #ef4444'
               }}
-              className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl border shadow-sm flex flex-col justify-between"
+              className="p-4 sm:p-6 rounded-lg border shadow-sm flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-4">
@@ -1401,7 +1331,7 @@ export default function Dashboard(): React.ReactElement {
                   borderStyle: 'solid',
                   marginTop: '1rem'
                 }}
-                className="w-full text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer hover:border-blue-500"
+                className="w-full text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer hover:border-[#F59E0B]"
               >
                 <span>Ir a Matrices de Riesgo</span>
                 <ArrowRight size={13} weight="bold" />
@@ -1415,7 +1345,7 @@ export default function Dashboard(): React.ReactElement {
                 borderColor: 'var(--color-border)',
                 borderTop: '4px solid #2563eb'
               }}
-              className="p-4 sm:p-6 rounded-2xl sm:rounded-3xl border shadow-sm flex flex-col justify-between"
+              className="p-4 sm:p-6 rounded-lg border shadow-sm flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-4">
@@ -1440,7 +1370,7 @@ export default function Dashboard(): React.ReactElement {
                           backgroundColor: 'var(--color-background)',
                           borderColor: 'var(--color-border)'
                         }}
-                        className="flex items-center justify-between gap-3 p-3 rounded-xl border cursor-pointer hover:border-blue-500/50 transition-all"
+                        className="flex items-center justify-between gap-3 p-3 rounded-xl border cursor-pointer hover:border-[#F59E0B]/50 transition-all"
                       >
                         <div className="min-w-0">
                           <div className="font-black text-xs sm:text-sm truncate" style={{ color: 'var(--color-text)' }}>

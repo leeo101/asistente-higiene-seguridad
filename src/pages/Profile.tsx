@@ -14,16 +14,13 @@ import {
   CreditCard,
   CheckCircle2,
   Image as ImageIcon,
-  Award,
   Mail,
   Phone,
   MapPin,
   Download,
   Edit3,
-  Sparkles,
   FileCheck,
-  Building2,
-  Globe
+  Building2
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
@@ -34,7 +31,7 @@ import { safeGetLocalStorage } from '../utils/storageHelper';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { getCountryNormativa } from '../data/legislationData';
 import { useLanguage } from '../contexts/LanguageContext';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
 
 interface PersonalProfileData {
   name: string;
@@ -322,196 +319,201 @@ export default function Profile(): React.ReactElement | null {
   return (
     <div
       className="container max-w-6xl mx-auto px-3 sm:px-6 animate-fade-in"
-      style={{ paddingTop: '7.25rem', paddingBottom: '6.5rem' }}
+      style={{ paddingTop: '6rem', paddingBottom: '6rem' }}
     >
-      {/* Premium Header */}
-      <div className="mb-5 sm:mb-6">
-        <PremiumHeader
-          title="Mi Perfil y Credencial Profesional"
-          subtitle="Administrá tus datos personales, matrícula habilitante, firma y sello digital, suscripción y seguridad de cuenta."
-          icon={<User className="w-7 h-7" />}
-          gradient="linear-gradient(135deg, #1d4ed8 0%, #2563eb 50%, #4f46e5 100%)"
-          badge={isPro ? 'Credencial PRO Verificada' : `Perfil al ${completenessPct}%`}
-        />
-      </div>
+      {/* Encabezado plano y técnico */}
+      <ModuleHeader
+        breadcrumbs={[{ label: 'Inicio', to: '/' }, { label: 'Mi Perfil' }]}
+        title="Mi Perfil Profesional"
+        subtitle="Administrá tus datos personales, matrícula habilitante, firma y sello digital, suscripción y seguridad de cuenta."
+        action={
+          <button
+            type="button"
+            onClick={() => navigate('/personal-data')}
+            style={{
+              backgroundColor: '#F59E0B',
+              color: '#0B0D10',
+              border: 'none',
+              padding: '0.55rem 1rem',
+              borderRadius: '6px',
+              fontSize: '0.82rem',
+              fontWeight: 700,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.45rem',
+              cursor: 'pointer',
+              boxShadow: 'none',
+              marginBottom: 0
+            }}
+          >
+            <Edit3 className="w-4 h-4 shrink-0" />
+            <span>Editar Datos</span>
+          </button>
+        }
+      />
 
-      {/* 4 KPI Summary Cards (2x2 on mobile, 4 cols on desktop) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 mb-6">
+      {/* 4 Tarjetas KPI uniformes */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
         {/* KPI 1: Profile Completeness */}
         <div
           onClick={() => navigate('/personal-data')}
-          className="rounded-2xl p-3 sm:p-4 shadow-sm flex items-center justify-between gap-2.5 cursor-pointer"
+          className="rounded-lg p-3.5 sm:p-4 cursor-pointer text-left"
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid var(--color-border)'
           }}
         >
-          <div className="min-w-0 text-left">
+          <div className="flex items-center gap-1.5 mb-1">
             <span
-              className="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider block truncate"
-              style={{ color: 'var(--color-text-light)' }}
-            >
-              FICHA PROFESIONAL
-            </span>
-            <p
-              className="text-xs sm:text-base font-black mt-0.5 truncate"
-              style={{ color: completenessPct >= 75 ? '#10b981' : '#2563eb' }}
-            >
-              {completenessPct}% Completa
-            </p>
+              className="w-2 h-2 rounded-full shrink-0"
+              style={{ backgroundColor: completenessPct >= 75 ? '#16A34A' : '#F59E0B' }}
+            />
             <span
-              className="text-[10px] sm:text-[11px] font-medium block truncate"
-              style={{ color: 'var(--color-text-light)' }}
+              className="text-[10px] font-mono font-bold uppercase tracking-wider truncate"
+              style={{ color: 'var(--color-text-muted)' }}
             >
-              {userData.license ? `Mat: ${userData.license}` : 'Falta matrícula'}
+              Ficha Profesional
             </span>
           </div>
-          <div
-            className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0"
-            style={{
-              backgroundColor: 'rgba(37, 99, 235, 0.12)',
-              color: '#2563eb'
-            }}
+          <p
+            className="text-sm sm:text-base font-bold mt-0.5 truncate m-0"
+            style={{ color: completenessPct >= 75 ? '#16A34A' : 'var(--color-text)' }}
           >
-            <Award className="w-4 h-4 sm:w-5 sm:h-5" />
-          </div>
+            {completenessPct}% Completa
+          </p>
+          <span
+            className="text-[11px] font-mono block truncate mt-0.5"
+            style={{ color: 'var(--color-text-muted)' }}
+          >
+            {userData.license ? `Mat: ${userData.license}` : 'Falta matrícula'}
+          </span>
         </div>
 
         {/* KPI 2: Signature & Stamp */}
         <div
           onClick={() => navigate('/signature-stamp')}
-          className="rounded-2xl p-3 sm:p-4 shadow-sm flex items-center justify-between gap-2.5 cursor-pointer"
+          className="rounded-lg p-3.5 sm:p-4 cursor-pointer text-left"
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid var(--color-border)'
           }}
         >
-          <div className="min-w-0 text-left">
+          <div className="flex items-center gap-1.5 mb-1">
             <span
-              className="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider block truncate"
-              style={{ color: 'var(--color-text-light)' }}
-            >
-              FIRMA Y SELLO
-            </span>
-            <p
-              className="text-xs sm:text-base font-black mt-0.5 truncate"
+              className="w-2 h-2 rounded-full shrink-0"
               style={{
-                color:
+                backgroundColor:
                   signatureData.signature && signatureData.stamp
-                    ? '#10b981'
+                    ? '#16A34A'
                     : signatureData.signature || signatureData.stamp
-                    ? '#3b82f6'
-                    : '#f59e0b'
+                    ? '#F59E0B'
+                    : '#64748B'
               }}
-            >
-              {signatureData.signature && signatureData.stamp
-                ? 'Ambos Activos'
-                : signatureData.signature
-                ? 'Solo Firma'
-                : signatureData.stamp
-                ? 'Solo Sello'
-                : 'Sin Configurar'}
-            </p>
+            />
             <span
-              className="text-[10px] sm:text-[11px] font-medium block truncate"
-              style={{ color: 'var(--color-text-light)' }}
+              className="text-[10px] font-mono font-bold uppercase tracking-wider truncate"
+              style={{ color: 'var(--color-text-muted)' }}
             >
-              Estampado en PDFs
+              Firma y Sello
             </span>
           </div>
-          <div
-            className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0"
+          <p
+            className="text-sm sm:text-base font-bold mt-0.5 truncate m-0"
             style={{
-              backgroundColor: 'rgba(124, 58, 237, 0.12)',
-              color: '#7c3aed'
+              color:
+                signatureData.signature && signatureData.stamp
+                  ? '#16A34A'
+                  : 'var(--color-text)'
             }}
           >
-            <PenTool className="w-4 h-4 sm:w-5 sm:h-5" />
-          </div>
+            {signatureData.signature && signatureData.stamp
+              ? 'Ambos Activos'
+              : signatureData.signature
+              ? 'Solo Firma'
+              : signatureData.stamp
+              ? 'Solo Sello'
+              : 'Sin Configurar'}
+          </p>
+          <span
+            className="text-[11px] block truncate mt-0.5"
+            style={{ color: 'var(--color-text-muted)' }}
+          >
+            Estampado en PDFs
+          </span>
         </div>
 
         {/* KPI 3: Plan Status */}
         <div
           onClick={() => navigate('/subscribe')}
-          className="rounded-2xl p-3 sm:p-4 shadow-sm flex items-center justify-between gap-2.5 cursor-pointer"
+          className="rounded-lg p-3.5 sm:p-4 cursor-pointer text-left"
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid var(--color-border)'
           }}
         >
-          <div className="min-w-0 text-left">
+          <div className="flex items-center gap-1.5 mb-1">
             <span
-              className="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider block truncate"
-              style={{ color: 'var(--color-text-light)' }}
-            >
-              MEMBRESÍA
-            </span>
-            <p
-              className="text-xs sm:text-base font-black mt-0.5 truncate"
-              style={{ color: isPro ? '#10b981' : '#d97706' }}
-            >
-              {isPro ? 'Versión PRO' : 'Plan Básico'}
-            </p>
+              className="w-2 h-2 rounded-full shrink-0"
+              style={{ backgroundColor: isPro ? '#16A34A' : '#F59E0B' }}
+            />
             <span
-              className="text-[10px] sm:text-[11px] font-medium block truncate"
-              style={{ color: 'var(--color-text-light)' }}
+              className="text-[10px] font-mono font-bold uppercase tracking-wider truncate"
+              style={{ color: 'var(--color-text-muted)' }}
             >
-              {isPro
-                ? daysRemaining === Infinity
-                  ? 'Licencia vitalicia'
-                  : `${daysRemaining} días activos`
-                : 'Tocá para mejorar'}
+              Membresía
             </span>
           </div>
-          <div
-            className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0"
-            style={{
-              backgroundColor: isPro ? 'rgba(16, 185, 129, 0.12)' : 'rgba(245, 158, 11, 0.12)',
-              color: isPro ? '#10b981' : '#d97706'
-            }}
+          <p
+            className="text-sm sm:text-base font-bold mt-0.5 truncate m-0"
+            style={{ color: isPro ? '#16A34A' : '#D97706' }}
           >
-            <CreditCard className="w-4 h-4 sm:w-5 sm:h-5" />
-          </div>
+            {isPro ? 'Versión PRO' : 'Plan Básico'}
+          </p>
+          <span
+            className="text-[11px] block truncate mt-0.5"
+            style={{ color: 'var(--color-text-muted)' }}
+          >
+            {isPro
+              ? daysRemaining === Infinity
+                ? 'Licencia vitalicia'
+                : `${daysRemaining} días activos`
+              : 'Tocá para mejorar'}
+          </span>
         </div>
 
         {/* KPI 4: Jurisdiction */}
         <div
           onClick={() => navigate('/settings')}
-          className="rounded-2xl p-3 sm:p-4 shadow-sm flex items-center justify-between gap-2.5 cursor-pointer"
+          className="rounded-lg p-3.5 sm:p-4 cursor-pointer text-left"
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid var(--color-border)'
           }}
         >
-          <div className="min-w-0 text-left">
+          <div className="flex items-center gap-1.5 mb-1">
             <span
-              className="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider block truncate"
-              style={{ color: 'var(--color-text-light)' }}
-            >
-              MARCO LEGAL
-            </span>
-            <p
-              className="text-xs sm:text-base font-black mt-0.5 truncate"
-              style={{ color: 'var(--color-text)' }}
-            >
-              {countryNorms.flag} {countryNorms.name}
-            </p>
+              className="w-2 h-2 rounded-full shrink-0"
+              style={{ backgroundColor: '#64748B' }}
+            />
             <span
-              className="text-[10px] sm:text-[11px] font-medium block truncate"
-              style={{ color: 'var(--color-text-light)' }}
+              className="text-[10px] font-mono font-bold uppercase tracking-wider truncate"
+              style={{ color: 'var(--color-text-muted)' }}
             >
-              {countryNorms.general}
+              Marco Legal
             </span>
           </div>
-          <div
-            className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0"
-            style={{
-              backgroundColor: 'rgba(14, 165, 233, 0.12)',
-              color: '#0284c7'
-            }}
+          <p
+            className="text-sm sm:text-base font-bold mt-0.5 truncate m-0"
+            style={{ color: 'var(--color-text)' }}
           >
-            <Globe className="w-4 h-4 sm:w-5 sm:h-5" />
-          </div>
+            {countryNorms.name}
+          </p>
+          <span
+            className="text-[11px] font-mono block truncate mt-0.5"
+            style={{ color: 'var(--color-text-muted)' }}
+          >
+            {countryNorms.general}
+          </span>
         </div>
       </div>
 
@@ -520,69 +522,69 @@ export default function Profile(): React.ReactElement | null {
         {/* LEFT COLUMN (5 cols on desktop): Digital Professional ID Card */}
         <div className="lg:col-span-5 flex flex-col gap-5">
           <div
-            className="rounded-3xl overflow-hidden shadow-sm"
+            className="rounded-lg overflow-hidden"
             style={{
               backgroundColor: 'var(--color-surface)',
               border: '1px solid var(--color-border)'
             }}
           >
-            {/* Top Banner of ID Card */}
+            {/* Top Technical Header Strip of ID Card */}
             <div
               style={{
-                background: 'linear-gradient(135deg, #1e3a8a 0%, #2563eb 55%, #0284c7 100%)',
-                padding: '1.25rem 1.25rem 3.25rem 1.25rem',
+                backgroundColor: '#0F172A',
+                borderBottom: '2px solid #F59E0B',
+                padding: '1rem 1.25rem 3rem 1.25rem',
                 position: 'relative'
               }}
             >
               <div className="flex items-center justify-between gap-2">
                 <span
                   style={{
-                    backgroundColor: 'rgba(255,255,255,0.18)',
-                    color: '#ffffff',
-                    border: '1px solid rgba(255,255,255,0.3)',
-                    padding: '0.25rem 0.65rem',
-                    borderRadius: '9999px',
+                    color: '#94A3B8',
                     fontSize: '0.68rem',
-                    fontWeight: 800,
+                    fontWeight: 700,
                     textTransform: 'uppercase',
-                    letterSpacing: '0.5px'
+                    letterSpacing: '0.08em',
+                    fontFamily: 'var(--font-mono, monospace)'
                   }}
                 >
-                  Credencial H&S Oficial
+                  CREDENCIAL H&S
                 </span>
                 <span
                   style={{
-                    backgroundColor: isPro ? 'rgba(16, 185, 129, 0.25)' : 'rgba(245, 158, 11, 0.25)',
-                    color: '#ffffff',
-                    border: '1px solid rgba(255,255,255,0.35)',
-                    padding: '0.25rem 0.65rem',
-                    borderRadius: '9999px',
-                    fontSize: '0.68rem',
-                    fontWeight: 800,
+                    backgroundColor: isPro ? 'rgba(22, 163, 74, 0.2)' : 'rgba(245, 158, 11, 0.2)',
+                    color: isPro ? '#4ADE80' : '#FBBF24',
+                    border: `1px solid ${isPro ? 'rgba(22, 163, 74, 0.4)' : 'rgba(245, 158, 11, 0.4)'}`,
+                    padding: '0.2rem 0.55rem',
+                    borderRadius: '4px',
+                    fontSize: '0.65rem',
+                    fontWeight: 700,
+                    fontFamily: 'var(--font-mono, monospace)',
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: '0.3rem'
+                    gap: '0.3rem',
+                    textTransform: 'uppercase'
                   }}
                 >
-                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <CheckCircle2 className="w-3 h-3" />
                   {isPro ? 'PRO Verificado' : 'Activo'}
                 </span>
               </div>
             </div>
 
             {/* Avatar & Identity Info */}
-            <div className="px-4 sm:px-6 pb-5 -mt-12 relative z-10 text-center">
+            <div className="px-4 sm:px-5 pb-5 -mt-11 relative z-10 text-center">
               <div
                 onClick={() => navigate('/personal-data')}
-                className="w-24 h-24 rounded-full mx-auto mb-3 flex items-center justify-center overflow-hidden shadow-lg cursor-pointer relative"
+                className="w-22 h-22 rounded-full mx-auto mb-3 flex items-center justify-center overflow-hidden cursor-pointer relative"
                 style={{
-                  background: userData.photo
-                    ? '#ffffff'
-                    : 'linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%)',
-                  border: '4px solid var(--color-surface)',
-                  color: '#ffffff',
-                  fontSize: '2.2rem',
-                  fontWeight: 900
+                  width: '84px',
+                  height: '84px',
+                  backgroundColor: userData.photo ? '#ffffff' : '#1E293B',
+                  border: '3px solid var(--color-surface)',
+                  color: '#F8FAFC',
+                  fontSize: '1.9rem',
+                  fontWeight: 800
                 }}
                 title="Hacé clic para cambiar tu foto"
               >
@@ -597,69 +599,69 @@ export default function Profile(): React.ReactElement | null {
                 )}
               </div>
 
-              <h2 className="text-lg sm:text-xl font-black m-0" style={{ color: 'var(--color-text)' }}>
+              <h2 className="text-lg font-bold m-0" style={{ color: 'var(--color-text)' }}>
                 {userData.name || 'Profesional H&S'}
               </h2>
-              <p className="text-xs sm:text-sm font-bold mt-1 mb-2" style={{ color: '#2563eb' }}>
+              <p className="text-xs sm:text-sm font-medium mt-1 mb-2.5" style={{ color: 'var(--color-text-muted)' }}>
                 {userData.profession || 'Especialista en Higiene y Seguridad'}
               </p>
 
-              {/* License & DNI Pills */}
+              {/* License & DNI Tags */}
               <div className="flex flex-wrap items-center justify-center gap-2 mb-4">
                 <span
-                  className="text-xs font-extrabold px-3 py-1 rounded-full"
+                  className="text-[11px] font-mono font-bold px-2.5 py-1 rounded"
                   style={{
                     backgroundColor: 'var(--color-background)',
                     color: 'var(--color-text)',
                     border: '1px solid var(--color-border)'
                   }}
                 >
-                  Matrícula: {userData.license || 'Sin cargar'}
+                  MAT: {userData.license || 'SIN CARGAR'}
                 </span>
                 {userData.dni && (
                   <span
-                    className="text-xs font-bold px-3 py-1 rounded-full"
+                    className="text-[11px] font-mono font-semibold px-2.5 py-1 rounded"
                     style={{
                       backgroundColor: 'var(--color-background)',
-                      color: 'var(--color-text-light)',
+                      color: 'var(--color-text-muted)',
                       border: '1px solid var(--color-border)'
                     }}
                   >
-                    DNI / ID: {userData.dni}
+                    DNI: {userData.dni}
                   </span>
                 )}
               </div>
 
               {/* Contact Info List */}
               <div
-                className="rounded-2xl p-3.5 text-left space-y-2 mb-4"
+                className="rounded-md p-3 text-left space-y-2 mb-4"
                 style={{
                   backgroundColor: 'var(--color-background)',
                   border: '1px solid var(--color-border)'
                 }}
               >
                 <div className="flex items-center gap-2.5 text-xs">
-                  <Mail className="w-4 h-4 text-blue-600 shrink-0" />
-                  <span className="truncate font-semibold" style={{ color: 'var(--color-text)' }}>
+                  <Mail className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--color-text-muted)' }} />
+                  <span className="truncate font-medium" style={{ color: 'var(--color-text)' }}>
                     {userData.email || currentUser?.email || 'Sin correo configurado'}
                   </span>
                 </div>
                 <div className="flex items-center gap-2.5 text-xs">
-                  <Phone className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span className="truncate font-semibold" style={{ color: 'var(--color-text)' }}>
+                  <Phone className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--color-text-muted)' }} />
+                  <span className="truncate font-medium" style={{ color: 'var(--color-text)' }}>
                     {userData.phone || 'Sin teléfono registrado'}
                   </span>
                 </div>
                 <div className="flex items-center gap-2.5 text-xs">
-                  <MapPin className="w-4 h-4 text-amber-600 shrink-0" />
-                  <span className="truncate font-semibold" style={{ color: 'var(--color-text)' }}>
+                  <MapPin className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--color-text-muted)' }} />
+                  <span className="truncate font-medium" style={{ color: 'var(--color-text)' }}>
                     {userData.address || `${countryNorms.name} (${countryNorms.general})`}
                   </span>
                 </div>
                 {activeCompany && (
                   <div className="flex items-center gap-2.5 text-xs">
-                    <Building2 className="w-4 h-4 text-purple-600 shrink-0" />
-                    <span className="truncate font-semibold" style={{ color: 'var(--color-text)' }}>
+                    <Building2 className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--color-text-muted)' }} />
+                    <span className="truncate font-medium" style={{ color: 'var(--color-text)' }}>
                       Empresa activa: {activeCompany.name}
                     </span>
                   </div>
@@ -669,7 +671,7 @@ export default function Profile(): React.ReactElement | null {
               {/* Mini Preview of Signature & Stamp on Card */}
               <div
                 onClick={() => navigate('/signature-stamp')}
-                className="rounded-2xl p-3 mb-4 cursor-pointer text-left"
+                className="rounded-md p-3 mb-4 cursor-pointer text-left"
                 style={{
                   backgroundColor: 'var(--color-background)',
                   border: '1px dashed var(--color-border)'
@@ -677,16 +679,18 @@ export default function Profile(): React.ReactElement | null {
               >
                 <div className="flex items-center justify-between mb-2">
                   <span
-                    className="text-[10px] font-extrabold uppercase tracking-wider"
-                    style={{ color: 'var(--color-text-light)' }}
+                    className="text-[10px] font-mono font-bold uppercase tracking-wider"
+                    style={{ color: 'var(--color-text-muted)' }}
                   >
-                    Vista Rápida de Firma y Sello
+                    Firma y Sello Digital
                   </span>
-                  <span className="text-[11px] font-bold text-blue-600">Editar →</span>
+                  <span className="text-[11px] font-semibold" style={{ color: '#D97706' }}>
+                    Editar →
+                  </span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div
-                    className="h-14 rounded-xl flex items-center justify-center p-1.5 border"
+                    className="h-14 rounded flex items-center justify-center p-1.5 border"
                     style={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0' }}
                   >
                     {signatureData.signature ? (
@@ -696,11 +700,11 @@ export default function Profile(): React.ReactElement | null {
                         style={{ maxHeight: '100%', maxWidth: '100%', objectFit: 'contain' }}
                       />
                     ) : (
-                      <span className="text-[10px] font-bold text-slate-400">Sin Firma</span>
+                      <span className="text-[10px] font-mono font-semibold text-slate-400">Sin Firma</span>
                     )}
                   </div>
                   <div
-                    className="h-14 rounded-xl flex items-center justify-center p-1.5 border"
+                    className="h-14 rounded flex items-center justify-center p-1.5 border"
                     style={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0' }}
                   >
                     {signatureData.stamp ? (
@@ -710,7 +714,7 @@ export default function Profile(): React.ReactElement | null {
                         style={{ maxHeight: '100%', maxWidth: '100%', objectFit: 'contain' }}
                       />
                     ) : (
-                      <span className="text-[10px] font-bold text-slate-400">Sin Sello</span>
+                      <span className="text-[10px] font-mono font-semibold text-slate-400">Sin Sello</span>
                     )}
                   </div>
                 </div>
@@ -725,19 +729,19 @@ export default function Profile(): React.ReactElement | null {
                   style={{
                     marginBottom: 0,
                     width: '100%',
-                    padding: '0.7rem 1rem',
-                    borderRadius: '0.85rem',
-                    backgroundColor: '#2563eb',
-                    color: '#ffffff',
-                    border: '1px solid #1d4ed8',
-                    fontWeight: 800,
-                    fontSize: '0.84rem',
+                    padding: '0.62rem 1rem',
+                    borderRadius: '6px',
+                    backgroundColor: '#F59E0B',
+                    color: '#0B0D10',
+                    border: 'none',
+                    fontWeight: 700,
+                    fontSize: '0.82rem',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '0.45rem',
                     cursor: 'pointer',
-                    boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)'
+                    boxShadow: 'none'
                   }}
                 >
                   <Edit3 className="w-4 h-4" />
@@ -750,18 +754,19 @@ export default function Profile(): React.ReactElement | null {
                   style={{
                     marginBottom: 0,
                     width: '100%',
-                    padding: '0.6rem 0.75rem',
-                    borderRadius: '0.75rem',
+                    padding: '0.55rem 0.75rem',
+                    borderRadius: '6px',
                     backgroundColor: 'var(--color-background)',
                     color: 'var(--color-text)',
                     border: '1px solid var(--color-border)',
-                    fontWeight: 700,
+                    fontWeight: 600,
                     fontSize: '0.76rem',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '0.35rem',
-                    cursor: 'pointer'
+                    cursor: 'pointer',
+                    boxShadow: 'none'
                   }}
                 >
                   <Download className="w-3.5 h-3.5" />
@@ -774,22 +779,19 @@ export default function Profile(): React.ReactElement | null {
                   style={{
                     marginBottom: 0,
                     width: '100%',
-                    padding: '0.6rem 0.75rem',
-                    borderRadius: '0.75rem',
-                    backgroundColor: signatureCopied
-                      ? 'rgba(16, 185, 129, 0.14)'
-                      : 'var(--color-background)',
-                    color: signatureCopied ? '#059669' : 'var(--color-text)',
-                    border: `1px solid ${
-                      signatureCopied ? 'rgba(16, 185, 129, 0.4)' : 'var(--color-border)'
-                    }`,
-                    fontWeight: 700,
+                    padding: '0.55rem 0.75rem',
+                    borderRadius: '6px',
+                    backgroundColor: 'var(--color-background)',
+                    color: signatureCopied ? '#16A34A' : 'var(--color-text)',
+                    border: `1px solid ${signatureCopied ? '#16A34A' : 'var(--color-border)'}`,
+                    fontWeight: 600,
                     fontSize: '0.76rem',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '0.35rem',
-                    cursor: 'pointer'
+                    cursor: 'pointer',
+                    boxShadow: 'none'
                   }}
                 >
                   {signatureCopied ? (
@@ -811,30 +813,25 @@ export default function Profile(): React.ReactElement | null {
           {/* PRO Upgrade Banner if not PRO */}
           {!isPro && (
             <div
-              className="rounded-3xl p-4 sm:p-5 text-left"
+              className="rounded-lg p-4 sm:p-5 text-left"
               style={{
-                background:
-                  'linear-gradient(135deg, rgba(37, 99, 235, 0.1) 0%, rgba(124, 58, 237, 0.1) 100%)',
-                border: '1px solid rgba(37, 99, 235, 0.28)'
+                backgroundColor: 'var(--color-surface)',
+                border: '1px solid var(--color-border)',
+                borderLeft: '3px solid #F59E0B'
               }}
             >
-              <div className="flex items-center gap-2.5 mb-2">
-                <div
-                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                  style={{ backgroundColor: '#2563eb', color: '#ffffff' }}
+              <div className="mb-2">
+                <span
+                  className="text-[10px] font-mono font-bold uppercase tracking-wider block mb-0.5"
+                  style={{ color: '#D97706' }}
                 >
-                  <Sparkles className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-sm sm:text-base font-black m-0" style={{ color: 'var(--color-text)' }}>
-                    Potenciá tu Perfil a Versión PRO
-                  </h3>
-                  <span className="text-[11px] font-bold text-blue-600">
-                    Informes ilimitados + Firma y Logo en PDF + IA
-                  </span>
-                </div>
+                  PLAN PROFESIONAL
+                </span>
+                <h3 className="text-sm sm:text-base font-bold m-0" style={{ color: 'var(--color-text)' }}>
+                  Pasá tu cuenta a Versión PRO
+                </h3>
               </div>
-              <p className="text-xs leading-relaxed mb-3.5" style={{ color: 'var(--color-text-light)' }}>
+              <p className="text-xs leading-relaxed mb-3.5" style={{ color: 'var(--color-text-muted)' }}>
                 Desbloqueá la exportación de PDFs oficiales con tu matrícula, firma digital, sello y logo corporativo sin restricciones.
               </p>
               <button
@@ -843,19 +840,19 @@ export default function Profile(): React.ReactElement | null {
                 style={{
                   marginBottom: 0,
                   width: '100%',
-                  padding: '0.75rem 1rem',
-                  borderRadius: '0.85rem',
-                  background: 'linear-gradient(135deg, #2563eb 0%, #7c3aed 100%)',
-                  color: '#ffffff',
+                  padding: '0.62rem 1rem',
+                  borderRadius: '6px',
+                  backgroundColor: '#F59E0B',
+                  color: '#0B0D10',
                   border: 'none',
-                  fontWeight: 800,
-                  fontSize: '0.86rem',
+                  fontWeight: 700,
+                  fontSize: '0.82rem',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: '0.5rem',
+                  gap: '0.45rem',
                   cursor: 'pointer',
-                  boxShadow: '0 6px 18px rgba(37, 99, 235, 0.3)'
+                  boxShadow: 'none'
                 }}
               >
                 <CreditCard className="w-4 h-4" />
@@ -869,21 +866,21 @@ export default function Profile(): React.ReactElement | null {
         <div className="lg:col-span-7 flex flex-col gap-5">
           {/* 6 Selections Grid */}
           <div
-            className="rounded-3xl p-4 sm:p-6 shadow-sm"
+            className="rounded-lg p-4 sm:p-5"
             style={{
               backgroundColor: 'var(--color-surface)',
               border: '1px solid var(--color-border)'
             }}
           >
             <div
-              className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b"
+              className="flex flex-wrap items-center justify-between gap-2 pb-3.5 mb-4 border-b"
               style={{ borderColor: 'var(--color-border)' }}
             >
               <div className="text-left">
-                <h2 className="text-base sm:text-lg font-black m-0" style={{ color: 'var(--color-text)' }}>
+                <h2 className="text-sm sm:text-base font-bold m-0" style={{ color: 'var(--color-text)' }}>
                   Secciones y Ajustes de tu Perfil
                 </h2>
-                <p className="text-xs sm:text-sm m-0" style={{ color: 'var(--color-text-light)' }}>
+                <p className="text-xs m-0" style={{ color: 'var(--color-text-muted)' }}>
                   Seleccioná cualquier módulo para configurar tus credenciales y preferencias.
                 </p>
               </div>
@@ -895,40 +892,40 @@ export default function Profile(): React.ReactElement | null {
                   key={item.id}
                   type="button"
                   onClick={() => navigate(item.path)}
-                  className="group text-left"
+                  className="group text-left hover:border-[#F59E0B] transition-colors"
                   style={{
                     marginBottom: 0,
                     width: '100%',
-                    padding: '1rem',
-                    borderRadius: '1.15rem',
+                    padding: '0.9rem',
+                    borderRadius: '8px',
                     backgroundColor: 'var(--color-background)',
                     border: '1px solid var(--color-border)',
                     display: 'flex',
                     flexDirection: 'column',
                     justifyContent: 'space-between',
-                    gap: '0.75rem',
+                    gap: '0.65rem',
                     cursor: 'pointer',
-                    transition: 'all 0.2s ease'
+                    boxShadow: 'none'
                   }}
                 >
                   <div className="flex items-start justify-between gap-2 w-full">
                     <div
-                      className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
+                      className="w-9 h-9 rounded-md flex items-center justify-center shrink-0"
                       style={{
-                        backgroundColor: `${item.accent}18`,
-                        color: item.accent,
-                        border: `1px solid ${item.accent}35`
+                        backgroundColor: 'var(--color-surface)',
+                        color: 'var(--color-text)',
+                        border: '1px solid var(--color-border)'
                       }}
                     >
                       {item.icon}
                     </div>
 
                     <span
-                      className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full truncate max-w-[140px]"
+                      className="text-[10px] font-mono font-bold px-2 py-0.5 rounded truncate max-w-[145px]"
                       style={{
-                        backgroundColor: `${item.badgeColor}18`,
-                        color: item.badgeColor,
-                        border: `1px solid ${item.badgeColor}35`
+                        backgroundColor: 'var(--color-surface)',
+                        color: 'var(--color-text-muted)',
+                        border: '1px solid var(--color-border)'
                       }}
                     >
                       {item.badge}
@@ -938,19 +935,19 @@ export default function Profile(): React.ReactElement | null {
                   <div className="w-full">
                     <div className="flex items-center justify-between gap-1">
                       <span
-                        className="font-black text-sm sm:text-base truncate"
+                        className="font-bold text-sm truncate"
                         style={{ color: 'var(--color-text)' }}
                       >
                         {item.label}
                       </span>
                       <ChevronRight
                         className="w-4 h-4 shrink-0"
-                        style={{ color: 'var(--color-text-light)' }}
+                        style={{ color: 'var(--color-text-muted)' }}
                       />
                     </div>
                     <p
                       className="text-xs m-0 mt-1 line-clamp-2 leading-relaxed font-normal"
-                      style={{ color: 'var(--color-text-light)' }}
+                      style={{ color: 'var(--color-text-muted)' }}
                     >
                       {item.desc}
                     </p>
@@ -962,28 +959,28 @@ export default function Profile(): React.ReactElement | null {
 
           {/* Share with a Colleague Card */}
           <div
-            className="rounded-3xl p-4 sm:p-6 shadow-sm text-left"
+            className="rounded-lg p-4 sm:p-5 text-left"
             style={{
               backgroundColor: 'var(--color-surface)',
               border: '1px solid var(--color-border)'
             }}
           >
-            <div className="flex items-center gap-3 mb-3">
+            <div className="flex items-center gap-2.5 mb-3">
               <div
-                className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
+                className="w-9 h-9 rounded-md flex items-center justify-center shrink-0"
                 style={{
-                  backgroundColor: 'rgba(16, 185, 129, 0.14)',
-                  color: '#059669',
-                  border: '1px solid rgba(16, 185, 129, 0.3)'
+                  backgroundColor: 'var(--color-background)',
+                  color: 'var(--color-text)',
+                  border: '1px solid var(--color-border)'
                 }}
               >
-                <Share2 className="w-5 h-5" />
+                <Share2 className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="text-base sm:text-lg font-black m-0" style={{ color: 'var(--color-text)' }}>
+                <h3 className="text-sm sm:text-base font-bold m-0" style={{ color: 'var(--color-text)' }}>
                   Recomendar a un Colega H&S
                 </h3>
-                <p className="text-xs sm:text-sm m-0" style={{ color: 'var(--color-text-light)' }}>
+                <p className="text-xs m-0" style={{ color: 'var(--color-text-muted)' }}>
                   Compartí Asistente HYS con otros prevencionistas o integrantes de tu equipo.
                 </p>
               </div>
@@ -992,23 +989,23 @@ export default function Profile(): React.ReactElement | null {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-3">
               <a
                 href={`https://wa.me/?text=${encodeURIComponent(
-                  `🛡️ ¡Hola! Te comparto esta plataforma para profesionales de Higiene y Seguridad.\n\n*Asistente HYS* permite:\n🔥 Carga de Fuego (${countryNorms.fire})\n💡 Estudios de Iluminación y Ruido\n📋 Matrices IPER, ATS y Checklists con QR\n🤖 Consultar IA legal\n\n🔗 https://asistentehs.com`
+                  `Hola, te comparto Asistente HYS para profesionales de Higiene y Seguridad:\n- Carga de Fuego (${countryNorms.fire})\n- Estudios de Iluminación y Ruido\n- Matrices IPER, ATS y Checklists con QR\n- Consultor normativo SRT\n\nhttps://asistentehs.com`
                 )}`}
                 target="_blank"
                 rel="noreferrer"
                 style={{
-                  padding: '0.75rem 1rem',
-                  borderRadius: '0.85rem',
-                  backgroundColor: '#16a34a',
+                  padding: '0.62rem 1rem',
+                  borderRadius: '6px',
+                  backgroundColor: '#16A34A',
                   color: '#ffffff',
-                  fontWeight: 800,
-                  fontSize: '0.84rem',
+                  fontWeight: 700,
+                  fontSize: '0.82rem',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: '0.5rem',
+                  gap: '0.45rem',
                   textDecoration: 'none',
-                  boxShadow: '0 4px 12px rgba(22, 163, 74, 0.25)'
+                  boxShadow: 'none'
                 }}
               >
                 <Share2 className="w-4 h-4 shrink-0" />
@@ -1035,33 +1032,30 @@ export default function Profile(): React.ReactElement | null {
                 style={{
                   marginBottom: 0,
                   width: '100%',
-                  padding: '0.75rem 1rem',
-                  borderRadius: '0.85rem',
-                  backgroundColor: linkCopied
-                    ? 'rgba(16, 185, 129, 0.14)'
-                    : 'var(--color-background)',
-                  color: linkCopied ? '#059669' : 'var(--color-text)',
-                  border: `1px solid ${
-                    linkCopied ? 'rgba(16, 185, 129, 0.4)' : 'var(--color-border)'
-                  }`,
-                  fontWeight: 800,
-                  fontSize: '0.84rem',
+                  padding: '0.62rem 1rem',
+                  borderRadius: '6px',
+                  backgroundColor: 'var(--color-background)',
+                  color: linkCopied ? '#16A34A' : 'var(--color-text)',
+                  border: `1px solid ${linkCopied ? '#16A34A' : 'var(--color-border)'}`,
+                  fontWeight: 600,
+                  fontSize: '0.82rem',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: '0.5rem',
-                  cursor: 'pointer'
+                  gap: '0.45rem',
+                  cursor: 'pointer',
+                  boxShadow: 'none'
                 }}
               >
                 {linkCopied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                {linkCopied ? '¡Enlace Copiado!' : 'Copiar Link de Invitación'}
+                {linkCopied ? 'Enlace Copiado' : 'Copiar Link de Invitación'}
               </button>
             </div>
           </div>
 
           {/* Session & Account Management Card */}
           <div
-            className="rounded-3xl p-4 sm:p-6 shadow-sm"
+            className="rounded-lg p-4 sm:p-5"
             style={{
               backgroundColor: 'var(--color-surface)',
               border: '1px solid var(--color-border)'
@@ -1074,18 +1068,19 @@ export default function Profile(): React.ReactElement | null {
                 style={{
                   marginBottom: 0,
                   width: '100%',
-                  padding: '0.8rem 1rem',
-                  borderRadius: '0.9rem',
-                  backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                  padding: '0.65rem 1rem',
+                  borderRadius: '6px',
+                  backgroundColor: 'var(--color-background)',
                   color: '#dc2626',
-                  border: '1px solid rgba(239, 68, 68, 0.3)',
-                  fontWeight: 800,
-                  fontSize: '0.88rem',
+                  border: '1px solid rgba(220, 38, 38, 0.35)',
+                  fontWeight: 700,
+                  fontSize: '0.82rem',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: '0.5rem',
-                  cursor: 'pointer'
+                  gap: '0.45rem',
+                  cursor: 'pointer',
+                  boxShadow: 'none'
                 }}
               >
                 <LogOut className="w-4 h-4" />
@@ -1098,18 +1093,19 @@ export default function Profile(): React.ReactElement | null {
                 style={{
                   marginBottom: 0,
                   width: '100%',
-                  padding: '0.8rem 1rem',
-                  borderRadius: '0.9rem',
+                  padding: '0.65rem 1rem',
+                  borderRadius: '6px',
                   backgroundColor: 'var(--color-background)',
-                  color: 'var(--color-text-light)',
+                  color: 'var(--color-text-muted)',
                   border: '1px solid var(--color-border)',
-                  fontWeight: 700,
-                  fontSize: '0.82rem',
+                  fontWeight: 600,
+                  fontSize: '0.8rem',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: '0.45rem',
-                  cursor: 'pointer'
+                  cursor: 'pointer',
+                  boxShadow: 'none'
                 }}
               >
                 <Trash2 className="w-4 h-4 text-red-500" />
@@ -1119,14 +1115,14 @@ export default function Profile(): React.ReactElement | null {
 
             {showDeleteModal && (
               <div
-                className="mt-4 p-4 rounded-2xl text-left"
+                className="mt-4 p-4 rounded-md text-left"
                 style={{
-                  backgroundColor: 'rgba(239, 68, 68, 0.08)',
-                  border: '1px solid rgba(239, 68, 68, 0.3)'
+                  backgroundColor: 'rgba(220, 38, 38, 0.06)',
+                  border: '1px solid rgba(220, 38, 38, 0.3)'
                 }}
               >
                 <p className="text-xs sm:text-sm font-bold text-red-600 m-0 mb-2">
-                  ⚠️ Atención: Esta acción borrará permanentemente tu cuenta y todos tus datos locales.
+                  Atención: Esta acción borrará permanentemente tu cuenta y todos tus datos locales.
                 </p>
                 <p className="text-xs m-0 mb-3" style={{ color: 'var(--color-text)' }}>
                   Para confirmar, escribí <strong>ELIMINAR</strong> en el siguiente campo:
@@ -1141,12 +1137,12 @@ export default function Profile(): React.ReactElement | null {
                       marginBottom: 0,
                       flex: 1,
                       minWidth: '160px',
-                      padding: '0.55rem 0.8rem',
-                      borderRadius: '0.65rem',
+                      padding: '0.5rem 0.75rem',
+                      borderRadius: '6px',
                       backgroundColor: 'var(--color-surface)',
                       color: 'var(--color-text)',
-                      border: '1px solid rgba(239, 68, 68, 0.4)',
-                      fontSize: '0.85rem'
+                      border: '1px solid rgba(220, 38, 38, 0.4)',
+                      fontSize: '0.84rem'
                     }}
                   />
                   <button
@@ -1155,14 +1151,15 @@ export default function Profile(): React.ReactElement | null {
                     style={{
                       marginBottom: 0,
                       width: 'auto',
-                      padding: '0.55rem 1rem',
-                      borderRadius: '0.65rem',
+                      padding: '0.5rem 1rem',
+                      borderRadius: '6px',
                       backgroundColor: '#dc2626',
                       color: '#ffffff',
                       border: 'none',
-                      fontWeight: 800,
+                      fontWeight: 700,
                       fontSize: '0.8rem',
-                      cursor: 'pointer'
+                      cursor: 'pointer',
+                      boxShadow: 'none'
                     }}
                   >
                     Confirmar Baja

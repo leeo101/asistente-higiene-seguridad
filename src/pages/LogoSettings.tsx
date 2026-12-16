@@ -5,14 +5,11 @@ import {
   X,
   CheckCircle2,
   Image as ImageIcon,
-  Sparkles,
   ShieldCheck,
   RefreshCw,
   Palette,
   FileText,
   Download,
-  Building2,
-  Eye,
   EyeOff,
   Wand2,
   Sliders,
@@ -26,7 +23,7 @@ import { useSync } from '../contexts/SyncContext';
 import { saveValue, markAsDirty } from '../services/cloudSync';
 import toast from 'react-hot-toast';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
 
 export function escapeXmlForSvg(value: string): string {
   return String(value ?? '')
@@ -364,7 +361,7 @@ export default function LogoSettings(): React.ReactElement | null {
   return (
     <div
       className="container max-w-6xl mx-auto px-3 sm:px-6 animate-fade-in"
-      style={{ paddingTop: '7.25rem', paddingBottom: '6.5rem' }}
+      style={{ paddingTop: '6rem', paddingBottom: '6rem' }}
     >
       {/* Hidden File Input — strictly hidden so global input CSS never renders it */}
       <input
@@ -386,221 +383,215 @@ export default function LogoSettings(): React.ReactElement | null {
         }}
       />
 
-      {/* Premium Header with valid CSS linear-gradient */}
-      <div className="mb-5 sm:mb-6">
-        <PremiumHeader
-          title="Logo de Empresa e Identidad Visual"
-          subtitle="Configurá el logotipo oficial, membrete técnico y paleta de colores para todos tus reportes PDF, checklists y certificados."
-          icon={<ImageIcon className="w-7 h-7" />}
-          gradient="linear-gradient(135deg, #0284c7 0%, #2563eb 50%, #4338ca 100%)"
-          badge={isPro ? 'Identidad PRO Activa' : 'Personalización Corporativa'}
-        />
-      </div>
+      {/* Encabezado plano y técnico */}
+      <ModuleHeader
+        breadcrumbs={[{ label: 'Inicio', to: '/' }, { label: 'Logo de Empresa' }]}
+        title="Logo de Empresa"
+        subtitle="Configurá el logotipo oficial, membrete técnico y paleta corporativa para tus informes PDF, checklists y certificados."
+        action={
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            style={{
+              backgroundColor: '#F59E0B',
+              color: '#0B0D10',
+              border: 'none',
+              padding: '0.55rem 1rem',
+              borderRadius: '6px',
+              fontSize: '0.82rem',
+              fontWeight: 700,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.45rem',
+              cursor: 'pointer',
+              boxShadow: 'none',
+              marginBottom: 0,
+            }}
+          >
+            <Upload className="w-4 h-4 shrink-0" />
+            <span>{logo ? 'Cambiar Logo' : 'Subir Logo'}</span>
+          </button>
+        }
+      />
 
-      {/* 4 KPI Status Cards (2x2 on mobile, 4 cols on desktop) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 mb-6">
+      {/* 4 Tarjetas KPI uniformes */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
         {/* Card 1: Logo Status */}
         <div
-          className="rounded-2xl p-3 sm:p-4 shadow-sm flex items-center justify-between gap-2.5"
+          className="rounded-lg p-3.5 sm:p-4"
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid var(--color-border)',
           }}
         >
-          <div className="min-w-0">
+          <div className="flex items-center gap-1.5 mb-1">
             <span
-              className="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider block truncate"
-              style={{ color: 'var(--color-text-light)' }}
-            >
-              ESTADO DEL LOGO
-            </span>
-            <p
-              className="text-xs sm:text-base font-black mt-0.5 truncate"
-              style={{ color: logo ? '#10b981' : '#f59e0b' }}
-            >
-              {logo ? 'Cargado y Activo' : 'Sin Cargar'}
-            </p>
+              className="w-2 h-2 rounded-full shrink-0"
+              style={{ backgroundColor: logo ? '#16A34A' : '#F59E0B' }}
+            />
             <span
-              className="text-[10px] sm:text-[11px] font-medium block truncate"
-              style={{ color: 'var(--color-text-light)' }}
+              className="text-[10px] font-mono font-bold uppercase tracking-wider truncate"
+              style={{ color: 'var(--color-text-muted)' }}
             >
-              {logo ? `Peso aprox: ${logoSizeKb} KB` : 'Subí PNG/SVG o generá'}
+              Estado del Logo
             </span>
           </div>
-          <div
-            className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0"
-            style={{
-              backgroundColor: logo ? 'rgba(16, 185, 129, 0.12)' : 'rgba(245, 158, 11, 0.12)',
-              color: logo ? '#10b981' : '#f59e0b',
-            }}
+          <p
+            className="text-sm sm:text-base font-bold mt-0.5 truncate m-0"
+            style={{ color: logo ? '#16A34A' : '#D97706' }}
           >
-            <ImageIcon className="w-4 h-4 sm:w-5 sm:h-5" />
-          </div>
+            {logo ? 'Cargado y Activo' : 'Sin Cargar'}
+          </p>
+          <span
+            className="text-[11px] block truncate mt-0.5"
+            style={{ color: 'var(--color-text-muted)' }}
+          >
+            {logo ? `Peso aprox: ${logoSizeKb} KB` : 'Subí PNG/SVG o generá'}
+          </span>
         </div>
 
         {/* Card 2: PDF Visibility */}
         <div
-          className="rounded-2xl p-3 sm:p-4 shadow-sm flex items-center justify-between gap-2.5"
+          className="rounded-lg p-3.5 sm:p-4"
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid var(--color-border)',
           }}
         >
-          <div className="min-w-0">
+          <div className="flex items-center gap-1.5 mb-1">
             <span
-              className="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider block truncate"
-              style={{ color: 'var(--color-text-light)' }}
-            >
-              MEMBRETE EN PDF
-            </span>
-            <p
-              className="text-xs sm:text-base font-black mt-0.5 truncate"
-              style={{ color: showLogo ? '#2563eb' : 'var(--color-text-light)' }}
-            >
-              {showLogo ? 'Visible en Reportes' : 'Oculto en PDFs'}
-            </p>
+              className="w-2 h-2 rounded-full shrink-0"
+              style={{ backgroundColor: showLogo ? '#16A34A' : '#64748B' }}
+            />
             <span
-              className="text-[10px] sm:text-[11px] font-medium block truncate"
-              style={{ color: 'var(--color-text-light)' }}
+              className="text-[10px] font-mono font-bold uppercase tracking-wider truncate"
+              style={{ color: 'var(--color-text-muted)' }}
             >
-              {showLogo ? 'Se imprime en cabecera' : 'Impresión desactivada'}
+              Membrete en PDF
             </span>
           </div>
-          <div
-            className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0"
-            style={{
-              backgroundColor: showLogo ? 'rgba(37, 99, 235, 0.12)' : 'rgba(148, 163, 184, 0.15)',
-              color: showLogo ? '#2563eb' : '#64748b',
-            }}
+          <p
+            className="text-sm sm:text-base font-bold mt-0.5 truncate m-0"
+            style={{ color: 'var(--color-text)' }}
           >
-            {showLogo ? (
-              <Eye className="w-4 h-4 sm:w-5 sm:h-5" />
-            ) : (
-              <EyeOff className="w-4 h-4 sm:w-5 sm:h-5" />
-            )}
-          </div>
+            {showLogo ? 'Visible en Reportes' : 'Oculto en PDFs'}
+          </p>
+          <span
+            className="text-[11px] block truncate mt-0.5"
+            style={{ color: 'var(--color-text-muted)' }}
+          >
+            {showLogo ? 'Se imprime en cabecera' : 'Impresión desactivada'}
+          </span>
         </div>
 
         {/* Card 3: Active Palette */}
         <div
-          className="rounded-2xl p-3 sm:p-4 shadow-sm flex items-center justify-between gap-2.5"
+          className="rounded-lg p-3.5 sm:p-4"
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid var(--color-border)',
           }}
         >
-          <div className="min-w-0">
+          <div className="flex items-center gap-1.5 mb-1">
             <span
-              className="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider block truncate"
-              style={{ color: 'var(--color-text-light)' }}
+              className="w-2 h-2 rounded-full shrink-0"
+              style={{ backgroundColor: primaryColor }}
+            />
+            <span
+              className="text-[10px] font-mono font-bold uppercase tracking-wider truncate"
+              style={{ color: 'var(--color-text-muted)' }}
             >
-              PALETA ACTIVA
+              Paleta Activa
             </span>
-            <p
-              className="text-xs sm:text-base font-black mt-0.5 truncate"
-              style={{ color: 'var(--color-text)' }}
-            >
-              {activePaletteName}
-            </p>
-            <div className="flex items-center gap-1.5 mt-1">
-              <span
-                className="w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full inline-block border border-black/10"
-                style={{ backgroundColor: primaryColor }}
-              />
-              <span
-                className="w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full inline-block border border-black/10"
-                style={{ backgroundColor: secondaryColor }}
-              />
-              <span className="text-[10px] font-mono font-bold" style={{ color: 'var(--color-text-light)' }}>
-                {primaryColor.toUpperCase()}
-              </span>
-            </div>
           </div>
-          <div
-            className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0"
-            style={{
-              background: `linear-gradient(135deg, ${primaryColor}22, ${secondaryColor}22)`,
-              color: primaryColor,
-              border: `1px solid ${primaryColor}40`,
-            }}
+          <p
+            className="text-sm sm:text-base font-bold mt-0.5 truncate m-0"
+            style={{ color: 'var(--color-text)' }}
           >
-            <Palette className="w-4 h-4 sm:w-5 sm:h-5" />
+            {activePaletteName}
+          </p>
+          <div className="flex items-center gap-1.5 mt-1">
+            <span
+              className="w-3 h-3 rounded-sm inline-block border border-black/15"
+              style={{ backgroundColor: primaryColor }}
+            />
+            <span
+              className="w-3 h-3 rounded-sm inline-block border border-black/15"
+              style={{ backgroundColor: secondaryColor }}
+            />
+            <span className="text-[10px] font-mono font-semibold" style={{ color: 'var(--color-text-muted)' }}>
+              {primaryColor.toUpperCase()}
+            </span>
           </div>
         </div>
 
         {/* Card 4: Active Company Sync */}
         <div
-          className="rounded-2xl p-3 sm:p-4 shadow-sm flex items-center justify-between gap-2.5"
+          className="rounded-lg p-3.5 sm:p-4"
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid var(--color-border)',
           }}
         >
-          <div className="min-w-0">
+          <div className="flex items-center gap-1.5 mb-1">
             <span
-              className="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider block truncate"
-              style={{ color: 'var(--color-text-light)' }}
-            >
-              EMPRESA VINCULADA
-            </span>
-            <p
-              className="text-xs sm:text-base font-black mt-0.5 truncate"
-              style={{ color: 'var(--color-text)' }}
-            >
-              {activeCompany ? activeCompany.name : 'Global (Consultora)'}
-            </p>
+              className="w-2 h-2 rounded-full shrink-0"
+              style={{ backgroundColor: '#64748B' }}
+            />
             <span
-              className="text-[10px] sm:text-[11px] font-medium block truncate"
-              style={{ color: 'var(--color-text-light)' }}
+              className="text-[10px] font-mono font-bold uppercase tracking-wider truncate"
+              style={{ color: 'var(--color-text-muted)' }}
             >
-              {activeCompany?.cuit ? `CUIT: ${activeCompany.cuit}` : 'Todos los módulos'}
+              Empresa Vinculada
             </span>
           </div>
-          <div
-            className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0"
-            style={{
-              backgroundColor: 'rgba(139, 92, 246, 0.12)',
-              color: '#8b5cf6',
-            }}
+          <p
+            className="text-sm sm:text-base font-bold mt-0.5 truncate m-0"
+            style={{ color: 'var(--color-text)' }}
           >
-            <Building2 className="w-4 h-4 sm:w-5 sm:h-5" />
-          </div>
+            {activeCompany ? activeCompany.name : 'Global (Consultora)'}
+          </p>
+          <span
+            className="text-[11px] font-mono block truncate mt-0.5"
+            style={{ color: 'var(--color-text-muted)' }}
+          >
+            {activeCompany?.cuit ? `CUIT: ${activeCompany.cuit}` : 'Todos los módulos'}
+          </span>
         </div>
       </div>
 
       {/* Main Responsive Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
         {/* LEFT COLUMN (7 cols on desktop): Logo Upload & Corporate Branding */}
-        <div className="lg:col-span-7 flex flex-col gap-5 sm:gap-6">
+        <div className="lg:col-span-7 flex flex-col gap-5">
           {/* 1. LOGO UPLOAD & PREVIEW CARD */}
           <div
-            className="rounded-3xl p-4 sm:p-6 shadow-sm"
+            className="rounded-lg p-4 sm:p-5"
             style={{
               backgroundColor: 'var(--color-surface)',
               border: '1px solid var(--color-border)',
             }}
           >
-            {/* Card Header: flex-wrap guarantees side-by-side on desktop and clean wrap on mobile */}
             <div
-              className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b"
+              className="flex flex-wrap items-center justify-between gap-3 pb-3.5 mb-4 border-b"
               style={{ borderColor: 'var(--color-border)' }}
             >
-              <div className="flex items-center gap-3 min-w-0">
+              <div className="flex items-center gap-2.5 min-w-0">
                 <div
-                  className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center shrink-0"
+                  className="w-9 h-9 rounded-md flex items-center justify-center shrink-0"
                   style={{
-                    background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.15), rgba(14, 165, 233, 0.15))',
-                    border: '1px solid rgba(37, 99, 235, 0.25)',
-                    color: '#2563eb',
+                    backgroundColor: 'var(--color-background)',
+                    border: '1px solid var(--color-border)',
+                    color: 'var(--color-text)',
                   }}
                 >
-                  <ImageIcon className="w-5 h-5 sm:w-6 sm:h-6" />
+                  <ImageIcon className="w-4 h-4" />
                 </div>
                 <div className="min-w-0 text-left">
-                  <h2 className="text-base sm:text-lg font-black m-0 truncate" style={{ color: 'var(--color-text)' }}>
+                  <h2 className="text-sm sm:text-base font-bold m-0 truncate" style={{ color: 'var(--color-text)' }}>
                     Logotipo Oficial de Empresa
                   </h2>
-                  <p className="text-xs sm:text-sm m-0" style={{ color: 'var(--color-text-light)' }}>
+                  <p className="text-xs m-0" style={{ color: 'var(--color-text-muted)' }}>
                     Se estampa en la cabecera de todos los informes PDF y matrices.
                   </p>
                 </div>
@@ -613,12 +604,12 @@ export default function LogoSettings(): React.ReactElement | null {
                 style={{
                   marginBottom: 0,
                   width: 'auto',
-                  padding: '0.55rem 0.95rem',
-                  borderRadius: '0.75rem',
-                  backgroundColor: 'rgba(139, 92, 246, 0.12)',
-                  color: '#7c3aed',
-                  border: '1px solid rgba(139, 92, 246, 0.3)',
-                  fontWeight: 800,
+                  padding: '0.45rem 0.85rem',
+                  borderRadius: '6px',
+                  backgroundColor: 'var(--color-background)',
+                  color: 'var(--color-text)',
+                  border: '1px solid var(--color-border)',
+                  fontWeight: 600,
                   fontSize: '0.78rem',
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -626,18 +617,19 @@ export default function LogoSettings(): React.ReactElement | null {
                   gap: '0.4rem',
                   cursor: 'pointer',
                   flexShrink: 0,
+                  boxShadow: 'none',
                 }}
               >
-                <Wand2 className="w-4 h-4 shrink-0" />
+                <Wand2 className="w-3.5 h-3.5 shrink-0" />
                 Generar Escudo H&S
               </button>
             </div>
 
             {logo ? (
               <div className="flex flex-col gap-4">
-                {/* Preview Container using CSS Grid (1 col on mobile, 12 cols on tablet/desktop) */}
+                {/* Preview Container */}
                 <div
-                  className="rounded-2xl p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5 items-center"
+                  className="rounded-lg p-4 grid grid-cols-1 md:grid-cols-12 gap-4 items-center"
                   style={{
                     backgroundColor: 'var(--color-background)',
                     border: '1px solid var(--color-border)',
@@ -646,11 +638,11 @@ export default function LogoSettings(): React.ReactElement | null {
                   {/* Logo Canvas Box (5 cols on desktop) */}
                   <div className="md:col-span-5 flex flex-col items-center gap-2.5">
                     <div
-                      className="w-full h-36 sm:h-40 rounded-2xl p-4 flex items-center justify-center relative overflow-hidden shadow-inner"
+                      className="w-full h-36 sm:h-40 rounded-md p-4 flex items-center justify-center relative overflow-hidden"
                       style={{
                         backgroundColor:
                           previewBg === 'dark'
-                            ? '#0f172a'
+                            ? '#0B0D10'
                             : previewBg === 'grid'
                             ? '#f8fafc'
                             : '#ffffff',
@@ -659,7 +651,7 @@ export default function LogoSettings(): React.ReactElement | null {
                             ? 'radial-gradient(#cbd5e1 1px, transparent 1px)'
                             : 'none',
                         backgroundSize: previewBg === 'grid' ? '12px 12px' : 'auto',
-                        border: '2px solid var(--color-border)',
+                        border: '1px solid var(--color-border)',
                       }}
                     >
                       <img
@@ -676,8 +668,8 @@ export default function LogoSettings(): React.ReactElement | null {
                     {/* Background Switcher to test transparency */}
                     <div className="flex items-center gap-1.5 w-full justify-center flex-wrap">
                       <span
-                        className="text-[10px] font-bold uppercase mr-0.5"
-                        style={{ color: 'var(--color-text-light)' }}
+                        className="text-[10px] font-mono font-bold uppercase mr-0.5"
+                        style={{ color: 'var(--color-text-muted)' }}
                       >
                         Fondo:
                       </span>
@@ -696,16 +688,17 @@ export default function LogoSettings(): React.ReactElement | null {
                             marginBottom: 0,
                             width: 'auto',
                             padding: '0.22rem 0.55rem',
-                            borderRadius: '0.5rem',
+                            borderRadius: '5px',
                             fontSize: '0.7rem',
                             fontWeight: 700,
                             backgroundColor:
-                              previewBg === bgOpt.id ? '#2563eb' : 'var(--color-surface)',
-                            color: previewBg === bgOpt.id ? '#ffffff' : 'var(--color-text)',
+                              previewBg === bgOpt.id ? '#F59E0B' : 'var(--color-surface)',
+                            color: previewBg === bgOpt.id ? '#0B0D10' : 'var(--color-text)',
                             border: `1px solid ${
-                              previewBg === bgOpt.id ? '#2563eb' : 'var(--color-border)'
+                              previewBg === bgOpt.id ? '#F59E0B' : 'var(--color-border)'
                             }`,
                             cursor: 'pointer',
+                            boxShadow: 'none',
                           }}
                         >
                           {bgOpt.label}
@@ -719,26 +712,26 @@ export default function LogoSettings(): React.ReactElement | null {
                     <div>
                       <div className="flex items-center gap-2 mb-2">
                         <span
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-extrabold"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[11px] font-mono font-bold uppercase"
                           style={{
-                            backgroundColor: 'rgba(16, 185, 129, 0.14)',
-                            color: '#059669',
-                            border: '1px solid rgba(16, 185, 129, 0.3)',
+                            backgroundColor: 'rgba(22, 163, 74, 0.12)',
+                            color: '#16A34A',
+                            border: '1px solid rgba(22, 163, 74, 0.3)',
                           }}
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
-                          Logo Optimizado para Impresión
+                          Apto para impresión
                         </span>
                       </div>
                       <p
                         className="text-xs sm:text-sm leading-relaxed mb-4"
-                        style={{ color: 'var(--color-text-light)' }}
+                        style={{ color: 'var(--color-text-muted)' }}
                       >
                         Tu logotipo está listo y sincronizado. Podés ajustar su escala en el membrete o reemplazar la imagen en cualquier momento.
                       </p>
                     </div>
 
-                    {/* Responsive Action Buttons: 2 cols on mobile, 3 cols on sm+ */}
+                    {/* Responsive Action Buttons */}
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                       <button
                         type="button"
@@ -747,22 +740,22 @@ export default function LogoSettings(): React.ReactElement | null {
                         style={{
                           marginBottom: 0,
                           width: '100%',
-                          padding: '0.65rem 0.75rem',
-                          borderRadius: '0.85rem',
-                          backgroundColor: '#2563eb',
-                          color: '#ffffff',
-                          border: '1px solid #1d4ed8',
-                          fontWeight: 800,
-                          fontSize: '0.8rem',
+                          padding: '0.55rem 0.75rem',
+                          borderRadius: '6px',
+                          backgroundColor: '#F59E0B',
+                          color: '#0B0D10',
+                          border: 'none',
+                          fontWeight: 700,
+                          fontSize: '0.78rem',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
                           gap: '0.4rem',
                           cursor: 'pointer',
-                          boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)',
+                          boxShadow: 'none',
                         }}
                       >
-                        <Upload className="w-4 h-4 shrink-0" />
+                        <Upload className="w-3.5 h-3.5 shrink-0" />
                         Cambiar
                       </button>
 
@@ -772,21 +765,22 @@ export default function LogoSettings(): React.ReactElement | null {
                         style={{
                           marginBottom: 0,
                           width: '100%',
-                          padding: '0.65rem 0.75rem',
-                          borderRadius: '0.85rem',
+                          padding: '0.55rem 0.75rem',
+                          borderRadius: '6px',
                           backgroundColor: 'var(--color-surface)',
                           color: 'var(--color-text)',
                           border: '1px solid var(--color-border)',
-                          fontWeight: 700,
-                          fontSize: '0.8rem',
+                          fontWeight: 600,
+                          fontSize: '0.78rem',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
                           gap: '0.4rem',
                           cursor: 'pointer',
+                          boxShadow: 'none',
                         }}
                       >
-                        <Download className="w-4 h-4 shrink-0" />
+                        <Download className="w-3.5 h-3.5 shrink-0" />
                         Descargar
                       </button>
 
@@ -796,21 +790,22 @@ export default function LogoSettings(): React.ReactElement | null {
                         style={{
                           marginBottom: 0,
                           width: '100%',
-                          padding: '0.65rem 0.75rem',
-                          borderRadius: '0.85rem',
-                          backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                          padding: '0.55rem 0.75rem',
+                          borderRadius: '6px',
+                          backgroundColor: 'var(--color-surface)',
                           color: '#dc2626',
-                          border: '1px solid rgba(239, 68, 68, 0.3)',
-                          fontWeight: 800,
-                          fontSize: '0.8rem',
+                          border: '1px solid var(--color-border)',
+                          fontWeight: 600,
+                          fontSize: '0.78rem',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
                           gap: '0.4rem',
                           cursor: 'pointer',
+                          boxShadow: 'none',
                         }}
                       >
-                        <X className="w-4 h-4 shrink-0" />
+                        <X className="w-3.5 h-3.5 shrink-0" />
                         Eliminar
                       </button>
                     </div>
@@ -819,7 +814,7 @@ export default function LogoSettings(): React.ReactElement | null {
 
                 {/* Scale & Position Controls */}
                 <div
-                  className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-2xl"
+                  className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-lg"
                   style={{
                     backgroundColor: 'var(--color-background)',
                     border: '1px solid var(--color-border)',
@@ -827,8 +822,8 @@ export default function LogoSettings(): React.ReactElement | null {
                 >
                   <div>
                     <label
-                      className="text-[11px] font-extrabold uppercase tracking-wider block mb-1.5"
-                      style={{ color: 'var(--color-text-light)' }}
+                      className="text-[10px] font-mono font-bold uppercase tracking-wider block mb-1.5"
+                      style={{ color: 'var(--color-text-muted)' }}
                     >
                       Tamaño del Logo en PDF
                     </label>
@@ -847,24 +842,25 @@ export default function LogoSettings(): React.ReactElement | null {
                           style={{
                             marginBottom: 0,
                             width: '100%',
-                            padding: '0.45rem 0.4rem',
-                            borderRadius: '0.65rem',
-                            fontSize: '0.74rem',
-                            fontWeight: 800,
+                            padding: '0.42rem 0.4rem',
+                            borderRadius: '6px',
+                            fontSize: '0.73rem',
+                            fontWeight: 700,
                             backgroundColor:
                               brandingMeta.logoScale === opt.id
-                                ? '#2563eb'
+                                ? '#F59E0B'
                                 : 'var(--color-surface)',
                             color:
                               brandingMeta.logoScale === opt.id
-                                ? '#ffffff'
+                                ? '#0B0D10'
                                 : 'var(--color-text)',
                             border: `1px solid ${
                               brandingMeta.logoScale === opt.id
-                                ? '#2563eb'
+                                ? '#F59E0B'
                                 : 'var(--color-border)'
                             }`,
                             cursor: 'pointer',
+                            boxShadow: 'none',
                           }}
                         >
                           {opt.label}
@@ -875,8 +871,8 @@ export default function LogoSettings(): React.ReactElement | null {
 
                   <div>
                     <label
-                      className="text-[11px] font-extrabold uppercase tracking-wider block mb-1.5"
-                      style={{ color: 'var(--color-text-light)' }}
+                      className="text-[10px] font-mono font-bold uppercase tracking-wider block mb-1.5"
+                      style={{ color: 'var(--color-text-muted)' }}
                     >
                       Posición en Encabezado
                     </label>
@@ -895,24 +891,25 @@ export default function LogoSettings(): React.ReactElement | null {
                           style={{
                             marginBottom: 0,
                             width: '100%',
-                            padding: '0.45rem 0.4rem',
-                            borderRadius: '0.65rem',
-                            fontSize: '0.74rem',
-                            fontWeight: 800,
+                            padding: '0.42rem 0.4rem',
+                            borderRadius: '6px',
+                            fontSize: '0.73rem',
+                            fontWeight: 700,
                             backgroundColor:
                               brandingMeta.logoAlign === opt.id
-                                ? '#2563eb'
+                                ? '#F59E0B'
                                 : 'var(--color-surface)',
                             color:
                               brandingMeta.logoAlign === opt.id
-                                ? '#ffffff'
+                                ? '#0B0D10'
                                 : 'var(--color-text)',
                             border: `1px solid ${
                               brandingMeta.logoAlign === opt.id
-                                ? '#2563eb'
+                                ? '#F59E0B'
                                 : 'var(--color-border)'
                             }`,
                             cursor: 'pointer',
+                            boxShadow: 'none',
                           }}
                         >
                           {opt.label}
@@ -923,44 +920,42 @@ export default function LogoSettings(): React.ReactElement | null {
                 </div>
               </div>
             ) : (
-              /* High-Contrast Drag & Drop Zone */
+              /* Drag & Drop Zone */
               <div
                 onDrop={handleDrop}
                 onDragOver={handleDragOver}
                 onDragLeave={handleDragLeave}
                 onClick={() => fileInputRef.current?.click()}
-                className="rounded-2xl p-5 sm:p-8 text-center flex flex-col items-center justify-center gap-3.5 transition-all"
+                className="rounded-lg p-5 sm:p-8 text-center flex flex-col items-center justify-center gap-3 transition-colors"
                 style={{
                   backgroundColor: dragActive
-                    ? 'rgba(37, 99, 235, 0.08)'
+                    ? 'rgba(245, 158, 11, 0.08)'
                     : 'var(--color-background)',
-                  border: `2px dashed ${dragActive ? '#2563eb' : 'var(--color-border)'}`,
+                  border: `1px dashed ${dragActive ? '#F59E0B' : 'var(--color-border)'}`,
                   cursor: isUploading ? 'wait' : 'pointer',
                 }}
               >
                 <div
-                  className="w-14 h-14 sm:w-18 sm:h-18 rounded-full flex items-center justify-center shadow-sm"
+                  className="w-12 h-12 rounded-lg flex items-center justify-center"
                   style={{
-                    backgroundColor: dragActive
-                      ? 'rgba(37, 99, 235, 0.15)'
-                      : 'rgba(37, 99, 235, 0.1)',
-                    color: '#2563eb',
-                    border: '1px solid rgba(37, 99, 235, 0.25)',
+                    backgroundColor: 'var(--color-surface)',
+                    color: 'var(--color-text)',
+                    border: '1px solid var(--color-border)',
                   }}
                 >
                   {isUploading ? (
-                    <RefreshCw className="w-7 h-7 animate-spin" />
+                    <RefreshCw className="w-5 h-5 animate-spin" />
                   ) : (
-                    <Upload className="w-7 h-7" />
+                    <Upload className="w-5 h-5" />
                   )}
                 </div>
 
                 <div className="max-w-md">
-                  <h3 className="text-sm sm:text-base font-black mb-1" style={{ color: 'var(--color-text)' }}>
-                    {dragActive ? '¡Soltá la imagen acá!' : 'Tocá para subir el logo de tu empresa'}
+                  <h3 className="text-sm sm:text-base font-bold mb-1" style={{ color: 'var(--color-text)' }}>
+                    {dragActive ? 'Soltá la imagen acá' : 'Tocá para subir el logo de tu empresa'}
                   </h3>
-                  <p className="text-xs sm:text-sm m-0" style={{ color: 'var(--color-text-light)' }}>
-                    Arrastrá una imagen o hacé clic para buscar en tu galería o archivos. Recomendamos PNG o SVG transparente.
+                  <p className="text-xs sm:text-sm m-0" style={{ color: 'var(--color-text-muted)' }}>
+                    Arrastrá una imagen o hacé clic para buscar en tus archivos. Recomendamos PNG o SVG transparente.
                   </p>
                 </div>
 
@@ -968,10 +963,10 @@ export default function LogoSettings(): React.ReactElement | null {
                   {['PNG Transparente', 'JPG / JPEG', 'SVG Vectorial', 'Máx. 2 MB'].map((fmt) => (
                     <span
                       key={fmt}
-                      className="text-[10px] sm:text-[11px] font-bold px-2.5 py-1 rounded-full"
+                      className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded"
                       style={{
                         backgroundColor: 'var(--color-surface)',
-                        color: 'var(--color-text)',
+                        color: 'var(--color-text-muted)',
                         border: '1px solid var(--color-border)',
                       }}
                     >
@@ -990,18 +985,18 @@ export default function LogoSettings(): React.ReactElement | null {
                     marginBottom: 0,
                     marginTop: '0.25rem',
                     width: 'auto',
-                    padding: '0.65rem 1.25rem',
-                    borderRadius: '0.85rem',
-                    backgroundColor: '#2563eb',
-                    color: '#ffffff',
-                    border: '1px solid #1d4ed8',
-                    fontWeight: 800,
-                    fontSize: '0.84rem',
+                    padding: '0.55rem 1.15rem',
+                    borderRadius: '6px',
+                    backgroundColor: '#F59E0B',
+                    color: '#0B0D10',
+                    border: 'none',
+                    fontWeight: 700,
+                    fontSize: '0.82rem',
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: '0.5rem',
+                    gap: '0.45rem',
                     cursor: 'pointer',
-                    boxShadow: '0 6px 16px rgba(37, 99, 235, 0.25)',
+                    boxShadow: 'none',
                   }}
                 >
                   <Upload className="w-4 h-4" />
@@ -1010,38 +1005,33 @@ export default function LogoSettings(): React.ReactElement | null {
               </div>
             )}
 
-            {/* Toggle Visibility Bar (Always visible & High Contrast) */}
+            {/* Toggle Visibility Bar */}
             <div
-              className="mt-4 rounded-2xl p-3.5 sm:p-4 flex items-center justify-between gap-3"
+              className="mt-4 rounded-lg p-3.5 flex items-center justify-between gap-3"
               style={{
-                backgroundColor: showLogo
-                  ? 'rgba(16, 185, 129, 0.08)'
-                  : 'var(--color-background)',
-                border: `1px solid ${
-                  showLogo ? 'rgba(16, 185, 129, 0.3)' : 'var(--color-border)'
-                }`,
+                backgroundColor: 'var(--color-background)',
+                border: '1px solid var(--color-border)',
               }}
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div
-                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0"
+                  className="w-9 h-9 rounded-md flex items-center justify-center shrink-0"
                   style={{
-                    backgroundColor: showLogo
-                      ? 'rgba(16, 185, 129, 0.18)'
-                      : 'rgba(148, 163, 184, 0.2)',
-                    color: showLogo ? '#059669' : '#64748b',
+                    backgroundColor: 'var(--color-surface)',
+                    border: '1px solid var(--color-border)',
+                    color: showLogo ? '#16A34A' : 'var(--color-text-muted)',
                   }}
                 >
-                  {showLogo ? <ShieldCheck className="w-5 h-5" /> : <EyeOff className="w-5 h-5" />}
+                  {showLogo ? <ShieldCheck className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
                 </div>
                 <div className="min-w-0 text-left">
                   <span
-                    className="block font-extrabold text-xs sm:text-sm truncate"
-                    style={{ color: showLogo ? '#059669' : 'var(--color-text)' }}
+                    className="block font-bold text-xs sm:text-sm truncate"
+                    style={{ color: 'var(--color-text)' }}
                   >
                     {showLogo ? 'Logo visible en documentos PDF' : 'Logo oculto temporalmente'}
                   </span>
-                  <span className="block text-[11px] sm:text-xs truncate" style={{ color: 'var(--color-text-light)' }}>
+                  <span className="block text-[11px] sm:text-xs truncate" style={{ color: 'var(--color-text-muted)' }}>
                     {showLogo
                       ? 'Se imprimirá automáticamente en cada reporte generado.'
                       : 'Los reportes saldrán sin logotipo en el encabezado.'}
@@ -1056,28 +1046,28 @@ export default function LogoSettings(): React.ReactElement | null {
                 onClick={toggleShowLogo}
                 style={{
                   marginBottom: 0,
-                  width: '54px',
-                  height: '30px',
+                  width: '48px',
+                  height: '26px',
                   borderRadius: '9999px',
-                  backgroundColor: showLogo ? '#10b981' : '#94a3b8',
+                  backgroundColor: showLogo ? '#16A34A' : '#64748B',
                   border: 'none',
                   padding: '3px',
                   position: 'relative',
                   cursor: 'pointer',
                   flexShrink: 0,
-                  transition: 'background-color 0.25s ease',
+                  boxShadow: 'none',
+                  transition: 'background-color 0.2s ease',
                 }}
               >
                 <span
                   style={{
                     display: 'block',
-                    width: '24px',
-                    height: '24px',
+                    width: '20px',
+                    height: '20px',
                     borderRadius: '50%',
                     backgroundColor: '#ffffff',
-                    boxShadow: '0 2px 5px rgba(0,0,0,0.25)',
-                    transform: showLogo ? 'translateX(24px)' : 'translateX(0px)',
-                    transition: 'transform 0.25s ease',
+                    transform: showLogo ? 'translateX(22px)' : 'translateX(0px)',
+                    transition: 'transform 0.2s ease',
                   }}
                 />
               </button>
@@ -1086,32 +1076,32 @@ export default function LogoSettings(): React.ReactElement | null {
 
           {/* 2. CORPORATE COLORS & PALETTES CARD */}
           <div
-            className="rounded-3xl p-4 sm:p-6 shadow-sm"
+            className="rounded-lg p-4 sm:p-5"
             style={{
               backgroundColor: 'var(--color-surface)',
               border: '1px solid var(--color-border)',
             }}
           >
             <div
-              className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b"
+              className="flex flex-wrap items-center justify-between gap-3 pb-3.5 mb-4 border-b"
               style={{ borderColor: 'var(--color-border)' }}
             >
-              <div className="flex items-center gap-3 min-w-0">
+              <div className="flex items-center gap-2.5 min-w-0">
                 <div
-                  className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center shrink-0"
+                  className="w-9 h-9 rounded-md flex items-center justify-center shrink-0"
                   style={{
-                    background: `linear-gradient(135deg, ${primaryColor}25, ${secondaryColor}25)`,
-                    border: `1px solid ${primaryColor}45`,
-                    color: primaryColor,
+                    backgroundColor: 'var(--color-background)',
+                    border: '1px solid var(--color-border)',
+                    color: 'var(--color-text)',
                   }}
                 >
-                  <Palette className="w-5 h-5 sm:w-6 sm:h-6" />
+                  <Palette className="w-4 h-4" />
                 </div>
                 <div className="min-w-0 text-left">
-                  <h2 className="text-base sm:text-lg font-black m-0 truncate" style={{ color: 'var(--color-text)' }}>
+                  <h2 className="text-sm sm:text-base font-bold m-0 truncate" style={{ color: 'var(--color-text)' }}>
                     Colores Corporativos y Paletas
                   </h2>
-                  <p className="text-xs sm:text-sm m-0" style={{ color: 'var(--color-text-light)' }}>
+                  <p className="text-xs m-0" style={{ color: 'var(--color-text-muted)' }}>
                     Personalizá los tonos de encabezados, líneas divisoras y sellos en tus reportes.
                   </p>
                 </div>
@@ -1123,12 +1113,12 @@ export default function LogoSettings(): React.ReactElement | null {
                 style={{
                   marginBottom: 0,
                   width: 'auto',
-                  padding: '0.5rem 0.85rem',
-                  borderRadius: '0.75rem',
+                  padding: '0.45rem 0.85rem',
+                  borderRadius: '6px',
                   backgroundColor: 'var(--color-background)',
                   color: 'var(--color-text)',
                   border: '1px solid var(--color-border)',
-                  fontWeight: 700,
+                  fontWeight: 600,
                   fontSize: '0.76rem',
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -1136,6 +1126,7 @@ export default function LogoSettings(): React.ReactElement | null {
                   gap: '0.4rem',
                   cursor: 'pointer',
                   flexShrink: 0,
+                  boxShadow: 'none',
                 }}
               >
                 <RefreshCw className="w-3.5 h-3.5" />
@@ -1144,7 +1135,7 @@ export default function LogoSettings(): React.ReactElement | null {
             </div>
 
             {/* Primary & Secondary Color Pickers */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
               {(
                 [
                   {
@@ -1163,26 +1154,25 @@ export default function LogoSettings(): React.ReactElement | null {
               ).map(({ label, type, value, desc }) => (
                 <div
                   key={type}
-                  className="rounded-2xl p-3.5 sm:p-4 text-left"
+                  className="rounded-lg p-3.5 text-left"
                   style={{
                     backgroundColor: 'var(--color-background)',
                     border: '1px solid var(--color-border)',
                   }}
                 >
                   <span
-                    className="text-[11px] font-extrabold uppercase tracking-wider block mb-2.5"
-                    style={{ color: 'var(--color-text-light)' }}
+                    className="text-[10px] font-mono font-bold uppercase tracking-wider block mb-2"
+                    style={{ color: 'var(--color-text-muted)' }}
                   >
                     {label}
                   </span>
 
                   <div className="flex items-center gap-3 mb-2">
                     <label
-                      className="w-12 h-12 rounded-2xl shrink-0 cursor-pointer relative overflow-hidden shadow-md flex items-center justify-center mb-0"
+                      className="w-11 h-11 rounded-md shrink-0 cursor-pointer relative overflow-hidden flex items-center justify-center mb-0"
                       style={{
                         backgroundColor: value,
-                        border: '2px solid rgba(255,255,255,0.6)',
-                        boxShadow: `0 6px 16px ${value}40`,
+                        border: '1px solid var(--color-border)',
                       }}
                       title="Hacé clic para elegir un color"
                     >
@@ -1220,38 +1210,38 @@ export default function LogoSettings(): React.ReactElement | null {
                           marginBottom: 0,
                           width: '100%',
                           padding: '0.4rem 0.65rem',
-                          borderRadius: '0.6rem',
+                          borderRadius: '6px',
                           backgroundColor: 'var(--color-surface)',
                           color: 'var(--color-text)',
                           border: '1px solid var(--color-border)',
-                          fontFamily: 'monospace',
-                          fontWeight: 800,
-                          fontSize: '0.9rem',
+                          fontFamily: 'var(--font-mono, monospace)',
+                          fontWeight: 700,
+                          fontSize: '0.85rem',
                         }}
                       />
-                      <span className="text-[11px] block mt-1" style={{ color: 'var(--color-text-light)' }}>
+                      <span className="text-[11px] block mt-1" style={{ color: 'var(--color-text-muted)' }}>
                         Tocá el color o editá el código HEX
                       </span>
                     </div>
                   </div>
 
-                  <p className="text-xs m-0" style={{ color: 'var(--color-text-light)' }}>
+                  <p className="text-xs m-0" style={{ color: 'var(--color-text-muted)' }}>
                     {desc}
                   </p>
                 </div>
               ))}
             </div>
 
-            {/* Preset Palettes Grid (2 cols on mobile, 4 cols on desktop) */}
+            {/* Preset Palettes Grid */}
             <div className="text-left">
               <span
-                className="text-[11px] font-extrabold uppercase tracking-wider block mb-2.5"
-                style={{ color: 'var(--color-text-light)' }}
+                className="text-[10px] font-mono font-bold uppercase tracking-wider block mb-2.5"
+                style={{ color: 'var(--color-text-muted)' }}
               >
-                Paletas Profesionales Recomendadas
+                Paletas Recomendadas para PDF
               </span>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {PRESET_PALETTES.map((palette) => {
                   const isSelected =
                     primaryColor.toLowerCase() === palette.primary.toLowerCase() &&
@@ -1265,52 +1255,44 @@ export default function LogoSettings(): React.ReactElement | null {
                       style={{
                         marginBottom: 0,
                         width: '100%',
-                        padding: '0.65rem 0.75rem',
-                        borderRadius: '0.9rem',
-                        backgroundColor: isSelected
-                          ? palette.primary
-                          : 'var(--color-background)',
-                        color: isSelected ? '#ffffff' : 'var(--color-text)',
-                        border: `2px solid ${
-                          isSelected ? palette.primary : 'var(--color-border)'
-                        }`,
+                        padding: '0.6rem 0.7rem',
+                        borderRadius: '6px',
+                        backgroundColor: 'var(--color-background)',
+                        color: 'var(--color-text)',
+                        border: isSelected
+                          ? '2px solid #F59E0B'
+                          : '1px solid var(--color-border)',
                         cursor: 'pointer',
                         display: 'flex',
                         flexDirection: 'column',
                         alignItems: 'flex-start',
-                        gap: '0.4rem',
+                        gap: '0.35rem',
                         textAlign: 'left',
-                        boxShadow: isSelected
-                          ? `0 6px 16px ${palette.primary}35`
-                          : 'none',
-                        transition: 'all 0.2s ease',
+                        boxShadow: 'none',
+                        transition: 'border-color 0.15s ease',
                       }}
                     >
                       <div className="flex items-center justify-between w-full">
-                        <div className="flex items-center">
+                        <div className="flex items-center gap-0.5">
                           <span
-                            className="w-4 h-4 rounded-l-full inline-block border border-white/30"
+                            className="w-3.5 h-3.5 rounded-sm inline-block border border-black/15"
                             style={{ backgroundColor: palette.primary }}
                           />
                           <span
-                            className="w-4 h-4 rounded-r-full inline-block border border-white/30"
+                            className="w-3.5 h-3.5 rounded-sm inline-block border border-black/15"
                             style={{ backgroundColor: palette.secondary }}
                           />
                         </div>
-                        {isSelected && <Check className="w-3.5 h-3.5 text-white shrink-0" />}
+                        {isSelected && <Check className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />}
                       </div>
 
                       <div className="w-full">
-                        <span className="block text-xs font-extrabold truncate">
+                        <span className="block text-xs font-bold truncate">
                           {palette.name}
                         </span>
                         <span
-                          className="block text-[10px] font-semibold truncate"
-                          style={{
-                            color: isSelected
-                              ? 'rgba(255,255,255,0.85)'
-                              : 'var(--color-text-light)',
-                          }}
+                          className="block text-[10px] font-mono truncate"
+                          style={{ color: 'var(--color-text-muted)' }}
                         >
                           {palette.badge}
                         </span>
@@ -1324,31 +1306,31 @@ export default function LogoSettings(): React.ReactElement | null {
 
           {/* 3. CORPORATE HEADER & FOOTER TEXT CONFIGURATION */}
           <div
-            className="rounded-3xl p-4 sm:p-6 shadow-sm"
+            className="rounded-lg p-4 sm:p-5"
             style={{
               backgroundColor: 'var(--color-surface)',
               border: '1px solid var(--color-border)',
             }}
           >
             <div
-              className="flex items-center gap-3 pb-4 mb-4 border-b"
+              className="flex items-center gap-2.5 pb-3.5 mb-4 border-b"
               style={{ borderColor: 'var(--color-border)' }}
             >
               <div
-                className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center shrink-0"
+                className="w-9 h-9 rounded-md flex items-center justify-center shrink-0"
                 style={{
-                  backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                  color: '#059669',
-                  border: '1px solid rgba(16, 185, 129, 0.25)',
+                  backgroundColor: 'var(--color-background)',
+                  color: 'var(--color-text)',
+                  border: '1px solid var(--color-border)',
                 }}
               >
-                <Sliders className="w-5 h-5" />
+                <Sliders className="w-4 h-4" />
               </div>
               <div className="min-w-0 text-left">
-                <h2 className="text-base sm:text-lg font-black m-0 truncate" style={{ color: 'var(--color-text)' }}>
+                <h2 className="text-sm sm:text-base font-bold m-0 truncate" style={{ color: 'var(--color-text)' }}>
                   Textos de Membrete y Pie de Página
                 </h2>
-                <p className="text-xs sm:text-sm m-0" style={{ color: 'var(--color-text-light)' }}>
+                <p className="text-xs m-0" style={{ color: 'var(--color-text-muted)' }}>
                   Personalizá la leyenda institucional que acompaña a tu logo en los encabezados.
                 </p>
               </div>
@@ -1356,7 +1338,7 @@ export default function LogoSettings(): React.ReactElement | null {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-left">
               <div>
-                <label className="text-xs font-bold block mb-1" style={{ color: 'var(--color-text)' }}>
+                <label className="text-xs font-semibold block mb-1" style={{ color: 'var(--color-text)' }}>
                   Título Principal / Razón Social
                 </label>
                 <input
@@ -1367,18 +1349,18 @@ export default function LogoSettings(): React.ReactElement | null {
                   style={{
                     marginBottom: 0,
                     width: '100%',
-                    padding: '0.6rem 0.85rem',
-                    borderRadius: '0.75rem',
+                    padding: '0.55rem 0.8rem',
+                    borderRadius: '6px',
                     backgroundColor: 'var(--color-background)',
                     color: 'var(--color-text)',
                     border: '1px solid var(--color-border)',
-                    fontSize: '0.85rem',
+                    fontSize: '0.84rem',
                   }}
                 />
               </div>
 
               <div>
-                <label className="text-xs font-bold block mb-1" style={{ color: 'var(--color-text)' }}>
+                <label className="text-xs font-semibold block mb-1" style={{ color: 'var(--color-text)' }}>
                   CUIT / Identificación Fiscal
                 </label>
                 <input
@@ -1389,18 +1371,18 @@ export default function LogoSettings(): React.ReactElement | null {
                   style={{
                     marginBottom: 0,
                     width: '100%',
-                    padding: '0.6rem 0.85rem',
-                    borderRadius: '0.75rem',
+                    padding: '0.55rem 0.8rem',
+                    borderRadius: '6px',
                     backgroundColor: 'var(--color-background)',
                     color: 'var(--color-text)',
                     border: '1px solid var(--color-border)',
-                    fontSize: '0.85rem',
+                    fontSize: '0.84rem',
                   }}
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label className="text-xs font-bold block mb-1" style={{ color: 'var(--color-text)' }}>
+                <label className="text-xs font-semibold block mb-1" style={{ color: 'var(--color-text)' }}>
                   Subtítulo / Área Técnica
                 </label>
                 <input
@@ -1411,18 +1393,18 @@ export default function LogoSettings(): React.ReactElement | null {
                   style={{
                     marginBottom: 0,
                     width: '100%',
-                    padding: '0.6rem 0.85rem',
-                    borderRadius: '0.75rem',
+                    padding: '0.55rem 0.8rem',
+                    borderRadius: '6px',
                     backgroundColor: 'var(--color-background)',
                     color: 'var(--color-text)',
                     border: '1px solid var(--color-border)',
-                    fontSize: '0.85rem',
+                    fontSize: '0.84rem',
                   }}
                 />
               </div>
 
               <div className="sm:col-span-2">
-                <label className="text-xs font-bold block mb-1" style={{ color: 'var(--color-text)' }}>
+                <label className="text-xs font-semibold block mb-1" style={{ color: 'var(--color-text)' }}>
                   Leyenda de Pie de Página en Reportes
                 </label>
                 <input
@@ -1433,12 +1415,12 @@ export default function LogoSettings(): React.ReactElement | null {
                   style={{
                     marginBottom: 0,
                     width: '100%',
-                    padding: '0.6rem 0.85rem',
-                    borderRadius: '0.75rem',
+                    padding: '0.55rem 0.8rem',
+                    borderRadius: '6px',
                     backgroundColor: 'var(--color-background)',
                     color: 'var(--color-text)',
                     border: '1px solid var(--color-border)',
-                    fontSize: '0.85rem',
+                    fontSize: '0.84rem',
                   }}
                 />
               </div>
@@ -1447,44 +1429,46 @@ export default function LogoSettings(): React.ReactElement | null {
         </div>
 
         {/* RIGHT COLUMN (5 cols on desktop): Live Interactive PDF Document Preview */}
-        <div className="lg:col-span-5 flex flex-col gap-5 sm:gap-6">
+        <div className="lg:col-span-5 flex flex-col gap-5">
           {/* LIVE A4 REPORT HEADER PREVIEW */}
           <div
-            className="rounded-3xl p-4 sm:p-6 shadow-sm lg:sticky lg:top-28"
+            className="rounded-lg p-4 sm:p-5 lg:sticky lg:top-24"
             style={{
               backgroundColor: 'var(--color-surface)',
               border: '1px solid var(--color-border)',
             }}
           >
             <div
-              className="flex items-center justify-between gap-2 pb-4 mb-4 border-b"
+              className="flex items-center justify-between gap-2 pb-3.5 mb-4 border-b"
               style={{ borderColor: 'var(--color-border)' }}
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <div
-                  className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                  className="w-9 h-9 rounded-md flex items-center justify-center shrink-0"
                   style={{
-                    backgroundColor: 'rgba(37, 99, 235, 0.12)',
-                    color: '#2563eb',
+                    backgroundColor: 'var(--color-background)',
+                    border: '1px solid var(--color-border)',
+                    color: 'var(--color-text)',
                   }}
                 >
-                  <FileText className="w-5 h-5" />
+                  <FileText className="w-4 h-4" />
                 </div>
                 <div className="min-w-0 text-left">
-                  <h3 className="text-sm sm:text-base font-black m-0 truncate" style={{ color: 'var(--color-text)' }}>
+                  <h3 className="text-sm font-bold m-0 truncate" style={{ color: 'var(--color-text)' }}>
                     Vista Previa de Membrete PDF
                   </h3>
-                  <p className="text-[11px] sm:text-xs m-0 truncate" style={{ color: 'var(--color-text-light)' }}>
+                  <p className="text-[11px] m-0 truncate" style={{ color: 'var(--color-text-muted)' }}>
                     Simulación en tiempo real de tus documentos A4
                   </p>
                 </div>
               </div>
 
               <span
-                className="text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full shrink-0"
+                className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded shrink-0"
                 style={{
-                  backgroundColor: 'rgba(16, 185, 129, 0.14)',
-                  color: '#059669',
+                  backgroundColor: 'rgba(22, 163, 74, 0.12)',
+                  color: '#16A34A',
+                  border: '1px solid rgba(22, 163, 74, 0.25)',
                 }}
               >
                 En Vivo
@@ -1493,7 +1477,7 @@ export default function LogoSettings(): React.ReactElement | null {
 
             {/* Simulated A4 Paper Sheet (Always crisp white paper like a real PDF) */}
             <div
-              className="rounded-2xl overflow-hidden shadow-lg border mx-auto"
+              className="rounded-md overflow-hidden border mx-auto"
               style={{
                 backgroundColor: '#ffffff',
                 color: '#0f172a',
@@ -1504,7 +1488,7 @@ export default function LogoSettings(): React.ReactElement | null {
               {brandingMeta.showHeaderAccentBar && (
                 <div
                   style={{
-                    height: '8px',
+                    height: '6px',
                     background: `linear-gradient(90deg, ${primaryColor} 0%, ${secondaryColor} 100%)`,
                   }}
                 />
@@ -1546,7 +1530,7 @@ export default function LogoSettings(): React.ReactElement | null {
                       />
                     ) : (
                       <div
-                        className="px-2.5 py-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold border border-dashed shrink-0"
+                        className="px-2.5 py-1.5 rounded text-[10px] sm:text-[11px] font-bold border border-dashed shrink-0"
                         style={{
                           borderColor: '#cbd5e1',
                           color: '#64748b',
@@ -1592,7 +1576,7 @@ export default function LogoSettings(): React.ReactElement | null {
                 <div className="space-y-3 text-left">
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
                     <span
-                      className="text-[9px] sm:text-[10px] font-extrabold uppercase px-2 py-0.5 rounded"
+                      className="text-[9px] sm:text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded"
                       style={{
                         backgroundColor: `${primaryColor}18`,
                         color: primaryColor,
@@ -1601,7 +1585,7 @@ export default function LogoSettings(): React.ReactElement | null {
                       INFORME TÉCNICO OFICIAL #0042
                     </span>
                     <span
-                      className="text-[9px] sm:text-[10px] font-extrabold uppercase px-2 py-0.5 rounded"
+                      className="text-[9px] sm:text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded"
                       style={{
                         backgroundColor: `${secondaryColor}20`,
                         color: secondaryColor,
@@ -1612,13 +1596,13 @@ export default function LogoSettings(): React.ReactElement | null {
                   </div>
 
                   <div
-                    className="p-2.5 rounded-xl border"
+                    className="p-2.5 rounded border"
                     style={{
                       backgroundColor: '#f8fafc',
                       borderColor: '#e2e8f0',
                     }}
                   >
-                    <div className="text-[11px] font-extrabold mb-1" style={{ color: '#1e293b' }}>
+                    <div className="text-[11px] font-bold mb-1" style={{ color: '#1e293b' }}>
                       1. Relevamiento de Condiciones de Seguridad
                     </div>
                     <div className="space-y-1.5">
@@ -1631,7 +1615,7 @@ export default function LogoSettings(): React.ReactElement | null {
                   {/* Simulated Metrics Bar using Primary & Secondary Colors */}
                   <div className="grid grid-cols-3 gap-1.5 sm:gap-2 pt-1">
                     <div
-                      className="p-1.5 sm:p-2 rounded-lg text-center border"
+                      className="p-1.5 sm:p-2 rounded text-center border"
                       style={{
                         backgroundColor: `${primaryColor}0D`,
                         borderColor: `${primaryColor}30`,
@@ -1645,7 +1629,7 @@ export default function LogoSettings(): React.ReactElement | null {
                       </span>
                     </div>
                     <div
-                      className="p-1.5 sm:p-2 rounded-lg text-center border"
+                      className="p-1.5 sm:p-2 rounded text-center border"
                       style={{
                         backgroundColor: `${secondaryColor}0D`,
                         borderColor: `${secondaryColor}30`,
@@ -1659,7 +1643,7 @@ export default function LogoSettings(): React.ReactElement | null {
                       </span>
                     </div>
                     <div
-                      className="p-1.5 sm:p-2 rounded-lg text-center border"
+                      className="p-1.5 sm:p-2 rounded text-center border"
                       style={{
                         backgroundColor: '#f8fafc',
                         borderColor: '#e2e8f0',
@@ -1694,39 +1678,34 @@ export default function LogoSettings(): React.ReactElement | null {
             </div>
 
             {/* Info Cards Below Preview */}
-            <div className="mt-4 space-y-3 text-left">
+            <div className="mt-4 space-y-2.5 text-left">
               <div
-                className="rounded-2xl p-3.5 flex items-start gap-3"
+                className="rounded-lg p-3 flex items-start gap-2.5"
                 style={{
-                  backgroundColor: 'rgba(37, 99, 235, 0.07)',
-                  border: '1px solid rgba(37, 99, 235, 0.2)',
+                  backgroundColor: 'var(--color-background)',
+                  border: '1px solid var(--color-border)',
                 }}
               >
-                <Printer className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
-                <div className="text-xs leading-relaxed" style={{ color: 'var(--color-text)' }}>
-                  <strong>Estampado Automático:</strong> Este membrete se aplica de inmediato en matrices IPER, análisis ATS, inspecciones, carga de fuego, checklists y certificados de capacitación.
+                <Printer className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--color-text-muted)' }} />
+                <div className="text-xs leading-relaxed" style={{ color: 'var(--color-text-muted)' }}>
+                  <strong style={{ color: 'var(--color-text)' }}>Estampado automático:</strong> Este membrete se aplica de inmediato en matrices IPER, ATS, inspecciones, carga de fuego, checklists y certificados.
                 </div>
               </div>
 
               <div
-                className="rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3"
+                className="rounded-lg p-3 flex flex-wrap items-center justify-between gap-3"
                 style={{
-                  backgroundColor: isPro
-                    ? 'rgba(16, 185, 129, 0.08)'
-                    : 'rgba(245, 158, 11, 0.08)',
-                  border: `1px solid ${
-                    isPro ? 'rgba(16, 185, 129, 0.25)' : 'rgba(245, 158, 11, 0.25)'
-                  }`,
+                  backgroundColor: 'var(--color-background)',
+                  border: '1px solid var(--color-border)',
                 }}
               >
-                <div className="flex items-start gap-2.5 flex-1 min-w-[200px]">
-                  
-                  <div className="text-xs leading-relaxed" style={{ color: 'var(--color-text)' }}>
-                    <strong>{isPro ? 'Licencia PRO Activa:' : 'Personalización sin límites:'}</strong>{' '}
-                    {isPro
-                      ? 'Exportación de alta definición sin marcas de agua habilitada en todos tus reportes.'
-                      : 'Podés configurar y previsualizar tu logo y colores libremente en el dispositivo.'}
-                  </div>
+                <div className="flex-1 min-w-[180px] text-xs leading-relaxed" style={{ color: 'var(--color-text-muted)' }}>
+                  <strong style={{ color: isPro ? '#16A34A' : 'var(--color-text)' }}>
+                    {isPro ? 'Licencia PRO Activa:' : 'Personalización sin límites:'}
+                  </strong>{' '}
+                  {isPro
+                    ? 'Exportación de alta definición sin marcas de agua habilitada en todos tus reportes.'
+                    : 'Podés configurar y previsualizar tu logo y colores libremente en el dispositivo.'}
                 </div>
 
                 {!isPro && (
@@ -1736,15 +1715,16 @@ export default function LogoSettings(): React.ReactElement | null {
                     style={{
                       marginBottom: 0,
                       width: 'auto',
-                      padding: '0.45rem 0.85rem',
-                      borderRadius: '0.65rem',
-                      backgroundColor: '#f59e0b',
-                      color: '#ffffff',
+                      padding: '0.4rem 0.8rem',
+                      borderRadius: '6px',
+                      backgroundColor: '#F59E0B',
+                      color: '#0B0D10',
                       border: 'none',
-                      fontWeight: 800,
+                      fontWeight: 700,
                       fontSize: '0.75rem',
                       cursor: 'pointer',
                       flexShrink: 0,
+                      boxShadow: 'none',
                     }}
                   >
                     Ver PRO
