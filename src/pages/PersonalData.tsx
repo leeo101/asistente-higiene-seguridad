@@ -29,7 +29,7 @@ import {
   DEFAULT_PROFESSION
 } from '../data/professionOptions';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
 import toast from 'react-hot-toast';
 
 interface PersonalFormData {
@@ -59,18 +59,19 @@ const FieldLabel = ({
 }) => (
   <div className="flex items-center justify-between gap-2 mb-1.5">
     <label
-      className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider m-0"
-      style={{ color: 'var(--color-text)' }}
+      className="flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-wider m-0"
+      style={{ color: 'var(--color-text-muted)' }}
     >
-      <span style={{ color: '#2563eb' }}>{icon}</span>
+      <span style={{ color: 'var(--color-text-muted)' }}>{icon}</span>
       {label}
     </label>
     {badge && (
       <span
-        className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+        className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded"
         style={{
-          backgroundColor: 'rgba(37, 99, 235, 0.1)',
-          color: '#2563eb'
+          backgroundColor: 'var(--color-background)',
+          color: 'var(--color-text-muted)',
+          border: '1px solid var(--color-border)'
         }}
       >
         {badge}
@@ -216,13 +217,13 @@ export default function PersonalData(): React.ReactElement | null {
   const inputStyle: React.CSSProperties = {
     marginBottom: 0,
     width: '100%',
-    padding: '0.7rem 0.9rem',
+    padding: '0.58rem 0.8rem',
     backgroundColor: 'var(--color-background)',
     border: '1px solid var(--color-border)',
-    borderRadius: '0.85rem',
+    borderRadius: '6px',
     color: 'var(--color-text)',
-    fontSize: '0.9rem',
-    fontWeight: 600,
+    fontSize: '0.86rem',
+    fontWeight: 500,
     outline: 'none',
     boxSizing: 'border-box'
   };
@@ -232,7 +233,7 @@ export default function PersonalData(): React.ReactElement | null {
   return (
     <div
       className="container max-w-6xl mx-auto px-3 sm:px-6 animate-fade-in"
-      style={{ paddingTop: '7.25rem', paddingBottom: '6.5rem' }}
+      style={{ paddingTop: '6rem', paddingBottom: '6rem' }}
     >
       {/* Strictly hidden file input */}
       <input
@@ -251,17 +252,40 @@ export default function PersonalData(): React.ReactElement | null {
         }}
       />
 
-      {/* Premium Header */}
-      <div className="mb-5 sm:mb-6">
-        <PremiumHeader
-          title="Datos Personales y Matrícula Profesional"
-          subtitle="Completá tu información técnica y habilitación profesional para el pie de firma de todos tus informes."
-          icon={<User className="w-7 h-7" />}
-          gradient="linear-gradient(135deg, #0284c7 0%, #2563eb 50%, #4f46e5 100%)"
-          badge={formData.license ? `Matrícula: ${formData.license}` : 'Ficha Profesional'}
-          onBack={() => navigate('/profile')}
-        />
-      </div>
+      {/* Encabezado plano y técnico */}
+      <ModuleHeader
+        breadcrumbs={[
+          { label: 'Inicio', to: '/' },
+          { label: 'Mi Perfil', to: '/profile' },
+          { label: 'Datos Personales' }
+        ]}
+        title="Datos Personales y Matrícula"
+        subtitle="Completá tu información técnica y habilitación profesional para el pie de firma de todos tus informes."
+        action={
+          <button
+            type="button"
+            onClick={() => handleSave()}
+            style={{
+              backgroundColor: saved ? '#16A34A' : '#F59E0B',
+              color: saved ? '#FFFFFF' : '#0B0D10',
+              border: 'none',
+              padding: '0.55rem 1rem',
+              borderRadius: '6px',
+              fontSize: '0.82rem',
+              fontWeight: 700,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.45rem',
+              cursor: 'pointer',
+              boxShadow: 'none',
+              marginBottom: 0
+            }}
+          >
+            {saved ? <CheckCircle2 className="w-4 h-4" /> : <Save className="w-4 h-4" />}
+            <span>{saved ? 'Guardado' : 'Guardar Datos'}</span>
+          </button>
+        }
+      />
 
       {/* Main Responsive Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
@@ -269,32 +293,32 @@ export default function PersonalData(): React.ReactElement | null {
         <form onSubmit={handleSave} className="lg:col-span-7 flex flex-col gap-5">
           {/* Card 1: Identidad y Título Profesional */}
           <div
-            className="rounded-3xl p-4 sm:p-6 shadow-sm text-left"
+            className="rounded-lg p-4 sm:p-5 text-left"
             style={{
               backgroundColor: 'var(--color-surface)',
               border: '1px solid var(--color-border)'
             }}
           >
             <div
-              className="flex items-center justify-between gap-3 pb-4 mb-5 border-b"
+              className="flex items-center justify-between gap-3 pb-3.5 mb-4 border-b"
               style={{ borderColor: 'var(--color-border)' }}
             >
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5">
                 <div
-                  className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center shrink-0"
+                  className="w-9 h-9 rounded-md flex items-center justify-center shrink-0"
                   style={{
-                    backgroundColor: 'rgba(37, 99, 235, 0.12)',
-                    color: '#2563eb',
-                    border: '1px solid rgba(37, 99, 235, 0.25)'
+                    backgroundColor: 'var(--color-background)',
+                    color: 'var(--color-text)',
+                    border: '1px solid var(--color-border)'
                   }}
                 >
-                  <GraduationCap className="w-5 h-5 sm:w-6 sm:h-6" />
+                  <GraduationCap className="w-4 h-4" />
                 </div>
                 <div>
-                  <h2 className="text-base sm:text-lg font-black m-0" style={{ color: 'var(--color-text)' }}>
+                  <h2 className="text-sm sm:text-base font-bold m-0" style={{ color: 'var(--color-text)' }}>
                     Identidad y Habilitación Profesional
                   </h2>
-                  <p className="text-xs sm:text-sm m-0" style={{ color: 'var(--color-text-light)' }}>
+                  <p className="text-xs m-0" style={{ color: 'var(--color-text-muted)' }}>
                     Estos datos aparecen en la firma técnica de tus documentos oficiales.
                   </p>
                 </div>
@@ -304,7 +328,7 @@ export default function PersonalData(): React.ReactElement | null {
             <div className="space-y-4">
               <div>
                 <FieldLabel
-                  icon={<User size={14} />}
+                  icon={<User size={13} />}
                   label="Nombre y Apellido Completo"
                   badge="En Reportes PDF"
                 />
@@ -319,7 +343,7 @@ export default function PersonalData(): React.ReactElement | null {
 
               <div>
                 <FieldLabel
-                  icon={<GraduationCap size={14} />}
+                  icon={<GraduationCap size={13} />}
                   label="Título / Profesión Habilitante"
                   badge="Pie de Firma"
                 />
@@ -347,7 +371,7 @@ export default function PersonalData(): React.ReactElement | null {
                       ))}
                     </optgroup>
                   ))}
-                  <option value="CUSTOM_OPTION">✍️ Otro Título / Personalizado...</option>
+                  <option value="CUSTOM_OPTION">Otro Título / Personalizado...</option>
                 </select>
 
                 {isCustomTitle && (
@@ -363,7 +387,7 @@ export default function PersonalData(): React.ReactElement | null {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <FieldLabel icon={<Award size={14} />} label="Matrícula Profesional" />
+                  <FieldLabel icon={<Award size={13} />} label="Matrícula Profesional" />
                   <input
                     type="text"
                     value={formData.license}
@@ -374,7 +398,7 @@ export default function PersonalData(): React.ReactElement | null {
                 </div>
 
                 <div>
-                  <FieldLabel icon={<CreditCard size={14} />} label="DNI / Cédula / RUT" />
+                  <FieldLabel icon={<CreditCard size={13} />} label="DNI / Cédula / RUT" />
                   <input
                     type="text"
                     value={formData.dni}
@@ -387,7 +411,7 @@ export default function PersonalData(): React.ReactElement | null {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <FieldLabel icon={<Building2 size={14} />} label="Colegio / Consejo Profesional" />
+                  <FieldLabel icon={<Building2 size={13} />} label="Colegio / Consejo Profesional" />
                   <input
                     type="text"
                     value={formData.college || ''}
@@ -398,7 +422,7 @@ export default function PersonalData(): React.ReactElement | null {
                 </div>
 
                 <div>
-                  <FieldLabel icon={<Briefcase size={14} />} label="Especialidad Técnica" />
+                  <FieldLabel icon={<Briefcase size={13} />} label="Especialidad Técnica" />
                   <input
                     type="text"
                     value={formData.specialty || ''}
@@ -413,31 +437,31 @@ export default function PersonalData(): React.ReactElement | null {
 
           {/* Card 2: Contacto y Jurisdicción Legal */}
           <div
-            className="rounded-3xl p-4 sm:p-6 shadow-sm text-left"
+            className="rounded-lg p-4 sm:p-5 text-left"
             style={{
               backgroundColor: 'var(--color-surface)',
               border: '1px solid var(--color-border)'
             }}
           >
             <div
-              className="flex items-center gap-3 pb-4 mb-5 border-b"
+              className="flex items-center gap-2.5 pb-3.5 mb-4 border-b"
               style={{ borderColor: 'var(--color-border)' }}
             >
               <div
-                className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center shrink-0"
+                className="w-9 h-9 rounded-md flex items-center justify-center shrink-0"
                 style={{
-                  backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                  color: '#059669',
-                  border: '1px solid rgba(16, 185, 129, 0.25)'
+                  backgroundColor: 'var(--color-background)',
+                  color: 'var(--color-text)',
+                  border: '1px solid var(--color-border)'
                 }}
               >
-                <Globe className="w-5 h-5 sm:w-6 sm:h-6" />
+                <Globe className="w-4 h-4" />
               </div>
               <div>
-                <h2 className="text-base sm:text-lg font-black m-0" style={{ color: 'var(--color-text)' }}>
+                <h2 className="text-sm sm:text-base font-bold m-0" style={{ color: 'var(--color-text)' }}>
                   Contacto y Jurisdicción Normativa
                 </h2>
-                <p className="text-xs sm:text-sm m-0" style={{ color: 'var(--color-text-light)' }}>
+                <p className="text-xs m-0" style={{ color: 'var(--color-text-muted)' }}>
                   Definí tu país para adaptar automáticamente las leyes y decretos en la app.
                 </p>
               </div>
@@ -446,7 +470,7 @@ export default function PersonalData(): React.ReactElement | null {
             <div className="space-y-4">
               <div>
                 <FieldLabel
-                  icon={<Globe size={14} />}
+                  icon={<Globe size={13} />}
                   label="País / Marco Normativo Aplicable"
                   badge={countryNorms.general}
                 />
@@ -461,7 +485,7 @@ export default function PersonalData(): React.ReactElement | null {
                 >
                   {countryList.map((c) => (
                     <option key={c.code} value={c.code}>
-                      {c.flag} {c.name} — ({c.mainLaw})
+                      {c.name} — ({c.mainLaw})
                     </option>
                   ))}
                 </select>
@@ -469,7 +493,7 @@ export default function PersonalData(): React.ReactElement | null {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
-                  <FieldLabel icon={<Mail size={14} />} label="Correo Electrónico Profesional" />
+                  <FieldLabel icon={<Mail size={13} />} label="Correo Electrónico Profesional" />
                   <input
                     type="email"
                     value={formData.email}
@@ -480,7 +504,7 @@ export default function PersonalData(): React.ReactElement | null {
                 </div>
 
                 <div>
-                  <FieldLabel icon={<Phone size={14} />} label="Teléfono / WhatsApp" />
+                  <FieldLabel icon={<Phone size={13} />} label="Teléfono / WhatsApp" />
                   <input
                     type="text"
                     value={formData.phone}
@@ -492,7 +516,7 @@ export default function PersonalData(): React.ReactElement | null {
               </div>
 
               <div>
-                <FieldLabel icon={<MapPin size={14} />} label="Dirección / Localidad Profesional" />
+                <FieldLabel icon={<MapPin size={13} />} label="Dirección / Localidad Profesional" />
                 <input
                   type="text"
                   value={formData.address}
@@ -503,24 +527,25 @@ export default function PersonalData(): React.ReactElement | null {
               </div>
 
               {/* Action Buttons */}
-              <div className="flex flex-wrap items-center gap-3 pt-2">
+              <div className="flex flex-wrap items-center gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={() => navigate('/profile')}
                   style={{
                     marginBottom: 0,
                     width: 'auto',
-                    padding: '0.8rem 1.2rem',
-                    borderRadius: '0.9rem',
+                    padding: '0.62rem 1rem',
+                    borderRadius: '6px',
                     backgroundColor: 'var(--color-background)',
                     color: 'var(--color-text)',
                     border: '1px solid var(--color-border)',
-                    fontWeight: 800,
-                    fontSize: '0.88rem',
+                    fontWeight: 600,
+                    fontSize: '0.82rem',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '0.45rem',
-                    cursor: 'pointer'
+                    cursor: 'pointer',
+                    boxShadow: 'none'
                   }}
                 >
                   <ArrowLeft className="w-4 h-4" />
@@ -533,33 +558,29 @@ export default function PersonalData(): React.ReactElement | null {
                     marginBottom: 0,
                     flex: 1,
                     minWidth: '200px',
-                    padding: '0.85rem 1.4rem',
-                    borderRadius: '0.9rem',
-                    background: saved
-                      ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)'
-                      : 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-                    color: '#ffffff',
+                    padding: '0.68rem 1.25rem',
+                    borderRadius: '6px',
+                    backgroundColor: saved ? '#16A34A' : '#F59E0B',
+                    color: saved ? '#FFFFFF' : '#0B0D10',
                     border: 'none',
-                    fontWeight: 800,
-                    fontSize: '0.92rem',
+                    fontWeight: 700,
+                    fontSize: '0.86rem',
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: '0.5rem',
+                    gap: '0.45rem',
                     cursor: 'pointer',
-                    boxShadow: saved
-                      ? '0 6px 18px rgba(16, 185, 129, 0.3)'
-                      : '0 6px 18px rgba(37, 99, 235, 0.3)'
+                    boxShadow: 'none'
                   }}
                 >
                   {saved ? (
                     <>
-                      <CheckCircle2 className="w-5 h-5" />
-                      ¡Datos Guardados!
+                      <CheckCircle2 className="w-4 h-4" />
+                      Datos Guardados
                     </>
                   ) : (
                     <>
-                      <Save className="w-5 h-5" />
+                      <Save className="w-4 h-4" />
                       Guardar Datos Profesionales
                     </>
                   )}
@@ -573,33 +594,33 @@ export default function PersonalData(): React.ReactElement | null {
         <div className="lg:col-span-5 flex flex-col gap-5">
           {/* Photo Upload Card */}
           <div
-            className="rounded-3xl p-4 sm:p-6 shadow-sm text-center"
+            className="rounded-lg p-4 sm:p-5 text-center"
             style={{
               backgroundColor: 'var(--color-surface)',
               border: '1px solid var(--color-border)'
             }}
           >
             <span
-              className="text-[11px] font-extrabold uppercase tracking-wider block mb-3"
-              style={{ color: 'var(--color-text-light)' }}
+              className="text-[10px] font-mono font-bold uppercase tracking-wider block mb-3"
+              style={{ color: 'var(--color-text-muted)' }}
             >
               Fotografía de Credencial Profesional
             </span>
 
-            <div className="relative w-28 h-28 mx-auto mb-3">
+            <div className="relative w-24 h-24 mx-auto mb-3">
               {formData.photo ? (
                 <img
                   src={formData.photo}
                   alt="Foto de Perfil"
-                  className="w-full h-full rounded-full object-cover shadow-lg"
-                  style={{ border: '4px solid #2563eb' }}
+                  className="w-full h-full rounded-full object-cover"
+                  style={{ border: '2px solid var(--color-border)' }}
                 />
               ) : (
                 <div
-                  className="w-full h-full rounded-full flex items-center justify-center text-4xl font-black text-white shadow-lg"
+                  className="w-full h-full rounded-full flex items-center justify-center text-3xl font-bold text-white"
                   style={{
-                    background: 'linear-gradient(135deg, #2563eb 0%, #0284c7 100%)',
-                    border: '4px solid var(--color-background)'
+                    backgroundColor: '#1E293B',
+                    border: '2px solid var(--color-border)'
                   }}
                 >
                   {(formData.name || 'P').charAt(0).toUpperCase()}
@@ -611,13 +632,13 @@ export default function PersonalData(): React.ReactElement | null {
                 onClick={() => photoInputRef.current?.click()}
                 style={{
                   marginBottom: 0,
-                  width: '38px',
-                  height: '38px',
+                  width: '34px',
+                  height: '34px',
                   padding: 0,
                   borderRadius: '50%',
-                  backgroundColor: '#2563eb',
-                  color: '#ffffff',
-                  border: '3px solid var(--color-surface)',
+                  backgroundColor: '#F59E0B',
+                  color: '#0B0D10',
+                  border: '2px solid var(--color-surface)',
                   position: 'absolute',
                   bottom: 0,
                   right: 0,
@@ -625,7 +646,7 @@ export default function PersonalData(): React.ReactElement | null {
                   alignItems: 'center',
                   justifyContent: 'center',
                   cursor: 'pointer',
-                  boxShadow: '0 4px 10px rgba(37, 99, 235, 0.35)'
+                  boxShadow: 'none'
                 }}
                 title="Cambiar foto"
               >
@@ -633,7 +654,7 @@ export default function PersonalData(): React.ReactElement | null {
               </button>
             </div>
 
-            <p className="text-xs m-0 mb-3" style={{ color: 'var(--color-text-light)' }}>
+            <p className="text-xs m-0 mb-3" style={{ color: 'var(--color-text-muted)' }}>
               Subí una foto formal para tu credencial digital y reportes ejecutivos.
             </p>
 
@@ -644,17 +665,18 @@ export default function PersonalData(): React.ReactElement | null {
                 style={{
                   marginBottom: 0,
                   width: 'auto',
-                  padding: '0.5rem 0.95rem',
-                  borderRadius: '0.75rem',
-                  backgroundColor: 'rgba(37, 99, 235, 0.12)',
-                  color: '#2563eb',
-                  border: '1px solid rgba(37, 99, 235, 0.3)',
-                  fontWeight: 800,
+                  padding: '0.45rem 0.9rem',
+                  borderRadius: '6px',
+                  backgroundColor: 'var(--color-background)',
+                  color: 'var(--color-text)',
+                  border: '1px solid var(--color-border)',
+                  fontWeight: 600,
                   fontSize: '0.78rem',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.4rem',
-                  cursor: 'pointer'
+                  cursor: 'pointer',
+                  boxShadow: 'none'
                 }}
               >
                 <Camera className="w-3.5 h-3.5" />
@@ -668,17 +690,18 @@ export default function PersonalData(): React.ReactElement | null {
                   style={{
                     marginBottom: 0,
                     width: 'auto',
-                    padding: '0.5rem 0.85rem',
-                    borderRadius: '0.75rem',
-                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                    padding: '0.45rem 0.8rem',
+                    borderRadius: '6px',
+                    backgroundColor: 'var(--color-background)',
                     color: '#dc2626',
-                    border: '1px solid rgba(239, 68, 68, 0.3)',
-                    fontWeight: 800,
+                    border: '1px solid var(--color-border)',
+                    fontWeight: 600,
                     fontSize: '0.78rem',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '0.35rem',
-                    cursor: 'pointer'
+                    cursor: 'pointer',
+                    boxShadow: 'none'
                   }}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -690,7 +713,7 @@ export default function PersonalData(): React.ReactElement | null {
 
           {/* Live Preview of PDF Signature Box */}
           <div
-            className="rounded-3xl p-4 sm:p-6 shadow-sm text-left"
+            className="rounded-lg p-4 sm:p-5 text-left"
             style={{
               backgroundColor: 'var(--color-surface)',
               border: '1px solid var(--color-border)'
@@ -698,16 +721,17 @@ export default function PersonalData(): React.ReactElement | null {
           >
             <div className="flex items-center justify-between gap-2 pb-3 mb-4 border-b" style={{ borderColor: 'var(--color-border)' }}>
               <div className="flex items-center gap-2">
-                <FileText className="w-4 h-4 text-blue-600" />
-                <span className="text-xs sm:text-sm font-black" style={{ color: 'var(--color-text)' }}>
+                <FileText className="w-4 h-4" style={{ color: 'var(--color-text-muted)' }} />
+                <span className="text-xs sm:text-sm font-bold" style={{ color: 'var(--color-text)' }}>
                   Vista Previa en Pie de Informe PDF
                 </span>
               </div>
               <span
-                className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full"
+                className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded"
                 style={{
-                  backgroundColor: 'rgba(16, 185, 129, 0.14)',
-                  color: '#059669'
+                  backgroundColor: 'rgba(22, 163, 74, 0.12)',
+                  color: '#16A34A',
+                  border: '1px solid rgba(22, 163, 74, 0.25)'
                 }}
               >
                 En Vivo
@@ -716,7 +740,7 @@ export default function PersonalData(): React.ReactElement | null {
 
             {/* White Paper Simulation */}
             <div
-              className="rounded-2xl p-4 border shadow-inner text-center"
+              className="rounded-md p-4 border text-center"
               style={{
                 backgroundColor: '#ffffff',
                 borderColor: '#cbd5e1',
@@ -724,17 +748,17 @@ export default function PersonalData(): React.ReactElement | null {
               }}
             >
               <div
-                className="mx-auto mb-2 border-b-2 border-dashed pb-2 max-w-[220px]"
+                className="mx-auto mb-2 border-b border-dashed pb-2 max-w-[220px]"
                 style={{ borderColor: '#94a3b8' }}
               >
                 <span className="text-[11px] italic font-serif text-slate-400">
                   [Firma y Sello del Profesional]
                 </span>
               </div>
-              <div className="text-xs sm:text-sm font-black uppercase tracking-tight text-slate-900">
+              <div className="text-xs sm:text-sm font-extrabold uppercase tracking-tight text-slate-900">
                 {formData.name || 'Nombre del Profesional'}
               </div>
-              <div className="text-[11px] font-bold text-blue-700 mt-0.5">
+              <div className="text-[11px] font-semibold text-slate-700 mt-0.5">
                 {formData.profession || DEFAULT_PROFESSION}
               </div>
               <div className="text-[10px] font-mono font-bold text-slate-600 mt-0.5">
@@ -742,20 +766,20 @@ export default function PersonalData(): React.ReactElement | null {
                 {formData.college ? ` · ${formData.college}` : ''}
               </div>
               {formData.dni && (
-                <div className="text-[10px] text-slate-500">DNI / ID: {formData.dni}</div>
+                <div className="text-[10px] font-mono text-slate-500">DNI / ID: {formData.dni}</div>
               )}
             </div>
 
             <div
-              className="mt-4 p-3 rounded-2xl flex items-start gap-2.5"
+              className="mt-4 p-3 rounded-md flex items-start gap-2.5"
               style={{
-                backgroundColor: 'rgba(37, 99, 235, 0.08)',
-                border: '1px solid rgba(37, 99, 235, 0.2)'
+                backgroundColor: 'var(--color-background)',
+                border: '1px solid var(--color-border)'
               }}
             >
-              <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
-              <p className="text-xs m-0 leading-relaxed" style={{ color: 'var(--color-text)' }}>
-                Estos datos también se utilizan para generar tu <strong>Sello Profesional Automático</strong> en la sección de Firma y Sello.
+              <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--color-text-muted)' }} />
+              <p className="text-xs m-0 leading-relaxed" style={{ color: 'var(--color-text-muted)' }}>
+                Estos datos también se utilizan para generar tu <strong style={{ color: 'var(--color-text)' }}>Sello Profesional Automático</strong> en la sección de Firma y Sello.
               </p>
             </div>
           </div>

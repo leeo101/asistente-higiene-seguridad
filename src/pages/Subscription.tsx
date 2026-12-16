@@ -3,7 +3,6 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import {
   ShieldCheck,
   CreditCard,
-  Sparkles,
   CheckCircle2,
   Lock,
   ArrowRight,
@@ -15,16 +14,115 @@ import {
   Award,
   FileCheck2,
   QrCode,
-  Cloud
+  Cloud,
+  Cpu
 } from 'lucide-react';
 import { apiFetch } from '../services/apiClient';
 import { usePaywall } from '../hooks/usePaywall';
 import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
 import { trackMetaInitiateCheckout, trackMetaPurchase } from '../utils/metaPixel';
 import toast from 'react-hot-toast';
+
+function MercadoPagoLogo({ height = 24 }: { height?: number }) {
+  return (
+    <svg
+      height={height}
+      viewBox="0 0 180 42"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-label="Mercado Pago"
+      style={{ display: 'block', width: 'auto' }}
+    >
+      {/* Óvalo y apretón de manos oficial Mercado Pago */}
+      <ellipse cx="24" cy="21" rx="22" ry="15" fill="#009EE3" />
+      <path
+        d="M11.5 21.2c1.8-2.8 4.4-4.7 7.1-4.7 1.8 0 3.2.8 4.4 2.1 1.2-1.3 2.6-2.1 4.4-2.1 2.7 0 5.3 1.9 7.1 4.7.4.6.2 1.4-.4 1.8l-1.9 1.2c-.6.4-1.3.2-1.7-.3-.9-1.2-2.2-2.2-3.4-2.2-1.1 0-2 .8-2.9 1.8l-1.2 1.4-1.2-1.4c-.9-1-1.8-1.8-2.9-1.8-1.2 0-2.5 1-3.4 2.2-.4.5-1.1.7-1.7.3l-1.9-1.2c-.6-.4-.8-1.2-.4-1.8z"
+        fill="#FFFFFF"
+      />
+      <path
+        d="M17.2 25.2c1.4 1.2 3.1 2 5.8 2s4.4-.8 5.8-2"
+        stroke="#FFFFFF"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+      />
+      {/* Wordmark */}
+      <text
+        x="53"
+        y="19"
+        fill="#002F6C"
+        fontFamily="Inter, Arial, sans-serif"
+        fontSize="14"
+        fontWeight="800"
+        letterSpacing="-0.3"
+      >
+        mercado
+      </text>
+      <text
+        x="53"
+        y="34"
+        fill="#009EE3"
+        fontFamily="Inter, Arial, sans-serif"
+        fontSize="15"
+        fontWeight="900"
+        letterSpacing="-0.3"
+      >
+        pago
+      </text>
+    </svg>
+  );
+}
+
+function PayPalLogo({ height = 24 }: { height?: number }) {
+  return (
+    <svg
+      height={height}
+      viewBox="0 0 132 36"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-label="PayPal"
+      style={{ display: 'block', width: 'auto' }}
+    >
+      {/* Monograma oficial doble P de PayPal */}
+      <path
+        d="M11.6 6.2h8.7c4.5 0 7.1 2.2 6.4 6.4-.8 4.8-4 7.3-8.7 7.3h-3.1l-1.5 8.8H7.8l3.8-22.5z"
+        fill="#003087"
+      />
+      <path
+        d="M16.1 11.4h7.8c3.9 0 6.2 1.9 5.5 5.6-.7 4.2-3.5 6.4-7.6 6.4h-2.8l-1.3 7.6h-5l3.4-19.6z"
+        fill="#0070BA"
+        fillOpacity="0.92"
+      />
+      {/* Wordmark */}
+      <text
+        x="36"
+        y="25"
+        fill="#003087"
+        fontFamily="Inter, Arial, sans-serif"
+        fontSize="20"
+        fontWeight="900"
+        fontStyle="italic"
+        letterSpacing="-0.6"
+      >
+        Pay
+      </text>
+      <text
+        x="72"
+        y="25"
+        fill="#0070BA"
+        fontFamily="Inter, Arial, sans-serif"
+        fontSize="20"
+        fontWeight="900"
+        fontStyle="italic"
+        letterSpacing="-0.6"
+      >
+        Pal
+      </text>
+    </svg>
+  );
+}
 
 export default function Subscription(): React.ReactElement | null {
   const navigate = useNavigate();
@@ -310,11 +408,11 @@ export default function Subscription(): React.ReactElement | null {
       subPriceArs: `≈ ${formattedArs} al dólar de hoy ($${usdToArsRate.toLocaleString('es-AR')})`,
       originalPrice: displayOriginalPrice,
       period: '/ mes',
-      icon: <Crown size={22} color="#f59e0b" />,
+      icon: <Crown size={18} color="#F59E0B" />,
       desc: isCyberMonday
         ? 'Oferta especial usuarios registrados (Acceso TOTAL)'
         : 'Valor fijo de $2.00 USD mensuales pesificados automáticamente a la cotización del día',
-      badge: isCyberMonday ? '🔥 PROMO (-50%)' : '✦ USD $2 EN PESOS'
+      badge: isCyberMonday ? 'PROMO (-50%)' : 'USD $2 EN PESOS'
     }
   ];
 
@@ -335,26 +433,73 @@ export default function Subscription(): React.ReactElement | null {
     <div
       className="container max-w-6xl mx-auto px-3 sm:px-6 animate-fade-in"
       style={{
-        paddingTop: '7.25rem',
-        paddingBottom: '6.5rem',
+        paddingTop: '6rem',
+        paddingBottom: '6rem',
         margin: '0 auto',
         width: '100%'
       }}
     >
-      {/* Premium Header */}
-      <div className="mb-5 sm:mb-6">
-        <PremiumHeader
-          title="Suscripción y Membresía PRO"
-          subtitle="Gestioná el estado de tu licencia profesional, métodos de pago y beneficios desbloqueados."
-          icon={<Crown className="w-7 h-7" />}
-          gradient="linear-gradient(135deg, #1d4ed8 0%, #4f46e5 55%, #7c3aed 100%)"
-          badge={isSubscribed ? 'Membresía PRO Activa' : 'Planes Profesionales'}
-          onBack={() => navigate('/profile')}
-        />
-      </div>
+      {/* Encabezado plano y técnico */}
+      <ModuleHeader
+        breadcrumbs={[
+          { label: 'Inicio', to: '/' },
+          { label: 'Mi Perfil', to: '/profile' },
+          { label: 'Suscripción PRO' }
+        ]}
+        title="Suscripción y Membresía PRO"
+        subtitle="Gestioná el estado de tu licencia profesional, métodos de pago y beneficios desbloqueados."
+        action={
+          isSubscribed && !showPricing ? (
+            <button
+              type="button"
+              onClick={() => setShowPricing(true)}
+              style={{
+                backgroundColor: '#F59E0B',
+                color: '#0B0D10',
+                border: 'none',
+                padding: '0.55rem 1rem',
+                borderRadius: '6px',
+                fontSize: '0.82rem',
+                fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.45rem',
+                cursor: 'pointer',
+                boxShadow: 'none',
+                marginBottom: 0
+              }}
+            >
+              <CreditCard size={15} />
+              <span>Medios de Pago</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => navigate('/profile')}
+              style={{
+                backgroundColor: 'var(--color-surface)',
+                color: 'var(--color-text)',
+                border: '1px solid var(--color-border)',
+                padding: '0.55rem 0.95rem',
+                borderRadius: '6px',
+                fontSize: '0.8rem',
+                fontWeight: 600,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                cursor: 'pointer',
+                boxShadow: 'none',
+                marginBottom: 0
+              }}
+            >
+              <ArrowLeft size={14} />
+              <span>Volver a Mi Perfil</span>
+            </button>
+          )
+        }
+      />
 
       {isSubscribed && !showPricing ? (
-        /* CONTENEDOR FLEX ESTRICTAMENTE CENTRADO */
         <div
           style={{
             display: 'flex',
@@ -365,171 +510,124 @@ export default function Subscription(): React.ReactElement | null {
             padding: '0.25rem 0'
           }}
         >
-          {/* CARTEL CENTRAL DE SUSCRIPCIÓN PRO ACTIVA */}
+          {/* TARJETA CENTRAL DE SUSCRIPCIÓN PRO ACTIVA */}
           <div
-            className="rounded-3xl shadow-xl relative overflow-hidden"
+            className="rounded-lg relative overflow-hidden"
             style={{
               width: '100%',
-              maxWidth: '760px',
+              maxWidth: '780px',
               margin: '0 auto',
               backgroundColor: 'var(--color-surface)',
-              border: '1px solid var(--color-border)',
-              boxShadow: '0 20px 45px -15px rgba(15, 23, 42, 0.14)'
+              border: '1px solid var(--color-border)'
             }}
           >
-            {/* Cabecera Visual del Cartel */}
+            {/* Franja superior técnica */}
             <div
               style={{
-                background: isExpiringSoon
-                  ? 'linear-gradient(135deg, #b45309 0%, #d97706 50%, #ea580c 100%)'
-                  : 'linear-gradient(135deg, #047857 0%, #059669 45%, #2563eb 100%)',
-                padding: '2rem 1.5rem 1.75rem',
+                backgroundColor: '#0F172A',
+                borderBottom: `2px solid ${isExpiringSoon ? '#F59E0B' : '#16A34A'}`,
+                padding: '1.5rem 1.5rem',
                 textAlign: 'center',
-                color: '#ffffff',
-                position: 'relative',
-                overflow: 'hidden'
+                color: '#F8FAFC'
               }}
             >
-              {/* Brillo decorativo */}
-              <div
-                style={{
-                  position: 'absolute',
-                  top: '-45px',
-                  right: '-45px',
-                  width: '170px',
-                  height: '170px',
-                  borderRadius: '9999px',
-                  background: 'radial-gradient(circle, rgba(255,255,255,0.2) 0%, transparent 70%)',
-                  pointerEvents: 'none'
-                }}
-              />
-
-              {/* Pill Superior */}
               <div
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: '0.4rem',
-                  padding: '0.32rem 0.9rem',
-                  borderRadius: '9999px',
-                  backgroundColor: 'rgba(255, 255, 255, 0.18)',
-                  border: '1px solid rgba(255, 255, 255, 0.32)',
-                  fontSize: '0.72rem',
-                  fontWeight: 900,
+                  padding: '0.22rem 0.7rem',
+                  borderRadius: '4px',
+                  backgroundColor: isExpiringSoon ? 'rgba(245, 158, 11, 0.18)' : 'rgba(22, 163, 74, 0.18)',
+                  border: `1px solid ${isExpiringSoon ? 'rgba(245, 158, 11, 0.4)' : 'rgba(22, 163, 74, 0.4)'}`,
+                  fontSize: '0.68rem',
+                  fontWeight: 700,
                   letterSpacing: '0.06em',
                   textTransform: 'uppercase',
-                  color: '#ffffff',
-                  marginBottom: '1rem'
+                  fontFamily: 'var(--font-mono, monospace)',
+                  color: isExpiringSoon ? '#FBBF24' : '#4ADE80',
+                  marginBottom: '0.75rem'
                 }}
               >
-                <Crown size={14} color="#fde047" />
+                {isExpiringSoon ? <TriangleAlert size={13} /> : <CheckCircle2 size={13} />}
                 {isExpiringSoon ? 'Renovación Próxima' : 'Licencia Profesional Verificada'}
               </div>
 
-              {/* Ícono Central */}
-              <div
-                style={{
-                  width: '76px',
-                  height: '76px',
-                  borderRadius: '24px',
-                  margin: '0 auto 1rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: 'rgba(255, 255, 255, 0.18)',
-                  border: '2px solid rgba(255, 255, 255, 0.4)',
-                  boxShadow: '0 12px 28px rgba(0, 0, 0, 0.18)',
-                  color: '#ffffff'
-                }}
-              >
-                {isExpiringSoon ? (
-                  <TriangleAlert size={38} color="#ffffff" />
-                ) : (
-                  <CheckCircle2 size={40} color="#ffffff" />
-                )}
-              </div>
-
-              {/* Título y Subtítulo del Cartel */}
               <h2
                 style={{
-                  color: '#ffffff',
-                  fontSize: 'clamp(1.35rem, 3vw, 1.85rem)',
-                  fontWeight: 900,
-                  margin: '0 0 0.45rem 0',
+                  color: '#F8FAFC',
+                  fontSize: 'clamp(1.25rem, 2.5vw, 1.6rem)',
+                  fontWeight: 800,
+                  margin: '0 0 0.35rem 0',
                   letterSpacing: '-0.02em',
                   lineHeight: 1.2
                 }}
               >
-                {isExpiringSoon ? '⚠️ Tu Membresía Vence Pronto' : 'Suscripción PRO Activa ✓'}
+                {isExpiringSoon ? 'Tu Membresía Vence Pronto' : 'Suscripción PRO Activa'}
               </h2>
 
               <p
                 style={{
-                  color: 'rgba(255, 255, 255, 0.92)',
-                  fontSize: '0.9rem',
-                  fontWeight: 500,
-                  maxWidth: '540px',
+                  color: '#94A3B8',
+                  fontSize: '0.86rem',
+                  fontWeight: 400,
+                  maxWidth: '520px',
                   margin: '0 auto',
-                  lineHeight: 1.5
+                  lineHeight: 1.45
                 }}
               >
                 {isExpiringSoon
-                  ? 'Renová tu membresía para mantener tus reportes PDF con logo, firma digital y asesor IA.'
+                  ? 'Renová tu membresía para mantener tus reportes PDF con logo, firma digital y consultor normativo.'
                   : 'Tenés acceso total e ilimitado a todas las herramientas profesionales de Higiene y Seguridad.'}
               </p>
             </div>
 
-            {/* Cuerpo del Cartel Centrado */}
-            <div className="p-4 sm:p-7">
-              {/* Resumen de Estado en 3 Tarjetas Simétricas */}
+            {/* Cuerpo */}
+            <div className="p-4 sm:p-6">
+              {/* 3 KPIs uniformes */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
                 <div
-                  className="rounded-2xl p-3.5 text-center"
+                  className="rounded-md p-3.5 text-left"
                   style={{
                     backgroundColor: 'var(--color-background)',
                     border: '1px solid var(--color-border)'
                   }}
                 >
-                  <span
-                    className="text-[10px] font-extrabold uppercase tracking-wider block mb-1"
-                    style={{ color: 'var(--color-text-light)' }}
-                  >
-                    Estado Actual
-                  </span>
-                  <div className="flex items-center justify-center gap-1.5">
+                  <div className="flex items-center gap-1.5 mb-1">
                     <span
-                      style={{
-                        width: '8px',
-                        height: '8px',
-                        borderRadius: '9999px',
-                        backgroundColor: isExpiringSoon ? '#f59e0b' : '#10b981',
-                        display: 'inline-block'
-                      }}
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: isExpiringSoon ? '#F59E0B' : '#16A34A' }}
                     />
                     <span
-                      className="text-sm font-black"
-                      style={{ color: isExpiringSoon ? '#d97706' : '#059669' }}
+                      className="text-[10px] font-mono font-bold uppercase tracking-wider"
+                      style={{ color: 'var(--color-text-muted)' }}
                     >
-                      {isExpiringSoon ? 'Por Renovar' : 'PRO Activa'}
+                      Estado Actual
                     </span>
                   </div>
+                  <span
+                    className="text-sm font-bold block"
+                    style={{ color: isExpiringSoon ? '#D97706' : '#16A34A' }}
+                  >
+                    {isExpiringSoon ? 'Por Renovar' : 'PRO Activa'}
+                  </span>
                 </div>
 
                 <div
-                  className="rounded-2xl p-3.5 text-center"
+                  className="rounded-md p-3.5 text-left"
                   style={{
                     backgroundColor: 'var(--color-background)',
                     border: '1px solid var(--color-border)'
                   }}
                 >
                   <span
-                    className="text-[10px] font-extrabold uppercase tracking-wider block mb-1"
-                    style={{ color: 'var(--color-text-light)' }}
+                    className="text-[10px] font-mono font-bold uppercase tracking-wider block mb-1"
+                    style={{ color: 'var(--color-text-muted)' }}
                   >
                     Vigencia / Cobertura
                   </span>
-                  <span className="text-sm font-black block" style={{ color: '#2563eb' }}>
+                  <span className="text-sm font-bold block" style={{ color: 'var(--color-text)' }}>
                     {days === Infinity
                       ? 'Vitalicio / Admin'
                       : days === 0
@@ -539,20 +637,20 @@ export default function Subscription(): React.ReactElement | null {
                 </div>
 
                 <div
-                  className="rounded-2xl p-3.5 text-center"
+                  className="rounded-md p-3.5 text-left"
                   style={{
                     backgroundColor: 'var(--color-background)',
                     border: '1px solid var(--color-border)'
                   }}
                 >
                   <span
-                    className="text-[10px] font-extrabold uppercase tracking-wider block mb-1"
-                    style={{ color: 'var(--color-text-light)' }}
+                    className="text-[10px] font-mono font-bold uppercase tracking-wider block mb-1"
+                    style={{ color: 'var(--color-text-muted)' }}
                   >
                     Cuenta Vinculada
                   </span>
                   <span
-                    className="text-xs sm:text-sm font-black block truncate"
+                    className="text-xs sm:text-sm font-bold block truncate"
                     style={{ color: 'var(--color-text)' }}
                     title={currentUser?.email || 'Profesional H&S'}
                   >
@@ -561,97 +659,86 @@ export default function Subscription(): React.ReactElement | null {
                 </div>
               </div>
 
-              {/* Barra de Detalle de Licencia */}
+              {/* Detalle de Licencia y Beneficios */}
               <div
-                className="rounded-2xl p-4 sm:p-5 mb-5"
+                className="rounded-lg p-4 mb-5"
                 style={{
-                  backgroundColor: isExpiringSoon
-                    ? 'rgba(245, 158, 11, 0.08)'
-                    : 'rgba(16, 185, 129, 0.07)',
-                  border: `1px solid ${
-                    isExpiringSoon ? 'rgba(245, 158, 11, 0.3)' : 'rgba(16, 185, 129, 0.28)'
-                  }`
+                  backgroundColor: 'var(--color-background)',
+                  border: '1px solid var(--color-border)'
                 }}
               >
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-2 pb-3.5 mb-3.5 border-b" style={{ borderColor: 'var(--color-border)' }}>
+                <div
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 mb-3.5 border-b"
+                  style={{ borderColor: 'var(--color-border)' }}
+                >
                   <div className="flex items-center gap-2">
-                    <Calendar size={18} color={isExpiringSoon ? '#d97706' : '#059669'} />
-                    <span
-                      className="font-black text-xs sm:text-sm"
-                      style={{ color: 'var(--color-text)' }}
-                    >
-                      Validez de la Suscripción:{' '}
-                      <span style={{ color: isExpiringSoon ? '#d97706' : '#059669' }}>
+                    <Calendar size={15} style={{ color: 'var(--color-text-muted)' }} />
+                    <span className="font-semibold text-xs sm:text-sm" style={{ color: 'var(--color-text)' }}>
+                      Validez:{' '}
+                      <strong style={{ color: isExpiringSoon ? '#D97706' : '#16A34A' }}>
                         {formattedExpiry}
-                      </span>
+                      </strong>
                     </span>
                   </div>
 
                   <span
-                    className="text-[11px] font-black uppercase px-3 py-1 rounded-full"
+                    className="text-[10px] font-mono font-bold uppercase px-2.5 py-0.5 rounded"
                     style={{
-                      backgroundColor: isExpiringSoon
-                        ? 'rgba(245, 158, 11, 0.2)'
-                        : 'rgba(16, 185, 129, 0.18)',
-                      color: isExpiringSoon ? '#b45309' : '#047857'
+                      backgroundColor: 'var(--color-surface)',
+                      color: 'var(--color-text-muted)',
+                      border: '1px solid var(--color-border)'
                     }}
                   >
-                    ✦ Plan Profesional Ilimitado
+                    Plan Profesional Ilimitado
                   </span>
                 </div>
 
-                {/* Grilla de Beneficios Desbloqueados */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {[
                     {
-                      icon: <FileCheck2 size={16} color="#2563eb" />,
+                      icon: <FileCheck2 size={15} />,
                       label: 'Reportes PDF A4 con tu Logo',
                       sub: 'Membrete corporativo sin marca de agua'
                     },
                     {
-                      icon: <Award size={16} color="#7c3aed" />,
-                      label: 'Firma Olográfica y Sello H&S',
+                      icon: <Award size={15} />,
+                      label: 'Firma Digital y Sello H&S',
                       sub: 'Certificación profesional en documentos'
                     },
                     {
-                      icon: null,
-                      label: 'Asesor IA Legal y Técnico',
-                      sub: 'Consultas ilimitadas Ley 19.587 / SRT'
+                      icon: <Cpu size={15} />,
+                      label: 'Consultor Normativo y Cámara IA',
+                      sub: 'Ley 19.587, Dec. 351/79 y Resoluciones SRT'
                     },
                     {
-                      icon: <QrCode size={16} color="#d97706" />,
+                      icon: <QrCode size={15} />,
                       label: 'Escáner QR + Nube Híbrida',
                       sub: 'Todos los protocolos SRT y sincronización'
                     }
                   ].map((feat, idx) => (
                     <div
                       key={idx}
-                      className="rounded-xl p-3 flex items-center gap-3 text-left"
+                      className="rounded-md p-3 flex items-center gap-2.5 text-left"
                       style={{
                         backgroundColor: 'var(--color-surface)',
                         border: '1px solid var(--color-border)'
                       }}
                     >
                       <div
-                        className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                        className="w-8 h-8 rounded flex items-center justify-center shrink-0"
                         style={{
                           backgroundColor: 'var(--color-background)',
-                          border: '1px solid var(--color-border)'
+                          border: '1px solid var(--color-border)',
+                          color: 'var(--color-text)'
                         }}
                       >
                         {feat.icon}
                       </div>
                       <div className="min-w-0">
-                        <div
-                          className="text-xs font-black truncate"
-                          style={{ color: 'var(--color-text)' }}
-                        >
-                          ✓ {feat.label}
+                        <div className="text-xs font-bold truncate" style={{ color: 'var(--color-text)' }}>
+                          {feat.label}
                         </div>
-                        <div
-                          className="text-[11px] truncate"
-                          style={{ color: 'var(--color-text-light)' }}
-                        >
+                        <div className="text-[11px] truncate" style={{ color: 'var(--color-text-muted)' }}>
                           {feat.sub}
                         </div>
                       </div>
@@ -660,39 +747,37 @@ export default function Subscription(): React.ReactElement | null {
                 </div>
               </div>
 
-              {/* Tarjeta de Adhesión a Débito Automático para usuarios actuales */}
+              {/* Tarjeta de Adhesión a Débito Automático */}
               <div
-                className="rounded-2xl p-4 sm:p-5 mb-5"
+                className="rounded-lg p-4 mb-5"
                 style={{
-                  backgroundColor: hasCardAdhered
-                    ? 'rgba(37, 99, 235, 0.07)'
-                    : 'rgba(245, 158, 11, 0.09)',
-                  border: `1.5px solid ${
-                    hasCardAdhered ? 'rgba(37, 99, 235, 0.3)' : 'rgba(245, 158, 11, 0.45)'
-                  }`
+                  backgroundColor: 'var(--color-background)',
+                  border: '1px solid var(--color-border)',
+                  borderLeft: `3px solid ${hasCardAdhered ? '#16A34A' : '#F59E0B'}`
                 }}
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-start gap-3 text-left">
                     <div
-                      className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                      className="w-9 h-9 rounded-md flex items-center justify-center shrink-0"
                       style={{
-                        backgroundColor: hasCardAdhered ? 'rgba(37, 99, 235, 0.15)' : 'rgba(245, 158, 11, 0.2)',
-                        color: hasCardAdhered ? '#2563eb' : '#d97706'
+                        backgroundColor: 'var(--color-surface)',
+                        border: '1px solid var(--color-border)',
+                        color: 'var(--color-text)'
                       }}
                     >
-                      <CreditCard size={20} />
+                      <CreditCard size={17} />
                     </div>
                     <div>
-                      <div className="text-xs sm:text-sm font-black" style={{ color: 'var(--color-text)' }}>
+                      <div className="text-xs sm:text-sm font-bold" style={{ color: 'var(--color-text)' }}>
                         {hasCardAdhered
-                          ? '✓ Tarjeta de Débito / Crédito Adherida (Débito Automático Activo)'
-                          : '💳 Adherí tu Tarjeta de Débito o Crédito para Renovación Automática'}
+                          ? 'Tarjeta Adherida (Débito Automático Activo)'
+                          : 'Adherí tu Tarjeta de Débito o Crédito para Renovación Automática'}
                       </div>
-                      <p className="text-xs m-0 mt-1 leading-relaxed" style={{ color: 'var(--color-text-light)' }}>
+                      <p className="text-xs m-0 mt-1 leading-relaxed" style={{ color: 'var(--color-text-muted)' }}>
                         {hasCardAdhered
                           ? 'Tu membresía se debitará automáticamente cada mes sin interrupciones. Podés cambiar de tarjeta o cancelar cuando quieras.'
-                          : 'Vinculá tu tarjeta (Visa, Mastercard, Cabal, Naranja o Amex — Débito o Crédito) para que se debite automáticamente mes a mes y no pierdas el acceso PRO.'}
+                          : 'Vinculá tu tarjeta (Visa, Mastercard, Cabal, Naranja o Amex — Débito o Crédito) para mantener activo tu acceso PRO.'}
                       </p>
                     </div>
                   </div>
@@ -704,27 +789,25 @@ export default function Subscription(): React.ReactElement | null {
                     }}
                     style={{
                       marginBottom: 0,
-                      padding: '0.65rem 1rem',
-                      borderRadius: '0.85rem',
-                      background: hasCardAdhered
-                        ? 'var(--color-surface)'
-                        : 'linear-gradient(135deg, #2563eb 0%, #4f46e5 100%)',
-                      color: hasCardAdhered ? 'var(--color-text)' : '#ffffff',
+                      padding: '0.55rem 0.95rem',
+                      borderRadius: '6px',
+                      backgroundColor: hasCardAdhered ? 'var(--color-surface)' : '#F59E0B',
+                      color: hasCardAdhered ? 'var(--color-text)' : '#0B0D10',
                       border: hasCardAdhered ? '1px solid var(--color-border)' : 'none',
-                      fontWeight: 900,
-                      fontSize: '0.8rem',
+                      fontWeight: 700,
+                      fontSize: '0.78rem',
                       cursor: 'pointer',
                       whiteSpace: 'nowrap',
                       flexShrink: 0,
-                      boxShadow: hasCardAdhered ? 'none' : '0 6px 16px rgba(37, 99, 235, 0.28)'
+                      boxShadow: 'none'
                     }}
                   >
-                    {hasCardAdhered ? 'Cambiar Tarjeta' : '💳 Adherir Tarjeta Ahora'}
+                    {hasCardAdhered ? 'Cambiar Tarjeta' : 'Adherir Tarjeta'}
                   </button>
                 </div>
               </div>
 
-              {/* Botones de Acción Centrados */}
+              {/* Botones de Acción */}
               <div className="flex flex-col gap-2.5">
                 <button
                   type="button"
@@ -732,22 +815,22 @@ export default function Subscription(): React.ReactElement | null {
                   style={{
                     marginBottom: 0,
                     width: '100%',
-                    padding: '0.95rem 1.25rem',
-                    borderRadius: '0.95rem',
-                    background: 'linear-gradient(135deg, #2563eb 0%, #4f46e5 100%)',
-                    color: '#ffffff',
+                    padding: '0.75rem 1.15rem',
+                    borderRadius: '6px',
+                    backgroundColor: '#F59E0B',
+                    color: '#0B0D10',
                     border: 'none',
-                    fontWeight: 900,
-                    fontSize: '0.95rem',
+                    fontWeight: 700,
+                    fontSize: '0.88rem',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: '0.55rem',
+                    gap: '0.5rem',
                     cursor: 'pointer',
-                    boxShadow: '0 8px 20px rgba(37, 99, 235, 0.28)'
+                    boxShadow: 'none'
                   }}
                 >
-                  <CreditCard size={18} /> Adherir Tarjeta (Débito / Crédito) u Opciones de Pago <ArrowRight size={17} />
+                  <CreditCard size={16} /> Adherir Tarjeta (Débito / Crédito) u Opciones de Pago <ArrowRight size={15} />
                 </button>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -757,21 +840,22 @@ export default function Subscription(): React.ReactElement | null {
                     style={{
                       marginBottom: 0,
                       width: '100%',
-                      padding: '0.8rem 1rem',
-                      borderRadius: '0.9rem',
+                      padding: '0.65rem 1rem',
+                      borderRadius: '6px',
                       backgroundColor: 'var(--color-background)',
                       color: 'var(--color-text)',
                       border: '1px solid var(--color-border)',
-                      fontWeight: 800,
-                      fontSize: '0.85rem',
+                      fontWeight: 600,
+                      fontSize: '0.82rem',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       gap: '0.45rem',
-                      cursor: 'pointer'
+                      cursor: 'pointer',
+                      boxShadow: 'none'
                     }}
                   >
-                    <ArrowLeft size={16} /> Volver a Mi Perfil
+                    <ArrowLeft size={15} /> Volver a Mi Perfil
                   </button>
 
                   <button
@@ -779,7 +863,7 @@ export default function Subscription(): React.ReactElement | null {
                     onClick={() => {
                       const toastId = toast(
                         <div className="flex flex-col gap-2">
-                          <span className="text-sm font-bold">⚠️ ¿Cancelar débito automático y suscripción?</span>
+                          <span className="text-sm font-bold">¿Cancelar débito automático y suscripción?</span>
                           <span className="text-xs text-slate-600">
                             Se dará de baja el cobro automático en tu tarjeta y las funciones PRO.
                           </span>
@@ -810,11 +894,12 @@ export default function Subscription(): React.ReactElement | null {
                                 backgroundColor: '#dc2626',
                                 color: '#ffffff',
                                 border: 'none',
-                                borderRadius: '0.5rem',
+                                borderRadius: '6px',
                                 padding: '0.35rem 0.85rem',
-                                fontWeight: 800,
+                                fontWeight: 700,
                                 fontSize: '0.78rem',
-                                cursor: 'pointer'
+                                cursor: 'pointer',
+                                boxShadow: 'none'
                               }}
                             >
                               Sí, cancelar
@@ -827,11 +912,12 @@ export default function Subscription(): React.ReactElement | null {
                                 backgroundColor: '#e2e8f0',
                                 color: '#1e293b',
                                 border: 'none',
-                                borderRadius: '0.5rem',
+                                borderRadius: '6px',
                                 padding: '0.35rem 0.85rem',
-                                fontWeight: 800,
+                                fontWeight: 700,
                                 fontSize: '0.78rem',
-                                cursor: 'pointer'
+                                cursor: 'pointer',
+                                boxShadow: 'none'
                               }}
                             >
                               No
@@ -844,18 +930,19 @@ export default function Subscription(): React.ReactElement | null {
                     style={{
                       marginBottom: 0,
                       width: '100%',
-                      padding: '0.8rem 1rem',
-                      borderRadius: '0.9rem',
-                      backgroundColor: 'rgba(239, 68, 68, 0.08)',
+                      padding: '0.65rem 1rem',
+                      borderRadius: '6px',
+                      backgroundColor: 'var(--color-background)',
                       color: '#dc2626',
-                      border: '1px solid rgba(239, 68, 68, 0.3)',
-                      fontWeight: 800,
-                      fontSize: '0.85rem',
+                      border: '1px solid rgba(220, 38, 38, 0.35)',
+                      fontWeight: 600,
+                      fontSize: '0.82rem',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       gap: '0.45rem',
-                      cursor: 'pointer'
+                      cursor: 'pointer',
+                      boxShadow: 'none'
                     }}
                   >
                     Cancelar Suscripción
@@ -873,74 +960,81 @@ export default function Subscription(): React.ReactElement | null {
           {/* Left Side (7 cols): Benefits Grid */}
           <div className="lg:col-span-7 flex flex-col gap-4">
             <div
-              className="rounded-3xl p-4 sm:p-6 shadow-sm text-left"
+              className="rounded-lg p-4 sm:p-6 text-left"
               style={{
                 backgroundColor: 'var(--color-surface)',
                 border: '1px solid var(--color-border)'
               }}
             >
-              <h2 className="text-lg sm:text-xl font-black m-0 mb-1.5" style={{ color: 'var(--color-text)' }}>
+              <span
+                className="text-[10px] font-mono font-bold uppercase tracking-wider block mb-1"
+                style={{ color: 'var(--color-text-muted)' }}
+              >
+                ALCANCE DE LA LICENCIA
+              </span>
+              <h2 className="text-base sm:text-lg font-bold m-0 mb-1" style={{ color: 'var(--color-text)' }}>
                 Todo lo que incluye la Membresía PRO
               </h2>
-              <p className="text-xs sm:text-sm m-0 mb-5" style={{ color: 'var(--color-text-light)' }}>
+              <p className="text-xs sm:text-sm m-0 mb-5" style={{ color: 'var(--color-text-muted)' }}>
                 Diseñado para licenciados, ingenieros y técnicos en Higiene y Seguridad de Argentina y Latinoamérica.
               </p>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {[
                   {
-                    icon: <ShieldCheck className="w-5 h-5" />,
+                    icon: <ShieldCheck className="w-4 h-4" />,
                     title: 'Protocolos Oficiales SRT',
                     desc: 'Puesta a Tierra (900/15), Ruido (85/12), Iluminación (84/12), RGRL (463/09) y Autoelevadores (960/15).'
                   },
                   {
-                    icon: <CheckCircle2 className="w-5 h-5" />,
+                    icon: <FileCheck2 className="w-4 h-4" />,
                     title: 'PDFs A4 con Logo y Firma',
                     desc: 'Reportes formales con tu membrete corporativo, matrícula, firma digital y sello oficial.'
                   },
                   {
-                    icon: <CreditCard className="w-5 h-5" />,
+                    icon: <QrCode className="w-4 h-4" />,
                     title: 'Escáner QR de Activos y Firmas',
                     desc: 'Inspección de equipos en planta mediante etiquetas QR y validación instantánea desde el celular.'
                   },
                   {
-                    icon: null,
-                    title: 'Asesor IA y Dossier ZIP',
-                    desc: 'Consultas técnicas ilimitadas con IA normativa y exportación masiva de legajos.'
+                    icon: <Cpu className="w-4 h-4" />,
+                    title: 'Consultor Normativo y Dossier ZIP',
+                    desc: 'Consultas técnicas ilimitadas sobre normativa SRT y exportación masiva de legajos.'
                   },
                   {
-                    icon: <Cloud className="w-5 h-5" />,
+                    icon: <Cloud className="w-4 h-4" />,
                     title: 'Sincronización Cloud + Offline',
                     desc: 'Relevá en planta sin señal y sincronizá automáticamente en todos tus dispositivos.'
                   },
                   {
-                    icon: <Globe className="w-5 h-5" />,
+                    icon: <Globe className="w-4 h-4" />,
                     title: 'Mercado Pago o PayPal',
                     desc: 'Activación inmediata en pesos argentinos o dólares. Cancelá cuando quieras con 1 clic.'
                   }
                 ].map((item, i) => (
                   <div
                     key={i}
-                    className="rounded-2xl p-4 flex flex-col gap-2.5 text-left"
+                    className="rounded-md p-3.5 flex flex-col gap-2 text-left"
                     style={{
                       backgroundColor: 'var(--color-background)',
                       border: '1px solid var(--color-border)'
                     }}
                   >
                     <div
-                      className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                      className="w-8 h-8 rounded flex items-center justify-center shrink-0"
                       style={{
-                        background: 'linear-gradient(135deg, #2563eb 0%, #7c3aed 100%)',
-                        color: '#ffffff'
+                        backgroundColor: 'var(--color-surface)',
+                        border: '1px solid var(--color-border)',
+                        color: 'var(--color-text)'
                       }}
                     >
                       {item.icon}
                     </div>
                     <div>
-                      <h3 className="text-sm font-black m-0 mb-1" style={{ color: 'var(--color-text)' }}>
+                      <h3 className="text-xs sm:text-sm font-bold m-0 mb-1" style={{ color: 'var(--color-text)' }}>
                         {item.title}
                       </h3>
-                      <p className="text-xs m-0 leading-relaxed" style={{ color: 'var(--color-text-light)' }}>
+                      <p className="text-xs m-0 leading-relaxed" style={{ color: 'var(--color-text-muted)' }}>
                         {item.desc}
                       </p>
                     </div>
@@ -953,7 +1047,7 @@ export default function Subscription(): React.ReactElement | null {
           {/* Right Side (5 cols): Checkout Card */}
           <div className="lg:col-span-5">
             <div
-              className="rounded-3xl p-4 sm:p-6 shadow-md text-left"
+              className="rounded-lg p-4 sm:p-5 text-left"
               style={{
                 backgroundColor: 'var(--color-surface)',
                 border: '1px solid var(--color-border)'
@@ -961,27 +1055,27 @@ export default function Subscription(): React.ReactElement | null {
             >
               {isCyberMonday && (
                 <div
-                  className="mb-4 p-3 rounded-2xl text-center"
+                  className="mb-4 p-3 rounded-md text-center"
                   style={{
-                    backgroundColor: 'rgba(245, 158, 11, 0.12)',
+                    backgroundColor: 'rgba(245, 158, 11, 0.1)',
                     border: '1px solid rgba(245, 158, 11, 0.35)'
                   }}
                 >
-                  <div className="text-xs font-black uppercase text-amber-600">
-                    🔥 Oferta Especial Activa
+                  <div className="text-[11px] font-mono font-bold uppercase text-amber-600">
+                    Oferta Especial Activa
                   </div>
-                  <div className="text-xs font-bold mt-0.5" style={{ color: 'var(--color-text)' }}>
+                  <div className="text-xs font-semibold mt-0.5" style={{ color: 'var(--color-text)' }}>
                     Precio promocional: <span className="line-through opacity-60">$2.00</span>{' '}
-                    <span className="text-emerald-600 font-black">$0.99 USD</span>
+                    <span className="font-bold" style={{ color: '#16A34A' }}>$0.99 USD</span>
                   </div>
                 </div>
               )}
 
-              <h3 className="text-sm sm:text-base font-black m-0 mb-3" style={{ color: 'var(--color-text)' }}>
+              <h3 className="text-xs font-mono font-bold uppercase tracking-wider m-0 mb-2.5" style={{ color: 'var(--color-text-muted)' }}>
                 1. Plan Seleccionado
               </h3>
 
-              <div className="space-y-2.5 mb-5">
+              <div className="space-y-2.5 mb-4">
                 {plans.map((p) => {
                   const isSelected = selectedPlan === p.id;
                   return (
@@ -992,46 +1086,46 @@ export default function Subscription(): React.ReactElement | null {
                       style={{
                         marginBottom: 0,
                         width: '100%',
-                        padding: '1rem',
-                        borderRadius: '1.1rem',
-                        backgroundColor: isSelected
-                          ? 'rgba(37, 99, 235, 0.08)'
-                          : 'var(--color-background)',
-                        border: `2px solid ${isSelected ? '#2563eb' : 'var(--color-border)'}`,
+                        padding: '0.9rem',
+                        borderRadius: '8px',
+                        backgroundColor: 'var(--color-background)',
+                        border: isSelected ? '2px solid #F59E0B' : '1px solid var(--color-border)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
                         gap: '0.75rem',
                         textAlign: 'left',
-                        cursor: 'pointer'
+                        cursor: 'pointer',
+                        boxShadow: 'none'
                       }}
                     >
-                      <div className="flex items-start gap-3 min-w-0">
+                      <div className="flex items-start gap-2.5 min-w-0">
                         <div
-                          className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                          className="w-9 h-9 rounded-md flex items-center justify-center shrink-0"
                           style={{
-                            backgroundColor: 'rgba(245, 158, 11, 0.15)',
-                            border: '1px solid rgba(245, 158, 11, 0.35)'
+                            backgroundColor: 'var(--color-surface)',
+                            border: '1px solid var(--color-border)'
                           }}
                         >
                           {p.icon}
                         </div>
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-black text-sm" style={{ color: 'var(--color-text)' }}>
+                            <span className="font-bold text-sm" style={{ color: 'var(--color-text)' }}>
                               {p.name}
                             </span>
                             <span
-                              className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full"
+                              className="text-[10px] font-mono font-bold uppercase px-1.5 py-0.5 rounded"
                               style={{
-                                backgroundColor: 'rgba(37, 99, 235, 0.15)',
-                                color: '#2563eb'
+                                backgroundColor: 'var(--color-surface)',
+                                color: 'var(--color-text-muted)',
+                                border: '1px solid var(--color-border)'
                               }}
                             >
                               {p.badge}
                             </span>
                           </div>
-                          <p className="text-xs m-0 mt-1" style={{ color: 'var(--color-text-light)' }}>
+                          <p className="text-xs m-0 mt-1" style={{ color: 'var(--color-text-muted)' }}>
                             {p.desc}
                           </p>
                         </div>
@@ -1041,20 +1135,20 @@ export default function Subscription(): React.ReactElement | null {
                         {p.originalPrice && (
                           <span
                             className="text-xs line-through block"
-                            style={{ color: 'var(--color-text-light)' }}
+                            style={{ color: 'var(--color-text-muted)' }}
                           >
                             {p.originalPrice}
                           </span>
                         )}
-                        <span className="text-xl font-black block" style={{ color: '#2563eb' }}>
+                        <span className="text-lg font-extrabold block font-mono" style={{ color: 'var(--color-text)' }}>
                           {isCyberMonday ? '$0.99 USD' : p.price}
                         </span>
                         {paymentGateway === 'mercadopago' && (
-                          <span className="text-xs font-extrabold block" style={{ color: '#059669' }}>
+                          <span className="text-xs font-bold block font-mono" style={{ color: '#16A34A' }}>
                             {formattedArs}
                           </span>
                         )}
-                        <span className="text-[11px] font-bold" style={{ color: 'var(--color-text-light)' }}>
+                        <span className="text-[11px] font-medium" style={{ color: 'var(--color-text-muted)' }}>
                           {p.period}
                         </span>
                       </div>
@@ -1065,39 +1159,39 @@ export default function Subscription(): React.ReactElement | null {
 
               {paymentGateway === 'mercadopago' && (
                 <div
-                  className="mb-4 p-2.5 rounded-xl flex items-center justify-between text-xs"
+                  className="mb-4 p-2.5 rounded-md flex flex-wrap items-center justify-between gap-1 text-[11px] font-mono"
                   style={{
-                    backgroundColor: 'rgba(16, 185, 129, 0.08)',
-                    border: '1px solid rgba(16, 185, 129, 0.3)',
-                    color: 'var(--color-text)'
+                    backgroundColor: 'var(--color-background)',
+                    border: '1px solid var(--color-border)',
+                    color: 'var(--color-text-muted)'
                   }}
                 >
-                  <span className="font-bold">
-                    💵 Cotización hoy: <strong>1 USD = ${usdToArsRate.toLocaleString('es-AR')} ARS</strong>
+                  <span>
+                    Cotización hoy: <strong style={{ color: 'var(--color-text)' }}>1 USD = ${usdToArsRate.toLocaleString('es-AR')} ARS</strong>
                   </span>
-                  <span className="font-black text-emerald-600">
+                  <span className="font-bold" style={{ color: '#16A34A' }}>
                     ${usdBasePrice.toFixed(2)} USD = {formattedArs}
                   </span>
                 </div>
               )}
 
-              <h3 className="text-sm sm:text-base font-black m-0 mb-2" style={{ color: 'var(--color-text)' }}>
-                2. Adherí tu Tarjeta (Débito o Crédito)
+              <h3 className="text-xs font-mono font-bold uppercase tracking-wider m-0 mb-1.5" style={{ color: 'var(--color-text-muted)' }}>
+                2. Elegí el Medio de Pago
               </h3>
-              <p className="text-xs m-0 mb-3" style={{ color: 'var(--color-text-light)' }}>
-                Aceptamos todas las tarjetas de <strong>Débito y Crédito</strong> (Visa, Mastercard, Cabal, Naranja, American Express).
+              <p className="text-xs m-0 mb-2.5" style={{ color: 'var(--color-text-muted)' }}>
+                Aceptamos tarjetas de <strong>Débito y Crédito</strong> (Visa, Mastercard, Cabal, Naranja, American Express).
               </p>
 
-              {/* Tarjetas Aceptadas Badges */}
+              {/* Tarjetas Aceptadas */}
               <div className="flex flex-wrap items-center gap-1.5 mb-3.5">
-                {['💳 VISA Débito/Crédito', '💳 Mastercard Débito/Crédito', '💳 Amex', '💳 Cabal / Naranja'].map((cardLabel) => (
+                {['VISA', 'Mastercard', 'Amex', 'Cabal / Naranja'].map((cardLabel) => (
                   <span
                     key={cardLabel}
-                    className="text-[10px] font-extrabold px-2.5 py-1 rounded-lg"
+                    className="text-[10px] font-mono font-bold px-2 py-0.5 rounded"
                     style={{
                       backgroundColor: 'var(--color-background)',
                       border: '1px solid var(--color-border)',
-                      color: 'var(--color-text)'
+                      color: 'var(--color-text-muted)'
                     }}
                   >
                     {cardLabel}
@@ -1105,7 +1199,7 @@ export default function Subscription(): React.ReactElement | null {
                 ))}
               </div>
 
-              {/* High-Contrast Gateway Selector */}
+              {/* Selector de Pasarela con Logos Oficiales de Mercado Pago y PayPal */}
               <div className="grid grid-cols-2 gap-2.5 mb-4">
                 <button
                   type="button"
@@ -1113,36 +1207,34 @@ export default function Subscription(): React.ReactElement | null {
                   style={{
                     marginBottom: 0,
                     width: '100%',
-                    padding: '0.85rem 0.65rem',
-                    borderRadius: '0.95rem',
-                    backgroundColor:
-                      paymentGateway === 'mercadopago' ? '#009ee3' : 'var(--color-background)',
-                    color: paymentGateway === 'mercadopago' ? '#ffffff' : 'var(--color-text)',
-                    border: `2px solid ${
-                      paymentGateway === 'mercadopago' ? '#009ee3' : 'var(--color-border)'
-                    }`,
+                    padding: '0.75rem 0.6rem',
+                    borderRadius: '8px',
+                    backgroundColor: 'var(--color-background)',
+                    color: 'var(--color-text)',
+                    border:
+                      paymentGateway === 'mercadopago'
+                        ? '2px solid #F59E0B'
+                        : '1px solid var(--color-border)',
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
-                    gap: '0.3rem',
+                    justifyContent: 'center',
+                    gap: '0.4rem',
                     cursor: 'pointer',
-                    boxShadow:
-                      paymentGateway === 'mercadopago'
-                        ? '0 6px 16px rgba(0, 158, 227, 0.3)'
-                        : 'none'
+                    boxShadow: 'none'
                   }}
                 >
-                  <span className="font-black text-xs sm:text-sm">🇦🇷 Mercado Pago</span>
-                  <span
-                    className="text-[10px] font-semibold"
-                    style={{
-                      color:
-                        paymentGateway === 'mercadopago'
-                          ? 'rgba(255,255,255,0.9)'
-                          : 'var(--color-text-light)'
-                    }}
+                  <div
+                    className="px-2.5 py-1.5 rounded flex items-center justify-center"
+                    style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0' }}
                   >
-                    Tarjetas en Pesos (ARS)
+                    <MercadoPagoLogo height={22} />
+                  </div>
+                  <span
+                    className="text-[10px] font-mono font-semibold"
+                    style={{ color: 'var(--color-text-muted)' }}
+                  >
+                    Pesos Argentinos (ARS)
                   </span>
                 </button>
 
@@ -1152,44 +1244,42 @@ export default function Subscription(): React.ReactElement | null {
                   style={{
                     marginBottom: 0,
                     width: '100%',
-                    padding: '0.85rem 0.65rem',
-                    borderRadius: '0.95rem',
-                    backgroundColor:
-                      paymentGateway === 'paypal' ? '#003087' : 'var(--color-background)',
-                    color: paymentGateway === 'paypal' ? '#ffffff' : 'var(--color-text)',
-                    border: `2px solid ${
-                      paymentGateway === 'paypal' ? '#0070ba' : 'var(--color-border)'
-                    }`,
+                    padding: '0.75rem 0.6rem',
+                    borderRadius: '8px',
+                    backgroundColor: 'var(--color-background)',
+                    color: 'var(--color-text)',
+                    border:
+                      paymentGateway === 'paypal'
+                        ? '2px solid #F59E0B'
+                        : '1px solid var(--color-border)',
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
-                    gap: '0.3rem',
+                    justifyContent: 'center',
+                    gap: '0.4rem',
                     cursor: 'pointer',
-                    boxShadow:
-                      paymentGateway === 'paypal'
-                        ? '0 6px 16px rgba(0, 112, 186, 0.35)'
-                        : 'none'
+                    boxShadow: 'none'
                   }}
                 >
-                  <span className="font-black text-xs sm:text-sm">🌎 PayPal Internacional</span>
-                  <span
-                    className="text-[10px] font-semibold"
-                    style={{
-                      color:
-                        paymentGateway === 'paypal'
-                          ? 'rgba(255,255,255,0.9)'
-                          : 'var(--color-text-light)'
-                    }}
+                  <div
+                    className="px-2.5 py-1.5 rounded flex items-center justify-center"
+                    style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0' }}
                   >
-                    Tarjetas en USD / PayPal
+                    <PayPalLogo height={22} />
+                  </div>
+                  <span
+                    className="text-[10px] font-mono font-semibold"
+                    style={{ color: 'var(--color-text-muted)' }}
+                  >
+                    Internacional (USD)
                   </span>
                 </button>
               </div>
 
               {/* Modalidad de Débito Automático vs 1 Mes */}
               <div className="mb-4 space-y-2">
-                <span className="text-xs font-extrabold block" style={{ color: 'var(--color-text)' }}>
-                  3. Modalidad de Débito con Tarjeta:
+                <span className="text-xs font-mono font-bold uppercase tracking-wider block" style={{ color: 'var(--color-text-muted)' }}>
+                  3. Modalidad de Cobro
                 </span>
                 <div className="grid grid-cols-1 gap-2">
                   <button
@@ -1198,28 +1288,32 @@ export default function Subscription(): React.ReactElement | null {
                     style={{
                       marginBottom: 0,
                       width: '100%',
-                      padding: '0.75rem 0.9rem',
-                      borderRadius: '0.85rem',
-                      backgroundColor:
-                        billingMode === 'recurring' ? 'rgba(16, 185, 129, 0.1)' : 'var(--color-background)',
-                      border: `2px solid ${billingMode === 'recurring' ? '#10b981' : 'var(--color-border)'}`,
+                      padding: '0.7rem 0.85rem',
+                      borderRadius: '6px',
+                      backgroundColor: 'var(--color-background)',
+                      border: billingMode === 'recurring' ? '2px solid #F59E0B' : '1px solid var(--color-border)',
                       textAlign: 'left',
                       cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      gap: '0.5rem'
+                      gap: '0.5rem',
+                      boxShadow: 'none'
                     }}
                   >
                     <div>
-                      <div className="text-xs font-black" style={{ color: 'var(--color-text)' }}>
-                        🔄 Adherir Tarjeta — Débito Automático Mensual (Recomendado)
+                      <div className="text-xs font-bold" style={{ color: 'var(--color-text)' }}>
+                        Débito Automático Mensual (Recomendado)
                       </div>
-                      <div className="text-[11px] mt-0.5" style={{ color: 'var(--color-text-light)' }}>
-                        Ingresás tu tarjeta de débito o crédito una vez y se debita cada mes automáticamente.
+                      <div className="text-[11px] mt-0.5" style={{ color: 'var(--color-text-muted)' }}>
+                        Ingresás tu tarjeta de débito o crédito una vez y se renueva cada mes.
                       </div>
                     </div>
-                    <CheckCircle2 size={18} color={billingMode === 'recurring' ? '#10b981' : '#94a3b8'} className="shrink-0" />
+                    <CheckCircle2
+                      size={17}
+                      color={billingMode === 'recurring' ? '#16A34A' : '#94A3B8'}
+                      className="shrink-0"
+                    />
                   </button>
 
                   <button
@@ -1228,28 +1322,32 @@ export default function Subscription(): React.ReactElement | null {
                     style={{
                       marginBottom: 0,
                       width: '100%',
-                      padding: '0.65rem 0.9rem',
-                      borderRadius: '0.85rem',
-                      backgroundColor:
-                        billingMode === 'single' ? 'rgba(37, 99, 235, 0.08)' : 'var(--color-background)',
-                      border: `1.5px solid ${billingMode === 'single' ? '#2563eb' : 'var(--color-border)'}`,
+                      padding: '0.65rem 0.85rem',
+                      borderRadius: '6px',
+                      backgroundColor: 'var(--color-background)',
+                      border: billingMode === 'single' ? '2px solid #F59E0B' : '1px solid var(--color-border)',
                       textAlign: 'left',
                       cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      gap: '0.5rem'
+                      gap: '0.5rem',
+                      boxShadow: 'none'
                     }}
                   >
                     <div>
-                      <div className="text-xs font-bold" style={{ color: 'var(--color-text)' }}>
-                        1️⃣ Pago con Tarjeta por 1 Mes (Sin renovación automática)
+                      <div className="text-xs font-semibold" style={{ color: 'var(--color-text)' }}>
+                        Pago Único por 1 Mes (Sin renovación automática)
                       </div>
-                      <div className="text-[11px] mt-0.5" style={{ color: 'var(--color-text-light)' }}>
-                        Ideal para tarjetas prepagas o pago único manual por 30 días.
+                      <div className="text-[11px] mt-0.5" style={{ color: 'var(--color-text-muted)' }}>
+                        Ideal para tarjetas prepagas o pago manual por 30 días.
                       </div>
                     </div>
-                    <CheckCircle2 size={16} color={billingMode === 'single' ? '#2563eb' : '#94a3b8'} className="shrink-0" />
+                    <CheckCircle2
+                      size={16}
+                      color={billingMode === 'single' ? '#16A34A' : '#94A3B8'}
+                      className="shrink-0"
+                    />
                   </button>
                 </div>
               </div>
@@ -1263,27 +1361,27 @@ export default function Subscription(): React.ReactElement | null {
                   style={{
                     marginBottom: 0,
                     width: '100%',
-                    padding: '0.95rem 1.2rem',
-                    borderRadius: '0.95rem',
-                    background: 'linear-gradient(135deg, #009ee3 0%, #0284c7 100%)',
-                    color: '#ffffff',
+                    padding: '0.8rem 1.1rem',
+                    borderRadius: '6px',
+                    backgroundColor: '#F59E0B',
+                    color: '#0B0D10',
                     border: 'none',
-                    fontWeight: 900,
-                    fontSize: '0.95rem',
+                    fontWeight: 700,
+                    fontSize: '0.88rem',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '0.5rem',
                     cursor: loading ? 'wait' : 'pointer',
-                    boxShadow: '0 8px 22px rgba(0, 158, 227, 0.35)'
+                    boxShadow: 'none'
                   }}
                 >
-                  <CreditCard size={20} color="#ffffff" />
+                  <CreditCard size={17} />
                   {loading
-                    ? 'Abriendo adhesión segura de tarjeta...'
+                    ? 'Abriendo adhesión segura...'
                     : billingMode === 'recurring'
-                    ? `Adherir Tarjeta Débito / Crédito (${displayPrice}/mes)`
-                    : `Pagar 1 Mes con Tarjeta (${displayPrice})`}
+                    ? `Pagar con Mercado Pago (${displayPrice}/mes)`
+                    : `Pagar 1 Mes con Mercado Pago (${displayPrice})`}
                 </button>
               ) : (
                 <button
@@ -1293,26 +1391,26 @@ export default function Subscription(): React.ReactElement | null {
                   style={{
                     marginBottom: 0,
                     width: '100%',
-                    padding: '0.95rem 1.2rem',
-                    borderRadius: '0.95rem',
-                    background: 'linear-gradient(135deg, #003087 0%, #0070ba 100%)',
-                    color: '#ffffff',
+                    padding: '0.8rem 1.1rem',
+                    borderRadius: '6px',
+                    backgroundColor: '#F59E0B',
+                    color: '#0B0D10',
                     border: 'none',
-                    fontWeight: 900,
-                    fontSize: '0.95rem',
+                    fontWeight: 700,
+                    fontSize: '0.88rem',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '0.5rem',
                     cursor: loading ? 'wait' : 'pointer',
-                    boxShadow: '0 8px 22px rgba(0, 112, 186, 0.35)'
+                    boxShadow: 'none'
                   }}
                 >
-                  <CreditCard size={20} color="#ffffff" />
+                  <CreditCard size={17} />
                   {loading
                     ? 'Abriendo formulario seguro de PayPal...'
                     : billingMode === 'recurring'
-                    ? `Adherir Tarjeta / PayPal (${displayPrice}/mes)`
+                    ? `Pagar con PayPal (${displayPrice}/mes)`
                     : `Pagar 1 Mes con PayPal (${displayPrice})`}
                 </button>
               )}
@@ -1323,29 +1421,30 @@ export default function Subscription(): React.ReactElement | null {
                   onClick={() => setShowPricing(false)}
                   style={{
                     marginBottom: 0,
-                    marginTop: '0.75rem',
+                    marginTop: '0.65rem',
                     width: '100%',
-                    padding: '0.75rem 1rem',
-                    borderRadius: '0.85rem',
+                    padding: '0.62rem 1rem',
+                    borderRadius: '6px',
                     backgroundColor: 'var(--color-background)',
                     color: 'var(--color-text)',
                     border: '1px solid var(--color-border)',
-                    fontWeight: 800,
-                    fontSize: '0.84rem',
+                    fontWeight: 600,
+                    fontSize: '0.8rem',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '0.45rem',
-                    cursor: 'pointer'
+                    cursor: 'pointer',
+                    boxShadow: 'none'
                   }}
                 >
-                  <ArrowLeft size={16} /> Volver al cartel de mi suscripción
+                  <ArrowLeft size={15} /> Volver al estado de mi suscripción
                 </button>
               )}
 
               <p
-                className="text-center text-xs m-0 mt-4 font-semibold flex items-center justify-center gap-1.5"
-                style={{ color: 'var(--color-text-light)' }}
+                className="text-center text-xs m-0 mt-4 font-medium flex items-center justify-center gap-1.5"
+                style={{ color: 'var(--color-text-muted)' }}
               >
                 <Lock size={13} /> Pago 100% seguro y cifrado. Activación inmediata.
               </p>

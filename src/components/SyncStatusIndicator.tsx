@@ -2,11 +2,31 @@ import React, { useState } from 'react';
 import { CloudCheck, CloudSlash, ArrowsClockwise, WifiHigh } from '@phosphor-icons/react';
 import { useSync } from '../contexts/SyncContext';
 import { useLanguage } from '../contexts/LanguageContext';
+import toast from 'react-hot-toast';
 
 export default function SyncStatusIndicator() {
-  const { syncing, lastSync, isOnline, pendingCount } = useSync();
+  const { syncing, lastSync, isOnline, pendingCount, forceSyncNow } = useSync();
   const { t } = useLanguage();
   const [isHovered, setIsHovered] = useState(false);
+
+  const handleManualSync = async () => {
+    if (!isOnline || syncing) return;
+    const toastId = toast.loading('Sincronizando datos desde la nube...');
+    try {
+      const count = await forceSyncNow();
+      toast.success(
+        count > 0
+          ? `Sincronización completa (${count} módulos actualizados)`
+          : 'Sincronización al día',
+        { id: toastId }
+      );
+    } catch (err: any) {
+      toast.error(
+        `No se pudo sincronizar: ${err?.message || 'revisá tu conexión'}`,
+        { id: toastId }
+      );
+    }
+  };
 
   return (
     <div
@@ -14,8 +34,12 @@ export default function SyncStatusIndicator() {
       onMouseLeave={() => setIsHovered(false)}
       className="relative inline-flex items-center"
     >
-      <div
-        className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border transition-all shadow-sm ${
+      <button
+        type="button"
+        onClick={handleManualSync}
+        title="Hacé clic para sincronizar tus datos desde la nube"
+        style={{ marginBottom: 0, boxShadow: 'none' }}
+        className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
           !isOnline
             ? 'bg-rose-950/80 border-rose-600/60 text-rose-300'
             : syncing
@@ -45,12 +69,12 @@ export default function SyncStatusIndicator() {
             {pendingCount}
           </span>
         )}
-      </div>
+      </button>
 
       {/* Popover on hover */}
       {isHovered && (
-        <div className="absolute right-0 top-full mt-2 w-56 p-3 rounded-xl bg-slate-900 border border-slate-700 shadow-2xl text-xs text-slate-300 z-50 space-y-1.5 backdrop-blur-md">
-          <div className="flex items-center justify-between font-bold text-white border-b border-slate-800 pb-1">
+        <div className="absolute right-0 top-full mt-2 w-56 p-3 rounded-lg bg-[#13161B] border border-[#232830] shadow-lg text-xs text-slate-300 z-50 space-y-1.5">
+          <div className="flex items-center justify-between font-bold text-white border-b border-[#232830] pb-1">
             <span>Sincronización Nube</span>
             <WifiHigh size={14} className={isOnline ? 'text-emerald-400' : 'text-rose-400'} />
           </div>
@@ -65,11 +89,14 @@ export default function SyncStatusIndicator() {
             <span className="font-mono text-amber-400">{pendingCount} registro(s)</span>
           </div>
           {lastSync && (
-            <div className="flex justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-800/80">
+            <div className="flex justify-between text-[11px] text-slate-500 pt-1 border-t border-[#232830]">
               <span>Última Sincro:</span>
               <span>{new Date(lastSync).toLocaleTimeString()}</span>
             </div>
           )}
+          <div className="text-[10px] font-mono text-slate-400 pt-1 border-t border-[#232830]">
+            Clic en el botón para forzar sincronización.
+          </div>
         </div>
       )}
     </div>

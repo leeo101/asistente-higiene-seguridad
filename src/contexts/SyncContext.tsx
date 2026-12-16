@@ -15,6 +15,7 @@ export interface SyncActionsType {
   syncCollection: (key: string, items: unknown[]) => Promise<void>;
   syncDocument: (key: string, data: Record<string, unknown>) => Promise<void>;
   deleteFromCollection: (key: string, id: string | number) => Promise<unknown[]>;
+  forceSyncNow: () => Promise<number>;
 }
 
 interface SyncContextType extends SyncActionsType {
@@ -195,9 +196,24 @@ export const SyncProvider: React.FC<SyncProviderProps> = ({ children }) => {
     return updated;
   }, [syncCollection]);
 
+  const forceSyncNow = useCallback(async (): Promise<number> => {
+    if (!uid) return 0;
+    setSyncing(true);
+    try {
+      await processSyncQueue(uid);
+      const count = await pullAllFromCloud(uid);
+      setLastSync(new Date());
+      setSyncPulse(p => p + 1);
+      window.dispatchEvent(new Event('storage'));
+      return count;
+    } finally {
+      setSyncing(false);
+    }
+  }, [uid]);
+
   const actionsValue = useMemo<SyncActionsType>(
-    () => ({ syncCollection, syncDocument, deleteFromCollection }),
-    [syncCollection, syncDocument, deleteFromCollection]
+    () => ({ syncCollection, syncDocument, deleteFromCollection, forceSyncNow }),
+    [syncCollection, syncDocument, deleteFromCollection, forceSyncNow]
   );
 
   const contextValue = useMemo<SyncContextType>(
@@ -211,8 +227,9 @@ export const SyncProvider: React.FC<SyncProviderProps> = ({ children }) => {
       syncCollection,
       syncDocument,
       deleteFromCollection,
+      forceSyncNow,
     }),
-    [syncing, lastSync, syncReady, syncPulse, isOnline, pendingCount, syncCollection, syncDocument, deleteFromCollection]
+    [syncing, lastSync, syncReady, syncPulse, isOnline, pendingCount, syncCollection, syncDocument, deleteFromCollection, forceSyncNow]
   );
 
   return (

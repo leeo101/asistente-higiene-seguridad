@@ -11,6 +11,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  getDocsFromServer,
   setDoc,
   updateDoc,
   onSnapshot,
@@ -874,13 +875,14 @@ function applyCloudDocToLocal(
  * Al iniciar sesión: descarga TODOS los documentos de users/{uid}/data en UNA sola consulta
  * (rápido, sin perder colecciones nuevas y priorizando documentos livianos antes de fotos pesadas).
  */
-export async function pullAllFromCloud(uid: string): Promise<void> {
-  if (!uid) return;
+export async function pullAllFromCloud(uid: string): Promise<number> {
+  if (!uid) return 0;
   const dirtyKeys = getDirtyKeys();
 
   try {
     const colRef = collection(db, 'users', uid, 'data');
-    const snap = await getDocs(colRef);
+    // Forzar lectura directa del servidor para no quedar atrapado en caché IndexedDB vacía
+    const snap = await getDocsFromServer(colRef).catch(() => getDocs(colRef));
 
     // Ordenar por tamaño ascendente para que datos críticos (ATS, coordenadas, perfil, reportes)
     // siempre entren en localStorage incluso si alguna colección con fotos roza la cuota de 5 MB.
@@ -899,8 +901,10 @@ export async function pullAllFromCloud(uid: string): Promise<void> {
     for (const entry of entries) {
       applyCloudDocToLocal(entry.key, entry.data, dirtyKeys, snap.metadata.fromCache);
     }
+    return snap.size;
   } catch (error) {
     console.warn('[cloudSync] Error en pullAllFromCloud (getDocs):', (error as Error).message);
+    throw error;
   }
 }
 
