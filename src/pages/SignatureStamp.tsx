@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { useSync } from '../contexts/SyncContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
 import { getSavedProfessionalData } from '../utils/jsPdfSignatureHelper';
 import { DEFAULT_PROFESSION } from '../data/professionOptions';
 import toast from 'react-hot-toast';
@@ -29,7 +29,7 @@ const INK_COLORS = [
 
 export default function SignatureStamp(): React.ReactElement | null {
   const navigate = useNavigate();
-  const { syncDocument } = useSync();
+  const { syncDocument, syncPulse } = useSync();
   useDocumentTitle('Firma y Sello Digital');
 
   const signatureCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -58,34 +58,44 @@ export default function SignatureStamp(): React.ReactElement | null {
   const [stampColor, setStampColor] = useState<string>('#1e3a8a');
 
   useEffect(() => {
-    const pro = getSavedProfessionalData();
-    if (pro.signature) {
-      setSignatureImage(pro.signature);
-      setSignatureHasContent(true);
-    }
-
-    // Load explicit stamp from signatureStampData if saved
-    try {
-      const savedData = localStorage.getItem('signatureStampData');
-      if (savedData) {
-        const parsed = JSON.parse(savedData);
-        if (parsed && typeof parsed === 'object' && parsed.stamp) {
-          setStampImage(parsed.stamp);
-          setStampHasContent(true);
-        }
+    const loadSaved = () => {
+      const pro = getSavedProfessionalData();
+      if (pro.signature) {
+        setSignatureImage(pro.signature);
+        setSignatureHasContent(true);
       }
-    } catch {
-      // ignore
-    }
 
-    if (pro.name) setStampLine1(pro.name);
-    if (pro.profession) setStampLine2(pro.profession);
-    const licParts = [];
-    if (pro.license) licParts.push(`Mat. ${pro.license}`);
-    if (pro.college) licParts.push(pro.college);
-    else if (pro.dni) licParts.push(`DNI ${pro.dni}`);
-    if (licParts.length > 0) setStampLine3(licParts.join(' · '));
-  }, []);
+      // Load explicit stamp from signatureStampData if saved
+      try {
+        const savedData = localStorage.getItem('signatureStampData');
+        if (savedData) {
+          const parsed = JSON.parse(savedData);
+          if (parsed && typeof parsed === 'object' && parsed.stamp) {
+            setStampImage(parsed.stamp);
+            setStampHasContent(true);
+          }
+        }
+      } catch {
+        // ignore
+      }
+
+      if (pro.name) setStampLine1(pro.name);
+      if (pro.profession) setStampLine2(pro.profession);
+      const licParts = [];
+      if (pro.license) licParts.push(`Mat. ${pro.license}`);
+      if (pro.college) licParts.push(pro.college);
+      else if (pro.dni) licParts.push(`DNI ${pro.dni}`);
+      if (licParts.length > 0) setStampLine3(licParts.join(' · '));
+    };
+
+    loadSaved();
+    window.addEventListener('storage', loadSaved);
+    window.addEventListener('signatureStampUpdated', loadSaved);
+    return () => {
+      window.removeEventListener('storage', loadSaved);
+      window.removeEventListener('signatureStampUpdated', loadSaved);
+    };
+  }, [syncPulse]);
 
   const getPos = (e: any, canvas: HTMLCanvasElement) => {
     const rect = canvas.getBoundingClientRect();
@@ -365,13 +375,13 @@ export default function SignatureStamp(): React.ReactElement | null {
   const inputStyle: React.CSSProperties = {
     marginBottom: 0,
     width: '100%',
-    padding: '0.55rem 0.8rem',
-    backgroundColor: 'var(--color-background)',
+    padding: '0.52rem 0.75rem',
+    backgroundColor: 'var(--color-surface)',
     border: '1px solid var(--color-border)',
-    borderRadius: '0.75rem',
+    borderRadius: '6px',
     color: 'var(--color-text)',
-    fontSize: '0.84rem',
-    fontWeight: 600,
+    fontSize: '0.82rem',
+    fontWeight: 500,
     outline: 'none',
     boxSizing: 'border-box'
   };
@@ -379,7 +389,7 @@ export default function SignatureStamp(): React.ReactElement | null {
   return (
     <div
       className="container max-w-6xl mx-auto px-3 sm:px-6 animate-fade-in"
-      style={{ paddingTop: '7.25rem', paddingBottom: '6.5rem' }}
+      style={{ paddingTop: '6rem', paddingBottom: '6rem' }}
     >
       {/* Strictly hidden file inputs */}
       <input
@@ -411,21 +421,40 @@ export default function SignatureStamp(): React.ReactElement | null {
         }}
       />
 
-      {/* Premium Header */}
-      <div className="mb-5 sm:mb-6">
-        <PremiumHeader
-          title="Firma y Sello Digital Profesional"
-          subtitle="Trazá tu firma ológrafa, generá tu sello técnico automático o subí imágenes PNG para certificar todos tus reportes PDF."
-          icon={<PenTool className="w-7 h-7" />}
-          gradient="linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #2563eb 100%)"
-          badge={
-            signatureImage && stampImage
-              ? 'Firma y Sello Listos'
-              : 'Certificación Documental'
-          }
-          onBack={() => navigate('/profile')}
-        />
-      </div>
+      {/* Encabezado plano y técnico */}
+      <ModuleHeader
+        breadcrumbs={[
+          { label: 'Inicio', to: '/' },
+          { label: 'Mi Perfil', to: '/profile' },
+          { label: 'Firma y Sello' }
+        ]}
+        title="Firma y Sello Digital"
+        subtitle="Trazá tu firma ológrafa, generá tu sello técnico automático o subí imágenes PNG para certificar todos tus reportes PDF."
+        action={
+          <button
+            type="button"
+            onClick={handleSave}
+            style={{
+              backgroundColor: saved ? '#16A34A' : '#F59E0B',
+              color: saved ? '#FFFFFF' : '#0B0D10',
+              border: 'none',
+              padding: '0.55rem 1rem',
+              borderRadius: '6px',
+              fontSize: '0.82rem',
+              fontWeight: 700,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.45rem',
+              cursor: 'pointer',
+              boxShadow: 'none',
+              marginBottom: 0
+            }}
+          >
+            {saved ? <CheckCircle2 className="w-4 h-4" /> : <Save className="w-4 h-4" />}
+            <span>{saved ? 'Guardado' : 'Guardar Firma y Sello'}</span>
+          </button>
+        }
+      />
 
       {/* Main Responsive Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
@@ -433,32 +462,32 @@ export default function SignatureStamp(): React.ReactElement | null {
         <div className="lg:col-span-7 flex flex-col gap-5">
           {/* 1. FIRMA DIGITAL CARD */}
           <div
-            className="rounded-3xl p-4 sm:p-6 shadow-sm text-left"
+            className="rounded-lg p-4 sm:p-5 text-left"
             style={{
               backgroundColor: 'var(--color-surface)',
               border: '1px solid var(--color-border)'
             }}
           >
             <div
-              className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b"
+              className="flex flex-wrap items-center justify-between gap-2 pb-3.5 mb-4 border-b"
               style={{ borderColor: 'var(--color-border)' }}
             >
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5">
                 <div
-                  className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center shrink-0"
+                  className="w-9 h-9 rounded-md flex items-center justify-center shrink-0"
                   style={{
-                    backgroundColor: 'rgba(37, 99, 235, 0.12)',
-                    color: '#2563eb',
-                    border: '1px solid rgba(37, 99, 235, 0.25)'
+                    backgroundColor: 'var(--color-background)',
+                    color: 'var(--color-text)',
+                    border: '1px solid var(--color-border)'
                   }}
                 >
-                  <PenTool className="w-5 h-5" />
+                  <PenTool className="w-4 h-4" />
                 </div>
                 <div>
-                  <h2 className="text-base sm:text-lg font-black m-0" style={{ color: 'var(--color-text)' }}>
+                  <h2 className="text-sm sm:text-base font-bold m-0" style={{ color: 'var(--color-text)' }}>
                     1. Firma Ológrafa Digital
                   </h2>
-                  <p className="text-xs sm:text-sm m-0" style={{ color: 'var(--color-text-light)' }}>
+                  <p className="text-xs m-0" style={{ color: 'var(--color-text-muted)' }}>
                     Dibujá con el dedo o mouse sobre el lienzo blanco, o subí tu firma en PNG.
                   </p>
                 </div>
@@ -471,17 +500,18 @@ export default function SignatureStamp(): React.ReactElement | null {
                   style={{
                     marginBottom: 0,
                     width: 'auto',
-                    padding: '0.45rem 0.8rem',
-                    borderRadius: '0.65rem',
+                    padding: '0.42rem 0.75rem',
+                    borderRadius: '6px',
                     backgroundColor: 'var(--color-background)',
                     color: 'var(--color-text)',
                     border: '1px solid var(--color-border)',
-                    fontWeight: 700,
-                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    fontSize: '0.74rem',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '0.35rem',
-                    cursor: 'pointer'
+                    cursor: 'pointer',
+                    boxShadow: 'none'
                   }}
                 >
                   <Download className="w-3.5 h-3.5" />
@@ -492,9 +522,18 @@ export default function SignatureStamp(): React.ReactElement | null {
 
             {/* Ink Color & Stroke Controls */}
             {!signatureImage && (
-              <div className="flex flex-wrap items-center justify-between gap-3 mb-3 p-3 rounded-2xl" style={{ backgroundColor: 'var(--color-background)', border: '1px solid var(--color-border)' }}>
+              <div
+                className="flex flex-wrap items-center justify-between gap-3 mb-3 p-3 rounded-md"
+                style={{
+                  backgroundColor: 'var(--color-background)',
+                  border: '1px solid var(--color-border)'
+                }}
+              >
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-[11px] font-extrabold uppercase mr-1" style={{ color: 'var(--color-text-light)' }}>
+                  <span
+                    className="text-[10px] font-mono font-bold uppercase mr-1"
+                    style={{ color: 'var(--color-text-muted)' }}
+                  >
                     Tinta:
                   </span>
                   {INK_COLORS.map((c) => (
@@ -505,17 +544,18 @@ export default function SignatureStamp(): React.ReactElement | null {
                       style={{
                         marginBottom: 0,
                         width: 'auto',
-                        padding: '0.25rem 0.6rem',
-                        borderRadius: '9999px',
-                        fontSize: '0.72rem',
-                        fontWeight: 800,
+                        padding: '0.25rem 0.55rem',
+                        borderRadius: '5px',
+                        fontSize: '0.71rem',
+                        fontWeight: 600,
                         backgroundColor: inkColor === c.id ? c.id : 'var(--color-surface)',
                         color: inkColor === c.id ? '#ffffff' : 'var(--color-text)',
                         border: `1px solid ${inkColor === c.id ? c.id : 'var(--color-border)'}`,
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '0.35rem',
-                        cursor: 'pointer'
+                        cursor: 'pointer',
+                        boxShadow: 'none'
                       }}
                     >
                       <span
@@ -527,8 +567,11 @@ export default function SignatureStamp(): React.ReactElement | null {
                   ))}
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-extrabold uppercase" style={{ color: 'var(--color-text-light)' }}>
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className="text-[10px] font-mono font-bold uppercase"
+                    style={{ color: 'var(--color-text-muted)' }}
+                  >
                     Trazo:
                   </span>
                   {[1.8, 2.8, 4.2].map((w, idx) => (
@@ -540,16 +583,17 @@ export default function SignatureStamp(): React.ReactElement | null {
                         marginBottom: 0,
                         width: 'auto',
                         padding: '0.22rem 0.55rem',
-                        borderRadius: '0.5rem',
-                        fontSize: '0.72rem',
-                        fontWeight: 800,
+                        borderRadius: '5px',
+                        fontSize: '0.71rem',
+                        fontWeight: 700,
                         backgroundColor:
-                          signatureStrokeWidth === w ? '#2563eb' : 'var(--color-surface)',
-                        color: signatureStrokeWidth === w ? '#ffffff' : 'var(--color-text)',
+                          signatureStrokeWidth === w ? '#F59E0B' : 'var(--color-surface)',
+                        color: signatureStrokeWidth === w ? '#0B0D10' : 'var(--color-text)',
                         border: `1px solid ${
-                          signatureStrokeWidth === w ? '#2563eb' : 'var(--color-border)'
+                          signatureStrokeWidth === w ? '#F59E0B' : 'var(--color-border)'
                         }`,
-                        cursor: 'pointer'
+                        cursor: 'pointer',
+                        boxShadow: 'none'
                       }}
                     >
                       {idx === 0 ? 'Fino' : idx === 1 ? 'Medio' : 'Grueso'}
@@ -561,11 +605,11 @@ export default function SignatureStamp(): React.ReactElement | null {
 
             {/* Signature Canvas / Preview Box */}
             <div
-              className="relative rounded-2xl overflow-hidden"
+              className="relative rounded-md overflow-hidden"
               style={{
                 height: '175px',
                 backgroundColor: '#ffffff',
-                border: `2px dashed ${signatureImage ? '#2563eb' : '#cbd5e1'}`,
+                border: `1px dashed ${signatureImage ? '#F59E0B' : '#cbd5e1'}`,
                 touchAction: 'none'
               }}
             >
@@ -597,8 +641,8 @@ export default function SignatureStamp(): React.ReactElement | null {
                         gap: '0.4rem'
                       }}
                     >
-                      <PenTool size={26} color="#cbd5e1" />
-                      <span style={{ fontSize: '0.82rem', fontWeight: 700 }}>
+                      <PenTool size={24} color="#cbd5e1" />
+                      <span style={{ fontSize: '0.8rem', fontWeight: 600 }}>
                         Firmá acá con tu dedo o mouse
                       </span>
                     </div>
@@ -632,28 +676,29 @@ export default function SignatureStamp(): React.ReactElement | null {
             </div>
 
             {/* Action Buttons for Signature */}
-            <div className="grid grid-cols-2 gap-2.5 mt-3.5">
+            <div className="grid grid-cols-2 gap-2.5 mt-3">
               <button
                 type="button"
                 onClick={() => clearCanvas('signature')}
                 style={{
                   marginBottom: 0,
                   width: '100%',
-                  padding: '0.7rem 1rem',
-                  borderRadius: '0.85rem',
-                  backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                  padding: '0.58rem 0.9rem',
+                  borderRadius: '6px',
+                  backgroundColor: 'var(--color-background)',
                   color: '#dc2626',
-                  border: '1px solid rgba(239, 68, 68, 0.3)',
-                  fontWeight: 800,
-                  fontSize: '0.82rem',
+                  border: '1px solid var(--color-border)',
+                  fontWeight: 600,
+                  fontSize: '0.8rem',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: '0.45rem',
-                  cursor: 'pointer'
+                  gap: '0.4rem',
+                  cursor: 'pointer',
+                  boxShadow: 'none'
                 }}
               >
-                <Trash2 className="w-4 h-4" />
+                <Trash2 className="w-3.5 h-3.5" />
                 Limpiar Firma
               </button>
 
@@ -663,21 +708,22 @@ export default function SignatureStamp(): React.ReactElement | null {
                 style={{
                   marginBottom: 0,
                   width: '100%',
-                  padding: '0.7rem 1rem',
-                  borderRadius: '0.85rem',
-                  backgroundColor: 'rgba(37, 99, 235, 0.12)',
-                  color: '#2563eb',
-                  border: '1px solid rgba(37, 99, 235, 0.3)',
-                  fontWeight: 800,
-                  fontSize: '0.82rem',
+                  padding: '0.58rem 0.9rem',
+                  borderRadius: '6px',
+                  backgroundColor: 'var(--color-background)',
+                  color: 'var(--color-text)',
+                  border: '1px solid var(--color-border)',
+                  fontWeight: 600,
+                  fontSize: '0.8rem',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: '0.45rem',
-                  cursor: 'pointer'
+                  gap: '0.4rem',
+                  cursor: 'pointer',
+                  boxShadow: 'none'
                 }}
               >
-                <Upload className="w-4 h-4" />
+                <Upload className="w-3.5 h-3.5" />
                 Subir Firma (PNG/JPG)
               </button>
             </div>
@@ -685,32 +731,32 @@ export default function SignatureStamp(): React.ReactElement | null {
 
           {/* 2. SELLO PROFESIONAL CARD (WITH AUTOMATIC GENERATOR) */}
           <div
-            className="rounded-3xl p-4 sm:p-6 shadow-sm text-left"
+            className="rounded-lg p-4 sm:p-5 text-left"
             style={{
               backgroundColor: 'var(--color-surface)',
               border: '1px solid var(--color-border)'
             }}
           >
             <div
-              className="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b"
+              className="flex flex-wrap items-center justify-between gap-2 pb-3.5 mb-4 border-b"
               style={{ borderColor: 'var(--color-border)' }}
             >
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5">
                 <div
-                  className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center shrink-0"
+                  className="w-9 h-9 rounded-md flex items-center justify-center shrink-0"
                   style={{
-                    backgroundColor: 'rgba(124, 58, 237, 0.12)',
-                    color: '#7c3aed',
-                    border: '1px solid rgba(124, 58, 237, 0.25)'
+                    backgroundColor: 'var(--color-background)',
+                    color: 'var(--color-text)',
+                    border: '1px solid var(--color-border)'
                   }}
                 >
-                  <Stamp className="w-5 h-5" />
+                  <Stamp className="w-4 h-4" />
                 </div>
                 <div>
-                  <h2 className="text-base sm:text-lg font-black m-0" style={{ color: 'var(--color-text)' }}>
+                  <h2 className="text-sm sm:text-base font-bold m-0" style={{ color: 'var(--color-text)' }}>
                     2. Sello Profesional Oficial
                   </h2>
-                  <p className="text-xs sm:text-sm m-0" style={{ color: 'var(--color-text-light)' }}>
+                  <p className="text-xs m-0" style={{ color: 'var(--color-text-muted)' }}>
                     Generá tu sello institucional en 1 clic con tus datos o subí una imagen.
                   </p>
                 </div>
@@ -723,17 +769,18 @@ export default function SignatureStamp(): React.ReactElement | null {
                   style={{
                     marginBottom: 0,
                     width: 'auto',
-                    padding: '0.45rem 0.8rem',
-                    borderRadius: '0.65rem',
+                    padding: '0.42rem 0.75rem',
+                    borderRadius: '6px',
                     backgroundColor: 'var(--color-background)',
                     color: 'var(--color-text)',
                     border: '1px solid var(--color-border)',
-                    fontWeight: 700,
-                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    fontSize: '0.74rem',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '0.35rem',
-                    cursor: 'pointer'
+                    cursor: 'pointer',
+                    boxShadow: 'none'
                   }}
                 >
                   <Download className="w-3.5 h-3.5" />
@@ -744,7 +791,7 @@ export default function SignatureStamp(): React.ReactElement | null {
 
             {/* Automatic Stamp Generator Box */}
             <div
-              className="rounded-2xl p-3.5 sm:p-4 mb-4"
+              className="rounded-md p-3.5 mb-4"
               style={{
                 backgroundColor: 'var(--color-background)',
                 border: '1px solid var(--color-border)'
@@ -752,17 +799,17 @@ export default function SignatureStamp(): React.ReactElement | null {
             >
               <div className="flex items-center justify-between gap-2 mb-3">
                 <span
-                  className="text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5"
-                  style={{ color: '#7c3aed' }}
+                  className="text-[11px] font-mono font-bold uppercase tracking-wider flex items-center gap-1.5"
+                  style={{ color: 'var(--color-text-muted)' }}
                 >
-                  <Wand2 className="w-4 h-4" />
+                  <Wand2 className="w-3.5 h-3.5" />
                   Generador Automático de Sello H&S
                 </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-3">
                 <div>
-                  <label className="text-[11px] font-bold block mb-1" style={{ color: 'var(--color-text-light)' }}>
+                  <label className="text-[11px] font-semibold block mb-1" style={{ color: 'var(--color-text-muted)' }}>
                     Línea 1 (Nombre y Apellido)
                   </label>
                   <input
@@ -774,7 +821,7 @@ export default function SignatureStamp(): React.ReactElement | null {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold block mb-1" style={{ color: 'var(--color-text-light)' }}>
+                  <label className="text-[11px] font-semibold block mb-1" style={{ color: 'var(--color-text-muted)' }}>
                     Línea 2 (Título / Profesión)
                   </label>
                   <input
@@ -786,7 +833,7 @@ export default function SignatureStamp(): React.ReactElement | null {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold block mb-1" style={{ color: 'var(--color-text-light)' }}>
+                  <label className="text-[11px] font-semibold block mb-1" style={{ color: 'var(--color-text-muted)' }}>
                     Línea 3 (Matrícula / Colegio)
                   </label>
                   <input
@@ -815,17 +862,18 @@ export default function SignatureStamp(): React.ReactElement | null {
                       style={{
                         marginBottom: 0,
                         width: 'auto',
-                        padding: '0.3rem 0.65rem',
-                        borderRadius: '0.55rem',
-                        fontSize: '0.72rem',
-                        fontWeight: 800,
+                        padding: '0.28rem 0.6rem',
+                        borderRadius: '5px',
+                        fontSize: '0.71rem',
+                        fontWeight: 700,
                         backgroundColor:
-                          stampBorderStyle === st.id ? '#7c3aed' : 'var(--color-surface)',
-                        color: stampBorderStyle === st.id ? '#ffffff' : 'var(--color-text)',
+                          stampBorderStyle === st.id ? '#F59E0B' : 'var(--color-surface)',
+                        color: stampBorderStyle === st.id ? '#0B0D10' : 'var(--color-text)',
                         border: `1px solid ${
-                          stampBorderStyle === st.id ? '#7c3aed' : 'var(--color-border)'
+                          stampBorderStyle === st.id ? '#F59E0B' : 'var(--color-border)'
                         }`,
-                        cursor: 'pointer'
+                        cursor: 'pointer',
+                        boxShadow: 'none'
                       }}
                     >
                       {st.label}
@@ -840,16 +888,17 @@ export default function SignatureStamp(): React.ReactElement | null {
                       title={c.label}
                       style={{
                         marginBottom: 0,
-                        width: '26px',
-                        height: '26px',
+                        width: '24px',
+                        height: '24px',
                         padding: 0,
                         borderRadius: '50%',
                         backgroundColor: c.id,
                         border:
                           stampColor === c.id
-                            ? '3px solid #7c3aed'
-                            : '2px solid rgba(255,255,255,0.6)',
-                        cursor: 'pointer'
+                            ? '2px solid #F59E0B'
+                            : '1px solid var(--color-border)',
+                        cursor: 'pointer',
+                        boxShadow: 'none'
                       }}
                     />
                   ))}
@@ -861,21 +910,21 @@ export default function SignatureStamp(): React.ReactElement | null {
                   style={{
                     marginBottom: 0,
                     width: 'auto',
-                    padding: '0.5rem 1rem',
-                    borderRadius: '0.75rem',
-                    backgroundColor: '#7c3aed',
-                    color: '#ffffff',
+                    padding: '0.48rem 0.9rem',
+                    borderRadius: '6px',
+                    backgroundColor: '#F59E0B',
+                    color: '#0B0D10',
                     border: 'none',
-                    fontWeight: 800,
-                    fontSize: '0.8rem',
+                    fontWeight: 700,
+                    fontSize: '0.78rem',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '0.4rem',
                     cursor: 'pointer',
-                    boxShadow: '0 4px 12px rgba(124, 58, 237, 0.25)'
+                    boxShadow: 'none'
                   }}
                 >
-                  <Wand2 className="w-4 h-4" />
+                  <Wand2 className="w-3.5 h-3.5" />
                   Generar Sello Oficial
                 </button>
               </div>
@@ -883,11 +932,11 @@ export default function SignatureStamp(): React.ReactElement | null {
 
             {/* Stamp Canvas / Preview Box */}
             <div
-              className="relative rounded-2xl overflow-hidden"
+              className="relative rounded-md overflow-hidden"
               style={{
                 height: '165px',
                 backgroundColor: '#ffffff',
-                border: `2px dashed ${stampImage ? '#7c3aed' : '#cbd5e1'}`,
+                border: `1px dashed ${stampImage ? '#F59E0B' : '#cbd5e1'}`,
                 touchAction: 'none'
               }}
             >
@@ -921,8 +970,8 @@ export default function SignatureStamp(): React.ReactElement | null {
                         textAlign: 'center'
                       }}
                     >
-                      <Stamp size={26} color="#cbd5e1" />
-                      <span style={{ fontSize: '0.8rem', fontWeight: 700 }}>
+                      <Stamp size={24} color="#cbd5e1" />
+                      <span style={{ fontSize: '0.78rem', fontWeight: 600 }}>
                         Tocá &ldquo;Generar Sello Oficial&rdquo; arriba, subí una foto de tu sello o dibujalo acá
                       </span>
                     </div>
@@ -956,28 +1005,29 @@ export default function SignatureStamp(): React.ReactElement | null {
             </div>
 
             {/* Action Buttons for Stamp */}
-            <div className="grid grid-cols-2 gap-2.5 mt-3.5">
+            <div className="grid grid-cols-2 gap-2.5 mt-3">
               <button
                 type="button"
                 onClick={() => clearCanvas('stamp')}
                 style={{
                   marginBottom: 0,
                   width: '100%',
-                  padding: '0.7rem 1rem',
-                  borderRadius: '0.85rem',
-                  backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                  padding: '0.58rem 0.9rem',
+                  borderRadius: '6px',
+                  backgroundColor: 'var(--color-background)',
                   color: '#dc2626',
-                  border: '1px solid rgba(239, 68, 68, 0.3)',
-                  fontWeight: 800,
-                  fontSize: '0.82rem',
+                  border: '1px solid var(--color-border)',
+                  fontWeight: 600,
+                  fontSize: '0.8rem',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: '0.45rem',
-                  cursor: 'pointer'
+                  gap: '0.4rem',
+                  cursor: 'pointer',
+                  boxShadow: 'none'
                 }}
               >
-                <Trash2 className="w-4 h-4" />
+                <Trash2 className="w-3.5 h-3.5" />
                 Limpiar Sello
               </button>
 
@@ -987,21 +1037,22 @@ export default function SignatureStamp(): React.ReactElement | null {
                 style={{
                   marginBottom: 0,
                   width: '100%',
-                  padding: '0.7rem 1rem',
-                  borderRadius: '0.85rem',
-                  backgroundColor: 'rgba(124, 58, 237, 0.12)',
-                  color: '#7c3aed',
-                  border: '1px solid rgba(124, 58, 237, 0.3)',
-                  fontWeight: 800,
-                  fontSize: '0.82rem',
+                  padding: '0.58rem 0.9rem',
+                  borderRadius: '6px',
+                  backgroundColor: 'var(--color-background)',
+                  color: 'var(--color-text)',
+                  border: '1px solid var(--color-border)',
+                  fontWeight: 600,
+                  fontSize: '0.8rem',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: '0.45rem',
-                  cursor: 'pointer'
+                  gap: '0.4rem',
+                  cursor: 'pointer',
+                  boxShadow: 'none'
                 }}
               >
-                <Upload className="w-4 h-4" />
+                <Upload className="w-3.5 h-3.5" />
                 Subir Sello (PNG/JPG)
               </button>
             </div>
@@ -1011,40 +1062,42 @@ export default function SignatureStamp(): React.ReactElement | null {
         {/* RIGHT COLUMN (5 cols on desktop): Live PDF Certification Block Preview & Save */}
         <div className="lg:col-span-5 flex flex-col gap-5">
           <div
-            className="rounded-3xl p-4 sm:p-6 shadow-sm lg:sticky lg:top-28 text-left"
+            className="rounded-lg p-4 sm:p-5 lg:sticky lg:top-24 text-left"
             style={{
               backgroundColor: 'var(--color-surface)',
               border: '1px solid var(--color-border)'
             }}
           >
             <div
-              className="flex items-center justify-between gap-2 pb-4 mb-4 border-b"
+              className="flex items-center justify-between gap-2 pb-3.5 mb-4 border-b"
               style={{ borderColor: 'var(--color-border)' }}
             >
               <div className="flex items-center gap-2.5">
                 <div
-                  className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                  className="w-9 h-9 rounded-md flex items-center justify-center shrink-0"
                   style={{
-                    backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                    color: '#059669'
+                    backgroundColor: 'var(--color-background)',
+                    border: '1px solid var(--color-border)',
+                    color: 'var(--color-text)'
                   }}
                 >
-                  <FileCheck className="w-5 h-5" />
+                  <FileCheck className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm sm:text-base font-black m-0" style={{ color: 'var(--color-text)' }}>
+                  <h3 className="text-sm font-bold m-0" style={{ color: 'var(--color-text)' }}>
                     Vista Previa de Certificación PDF
                   </h3>
-                  <p className="text-[11px] sm:text-xs m-0" style={{ color: 'var(--color-text-light)' }}>
+                  <p className="text-[11px] m-0" style={{ color: 'var(--color-text-muted)' }}>
                     Así se verán tu firma y sello al pie de los informes
                   </p>
                 </div>
               </div>
               <span
-                className="text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full"
+                className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded"
                 style={{
-                  backgroundColor: 'rgba(16, 185, 129, 0.14)',
-                  color: '#059669'
+                  backgroundColor: 'rgba(22, 163, 74, 0.12)',
+                  color: '#16A34A',
+                  border: '1px solid rgba(22, 163, 74, 0.25)'
                 }}
               >
                 A4 Oficial
@@ -1053,7 +1106,7 @@ export default function SignatureStamp(): React.ReactElement | null {
 
             {/* White Paper Signature Block Simulation */}
             <div
-              className="rounded-2xl p-5 border shadow-md text-center"
+              className="rounded-md p-4 border text-center"
               style={{
                 backgroundColor: '#ffffff',
                 borderColor: '#cbd5e1',
@@ -1065,7 +1118,7 @@ export default function SignatureStamp(): React.ReactElement | null {
               </p>
 
               {/* Combined Signature + Stamp Box */}
-              <div className="min-h-[120px] flex flex-wrap items-center justify-center gap-4 py-2">
+              <div className="min-h-[110px] flex flex-wrap items-center justify-center gap-4 py-2">
                 {signatureImage || liveSigPreview ? (
                   <img
                     src={(signatureImage || liveSigPreview)!}
@@ -1088,13 +1141,13 @@ export default function SignatureStamp(): React.ReactElement | null {
               </div>
 
               <div
-                className="border-t-2 border-dashed pt-2.5 mt-1 mx-auto max-w-[280px]"
+                className="border-t border-dashed pt-2.5 mt-1 mx-auto max-w-[280px]"
                 style={{ borderColor: '#64748b' }}
               >
-                <div className="text-xs font-black uppercase text-slate-900">
+                <div className="text-xs font-extrabold uppercase text-slate-900">
                   {stampLine1 || 'Firma y Sello del Profesional'}
                 </div>
-                <div className="text-[11px] font-bold text-blue-700">
+                <div className="text-[11px] font-semibold text-slate-700">
                   {stampLine2 || 'Responsable de Higiene y Seguridad'}
                 </div>
                 <div className="text-[10px] font-mono text-slate-600">
@@ -1104,40 +1157,36 @@ export default function SignatureStamp(): React.ReactElement | null {
             </div>
 
             {/* Save & Back Buttons */}
-            <div className="flex flex-col gap-2.5 mt-5">
+            <div className="flex flex-col gap-2.5 mt-4">
               <button
                 type="button"
                 onClick={handleSave}
                 style={{
                   marginBottom: 0,
                   width: '100%',
-                  padding: '0.9rem 1.25rem',
-                  borderRadius: '0.95rem',
-                  background: saved
-                    ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)'
-                    : 'linear-gradient(135deg, #2563eb 0%, #4f46e5 100%)',
-                  color: '#ffffff',
+                  padding: '0.72rem 1.1rem',
+                  borderRadius: '6px',
+                  backgroundColor: saved ? '#16A34A' : '#F59E0B',
+                  color: saved ? '#FFFFFF' : '#0B0D10',
                   border: 'none',
-                  fontWeight: 900,
-                  fontSize: '0.95rem',
+                  fontWeight: 700,
+                  fontSize: '0.86rem',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: '0.5rem',
+                  gap: '0.45rem',
                   cursor: 'pointer',
-                  boxShadow: saved
-                    ? '0 8px 20px rgba(16, 185, 129, 0.35)'
-                    : '0 8px 20px rgba(37, 99, 235, 0.35)'
+                  boxShadow: 'none'
                 }}
               >
                 {saved ? (
                   <>
-                    <CheckCircle2 className="w-5 h-5" />
-                    ¡Firma y Sello Guardados!
+                    <CheckCircle2 className="w-4 h-4" />
+                    Firma y Sello Guardados
                   </>
                 ) : (
                   <>
-                    <Save className="w-5 h-5" />
+                    <Save className="w-4 h-4" />
                     Guardar Firma y Sello
                   </>
                 )}
@@ -1149,18 +1198,19 @@ export default function SignatureStamp(): React.ReactElement | null {
                 style={{
                   marginBottom: 0,
                   width: '100%',
-                  padding: '0.75rem 1rem',
-                  borderRadius: '0.85rem',
+                  padding: '0.62rem 1rem',
+                  borderRadius: '6px',
                   backgroundColor: 'var(--color-background)',
                   color: 'var(--color-text)',
                   border: '1px solid var(--color-border)',
-                  fontWeight: 700,
-                  fontSize: '0.85rem',
+                  fontWeight: 600,
+                  fontSize: '0.8rem',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: '0.45rem',
-                  cursor: 'pointer'
+                  cursor: 'pointer',
+                  boxShadow: 'none'
                 }}
               >
                 <ArrowLeft className="w-4 h-4" />

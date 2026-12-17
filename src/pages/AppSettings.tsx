@@ -3,8 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import {
   Moon, Sun, Smartphone, Bell, Shield, Info, ChevronRight, Cloud,
   RefreshCw, CheckCircle, Lock, Download, Upload, TriangleAlert,
-  Globe, Scale, HardDrive, User, PenTool, Image as ImageIcon,
-  Building2, Zap, Sparkles, Volume2, FileCheck2, RotateCcw, Check
+  Globe, User, PenTool, Image as ImageIcon,
+  Building2, Zap, Volume2, FileCheck2, RotateCcw, Check, Wrench
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
@@ -15,12 +15,11 @@ import { countryList } from '../data/legislationData';
 import { Language } from '../utils/i18n';
 import {
   pushAllToCloud,
-  pullAllFromCloud,
   SYNC_COLLECTIONS,
   SYNC_DOCUMENTS,
   SYNC_VALUES
 } from '../services/cloudSync';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { getLocalTodayIso } from '../utils/dateHelper';
 import { safeGetLocalStorage } from '../utils/storageHelper';
@@ -56,12 +55,13 @@ export default function AppSettings(): React.ReactElement | null {
   useDocumentTitle('Configuración del Sistema');
   const navigate = useNavigate();
   const { currentUser } = useAuth();
-  const { syncing, lastSync, isOnline, pendingCount, syncPulse } = useSync();
+  const { syncing, lastSync, isOnline, pendingCount, syncPulse, forceSyncNow } = useSync();
   const { language, setLanguage, selectedFramework, setSelectedFramework, countryNorms } = useLanguage();
   const { activeCompany, companies } = useCompany();
 
   const [theme, setTheme] = useState<string>(() => localStorage.getItem('theme') || 'dark');
   const [manualSyncing, setManualSyncing] = useState(false);
+  const [repairingCache, setRepairingCache] = useState(false);
   const [prefs, setPrefs] = useState<SystemPreferences>(() => {
     try {
       const saved = localStorage.getItem('ehs_system_preferences');
@@ -144,7 +144,7 @@ export default function AppSettings(): React.ReactElement | null {
         }
       }
     }
-    toast.success('🔔 Alerta de prueba enviada correctamente');
+    toast.success('Alerta de prueba enviada correctamente');
   };
 
   const handleManualSync = async () => {
@@ -155,13 +155,36 @@ export default function AppSettings(): React.ReactElement | null {
     setManualSyncing(true);
     try {
       await pushAllToCloud(currentUser.uid);
-      await pullAllFromCloud(currentUser.uid);
+      const count = await forceSyncNow();
       setStorageVersion((v) => v + 1);
-      toast.success('Datos sincronizados correctamente con la nube');
+      toast.success(
+        count > 0
+          ? `Sincronización completa (${count} módulos actualizados desde la nube)`
+          : 'Datos sincronizados correctamente con la nube'
+      );
     } catch {
       toast.error('Error al sincronizar. Verificá tu conexión a internet.');
     } finally {
       setManualSyncing(false);
+    }
+  };
+
+  const handleRepairAppCache = async () => {
+    setRepairingCache(true);
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+      }
+      toast.success('Caché de la aplicación limpiada. Recargando versión actualizada...');
+      setTimeout(() => window.location.reload(), 700);
+    } catch {
+      toast.error('No se pudo limpiar la caché automáticamente. Probá con Ctrl + Shift + R.');
+      setRepairingCache(false);
     }
   };
 
@@ -314,175 +337,187 @@ export default function AppSettings(): React.ReactElement | null {
 
   return (
     <div
-      className="container max-w-7xl mx-auto px-3 sm:px-4 animate-fade-in"
-      style={{ paddingTop: '7.25rem', paddingBottom: '6.5rem' }}
+      className="container max-w-7xl mx-auto px-3 sm:px-6 animate-fade-in"
+      style={{ paddingTop: '6rem', paddingBottom: '6rem' }}
     >
-      <div className="mb-5 sm:mb-6">
-        <PremiumHeader
-          title="Centro de Configuración y Preferencias"
-          subtitle="Personalización de interfaz, marco normativo multinacional, sincronización en la nube, respaldos y ajustes profesionales."
-          icon={null}
-        />
-      </div>
+      {/* Encabezado plano y técnico */}
+      <ModuleHeader
+        breadcrumbs={[{ label: 'Inicio', to: '/' }, { label: 'Configuración' }]}
+        title="Configuración y Preferencias"
+        subtitle="Personalización de interfaz, marco normativo, sincronización en la nube, respaldos JSON y mantenimiento."
+        action={
+          currentUser ? (
+            <button
+              type="button"
+              onClick={handleManualSync}
+              disabled={manualSyncing || syncing}
+              style={{
+                backgroundColor: '#F59E0B',
+                color: '#0B0D10',
+                border: 'none',
+                padding: '0.55rem 1rem',
+                borderRadius: '6px',
+                fontSize: '0.82rem',
+                fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.45rem',
+                cursor: manualSyncing || syncing ? 'wait' : 'pointer',
+                boxShadow: 'none',
+                marginBottom: 0
+              }}
+            >
+              <RefreshCw className={`w-4 h-4 ${manualSyncing || syncing ? 'animate-spin' : ''}`} />
+              <span>{manualSyncing || syncing ? 'Sincronizando...' : 'Sincronizar Nube'}</span>
+            </button>
+          ) : undefined
+        }
+      />
 
-      {/* ── KPIs DE ESTADO DEL SISTEMA (Responsivo 2x2 en celular, 4x1 en escritorio) ── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 mb-5 sm:mb-6">
+      {/* ── 4 KPIs UNIFORMES ── */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
         <div
-          style={{
-            backgroundColor: 'var(--color-surface)',
-            borderColor: currentUser ? 'rgba(16,185,129,0.35)' : 'var(--color-border)'
-          }}
-          className="p-3 sm:p-4 rounded-2xl border shadow-sm flex items-center justify-between gap-2 min-w-0"
+          style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
+          className="p-3.5 sm:p-4 rounded-lg border min-w-0 text-left"
         >
-          <div className="min-w-0 flex-1">
-            <p className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider m-0 truncate" style={{ color: 'var(--color-text-muted)' }}>
+          <div className="flex items-center gap-1.5 mb-1">
+            <span
+              className="w-2 h-2 rounded-full shrink-0"
+              style={{ backgroundColor: currentUser ? (isOnline ? '#16A34A' : '#F59E0B') : '#64748B' }}
+            />
+            <p className="text-[10px] font-mono font-bold uppercase tracking-wider m-0 truncate" style={{ color: 'var(--color-text-muted)' }}>
               Estado Cloud
             </p>
-            <p
-              className="text-sm sm:text-lg font-black mt-1 mb-0 truncate"
-              style={{ color: currentUser ? '#10b981' : '#f59e0b' }}
-            >
-              {currentUser ? (isOnline ? 'Sincronizado' : 'Modo Offline') : 'Solo Local'}
-            </p>
-            <p className="text-[10px] sm:text-[11px] font-semibold m-0 mt-0.5 truncate" style={{ color: 'var(--color-text-muted)' }}>
-              {lastSync
-                ? `Últ. sync: ${lastSync.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}`
-                : currentUser
-                ? 'Nube activa'
-                : 'Sin sesión activa'}
-            </p>
           </div>
-          <div
-            className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0"
-            style={{
-              backgroundColor: currentUser ? 'rgba(16,185,129,0.12)' : 'rgba(245,158,11,0.12)',
-              color: currentUser ? '#10b981' : '#f59e0b'
-            }}
+          <p
+            className="text-sm sm:text-base font-bold mt-0.5 mb-0 truncate"
+            style={{ color: currentUser ? (isOnline ? '#16A34A' : '#D97706') : 'var(--color-text)' }}
           >
-            <Cloud className="w-4 h-4 sm:w-5 sm:h-5" />
-          </div>
+            {currentUser ? (isOnline ? 'Sincronizado' : 'Modo Offline') : 'Solo Local'}
+          </p>
+          <p className="text-[11px] font-mono m-0 mt-0.5 truncate" style={{ color: 'var(--color-text-muted)' }}>
+            {lastSync
+              ? `Últ. sync: ${lastSync.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}`
+              : currentUser
+              ? 'Nube activa'
+              : 'Sin sesión activa'}
+          </p>
         </div>
 
         <div
           style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
-          className="p-3 sm:p-4 rounded-2xl border shadow-sm flex items-center justify-between gap-2 min-w-0"
+          className="p-3.5 sm:p-4 rounded-lg border min-w-0 text-left"
         >
-          <div className="min-w-0 flex-1">
-            <p className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider m-0 truncate" style={{ color: 'var(--color-text-muted)' }}>
+          <div className="flex items-center gap-1.5 mb-1">
+            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: '#64748B' }} />
+            <p className="text-[10px] font-mono font-bold uppercase tracking-wider m-0 truncate" style={{ color: 'var(--color-text-muted)' }}>
               Marco Normativo
             </p>
-            <p className="text-sm sm:text-lg font-black mt-1 mb-0 truncate" style={{ color: 'var(--color-text)' }}>
-              {activeCountryInfo.flag} {activeCountryInfo.shortName}
-            </p>
-            <p className="text-[10px] sm:text-[11px] font-semibold m-0 mt-0.5 truncate" style={{ color: '#0284c7' }}>
-              {countryNorms.general}
-            </p>
           </div>
-          <div
-            className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0"
-            style={{ backgroundColor: 'rgba(2,132,199,0.12)', color: '#0284c7' }}
-          >
-            <Scale className="w-4 h-4 sm:w-5 sm:h-5" />
-          </div>
+          <p className="text-sm sm:text-base font-bold mt-0.5 mb-0 truncate" style={{ color: 'var(--color-text)' }}>
+            {activeCountryInfo.shortName}
+          </p>
+          <p className="text-[11px] font-mono m-0 mt-0.5 truncate" style={{ color: 'var(--color-text-muted)' }}>
+            {countryNorms.general}
+          </p>
         </div>
 
         <div
           style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
-          className="p-3 sm:p-4 rounded-2xl border shadow-sm flex items-center justify-between gap-2 min-w-0"
+          className="p-3.5 sm:p-4 rounded-lg border min-w-0 text-left"
         >
-          <div className="min-w-0 flex-1">
-            <p className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider m-0 truncate" style={{ color: 'var(--color-text-muted)' }}>
+          <div className="flex items-center gap-1.5 mb-1">
+            <span
+              className="w-2 h-2 rounded-full shrink-0"
+              style={{
+                backgroundColor:
+                  systemDiagnostics.quotaPercent > 85
+                    ? '#dc2626'
+                    : systemDiagnostics.quotaPercent > 65
+                    ? '#F59E0B'
+                    : '#16A34A'
+              }}
+            />
+            <p className="text-[10px] font-mono font-bold uppercase tracking-wider m-0 truncate" style={{ color: 'var(--color-text-muted)' }}>
               Datos Locales
             </p>
-            <p className="text-sm sm:text-lg font-black mt-1 mb-0 truncate" style={{ color: 'var(--color-text)' }}>
-              {systemDiagnostics.totalRecords} registros
-            </p>
-            <p className="text-[10px] sm:text-[11px] font-semibold m-0 mt-0.5 truncate" style={{ color: 'var(--color-text-muted)' }}>
-              {systemDiagnostics.kbUsed} KB • {systemDiagnostics.activeModules} mód.
-            </p>
           </div>
-          <div
-            className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0"
-            style={{ backgroundColor: 'rgba(139,92,246,0.12)', color: '#8b5cf6' }}
-          >
-            <HardDrive className="w-4 h-4 sm:w-5 sm:h-5" />
-          </div>
+          <p className="text-sm sm:text-base font-bold mt-0.5 mb-0 truncate" style={{ color: 'var(--color-text)' }}>
+            {systemDiagnostics.totalRecords} registros
+          </p>
+          <p className="text-[11px] font-mono m-0 mt-0.5 truncate" style={{ color: 'var(--color-text-muted)' }}>
+            {systemDiagnostics.kbUsed} KB · {systemDiagnostics.activeModules} mód.
+          </p>
         </div>
 
         <div
           style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
-          className="p-3 sm:p-4 rounded-2xl border shadow-sm flex items-center justify-between gap-2 min-w-0"
+          className="p-3.5 sm:p-4 rounded-lg border min-w-0 text-left"
         >
-          <div className="min-w-0 flex-1">
-            <p className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider m-0 truncate" style={{ color: 'var(--color-text-muted)' }}>
+          <div className="flex items-center gap-1.5 mb-1">
+            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: '#F59E0B' }} />
+            <p className="text-[10px] font-mono font-bold uppercase tracking-wider m-0 truncate" style={{ color: 'var(--color-text-muted)' }}>
               Apariencia Activa
             </p>
-            <p className="text-sm sm:text-lg font-black mt-1 mb-0 truncate" style={{ color: 'var(--color-text)' }}>
-              {theme === 'dark' ? 'Modo Oscuro' : theme === 'high-contrast' ? 'Alto Contraste' : 'Modo Claro'}
-            </p>
-            <p className="text-[10px] sm:text-[11px] font-semibold m-0 mt-0.5 truncate" style={{ color: 'var(--color-text-muted)' }}>
-              Idioma: {language === 'es' ? 'Español' : language === 'en' ? 'English' : 'Português'}
-            </p>
           </div>
-          <div
-            className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0"
-            style={{ backgroundColor: 'rgba(59,130,246,0.12)', color: '#3b82f6' }}
-          >
-            {theme === 'dark' ? <Moon className="w-4 h-4 sm:w-5 sm:h-5" /> : theme === 'high-contrast' ? <Zap className="w-4 h-4 sm:w-5 sm:h-5" /> : <Sun className="w-4 h-4 sm:w-5 sm:h-5" />}
-          </div>
+          <p className="text-sm sm:text-base font-bold mt-0.5 mb-0 truncate" style={{ color: 'var(--color-text)' }}>
+            {theme === 'dark' ? 'Modo Oscuro' : theme === 'high-contrast' ? 'Alto Contraste' : 'Modo Claro'}
+          </p>
+          <p className="text-[11px] font-mono m-0 mt-0.5 truncate" style={{ color: 'var(--color-text-muted)' }}>
+            Idioma: {language === 'es' ? 'Español' : language === 'en' ? 'English' : 'Português'}
+          </p>
         </div>
       </div>
 
       {/* ── GRILLA PRINCIPAL DE 2 COLUMNAS ── */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
         {/* COLUMNA IZQUIERDA (7 COLUMNAS) */}
-        <div className="lg:col-span-7 flex flex-col gap-5 sm:gap-6">
+        <div className="lg:col-span-7 flex flex-col gap-5">
           {/* 1. APARIENCIA Y TEMA VISUAL */}
           <div
             style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
-            className="rounded-2xl sm:rounded-3xl border p-4 sm:p-6 shadow-sm"
+            className="rounded-lg border p-4 sm:p-5"
           >
-            <div className="flex items-center justify-between gap-3 mb-4">
-              <div className="flex items-center gap-3">
-                <div
-                  className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                  style={{ backgroundColor: 'rgba(59,130,246,0.12)', color: '#3b82f6' }}
-                >
-                  {theme === 'dark' ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
-                </div>
-                <div>
-                  <h2 className="text-sm sm:text-base font-black m-0" style={{ color: 'var(--color-text)' }}>
-                    Tema de Interfaz y Visualización
-                  </h2>
-                  <p className="text-xs font-medium m-0 mt-0.5" style={{ color: 'var(--color-text-muted)' }}>
-                    Adaptá el contraste según trabajes en oficina o en planta bajo luz solar intensa
-                  </p>
-                </div>
+            <div className="flex items-center gap-2.5 pb-3.5 mb-4 border-b" style={{ borderColor: 'var(--color-border)' }}>
+              <div
+                className="w-9 h-9 rounded-md flex items-center justify-center shrink-0"
+                style={{
+                  backgroundColor: 'var(--color-background)',
+                  border: '1px solid var(--color-border)',
+                  color: 'var(--color-text)'
+                }}
+              >
+                {theme === 'dark' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+              </div>
+              <div className="text-left">
+                <h2 className="text-sm sm:text-base font-bold m-0" style={{ color: 'var(--color-text)' }}>
+                  Tema de Interfaz y Visualización
+                </h2>
+                <p className="text-xs m-0 mt-0.5" style={{ color: 'var(--color-text-muted)' }}>
+                  Adaptá el contraste según trabajes en oficina o en planta bajo luz solar intensa.
+                </p>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               {[
                 {
                   key: 'light',
                   title: 'Modo Claro',
-                  sub: 'Ideal para oficina y lectura de informes',
-                  icon: <Sun className="w-5 h-5" />,
-                  accent: '#f59e0b'
+                  sub: 'Ideal para obra/día y lectura',
+                  icon: <Sun className="w-4 h-4" />
                 },
                 {
                   key: 'dark',
                   title: 'Modo Oscuro',
-                  sub: 'Descanso visual y ahorro de batería',
-                  icon: <Moon className="w-5 h-5" />,
-                  accent: '#38bdf8'
+                  sub: 'Oficina/noche y ahorro de batería',
+                  icon: <Moon className="w-4 h-4" />
                 },
                 {
                   key: 'high-contrast',
                   title: 'Alto Contraste',
-                  sub: 'Uso industrial en campo al aire libre',
-                  icon: <Zap className="w-5 h-5" />,
-                  accent: '#eab308'
+                  sub: 'Uso industrial al aire libre',
+                  icon: <Zap className="w-4 h-4" />
                 }
               ].map((item) => {
                 const isSelected = theme === item.key;
@@ -492,56 +527,59 @@ export default function AppSettings(): React.ReactElement | null {
                     type="button"
                     onClick={() => toggleTheme(item.key)}
                     style={{
-                      backgroundColor: isSelected ? 'rgba(37,99,235,0.12)' : 'var(--color-background)',
-                      borderColor: isSelected ? '#2563eb' : 'var(--color-border)',
+                      backgroundColor: 'var(--color-background)',
+                      borderColor: isSelected ? '#F59E0B' : 'var(--color-border)',
                       color: 'var(--color-text)',
-                      padding: '0.9rem 1rem',
-                      borderRadius: '1rem',
+                      padding: '0.85rem',
+                      borderRadius: '8px',
                       borderWidth: isSelected ? '2px' : '1px',
                       borderStyle: 'solid',
-                      textAlign: 'left'
+                      textAlign: 'left',
+                      boxShadow: 'none',
+                      marginBottom: 0
                     }}
-                    className="flex sm:flex-col items-center sm:items-start justify-between gap-3 sm:gap-2.5 cursor-pointer transition-all hover:opacity-95 w-full"
+                    className="flex sm:flex-col items-center sm:items-start justify-between gap-2.5 cursor-pointer transition-colors w-full"
                   >
-                    <div className="flex items-center gap-3 sm:justify-between sm:w-full">
+                    <div className="flex items-center gap-2.5 sm:justify-between sm:w-full">
                       <div
-                        className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                        className="w-8 h-8 rounded flex items-center justify-center shrink-0"
                         style={{
-                          backgroundColor: isSelected ? '#2563eb' : 'var(--color-surface)',
-                          color: isSelected ? '#ffffff' : item.accent
+                          backgroundColor: isSelected ? '#F59E0B' : 'var(--color-surface)',
+                          color: isSelected ? '#0B0D10' : 'var(--color-text)',
+                          border: isSelected ? 'none' : '1px solid var(--color-border)'
                         }}
                       >
                         {item.icon}
                       </div>
                       <div className="sm:hidden">
-                        <p className="text-sm font-black m-0" style={{ color: 'var(--color-text)' }}>
+                        <p className="text-sm font-bold m-0" style={{ color: 'var(--color-text)' }}>
                           {item.title}
                         </p>
-                        <p className="text-[11px] font-medium m-0 mt-0.5 leading-snug" style={{ color: 'var(--color-text-muted)' }}>
+                        <p className="text-[11px] m-0 mt-0.5 leading-snug" style={{ color: 'var(--color-text-muted)' }}>
                           {item.sub}
                         </p>
                       </div>
                       {isSelected && (
                         <span
-                          style={{ backgroundColor: '#2563eb', color: '#ffffff' }}
-                          className="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-black uppercase items-center gap-1"
+                          style={{ backgroundColor: '#F59E0B', color: '#0B0D10' }}
+                          className="hidden sm:inline-flex px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase items-center gap-1"
                         >
                           <Check className="w-3 h-3" /> Activo
                         </span>
                       )}
                     </div>
                     <div className="hidden sm:block">
-                      <p className="text-sm font-black m-0" style={{ color: 'var(--color-text)' }}>
+                      <p className="text-sm font-bold m-0" style={{ color: 'var(--color-text)' }}>
                         {item.title}
                       </p>
-                      <p className="text-[11px] font-medium m-0 mt-0.5 leading-snug" style={{ color: 'var(--color-text-muted)' }}>
+                      <p className="text-[11px] m-0 mt-0.5 leading-snug" style={{ color: 'var(--color-text-muted)' }}>
                         {item.sub}
                       </p>
                     </div>
                     {isSelected && (
                       <span
-                        style={{ backgroundColor: '#2563eb', color: '#ffffff' }}
-                        className="sm:hidden px-2.5 py-1 rounded-full text-[10px] font-black uppercase flex items-center gap-1 shrink-0"
+                        style={{ backgroundColor: '#F59E0B', color: '#0B0D10' }}
+                        className="sm:hidden px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase flex items-center gap-1 shrink-0"
                       >
                         <Check className="w-3 h-3" /> Activo
                       </span>
@@ -555,35 +593,39 @@ export default function AppSettings(): React.ReactElement | null {
           {/* 2. IDIOMA Y MARCO NORMATIVO MULTINACIONAL */}
           <div
             style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
-            className="rounded-2xl sm:rounded-3xl border p-4 sm:p-6 shadow-sm"
+            className="rounded-lg border p-4 sm:p-5"
           >
-            <div className="flex items-center gap-3 mb-4">
+            <div className="flex items-center gap-2.5 pb-3.5 mb-4 border-b" style={{ borderColor: 'var(--color-border)' }}>
               <div
-                className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                style={{ backgroundColor: 'rgba(14,165,233,0.12)', color: '#0284c7' }}
+                className="w-9 h-9 rounded-md flex items-center justify-center shrink-0"
+                style={{
+                  backgroundColor: 'var(--color-background)',
+                  border: '1px solid var(--color-border)',
+                  color: 'var(--color-text)'
+                }}
               >
-                <Globe className="w-5 h-5" />
+                <Globe className="w-4 h-4" />
               </div>
-              <div>
-                <h2 className="text-sm sm:text-base font-black m-0" style={{ color: 'var(--color-text)' }}>
+              <div className="text-left">
+                <h2 className="text-sm sm:text-base font-bold m-0" style={{ color: 'var(--color-text)' }}>
                   Idioma y Marco Legal de Higiene y Seguridad
                 </h2>
-                <p className="text-xs font-medium m-0 mt-0.5" style={{ color: 'var(--color-text-muted)' }}>
-                  Adapta automáticamente todas las leyes, decretos y protocolos técnicos en informes y calculadoras
+                <p className="text-xs m-0 mt-0.5" style={{ color: 'var(--color-text-muted)' }}>
+                  Adapta automáticamente todas las leyes, decretos y protocolos técnicos en informes y calculadoras.
                 </p>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4 text-left">
               <div>
-                <label className="block text-xs font-black uppercase tracking-wider mb-2" style={{ color: 'var(--color-text-muted)' }}>
+                <label className="block text-[10px] font-mono font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--color-text-muted)' }}>
                   Idioma de la Plataforma
                 </label>
-                <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+                <div className="grid grid-cols-3 gap-1.5">
                   {[
-                    { code: 'es' as Language, label: '🇦🇷 Español' },
-                    { code: 'en' as Language, label: '🇺🇸 English' },
-                    { code: 'pt' as Language, label: '🇧🇷 Português' }
+                    { code: 'es' as Language, label: 'Español' },
+                    { code: 'en' as Language, label: 'English' },
+                    { code: 'pt' as Language, label: 'Português' }
                   ].map((lang) => {
                     const active = language === lang.code;
                     return (
@@ -595,15 +637,17 @@ export default function AppSettings(): React.ReactElement | null {
                           toast.success(`Idioma cambiado a ${lang.label}`);
                         }}
                         style={{
-                          backgroundColor: active ? '#2563eb' : 'var(--color-background)',
-                          color: active ? '#ffffff' : 'var(--color-text)',
-                          borderColor: active ? '#2563eb' : 'var(--color-border)',
-                          padding: '0.6rem 0.35rem',
-                          borderRadius: '0.75rem',
+                          backgroundColor: active ? '#F59E0B' : 'var(--color-background)',
+                          color: active ? '#0B0D10' : 'var(--color-text)',
+                          borderColor: active ? '#F59E0B' : 'var(--color-border)',
+                          padding: '0.5rem 0.35rem',
+                          borderRadius: '6px',
                           borderWidth: '1px',
-                          borderStyle: 'solid'
+                          borderStyle: 'solid',
+                          boxShadow: 'none',
+                          marginBottom: 0
                         }}
-                        className="text-[11px] sm:text-xs font-black cursor-pointer transition-all flex items-center justify-center truncate"
+                        className="text-xs font-bold cursor-pointer transition-colors flex items-center justify-center truncate"
                       >
                         {lang.label}
                       </button>
@@ -613,7 +657,7 @@ export default function AppSettings(): React.ReactElement | null {
               </div>
 
               <div>
-                <label className="block text-xs font-black uppercase tracking-wider mb-2" style={{ color: 'var(--color-text-muted)' }}>
+                <label className="block text-[10px] font-mono font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--color-text-muted)' }}>
                   País / Jurisdicción Legal
                 </label>
                 <select
@@ -627,14 +671,14 @@ export default function AppSettings(): React.ReactElement | null {
                     color: 'var(--color-text)',
                     borderColor: 'var(--color-border)',
                     marginBottom: 0,
-                    padding: '0.6rem 0.85rem',
-                    borderRadius: '0.75rem'
+                    padding: '0.52rem 0.8rem',
+                    borderRadius: '6px'
                   }}
-                  className="w-full text-xs font-bold border focus:outline-none focus:border-blue-500"
+                  className="w-full text-xs font-semibold border focus:outline-none"
                 >
                   {countryList.map((c) => (
                     <option key={c.code} value={c.code}>
-                      {c.flag} {c.name}
+                      {c.name}
                     </option>
                   ))}
                 </select>
@@ -647,44 +691,48 @@ export default function AppSettings(): React.ReactElement | null {
                 backgroundColor: 'var(--color-background)',
                 borderColor: 'var(--color-border)'
               }}
-              className="rounded-2xl border p-3 sm:p-3.5"
+              className="rounded-md border p-3.5 text-left"
             >
               <div className="flex items-center justify-between gap-2 flex-wrap mb-2.5">
-                <span className="text-[11px] font-black uppercase tracking-wider" style={{ color: 'var(--color-text-muted)' }}>
-                  Normativa Vigente Aplicada ({activeCountryInfo.flag} {countryNorms.name})
+                <span className="text-[10px] font-mono font-bold uppercase tracking-wider" style={{ color: 'var(--color-text-muted)' }}>
+                  Normativa Vigente ({countryNorms.name})
                 </span>
                 <span
-                  style={{ backgroundColor: 'rgba(14,165,233,0.12)', color: '#0284c7' }}
-                  className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase"
+                  style={{
+                    backgroundColor: 'var(--color-surface)',
+                    color: 'var(--color-text-muted)',
+                    border: '1px solid var(--color-border)'
+                  }}
+                  className="px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase"
                 >
                   Ente: {countryNorms.authority}
                 </span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
-                <div className="p-2 rounded-xl min-w-0" style={{ backgroundColor: 'var(--color-surface)' }}>
-                  <span className="block text-[10px] font-bold" style={{ color: 'var(--color-text-muted)' }}>Ley General</span>
-                  <span className="font-black block truncate" style={{ color: 'var(--color-text)' }}>{countryNorms.general}</span>
-                </div>
-                <div className="p-2 rounded-xl min-w-0" style={{ backgroundColor: 'var(--color-surface)' }}>
-                  <span className="block text-[10px] font-bold" style={{ color: 'var(--color-text-muted)' }}>Incendio / Fuego</span>
-                  <span className="font-black block truncate" style={{ color: 'var(--color-text)' }}>{countryNorms.fire}</span>
-                </div>
-                <div className="p-2 rounded-xl min-w-0" style={{ backgroundColor: 'var(--color-surface)' }}>
-                  <span className="block text-[10px] font-bold" style={{ color: 'var(--color-text-muted)' }}>Riesgo Eléctrico</span>
-                  <span className="font-black block truncate" style={{ color: 'var(--color-text)' }}>{countryNorms.grounding}</span>
-                </div>
-                <div className="p-2 rounded-xl min-w-0" style={{ backgroundColor: 'var(--color-surface)' }}>
-                  <span className="block text-[10px] font-bold" style={{ color: 'var(--color-text-muted)' }}>Ergonomía</span>
-                  <span className="font-black block truncate" style={{ color: 'var(--color-text)' }}>{countryNorms.ergo}</span>
-                </div>
-                <div className="p-2 rounded-xl min-w-0" style={{ backgroundColor: 'var(--color-surface)' }}>
-                  <span className="block text-[10px] font-bold" style={{ color: 'var(--color-text-muted)' }}>Ruido Laboral</span>
-                  <span className="font-black block truncate" style={{ color: 'var(--color-text)' }}>{countryNorms.noise}</span>
-                </div>
-                <div className="p-2 rounded-xl min-w-0" style={{ backgroundColor: 'var(--color-surface)' }}>
-                  <span className="block text-[10px] font-bold" style={{ color: 'var(--color-text-muted)' }}>Iluminación</span>
-                  <span className="font-black block truncate" style={{ color: 'var(--color-text)' }}>{countryNorms.lighting}</span>
-                </div>
+                {[
+                  { label: 'Ley General', val: countryNorms.general },
+                  { label: 'Incendio / Fuego', val: countryNorms.fire },
+                  { label: 'Riesgo Eléctrico', val: countryNorms.grounding },
+                  { label: 'Ergonomía', val: countryNorms.ergo },
+                  { label: 'Ruido Laboral', val: countryNorms.noise },
+                  { label: 'Iluminación', val: countryNorms.lighting }
+                ].map((n) => (
+                  <div
+                    key={n.label}
+                    className="p-2 rounded min-w-0"
+                    style={{
+                      backgroundColor: 'var(--color-surface)',
+                      border: '1px solid var(--color-border)'
+                    }}
+                  >
+                    <span className="block text-[10px] font-mono" style={{ color: 'var(--color-text-muted)' }}>
+                      {n.label}
+                    </span>
+                    <span className="font-bold block truncate mt-0.5" style={{ color: 'var(--color-text)' }}>
+                      {n.val}
+                    </span>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
@@ -692,22 +740,26 @@ export default function AppSettings(): React.ReactElement | null {
           {/* 3. PREFERENCIAS OPERATIVAS Y DE CAMPO */}
           <div
             style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
-            className="rounded-2xl sm:rounded-3xl border p-4 sm:p-6 shadow-sm"
+            className="rounded-lg border p-4 sm:p-5"
           >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-              <div className="flex items-center gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 mb-2 border-b" style={{ borderColor: 'var(--color-border)' }}>
+              <div className="flex items-center gap-2.5 text-left">
                 <div
-                  className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                  style={{ backgroundColor: 'rgba(16,185,129,0.12)', color: '#10b981' }}
+                  className="w-9 h-9 rounded-md flex items-center justify-center shrink-0"
+                  style={{
+                    backgroundColor: 'var(--color-background)',
+                    border: '1px solid var(--color-border)',
+                    color: 'var(--color-text)'
+                  }}
                 >
-                  <Bell className="w-5 h-5" />
+                  <Bell className="w-4 h-4" />
                 </div>
                 <div>
-                  <h2 className="text-sm sm:text-base font-black m-0" style={{ color: 'var(--color-text)' }}>
+                  <h2 className="text-sm sm:text-base font-bold m-0" style={{ color: 'var(--color-text)' }}>
                     Preferencias Operativas y Notificaciones
                   </h2>
-                  <p className="text-xs font-medium m-0 mt-0.5" style={{ color: 'var(--color-text-muted)' }}>
-                    Comportamiento en inspecciones de campo, avisos de vencimientos y generación de PDF
+                  <p className="text-xs m-0 mt-0.5" style={{ color: 'var(--color-text-muted)' }}>
+                    Comportamiento en inspecciones de campo, avisos de vencimientos y generación de PDF.
                   </p>
                 </div>
               </div>
@@ -716,15 +768,17 @@ export default function AppSettings(): React.ReactElement | null {
                 type="button"
                 onClick={handleTestNotification}
                 style={{
-                  backgroundColor: 'rgba(37,99,235,0.1)',
-                  color: '#2563eb',
-                  borderColor: 'rgba(37,99,235,0.25)',
-                  padding: '0.5rem 0.9rem',
-                  borderRadius: '0.75rem',
+                  backgroundColor: 'var(--color-background)',
+                  color: 'var(--color-text)',
+                  borderColor: 'var(--color-border)',
+                  padding: '0.45rem 0.85rem',
+                  borderRadius: '6px',
                   borderWidth: '1px',
-                  borderStyle: 'solid'
+                  borderStyle: 'solid',
+                  boxShadow: 'none',
+                  marginBottom: 0
                 }}
-                className="w-full sm:w-auto text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-90 shrink-0"
+                className="w-full sm:w-auto text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
               >
                 <Bell className="w-3.5 h-3.5" /> Probar Alerta
               </button>
@@ -741,7 +795,7 @@ export default function AppSettings(): React.ReactElement | null {
                 {
                   key: 'offlineSync' as keyof SystemPreferences,
                   icon: <Smartphone className="w-4 h-4" />,
-                  title: 'Modo Offline Inteligente en Planta',
+                  title: 'Modo Offline en Planta',
                   desc: 'Guardar relevamientos sin señal y sincronizar automáticamente al recuperar conexión'
                 },
                 {
@@ -767,44 +821,47 @@ export default function AppSettings(): React.ReactElement | null {
                 return (
                   <div
                     key={item.key}
-                    className="py-3.5 flex items-center justify-between gap-3 sm:gap-4"
+                    className="py-3.5 flex items-center justify-between gap-3 sm:gap-4 text-left"
                     style={{ borderColor: 'var(--color-border)' }}
                   >
-                    <div className="flex items-start gap-2.5 sm:gap-3 min-w-0">
+                    <div className="flex items-start gap-2.5 min-w-0">
                       <div
-                        className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
+                        className="w-8 h-8 rounded flex items-center justify-center shrink-0 mt-0.5"
                         style={{
-                          backgroundColor: enabled ? 'rgba(37,99,235,0.12)' : 'var(--color-background)',
-                          color: enabled ? '#2563eb' : 'var(--color-text-muted)'
+                          backgroundColor: 'var(--color-background)',
+                          border: '1px solid var(--color-border)',
+                          color: enabled ? 'var(--color-text)' : 'var(--color-text-muted)'
                         }}
                       >
                         {item.icon}
                       </div>
                       <div className="min-w-0">
-                        <p className="text-xs sm:text-sm font-black m-0 leading-snug" style={{ color: 'var(--color-text)' }}>
+                        <p className="text-xs sm:text-sm font-bold m-0 leading-snug" style={{ color: 'var(--color-text)' }}>
                           {item.title}
                         </p>
-                        <p className="text-[11px] sm:text-xs font-medium m-0 mt-0.5 leading-snug" style={{ color: 'var(--color-text-muted)' }}>
+                        <p className="text-[11px] sm:text-xs m-0 mt-0.5 leading-snug" style={{ color: 'var(--color-text-muted)' }}>
                           {item.desc}
                         </p>
                       </div>
                     </div>
 
-                    {/* Custom Toggle Switch immune to global input CSS */}
+                    {/* Custom Toggle Switch */}
                     <button
                       type="button"
                       role="switch"
                       aria-checked={enabled}
                       onClick={() => handleTogglePref(item.key)}
                       style={{
-                        width: '48px',
-                        height: '26px',
-                        minHeight: '26px',
-                        backgroundColor: enabled ? '#2563eb' : 'rgba(148,163,184,0.35)',
-                        padding: '3px',
+                        width: '46px',
+                        height: '24px',
+                        minHeight: '24px',
+                        backgroundColor: enabled ? '#16A34A' : '#64748B',
+                        padding: '2px',
                         borderRadius: '9999px',
                         border: 'none',
-                        position: 'relative'
+                        position: 'relative',
+                        boxShadow: 'none',
+                        marginBottom: 0
                       }}
                       className="shrink-0 cursor-pointer transition-colors flex items-center"
                     >
@@ -816,8 +873,7 @@ export default function AppSettings(): React.ReactElement | null {
                           borderRadius: '9999px',
                           transform: enabled ? 'translateX(22px)' : 'translateX(0px)',
                           transition: 'transform 0.2s ease',
-                          display: 'block',
-                          boxShadow: '0 2px 4px rgba(0,0,0,0.2)'
+                          display: 'block'
                         }}
                       />
                     </button>
@@ -829,33 +885,31 @@ export default function AppSettings(): React.ReactElement | null {
         </div>
 
         {/* COLUMNA DERECHA (5 COLUMNAS) */}
-        <div className="lg:col-span-5 flex flex-col gap-5 sm:gap-6">
+        <div className="lg:col-span-5 flex flex-col gap-5">
           {/* 1. SINCRONIZACIÓN EN LA NUBE & RESPALDOS */}
           <div
-            style={{
-              backgroundColor: 'var(--color-surface)',
-              borderColor: currentUser ? 'rgba(16,185,129,0.35)' : 'var(--color-border)'
-            }}
-            className="rounded-2xl sm:rounded-3xl border p-4 sm:p-6 shadow-sm"
+            style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
+            className="rounded-lg border p-4 sm:p-5 text-left"
           >
-            <div className="flex items-center gap-3.5 mb-4">
+            <div className="flex items-center gap-3 pb-3.5 mb-4 border-b" style={{ borderColor: 'var(--color-border)' }}>
               <div
-                className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center shrink-0"
+                className="w-9 h-9 rounded-md flex items-center justify-center shrink-0"
                 style={{
-                  backgroundColor: currentUser ? 'rgba(16,185,129,0.14)' : 'rgba(100,116,139,0.12)',
-                  color: currentUser ? '#10b981' : 'var(--color-text-muted)'
+                  backgroundColor: 'var(--color-background)',
+                  border: '1px solid var(--color-border)',
+                  color: currentUser ? '#16A34A' : 'var(--color-text-muted)'
                 }}
               >
-                <Cloud className="w-5 h-5 sm:w-6 sm:h-6" />
+                <Cloud className="w-4 h-4" />
               </div>
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <h2 className="text-sm sm:text-base font-black m-0 truncate" style={{ color: 'var(--color-text)' }}>
+                <div className="flex items-center gap-1.5">
+                  <h2 className="text-sm sm:text-base font-bold m-0 truncate" style={{ color: 'var(--color-text)' }}>
                     {currentUser ? 'Sincronización Cloud Activa' : 'Sincronización en la Nube'}
                   </h2>
-                  {currentUser && <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0" />}
+                  {currentUser && <CheckCircle className="w-4 h-4 text-[#16A34A] shrink-0" />}
                 </div>
-                <p className="text-xs font-medium m-0 mt-0.5 truncate" style={{ color: 'var(--color-text-muted)' }}>
+                <p className="text-xs m-0 mt-0.5 truncate" style={{ color: 'var(--color-text-muted)' }}>
                   {currentUser
                     ? currentUser.email
                     : 'Iniciá sesión para respaldar tus datos en todos tus dispositivos'}
@@ -867,14 +921,14 @@ export default function AppSettings(): React.ReactElement | null {
               <div className="flex flex-col gap-3">
                 <div
                   style={{ backgroundColor: 'var(--color-background)', borderColor: 'var(--color-border)' }}
-                  className="p-3 sm:p-3.5 rounded-2xl border text-xs leading-relaxed"
+                  className="p-3 rounded-md border text-xs leading-relaxed"
                 >
-                  <span style={{ color: 'var(--color-text)' }}>
-                    🔒 <strong>Respaldo continuo:</strong> Tus inspecciones, ATS, matrices de riesgo, extintores, activos QR, calendario y legajos se sincronizan automáticamente.
+                  <span style={{ color: 'var(--color-text-muted)' }}>
+                    <strong style={{ color: 'var(--color-text)' }}>Respaldo continuo:</strong> Tus inspecciones, ATS, matrices de riesgo, extintores, activos QR, coordenadas y legajos se sincronizan automáticamente.
                   </span>
                   {pendingCount > 0 && (
-                    <div className="mt-2 font-bold text-amber-500">
-                      ⏳ {pendingCount} cambios pendientes de subir.
+                    <div className="mt-2 font-mono font-bold" style={{ color: '#D97706' }}>
+                      {pendingCount} cambio(s) pendiente(s) de subir.
                     </div>
                   )}
                 </div>
@@ -884,17 +938,15 @@ export default function AppSettings(): React.ReactElement | null {
                   onClick={handleManualSync}
                   disabled={manualSyncing || syncing}
                   style={{
-                    background:
-                      manualSyncing || syncing
-                        ? 'rgba(16,185,129,0.15)'
-                        : 'linear-gradient(135deg, #059669 0%, #10b981 100%)',
-                    color: manualSyncing || syncing ? '#10b981' : '#ffffff',
-                    padding: '0.85rem 1rem',
-                    borderRadius: '0.85rem',
-                    border: manualSyncing || syncing ? '1px solid rgba(16,185,129,0.35)' : 'none',
-                    boxShadow: manualSyncing || syncing ? 'none' : '0 8px 20px -4px rgba(16,185,129,0.4)'
+                    backgroundColor: '#F59E0B',
+                    color: '#0B0D10',
+                    padding: '0.68rem 1rem',
+                    borderRadius: '6px',
+                    border: 'none',
+                    boxShadow: 'none',
+                    marginBottom: 0
                   }}
-                  className="w-full font-black text-sm flex items-center justify-center gap-2 cursor-pointer transition-all hover:opacity-95"
+                  className="w-full font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <RefreshCw className={`w-4 h-4 ${manualSyncing || syncing ? 'animate-spin' : ''}`} />
                   {manualSyncing || syncing ? 'Sincronizando con la nube...' : 'Sincronizar Ahora'}
@@ -905,25 +957,26 @@ export default function AppSettings(): React.ReactElement | null {
                 type="button"
                 onClick={() => navigate('/login')}
                 style={{
-                  background: 'linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%)',
-                  color: '#ffffff',
-                  padding: '0.85rem 1rem',
-                  borderRadius: '0.85rem',
+                  backgroundColor: '#F59E0B',
+                  color: '#0B0D10',
+                  padding: '0.68rem 1rem',
+                  borderRadius: '6px',
                   border: 'none',
-                  boxShadow: '0 8px 20px -4px rgba(37,99,235,0.4)'
+                  boxShadow: 'none',
+                  marginBottom: 0
                 }}
-                className="w-full font-black text-sm flex items-center justify-center gap-2 cursor-pointer transition-all"
+                className="w-full font-bold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Lock className="w-4 h-4" /> Iniciar Sesión para Activar la Nube
               </button>
             )}
 
-            {/* Respaldo Local JSON siempre visible y claro */}
-            <div className="mt-5 pt-4 border-t" style={{ borderColor: 'var(--color-border)' }}>
-              <p className="text-xs font-black uppercase tracking-wider m-0 mb-2.5" style={{ color: 'var(--color-text-muted)' }}>
-                Copia de Seguridad Manual (Archivo .JSON)
+            {/* Respaldo Local JSON */}
+            <div className="mt-4 pt-4 border-t" style={{ borderColor: 'var(--color-border)' }}>
+              <p className="text-[10px] font-mono font-bold uppercase tracking-wider m-0 mb-2.5" style={{ color: 'var(--color-text-muted)' }}>
+                Copia de Seguridad Manual (.JSON)
               </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={handleExport}
@@ -931,14 +984,16 @@ export default function AppSettings(): React.ReactElement | null {
                     backgroundColor: 'var(--color-background)',
                     color: 'var(--color-text)',
                     borderColor: 'var(--color-border)',
-                    padding: '0.7rem 0.75rem',
-                    borderRadius: '0.75rem',
+                    padding: '0.58rem 0.75rem',
+                    borderRadius: '6px',
                     borderWidth: '1px',
-                    borderStyle: 'solid'
+                    borderStyle: 'solid',
+                    boxShadow: 'none',
+                    marginBottom: 0
                   }}
-                  className="text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer hover:border-blue-500 transition-all"
+                  className="text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <Download className="w-4 h-4 text-blue-500" /> Exportar Backup (.JSON)
+                  <Download className="w-3.5 h-3.5" /> Exportar (.JSON)
                 </button>
                 <button
                   type="button"
@@ -947,26 +1002,28 @@ export default function AppSettings(): React.ReactElement | null {
                     backgroundColor: 'var(--color-background)',
                     color: 'var(--color-text)',
                     borderColor: 'var(--color-border)',
-                    padding: '0.7rem 0.75rem',
-                    borderRadius: '0.75rem',
+                    padding: '0.58rem 0.75rem',
+                    borderRadius: '6px',
                     borderWidth: '1px',
-                    borderStyle: 'solid'
+                    borderStyle: 'solid',
+                    boxShadow: 'none',
+                    marginBottom: 0
                   }}
-                  className="text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer hover:border-blue-500 transition-all"
+                  className="text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <Upload className="w-4 h-4 text-emerald-500" /> Importar Backup (.JSON)
+                  <Upload className="w-3.5 h-3.5" /> Importar (.JSON)
                 </button>
                 <input ref={importRef} type="file" accept=".json" hidden onChange={handleImport} />
               </div>
               <div
                 style={{
-                  backgroundColor: 'rgba(245,158,11,0.08)',
-                  borderColor: 'rgba(245,158,11,0.25)',
+                  backgroundColor: 'var(--color-background)',
+                  borderColor: 'var(--color-border)',
                   color: 'var(--color-text-muted)'
                 }}
-                className="mt-2.5 p-2.5 rounded-xl border flex items-start gap-2 text-[11px]"
+                className="mt-2.5 p-2.5 rounded-md border flex items-start gap-2 text-[11px]"
               >
-                <TriangleAlert className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
+                <TriangleAlert className="w-3.5 h-3.5 text-[#D97706] shrink-0 mt-0.5" />
                 <span>Importar un archivo JSON restaura y reemplaza las colecciones locales actuales.</span>
               </div>
             </div>
@@ -975,24 +1032,23 @@ export default function AppSettings(): React.ReactElement | null {
           {/* 2. ACCESOS RÁPIDOS DE CONFIGURACIÓN PROFESIONAL */}
           <div
             style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
-            className="rounded-2xl sm:rounded-3xl border p-4 sm:p-6 shadow-sm"
+            className="rounded-lg border p-4 sm:p-5 text-left"
           >
-            <h2 className="text-sm sm:text-base font-black m-0 mb-1" style={{ color: 'var(--color-text)' }}>
+            <h2 className="text-sm sm:text-base font-bold m-0 mb-1" style={{ color: 'var(--color-text)' }}>
               Identidad Profesional y Seguridad
             </h2>
-            <p className="text-xs font-medium m-0 mb-4" style={{ color: 'var(--color-text-muted)' }}>
-              Configurá tus credenciales para firmas de reportes PDF, membretes y accesos de cuenta
+            <p className="text-xs m-0 mb-4" style={{ color: 'var(--color-text-muted)' }}>
+              Configurá tus credenciales para firmas de reportes PDF, membretes y accesos de cuenta.
             </p>
 
-            <div className="flex flex-col gap-2.5">
+            <div className="flex flex-col gap-2">
               {[
                 {
                   title: 'Datos Personales y Matrícula',
                   desc: systemDiagnostics.personalData?.name
-                    ? `${systemDiagnostics.personalData.name} • Mat: ${systemDiagnostics.personalData.license || 'S/N'}`
+                    ? `${systemDiagnostics.personalData.name} · Mat: ${systemDiagnostics.personalData.license || 'S/N'}`
                     : 'Nombre completo, título habilitante y matrícula profesional',
                   icon: <User className="w-4 h-4" />,
-                  color: '#3b82f6',
                   path: '/personal-data',
                   badge: systemDiagnostics.personalData?.name ? 'Configurado' : 'Pendiente'
                 },
@@ -1000,7 +1056,6 @@ export default function AppSettings(): React.ReactElement | null {
                   title: 'Firma Digital y Sello Profesional',
                   desc: 'Trazo ológrafo y sello para inserción automática en informes',
                   icon: <PenTool className="w-4 h-4" />,
-                  color: '#8b5cf6',
                   path: '/signature-stamp',
                   badge: systemDiagnostics.hasSignature ? 'Lista' : 'Configurar'
                 },
@@ -1008,9 +1063,8 @@ export default function AppSettings(): React.ReactElement | null {
                   title: 'Logo e Identidad Corporativa',
                   desc: activeCompany
                     ? `Empresa activa: ${activeCompany.name}`
-                    : `${companies.length} empresas registradas • Membrete para reportes`,
+                    : `${companies.length} empresas registradas · Membrete para reportes`,
                   icon: <ImageIcon className="w-4 h-4" />,
-                  color: '#0ea5e9',
                   path: '/logo-settings',
                   badge: systemDiagnostics.hasLogo ? 'Activo' : 'Subir Logo'
                 },
@@ -1018,15 +1072,13 @@ export default function AppSettings(): React.ReactElement | null {
                   title: 'Seguridad, Contraseña y 2FA',
                   desc: 'Cambio de clave por correo, biometría y protección de cuenta',
                   icon: <Shield className="w-4 h-4" />,
-                  color: '#10b981',
                   path: '/security',
                   badge: 'Protegido'
                 },
                 {
-                  title: 'Trust Center & Privacidad Enterprise',
+                  title: 'Trust Center & Privacidad',
                   desc: 'Encriptación, políticas de datos y estándares de cumplimiento',
                   icon: <Building2 className="w-4 h-4" />,
-                  color: '#f59e0b',
                   path: '/security-trust',
                   badge: 'ISO / SOC2'
                 }
@@ -1039,34 +1091,44 @@ export default function AppSettings(): React.ReactElement | null {
                     backgroundColor: 'var(--color-background)',
                     borderColor: 'var(--color-border)',
                     color: 'var(--color-text)',
-                    padding: '0.8rem 0.95rem',
-                    borderRadius: '1rem',
+                    padding: '0.7rem 0.85rem',
+                    borderRadius: '6px',
                     borderWidth: '1px',
                     borderStyle: 'solid',
-                    textAlign: 'left'
+                    textAlign: 'left',
+                    boxShadow: 'none',
+                    marginBottom: 0
                   }}
-                  className="w-full flex items-center justify-between gap-2.5 sm:gap-3 cursor-pointer hover:border-blue-500/50 transition-all"
+                  className="w-full flex items-center justify-between gap-2.5 cursor-pointer hover:border-[#F59E0B] transition-colors"
                 >
-                  <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                  <div className="flex items-center gap-2.5 min-w-0">
                     <div
-                      className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                      style={{ backgroundColor: `${link.color}18`, color: link.color }}
+                      className="w-8 h-8 rounded flex items-center justify-center shrink-0"
+                      style={{
+                        backgroundColor: 'var(--color-surface)',
+                        border: '1px solid var(--color-border)',
+                        color: 'var(--color-text)'
+                      }}
                     >
                       {link.icon}
                     </div>
                     <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                        <span className="text-xs font-black" style={{ color: 'var(--color-text)' }}>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-xs font-bold" style={{ color: 'var(--color-text)' }}>
                           {link.title}
                         </span>
                         <span
-                          style={{ backgroundColor: `${link.color}18`, color: link.color }}
-                          className="px-2 py-0.5 rounded-full text-[10px] font-black"
+                          style={{
+                            backgroundColor: 'var(--color-surface)',
+                            color: 'var(--color-text-muted)',
+                            border: '1px solid var(--color-border)'
+                          }}
+                          className="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold"
                         >
                           {link.badge}
                         </span>
                       </div>
-                      <p className="text-[11px] font-medium m-0 mt-0.5 truncate" style={{ color: 'var(--color-text-muted)' }}>
+                      <p className="text-[11px] m-0 mt-0.5 truncate" style={{ color: 'var(--color-text-muted)' }}>
                         {link.desc}
                       </p>
                     </div>
@@ -1080,31 +1142,53 @@ export default function AppSettings(): React.ReactElement | null {
           {/* 3. DIAGNÓSTICO DE ALMACENAMIENTO Y MANTENIMIENTO */}
           <div
             style={{ backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-border)' }}
-            className="rounded-2xl sm:rounded-3xl border p-4 sm:p-5 shadow-sm"
+            className="rounded-lg border p-4 sm:p-5 text-left"
           >
             <div className="flex items-center justify-between gap-2 mb-2">
-              <span className="text-[11px] sm:text-xs font-black uppercase tracking-wider" style={{ color: 'var(--color-text-muted)' }}>
+              <span className="text-[10px] font-mono font-bold uppercase tracking-wider" style={{ color: 'var(--color-text-muted)' }}>
                 Uso de Almacenamiento Local
               </span>
-              <span className="text-[11px] sm:text-xs font-black" style={{ color: 'var(--color-text)' }}>
+              <span className="text-[11px] font-mono font-bold" style={{ color: 'var(--color-text)' }}>
                 {systemDiagnostics.kbUsed} KB / 5,120 KB ({systemDiagnostics.quotaPercent}%)
               </span>
             </div>
-            <div className="w-full h-2.5 rounded-full overflow-hidden mb-4" style={{ backgroundColor: 'var(--color-background)' }}>
+            <div className="w-full h-2 rounded-full overflow-hidden mb-4" style={{ backgroundColor: 'var(--color-background)' }}>
               <div
                 style={{
                   width: `${Math.max(4, systemDiagnostics.quotaPercent)}%`,
-                  background: 'linear-gradient(90deg, #2563eb, #10b981)'
+                  backgroundColor:
+                    systemDiagnostics.quotaPercent > 85
+                      ? '#dc2626'
+                      : systemDiagnostics.quotaPercent > 65
+                      ? '#F59E0B'
+                      : '#16A34A'
                 }}
                 className="h-full rounded-full transition-all"
               />
             </div>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-              <div className="flex items-center justify-center sm:justify-start gap-1.5 text-xs font-semibold" style={{ color: 'var(--color-text-muted)' }}>
-                <Info className="w-3.5 h-3.5 shrink-0" />
-                <span>Asistente HYS • Suite v2.4 Enterprise</span>
-              </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3.5">
+              <button
+                type="button"
+                onClick={handleRepairAppCache}
+                disabled={repairingCache}
+                style={{
+                  backgroundColor: 'var(--color-background)',
+                  color: 'var(--color-text)',
+                  borderColor: 'var(--color-border)',
+                  padding: '0.52rem 0.75rem',
+                  borderRadius: '6px',
+                  borderWidth: '1px',
+                  borderStyle: 'solid',
+                  boxShadow: 'none',
+                  marginBottom: 0
+                }}
+                className="text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Wrench className="w-3.5 h-3.5" />
+                {repairingCache ? 'Limpiando caché...' : 'Actualizar Caché App'}
+              </button>
+
               <button
                 type="button"
                 onClick={handleResetPreferences}
@@ -1112,15 +1196,22 @@ export default function AppSettings(): React.ReactElement | null {
                   backgroundColor: 'var(--color-background)',
                   color: 'var(--color-text-muted)',
                   borderColor: 'var(--color-border)',
-                  padding: '0.5rem 0.85rem',
-                  borderRadius: '0.65rem',
+                  padding: '0.52rem 0.75rem',
+                  borderRadius: '6px',
                   borderWidth: '1px',
-                  borderStyle: 'solid'
+                  borderStyle: 'solid',
+                  boxShadow: 'none',
+                  marginBottom: 0
                 }}
-                className="text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer hover:opacity-85"
+                className="text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" /> Restaurar Ajustes
               </button>
+            </div>
+
+            <div className="flex items-center gap-1.5 text-[11px] font-mono" style={{ color: 'var(--color-text-muted)' }}>
+              <Info className="w-3.5 h-3.5 shrink-0" />
+              <span>Asistente HYS · Suite v2.4</span>
             </div>
           </div>
         </div>
