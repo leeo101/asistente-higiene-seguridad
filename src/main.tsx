@@ -86,15 +86,19 @@ if (typeof window !== 'undefined') {
   });
 }
 
-if (import.meta.env.VITE_SENTRY_DSN) {
+// Soporta GlitchTip (compatible 100% con el SDK de Sentry) o Sentry vía DSN
+const errorTrackingDsn =
+  import.meta.env.VITE_GLITCHTIP_DSN || import.meta.env.VITE_SENTRY_DSN;
+
+if (errorTrackingDsn) {
   Sentry.init({
-    dsn: import.meta.env.VITE_SENTRY_DSN,
+    dsn: errorTrackingDsn,
     environment: import.meta.env.MODE || 'development',
     enabled: import.meta.env.PROD,
-    integrations: [
-      Sentry.browserTracingIntegration(),
-    ],
-    tracesSampleRate: 0.2,
+    // Desactivamos traces de rendimiento (tracesSampleRate: 0) para no consumir
+    // la cuota gratuita mensual de GlitchTip (1.000 eventos/mes) con métricas de carga
+    // y reservar el 100% para errores reales.
+    tracesSampleRate: 0,
     sendDefaultPii: false,
     ignoreErrors: [
       'int64',

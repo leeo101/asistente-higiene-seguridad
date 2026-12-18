@@ -14,12 +14,9 @@ import {
   FileSignature,
   ChevronRight,
   ChevronLeft,
-  TriangleAlert,
   Building2,
   CheckSquare,
   Square,
-  CheckCircle2,
-  Sparkles,
   MessageSquare,
   AlertCircle,
   Share2,
@@ -29,14 +26,16 @@ import {
   HardHat,
   ArrowUpRight,
   RotateCcw,
-  Eye
+  Eye,
+  FileCheck2
 } from 'lucide-react';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import toast from 'react-hot-toast';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useCompany } from '../contexts/CompanyContext';
 import { useSync } from '../contexts/SyncContext';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
+import { getSavedProfessionalData } from '../utils/jsPdfSignatureHelper';
 
 export function parseReportLocalDate(dateString: string | number | undefined): Date | null {
   if (dateString === undefined || dateString === null || dateString === '') return null;
@@ -72,7 +71,7 @@ interface IncludedSectionsState {
 
 export default function ManagementReport(): React.ReactElement | null {
   const navigate = useNavigate();
-  useDocumentTitle('Reporte Mensual y Dossier Ejecutivo H&S');
+  useDocumentTitle('Reporte Mensual H&S');
 
   const { activeCompany, isAllCompanies } = useCompany();
   const { syncPulse } = useSync();
@@ -476,17 +475,17 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
 
   const handleShareWhatsApp = () => {
     const text = [
-      `📊 *REPORTE EJECUTIVO H&S — ${monthName.toUpperCase()}*`,
-      `🏢 *Empresa:* ${companyDisplayName}`,
-      `👷 *Profesional:* ${profDisplayName}`,
+      `*REPORTE MENSUAL H&S — ${monthName.toUpperCase()}*`,
+      `*Empresa:* ${companyDisplayName}`,
+      `*Profesional:* ${profDisplayName}`,
       `────────────────────`,
-      `✅ *Total Actuaciones:* ${totalActions} registros`,
-      `🛡️ *Cumplimiento Preventivo:* ${complianceScore}%`,
-      `📋 *ATS + Permisos PTAR:* ${metrics.ats.total + metrics.permits.total}`,
-      `🔍 *Inspecciones y Protocolos SRT:* ${metrics.inspections.total + metrics.srtProtocols.total}`,
-      `🎓 *Personal Capacitado:* ${totalTrainedWorkers} asistentes`,
-      `🚨 *Accidentes en el Período:* ${metrics.accidents.total}`,
-      customNotes.trim() ? `\n📝 *Conclusión:* ${customNotes.trim().slice(0, 240)}` : ''
+      `• *Total Actuaciones:* ${totalActions} registros`,
+      `• *Cumplimiento Preventivo:* ${complianceScore}%`,
+      `• *ATS + Permisos PTAR:* ${metrics.ats.total + metrics.permits.total}`,
+      `• *Inspecciones y Protocolos SRT:* ${metrics.inspections.total + metrics.srtProtocols.total}`,
+      `• *Personal Capacitado:* ${totalTrainedWorkers} asistentes`,
+      `• *Accidentes en el Período:* ${metrics.accidents.total}`,
+      customNotes.trim() ? `\n*Conclusión:* ${customNotes.trim().slice(0, 240)}` : ''
     ]
       .filter(Boolean)
       .join('\n');
@@ -497,7 +496,7 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
   const handleExportPDF = async () => {
     let toastId: string | undefined;
     try {
-      toastId = toast.loading('Compilando Dossier Mensual de Gestión A4...');
+      toastId = toast.loading('Generando Reporte Mensual A4...');
       const { jsPDF } = await import('jspdf');
       const autoTable = (await import('jspdf-autotable')).default;
       const html2canvas = (await import('html2canvas')).default;
@@ -507,26 +506,35 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
       const pageHeight = doc.internal.pageSize.getHeight();
 
       const primaryColor: [number, number, number] = [15, 23, 42];
-      const accentColor: [number, number, number] = [37, 99, 235];
+      const accentBarColor: [number, number, number] = [245, 158, 11];
+      const sectionColor: [number, number, number] = [15, 23, 42];
       const textDark: [number, number, number] = [30, 41, 59];
       const textGray: [number, number, number] = [100, 116, 139];
+
+      const proData = getSavedProfessionalData();
+      const effectiveSignature = proData.signature || personalInfo.signature || null;
+      const effectiveStamp = proData.stamp || personalInfo.stamp || null;
+      const effectiveLicense = proData.license || personalInfo.license || personalInfo.matricula || 'Vigente';
 
       // --- PORTADA INSTITUCIONAL ---
       doc.setFillColor(...primaryColor);
       doc.rect(0, 0, pageWidth, 55, 'F');
-      doc.setFillColor(...accentColor);
-      doc.rect(0, 55, pageWidth, 5, 'F');
+      doc.setFillColor(...accentBarColor);
+      doc.rect(0, 55, pageWidth, 4, 'F');
 
       doc.setTextColor(255, 255, 255);
-      doc.setFontSize(20);
+      doc.setFontSize(19);
       doc.setFont('helvetica', 'bold');
-      doc.text('DOSSIER EJECUTIVO DE GESTIÓN H&S', 15, 26);
+      doc.text('REPORTE MENSUAL DE GESTIÓN H&S', 15, 25);
 
-      doc.setFontSize(10.5);
-      doc.setFont('helvetica', 'normal');
-      doc.text('INFORME DE HIGIENE, SEGURIDAD Y MEDIO AMBIENTE LABORAL', 15, 36);
       doc.setFontSize(10);
-      doc.text(`PERÍODO EVALUADO: ${monthName.toUpperCase()}`, 15, 46);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(203, 213, 225);
+      doc.text('INFORME DE HIGIENE, SEGURIDAD Y MEDIO AMBIENTE LABORAL', 15, 35);
+      doc.setFontSize(9.5);
+      doc.setTextColor(245, 158, 11);
+      doc.setFont('helvetica', 'bold');
+      doc.text(`PERÍODO EVALUADO: ${monthName.toUpperCase()}`, 15, 45);
 
       if (companyLogo && (companyLogo.startsWith('data:image/') || companyLogo.startsWith('http'))) {
         try {
@@ -539,35 +547,35 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
       // --- CAJA DE DATOS DE EMPRESA Y PROFESIONAL ---
       doc.setFillColor(248, 250, 252);
       doc.setDrawColor(226, 232, 240);
-      doc.roundedRect(15, 67, pageWidth - 30, 30, 3, 3, 'FD');
+      doc.roundedRect(15, 66, pageWidth - 30, 30, 2, 2, 'FD');
 
       doc.setTextColor(...textDark);
-      doc.setFontSize(9.5);
+      doc.setFontSize(9);
       doc.setFont('helvetica', 'bold');
-      doc.text('EMPRESA / COMITENTE:', 20, 76);
-      doc.text('PROFESIONAL ACTUANTE:', 20, 84);
-      doc.text('MATRÍCULA / CUIT:', 20, 92);
+      doc.text('EMPRESA / COMITENTE:', 20, 75);
+      doc.text('PROFESIONAL ACTUANTE:', 20, 83);
+      doc.text('MATRÍCULA / CUIT:', 20, 91);
 
       doc.setFont('helvetica', 'normal');
-      doc.text(companyDisplayName, 74, 76);
-      doc.text(profDisplayName, 74, 84);
+      doc.text(companyDisplayName, 74, 75);
+      doc.text(profDisplayName, 74, 83);
       doc.text(
-        `Mat. ${personalInfo.license || personalInfo.matricula || 'Vigente'} — CUIT: ${
+        `Mat. ${effectiveLicense} — CUIT: ${
           activeCompany?.cuit || personalInfo.cuit || 'S/D'
         }`,
         74,
-        92
+        91
       );
-      doc.text(`Emisión: ${new Date().toLocaleDateString('es-AR')}`, pageWidth - 65, 76);
-      doc.text(`Cumplimiento: ${complianceScore}%`, pageWidth - 65, 84);
+      doc.text(`Emisión: ${new Date().toLocaleDateString('es-AR')}`, pageWidth - 65, 75);
+      doc.text(`Cumplimiento: ${complianceScore}%`, pageWidth - 65, 83);
 
       // --- 1. RESUMEN EJECUTIVO ---
-      let currentY = 107;
+      let currentY = 106;
       if (includedSections.summary) {
-        doc.setFontSize(12.5);
+        doc.setFontSize(12);
         doc.setFont('helvetica', 'bold');
-        doc.setTextColor(...accentColor);
-        doc.text('1. Resumen Ejecutivo de Gestión Preventiva', 15, currentY);
+        doc.setTextColor(...sectionColor);
+        doc.text('1. Resumen de Gestión Preventiva', 15, currentY);
 
         const mainFocus =
           chartData.length > 0
@@ -611,9 +619,9 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
         currentY = 20;
       }
 
-      doc.setFontSize(12.5);
+      doc.setFontSize(12);
       doc.setFont('helvetica', 'bold');
-      doc.setTextColor(...accentColor);
+      doc.setTextColor(...sectionColor);
       doc.text('2. Desglose de Indicadores y Actuaciones Técnicas', 15, currentY);
 
       const tableData: string[][] = [];
@@ -711,8 +719,8 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
         alternateRowStyles: { fillColor: [248, 250, 252] },
         styles: { fontSize: 9, cellPadding: 4.5 },
         columnStyles: {
-          0: { fontStyle: 'bold', cellWidth: 68, textColor: [30, 41, 59] },
-          1: { cellWidth: 34, textColor: [37, 99, 235], fontStyle: 'bold' }
+          0: { fontStyle: 'bold', cellWidth: 68, textColor: [15, 23, 42] },
+          1: { cellWidth: 34, textColor: [15, 23, 42], fontStyle: 'bold' }
         }
       });
 
@@ -731,7 +739,7 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
 
       doc.setFontSize(12);
       doc.setFont('helvetica', 'bold');
-      doc.setTextColor(...accentColor);
+      doc.setTextColor(...sectionColor);
       doc.text('3. Dictamen, Conclusiones y Recomendaciones del Especialista', 15, notesY);
 
       doc.setFontSize(9);
@@ -759,16 +767,16 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
       doc.setTextColor(...textGray);
       doc.text(`Conformidad ${companyDisplayName}`, 28, sigY + 10);
 
-      if (personalInfo.signature) {
+      if (effectiveSignature) {
         try {
-          doc.addImage(personalInfo.signature, 'PNG', 125, sigY - 21, 36, 18);
+          doc.addImage(effectiveSignature, 'PNG', 125, sigY - 21, 36, 18);
         } catch {
           // ignore
         }
       }
-      if (personalInfo.stamp) {
+      if (effectiveStamp) {
         try {
-          doc.addImage(personalInfo.stamp, 'PNG', 162, sigY - 21, 26, 18);
+          doc.addImage(effectiveStamp, 'PNG', 162, sigY - 21, 26, 18);
         } catch {
           // ignore
         }
@@ -781,7 +789,7 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(...textGray);
       doc.text(
-        `${profDisplayName} — Mat. ${personalInfo.license || personalInfo.matricula || 'Vigente'}`,
+        `${profDisplayName} — Mat. ${effectiveLicense}`,
         124,
         sigY + 10
       );
@@ -793,7 +801,7 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
         doc.setFontSize(8);
         doc.setTextColor(...textGray);
         doc.text(
-          `Dossier Ejecutivo H&S — ${companyDisplayName} (${monthName}) — Página ${i} de ${pageCount}`,
+          `Reporte Mensual H&S — ${companyDisplayName} (${monthName}) — Página ${i} de ${pageCount}`,
           pageWidth / 2,
           pageHeight - 10,
           { align: 'center' }
@@ -801,9 +809,9 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
       }
 
       doc.save(
-        `Dossier_Ejecutivo_HyS_${companyDisplayName.replace(/[^a-zA-Z0-9]/g, '_')}_${monthName.replace(/\s+/g, '_')}.pdf`
+        `Reporte_Mensual_HyS_${companyDisplayName.replace(/[^a-zA-Z0-9]/g, '_')}_${monthName.replace(/\s+/g, '_')}.pdf`
       );
-      toast.success('Dossier Ejecutivo PDF generado con éxito ✅', { id: toastId });
+      toast.success('Reporte Mensual PDF generado con éxito', { id: toastId });
     } catch (error) {
       console.error('Error exportando PDF:', error);
       toast.error('Error al compilar el dossier en PDF', { id: toastId });
@@ -838,9 +846,7 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
       value: metrics.ats.total + metrics.riskAssessments.total,
       sub: `${metrics.riskAssessments.highRisk} de riesgo alto/crítico`,
       route: '/ats',
-      color: '#10b981',
-      bg: 'rgba(16, 185, 129, 0.12)',
-      icon: <ShieldCheck size={20} color="#10b981" />
+      icon: <ShieldCheck size={17} />
     },
     {
       key: 'permits',
@@ -848,9 +854,7 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
       value: metrics.permits.total,
       sub: 'Altura, Caliente, Confinados, LOTO',
       route: '/work-permit',
-      color: '#2563eb',
-      bg: 'rgba(37, 99, 235, 0.12)',
-      icon: <FileSignature size={20} color="#2563eb" />
+      icon: <FileSignature size={17} />
     },
     {
       key: 'inspections',
@@ -858,9 +862,7 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
       value: metrics.inspections.total,
       sub: `${metrics.inspections.critical} con desvíos críticos`,
       route: '/checklists',
-      color: '#7c3aed',
-      bg: 'rgba(124, 58, 237, 0.12)',
-      icon: <ClipboardList size={20} color="#7c3aed" />
+      icon: <ClipboardList size={17} />
     },
     {
       key: 'srtProtocols',
@@ -868,9 +870,7 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
       value: metrics.srtProtocols.total,
       sub: 'PAT 900/15, Luz, Ruido, RGRL, Ergo',
       route: '/grounding',
-      color: '#0ea5e9',
-      bg: 'rgba(14, 165, 233, 0.12)',
-      icon: <Award size={20} color="#0ea5e9" />
+      icon: <Award size={17} />
     },
     {
       key: 'ppeAndAssets',
@@ -878,9 +878,7 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
       value: metrics.ppeAndAssets.total,
       sub: 'Res. 299/11 + Control de activos QR',
       route: '/ppe-tracker',
-      color: '#d97706',
-      bg: 'rgba(245, 158, 11, 0.12)',
-      icon: <HardHat size={20} color="#d97706" />
+      icon: <HardHat size={17} />
     },
     {
       key: 'talks',
@@ -888,9 +886,7 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
       value: metrics.talks.total,
       sub: `${metrics.talks.attendees} firmas registradas`,
       route: '/toolbox-talk',
-      color: '#0284c7',
-      bg: 'rgba(2, 132, 199, 0.12)',
-      icon: <Users size={20} color="#0284c7" />
+      icon: <Users size={17} />
     },
     {
       key: 'training',
@@ -898,9 +894,7 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
       value: metrics.training.total,
       sub: `${metrics.training.attendees} trabajadores formados`,
       route: '/training-management',
-      color: '#db2777',
-      bg: 'rgba(219, 39, 119, 0.12)',
-      icon: <Users size={20} color="#db2777" />
+      icon: <Users size={17} />
     },
     {
       key: 'capa',
@@ -908,9 +902,7 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
       value: metrics.capa.total,
       sub: `${metrics.capa.pending} pendientes / ${metrics.capa.completed} cerrados`,
       route: '/capa',
-      color: '#dc2626',
-      bg: 'rgba(239, 68, 68, 0.12)',
-      icon: <Wrench size={20} color="#dc2626" />
+      icon: <Wrench size={17} />
     },
     {
       key: 'drills',
@@ -918,9 +910,7 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
       value: metrics.drills.total,
       sub: 'Evacuación y tiempos de respuesta',
       route: '/drills',
-      color: '#0d9488',
-      bg: 'rgba(13, 148, 136, 0.12)',
-      icon: <Siren size={20} color="#0d9488" />
+      icon: <Siren size={17} />
     },
     {
       key: 'fireload',
@@ -928,19 +918,16 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
       value: metrics.fireload.total,
       sub: 'Estudios de potencial extintor',
       route: '/fire-load',
-      color: '#ea580c',
-      bg: 'rgba(234, 88, 12, 0.12)',
-      icon: <Flame size={20} color="#ea580c" />
+      icon: <Flame size={17} />
     },
     {
       key: 'accidents',
       label: 'Siniestralidad e Incidentes',
       value: metrics.accidents.total,
-      sub: metrics.accidents.total === 0 ? 'Período sin accidentes ✓' : 'Eventos investigados',
+      sub: metrics.accidents.total === 0 ? 'Período sin accidentes' : 'Eventos investigados',
       route: '/accident-history',
-      color: metrics.accidents.total === 0 ? '#059669' : '#e11d48',
-      bg: metrics.accidents.total === 0 ? 'rgba(16, 185, 129, 0.12)' : 'rgba(225, 29, 72, 0.12)',
-      icon: <AlertCircle size={20} color={metrics.accidents.total === 0 ? '#059669' : '#e11d48'} />
+      valueColor: metrics.accidents.total === 0 ? '#16A34A' : '#DC2626',
+      icon: <AlertCircle size={17} />
     }
   ];
 
@@ -948,36 +935,55 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
     <div
       className="container max-w-6xl mx-auto px-3 sm:px-6 animate-fade-in"
       style={{
-        paddingTop: '7.25rem',
+        paddingTop: '6.5rem',
         paddingBottom: '6.5rem',
         margin: '0 auto',
         width: '100%'
       }}
     >
-      {/* Premium Header */}
-      <div className="mb-5 sm:mb-6">
-        <PremiumHeader
-          title="Reporte Mensual y Dossier Ejecutivo"
-          subtitle="Compilador 1-Click de gestión preventiva, protocolos SRT y estadísticas para Gerencia, Clientes y Auditorías ART."
-          icon={<TrendingUp className="w-7 h-7" />}
-          gradient="linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #2563eb 100%)"
-          badge={activeCompany ? activeCompany.name : 'Dossier Ejecutivo A4'}
-        />
-      </div>
+      {/* Encabezado Industrial Técnico */}
+      <ModuleHeader
+        breadcrumbs={[
+          { label: 'Inicio', to: '/' },
+          { label: 'Reporte Mensual' }
+        ]}
+        title="Reporte Mensual"
+        subtitle="Informe mensual de gestión preventiva, protocolos SRT e indicadores listo para entregar a clientes o auditorías ART."
+        action={
+          <button
+            type="button"
+            onClick={handleExportPDF}
+            disabled={loading}
+            className="rounded-lg text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors"
+            style={{
+              marginBottom: 0,
+              boxShadow: 'none',
+              padding: '0.62rem 1.05rem',
+              backgroundColor: '#F59E0B',
+              color: '#0B0D10',
+              border: '1px solid #D97706',
+              cursor: loading ? 'wait' : 'pointer',
+              opacity: loading ? 0.7 : 1
+            }}
+          >
+            <Download size={16} /> Exportar PDF
+          </button>
+        }
+      />
 
       {/* Barra de Control de Período y Exportación */}
       <div
-        className="rounded-3xl p-4 sm:p-5 mb-6 shadow-sm flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4"
+        className="rounded-lg p-3.5 sm:p-4 mb-5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3"
         style={{
           backgroundColor: 'var(--color-surface)',
           border: '1px solid var(--color-border)'
         }}
       >
         {/* Selector de Alcance + Mes */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-wrap">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-wrap">
           {/* Tabs Mes / Año / Todo */}
           <div
-            className="grid grid-cols-3 gap-1 p-1 rounded-2xl"
+            className="grid grid-cols-3 gap-1 p-1 rounded-lg"
             style={{
               backgroundColor: 'var(--color-background)',
               border: '1px solid var(--color-border)'
@@ -994,14 +1000,15 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
                   key={tab.id}
                   type="button"
                   onClick={() => setReportScope(tab.id as ReportScope)}
+                  className="rounded-md transition-colors"
                   style={{
                     marginBottom: 0,
-                    padding: '0.45rem 0.75rem',
-                    borderRadius: '0.75rem',
-                    backgroundColor: active ? '#4f46e5' : 'transparent',
-                    color: active ? '#ffffff' : 'var(--color-text)',
+                    boxShadow: 'none',
+                    padding: '0.42rem 0.75rem',
+                    backgroundColor: active ? '#F59E0B' : 'transparent',
+                    color: active ? '#0B0D10' : 'var(--color-text-light)',
                     border: 'none',
-                    fontWeight: 800,
+                    fontWeight: 700,
                     fontSize: '0.76rem',
                     cursor: 'pointer'
                   }}
@@ -1015,7 +1022,7 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
           {/* Navegador de Mes */}
           {reportScope === 'month' && (
             <div
-              className="flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-2xl"
+              className="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg"
               style={{
                 backgroundColor: 'var(--color-background)',
                 border: '1px solid var(--color-border)'
@@ -1025,11 +1032,13 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
                 type="button"
                 onClick={() => setMonthOffset((p) => p - 1)}
                 title="Mes anterior"
+                className="rounded-md"
                 style={{
                   marginBottom: 0,
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: '10px',
+                  boxShadow: 'none',
+                  padding: 0,
+                  width: '30px',
+                  height: '30px',
                   backgroundColor: 'var(--color-surface)',
                   color: 'var(--color-text)',
                   border: '1px solid var(--color-border)',
@@ -1039,13 +1048,13 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
                   cursor: 'pointer'
                 }}
               >
-                <ChevronLeft size={16} />
+                <ChevronLeft size={15} />
               </button>
 
               <div className="flex items-center gap-1.5 px-2.5 min-w-[145px] justify-center">
-                <Calendar size={14} color="#4f46e5" />
+                <Calendar size={14} style={{ color: 'var(--color-text-light)' }} />
                 <span
-                  className="text-xs sm:text-sm font-black capitalize"
+                  className="text-xs sm:text-sm font-bold capitalize"
                   style={{ color: 'var(--color-text)' }}
                 >
                   {monthName}
@@ -1057,11 +1066,13 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
                 onClick={() => setMonthOffset((p) => p + 1)}
                 disabled={monthOffset >= 0}
                 title="Mes siguiente"
+                className="rounded-md"
                 style={{
                   marginBottom: 0,
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: '10px',
+                  boxShadow: 'none',
+                  padding: 0,
+                  width: '30px',
+                  height: '30px',
                   backgroundColor: 'var(--color-surface)',
                   color: 'var(--color-text)',
                   border: '1px solid var(--color-border)',
@@ -1072,7 +1083,7 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
                   opacity: monthOffset >= 0 ? 0.35 : 1
                 }}
               >
-                <ChevronRight size={16} />
+                <ChevronRight size={15} />
               </button>
 
               {monthOffset !== 0 && (
@@ -1080,14 +1091,15 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
                   type="button"
                   onClick={() => setMonthOffset(0)}
                   title="Volver al mes actual"
+                  className="rounded-md"
                   style={{
                     marginBottom: 0,
-                    padding: '0.35rem 0.6rem',
-                    borderRadius: '9px',
-                    backgroundColor: 'rgba(79, 70, 229, 0.12)',
-                    color: '#4f46e5',
-                    border: 'none',
-                    fontWeight: 800,
+                    boxShadow: 'none',
+                    padding: '0.32rem 0.6rem',
+                    backgroundColor: 'var(--color-surface)',
+                    color: 'var(--color-text)',
+                    border: '1px solid var(--color-border)',
+                    fontWeight: 700,
                     fontSize: '0.7rem',
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -1102,20 +1114,21 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
           )}
         </div>
 
-        {/* Botones de Acción Ejecutiva */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 lg:flex items-center gap-2.5">
+        {/* Acciones Secundarias */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 lg:flex items-center gap-2">
           <button
             type="button"
             onClick={() => setShowPreview((p) => !p)}
+            className="rounded-lg transition-colors"
             style={{
               marginBottom: 0,
-              padding: '0.7rem 0.95rem',
-              borderRadius: '0.9rem',
-              backgroundColor: showPreview ? 'rgba(79, 70, 229, 0.12)' : 'var(--color-background)',
-              color: showPreview ? '#4f46e5' : 'var(--color-text)',
-              border: `1px solid ${showPreview ? '#4f46e5' : 'var(--color-border)'}`,
-              fontWeight: 800,
-              fontSize: '0.8rem',
+              boxShadow: 'none',
+              padding: '0.55rem 0.85rem',
+              backgroundColor: showPreview ? 'rgba(245, 158, 11, 0.12)' : 'var(--color-background)',
+              color: showPreview ? '#B45309' : 'var(--color-text)',
+              border: `1px solid ${showPreview ? '#F59E0B' : 'var(--color-border)'}`,
+              fontWeight: 700,
+              fontSize: '0.78rem',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -1129,15 +1142,16 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
           <button
             type="button"
             onClick={handleExportCSV}
+            className="rounded-lg transition-colors"
             style={{
               marginBottom: 0,
-              padding: '0.7rem 0.95rem',
-              borderRadius: '0.9rem',
+              boxShadow: 'none',
+              padding: '0.55rem 0.85rem',
               backgroundColor: 'var(--color-background)',
               color: 'var(--color-text)',
               border: '1px solid var(--color-border)',
-              fontWeight: 800,
-              fontSize: '0.8rem',
+              fontWeight: 700,
+              fontSize: '0.78rem',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -1145,21 +1159,22 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
               cursor: 'pointer'
             }}
           >
-            <FileSpreadsheet size={15} color="#059669" /> Exportar CSV
+            <FileSpreadsheet size={15} /> Exportar CSV
           </button>
 
           <button
             type="button"
             onClick={handleShareWhatsApp}
+            className="rounded-lg transition-colors"
             style={{
               marginBottom: 0,
-              padding: '0.7rem 0.95rem',
-              borderRadius: '0.9rem',
-              backgroundColor: 'rgba(16, 185, 129, 0.12)',
-              color: '#059669',
-              border: '1px solid rgba(16, 185, 129, 0.35)',
-              fontWeight: 800,
-              fontSize: '0.8rem',
+              boxShadow: 'none',
+              padding: '0.55rem 0.85rem',
+              backgroundColor: 'var(--color-background)',
+              color: 'var(--color-text)',
+              border: '1px solid var(--color-border)',
+              fontWeight: 700,
+              fontSize: '0.78rem',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -1169,202 +1184,157 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
           >
             <Share2 size={15} /> WhatsApp
           </button>
-
-          <button
-            type="button"
-            onClick={handleExportPDF}
-            disabled={loading}
-            className="sm:col-span-3 lg:col-auto"
-            style={{
-              marginBottom: 0,
-              padding: '0.75rem 1.2rem',
-              borderRadius: '0.95rem',
-              background: 'linear-gradient(135deg, #2563eb 0%, #4f46e5 100%)',
-              color: '#ffffff',
-              border: 'none',
-              fontWeight: 900,
-              fontSize: '0.85rem',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.45rem',
-              cursor: loading ? 'wait' : 'pointer',
-              boxShadow: '0 6px 18px rgba(37, 99, 235, 0.3)'
-            }}
-          >
-            <Download size={16} /> Compilar Dossier PDF
-          </button>
         </div>
       </div>
 
-      {/* 4 KPIs Ejecutivos Superiores */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+      {/* 4 KPIs Uniformes */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
         <div
-          className="rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3"
+          className="rounded-lg p-4"
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid var(--color-border)'
           }}
         >
-          <div className="min-w-0">
-            <p
-              className="text-[11px] font-bold uppercase tracking-wider m-0"
+          <div className="flex items-center gap-1.5 mb-1.5">
+            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: '#64748B' }} />
+            <span
+              className="font-mono text-[10px] font-bold uppercase tracking-wider truncate"
               style={{ color: 'var(--color-text-light)' }}
             >
               Actuaciones Técnicas
-            </p>
-            <p className="text-xl sm:text-2xl font-black m-0 mt-1" style={{ color: '#2563eb' }}>
-              {totalActions}
-            </p>
-            <span className="text-[11px] block mt-0.5 capitalize truncate" style={{ color: 'var(--color-text-light)' }}>
-              {monthName}
             </span>
           </div>
-          <div
-            className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
-            style={{ backgroundColor: 'rgba(37, 99, 235, 0.12)', color: '#2563eb' }}
-          >
-            <TrendingUp className="w-5 h-5" />
-          </div>
+          <p className="text-2xl font-black m-0" style={{ color: 'var(--color-text)' }}>
+            {totalActions}
+          </p>
+          <span className="text-xs block mt-1 capitalize truncate" style={{ color: 'var(--color-text-light)' }}>
+            {monthName}
+          </span>
         </div>
 
         <div
-          className="rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3"
+          className="rounded-lg p-4"
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid var(--color-border)'
           }}
         >
-          <div className="min-w-0">
-            <p
-              className="text-[11px] font-bold uppercase tracking-wider m-0"
+          <div className="flex items-center gap-1.5 mb-1.5">
+            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: '#16A34A' }} />
+            <span
+              className="font-mono text-[10px] font-bold uppercase tracking-wider truncate"
               style={{ color: 'var(--color-text-light)' }}
             >
               Cumplimiento H&S
-            </p>
-            <p className="text-xl sm:text-2xl font-black m-0 mt-1" style={{ color: '#059669' }}>
-              {complianceScore}%
-            </p>
-            <span className="text-[11px] block mt-0.5 truncate" style={{ color: 'var(--color-text-light)' }}>
-              {metrics.capa.pending} CAPAs en curso
             </span>
           </div>
-          <div
-            className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
-            style={{ backgroundColor: 'rgba(16, 185, 129, 0.12)', color: '#059669' }}
-          >
-            <ShieldCheck className="w-5 h-5" />
-          </div>
+          <p className="text-2xl font-black m-0" style={{ color: '#16A34A' }}>
+            {complianceScore}%
+          </p>
+          <span className="text-xs block mt-1 truncate" style={{ color: 'var(--color-text-light)' }}>
+            {metrics.capa.pending} CAPAs en curso
+          </span>
         </div>
 
         <div
-          className="rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3"
+          className="rounded-lg p-4"
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid var(--color-border)'
           }}
         >
-          <div className="min-w-0">
-            <p
-              className="text-[11px] font-bold uppercase tracking-wider m-0"
+          <div className="flex items-center gap-1.5 mb-1.5">
+            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: '#F59E0B' }} />
+            <span
+              className="font-mono text-[10px] font-bold uppercase tracking-wider truncate"
               style={{ color: 'var(--color-text-light)' }}
             >
               Personal Capacitado
-            </p>
-            <p className="text-xl sm:text-2xl font-black m-0 mt-1" style={{ color: '#7c3aed' }}>
-              {totalTrainedWorkers}
-            </p>
-            <span className="text-[11px] block mt-0.5 truncate" style={{ color: 'var(--color-text-light)' }}>
-              {metrics.training.total + metrics.talks.total} sesiones dictadas
             </span>
           </div>
-          <div
-            className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
-            style={{ backgroundColor: 'rgba(124, 58, 237, 0.12)', color: '#7c3aed' }}
-          >
-            <Users className="w-5 h-5" />
-          </div>
+          <p className="text-2xl font-black m-0" style={{ color: 'var(--color-text)' }}>
+            {totalTrainedWorkers}
+          </p>
+          <span className="text-xs block mt-1 truncate" style={{ color: 'var(--color-text-light)' }}>
+            {metrics.training.total + metrics.talks.total} sesiones dictadas
+          </span>
         </div>
 
         <div
-          className="rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3"
+          className="rounded-lg p-4"
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid var(--color-border)'
           }}
         >
-          <div className="min-w-0">
-            <p
-              className="text-[11px] font-bold uppercase tracking-wider m-0"
+          <div className="flex items-center gap-1.5 mb-1.5">
+            <span
+              className="w-2 h-2 rounded-full shrink-0"
+              style={{ backgroundColor: metrics.accidents.total === 0 ? '#16A34A' : '#DC2626' }}
+            />
+            <span
+              className="font-mono text-[10px] font-bold uppercase tracking-wider truncate"
               style={{ color: 'var(--color-text-light)' }}
             >
               Siniestralidad
-            </p>
-            <p
-              className="text-lg sm:text-xl font-black m-0 mt-1 truncate"
-              style={{ color: metrics.accidents.total === 0 ? '#059669' : '#dc2626' }}
-            >
-              {metrics.accidents.total === 0 ? '0 Accidentes ✓' : `${metrics.accidents.total} Eventos`}
-            </p>
-            <span className="text-[11px] block mt-0.5 truncate" style={{ color: 'var(--color-text-light)' }}>
-              {metrics.accidents.total === 0 ? 'Período Seguro' : 'Con investigación'}
             </span>
           </div>
-          <div
-            className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
-            style={{
-              backgroundColor:
-                metrics.accidents.total === 0
-                  ? 'rgba(16, 185, 129, 0.12)'
-                  : 'rgba(239, 68, 68, 0.12)',
-              color: metrics.accidents.total === 0 ? '#059669' : '#dc2626'
-            }}
+          <p
+            className="text-xl sm:text-2xl font-black m-0 truncate"
+            style={{ color: metrics.accidents.total === 0 ? '#16A34A' : '#DC2626' }}
           >
-            <CheckCircle2 className="w-5 h-5" />
-          </div>
+            {metrics.accidents.total === 0 ? '0 Accidentes' : `${metrics.accidents.total} Eventos`}
+          </p>
+          <span className="text-xs block mt-1 truncate" style={{ color: 'var(--color-text-light)' }}>
+            {metrics.accidents.total === 0 ? 'Período sin siniestros' : 'Con investigación'}
+          </span>
         </div>
       </div>
 
-      {/* Vista Previa en Vivo del Dossier A4 (Desplegable) */}
+      {/* Vista Previa en Vivo del Reporte A4 (Desplegable) */}
       {showPreview && (
         <div
-          className="rounded-3xl p-4 sm:p-6 mb-6 shadow-md"
+          className="rounded-lg p-4 sm:p-5 mb-5"
           style={{
             backgroundColor: 'var(--color-surface)',
-            border: '2px solid rgba(79, 70, 229, 0.35)'
+            border: '1px solid var(--color-border)'
           }}
         >
           <div className="flex items-center justify-between gap-2 mb-4 flex-wrap">
             <div className="flex items-center gap-2">
-              <FileText size={18} color="#4f46e5" />
-              <span className="text-sm font-black" style={{ color: 'var(--color-text)' }}>
-                Vista Previa de Portada y Estructura del Dossier A4
+              <FileText size={16} style={{ color: 'var(--color-text-light)' }} />
+              <span className="text-sm font-bold" style={{ color: 'var(--color-text)' }}>
+                Vista Previa de Portada A4
               </span>
             </div>
             <span
-              className="text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full"
-              style={{ backgroundColor: 'rgba(79, 70, 229, 0.12)', color: '#4f46e5' }}
+              className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded"
+              style={{
+                backgroundColor: 'var(--color-background)',
+                color: 'var(--color-text-light)',
+                border: '1px solid var(--color-border)'
+              }}
             >
-              Simulación A4 en Tiempo Real
+              SIMULACIÓN A4 · LEY 19.587
             </span>
           </div>
 
           <div
-            className="rounded-2xl overflow-hidden mx-auto"
+            className="rounded-lg overflow-hidden mx-auto"
             style={{
               maxWidth: '780px',
               backgroundColor: '#ffffff',
               color: '#0f172a',
-              border: '1px solid #cbd5e1',
-              boxShadow: '0 12px 30px rgba(15, 23, 42, 0.12)'
+              border: '1px solid #cbd5e1'
             }}
           >
             {/* Cabecera Institucional A4 */}
             <div
               style={{
-                background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
-                borderBottom: '4px solid #2563eb',
-                padding: '1.25rem 1.5rem',
+                backgroundColor: '#0F172A',
+                borderBottom: '4px solid #F59E0B',
+                padding: '1.15rem 1.4rem',
                 color: '#ffffff',
                 display: 'flex',
                 alignItems: 'center',
@@ -1374,27 +1344,39 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
               }}
             >
               <div>
-                <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#93c5fd', letterSpacing: '0.08em' }}>
-                  INFORME EJECUTIVO DE HIGIENE Y SEGURIDAD LABORAL
+                <div
+                  className="font-mono"
+                  style={{ fontSize: '0.68rem', fontWeight: 700, color: '#F59E0B', letterSpacing: '0.06em' }}
+                >
+                  INFORME DE HIGIENE Y SEGURIDAD LABORAL
                 </div>
-                <div style={{ fontSize: '1.15rem', fontWeight: 900, marginTop: '0.2rem' }}>
-                  DOSSIER DE GESTIÓN H&S — {monthName.toUpperCase()}
+                <div style={{ fontSize: '1.1rem', fontWeight: 800, marginTop: '0.2rem' }}>
+                  REPORTE MENSUAL H&S — {monthName.toUpperCase()}
                 </div>
               </div>
               {companyLogo ? (
                 <img
                   src={companyLogo}
                   alt="Logo"
-                  style={{ maxHeight: '42px', maxWidth: '110px', objectFit: 'contain', backgroundColor: '#fff', padding: '4px', borderRadius: '6px' }}
+                  style={{
+                    maxHeight: '40px',
+                    maxWidth: '110px',
+                    objectFit: 'contain',
+                    backgroundColor: '#fff',
+                    padding: '4px',
+                    borderRadius: '4px'
+                  }}
                 />
               ) : (
                 <span
+                  className="font-mono"
                   style={{
                     fontSize: '0.7rem',
-                    fontWeight: 800,
-                    padding: '0.3rem 0.65rem',
-                    borderRadius: '6px',
-                    backgroundColor: 'rgba(255,255,255,0.12)'
+                    fontWeight: 700,
+                    padding: '0.28rem 0.6rem',
+                    borderRadius: '4px',
+                    backgroundColor: 'rgba(255,255,255,0.1)',
+                    border: '1px solid rgba(255,255,255,0.18)'
                   }}
                 >
                   {companyDisplayName}
@@ -1402,35 +1384,44 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
               )}
             </div>
 
-            <div className="p-4 sm:p-6 space-y-4">
+            <div className="p-4 sm:p-5 space-y-3.5">
               <div
-                className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 p-3 rounded-xl text-xs"
+                className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 p-3 rounded-md text-xs"
                 style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0' }}
               >
                 <div>
-                  <span style={{ color: '#64748b', fontWeight: 700, display: 'block', fontSize: '0.68rem' }}>
+                  <span
+                    className="font-mono"
+                    style={{ color: '#64748b', fontWeight: 700, display: 'block', fontSize: '0.65rem' }}
+                  >
                     COMITENTE / EMPRESA
                   </span>
                   <strong style={{ color: '#0f172a' }}>{companyDisplayName}</strong>
                 </div>
                 <div>
-                  <span style={{ color: '#64748b', fontWeight: 700, display: 'block', fontSize: '0.68rem' }}>
+                  <span
+                    className="font-mono"
+                    style={{ color: '#64748b', fontWeight: 700, display: 'block', fontSize: '0.65rem' }}
+                  >
                     PROFESIONAL RESPONSABLE
                   </span>
                   <strong style={{ color: '#0f172a' }}>{profDisplayName}</strong>
                 </div>
                 <div>
-                  <span style={{ color: '#64748b', fontWeight: 700, display: 'block', fontSize: '0.68rem' }}>
+                  <span
+                    className="font-mono"
+                    style={{ color: '#64748b', fontWeight: 700, display: 'block', fontSize: '0.65rem' }}
+                  >
                     ACTUACIONES / CUMPLIMIENTO
                   </span>
-                  <strong style={{ color: '#2563eb' }}>
+                  <strong style={{ color: '#0f172a' }}>
                     {totalActions} registros ({complianceScore}%)
                   </strong>
                 </div>
               </div>
 
               <div className="text-xs leading-relaxed" style={{ color: '#334155' }}>
-                <strong style={{ color: '#1d4ed8', display: 'block', marginBottom: '0.25rem' }}>
+                <strong style={{ color: '#0f172a', display: 'block', marginBottom: '0.25rem' }}>
                   Dictamen / Observaciones incluidas:
                 </strong>
                 {customNotes.trim() ||
@@ -1441,28 +1432,32 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
         </div>
       )}
 
-      {/* Selector de Bloques del Informe Ejecutivo */}
+      {/* Selector de Bloques del Informe */}
       <div
-        className="rounded-3xl p-4 sm:p-6 mb-6 shadow-sm"
+        className="rounded-lg p-4 sm:p-5 mb-5"
         style={{
           backgroundColor: 'var(--color-surface)',
           border: '1px solid var(--color-border)'
         }}
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-4">
           <div className="flex items-center gap-2.5">
             <div
-              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-              style={{ backgroundColor: 'rgba(245, 158, 11, 0.14)', color: '#d97706' }}
+              className="w-8 h-8 rounded-md flex items-center justify-center shrink-0"
+              style={{
+                backgroundColor: 'var(--color-background)',
+                border: '1px solid var(--color-border)',
+                color: 'var(--color-text-light)'
+              }}
             >
-              
+              <FileCheck2 size={16} />
             </div>
             <div>
-              <h2 className="text-sm sm:text-base font-black m-0" style={{ color: 'var(--color-text)' }}>
-                Bloques a Incluir en el Dossier PDF
+              <h2 className="text-sm font-bold m-0" style={{ color: 'var(--color-text)' }}>
+                Bloques a incluir en el PDF
               </h2>
               <p className="text-xs m-0" style={{ color: 'var(--color-text-light)' }}>
-                Marcá o desmarcá qué capítulos se imprimirán en la tabla técnica del informe A4
+                Seleccioná los capítulos que se imprimirán en la tabla técnica del reporte A4
               </p>
             </div>
           </div>
@@ -1471,31 +1466,33 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
             <button
               type="button"
               onClick={() => selectAllSections(true)}
+              className="rounded-md"
               style={{
                 marginBottom: 0,
-                padding: '0.4rem 0.75rem',
-                borderRadius: '0.7rem',
-                backgroundColor: 'rgba(37, 99, 235, 0.1)',
-                color: '#2563eb',
-                border: '1px solid rgba(37, 99, 235, 0.25)',
-                fontWeight: 800,
+                boxShadow: 'none',
+                padding: '0.38rem 0.7rem',
+                backgroundColor: 'var(--color-background)',
+                color: 'var(--color-text)',
+                border: '1px solid var(--color-border)',
+                fontWeight: 700,
                 fontSize: '0.72rem',
                 cursor: 'pointer'
               }}
             >
-              Marcar Todos
+              Marcar todos
             </button>
             <button
               type="button"
               onClick={() => selectAllSections(false)}
+              className="rounded-md"
               style={{
                 marginBottom: 0,
-                padding: '0.4rem 0.75rem',
-                borderRadius: '0.7rem',
+                boxShadow: 'none',
+                padding: '0.38rem 0.7rem',
                 backgroundColor: 'var(--color-background)',
                 color: 'var(--color-text-light)',
                 border: '1px solid var(--color-border)',
-                fontWeight: 700,
+                fontWeight: 600,
                 fontSize: '0.72rem',
                 cursor: 'pointer'
               }}
@@ -1505,9 +1502,9 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
           {[
-            { key: 'summary', label: 'Resumen Ejecutivo', count: null },
+            { key: 'summary', label: 'Resumen', count: null },
             { key: 'ats', label: 'ATS / IPERC', count: metrics.ats.total + metrics.riskAssessments.total },
             { key: 'permits', label: 'Permisos PTAR', count: metrics.permits.total },
             { key: 'inspections', label: 'Checklists / STOP', count: metrics.inspections.total },
@@ -1526,15 +1523,16 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
                 key={block.key}
                 type="button"
                 onClick={() => toggleSection(block.key as keyof IncludedSectionsState)}
+                className="rounded-lg transition-colors"
                 style={{
                   marginBottom: 0,
-                  padding: '0.65rem 0.75rem',
-                  borderRadius: '0.9rem',
+                  boxShadow: 'none',
+                  padding: '0.58rem 0.7rem',
                   backgroundColor: isChecked
-                    ? 'rgba(37, 99, 235, 0.09)'
+                    ? 'rgba(245, 158, 11, 0.09)'
                     : 'var(--color-background)',
-                  border: `1.5px solid ${isChecked ? '#2563eb' : 'var(--color-border)'}`,
-                  color: isChecked ? '#2563eb' : 'var(--color-text-light)',
+                  border: `1px solid ${isChecked ? '#F59E0B' : 'var(--color-border)'}`,
+                  color: isChecked ? '#D97706' : 'var(--color-text-light)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
@@ -1543,10 +1541,10 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
                   textAlign: 'left'
                 }}
               >
-                <div className="flex items-center gap-2 min-w-0">
-                  {isChecked ? <CheckSquare size={15} /> : <Square size={15} />}
+                <div className="flex items-center gap-1.5 min-w-0">
+                  {isChecked ? <CheckSquare size={14} className="shrink-0" /> : <Square size={14} className="shrink-0" />}
                   <span
-                    className="text-xs font-extrabold truncate"
+                    className="text-xs font-bold truncate"
                     style={{ color: isChecked ? 'var(--color-text)' : 'var(--color-text-light)' }}
                   >
                     {block.label}
@@ -1554,10 +1552,11 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
                 </div>
                 {block.count !== null && (
                   <span
-                    className="text-[10px] font-black px-1.5 py-0.5 rounded-md shrink-0"
+                    className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0"
                     style={{
-                      backgroundColor: isChecked ? '#2563eb' : 'var(--color-surface)',
-                      color: isChecked ? '#ffffff' : 'var(--color-text-light)'
+                      backgroundColor: isChecked ? '#F59E0B' : 'var(--color-surface)',
+                      color: isChecked ? '#0B0D10' : 'var(--color-text-light)',
+                      border: isChecked ? 'none' : '1px solid var(--color-border)'
                     }}
                   >
                     {block.count}
@@ -1569,77 +1568,76 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
         </div>
       </div>
 
-      {/* Resumen Gráfico + Distribución */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 mb-6">
-        {/* Tarjeta Resumen Principal */}
+      {/* Balance Operativo + Distribución */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-5">
+        {/* Tarjeta Balance Operativo (Grafito Mate) */}
         <div
-          className="lg:col-span-5 rounded-3xl p-5 sm:p-6 shadow-md flex flex-col justify-between"
+          className="lg:col-span-5 rounded-lg p-5 flex flex-col justify-between"
           style={{
-            background: 'linear-gradient(145deg, #1e1b4b 0%, #1d4ed8 100%)',
-            color: '#ffffff'
+            backgroundColor: '#0F172A',
+            border: '1px solid #232830',
+            borderTop: '3px solid #F59E0B',
+            color: '#F8FAFC'
           }}
         >
           <div>
-            <div className="flex items-center justify-between gap-2 mb-3">
+            <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
               <span
+                className="font-mono text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded"
                 style={{
-                  padding: '0.3rem 0.75rem',
-                  borderRadius: '9999px',
-                  backgroundColor: 'rgba(255, 255, 255, 0.16)',
-                  fontSize: '0.7rem',
-                  fontWeight: 900,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.05em',
-                  color: '#ffffff'
+                  backgroundColor: 'rgba(245, 158, 11, 0.14)',
+                  color: '#F59E0B',
+                  border: '1px solid rgba(245, 158, 11, 0.3)'
                 }}
               >
-                ✦ Balance Operativo
+                BALANCE OPERATIVO
               </span>
               {activeCompany && (
-                <span className="text-xs font-bold flex items-center gap-1" style={{ color: '#bfdbfe' }}>
+                <span className="text-xs font-semibold flex items-center gap-1" style={{ color: '#94A3B8' }}>
                   <Building2 size={13} /> {activeCompany.name}
                 </span>
               )}
             </div>
 
             <div className="flex items-baseline gap-2.5 my-2">
-              <span style={{ fontSize: '3.2rem', fontWeight: 900, lineHeight: 1, color: '#ffffff' }}>
+              <span style={{ fontSize: '3rem', fontWeight: 900, lineHeight: 1, color: '#F8FAFC' }}>
                 {totalActions}
               </span>
-              <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#bfdbfe' }}>
+              <span style={{ fontSize: '0.88rem', fontWeight: 600, color: '#94A3B8' }}>
                 registros auditables
               </span>
             </div>
 
-            <p style={{ fontSize: '0.82rem', color: 'rgba(255,255,255,0.88)', lineHeight: 1.5, margin: '0.5rem 0 1rem' }}>
+            <p style={{ fontSize: '0.82rem', color: '#CBD5E1', lineHeight: 1.5, margin: '0.5rem 0 1rem' }}>
               {totalActions > 0
-                ? `Volumen documentado durante ${monthName}. Podés compilar el Dossier PDF oficial con membrete y firma en cualquier momento.`
-                : `Aún no se registraron documentos en ${monthName}. Podés cambiar a vista "Anual" o "Histórico" arriba, o emitir un certificado mensual sin siniestralidad.`}
+                ? `Volumen documentado durante ${monthName}. Podés exportar el informe mensual en PDF con membrete y firma en cualquier momento.`
+                : `Aún no se registraron documentos en ${monthName}. Podés cambiar a vista "Anual" o "Histórico" arriba, o emitir el informe del período sin siniestralidad.`}
             </p>
           </div>
 
           <div
-            className="pt-3.5 border-t flex flex-wrap items-center justify-between gap-2 text-xs"
-            style={{ borderColor: 'rgba(255, 255, 255, 0.18)', color: '#dbeafe' }}
+            className="pt-3 border-t flex flex-wrap items-center justify-between gap-2 text-xs"
+            style={{ borderColor: '#232830', color: '#94A3B8' }}
           >
-            <span>Marco Legal: Ley 19.587 / Dec. 351/79</span>
+            <span className="font-mono text-[11px]">LEY 19.587 · DEC. 351/79</span>
             {totalActions === 0 && reportScope === 'month' && (
               <button
                 type="button"
                 onClick={() => setReportScope('all')}
+                className="rounded-md"
                 style={{
                   marginBottom: 0,
+                  boxShadow: 'none',
                   padding: '0.35rem 0.7rem',
-                  borderRadius: '0.6rem',
-                  backgroundColor: '#ffffff',
-                  color: '#1e3a8a',
+                  backgroundColor: '#F59E0B',
+                  color: '#0B0D10',
                   border: 'none',
-                  fontWeight: 900,
+                  fontWeight: 700,
                   fontSize: '0.72rem',
                   cursor: 'pointer'
                 }}
               >
-                Ver Historial Completo →
+                Ver historial completo →
               </button>
             )}
           </div>
@@ -1648,7 +1646,7 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
         {/* Gráfico de Distribución o Guía de Carga */}
         <div
           id="chart-container-pdf"
-          className="lg:col-span-7 rounded-3xl p-5 sm:p-6 shadow-sm flex flex-col justify-between"
+          className="lg:col-span-7 rounded-lg p-5 flex flex-col justify-between"
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid var(--color-border)'
@@ -1656,12 +1654,15 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
         >
           <div className="flex items-center justify-between gap-2 mb-3">
             <div className="flex items-center gap-2">
-              <Target size={18} color="#2563eb" />
-              <h3 className="text-sm sm:text-base font-black m-0" style={{ color: 'var(--color-text)' }}>
-                Distribución del Esfuerzo Preventivo
+              <Target size={16} style={{ color: 'var(--color-text-light)' }} />
+              <h3 className="text-sm font-bold m-0" style={{ color: 'var(--color-text)' }}>
+                Distribución del esfuerzo preventivo
               </h3>
             </div>
-            <span className="text-xs font-bold capitalize" style={{ color: 'var(--color-text-light)' }}>
+            <span
+              className="font-mono text-[11px] font-semibold uppercase"
+              style={{ color: 'var(--color-text-light)' }}
+            >
               {monthName}
             </span>
           </div>
@@ -1690,13 +1691,13 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
             </div>
           ) : (
             <div
-              className="rounded-2xl p-6 text-center my-auto"
+              className="rounded-lg p-5 text-center my-auto"
               style={{
                 backgroundColor: 'var(--color-background)',
                 border: '1px dashed var(--color-border)'
               }}
             >
-              <p className="text-sm font-black m-0 mb-1" style={{ color: 'var(--color-text)' }}>
+              <p className="text-sm font-bold m-0 mb-1" style={{ color: 'var(--color-text)' }}>
                 Sin gráfico de distribución en {monthName}
               </p>
               <p className="text-xs m-0 mb-3" style={{ color: 'var(--color-text-light)' }}>
@@ -1706,36 +1707,38 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
                 <button
                   type="button"
                   onClick={() => setReportScope('all')}
+                  className="rounded-md"
                   style={{
                     marginBottom: 0,
-                    padding: '0.5rem 0.9rem',
-                    borderRadius: '0.75rem',
-                    backgroundColor: '#2563eb',
-                    color: '#ffffff',
-                    border: 'none',
-                    fontWeight: 800,
+                    boxShadow: 'none',
+                    padding: '0.45rem 0.85rem',
+                    backgroundColor: '#F59E0B',
+                    color: '#0B0D10',
+                    border: '1px solid #D97706',
+                    fontWeight: 700,
                     fontSize: '0.76rem',
                     cursor: 'pointer'
                   }}
                 >
-                  Cargar Acumulado Histórico
+                  Cargar acumulado histórico
                 </button>
                 <button
                   type="button"
                   onClick={() => navigate('/ats')}
+                  className="rounded-md"
                   style={{
                     marginBottom: 0,
-                    padding: '0.5rem 0.9rem',
-                    borderRadius: '0.75rem',
+                    boxShadow: 'none',
+                    padding: '0.45rem 0.85rem',
                     backgroundColor: 'var(--color-surface)',
                     color: 'var(--color-text)',
                     border: '1px solid var(--color-border)',
-                    fontWeight: 800,
+                    fontWeight: 700,
                     fontSize: '0.76rem',
                     cursor: 'pointer'
                   }}
                 >
-                  Ir a Crear ATS
+                  Ir a crear ATS
                 </button>
               </div>
             </div>
@@ -1744,22 +1747,22 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
       </div>
 
       {/* Grilla de Módulos con Acceso Directo */}
-      <div className="mb-6">
+      <div className="mb-5">
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm sm:text-base font-black m-0" style={{ color: 'var(--color-text)' }}>
-            Desglose por Módulo Operativo
+          <h2 className="text-sm font-bold m-0" style={{ color: 'var(--color-text)' }}>
+            Desglose por módulo operativo
           </h2>
           <span className="text-xs" style={{ color: 'var(--color-text-light)' }}>
-            Tocá cualquier tarjeta para abrir su módulo
+            Seleccioná cualquier tarjeta para abrir su módulo
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {moduleCards.map((card) => (
             <div
               key={card.key}
               onClick={() => navigate(card.route)}
-              className="rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3 cursor-pointer transition-all hover:shadow-md"
+              className="rounded-lg p-3.5 flex items-center justify-between gap-3 cursor-pointer transition-colors"
               style={{
                 backgroundColor: 'var(--color-surface)',
                 border: '1px solid var(--color-border)'
@@ -1767,14 +1770,18 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div
-                  className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
-                  style={{ backgroundColor: card.bg }}
+                  className="w-9 h-9 rounded-md flex items-center justify-center shrink-0"
+                  style={{
+                    backgroundColor: 'var(--color-background)',
+                    border: '1px solid var(--color-border)',
+                    color: 'var(--color-text-light)'
+                  }}
                 >
                   {card.icon}
                 </div>
                 <div className="min-w-0">
                   <span
-                    className="text-xs font-black block truncate"
+                    className="text-xs font-bold block truncate"
                     style={{ color: 'var(--color-text)' }}
                   >
                     {card.label}
@@ -1789,19 +1796,22 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                <span className="text-xl font-black" style={{ color: card.color }}>
+                <span
+                  className="font-mono text-lg font-black"
+                  style={{ color: card.valueColor || 'var(--color-text)' }}
+                >
                   {card.value}
                 </span>
-                <ArrowUpRight size={16} color="var(--color-text-light)" />
+                <ArrowUpRight size={15} style={{ color: 'var(--color-text-light)' }} />
               </div>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Conclusiones y Recomendaciones con Redacción Inteligente 1-Click */}
+      {/* Conclusiones y Recomendaciones con Plantillas 1-Click */}
       <div
-        className="rounded-3xl p-4 sm:p-6 shadow-sm"
+        className="rounded-lg p-4 sm:p-5"
         style={{
           backgroundColor: 'var(--color-surface)',
           border: '1px solid var(--color-border)'
@@ -1810,17 +1820,21 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-2.5">
             <div
-              className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-              style={{ backgroundColor: 'rgba(37, 99, 235, 0.12)', color: '#2563eb' }}
+              className="w-8 h-8 rounded-md flex items-center justify-center shrink-0"
+              style={{
+                backgroundColor: 'var(--color-background)',
+                border: '1px solid var(--color-border)',
+                color: 'var(--color-text-light)'
+              }}
             >
-              <MessageSquare size={18} />
+              <MessageSquare size={16} />
             </div>
             <div>
-              <h3 className="text-sm sm:text-base font-black m-0" style={{ color: 'var(--color-text)' }}>
-                Dictamen, Conclusiones y Recomendaciones del Especialista
+              <h3 className="text-sm font-bold m-0" style={{ color: 'var(--color-text)' }}>
+                Dictamen, conclusiones y recomendaciones
               </h3>
               <p className="text-xs m-0" style={{ color: 'var(--color-text-light)' }}>
-                Se guarda automáticamente y se imprime en el capítulo 3 del Dossier PDF
+                Se guarda automáticamente y se imprime en el capítulo 3 del informe PDF
               </p>
             </div>
           </div>
@@ -1830,36 +1844,38 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
             <button
               type="button"
               onClick={() => generateTemplateNote('executive')}
+              className="rounded-md"
               style={{
                 marginBottom: 0,
+                boxShadow: 'none',
                 padding: '0.45rem 0.8rem',
-                borderRadius: '0.75rem',
-                background: 'linear-gradient(135deg, #2563eb 0%, #7c3aed 100%)',
-                color: '#ffffff',
-                border: 'none',
-                fontWeight: 800,
-                fontSize: '0.73rem',
+                backgroundColor: '#F59E0B',
+                color: '#0B0D10',
+                border: '1px solid #D97706',
+                fontWeight: 700,
+                fontSize: '0.74rem',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.35rem',
                 cursor: 'pointer'
               }}
             >
-               Autocompletar Dictamen
+              <TrendingUp size={13} /> Autocompletar dictamen
             </button>
 
             <button
               type="button"
               onClick={() => generateTemplateNote('art')}
+              className="rounded-md"
               style={{
                 marginBottom: 0,
+                boxShadow: 'none',
                 padding: '0.45rem 0.75rem',
-                borderRadius: '0.75rem',
                 backgroundColor: 'var(--color-background)',
                 color: 'var(--color-text)',
                 border: '1px solid var(--color-border)',
-                fontWeight: 800,
-                fontSize: '0.73rem',
+                fontWeight: 700,
+                fontSize: '0.74rem',
                 cursor: 'pointer'
               }}
             >
@@ -1869,15 +1885,16 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
             <button
               type="button"
               onClick={() => generateTemplateNote('board')}
+              className="rounded-md"
               style={{
                 marginBottom: 0,
+                boxShadow: 'none',
                 padding: '0.45rem 0.75rem',
-                borderRadius: '0.75rem',
                 backgroundColor: 'var(--color-background)',
                 color: 'var(--color-text)',
                 border: '1px solid var(--color-border)',
-                fontWeight: 800,
-                fontSize: '0.73rem',
+                fontWeight: 700,
+                fontSize: '0.74rem',
                 cursor: 'pointer'
               }}
             >
@@ -1890,11 +1907,11 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
           rows={4}
           value={customNotes}
           onChange={(e) => handleNotesChange(e.target.value)}
-          placeholder="Ingresá observaciones técnicas, recomendaciones de mejora o tocá 'Autocompletar Dictamen' para redactar una conclusión formal basada en las estadísticas del período..."
+          placeholder="Ingresá observaciones técnicas, recomendaciones de mejora o tocá 'Autocompletar dictamen' para redactar una conclusión formal basada en las estadísticas del período..."
+          className="rounded-lg"
           style={{
             width: '100%',
-            padding: '0.9rem 1rem',
-            borderRadius: '1rem',
+            padding: '0.85rem 1rem',
             backgroundColor: 'var(--color-background)',
             color: 'var(--color-text)',
             border: '1px solid var(--color-border)',
