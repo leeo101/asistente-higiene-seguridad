@@ -65,35 +65,41 @@ app.post('/api/forgot-password', authLimiter, validateEmail, async (req, res) =>
         console.log(`[PASSWORD RESET] Reset link generated for ${email}. Sending email...`);
 
         const mailOptions = {
-            from: { name: 'Asistente HYS', address: 'soporte@asistentehs.com' },
+            from: { name: 'Asistente HYS', address: 'asistente.hs.soporte@gmail.com' },
             to: email,
             subject: 'Restablecer Contraseña - Asistente HYS',
             html: `
-                <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; padding: 0; border-radius: 16px; overflow: hidden; background-color: #f8fafc; border: 1px solid #e2e8f0;">
-                    <div style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%); padding: 40px 20px; text-align: center;">
-                        <img src="https://asistentehs.com/logo.png" alt="Asistente HYS" style="width: 80px; height: auto; margin-bottom: 20px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));">
-                        <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.5px;">Asistente HYS</h1>
+                <div style="font-family: Inter, 'Segoe UI', Arial, sans-serif; max-width: 580px; margin: 0 auto; border-radius: 8px; overflow: hidden; background-color: #ffffff; border: 1px solid #e2e8f0;">
+                    <div style="background-color: #0F172A; border-bottom: 4px solid #F59E0B; padding: 28px 24px; text-align: center;">
+                        <img src="https://asistentehs.com/logo.png" alt="Asistente HYS" style="width: 64px; height: auto; margin-bottom: 12px;">
+                        <div style="font-family: 'Courier New', monospace; font-size: 11px; font-weight: 700; color: #F59E0B; letter-spacing: 1.2px; text-transform: uppercase; margin-bottom: 4px;">SEGURIDAD DE CUENTA</div>
+                        <h1 style="color: #F8FAFC; margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.3px;">Asistente HYS</h1>
                     </div>
-                    
-                    <div style="padding: 40px 30px; background-color: #ffffff;">
-                        <h2 style="color: #0f172a; margin-top: 0; font-size: 20px; font-weight: 700;">Hola,</h2>
-                        <p style="color: #475569; line-height: 1.6; font-size: 16px;">
-                            Hemos recibido una solicitud para restablecer la contraseña de tu cuenta en el <strong>Asistente de Higiene y Seguridad</strong>. Hacé clic en el botón de abajo para crear una nueva contraseña de forma segura:
+
+                    <div style="padding: 32px 28px; background-color: #ffffff;">
+                        <h2 style="color: #0F172A; margin: 0 0 12px 0; font-size: 18px; font-weight: 700;">Restablecer contraseña</h2>
+                        <p style="color: #475569; line-height: 1.6; font-size: 15px; margin: 0 0 24px 0;">
+                            Recibimos una solicitud para cambiar o restablecer la contraseña de tu cuenta en <strong>Asistente HYS</strong>. Hacé clic en el botón de abajo para definir tu nueva clave:
                         </p>
-                        
-                        <div style="text-align: center; margin: 40px 0;">
-                            <a href="${resetLink}" style="display: inline-block; padding: 16px 32px; background-color: #2563eb; color: #ffffff; text-decoration: none; border-radius: 12px; font-weight: 700; font-size: 16px; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);">Restablecer Contraseña</a>
+
+                        <div style="text-align: center; margin: 28px 0;">
+                            <a href="${resetLink}" style="display: inline-block; padding: 13px 28px; background-color: #F59E0B; color: #0B0D10; text-decoration: none; border-radius: 8px; font-weight: 800; font-size: 15px; border: 1px solid #D97706;">Restablecer contraseña</a>
                         </div>
 
-                        <p style="color: #94a3b8; font-size: 14px; line-height: 1.5; border-top: 1px solid #f1f5f9; padding-top: 25px; margin-top: 35px;">
+                        <p style="color: #64748B; font-size: 12px; line-height: 1.5; margin: 20px 0 0 0;">
+                            Si el botón no funciona, copiá y pegá este enlace en tu navegador:<br>
+                            <a href="${resetLink}" style="color: #0F172A; word-break: break-all;">${resetLink}</a>
+                        </p>
+
+                        <p style="color: #64748B; font-size: 13px; line-height: 1.5; border-top: 1px solid #e2e8f0; padding-top: 18px; margin-top: 24px; margin-bottom: 0;">
                             <strong>¿No solicitaste este cambio?</strong><br>
-                            Podés ignorar este correo de forma segura. El enlace expirará en 1 hora por tu seguridad.
+                            Podés ignorar este correo de forma segura. El enlace es de un solo uso y expirará en 1 hora.
                         </p>
                     </div>
-                    
-                    <div style="background-color: #f8fafc; padding: 20px; text-align: center; border-top: 1px solid #e2e8f0;">
-                        <p style="color: #64748b; font-size: 12px; margin: 0;">
-                            © 2026 Asistente de Higiene y Seguridad. Todos los derechos reservados.
+
+                    <div style="background-color: #F8FAFC; padding: 16px 24px; text-align: center; border-top: 1px solid #e2e8f0;">
+                        <p style="color: #64748B; font-size: 12px; margin: 0;">
+                            © 2026 Asistente HYS · Soporte: asistente.hs.soporte@gmail.com
                         </p>
                     </div>
                 </div>

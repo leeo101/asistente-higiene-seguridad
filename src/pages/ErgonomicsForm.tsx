@@ -274,7 +274,7 @@ export default function ErgonomicsForm(): React.ReactElement | null {
         conclusiones: data.conclusion || prev.conclusiones,
         recomendaciones: data.conclusion || prev.recomendaciones
       }));
-      toast.success('Dictamen técnico redactado con éxito ✨', { id: loadingToast });
+      toast.success('Dictamen técnico redactado con éxito', { id: loadingToast });
     } catch (error) {
       // Fallback local determinístico conforme a la SRT
       setFormData((prev: any) => ({
@@ -1072,146 +1072,205 @@ export default function ErgonomicsForm(): React.ReactElement | null {
             </div>
 
             {/* Barra de Acciones */}
-            <div className="flex flex-row gap-3 justify-between w-full mt-8 overflow-x-auto pb-2">
+            <div className="flex flex-wrap gap-2 justify-between items-center w-full mt-6 pt-4 border-t" style={{ borderColor: 'var(--color-border)' }}>
               <button
                 type="button"
                 onClick={handleBack}
-                style={{ background: 'linear-gradient(135deg, #64748b, #475569)', color: 'white', border: 'none' }}
-                className="flex-1 min-w-[90px] px-3 py-2.5 rounded-xl flex items-center justify-center gap-1.5 font-extrabold text-xs shadow hover:opacity-90 cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--color-background)',
+                  color: 'var(--color-text)',
+                  border: '1px solid var(--color-border)',
+                  boxShadow: 'none',
+                  marginBottom: 0
+                }}
+                className="px-3.5 py-2 rounded-lg inline-flex items-center justify-center gap-1.5 font-bold text-xs cursor-pointer"
               >
-                <ChevronLeft size={16} /> ATRÁS
+                <ChevronLeft size={15} /> Atrás
               </button>
 
-              <button
-                type="button"
-                onClick={() => requirePro(handleSave)}
-                style={{ background: 'linear-gradient(135deg, #10b981, #059669)', color: 'white', border: 'none' }}
-                className="flex-1 min-w-[110px] px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5 font-extrabold text-xs shadow-lg hover:opacity-90 cursor-pointer"
-              >
-                <Save size={16} /> GUARDAR ESTUDIO
-              </button>
+              <div className="flex flex-wrap gap-2 items-center justify-end">
+                <button
+                  type="button"
+                  onClick={handleEscalateMeasuresToCapa}
+                  style={{
+                    backgroundColor: 'var(--color-background)',
+                    color: '#DC2626',
+                    border: '1px solid rgba(220, 38, 38, 0.35)',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                  className="px-3 py-2 rounded-lg inline-flex items-center justify-center gap-1.5 font-bold text-xs cursor-pointer"
+                  title="Enviar medidas de Planilla 3 o riesgo Nivel 2/3 al módulo CAPA"
+                >
+                  <AlertCircle size={14} /> Enviar a CAPA
+                </button>
 
-              <button
-                type="button"
-                onClick={handleEscalateMeasuresToCapa}
-                style={{ background: 'linear-gradient(135deg, #e11d48, #be123c)', color: 'white', border: 'none' }}
-                className="flex-1 min-w-[110px] px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5 font-extrabold text-xs shadow-lg hover:opacity-90 cursor-pointer"
-                title="Enviar medidas de Planilla 3 o riesgo Nivel 2/3 al módulo CAPA"
-              >
-                <AlertCircle size={16} /> ENVIAR A CAPA
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewModalOpen(true)}
+                  style={{
+                    backgroundColor: 'var(--color-background)',
+                    color: 'var(--color-text)',
+                    border: '1px solid var(--color-border)',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                  className="px-3 py-2 rounded-lg inline-flex items-center justify-center gap-1.5 font-bold text-xs cursor-pointer"
+                >
+                  <Eye size={14} /> Previa A4
+                </button>
 
-              <button
-                type="button"
-                onClick={() => setPreviewModalOpen(true)}
-                style={{ background: 'linear-gradient(135deg, #0284c7, #0369a1)', color: 'white', border: 'none' }}
-                className="flex-1 min-w-[100px] px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5 font-extrabold text-xs shadow-lg hover:opacity-90 cursor-pointer"
-              >
-                <Eye size={16} /> PREVIA A4
-              </button>
+                <button
+                  type="button"
+                  disabled={downloadingPdf}
+                  onClick={() => handleDownloadFormPdf('ergonomics-form-print')}
+                  style={{
+                    backgroundColor: 'var(--color-background)',
+                    color: 'var(--color-text)',
+                    border: '1px solid var(--color-border)',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                  className="px-3 py-2 rounded-lg inline-flex items-center justify-center gap-1.5 font-bold text-xs disabled:opacity-50 cursor-pointer"
+                >
+                  {downloadingPdf ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />} Descargar PDF
+                </button>
 
-              <button
-                type="button"
-                disabled={downloadingPdf}
-                onClick={() => handleDownloadFormPdf('ergonomics-form-print')}
-                style={{ background: 'linear-gradient(135deg, #2563eb, #1d4ed8)', color: 'white', border: 'none' }}
-                className="flex-1 min-w-[110px] px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5 font-extrabold text-xs shadow-lg hover:opacity-90 disabled:opacity-50 cursor-pointer"
-              >
-                {downloadingPdf ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />} DESCARGAR PDF
-              </button>
+                <button
+                  type="button"
+                  onClick={handlePrint}
+                  style={{
+                    backgroundColor: 'var(--color-background)',
+                    color: 'var(--color-text)',
+                    border: '1px solid var(--color-border)',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                  className="px-3 py-2 rounded-lg inline-flex items-center justify-center gap-1.5 font-bold text-xs cursor-pointer"
+                >
+                  <Printer size={14} /> Imprimir
+                </button>
 
-              <button
-                type="button"
-                onClick={handlePrint}
-                style={{ background: 'linear-gradient(135deg, #3b82f6, #2563eb)', color: 'white', border: 'none' }}
-                className="flex-1 min-w-[100px] px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5 font-extrabold text-xs shadow-lg hover:opacity-90 cursor-pointer"
-              >
-                <Printer size={16} /> IMPRIMIR
-              </button>
+                <button
+                  type="button"
+                  onClick={() => requirePro(handleSave)}
+                  style={{
+                    backgroundColor: '#F59E0B',
+                    color: '#0B0D10',
+                    border: '1px solid #D97706',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                  className="px-4 py-2 rounded-lg inline-flex items-center justify-center gap-1.5 font-bold text-xs sm:text-sm cursor-pointer"
+                >
+                  <Save size={15} /> Guardar estudio
+                </button>
+              </div>
             </div>
           </ModuleFormSection>
         )}
       </ModuleFormDocument>
 
-      {/* Modal de Previsualización A4 Realista */}
+      {/* Modal de Previsualización A4 */}
       {previewModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in">
-          <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-700/80 bg-slate-800/90 select-none">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-blue-500/20 text-blue-400 rounded-xl flex-shrink-0">
-                  <Accessibility size={20} />
-                </div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/75 animate-fade-in">
+          <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-[#0F172A] border border-[#232830] rounded-lg overflow-hidden">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-5 py-3 border-b border-[#232830] bg-[#13161B] select-none">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Accessibility size={18} style={{ color: '#F59E0B' }} className="shrink-0" />
                 <div className="min-w-0">
-                  <h2 className="text-sm sm:text-base font-bold text-white leading-tight truncate">
-                    Vista Previa A4 • Protocolo de Ergonomía Laboral
+                  <h2 className="text-sm font-bold text-white leading-tight truncate m-0">
+                    Vista Previa A4 · Protocolo de Ergonomía
                   </h2>
-                  <p className="text-[11px] sm:text-xs text-slate-400 truncate">
-                    {formData.empresa || 'Empresa'} • {formData.puesto || 'Puesto'} • Res. SRT 886/15
+                  <p className="text-[11px] text-slate-400 truncate m-0">
+                    {formData.empresa || 'Empresa'} · {formData.puesto || 'Puesto'} · Res. SRT 886/15
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
-                {/* Controles de Zoom */}
-                <div className="flex items-center gap-1 bg-slate-700/60 rounded-xl p-1">
+                <div className="flex items-center gap-1 bg-[#0B0D10] border border-[#232830] rounded-md p-1">
                   <button
                     type="button"
                     onClick={() => setPreviewZoom(z => Math.max(0.35, z - 0.1))}
-                    className="p-1 rounded text-slate-300 hover:text-white hover:bg-slate-600 transition-colors"
+                    style={{ background: 'transparent', border: 'none', boxShadow: 'none', marginBottom: 0, padding: '4px' }}
+                    className="rounded text-slate-300 hover:text-white cursor-pointer"
                     title="Reducir Zoom"
                   >
-                    <ZoomOut size={15} />
+                    <ZoomOut size={14} />
                   </button>
-                  <span className="text-[11px] font-bold px-1.5 min-w-[38px] text-center text-slate-200">
+                  <span className="font-mono text-[11px] font-bold px-1.5 min-w-[38px] text-center text-slate-200">
                     {Math.round(previewZoom * 100)}%
                   </span>
                   <button
                     type="button"
                     onClick={() => setPreviewZoom(z => Math.min(1.5, z + 0.1))}
-                    className="p-1 rounded text-slate-300 hover:text-white hover:bg-slate-600 transition-colors"
+                    style={{ background: 'transparent', border: 'none', boxShadow: 'none', marginBottom: 0, padding: '4px' }}
+                    className="rounded text-slate-300 hover:text-white cursor-pointer"
                     title="Aumentar Zoom"
                   >
-                    <ZoomIn size={15} />
+                    <ZoomIn size={14} />
                   </button>
                   <button
                     type="button"
                     onClick={() => setPreviewZoom(typeof window !== 'undefined' && window.innerWidth < 640 ? 0.45 : 1)}
-                    className="p-1 rounded text-slate-300 hover:text-white hover:bg-slate-600 transition-colors"
+                    style={{ background: 'transparent', border: 'none', boxShadow: 'none', marginBottom: 0, padding: '4px' }}
+                    className="rounded text-slate-300 hover:text-white cursor-pointer"
                     title="Restablecer Zoom"
                   >
-                    <RotateCcw size={14} />
+                    <RotateCcw size={13} />
                   </button>
                 </div>
 
                 <div className="flex items-center gap-2">
                   <button
+                    type="button"
                     onClick={() => requirePro(() => printElementAsDocument('ergonomics-form-preview-modal', `Protocolo_Ergonomia_${formData.empresa || 'Empresa'}`))}
-                    className="flex items-center gap-1.5 px-3 sm:px-4 py-2 text-xs font-bold text-slate-950 bg-gradient-to-r from-blue-400 to-indigo-500 hover:from-blue-500 hover:to-indigo-600 rounded-xl shadow-lg shadow-blue-500/20 transition-all cursor-pointer whitespace-nowrap"
+                    style={{
+                      backgroundColor: '#F59E0B',
+                      color: '#0B0D10',
+                      border: '1px solid #D97706',
+                      boxShadow: 'none',
+                      marginBottom: 0
+                    }}
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-md cursor-pointer whitespace-nowrap"
                   >
-                    <Printer size={15} /> <span className="hidden sm:inline">Imprimir / </span>Guardar PDF
+                    <Printer size={14} /> <span className="hidden sm:inline">Imprimir / </span>Guardar PDF
                   </button>
                   <button
+                    type="button"
                     onClick={() => setPreviewModalOpen(false)}
-                    className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer"
+                    style={{ background: 'transparent', border: 'none', boxShadow: 'none', marginBottom: 0, padding: '6px' }}
+                    className="text-slate-400 hover:text-white rounded-md cursor-pointer"
                     title="Cerrar vista previa"
                   >
-                    <X size={20} />
+                    <X size={18} />
                   </button>
                 </div>
               </div>
             </div>
 
-            <div className="flex-1 overflow-auto p-2 sm:p-6 bg-slate-950/70 flex justify-center items-start">
-              <div 
+            <div className="flex-1 overflow-auto p-2 sm:p-5 bg-[#0B0D10] flex justify-center items-start">
+              <div
                 style={{
                   zoom: previewZoom,
                   transformOrigin: 'top center'
                 }}
-                className="w-full max-w-[210mm] bg-white rounded-lg shadow-2xl overflow-hidden border border-slate-300"
+                className="w-full max-w-[210mm] bg-white rounded overflow-hidden border border-slate-300"
               >
                 <ErgonomicsPdfGenerator
-                  data={formData}
+                  data={{
+                    ...formData,
+                    nivelRiesgoGlobal: liveEvaluation.nivelRiesgoGlobal,
+                    riesgo: liveEvaluation.riesgoRetro,
+                    calculoLevantamiento: {
+                      ...formData.calculoLevantamiento,
+                      lprKg: liveNiosh.lprKg,
+                      indiceLevantamiento: liveNiosh.indiceLevantamiento,
+                      multiplicadores: liveNiosh.multiplicadores,
+                      nivelRiesgo: liveNiosh.nivelRiesgo
+                    }
+                  }}
                   profile={profile}
                   signature={signature}
                   showSignatures={showSignatures}
@@ -1220,11 +1279,13 @@ export default function ErgonomicsForm(): React.ReactElement | null {
               </div>
             </div>
 
-            <div className="px-4 sm:px-6 py-3 border-t border-slate-700/80 bg-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-              <span className="truncate">Resolución S.R.T. 886/15 • Planillas 1, 2 y 3 Oficiales</span>
+            <div className="px-4 sm:px-5 py-2.5 border-t border-[#232830] bg-[#13161B] flex items-center justify-between text-xs text-slate-400">
+              <span className="font-mono text-[11px] truncate">RES. SRT 886/15 · PLANILLAS 1, 2 Y 3</span>
               <button
+                type="button"
                 onClick={() => setPreviewModalOpen(false)}
-                className="px-3 py-1.5 text-slate-300 hover:text-white hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
+                style={{ backgroundColor: '#1E293B', color: '#F8FAFC', border: '1px solid #334155', boxShadow: 'none', marginBottom: 0 }}
+                className="px-3 py-1 text-xs font-bold rounded-md cursor-pointer"
               >
                 Cerrar
               </button>

@@ -6,7 +6,6 @@ import {
   KeyRound,
   Users,
   ScrollText,
-  CheckCircle2,
   Download,
   Database,
   Clock,
@@ -25,12 +24,12 @@ import {
   AuditLogEvent
 } from '../services/auditLogger';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
 import { toast } from 'react-hot-toast';
 
 export default function TrustCenter(): React.ReactElement {
   const navigate = useNavigate();
-  useDocumentTitle('Seguridad & Trust Enterprise');
+  useDocumentTitle('Seguridad & Trust');
 
   const [activeTab, setActiveTab] = useState<'overview' | 'sso' | 'rbac' | 'audit'>('overview');
   const [logs, setLogs] = useState<AuditLogEvent[]>([]);
@@ -40,11 +39,10 @@ export default function TrustCenter(): React.ReactElement {
   useEffect(() => {
     const existing = getAuditLogs();
     if (existing.length === 0) {
-      // Seed initial verification event so audit trail is never blank on first visit
       const seeded = logAuditEvent(
         'INSPECT',
-        'Trust Center Enterprise',
-        'Verificación automática de integridad criptográfica y almacenamiento local',
+        'Trust Center',
+        'Verificación automática de integridad y almacenamiento local',
         'ISO/IEC 27001 · A.12.4'
       );
       setLogs([seeded]);
@@ -100,158 +98,140 @@ export default function TrustCenter(): React.ReactElement {
   return (
     <div
       className="container max-w-6xl mx-auto px-3 sm:px-6 animate-fade-in"
-      style={{ paddingTop: '7.25rem', paddingBottom: '6.5rem' }}
+      style={{ paddingTop: '6.5rem', paddingBottom: '6.5rem' }}
     >
-      {/* Premium Header */}
-      <div className="mb-5 sm:mb-6">
-        <PremiumHeader
-          title="Centro de Seguridad & Trust Enterprise"
-          subtitle="Arquitectura de protección de datos, cifrado AES-256, Single Sign-On corporativo, matriz RBAC y trazabilidad inalterable de auditorías."
-          icon={<ShieldCheck className="w-7 h-7" />}
-          gradient="linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #2563eb 100%)"
-          badge="ISO 27001 & TLS 1.3 Ready"
-        />
-      </div>
+      <ModuleHeader
+        breadcrumbs={[
+          { label: 'Inicio', to: '/' },
+          { label: 'Configuración', to: '/settings' },
+          { label: 'Seguridad & Trust' }
+        ]}
+        title="Seguridad & Trust"
+        subtitle="Arquitectura de protección de datos, cifrado TLS/AES-256, control de acceso RBAC y registro cronológico de auditoría."
+        action={
+          <button
+            type="button"
+            onClick={handleExportLogs}
+            className="rounded-lg text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors"
+            style={{
+              marginBottom: 0,
+              boxShadow: 'none',
+              padding: '0.6rem 1rem',
+              backgroundColor: '#F59E0B',
+              color: '#0B0D10',
+              border: '1px solid #D97706',
+              cursor: 'pointer'
+            }}
+          >
+            <Download size={15} /> Exportar Auditoría
+          </button>
+        }
+      />
 
-      {/* 4 KPI Cards (2x2 on mobile, 4 cols on desktop) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 mb-6">
+      {/* 4 KPIs Uniformes */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
         <div
-          className="rounded-2xl p-3 sm:p-4 shadow-sm flex items-center justify-between gap-2.5"
+          className="rounded-lg p-4 text-left"
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid var(--color-border)'
           }}
         >
-          <div className="min-w-0 text-left">
+          <div className="flex items-center gap-1.5 mb-1.5">
+            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: '#16A34A' }} />
             <span
-              className="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider block truncate"
+              className="font-mono text-[10px] font-bold uppercase tracking-wider truncate"
               style={{ color: 'var(--color-text-light)' }}
             >
-              CIFRADO ACTIVO
-            </span>
-            <p className="text-xs sm:text-base font-black mt-0.5 truncate" style={{ color: '#2563eb' }}>
-              AES-256 / TLS 1.3
-            </p>
-            <span
-              className="text-[10px] sm:text-[11px] font-medium block truncate"
-              style={{ color: 'var(--color-text-light)' }}
-            >
-              Tránsito y reposo
+              Cifrado activo
             </span>
           </div>
-          <div
-            className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0"
-            style={{ backgroundColor: 'rgba(37, 99, 235, 0.12)', color: '#2563eb' }}
-          >
-            <Lock className="w-4 h-4 sm:w-5 sm:h-5" />
-          </div>
+          <p className="text-base sm:text-lg font-black m-0 truncate" style={{ color: 'var(--color-text)' }}>
+            AES-256 / TLS 1.3
+          </p>
+          <span className="text-xs block mt-1 truncate" style={{ color: 'var(--color-text-light)' }}>
+            Tránsito y reposo
+          </span>
         </div>
 
         <div
-          className="rounded-2xl p-3 sm:p-4 shadow-sm flex items-center justify-between gap-2.5"
+          className="rounded-lg p-4 text-left"
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid var(--color-border)'
           }}
         >
-          <div className="min-w-0 text-left">
+          <div className="flex items-center gap-1.5 mb-1.5">
+            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: '#16A34A' }} />
             <span
-              className="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider block truncate"
+              className="font-mono text-[10px] font-bold uppercase tracking-wider truncate"
               style={{ color: 'var(--color-text-light)' }}
             >
-              ESTÁNDAR SGSI
-            </span>
-            <p className="text-xs sm:text-base font-black mt-0.5 truncate" style={{ color: '#10b981' }}>
-              ISO/IEC 27001
-            </p>
-            <span
-              className="text-[10px] sm:text-[11px] font-medium block truncate"
-              style={{ color: 'var(--color-text-light)' }}
-            >
-              Cumplimiento auditado
+              Estándar SGSI
             </span>
           </div>
-          <div
-            className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0"
-            style={{ backgroundColor: 'rgba(16, 185, 129, 0.12)', color: '#10b981' }}
-          >
-            <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5" />
-          </div>
+          <p className="text-base sm:text-lg font-black m-0 truncate" style={{ color: '#16A34A' }}>
+            ISO/IEC 27001
+          </p>
+          <span className="text-xs block mt-1 truncate" style={{ color: 'var(--color-text-light)' }}>
+            Controles de referencia
+          </span>
         </div>
 
         <div
           onClick={() => setActiveTab('sso')}
-          className="rounded-2xl p-3 sm:p-4 shadow-sm flex items-center justify-between gap-2.5 cursor-pointer"
+          className="rounded-lg p-4 text-left cursor-pointer"
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid var(--color-border)'
           }}
         >
-          <div className="min-w-0 text-left">
+          <div className="flex items-center gap-1.5 mb-1.5">
+            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: '#64748B' }} />
             <span
-              className="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider block truncate"
+              className="font-mono text-[10px] font-bold uppercase tracking-wider truncate"
               style={{ color: 'var(--color-text-light)' }}
             >
-              IDENTIDAD FEDERADA
-            </span>
-            <p className="text-xs sm:text-base font-black mt-0.5 truncate" style={{ color: '#7c3aed' }}>
-              SAML 2.0 & OAuth2
-            </p>
-            <span
-              className="text-[10px] sm:text-[11px] font-medium block truncate"
-              style={{ color: 'var(--color-text-light)' }}
-            >
-              Entra ID / Google / Okta
+              Identidad federada
             </span>
           </div>
-          <div
-            className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0"
-            style={{ backgroundColor: 'rgba(124, 58, 237, 0.12)', color: '#7c3aed' }}
-          >
-            <KeyRound className="w-4 h-4 sm:w-5 sm:h-5" />
-          </div>
+          <p className="text-base sm:text-lg font-black m-0 truncate" style={{ color: 'var(--color-text)' }}>
+            SAML 2.0 & OAuth2
+          </p>
+          <span className="text-xs block mt-1 truncate" style={{ color: 'var(--color-text-light)' }}>
+            Entra ID / Google / Okta
+          </span>
         </div>
 
         <div
           onClick={() => setActiveTab('audit')}
-          className="rounded-2xl p-3 sm:p-4 shadow-sm flex items-center justify-between gap-2.5 cursor-pointer"
+          className="rounded-lg p-4 text-left cursor-pointer"
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid var(--color-border)'
           }}
         >
-          <div className="min-w-0 text-left">
+          <div className="flex items-center gap-1.5 mb-1.5">
+            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: '#F59E0B' }} />
             <span
-              className="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider block truncate"
+              className="font-mono text-[10px] font-bold uppercase tracking-wider truncate"
               style={{ color: 'var(--color-text-light)' }}
             >
-              AUDIT TRAIL
-            </span>
-            <p
-              className="text-xs sm:text-base font-black mt-0.5 truncate"
-              style={{ color: 'var(--color-text)' }}
-            >
-              {logs.length} eventos
-            </p>
-            <span
-              className="text-[10px] sm:text-[11px] font-medium block truncate"
-              style={{ color: '#0284c7' }}
-            >
-              Ver trazabilidad →
+              Audit Trail
             </span>
           </div>
-          <div
-            className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0"
-            style={{ backgroundColor: 'rgba(2, 132, 199, 0.12)', color: '#0284c7' }}
-          >
-            <ScrollText className="w-4 h-4 sm:w-5 sm:h-5" />
-          </div>
+          <p className="text-base sm:text-lg font-black m-0 truncate" style={{ color: 'var(--color-text)' }}>
+            {logs.length} eventos
+          </p>
+          <span className="text-xs block mt-1 truncate" style={{ color: 'var(--color-text-light)' }}>
+            Ver trazabilidad →
+          </span>
         </div>
       </div>
 
-      {/* Navigation Tabs (2x2 on mobile, 4 cols on desktop) */}
+      {/* Pestañas de Navegación */}
       <div
-        className="rounded-2xl p-1.5 mb-6 grid grid-cols-2 lg:grid-cols-4 gap-1.5"
+        className="rounded-lg p-1 mb-5 grid grid-cols-2 lg:grid-cols-4 gap-1"
         style={{
           backgroundColor: 'var(--color-surface)',
           border: '1px solid var(--color-border)'
@@ -259,10 +239,10 @@ export default function TrustCenter(): React.ReactElement {
       >
         {(
           [
-            { id: 'overview', label: 'Arquitectura & Cifrado', icon: <ShieldCheck className="w-4 h-4" /> },
-            { id: 'sso', label: 'Enterprise SSO', icon: <KeyRound className="w-4 h-4" /> },
-            { id: 'rbac', label: 'Matriz RBAC', icon: <Users className="w-4 h-4" /> },
-            { id: 'audit', label: `Auditoría (${logs.length})`, icon: <ScrollText className="w-4 h-4" /> }
+            { id: 'overview', label: 'Arquitectura y Cifrado', icon: <ShieldCheck className="w-4 h-4 shrink-0" /> },
+            { id: 'sso', label: 'Enterprise SSO', icon: <KeyRound className="w-4 h-4 shrink-0" /> },
+            { id: 'rbac', label: 'Matriz RBAC', icon: <Users className="w-4 h-4 shrink-0" /> },
+            { id: 'audit', label: `Auditoría (${logs.length})`, icon: <ScrollText className="w-4 h-4 shrink-0" /> }
           ] as const
         ).map((tab) => {
           const isActive = activeTab === tab.id;
@@ -271,22 +251,22 @@ export default function TrustCenter(): React.ReactElement {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
+              className="rounded-md transition-colors"
               style={{
                 marginBottom: 0,
+                boxShadow: 'none',
                 width: '100%',
-                padding: '0.65rem 0.75rem',
-                borderRadius: '0.85rem',
-                backgroundColor: isActive ? '#2563eb' : 'transparent',
-                color: isActive ? '#ffffff' : 'var(--color-text)',
-                border: isActive ? '1px solid #1d4ed8' : '1px solid transparent',
-                fontWeight: 800,
+                padding: '0.58rem 0.75rem',
+                backgroundColor: isActive ? '#F59E0B' : 'transparent',
+                color: isActive ? '#0B0D10' : 'var(--color-text-light)',
+                border: 'none',
+                fontWeight: 700,
                 fontSize: '0.8rem',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: '0.4rem',
-                cursor: 'pointer',
-                boxShadow: isActive ? '0 4px 12px rgba(37, 99, 235, 0.25)' : 'none'
+                cursor: 'pointer'
               }}
             >
               {tab.icon}
@@ -298,47 +278,44 @@ export default function TrustCenter(): React.ReactElement {
 
       {/* TAB 1: OVERVIEW */}
       {activeTab === 'overview' && (
-        <div className="space-y-5">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {[
               {
-                icon: <Lock className="w-6 h-6" />,
-                color: '#2563eb',
-                title: 'Encriptación Punto a Punto',
-                desc: 'Toda la información transmitida utiliza túneles SSL/TLS 1.3 con cifrado de grado bancario AES-256 en reposo para bases de datos, firmas digitales e imágenes de evidencia.'
+                icon: <Lock className="w-5 h-5" />,
+                title: 'Cifrado en tránsito y reposo',
+                desc: 'Toda la información transmitida utiliza conexiones SSL/TLS 1.3 con cifrado AES-256 en reposo para bases de datos, firmas digitales e imágenes de evidencia.'
               },
               {
-                icon: <Database className="w-6 h-6" />,
-                color: '#10b981',
-                title: 'Aislamiento Multi-Empresa',
-                desc: 'Arquitectura multi-tenant con segregación lógica estricta por cuenta y organización, impidiendo cualquier acceso cruzado entre distintas empresas auditadas.'
+                icon: <Database className="w-5 h-5" />,
+                title: 'Aislamiento por cuenta',
+                desc: 'Segregación lógica estricta por usuario autenticado y organización mediante reglas de Firestore, impidiendo accesos cruzados entre cuentas o empresas.'
               },
               {
-                icon: <Clock className="w-6 h-6" />,
-                color: '#7c3aed',
-                title: 'Operación Offline-First & Backup',
-                desc: 'Continuidad operativa 100% garantizada en plantas industriales sin señal, con sincronización diferencial automática y exportación local en JSON.'
+                icon: <Clock className="w-5 h-5" />,
+                title: 'Operación offline y backups',
+                desc: 'Continuidad operativa en planta sin señal con sincronización automática al reconectar y exportación completa de respaldo en formato JSON.'
               }
             ].map((card, i) => (
               <div
                 key={i}
-                className="rounded-3xl p-5 shadow-sm text-left"
+                className="rounded-lg p-5 text-left"
                 style={{
                   backgroundColor: 'var(--color-surface)',
                   border: '1px solid var(--color-border)'
                 }}
               >
                 <div
-                  className="w-12 h-12 rounded-2xl flex items-center justify-center mb-3.5"
+                  className="w-9 h-9 rounded-md flex items-center justify-center mb-3.5"
                   style={{
-                    backgroundColor: `${card.color}18`,
-                    color: card.color,
-                    border: `1px solid ${card.color}35`
+                    backgroundColor: 'var(--color-background)',
+                    color: 'var(--color-text-light)',
+                    border: '1px solid var(--color-border)'
                   }}
                 >
                   {card.icon}
                 </div>
-                <h3 className="text-base font-black m-0 mb-2" style={{ color: 'var(--color-text)' }}>
+                <h3 className="text-sm font-bold m-0 mb-1.5" style={{ color: 'var(--color-text)' }}>
                   {card.title}
                 </h3>
                 <p className="text-xs sm:text-sm m-0 leading-relaxed" style={{ color: 'var(--color-text-light)' }}>
@@ -348,83 +325,86 @@ export default function TrustCenter(): React.ReactElement {
             ))}
           </div>
 
-          {/* Quick Internal Navigation Bar */}
+          {/* Accesos Rápidos */}
           <div
-            className="rounded-3xl p-4 sm:p-6 shadow-sm flex flex-wrap items-center justify-between gap-4 text-left"
+            className="rounded-lg p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 text-left"
             style={{
               backgroundColor: 'var(--color-surface)',
               border: '1px solid var(--color-border)'
             }}
           >
             <div>
-              <h3 className="text-sm sm:text-base font-black m-0" style={{ color: 'var(--color-text)' }}>
-                Accesos Rápidos de Privacidad y Seguridad de Cuenta
+              <h3 className="text-sm font-bold m-0" style={{ color: 'var(--color-text)' }}>
+                Accesos rápidos de privacidad y cuenta
               </h3>
-              <p className="text-xs sm:text-sm m-0 mt-0.5" style={{ color: 'var(--color-text-light)' }}>
-                Revisá la política legal de privacidad, gestioná tu contraseña o descargá una copia de seguridad.
+              <p className="text-xs m-0 mt-0.5" style={{ color: 'var(--color-text-light)' }}>
+                Revisá la política de privacidad, gestioná tu contraseña o descargá una copia de seguridad.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => navigate('/privacy')}
+                className="rounded-lg"
                 style={{
                   marginBottom: 0,
+                  boxShadow: 'none',
                   width: 'auto',
-                  padding: '0.6rem 1rem',
-                  borderRadius: '0.8rem',
+                  padding: '0.55rem 0.9rem',
                   backgroundColor: 'var(--color-background)',
                   color: 'var(--color-text)',
                   border: '1px solid var(--color-border)',
-                  fontWeight: 800,
-                  fontSize: '0.8rem',
+                  fontWeight: 700,
+                  fontSize: '0.78rem',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.4rem',
                   cursor: 'pointer'
                 }}
               >
-                <FileText className="w-4 h-4 text-blue-600" />
+                <FileText className="w-4 h-4" />
                 Política de Privacidad
               </button>
 
               <button
                 type="button"
                 onClick={() => navigate('/security')}
+                className="rounded-lg"
                 style={{
                   marginBottom: 0,
+                  boxShadow: 'none',
                   width: 'auto',
-                  padding: '0.6rem 1rem',
-                  borderRadius: '0.8rem',
+                  padding: '0.55rem 0.9rem',
                   backgroundColor: 'var(--color-background)',
                   color: 'var(--color-text)',
                   border: '1px solid var(--color-border)',
-                  fontWeight: 800,
-                  fontSize: '0.8rem',
+                  fontWeight: 700,
+                  fontSize: '0.78rem',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.4rem',
                   cursor: 'pointer'
                 }}
               >
-                <KeyRound className="w-4 h-4 text-purple-600" />
+                <KeyRound className="w-4 h-4" />
                 Seguridad de Cuenta
               </button>
 
               <button
                 type="button"
                 onClick={() => navigate('/settings')}
+                className="rounded-lg"
                 style={{
                   marginBottom: 0,
+                  boxShadow: 'none',
                   width: 'auto',
-                  padding: '0.6rem 1rem',
-                  borderRadius: '0.8rem',
-                  backgroundColor: '#2563eb',
-                  color: '#ffffff',
-                  border: 'none',
-                  fontWeight: 800,
-                  fontSize: '0.8rem',
+                  padding: '0.55rem 0.95rem',
+                  backgroundColor: '#F59E0B',
+                  color: '#0B0D10',
+                  border: '1px solid #D97706',
+                  fontWeight: 700,
+                  fontSize: '0.78rem',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.4rem',
@@ -442,7 +422,7 @@ export default function TrustCenter(): React.ReactElement {
       {/* TAB 2: ENTERPRISE SSO */}
       {activeTab === 'sso' && (
         <div
-          className="rounded-3xl p-4 sm:p-6 shadow-sm text-left space-y-5"
+          className="rounded-lg p-4 sm:p-5 text-left space-y-5"
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid var(--color-border)'
@@ -450,44 +430,50 @@ export default function TrustCenter(): React.ReactElement {
         >
           <div className="flex items-center gap-3">
             <div
-              className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
-              style={{ backgroundColor: 'rgba(124, 58, 237, 0.12)', color: '#7c3aed' }}
+              className="w-9 h-9 rounded-md flex items-center justify-center shrink-0"
+              style={{
+                backgroundColor: 'var(--color-background)',
+                border: '1px solid var(--color-border)',
+                color: 'var(--color-text-light)'
+              }}
             >
-              <KeyRound className="w-6 h-6" />
+              <KeyRound className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base sm:text-lg font-black m-0" style={{ color: 'var(--color-text)' }}>
-                Configuración de Enterprise Single Sign-On (SSO)
+              <h3 className="text-sm sm:text-base font-bold m-0" style={{ color: 'var(--color-text)' }}>
+                Single Sign-On corporativo (SSO)
               </h3>
-              <p className="text-xs sm:text-sm m-0" style={{ color: 'var(--color-text-light)' }}>
-                Integración directa con proveedores de identidad corporativos mediante SAML 2.0 y OIDC.
+              <p className="text-xs m-0" style={{ color: 'var(--color-text-light)' }}>
+                Integración con proveedores de identidad mediante SAML 2.0 y OAuth 2.0 / OIDC.
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {[
-              { name: 'Google Workspace OAuth 2.0', status: 'Activo', color: '#10b981' },
-              { name: 'Microsoft Entra ID (Azure AD)', status: 'Compatible', color: '#2563eb' },
-              { name: 'Okta / Auth0 SAML 2.0', status: 'Compatible', color: '#7c3aed' }
+              { name: 'Google Workspace OAuth 2.0', status: 'ACTIVO', active: true },
+              { name: 'Microsoft Entra ID (Azure AD)', status: 'COMPATIBLE', active: false },
+              { name: 'Okta / Auth0 SAML 2.0', status: 'COMPATIBLE', active: false }
             ].map((idp) => (
               <div
                 key={idp.name}
-                className="rounded-2xl p-4 flex items-center justify-between gap-2"
+                className="rounded-lg p-3.5 flex items-center justify-between gap-2"
                 style={{
                   backgroundColor: 'var(--color-background)',
                   border: '1px solid var(--color-border)'
                 }}
               >
-                <span className="font-bold text-xs sm:text-sm" style={{ color: 'var(--color-text)' }}>
+                <span className="font-bold text-xs" style={{ color: 'var(--color-text)' }}>
                   {idp.name}
                 </span>
                 <span
-                  className="text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full shrink-0"
+                  className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded shrink-0"
                   style={{
-                    backgroundColor: `${idp.color}18`,
-                    color: idp.color,
-                    border: `1px solid ${idp.color}35`
+                    backgroundColor: idp.active ? 'rgba(22, 163, 74, 0.12)' : 'var(--color-surface)',
+                    color: idp.active ? '#16A34A' : 'var(--color-text-light)',
+                    border: idp.active
+                      ? '1px solid rgba(22, 163, 74, 0.35)'
+                      : '1px solid var(--color-border)'
                   }}
                 >
                   {idp.status}
@@ -497,7 +483,7 @@ export default function TrustCenter(): React.ReactElement {
           </div>
 
           <div
-            className="rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3"
+            className="rounded-lg p-4 flex flex-wrap items-center justify-between gap-3"
             style={{
               backgroundColor: 'var(--color-background)',
               border: '1px solid var(--color-border)'
@@ -505,15 +491,12 @@ export default function TrustCenter(): React.ReactElement {
           >
             <div className="min-w-0">
               <span
-                className="text-[10px] font-extrabold uppercase tracking-wider block mb-1"
+                className="font-mono text-[10px] font-bold uppercase tracking-wider block mb-1"
                 style={{ color: 'var(--color-text-light)' }}
               >
-                Endpoint de Metadatos SAML 2.0 Corporativo
+                Endpoint de Metadatos SAML 2.0
               </span>
-              <code
-                className="text-xs font-mono font-bold break-all"
-                style={{ color: '#2563eb' }}
-              >
+              <code className="text-xs font-mono font-semibold break-all" style={{ color: 'var(--color-text)' }}>
                 {samlUrl}
               </code>
             </div>
@@ -526,15 +509,16 @@ export default function TrustCenter(): React.ReactElement {
                 toast.success('URL de metadatos SAML copiada');
                 setTimeout(() => setCopiedSaml(false), 2500);
               }}
+              className="rounded-lg"
               style={{
                 marginBottom: 0,
+                boxShadow: 'none',
                 width: 'auto',
-                padding: '0.5rem 0.9rem',
-                borderRadius: '0.75rem',
-                backgroundColor: copiedSaml ? '#10b981' : '#2563eb',
-                color: '#ffffff',
-                border: 'none',
-                fontWeight: 800,
+                padding: '0.52rem 0.9rem',
+                backgroundColor: copiedSaml ? '#16A34A' : '#F59E0B',
+                color: copiedSaml ? '#FFFFFF' : '#0B0D10',
+                border: copiedSaml ? '1px solid #15803D' : '1px solid #D97706',
+                fontWeight: 700,
                 fontSize: '0.78rem',
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -543,7 +527,7 @@ export default function TrustCenter(): React.ReactElement {
               }}
             >
               {copiedSaml ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-              {copiedSaml ? 'Copiado' : 'Copiar Endpoint'}
+              {copiedSaml ? 'Copiado' : 'Copiar endpoint'}
             </button>
           </div>
         </div>
@@ -552,85 +536,89 @@ export default function TrustCenter(): React.ReactElement {
       {/* TAB 3: RBAC MATRIX */}
       {activeTab === 'rbac' && (
         <div
-          className="rounded-3xl p-4 sm:p-6 shadow-sm text-left space-y-4"
+          className="rounded-lg p-4 sm:p-5 text-left space-y-4"
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid var(--color-border)'
           }}
         >
           <div>
-            <h3 className="text-base sm:text-lg font-black m-0" style={{ color: 'var(--color-text)' }}>
-              Matriz de Control de Acceso Basado en Roles (RBAC)
+            <h3 className="text-sm sm:text-base font-bold m-0" style={{ color: 'var(--color-text)' }}>
+              Matriz de control de acceso por roles (RBAC)
             </h3>
-            <p className="text-xs sm:text-sm m-0 mt-1" style={{ color: 'var(--color-text-light)' }}>
-              Esquema de privilegios mínimos aplicable a equipos de Higiene y Seguridad, supervisores y auditores externos.
+            <p className="text-xs m-0 mt-0.5" style={{ color: 'var(--color-text-light)' }}>
+              Esquema de privilegios mínimos aplicable a profesionales de Higiene y Seguridad, supervisores y auditores externos.
             </p>
           </div>
 
-          <div className="overflow-x-auto rounded-2xl border" style={{ borderColor: 'var(--color-border)' }}>
+          <div className="overflow-x-auto rounded-lg border" style={{ borderColor: 'var(--color-border)' }}>
             <table className="w-full text-left text-xs">
               <thead
                 style={{
                   backgroundColor: 'var(--color-background)',
-                  color: 'var(--color-text)'
+                  color: 'var(--color-text-light)'
                 }}
               >
                 <tr>
-                  <th className="p-3 font-extrabold uppercase">Módulo / Operación</th>
-                  <th className="p-3 font-extrabold uppercase">Director / Lic. H&S</th>
-                  <th className="p-3 font-extrabold uppercase">Jefe de Planta</th>
-                  <th className="p-3 font-extrabold uppercase">Técnico de Campo</th>
-                  <th className="p-3 font-extrabold uppercase">Auditor ART / ISO</th>
+                  <th className="p-3 font-mono text-[11px] font-bold uppercase">Módulo / Operación</th>
+                  <th className="p-3 font-mono text-[11px] font-bold uppercase">Director / Lic. H&S</th>
+                  <th className="p-3 font-mono text-[11px] font-bold uppercase">Jefe de Planta</th>
+                  <th className="p-3 font-mono text-[11px] font-bold uppercase">Técnico de Campo</th>
+                  <th className="p-3 font-mono text-[11px] font-bold uppercase">Auditor ART / ISO</th>
                 </tr>
               </thead>
               <tbody className="divide-y" style={{ borderColor: 'var(--color-border)' }}>
                 {[
                   {
                     mod: 'Matrices IPER y ATS',
-                    r1: 'Control Total + Firma',
+                    r1: 'Control total + Firma',
                     r2: 'Aprobación',
-                    r3: 'Carga en Campo',
-                    r4: 'Solo Lectura'
+                    r3: 'Carga en campo',
+                    r4: 'Solo lectura'
                   },
                   {
                     mod: 'Permisos de Trabajo Críticos',
-                    r1: 'Autorización y Cierre',
-                    r2: 'Firma Solicitante',
+                    r1: 'Autorización y cierre',
+                    r2: 'Firma solicitante',
                     r3: 'Verificación QR',
-                    r4: 'Solo Lectura'
+                    r4: 'Solo lectura'
                   },
                   {
                     mod: 'Carga de Fuego, Ruido e Iluminación',
                     r1: 'Cálculo + Firma PDF',
                     r2: 'Visualización',
-                    r3: 'Medición de Campo',
+                    r3: 'Medición de campo',
                     r4: 'Descarga PDF'
                   },
                   {
                     mod: 'Escáner QR de Activos y Matafuegos',
-                    r1: 'Alta, Baja e Impresión QR',
+                    r1: 'Alta, baja e impresión QR',
                     r2: 'Supervisión',
-                    r3: 'Inspección por Cámara',
-                    r4: 'Consulta Pública QR'
+                    r3: 'Inspección por cámara',
+                    r4: 'Consulta pública QR'
                   },
                   {
                     mod: 'Backups JSON y Logs de Auditoría',
-                    r1: 'Exportación y Restauración',
+                    r1: 'Exportación y restauración',
                     r2: 'Lectura de KPIs',
                     r3: 'Restringido',
                     r4: 'Exportación Audit Trail'
                   }
                 ].map((row, idx) => (
                   <tr key={idx}>
-                    <td className="p-3 font-black" style={{ color: 'var(--color-text)' }}>
+                    <td className="p-3 font-bold" style={{ color: 'var(--color-text)' }}>
                       {row.mod}
                     </td>
-                    <td className="p-3 font-bold text-emerald-600">{row.r1}</td>
-                    <td className="p-3 font-semibold text-blue-600">{row.r2}</td>
-                    <td className="p-3 font-semibold" style={{ color: 'var(--color-text)' }}>
+                    <td className="p-3 font-semibold" style={{ color: '#16A34A' }}>
+                      {row.r1}
+                    </td>
+                    <td className="p-3 font-medium" style={{ color: 'var(--color-text)' }}>
+                      {row.r2}
+                    </td>
+                    <td className="p-3 font-medium" style={{ color: 'var(--color-text)' }}>
                       {row.r3}
                     </td>
-                    <td className="p-3 font-medium" style={{ color: 'var(--color-text-light)' }}>
+                    <td className="p-3" style={{ color: 'var(--color-text-light)' }}>
                       {row.r4}
                     </td>
                   </tr>
@@ -644,7 +632,7 @@ export default function TrustCenter(): React.ReactElement {
       {/* TAB 4: AUDIT TRAIL LOGS */}
       {activeTab === 'audit' && (
         <div
-          className="rounded-3xl p-4 sm:p-6 shadow-sm text-left space-y-4"
+          className="rounded-lg p-4 sm:p-5 text-left space-y-4"
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid var(--color-border)'
@@ -652,10 +640,10 @@ export default function TrustCenter(): React.ReactElement {
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="text-base sm:text-lg font-black m-0" style={{ color: 'var(--color-text)' }}>
-                Registro de Trazabilidad y Auditoría (Audit Trail)
+              <h3 className="text-sm sm:text-base font-bold m-0" style={{ color: 'var(--color-text)' }}>
+                Registro de trazabilidad y auditoría (Audit Trail)
               </h3>
-              <p className="text-xs sm:text-sm m-0 mt-0.5" style={{ color: 'var(--color-text-light)' }}>
+              <p className="text-xs m-0 mt-0.5" style={{ color: 'var(--color-text-light)' }}>
                 Historial cronológico de eventos de seguridad, inspecciones y exportaciones registradas en el dispositivo.
               </p>
             </div>
@@ -664,16 +652,17 @@ export default function TrustCenter(): React.ReactElement {
               <button
                 type="button"
                 onClick={handleRecordVerification}
+                className="rounded-lg"
                 style={{
                   marginBottom: 0,
+                  boxShadow: 'none',
                   width: 'auto',
-                  padding: '0.55rem 0.9rem',
-                  borderRadius: '0.75rem',
-                  backgroundColor: 'rgba(16, 185, 129, 0.14)',
-                  color: '#059669',
-                  border: '1px solid rgba(16, 185, 129, 0.35)',
-                  fontWeight: 800,
-                  fontSize: '0.78rem',
+                  padding: '0.52rem 0.9rem',
+                  backgroundColor: '#F59E0B',
+                  color: '#0B0D10',
+                  border: '1px solid #D97706',
+                  fontWeight: 700,
+                  fontSize: '0.76rem',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.35rem',
@@ -681,22 +670,23 @@ export default function TrustCenter(): React.ReactElement {
                 }}
               >
                 <PlusCircle className="w-4 h-4" />
-                Registrar Verificación
+                Registrar verificación
               </button>
 
               <button
                 type="button"
                 onClick={handleExportLogs}
+                className="rounded-lg"
                 style={{
                   marginBottom: 0,
+                  boxShadow: 'none',
                   width: 'auto',
-                  padding: '0.55rem 0.9rem',
-                  borderRadius: '0.75rem',
-                  backgroundColor: '#2563eb',
-                  color: '#ffffff',
-                  border: 'none',
-                  fontWeight: 800,
-                  fontSize: '0.78rem',
+                  padding: '0.52rem 0.85rem',
+                  backgroundColor: 'var(--color-background)',
+                  color: 'var(--color-text)',
+                  border: '1px solid var(--color-border)',
+                  fontWeight: 700,
+                  fontSize: '0.76rem',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.35rem',
@@ -711,16 +701,17 @@ export default function TrustCenter(): React.ReactElement {
                 <button
                   type="button"
                   onClick={handleClearLogs}
+                  className="rounded-lg"
                   style={{
                     marginBottom: 0,
+                    boxShadow: 'none',
                     width: 'auto',
-                    padding: '0.55rem 0.85rem',
-                    borderRadius: '0.75rem',
-                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
-                    color: '#dc2626',
-                    border: '1px solid rgba(239, 68, 68, 0.3)',
-                    fontWeight: 800,
-                    fontSize: '0.78rem',
+                    padding: '0.52rem 0.85rem',
+                    backgroundColor: 'var(--color-background)',
+                    color: '#DC2626',
+                    border: '1px solid rgba(220, 38, 38, 0.35)',
+                    fontWeight: 700,
+                    fontSize: '0.76rem',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '0.35rem',
@@ -734,10 +725,10 @@ export default function TrustCenter(): React.ReactElement {
             </div>
           </div>
 
-          {/* Search Filter */}
+          {/* Buscador */}
           <div className="relative">
             <Search
-              className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               style={{ color: 'var(--color-text-light)' }}
             />
             <input
@@ -745,11 +736,11 @@ export default function TrustCenter(): React.ReactElement {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Buscar por módulo, acción o norma (ej. ISO 27001, INSPECT)..."
+              className="rounded-lg outline-none"
               style={{
                 marginBottom: 0,
                 width: '100%',
-                padding: '0.6rem 0.9rem 0.6rem 2.3rem',
-                borderRadius: '0.85rem',
+                padding: '0.58rem 0.9rem 0.58rem 2.35rem',
                 backgroundColor: 'var(--color-background)',
                 color: 'var(--color-text)',
                 border: '1px solid var(--color-border)',
@@ -760,7 +751,7 @@ export default function TrustCenter(): React.ReactElement {
 
           {filteredLogs.length === 0 ? (
             <div
-              className="p-8 rounded-2xl text-center text-xs sm:text-sm"
+              className="p-8 rounded-lg text-center text-xs sm:text-sm"
               style={{
                 backgroundColor: 'var(--color-background)',
                 border: '1px solid var(--color-border)',
@@ -771,22 +762,22 @@ export default function TrustCenter(): React.ReactElement {
             </div>
           ) : (
             <div
-              className="overflow-x-auto rounded-2xl border max-h-96"
+              className="overflow-x-auto rounded-lg border max-h-96"
               style={{ borderColor: 'var(--color-border)' }}
             >
               <table className="w-full text-left text-xs">
                 <thead
                   style={{
                     backgroundColor: 'var(--color-background)',
-                    color: 'var(--color-text)'
+                    color: 'var(--color-text-light)'
                   }}
                 >
                   <tr>
-                    <th className="p-3 font-extrabold uppercase">Fecha / Hora</th>
-                    <th className="p-3 font-extrabold uppercase">Acción</th>
-                    <th className="p-3 font-extrabold uppercase">Módulo</th>
-                    <th className="p-3 font-extrabold uppercase">Detalle Técnico</th>
-                    <th className="p-3 font-extrabold uppercase">Norma / Etiqueta</th>
+                    <th className="p-3 font-mono text-[11px] font-bold uppercase">Fecha / Hora</th>
+                    <th className="p-3 font-mono text-[11px] font-bold uppercase">Acción</th>
+                    <th className="p-3 font-mono text-[11px] font-bold uppercase">Módulo</th>
+                    <th className="p-3 font-mono text-[11px] font-bold uppercase">Detalle técnico</th>
+                    <th className="p-3 font-mono text-[11px] font-bold uppercase">Norma / Etiqueta</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y" style={{ borderColor: 'var(--color-border)' }}>
@@ -800,10 +791,11 @@ export default function TrustCenter(): React.ReactElement {
                       </td>
                       <td className="p-3">
                         <span
-                          className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full"
+                          className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded"
                           style={{
-                            backgroundColor: 'rgba(37, 99, 235, 0.14)',
-                            color: '#2563eb'
+                            backgroundColor: 'var(--color-background)',
+                            color: 'var(--color-text)',
+                            border: '1px solid var(--color-border)'
                           }}
                         >
                           {log.action}
@@ -815,7 +807,7 @@ export default function TrustCenter(): React.ReactElement {
                       <td className="p-3" style={{ color: 'var(--color-text-light)' }}>
                         {log.details}
                       </td>
-                      <td className="p-3 font-mono font-bold text-emerald-600 text-[11px]">
+                      <td className="p-3 font-mono font-bold text-[11px]" style={{ color: '#16A34A' }}>
                         {log.complianceTag}
                       </td>
                     </tr>

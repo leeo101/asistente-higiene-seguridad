@@ -47,7 +47,7 @@ import { getErrorMessage } from '../utils/errorUtils';
 import QRCode from 'qrcode';
 import toast from 'react-hot-toast';
 import { safeGetLocalStorage } from '../utils/storageHelper';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
 import ShareModal from '../components/ShareModal';
 import ExtinguisherProfilePdf from '../components/ExtinguisherProfilePdf';
 import { compressImage } from '../utils/imageCompressor';
@@ -105,6 +105,8 @@ export default function ExtintoresManager() {
     numero: '',
     numeroSerie: '',
     tipo: 'ABC (PQS)',
+    capacidad: '',
+    potencialExtintor: '',
     ubicacion: '',
     empresa: '',
     marca: '',
@@ -177,7 +179,7 @@ export default function ExtintoresManager() {
           foto: base64
         }));
 
-        toast.success('Ficha del extintor autocompletada con IA ✨', { id: loadingToast });
+        toast.success('Ficha del extintor autocompletada con IA', { id: loadingToast });
       } catch (error) {
         console.error('OCR error:', error);
         toast.error(`Error al analizar: ${getErrorMessage(error)}`, { id: loadingToast });
@@ -260,10 +262,10 @@ export default function ExtintoresManager() {
     if (showGlobalSignatureModal) {
       document.body.style.overflow = 'hidden';
     } else {
-      document.body.style.overflow = 'auto';
+      document.body.style.overflow = '';
     }
     return () => {
-      document.body.style.overflow = 'auto';
+      document.body.style.overflow = '';
     };
   }, [showGlobalSignatureModal]);
 
@@ -274,6 +276,8 @@ export default function ExtintoresManager() {
       { header: 'Nº Chapa (ID)', key: 'numero', width: 20 },
       { header: 'Empresa', key: 'empresa', width: 20 },
       { header: 'Tipo', key: 'tipo', width: 20 },
+      { header: 'Capacidad (kg/L)', key: 'capacidad', width: 16 },
+      { header: 'Potencial Extintor', key: 'potencialExtintor', width: 18 },
       { header: 'Ubicación', key: 'ubicacion', width: 25 },
       { header: 'Fecha Fabricación (YYYY-MM-DD)', key: 'fechaFabricacion', width: 30 },
       { header: 'Venc. Recarga (YYYY-MM-DD)', key: 'vencimientoRecarga', width: 30 },
@@ -1134,125 +1138,137 @@ export default function ExtintoresManager() {
       header: 'Acciones',
       accessor: 'id',
       render: (item: any) => (
-        <div className="flex items-center gap-1.5 flex-wrap">
+        <div className="flex items-center gap-1 flex-nowrap">
           <button
+            type="button"
             onClick={() => navigate(`/extintores/inspect/${item.id}`)}
+            title="Inspeccionar Extintor (NFPA 10)"
             style={{
-              backgroundColor: '#059669',
-              color: '#ffffff',
-              border: 'none',
-              padding: '5px 10px',
-              fontSize: '11px',
-              fontWeight: '800',
-              borderRadius: '8px',
+              backgroundColor: 'var(--color-background)',
+              color: 'var(--color-text)',
+              border: '1px solid var(--color-border)',
+              padding: '5px',
+              borderRadius: '6px',
               cursor: 'pointer',
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '4px'
+              justifyContent: 'center',
+              boxShadow: 'none',
+              marginBottom: 0
             }}
-            title="Inspeccionar Extintor"
+            className="hover:border-amber-500 transition-colors"
           >
-            <ShieldCheck size={13} /> Insp
+            <ShieldCheck size={14} />
           </button>
 
           <button
+            type="button"
             onClick={() => setShowHistoryModal(item)}
-            title="Ver Historial de Inspecciones"
+            title="Historial de Inspecciones"
             style={{
-              backgroundColor: '#0284c7',
-              color: '#ffffff',
-              border: 'none',
-              padding: '5px 10px',
-              fontSize: '11px',
-              fontWeight: '800',
-              borderRadius: '8px',
+              backgroundColor: 'var(--color-background)',
+              color: 'var(--color-text)',
+              border: '1px solid var(--color-border)',
+              padding: '5px',
+              borderRadius: '6px',
               cursor: 'pointer',
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '4px'
+              justifyContent: 'center',
+              boxShadow: 'none',
+              marginBottom: 0
             }}
+            className="hover:border-amber-500 transition-colors"
           >
-            <History size={13} /> Historial
+            <History size={14} />
           </button>
 
           <button
+            type="button"
             onClick={() => handleEdit(item)}
             title="Editar Extintor"
             style={{
-              backgroundColor: '#d97706',
-              color: '#ffffff',
-              border: 'none',
-              padding: '5px 10px',
-              fontSize: '11px',
-              fontWeight: '800',
-              borderRadius: '8px',
+              backgroundColor: 'var(--color-background)',
+              color: 'var(--color-text)',
+              border: '1px solid var(--color-border)',
+              padding: '5px',
+              borderRadius: '6px',
               cursor: 'pointer',
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '4px'
+              justifyContent: 'center',
+              boxShadow: 'none',
+              marginBottom: 0
             }}
+            className="hover:border-amber-500 transition-colors"
           >
-            <Edit3 size={13} /> Editar
+            <Edit3 size={14} />
           </button>
 
           <button
+            type="button"
             onClick={() => requirePro(() => generateQR(item))}
             title="Ver Código QR"
             style={{
-              backgroundColor: '#2563eb',
-              color: '#ffffff',
-              border: 'none',
-              padding: '5px 10px',
-              fontSize: '11px',
-              fontWeight: '800',
-              borderRadius: '8px',
+              backgroundColor: 'var(--color-background)',
+              color: 'var(--color-text)',
+              border: '1px solid var(--color-border)',
+              padding: '5px',
+              borderRadius: '6px',
               cursor: 'pointer',
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '4px'
+              justifyContent: 'center',
+              boxShadow: 'none',
+              marginBottom: 0
             }}
+            className="hover:border-amber-500 transition-colors"
           >
-            <QrCode size={13} /> QR
+            <QrCode size={14} />
           </button>
 
           <button
+            type="button"
             onClick={() => requirePro(() => setShareItem(item))}
-            title="Compartir Ficha"
+            title="Compartir Ficha PDF"
             style={{
-              backgroundColor: '#7c3aed',
-              color: '#ffffff',
-              border: 'none',
-              padding: '5px 10px',
-              fontSize: '11px',
-              fontWeight: '800',
-              borderRadius: '8px',
+              backgroundColor: 'var(--color-background)',
+              color: 'var(--color-text)',
+              border: '1px solid var(--color-border)',
+              padding: '5px',
+              borderRadius: '6px',
               cursor: 'pointer',
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '4px'
+              justifyContent: 'center',
+              boxShadow: 'none',
+              marginBottom: 0
             }}
+            className="hover:border-amber-500 transition-colors"
           >
-            <Share2 size={13} /> Compartir
+            <Share2 size={14} />
           </button>
 
           <button
+            type="button"
             onClick={() => handleDelete(item.id)}
             title="Eliminar Extintor"
             style={{
-              backgroundColor: '#dc2626',
-              color: '#ffffff',
-              border: 'none',
-              padding: '5px 10px',
-              fontSize: '11px',
-              fontWeight: '800',
-              borderRadius: '8px',
+              backgroundColor: 'var(--color-background)',
+              color: 'var(--color-text-light)',
+              border: '1px solid var(--color-border)',
+              padding: '5px',
+              borderRadius: '6px',
               cursor: 'pointer',
               display: 'inline-flex',
               alignItems: 'center',
-              gap: '4px'
+              justifyContent: 'center',
+              boxShadow: 'none',
+              marginBottom: 0
             }}
+            className="hover:text-red-600 hover:border-red-400 transition-colors"
           >
-            <Trash2 size={13} /> Eliminar
+            <Trash2 size={14} />
           </button>
         </div>
       )
@@ -1264,86 +1280,140 @@ export default function ExtintoresManager() {
       className="container max-w-[1250px] mx-auto px-3 sm:px-4 pb-32"
       style={{ paddingTop: '6.5rem' }}
     >
-      <PremiumHeader
-        onBack={
+      <ModuleHeader
+        breadcrumbs={
           showForm
-            ? () => {
-                setShowForm(false);
-                setEditingId(null);
-              }
-            : undefined
+            ? [
+                { label: 'Inicio', to: '/' },
+                { label: 'Matafuegos', to: '/extintores' },
+                { label: editingId ? `Extintor #${formData.numero || ''}` : 'Nuevo Extintor' }
+              ]
+            : [
+                { label: 'Inicio', to: '/' },
+                { label: 'Matafuegos' }
+              ]
         }
         title="Control de Matafuegos"
-        subtitle="Inventario, trazabilidad NFPA 10 y Códigos QR"
-        icon={<Flame size={34} color="#ffffff" />}
-        logoSrc="/logos/matafuegos.png"
-        color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)"
+        subtitle="Inventario, control de recargas y pruebas hidráulicas (IRAM 3517-2 · NFPA 10) y etiquetas QR."
+        action={
+          !showForm ? (
+            <button
+              type="button"
+              onClick={() =>
+                requirePro(() => {
+                  setEditingId(null);
+                  setShowForm(true);
+                })
+              }
+              className="rounded-lg text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors"
+              style={{
+                backgroundColor: '#F59E0B',
+                color: '#0B0D10',
+                border: '1px solid #D97706',
+                padding: '0.6rem 1.05rem',
+                cursor: 'pointer',
+                boxShadow: 'none',
+                marginBottom: 0
+              }}
+            >
+              <Plus size={16} /> Registrar Matafuego
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setShowForm(false);
+                setEditingId(null);
+              }}
+              className="rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5"
+              style={{
+                backgroundColor: 'var(--color-surface)',
+                color: 'var(--color-text)',
+                border: '1px solid var(--color-border)',
+                padding: '0.55rem 0.9rem',
+                cursor: 'pointer',
+                boxShadow: 'none',
+                marginBottom: 0
+              }}
+            >
+              <ArrowLeft size={14} /> Volver al listado
+            </button>
+          )
+        }
       />
 
       {!showForm && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6 animate-fade-in">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5 animate-fade-in">
           <div
             onClick={() => setStatusFilter('all')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              statusFilter === 'all'
-                ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-blue-400'
-            }`}
+            className="p-4 rounded-lg cursor-pointer transition-colors"
+            style={{
+              backgroundColor: 'var(--color-surface)',
+              border: `1px solid ${statusFilter === 'all' ? '#F59E0B' : 'var(--color-border)'}`
+            }}
           >
-            <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Total Equipos</span>
-              <Flame size={20} />
+            <div className="flex items-center gap-1.5 mb-1.5">
+              <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: '#64748B' }} />
+              <span className="font-mono text-[10px] font-bold uppercase tracking-wider truncate" style={{ color: 'var(--color-text-light)' }}>
+                Total Equipos
+              </span>
             </div>
-            <div className="text-2xl font-black text-slate-900 dark:text-white">{stats.total}</div>
-            <span className="text-[11px] text-slate-500 font-medium">Equipos registrados</span>
+            <div className="text-2xl font-black" style={{ color: 'var(--color-text)' }}>{stats.total}</div>
+            <span className="text-xs block mt-0.5" style={{ color: 'var(--color-text-light)' }}>Equipos registrados</span>
           </div>
 
           <div
             onClick={() => setStatusFilter('operativos')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              statusFilter === 'operativos'
-                ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-emerald-400'
-            }`}
+            className="p-4 rounded-lg cursor-pointer transition-colors"
+            style={{
+              backgroundColor: 'var(--color-surface)',
+              border: `1px solid ${statusFilter === 'operativos' ? '#F59E0B' : 'var(--color-border)'}`
+            }}
           >
-            <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Cumplimiento</span>
-              <Activity size={20} />
+            <div className="flex items-center gap-1.5 mb-1.5">
+              <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: '#16A34A' }} />
+              <span className="font-mono text-[10px] font-bold uppercase tracking-wider truncate" style={{ color: 'var(--color-text-light)' }}>
+                Cumplimiento
+              </span>
             </div>
-            <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{complRate}%</div>
-            <span className="text-[11px] text-slate-500 font-medium">{stats.operativos} operativos vigentes</span>
+            <div className="text-2xl font-black" style={{ color: '#16A34A' }}>{complRate}%</div>
+            <span className="text-xs block mt-0.5" style={{ color: 'var(--color-text-light)' }}>{stats.operativos} operativos vigentes</span>
           </div>
 
           <div
             onClick={() => setStatusFilter('porVencer')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              statusFilter === 'porVencer'
-                ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-amber-400'
-            }`}
+            className="p-4 rounded-lg cursor-pointer transition-colors"
+            style={{
+              backgroundColor: 'var(--color-surface)',
+              border: `1px solid ${statusFilter === 'porVencer' ? '#F59E0B' : 'var(--color-border)'}`
+            }}
           >
-            <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Próx. a Vencer</span>
-              <Calendar size={20} />
+            <div className="flex items-center gap-1.5 mb-1.5">
+              <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: '#F59E0B' }} />
+              <span className="font-mono text-[10px] font-bold uppercase tracking-wider truncate" style={{ color: 'var(--color-text-light)' }}>
+                Próx. a vencer
+              </span>
             </div>
-            <div className="text-2xl font-black text-amber-600 dark:text-amber-400">{stats.porVencer}</div>
-            <span className="text-[11px] text-slate-500 font-medium">Vencen en ≤ 30 días</span>
+            <div className="text-2xl font-black" style={{ color: '#D97706' }}>{stats.porVencer}</div>
+            <span className="text-xs block mt-0.5" style={{ color: 'var(--color-text-light)' }}>Vencen en ≤ 30 días</span>
           </div>
 
           <div
             onClick={() => setStatusFilter('vencidos')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              statusFilter === 'vencidos'
-                ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-rose-400'
-            }`}
+            className="p-4 rounded-lg cursor-pointer transition-colors"
+            style={{
+              backgroundColor: 'var(--color-surface)',
+              border: `1px solid ${statusFilter === 'vencidos' ? '#F59E0B' : 'var(--color-border)'}`
+            }}
           >
-            <div className="flex items-center justify-between text-rose-600 dark:text-rose-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Vencidos</span>
-              <AlertTriangle size={20} />
+            <div className="flex items-center gap-1.5 mb-1.5">
+              <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: '#DC2626' }} />
+              <span className="font-mono text-[10px] font-bold uppercase tracking-wider truncate" style={{ color: 'var(--color-text-light)' }}>
+                Vencidos
+              </span>
             </div>
-            <div className="text-2xl font-black text-rose-600 dark:text-rose-400">{stats.vencidos}</div>
-            <span className="text-[11px] text-slate-500 font-medium">Requieren recarga o P.H.</span>
+            <div className="text-2xl font-black" style={{ color: stats.vencidos > 0 ? '#DC2626' : 'var(--color-text)' }}>{stats.vencidos}</div>
+            <span className="text-xs block mt-0.5" style={{ color: 'var(--color-text-light)' }}>Requieren recarga o P.H.</span>
           </div>
         </div>
       )}
@@ -1874,7 +1944,13 @@ export default function ExtintoresManager() {
       )}
 
       {showForm ? (
-        <div className="glass-card p-6 sm:p-8 mt-6 rounded-3xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl space-y-6 animate-fade-in">
+        <div
+          className="p-5 sm:p-7 mt-4 rounded-lg space-y-6 animate-fade-in"
+          style={{
+            backgroundColor: 'var(--color-surface)',
+            border: '1px solid var(--color-border)'
+          }}
+        >
           {(() => {
             const recargaSt = formData.vencimientoRecarga
               ? getRecargaExpirationStatus(formData.vencimientoRecarga)
@@ -1985,13 +2061,14 @@ export default function ExtintoresManager() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-extrabold mb-1.5 text-slate-600 dark:text-slate-300 uppercase tracking-wider">
+                      <label className="block font-mono text-[11px] font-bold mb-1.5 uppercase tracking-wider" style={{ color: 'var(--color-text-light)' }}>
                         Tipo de Agente
                       </label>
                       <select
                         value={formatType(formData.tipo)}
                         onChange={(e) => setFormData({ ...formData, tipo: e.target.value })}
-                        className="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-amber-500 outline-none font-semibold text-sm text-slate-900 dark:text-white cursor-pointer"
+                        className="w-full p-2.5 rounded-lg outline-none font-semibold text-sm cursor-pointer"
+                        style={{ backgroundColor: 'var(--color-background)', color: 'var(--color-text)', border: '1px solid var(--color-border)' }}
                       >
                         {types.map((t) => (
                           <option key={t} value={t}>
@@ -1999,6 +2076,45 @@ export default function ExtintoresManager() {
                           </option>
                         ))}
                       </select>
+                    </div>
+
+                    <div>
+                      <label className="block font-mono text-[11px] font-bold mb-1.5 uppercase tracking-wider" style={{ color: 'var(--color-text-light)' }}>
+                        Capacidad (kg / L)
+                      </label>
+                      <input
+                        type="text"
+                        list="extintor-capacidad-options"
+                        value={formData.capacidad || ''}
+                        onChange={(e) => setFormData({ ...formData, capacidad: e.target.value })}
+                        className="w-full p-2.5 rounded-lg outline-none font-semibold text-sm"
+                        style={{ backgroundColor: 'var(--color-background)', color: 'var(--color-text)', border: '1px solid var(--color-border)' }}
+                        placeholder="Ej: 5 kg, 10 kg, 2.5 kg"
+                      />
+                      <datalist id="extintor-capacidad-options">
+                        <option value="1 kg" />
+                        <option value="2.5 kg" />
+                        <option value="5 kg" />
+                        <option value="10 kg" />
+                        <option value="25 kg" />
+                        <option value="50 kg" />
+                        <option value="5 L" />
+                        <option value="10 L" />
+                      </datalist>
+                    </div>
+
+                    <div>
+                      <label className="block font-mono text-[11px] font-bold mb-1.5 uppercase tracking-wider" style={{ color: 'var(--color-text-light)' }}>
+                        Potencial Extintor (IRAM)
+                      </label>
+                      <input
+                        type="text"
+                        value={formData.potencialExtintor || ''}
+                        onChange={(e) => setFormData({ ...formData, potencialExtintor: e.target.value })}
+                        className="w-full p-2.5 rounded-lg outline-none font-semibold text-sm"
+                        style={{ backgroundColor: 'var(--color-background)', color: 'var(--color-text)', border: '1px solid var(--color-border)' }}
+                        placeholder="Ej: 10A-40BC"
+                      />
                     </div>
 
                     <div>
@@ -2150,73 +2266,64 @@ export default function ExtintoresManager() {
                 </div>
 
                 {/* Botones de Acción del Formulario */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-6 border-t border-slate-200 dark:border-slate-700">
-                  <div className="flex gap-2.5 flex-wrap">
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-5 border-t" style={{ borderColor: 'var(--color-border)' }}>
+                  <div className="flex gap-2 flex-wrap">
                     <button
                       type="button"
                       onClick={() => {
                         setShowForm(false);
                         setEditingId(null);
                       }}
+                      className="rounded-lg text-xs font-bold inline-flex items-center gap-1.5"
                       style={{
-                        backgroundColor: '#f1f5f9',
-                        color: '#475569',
-                        border: '1px solid #cbd5e1',
-                        padding: '11px 20px',
-                        fontSize: '13px',
-                        fontWeight: '800',
-                        borderRadius: '12px',
+                        backgroundColor: 'var(--color-background)',
+                        color: 'var(--color-text)',
+                        border: '1px solid var(--color-border)',
+                        padding: '0.58rem 0.95rem',
                         cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '8px'
+                        boxShadow: 'none',
+                        marginBottom: 0
                       }}
                     >
-                      <ArrowLeft size={18} /> Cancelar
+                      <ArrowLeft size={15} /> Cancelar
                     </button>
 
                     {editingId && (
                       <button
                         type="button"
                         onClick={() => setShowHistoryModal(formData)}
+                        className="rounded-lg text-xs font-bold inline-flex items-center gap-1.5"
                         style={{
-                          backgroundColor: '#0284c7',
-                          color: '#ffffff',
-                          border: 'none',
-                          padding: '11px 20px',
-                          fontSize: '13px',
-                          fontWeight: '800',
-                          borderRadius: '12px',
+                          backgroundColor: 'var(--color-background)',
+                          color: 'var(--color-text)',
+                          border: '1px solid var(--color-border)',
+                          padding: '0.58rem 0.95rem',
                           cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '8px'
+                          boxShadow: 'none',
+                          marginBottom: 0
                         }}
                       >
-                        <History size={18} /> Historial
+                        <History size={15} /> Historial
                       </button>
                     )}
                   </div>
 
-                  <div className="flex gap-2.5 flex-wrap justify-end">
+                  <div className="flex gap-2 flex-wrap justify-end">
                     <button
                       type="button"
                       onClick={() => requirePro(handleOpenInspectionFromForm)}
+                      className="rounded-lg text-xs font-bold inline-flex items-center gap-1.5"
                       style={{
-                        backgroundColor: '#d97706',
-                        color: '#ffffff',
-                        border: 'none',
-                        padding: '11px 20px',
-                        fontSize: '13px',
-                        fontWeight: '800',
-                        borderRadius: '12px',
+                        backgroundColor: 'var(--color-background)',
+                        color: 'var(--color-text)',
+                        border: '1px solid var(--color-border)',
+                        padding: '0.58rem 0.95rem',
                         cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '8px'
+                        boxShadow: 'none',
+                        marginBottom: 0
                       }}
                     >
-                      <ShieldCheck size={18} /> Inspeccionar
+                      <ShieldCheck size={15} /> Inspeccionar
                     </button>
 
                     <button
@@ -2227,21 +2334,18 @@ export default function ExtintoresManager() {
                           id: (formData as any).id || editingId || 'ext-' + Date.now()
                         })
                       }
+                      className="rounded-lg text-xs font-bold inline-flex items-center gap-1.5"
                       style={{
-                        backgroundColor: '#10b981',
-                        color: '#ffffff',
-                        border: 'none',
-                        padding: '11px 20px',
-                        fontSize: '13px',
-                        fontWeight: '800',
-                        borderRadius: '12px',
+                        backgroundColor: 'var(--color-background)',
+                        color: 'var(--color-text)',
+                        border: '1px solid var(--color-border)',
+                        padding: '0.58rem 0.95rem',
                         cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '8px'
+                        boxShadow: 'none',
+                        marginBottom: 0
                       }}
                     >
-                      <Printer size={18} /> Generar PDF
+                      <Printer size={15} /> Generar PDF
                     </button>
 
                     <button
@@ -2252,42 +2356,35 @@ export default function ExtintoresManager() {
                           id: (formData as any).id || editingId || 'ext-' + Date.now()
                         })
                       }
+                      className="rounded-lg text-xs font-bold inline-flex items-center gap-1.5"
                       style={{
-                        backgroundColor: '#7c3aed',
-                        color: '#ffffff',
-                        border: 'none',
-                        padding: '11px 20px',
-                        fontSize: '13px',
-                        fontWeight: '800',
-                        borderRadius: '12px',
+                        backgroundColor: 'var(--color-background)',
+                        color: 'var(--color-text)',
+                        border: '1px solid var(--color-border)',
+                        padding: '0.58rem 0.95rem',
                         cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '8px'
+                        boxShadow: 'none',
+                        marginBottom: 0
                       }}
                     >
-                      <Share2 size={18} /> Compartir
+                      <Share2 size={15} /> Compartir
                     </button>
 
                     <button
                       type="button"
                       onClick={(e) => requirePro(() => handleSave(e))}
+                      className="rounded-lg text-sm font-bold inline-flex items-center gap-2"
                       style={{
-                        background: 'linear-gradient(135deg, #2563eb, #1d4ed8)',
-                        color: '#ffffff',
-                        border: 'none',
-                        padding: '11px 24px',
-                        fontSize: '13px',
-                        fontWeight: '900',
-                        borderRadius: '12px',
+                        backgroundColor: '#F59E0B',
+                        color: '#0B0D10',
+                        border: '1px solid #D97706',
+                        padding: '0.62rem 1.2rem',
                         cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '8px',
-                        boxShadow: '0 4px 14px rgba(37, 99, 235, 0.35)'
+                        boxShadow: 'none',
+                        marginBottom: 0
                       }}
                     >
-                      <Save size={18} /> Guardar Extintor
+                      <Save size={16} /> Guardar Extintor
                     </button>
                   </div>
                 </div>
@@ -2296,19 +2393,26 @@ export default function ExtintoresManager() {
           })()}
         </div>
       ) : (
-        <div className="mt-6 space-y-5">
-          {/* Buscador + Filtro Empresa + Botón Registrar Matafuego */}
-          <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-4 bg-white dark:bg-slate-800 p-4 sm:p-5 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-700">
+        <div className="space-y-4">
+          {/* Buscador + Filtro Empresa */}
+          <div
+            className="flex flex-col lg:flex-row items-stretch lg:items-center gap-3 p-3.5 rounded-lg"
+            style={{
+              backgroundColor: 'var(--color-surface)',
+              border: '1px solid var(--color-border)'
+            }}
+          >
             <div className="relative flex-[2_1_300px] min-w-0">
               <Search
-                size={20}
-                className="text-slate-400 pointer-events-none z-10"
+                size={16}
+                className="pointer-events-none z-10"
                 style={{
                   position: 'absolute',
-                  left: '1rem',
+                  left: '0.85rem',
                   top: '50%',
                   transform: 'translateY(-50%)',
-                  display: 'block'
+                  display: 'block',
+                  color: 'var(--color-text-light)'
                 }}
               />
               <input
@@ -2317,26 +2421,39 @@ export default function ExtintoresManager() {
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 style={{
-                  paddingLeft: '3rem',
-                  paddingRight: '1rem',
-                  height: '50px',
+                  paddingLeft: '2.5rem',
+                  paddingRight: '0.9rem',
+                  height: '42px',
                   width: '100%',
                   boxSizing: 'border-box',
-                  fontSize: '15px',
-                  outline: 'none'
+                  fontSize: '13.5px',
+                  outline: 'none',
+                  backgroundColor: 'var(--color-background)',
+                  color: 'var(--color-text)',
+                  border: '1px solid var(--color-border)',
+                  marginBottom: 0
                 }}
-                className="bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-2xl font-bold text-slate-900 dark:text-white placeholder:text-slate-400 shadow-xs focus:border-blue-500 focus:bg-white dark:focus:bg-slate-950 transition-all"
+                className="rounded-lg font-medium"
               />
             </div>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-[1_1_auto]">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-[1_1_auto]">
               <select
                 value={filterEmpresa}
                 onChange={(e) => setFilterEmpresa(e.target.value)}
-                style={{ height: '50px', padding: '0 16px', fontSize: '14px', outline: 'none' }}
-                className="flex-1 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-2xl font-bold text-slate-800 dark:text-slate-200 shadow-xs cursor-pointer focus:border-blue-500"
+                style={{
+                  height: '42px',
+                  padding: '0 12px',
+                  fontSize: '13px',
+                  outline: 'none',
+                  backgroundColor: 'var(--color-background)',
+                  color: 'var(--color-text)',
+                  border: '1px solid var(--color-border)',
+                  marginBottom: 0
+                }}
+                className="flex-1 rounded-lg font-semibold cursor-pointer"
               >
-                <option value="">🏢 Todas las Empresas</option>
+                <option value="">Todas las empresas</option>
                 {uniqueEmpresas.map((emp) => (
                   <option key={emp} value={emp}>
                     {emp}
@@ -2345,254 +2462,226 @@ export default function ExtintoresManager() {
               </select>
 
               <button
-                onClick={() =>
-                  requirePro(() => {
-                    setEditingId(null);
-                    setShowForm(true);
-                  })
-                }
+                type="button"
+                onClick={() => setShowTools(!showTools)}
+                className="rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
                 style={{
-                  background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '0 22px',
-                  fontSize: '14px',
-                  fontWeight: '900',
-                  borderRadius: '16px',
+                  height: '42px',
+                  padding: '0 14px',
+                  backgroundColor: showTools ? 'rgba(245, 158, 11, 0.12)' : 'var(--color-background)',
+                  color: showTools ? '#B45309' : 'var(--color-text)',
+                  border: `1px solid ${showTools ? '#F59E0B' : 'var(--color-border)'}`,
                   cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '8px',
-                  whiteSpace: 'nowrap',
-                  height: '50px',
-                  boxShadow: '0 4px 14px rgba(16, 185, 129, 0.35)'
+                  boxShadow: 'none',
+                  marginBottom: 0
                 }}
               >
-                <Plus size={19} strokeWidth={2.5} />
-                <span>Registrar Matafuego</span>
+                <Settings size={15} />
+                Herramientas y PDF
+                <ChevronDown size={15} className={`transition-transform ${showTools ? 'rotate-180' : ''}`} />
               </button>
             </div>
           </div>
 
-          {/* Panel Desplegable Moderno de Herramientas de Gestión y Exportación */}
-          <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
-            <button
-              type="button"
-              onClick={() => setShowTools(!showTools)}
-              className={`w-full flex items-center justify-between px-5 py-4 bg-transparent border-none cursor-pointer outline-none hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors ${
-                showTools ? 'border-b border-slate-200 dark:border-slate-700' : ''
-              }`}
+          {/* Panel Desplegable de Herramientas de Gestión y Exportación */}
+          {showTools && (
+            <div
+              className="rounded-lg p-4 animate-fade-in"
+              style={{
+                backgroundColor: 'var(--color-surface)',
+                border: '1px solid var(--color-border)'
+              }}
             >
-              <div className="flex items-center gap-2.5 text-left">
-                <div className="p-2 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
-                  <Settings size={20} />
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+                <div className="flex flex-col items-center text-center gap-1">
+                  <button
+                    type="button"
+                    onClick={downloadTemplate}
+                    style={{
+                      backgroundColor: 'var(--color-background)',
+                      color: 'var(--color-text)',
+                      border: '1px solid var(--color-border)',
+                      boxShadow: 'none',
+                      marginBottom: 0
+                    }}
+                    className="w-full h-9 px-2.5 rounded-lg cursor-pointer font-bold text-xs flex items-center justify-center gap-1.5 whitespace-nowrap"
+                  >
+                    <DownloadCloud size={14} /> Plantilla
+                  </button>
+                  <span className="text-[10px]" style={{ color: 'var(--color-text-light)' }}>Excel base</span>
                 </div>
-                <div>
-                  <h3 className="m-0 text-slate-800 dark:text-slate-100 text-base sm:text-lg font-black">
-                    Herramientas de Gestión y Exportación
-                  </h3>
-                  <p className="m-0 text-xs text-slate-500 dark:text-slate-400 font-semibold">
-                    Plantilla Excel, importación masiva, calendario de vencimientos, firmas y exportación A4
-                  </p>
+
+                <div className="flex flex-col items-center text-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowBulkImportModal(true)}
+                    style={{
+                      backgroundColor: 'var(--color-background)',
+                      color: 'var(--color-text)',
+                      border: '1px solid var(--color-border)',
+                      boxShadow: 'none',
+                      marginBottom: 0
+                    }}
+                    className="w-full h-9 px-2.5 rounded-lg cursor-pointer font-bold text-xs flex items-center justify-center gap-1.5 whitespace-nowrap"
+                  >
+                    <UploadCloud size={14} /> Importar
+                  </button>
+                  <span className="text-[10px]" style={{ color: 'var(--color-text-light)' }}>Carga masiva</span>
                 </div>
-              </div>
-              <ChevronDown
-                size={24}
-                className={`text-slate-500 shrink-0 transition-transform duration-300 ${
-                  showTools ? 'rotate-180' : ''
-                }`}
-              />
-            </button>
 
-            {showTools && (
-              <div className="p-5 bg-slate-50/60 dark:bg-slate-900/40 animate-fade-in">
-                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-                  <div className="flex flex-col items-center text-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={downloadTemplate}
-                      style={{ backgroundColor: '#059669', color: '#ffffff', border: 'none' }}
-                      className="w-full h-10 px-3 rounded-xl cursor-pointer font-extrabold text-xs tracking-wide flex items-center justify-center gap-1.5 shadow-sm hover:opacity-90 transition-all whitespace-nowrap"
-                    >
-                      <DownloadCloud size={15} /> Plantilla
-                    </button>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight font-medium">
-                      Excel en blanco
-                    </span>
-                  </div>
+                <div className="flex flex-col items-center text-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowCalendar(true)}
+                    style={{
+                      backgroundColor: 'var(--color-background)',
+                      color: 'var(--color-text)',
+                      border: '1px solid var(--color-border)',
+                      boxShadow: 'none',
+                      marginBottom: 0
+                    }}
+                    className="w-full h-9 px-2.5 rounded-lg cursor-pointer font-bold text-xs flex items-center justify-center gap-1.5 whitespace-nowrap"
+                  >
+                    <CalendarDays size={14} /> Calendario
+                  </button>
+                  <span className="text-[10px]" style={{ color: 'var(--color-text-light)' }}>Vencimientos</span>
+                </div>
 
-                  <div className="flex flex-col items-center text-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setShowBulkImportModal(true)}
-                      style={{ backgroundColor: '#2563eb', color: '#ffffff', border: 'none' }}
-                      className="w-full h-10 px-3 rounded-xl cursor-pointer font-extrabold text-xs tracking-wide flex items-center justify-center gap-1.5 shadow-sm hover:opacity-90 transition-all whitespace-nowrap"
-                    >
-                      <UploadCloud size={15} /> Importar
-                    </button>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight font-medium">
-                      Carga masiva
-                    </span>
-                  </div>
-
-                  <div className="flex flex-col items-center text-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setShowCalendar(true)}
-                      style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none' }}
-                      className="w-full h-10 px-3 rounded-xl cursor-pointer font-extrabold text-xs tracking-wide flex items-center justify-center gap-1.5 shadow-sm hover:opacity-90 transition-all whitespace-nowrap"
-                    >
-                      <CalendarDays size={15} /> Calendario
-                    </button>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight font-medium">
-                      Ver vencimientos
-                    </span>
-                  </div>
-
-                  {filtered.length > 0 ? (
-                    <>
-                      <div className="flex flex-col items-center text-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => requirePro(() => setShowGlobalSignatureModal(true))}
-                          style={{ backgroundColor: '#7c3aed', color: '#ffffff', border: 'none' }}
-                          className="w-full h-10 px-3 rounded-xl cursor-pointer font-extrabold text-xs tracking-wide flex items-center justify-center gap-1.5 shadow-sm hover:opacity-90 transition-all whitespace-nowrap"
-                        >
-                          <Pencil size={15} /> Firmas
-                        </button>
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight font-medium">
-                          Firmas del reporte
-                        </span>
-                      </div>
-
-                      <div className="flex flex-col items-center text-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => requirePro(handleExportExcel)}
-                          style={{ backgroundColor: '#0284c7', color: '#ffffff', border: 'none' }}
-                          className="w-full h-10 px-3 rounded-xl cursor-pointer font-extrabold text-xs tracking-wide flex items-center justify-center gap-1.5 shadow-sm hover:opacity-90 transition-all whitespace-nowrap"
-                        >
-                          <FileSpreadsheet size={15} /> Exportar
-                        </button>
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight font-medium">
-                          Bajar a Excel
-                        </span>
-                      </div>
-
-                      <div className="flex flex-col items-center text-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => requirePro(() => setShareItem(filtered))}
-                          style={{ backgroundColor: '#4f46e5', color: '#ffffff', border: 'none' }}
-                          className="w-full h-10 px-3 rounded-xl cursor-pointer font-extrabold text-xs tracking-wide flex items-center justify-center gap-1.5 shadow-sm hover:opacity-90 transition-all whitespace-nowrap"
-                        >
-                          <Share2 size={15} /> Compartir
-                        </button>
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight font-medium">
-                          Enviar listado
-                        </span>
-                      </div>
-
-                      <div className="flex flex-col items-center text-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => requirePro(handlePrintPdf)}
-                          style={{ backgroundColor: '#dc2626', color: '#ffffff', border: 'none' }}
-                          className="w-full h-10 px-3 rounded-xl cursor-pointer font-extrabold text-xs tracking-wide flex items-center justify-center gap-1.5 shadow-sm hover:opacity-90 transition-all whitespace-nowrap"
-                        >
-                          <Printer size={15} /> Imprimir
-                        </button>
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight font-medium">
-                          Reporte A4
-                        </span>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="col-span-4 flex items-center justify-center border-l border-slate-200 dark:border-slate-700 pl-4">
-                      <span className="text-xs text-slate-400 font-bold uppercase tracking-wider text-center">
-                        ⚠️ Registrá o importá equipos para habilitar firmas y exportación de PDFs
-                      </span>
+                {filtered.length > 0 ? (
+                  <>
+                    <div className="flex flex-col items-center text-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => requirePro(() => setShowGlobalSignatureModal(true))}
+                        style={{
+                          backgroundColor: 'var(--color-background)',
+                          color: 'var(--color-text)',
+                          border: '1px solid var(--color-border)',
+                          boxShadow: 'none',
+                          marginBottom: 0
+                        }}
+                        className="w-full h-9 px-2.5 rounded-lg cursor-pointer font-bold text-xs flex items-center justify-center gap-1.5 whitespace-nowrap"
+                      >
+                        <Pencil size={14} /> Firmas
+                      </button>
+                      <span className="text-[10px]" style={{ color: 'var(--color-text-light)' }}>Del reporte</span>
                     </div>
-                  )}
-                </div>
+
+                    <div className="flex flex-col items-center text-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => requirePro(handleExportExcel)}
+                        style={{
+                          backgroundColor: 'var(--color-background)',
+                          color: 'var(--color-text)',
+                          border: '1px solid var(--color-border)',
+                          boxShadow: 'none',
+                          marginBottom: 0
+                        }}
+                        className="w-full h-9 px-2.5 rounded-lg cursor-pointer font-bold text-xs flex items-center justify-center gap-1.5 whitespace-nowrap"
+                      >
+                        <FileSpreadsheet size={14} /> Excel
+                      </button>
+                      <span className="text-[10px]" style={{ color: 'var(--color-text-light)' }}>Exportar XLSX</span>
+                    </div>
+
+                    <div className="flex flex-col items-center text-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => requirePro(() => setShareItem(filtered))}
+                        style={{
+                          backgroundColor: 'var(--color-background)',
+                          color: 'var(--color-text)',
+                          border: '1px solid var(--color-border)',
+                          boxShadow: 'none',
+                          marginBottom: 0
+                        }}
+                        className="w-full h-9 px-2.5 rounded-lg cursor-pointer font-bold text-xs flex items-center justify-center gap-1.5 whitespace-nowrap"
+                      >
+                        <Share2 size={14} /> Compartir
+                      </button>
+                      <span className="text-[10px]" style={{ color: 'var(--color-text-light)' }}>Enviar listado</span>
+                    </div>
+
+                    <div className="flex flex-col items-center text-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => requirePro(handlePrintPdf)}
+                        style={{
+                          backgroundColor: '#F59E0B',
+                          color: '#0B0D10',
+                          border: '1px solid #D97706',
+                          boxShadow: 'none',
+                          marginBottom: 0
+                        }}
+                        className="w-full h-9 px-2.5 rounded-lg cursor-pointer font-bold text-xs flex items-center justify-center gap-1.5 whitespace-nowrap"
+                      >
+                        <Printer size={14} /> Imprimir PDF
+                      </button>
+                      <span className="text-[10px]" style={{ color: 'var(--color-text-light)' }}>Planilla A4</span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="col-span-4 flex items-center justify-center border-l pl-4" style={{ borderColor: 'var(--color-border)' }}>
+                    <span className="font-mono text-[11px] font-semibold uppercase text-center" style={{ color: 'var(--color-text-light)' }}>
+                      Registrá o importá equipos para habilitar firmas y exportación PDF
+                    </span>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
           {/* Pestañas de Filtro Rápido */}
           <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
-            <button
-              onClick={() => setStatusFilter('all')}
-              style={{
-                backgroundColor: statusFilter === 'all' ? '#2563eb' : '#ffffff',
-                color: statusFilter === 'all' ? '#ffffff' : '#334155',
-                border: statusFilter === 'all' ? '1px solid #2563eb' : '1px solid #cbd5e1',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontWeight: '800',
-                cursor: 'pointer'
-              }}
-            >
-              Todos ({stats.total})
-            </button>
-            <button
-              onClick={() => setStatusFilter('operativos')}
-              style={{
-                backgroundColor: statusFilter === 'operativos' ? '#059669' : '#ffffff',
-                color: statusFilter === 'operativos' ? '#ffffff' : '#334155',
-                border: statusFilter === 'operativos' ? '1px solid #059669' : '1px solid #cbd5e1',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontWeight: '800',
-                cursor: 'pointer'
-              }}
-            >
-              Vigentes ({stats.operativos})
-            </button>
-            <button
-              onClick={() => setStatusFilter('porVencer')}
-              style={{
-                backgroundColor: statusFilter === 'porVencer' ? '#d97706' : '#ffffff',
-                color: statusFilter === 'porVencer' ? '#ffffff' : '#334155',
-                border: statusFilter === 'porVencer' ? '1px solid #d97706' : '1px solid #cbd5e1',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontWeight: '800',
-                cursor: 'pointer'
-              }}
-            >
-              Próximos a Vencer ({stats.porVencer})
-            </button>
-            <button
-              onClick={() => setStatusFilter('vencidos')}
-              style={{
-                backgroundColor: statusFilter === 'vencidos' ? '#dc2626' : '#ffffff',
-                color: statusFilter === 'vencidos' ? '#ffffff' : '#334155',
-                border: statusFilter === 'vencidos' ? '1px solid #dc2626' : '1px solid #cbd5e1',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontWeight: '800',
-                cursor: 'pointer'
-              }}
-            >
-              Vencidos ({stats.vencidos})
-            </button>
+            {[
+              { id: 'all' as const, label: `Todos (${stats.total})` },
+              { id: 'operativos' as const, label: `Vigentes (${stats.operativos})` },
+              { id: 'porVencer' as const, label: `Próximos a vencer (${stats.porVencer})` },
+              { id: 'vencidos' as const, label: `Vencidos (${stats.vencidos})` }
+            ].map((tab) => {
+              const active = statusFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setStatusFilter(tab.id)}
+                  style={{
+                    backgroundColor: active ? '#F59E0B' : 'var(--color-surface)',
+                    color: active ? '#0B0D10' : 'var(--color-text)',
+                    border: active ? '1px solid #D97706' : '1px solid var(--color-border)',
+                    padding: '6px 12px',
+                    borderRadius: '6px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
             {stats.vencidos > 0 && (
               <button
+                type="button"
                 onClick={handleCreateCapaForExpired}
                 style={{
-                  backgroundColor: '#ea580c',
-                  color: '#ffffff',
-                  border: 'none',
+                  backgroundColor: 'var(--color-surface)',
+                  color: '#DC2626',
+                  border: '1px solid rgba(220, 38, 38, 0.4)',
                   padding: '6px 12px',
-                  borderRadius: '8px',
-                  fontWeight: '800',
+                  borderRadius: '6px',
+                  fontWeight: 700,
                   cursor: 'pointer',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '5px',
-                  marginLeft: 'auto'
+                  marginLeft: 'auto',
+                  whiteSpace: 'nowrap',
+                  boxShadow: 'none',
+                  marginBottom: 0
                 }}
                 title="Crear acción CAPA por extintores vencidos"
               >
@@ -2601,8 +2690,14 @@ export default function ExtintoresManager() {
             )}
           </div>
 
-          {/* Tabla de Datos en Tarjeta Moderna (Con Tarjetas Adaptadas para Celular) */}
-          <div className="glass-card p-3 sm:p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
+          {/* Tabla de Datos / Tarjetas Móviles (sin glass-card ni transform:hover que bloqueen el scroll táctil) */}
+          <div
+            className="p-0 sm:p-3 rounded-lg"
+            style={{
+              backgroundColor: 'transparent',
+              touchAction: 'pan-y'
+            }}
+          >
             <DataTable
               data={filtered}
               columns={columns}
@@ -2674,7 +2769,7 @@ export default function ExtintoresManager() {
                         <MapPin size={13} className="text-rose-500 shrink-0" /> {item.ubicacion || 'Sin ubicación'}
                       </span>
                       {item.empresa && (
-                        <span className="text-slate-500 dark:text-slate-400">🏢 {item.empresa}</span>
+                        <span className="text-slate-500 dark:text-slate-400">· {item.empresa}</span>
                       )}
                     </div>
 
@@ -2714,55 +2809,55 @@ export default function ExtintoresManager() {
                       )}
                     </div>
 
-                    {/* Botonera completa visible sin deslizar a los costados */}
+                    {/* Botonera sobria para celular */}
                     <div className="grid grid-cols-3 gap-1.5 pt-1">
                       <button
                         type="button"
                         onClick={() => navigate(`/extintores/inspect/${item.id}`)}
-                        style={{ backgroundColor: '#059669', color: '#ffffff' }}
-                        className="py-2 px-2 rounded-xl font-extrabold text-[11px] border-none cursor-pointer flex items-center justify-center gap-1"
+                        style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-text)', border: '1px solid var(--color-border)', boxShadow: 'none', marginBottom: 0 }}
+                        className="py-1.5 px-2 rounded-md font-bold text-[11px] cursor-pointer flex items-center justify-center gap-1"
                       >
-                        <ShieldCheck size={13} /> Insp.
+                        <ShieldCheck size={12} /> Insp.
                       </button>
                       <button
                         type="button"
                         onClick={() => setShowHistoryModal(item)}
-                        style={{ backgroundColor: '#0284c7', color: '#ffffff' }}
-                        className="py-2 px-2 rounded-xl font-extrabold text-[11px] border-none cursor-pointer flex items-center justify-center gap-1"
+                        style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-text)', border: '1px solid var(--color-border)', boxShadow: 'none', marginBottom: 0 }}
+                        className="py-1.5 px-2 rounded-md font-bold text-[11px] cursor-pointer flex items-center justify-center gap-1"
                       >
-                        <History size={13} /> Historial
+                        <History size={12} /> Historial
                       </button>
                       <button
                         type="button"
                         onClick={() => handleEdit(item)}
-                        style={{ backgroundColor: '#d97706', color: '#ffffff' }}
-                        className="py-2 px-2 rounded-xl font-extrabold text-[11px] border-none cursor-pointer flex items-center justify-center gap-1"
+                        style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-text)', border: '1px solid var(--color-border)', boxShadow: 'none', marginBottom: 0 }}
+                        className="py-1.5 px-2 rounded-md font-bold text-[11px] cursor-pointer flex items-center justify-center gap-1"
                       >
-                        <Edit3 size={13} /> Editar
+                        <Edit3 size={12} /> Editar
                       </button>
                       <button
                         type="button"
                         onClick={() => requirePro(() => generateQR(item))}
-                        style={{ backgroundColor: '#2563eb', color: '#ffffff' }}
-                        className="py-2 px-2 rounded-xl font-extrabold text-[11px] border-none cursor-pointer flex items-center justify-center gap-1"
+                        style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-text)', border: '1px solid var(--color-border)', boxShadow: 'none', marginBottom: 0 }}
+                        className="py-1.5 px-2 rounded-md font-bold text-[11px] cursor-pointer flex items-center justify-center gap-1"
                       >
-                        <QrCode size={13} /> QR
+                        <QrCode size={12} /> QR
                       </button>
                       <button
                         type="button"
                         onClick={() => requirePro(() => setShareItem(item))}
-                        style={{ backgroundColor: '#7c3aed', color: '#ffffff' }}
-                        className="py-2 px-2 rounded-xl font-extrabold text-[11px] border-none cursor-pointer flex items-center justify-center gap-1"
+                        style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-text)', border: '1px solid var(--color-border)', boxShadow: 'none', marginBottom: 0 }}
+                        className="py-1.5 px-2 rounded-md font-bold text-[11px] cursor-pointer flex items-center justify-center gap-1"
                       >
-                        <Share2 size={13} /> Compartir
+                        <Share2 size={12} /> Compartir
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDelete(item.id)}
-                        style={{ backgroundColor: '#dc2626', color: '#ffffff' }}
-                        className="py-2 px-2 rounded-xl font-extrabold text-[11px] border-none cursor-pointer flex items-center justify-center gap-1"
+                        style={{ backgroundColor: 'var(--color-surface)', color: '#DC2626', border: '1px solid rgba(220, 38, 38, 0.35)', boxShadow: 'none', marginBottom: 0 }}
+                        className="py-1.5 px-2 rounded-md font-bold text-[11px] cursor-pointer flex items-center justify-center gap-1"
                       >
-                        <Trash2 size={13} /> Eliminar
+                        <Trash2 size={12} /> Eliminar
                       </button>
                     </div>
                   </div>
@@ -2908,17 +3003,21 @@ export default function ExtintoresManager() {
               {/* Modal Controls (Not Printable) */}
               <div className="no-print p-4 bg-slate-900 border-t border-slate-800 flex flex-col gap-2 shrink-0">
                 <button
+                  type="button"
                   onClick={() => window.print()}
                   style={{
-                    background: 'linear-gradient(135deg, #2563eb, #7c3aed)',
-                    color: '#ffffff',
-                    border: 'none'
+                    backgroundColor: '#F59E0B',
+                    color: '#0B0D10',
+                    border: '1px solid #D97706',
+                    boxShadow: 'none',
+                    marginBottom: 0
                   }}
-                  className="w-full p-3 rounded-xl font-black cursor-pointer flex items-center justify-center gap-2 hover:opacity-90 transition-all shadow-md active:scale-95"
+                  className="w-full p-2.5 rounded-lg font-bold text-sm cursor-pointer flex items-center justify-center gap-2"
                 >
-                  <Printer size={18} /> IMPRIMIR ETIQUETA A6
+                  <Printer size={16} /> Imprimir Etiqueta A6
                 </button>
                 <button
+                  type="button"
                   onClick={() => {
                     const a = document.createElement('a');
                     a.href = qrData.url;
@@ -2926,13 +3025,15 @@ export default function ExtintoresManager() {
                     a.click();
                   }}
                   style={{
-                    background: 'linear-gradient(135deg, #10b981, #059669)',
-                    color: '#ffffff',
-                    border: 'none'
+                    backgroundColor: '#1E293B',
+                    color: '#F8FAFC',
+                    border: '1px solid #334155',
+                    boxShadow: 'none',
+                    marginBottom: 0
                   }}
-                  className="w-full p-3 rounded-xl font-black cursor-pointer flex items-center justify-center gap-2 hover:opacity-90 transition-all shadow-md active:scale-95"
+                  className="w-full p-2.5 rounded-lg font-bold text-sm cursor-pointer flex items-center justify-center gap-2"
                 >
-                  <QrCode size={18} /> DESCARGAR IMAGEN QR
+                  <QrCode size={16} /> Descargar Imagen QR
                 </button>
               </div>
             </div>

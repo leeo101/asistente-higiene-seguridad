@@ -23,6 +23,104 @@ import ModuleHeader from '../components/ModuleHeader';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { getLocalTodayIso } from '../utils/dateHelper';
 import { safeGetLocalStorage } from '../utils/storageHelper';
+import { setOfflineItem } from '../utils/offlineStore';
+
+const STORAGE_KEY_LABELS: Record<string, string> = {
+  ai_camera_history: 'Cámara IA (EPP)',
+  ai_general_camera_history: 'Cámara IA (Riesgos)',
+  ehs_extinguisher_ai_history: 'Extintor IA',
+  inspections_history: 'Inspecciones y Checklists',
+  ehs_risk_maps: 'Mapas de Riesgo',
+  ehs_photos_db: 'Galería de Fotos',
+  ats_history: 'ATS',
+  reports_history: 'Informes Técnicos',
+  work_permits_history: 'Permisos de Trabajo',
+  signatureStampData: 'Firma y Sello',
+  companyLogo: 'Logo de Empresa',
+  personalData: 'Datos Personales',
+  ehs_companies_list: 'Empresas y Logos',
+  hys_companies_list: 'Empresas y Logos',
+  ehs_corporate_branding: 'Identidad Corporativa',
+  fireload_history: 'Carga de Fuego',
+  training_history: 'Capacitaciones',
+  ops_cistern_pins_db: 'Coordenadas / Cisternas'
+};
+
+function formatStorageKeyLabel(key: string): string {
+  if (STORAGE_KEY_LABELS[key]) return STORAGE_KEY_LABELS[key];
+  if (key.startsWith('ai_report_full_')) return 'Caché temporal IA';
+  if (key.startsWith('checklist_')) return 'Borrador de Checklist';
+  if (key.startsWith('draft_') || key.startsWith('temp_') || key.startsWith('cache_')) return 'Caché temporal';
+  return key.replace(/^ehs_|^hys_/i, '').replace(/_/g, ' ');
+}
+
+async function compressDataUrlImage(dataUrl: string, maxDim = 900, quality = 0.72): Promise<string> {
+  if (typeof document === 'undefined' || !dataUrl.startsWith('data:image/')) return dataUrl;
+  if (dataUrl.startsWith('data:image/svg') || dataUrl.length < 80000) return dataUrl;
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          const ratio = Math.min(maxDim / width, maxDim / height);
+          width = Math.max(1, Math.round(width * ratio));
+          height = Math.max(1, Math.round(height * ratio));
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return resolve(dataUrl);
+        const keepPng = dataUrl.startsWith('data:image/png') && width <= 500 && height <= 500;
+        if (!keepPng) {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, width, height);
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        const compressed = keepPng
+          ? canvas.toDataURL('image/png')
+          : canvas.toDataURL('image/jpeg', quality);
+        resolve(compressed.length < dataUrl.length ? compressed : dataUrl);
+      } catch {
+        resolve(dataUrl);
+      }
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
+async function compressImagesDeep(value: any): Promise<{ value: any; changed: boolean }> {
+  if (typeof value === 'string') {
+    if (value.startsWith('data:image/') && value.length >= 80000) {
+      const next = await compressDataUrlImage(value);
+      return { value: next, changed: next !== value };
+    }
+    return { value, changed: false };
+  }
+  if (Array.isArray(value)) {
+    let changed = false;
+    const out = [];
+    for (const item of value) {
+      const res = await compressImagesDeep(item);
+      if (res.changed) changed = true;
+      out.push(res.value);
+    }
+    return { value: out, changed };
+  }
+  if (value && typeof value === 'object') {
+    let changed = false;
+    const out: Record<string, any> = {};
+    for (const [k, v] of Object.entries(value)) {
+      const res = await compressImagesDeep(v);
+      if (res.changed) changed = true;
+      out[k] = res.value;
+    }
+    return { value: out, changed };
+  }
+  return { value, changed: false };
+}
 
 const BACKUP_KEYS = [
   ...SYNC_COLLECTIONS,
@@ -72,6 +170,7 @@ export default function AppSettings(): React.ReactElement | null {
     return DEFAULT_PREFS;
   });
   const [storageVersion, setStorageVersion] = useState(0);
+  const [optimizingStorage, setOptimizingStorage] = useState(false);
   const importRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -188,18 +287,116 @@ export default function AppSettings(): React.ReactElement | null {
     }
   };
 
+  // Optimizar almacenamiento local sin borrar registros de texto ni datos en la nube
+  const handleOptimizeStorage = async () => {
+    setOptimizingStorage(true);
+    try {
+      const measureBytes = () => {
+        let sum = 0;
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (!k) continue;
+          const v = localStorage.getItem(k) || '';
+          sum += (k.length + v.length) * 2;
+        }
+        return sum;
+      };
+
+      const beforeBytes = measureBytes();
+      const allKeys: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k) allKeys.push(k);
+      }
+
+      // 1. Eliminar temporales / cachés huérfanas y duplicados de firma
+      for (const k of allKeys) {
+        if (
+          k.startsWith('ai_report_full_') ||
+          k.startsWith('temp_') ||
+          k.startsWith('draft_') ||
+          k.startsWith('cache_') ||
+          (k.startsWith('checklist_') && k !== 'checklist_tutorial_seen' && !k.includes('history'))
+        ) {
+          localStorage.removeItem(k);
+        }
+      }
+
+      // Si ya existe signatureStampData, evitar duplicado gigante en capturedSignature
+      if (localStorage.getItem('signatureStampData') && localStorage.getItem('capturedSignature')) {
+        const cap = localStorage.getItem('capturedSignature') || '';
+        if (cap.length > 40000) {
+          localStorage.removeItem('capturedSignature');
+        }
+      }
+
+      // 2. Comprimir imágenes base64 pesadas (>80 KB) dentro de historiales y logos (respaldando original en IndexedDB)
+      for (const k of allKeys) {
+        if (k === 'signatureStampData') continue;
+        const raw = localStorage.getItem(k);
+        if (!raw || raw.length < 80000) continue;
+
+        if (raw.startsWith('data:image/')) {
+          await setOfflineItem(`backup_${k}`, raw).catch(() => {});
+          const compressed = await compressDataUrlImage(raw, 900, 0.72);
+          if (compressed.length < raw.length) {
+            try {
+              localStorage.setItem(k, compressed);
+            } catch {
+              // ignore
+            }
+          }
+        } else if (raw.trim().startsWith('{') || raw.trim().startsWith('[')) {
+          try {
+            const parsed = JSON.parse(raw);
+            const res = await compressImagesDeep(parsed);
+            if (res.changed) {
+              const serialized = JSON.stringify(res.value);
+              if (serialized.length < raw.length) {
+                await setOfflineItem(`backup_${k}`, raw).catch(() => {});
+                localStorage.setItem(k, serialized);
+              }
+            }
+          } catch {
+            // ignore non-JSON
+          }
+        }
+      }
+
+      const afterBytes = measureBytes();
+      const freedKb = Math.max(0, Math.round((beforeBytes - afterBytes) / 1024));
+      setStorageVersion((v) => v + 1);
+
+      if (freedKb > 0) {
+        toast.success(`Memoria optimizada: se liberaron ${freedKb} KB sin perder registros.`);
+      } else {
+        toast.success('La memoria local ya está optimizada.');
+      }
+    } catch {
+      toast.error('No se pudo optimizar el almacenamiento local.');
+    } finally {
+      setOptimizingStorage(false);
+    }
+  };
+
   // Diagnóstico de almacenamiento local y perfil
   const systemDiagnostics = useMemo(() => {
     let totalBytes = 0;
     let totalRecords = 0;
     let activeModules = 0;
+    const keySizes: { key: string; label: string; kb: number }[] = [];
 
     try {
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
         if (!key) continue;
         const val = localStorage.getItem(key) || '';
-        totalBytes += (key.length + val.length) * 2;
+        const bytes = (key.length + val.length) * 2;
+        totalBytes += bytes;
+        const kb = Math.round(bytes / 1024);
+        if (kb >= 10) {
+          keySizes.push({ key, label: formatStorageKeyLabel(key), kb });
+        }
       }
 
       const uniqueKeys = Array.from(new Set(BACKUP_KEYS));
@@ -251,12 +448,14 @@ export default function AppSettings(): React.ReactElement | null {
 
     const kbUsed = Math.max(1, Math.round(totalBytes / 1024));
     const quotaPercent = Math.min(100, Math.round((kbUsed / 5120) * 100));
+    const topStorageItems = keySizes.sort((a, b) => b.kb - a.kb).slice(0, 4);
 
     return {
       kbUsed,
       quotaPercent,
       totalRecords,
       activeModules,
+      topStorageItems,
       personalData,
       hasSignature,
       hasLogo
@@ -1152,7 +1351,7 @@ export default function AppSettings(): React.ReactElement | null {
                 {systemDiagnostics.kbUsed} KB / 5,120 KB ({systemDiagnostics.quotaPercent}%)
               </span>
             </div>
-            <div className="w-full h-2 rounded-full overflow-hidden mb-4" style={{ backgroundColor: 'var(--color-background)' }}>
+            <div className="w-full h-2 rounded-full overflow-hidden mb-3" style={{ backgroundColor: 'var(--color-background)' }}>
               <div
                 style={{
                   width: `${Math.max(4, systemDiagnostics.quotaPercent)}%`,
@@ -1166,6 +1365,52 @@ export default function AppSettings(): React.ReactElement | null {
                 className="h-full rounded-full transition-all"
               />
             </div>
+
+            {systemDiagnostics.topStorageItems.length > 0 && (
+              <div
+                className="rounded-md p-2.5 mb-3.5 space-y-1.5"
+                style={{
+                  backgroundColor: 'var(--color-background)',
+                  border: '1px solid var(--color-border)'
+                }}
+              >
+                <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase" style={{ color: 'var(--color-text-muted)' }}>
+                  <span>Mayor consumo local</span>
+                  <span>Tamaño</span>
+                </div>
+                {systemDiagnostics.topStorageItems.map((item) => (
+                  <div key={item.key} className="flex items-center justify-between gap-2 text-[11px]">
+                    <span className="truncate font-medium" style={{ color: 'var(--color-text)' }} title={item.key}>
+                      {item.label}
+                    </span>
+                    <span className="font-mono font-bold shrink-0" style={{ color: item.kb > 800 ? '#DC2626' : 'var(--color-text-muted)' }}>
+                      {item.kb} KB
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={handleOptimizeStorage}
+              disabled={optimizingStorage}
+              style={{
+                backgroundColor: systemDiagnostics.quotaPercent > 70 ? '#F59E0B' : 'var(--color-background)',
+                color: systemDiagnostics.quotaPercent > 70 ? '#0B0D10' : 'var(--color-text)',
+                borderColor: systemDiagnostics.quotaPercent > 70 ? '#D97706' : 'var(--color-border)',
+                padding: '0.55rem 0.85rem',
+                borderRadius: '6px',
+                borderWidth: '1px',
+                borderStyle: 'solid',
+                boxShadow: 'none',
+                marginBottom: '0.5rem'
+              }}
+              className="w-full text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Zap className="w-3.5 h-3.5" />
+              {optimizingStorage ? 'Optimizando fotos y caché...' : 'Optimizar Memoria Local (Sin borrar datos)'}
+            </button>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3.5">
               <button

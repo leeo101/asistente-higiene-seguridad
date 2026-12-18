@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useLanguage } from '../contexts/LanguageContext';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
 import toast from 'react-hot-toast';
 
 interface PrivacyConsents {
@@ -59,7 +59,6 @@ export default function PrivacyPolicy(): React.ReactElement | null {
     return DEFAULT_CONSENTS;
   });
 
-  // Calculate local storage footprint for transparency
   const storageStats = useMemo(() => {
     try {
       let totalBytes = 0;
@@ -97,7 +96,6 @@ export default function PrivacyPolicy(): React.ReactElement | null {
     });
   };
 
-  // Export all user data in JSON (Data Portability Right)
   const handleExportPersonalData = () => {
     try {
       const payload: Record<string, unknown> = {
@@ -150,97 +148,83 @@ export default function PrivacyPolicy(): React.ReactElement | null {
   const policySections = [
     {
       id: '1',
-      icon: <Eye className="w-5 h-5" />,
-      color: '#2563eb',
-      title: '1. Compromiso de Transparencia y Alcance',
+      icon: <Eye className="w-4 h-4" />,
+      title: '1. Compromiso de transparencia y alcance',
       content:
-        'En Asistente de Higiene y Seguridad, la confidencialidad técnica y la protección de tus datos profesionales y los de tus clientes auditados son nuestra máxima prioridad. Esta Política describe cómo recopilamos, procesamos, almacenamos y resguardamos la información conforme a la Ley 25.326 de Protección de Datos Personales (Argentina), estándares ISO/IEC 27001 y normativas internacionales de privacidad (GDPR / LGPD).'
+        'En Asistente de Higiene y Seguridad, la confidencialidad técnica y la protección de tus datos profesionales y los de tus clientes auditados son prioridad. Esta Política describe cómo recopilamos, procesamos, almacenamos y resguardamos la información conforme a la Ley 25.326 de Protección de Datos Personales (Argentina), estándares ISO/IEC 27001 y normativas internacionales de privacidad (GDPR / LGPD).'
     },
     {
       id: '2',
-      icon: <Database className="w-5 h-5" />,
-      color: '#059669',
-      title: '2. Información que Recopilamos y Procesamos',
+      icon: <Database className="w-4 h-4" />,
+      title: '2. Información que recopilamos y procesamos',
       bullets: [
         {
-          bold: 'Datos de Credencial Profesional:',
-          text: 'Nombre y apellido, título habilitante, matrícula profesional, correo electrónico, teléfono y firma/sello digital provistos voluntariamente en tu Perfil para confeccionar el pie legal de tus reportes PDF.'
+          bold: 'Datos de credencial profesional:',
+          text: 'Nombre y apellido, título habilitante, matrícula profesional, correo electrónico, teléfono y firma/sello digital cargados voluntariamente en tu Perfil para confeccionar el pie legal de tus reportes PDF.'
         },
         {
-          bold: 'Datos Técnicos y Operativos H&S:',
-          text: 'Relevamientos de Carga de Fuego, estudios de Iluminación y Ruido, Matrices IPER, ATS, Permisos de Trabajo, inspecciones de extintores y activos QR. Se almacenan primero en tu dispositivo (Offline-First) y se sincronizan de forma cifrada si tenés sesión activa.'
+          bold: 'Datos técnicos y operativos H&S:',
+          text: 'Relevamientos de Carga de Fuego, estudios de Iluminación y Ruido, Matrices IPER, ATS, Permisos de Trabajo, inspecciones de extintores y activos QR. Se almacenan primero en tu dispositivo (Offline-First) y se sincronizan de forma cifrada con tu cuenta.'
         },
         {
-          bold: 'Identidad Corporativa:',
+          bold: 'Identidad corporativa:',
           text: 'Logotipos y datos de membrete de las empresas o clientes que gestionás dentro del selector multi-empresa.'
         }
       ]
     },
     {
       id: '3',
-      icon: <Camera className="w-5 h-5" />,
-      color: '#7c3aed',
-      title: '3. Cámara IA, Fotografías de Campo y Escáner QR',
+      icon: <Camera className="w-4 h-4" />,
+      title: '3. Cámara IA, fotografías de campo y escáner QR',
       content:
-        'Los módulos de Detección de EPP por Visión Artificial y el Escáner Óptico de Activos QR procesan el flujo de video en tiempo real directamente en la memoria local de tu dispositivo. No grabamos ni transmitimos secuencias de video ni datos biométricos a servidores de terceros. Únicamente las fotografías puntuales que decidas guardar como evidencia de hallazgos se incorporan al informe técnico correspondiente.'
+        'Los módulos de Detección de EPP por Visión Artificial y el Escáner Óptico de Activos QR procesan el flujo de video en tiempo real en tu dispositivo. No grabamos secuencias de video ni datos biométricos en servidores de terceros. Únicamente las fotografías puntuales que decidas guardar como evidencia de hallazgos se incorporan al informe técnico correspondiente.'
     },
     {
       id: '4',
-      icon: <Lock className="w-5 h-5" />,
-      color: '#0284c7',
-      title: '4. Arquitectura de Seguridad y Cifrado (SSL/TLS & AES-256)',
+      icon: <Lock className="w-4 h-4" />,
+      title: '4. Arquitectura de seguridad y cifrado (TLS 1.3 & AES-256)',
       content:
-        'Toda transmisión entre tu dispositivo y la nube se realiza mediante túneles seguros HTTPS con protocolo TLS 1.3 y cifrado AES-256 en reposo. Aplicamos aislamiento estricto por cuenta profesional (Multi-Tenant Isolation) para garantizar que ningún tercero pueda visualizar tus legajos técnicos, matrices o clientes.'
+        'Toda transmisión entre tu dispositivo y la nube se realiza mediante conexiones seguras HTTPS con protocolo TLS 1.3 y cifrado AES-256 en reposo. Aplicamos aislamiento estricto por cuenta profesional en Firestore para garantizar que ningún tercero pueda visualizar tus legajos técnicos, matrices o clientes.'
     },
     {
       id: '5',
-      icon: <ShieldCheck className="w-5 h-5" />,
-      color: '#d97706',
-      title: '5. Uso Exclusivo y Garantía de No Comercialización',
+      icon: <ShieldCheck className="w-4 h-4" />,
+      title: '5. Uso exclusivo y garantía de no comercialización',
       content:
-        'La información cargada se utiliza exclusivamente para generar tus reportes técnicos PDF, calcular indicadores preventivos, sincronizar tu calendario de vencimientos y brindarte asistencia normativa mediante IA. Bajo ninguna circunstancia vendemos, alquilamos, cedemos ni compartimos tus datos personales ni la información industrial de las empresas que auditás con aseguradoras, ART ni terceros.'
+        'La información cargada se utiliza exclusivamente para generar tus reportes técnicos PDF, calcular indicadores preventivos, sincronizar tu calendario de vencimientos y brindarte asistencia normativa. Bajo ninguna circunstancia vendemos, alquilamos, cedemos ni compartimos tus datos personales ni la información industrial de las empresas que auditás con aseguradoras, ART ni terceros.'
     },
     {
       id: '6',
-      icon: <UserCheck className="w-5 h-5" />,
-      color: '#10b981',
-      title: '6. Derechos del Titular (Acceso, Rectificación, Portabilidad y Supresión)',
+      icon: <UserCheck className="w-4 h-4" />,
+      title: '6. Derechos del titular (Acceso, Rectificación, Portabilidad y Supresión)',
       content:
-        'Sos el único propietario intelectual y legal de todos tus relevamientos e informes. En cualquier momento podés editar tus credenciales desde Mi Perfil, exportar una copia íntegra en formato estándar (.JSON) o eliminar tu cuenta y todos sus registros de forma definitiva e irreversible.'
+        'Sos el único propietario intelectual y legal de todos tus relevamientos e informes. En cualquier momento podés editar tus credenciales desde Mi Perfil, exportar una copia íntegra en formato estándar (.JSON) o eliminar tu cuenta y todos sus registros de forma definitiva.'
     }
   ];
 
   const internalLinks = [
     {
-      title: 'Centro de Seguridad & Trust Enterprise',
-      desc: 'Protocolos ISO 27001, cifrado AES-256, Single Sign-On (SSO), matriz RBAC y logs de auditoría.',
-      badge: 'Enterprise Trust',
-      icon: <ShieldCheck className="w-5 h-5" />,
-      accent: '#2563eb',
+      title: 'Seguridad & Trust',
+      desc: 'Protocolos ISO 27001, cifrado AES-256, matriz RBAC y logs de auditoría.',
+      icon: <ShieldCheck className="w-4 h-4" />,
       path: '/security-trust'
     },
     {
-      title: 'Seguridad de Cuenta y Accesos',
-      desc: 'Cambio de contraseña, verificación en 2 pasos (2FA), sesiones activas e historial de ingreso.',
-      badge: 'Cuenta y 2FA',
-      icon: <KeyRound className="w-5 h-5" />,
-      accent: '#7c3aed',
+      title: 'Seguridad de Cuenta',
+      desc: 'Cambio de contraseña por correo verificado, proveedores y sesión activa.',
+      icon: <KeyRound className="w-4 h-4" />,
       path: '/security'
     },
     {
-      title: 'Configuración y Copias de Seguridad',
-      desc: 'Respaldo local JSON, restauración de datos, marco legal multinacional y preferencias.',
-      badge: 'Backups JSON',
-      icon: <Settings className="w-5 h-5" />,
-      accent: '#059669',
+      title: 'Configuración y Backups',
+      desc: 'Respaldo local JSON, optimizador de memoria, marco legal y preferencias.',
+      icon: <Settings className="w-4 h-4" />,
       path: '/settings'
     },
     {
-      title: 'Mi Perfil y Credencial Profesional',
-      desc: 'Administración de tus datos personales, matrícula, firma digital, sello y baja de cuenta.',
-      badge: 'Datos y Firma',
-      icon: <User className="w-5 h-5" />,
-      accent: '#0284c7',
+      title: 'Mi Perfil Profesional',
+      desc: 'Datos personales, matrícula, firma digital, sello y gestión de cuenta.',
+      icon: <User className="w-4 h-4" />,
       path: '/profile'
     }
   ];
@@ -248,174 +232,140 @@ export default function PrivacyPolicy(): React.ReactElement | null {
   return (
     <div
       className="container max-w-6xl mx-auto px-3 sm:px-6 animate-fade-in"
-      style={{ paddingTop: '7.25rem', paddingBottom: '6.5rem' }}
+      style={{ paddingTop: '6.5rem', paddingBottom: '6.5rem' }}
     >
-      {/* Premium Header */}
-      <div className="mb-5 sm:mb-6">
-        <PremiumHeader
-          title="Privacidad, Confidencialidad y Protección de Datos"
-          subtitle="Transparencia total sobre el resguardo de tu información profesional, reportes técnicos, controles de consentimiento y derechos ARCO."
-          icon={<ShieldCheck className="w-7 h-7" />}
-          gradient="linear-gradient(135deg, #0f766e 0%, #0284c7 50%, #1d4ed8 100%)"
-          badge="Ley 25.326 · GDPR & ISO 27001 Ready"
-        />
-      </div>
+      <ModuleHeader
+        breadcrumbs={[
+          { label: 'Inicio', to: '/' },
+          { label: 'Configuración', to: '/settings' },
+          { label: 'Privacidad' }
+        ]}
+        title="Privacidad y Protección de Datos"
+        subtitle="Transparencia sobre el resguardo de tu información profesional, reportes técnicos, controles de consentimiento y derechos ARCO."
+        action={
+          <button
+            type="button"
+            onClick={handleExportPersonalData}
+            className="rounded-lg text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors"
+            style={{
+              marginBottom: 0,
+              boxShadow: 'none',
+              padding: '0.6rem 1rem',
+              backgroundColor: '#F59E0B',
+              color: '#0B0D10',
+              border: '1px solid #D97706',
+              cursor: 'pointer'
+            }}
+          >
+            <Download size={15} /> Exportar Datos (.JSON)
+          </button>
+        }
+      />
 
-      {/* 4 KPI Summary Cards (2x2 on mobile, 4 cols on desktop) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 mb-6">
-        {/* Card 1 */}
+      {/* 4 KPIs Uniformes */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
         <div
-          className="rounded-2xl p-3 sm:p-4 shadow-sm flex items-center justify-between gap-2.5"
+          className="rounded-lg p-4 text-left"
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid var(--color-border)'
           }}
         >
-          <div className="min-w-0 text-left">
+          <div className="flex items-center gap-1.5 mb-1.5">
+            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: '#16A34A' }} />
             <span
-              className="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider block truncate"
+              className="font-mono text-[10px] font-bold uppercase tracking-wider truncate"
               style={{ color: 'var(--color-text-light)' }}
             >
-              ESTÁNDAR LEGAL
-            </span>
-            <p className="text-xs sm:text-base font-black mt-0.5 truncate" style={{ color: '#10b981' }}>
-              Ley 25.326 / GDPR
-            </p>
-            <span
-              className="text-[10px] sm:text-[11px] font-medium block truncate"
-              style={{ color: 'var(--color-text-light)' }}
-            >
-              Derechos ARCO garantizados
+              Estándar legal
             </span>
           </div>
-          <div
-            className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0"
-            style={{
-              backgroundColor: 'rgba(16, 185, 129, 0.12)',
-              color: '#10b981'
-            }}
-          >
-            <UserCheck className="w-4 h-4 sm:w-5 sm:h-5" />
-          </div>
+          <p className="text-base sm:text-lg font-black m-0 truncate" style={{ color: '#16A34A' }}>
+            Ley 25.326 / GDPR
+          </p>
+          <span className="text-xs block mt-1 truncate" style={{ color: 'var(--color-text-light)' }}>
+            Derechos ARCO garantizados
+          </span>
         </div>
 
-        {/* Card 2 */}
         <div
           onClick={() => navigate('/security-trust')}
-          className="rounded-2xl p-3 sm:p-4 shadow-sm flex items-center justify-between gap-2.5 cursor-pointer"
+          className="rounded-lg p-4 text-left cursor-pointer"
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid var(--color-border)'
           }}
         >
-          <div className="min-w-0 text-left">
+          <div className="flex items-center gap-1.5 mb-1.5">
+            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: '#16A34A' }} />
             <span
-              className="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider block truncate"
+              className="font-mono text-[10px] font-bold uppercase tracking-wider truncate"
               style={{ color: 'var(--color-text-light)' }}
             >
-              CIFRADO ACTIVO
-            </span>
-            <p className="text-xs sm:text-base font-black mt-0.5 truncate" style={{ color: '#2563eb' }}>
-              AES-256 & TLS 1.3
-            </p>
-            <span
-              className="text-[10px] sm:text-[11px] font-medium block truncate"
-              style={{ color: 'var(--color-text-light)' }}
-            >
-              Nube y almacenamiento local
+              Cifrado activo
             </span>
           </div>
-          <div
-            className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0"
-            style={{
-              backgroundColor: 'rgba(37, 99, 235, 0.12)',
-              color: '#2563eb'
-            }}
-          >
-            <Lock className="w-4 h-4 sm:w-5 sm:h-5" />
-          </div>
+          <p className="text-base sm:text-lg font-black m-0 truncate" style={{ color: 'var(--color-text)' }}>
+            AES-256 & TLS 1.3
+          </p>
+          <span className="text-xs block mt-1 truncate" style={{ color: 'var(--color-text-light)' }}>
+            Nube y almacenamiento local
+          </span>
         </div>
 
-        {/* Card 3 */}
         <div
-          className="rounded-2xl p-3 sm:p-4 shadow-sm flex items-center justify-between gap-2.5"
+          className="rounded-lg p-4 text-left"
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid var(--color-border)'
           }}
         >
-          <div className="min-w-0 text-left">
+          <div className="flex items-center gap-1.5 mb-1.5">
+            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: '#64748B' }} />
             <span
-              className="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider block truncate"
+              className="font-mono text-[10px] font-bold uppercase tracking-wider truncate"
               style={{ color: 'var(--color-text-light)' }}
             >
-              CÁMARA IA & QR
-            </span>
-            <p className="text-xs sm:text-base font-black mt-0.5 truncate" style={{ color: '#7c3aed' }}>
-              100% En Dispositivo
-            </p>
-            <span
-              className="text-[10px] sm:text-[11px] font-medium block truncate"
-              style={{ color: 'var(--color-text-light)' }}
-            >
-              Sin grabación en servidores
+              Cámara IA y QR
             </span>
           </div>
-          <div
-            className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0"
-            style={{
-              backgroundColor: 'rgba(124, 58, 237, 0.12)',
-              color: '#7c3aed'
-            }}
-          >
-            <Camera className="w-4 h-4 sm:w-5 sm:h-5" />
-          </div>
+          <p className="text-base sm:text-lg font-black m-0 truncate" style={{ color: 'var(--color-text)' }}>
+            Procesamiento local
+          </p>
+          <span className="text-xs block mt-1 truncate" style={{ color: 'var(--color-text-light)' }}>
+            Sin grabación de video
+          </span>
         </div>
 
-        {/* Card 4 */}
         <div
           onClick={() => setActiveTab('rights')}
-          className="rounded-2xl p-3 sm:p-4 shadow-sm flex items-center justify-between gap-2.5 cursor-pointer"
+          className="rounded-lg p-4 text-left cursor-pointer"
           style={{
             backgroundColor: 'var(--color-surface)',
             border: '1px solid var(--color-border)'
           }}
         >
-          <div className="min-w-0 text-left">
+          <div className="flex items-center gap-1.5 mb-1.5">
+            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: '#F59E0B' }} />
             <span
-              className="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider block truncate"
+              className="font-mono text-[10px] font-bold uppercase tracking-wider truncate"
               style={{ color: 'var(--color-text-light)' }}
             >
-              DATOS LOCALES
-            </span>
-            <p
-              className="text-xs sm:text-base font-black mt-0.5 truncate"
-              style={{ color: 'var(--color-text)' }}
-            >
-              {storageStats.sizeKb} KB ({storageStats.keysCount} claves)
-            </p>
-            <span
-              className="text-[10px] sm:text-[11px] font-medium block truncate"
-              style={{ color: '#0284c7' }}
-            >
-              Exportar portabilidad →
+              Datos locales
             </span>
           </div>
-          <div
-            className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0"
-            style={{
-              backgroundColor: 'rgba(2, 132, 199, 0.12)',
-              color: '#0284c7'
-            }}
-          >
-            <Database className="w-4 h-4 sm:w-5 sm:h-5" />
-          </div>
+          <p className="text-base sm:text-lg font-black m-0 truncate" style={{ color: 'var(--color-text)' }}>
+            {storageStats.sizeKb} KB ({storageStats.keysCount})
+          </p>
+          <span className="text-xs block mt-1 truncate" style={{ color: 'var(--color-text-light)' }}>
+            Exportar portabilidad →
+          </span>
         </div>
       </div>
 
-      {/* Interactive Tabs Bar (Mobile Responsive) */}
+      {/* Pestañas */}
       <div
-        className="rounded-2xl p-1.5 mb-6 grid grid-cols-1 sm:grid-cols-3 gap-1.5"
+        className="rounded-lg p-1 mb-5 grid grid-cols-1 sm:grid-cols-3 gap-1"
         style={{
           backgroundColor: 'var(--color-surface)',
           border: '1px solid var(--color-border)'
@@ -426,17 +376,17 @@ export default function PrivacyPolicy(): React.ReactElement | null {
             {
               id: 'policy',
               label: 'Política y Cláusulas Legales',
-              icon: <FileText className="w-4 h-4" />
+              icon: <FileText className="w-4 h-4 shrink-0" />
             },
             {
               id: 'controls',
               label: 'Consentimiento y Privacidad',
-              icon: <Sliders className="w-4 h-4" />
+              icon: <Sliders className="w-4 h-4 shrink-0" />
             },
             {
               id: 'rights',
               label: 'Derechos ARCO y Portabilidad',
-              icon: <Download className="w-4 h-4" />
+              icon: <Download className="w-4 h-4 shrink-0" />
             }
           ] as const
         ).map((tab) => {
@@ -446,22 +396,22 @@ export default function PrivacyPolicy(): React.ReactElement | null {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
+              className="rounded-md transition-colors"
               style={{
                 marginBottom: 0,
+                boxShadow: 'none',
                 width: '100%',
-                padding: '0.7rem 0.9rem',
-                borderRadius: '0.85rem',
-                backgroundColor: isActive ? '#2563eb' : 'transparent',
-                color: isActive ? '#ffffff' : 'var(--color-text)',
-                border: isActive ? '1px solid #1d4ed8' : '1px solid transparent',
-                fontWeight: 800,
-                fontSize: '0.82rem',
+                padding: '0.6rem 0.85rem',
+                backgroundColor: isActive ? '#F59E0B' : 'transparent',
+                color: isActive ? '#0B0D10' : 'var(--color-text-light)',
+                border: 'none',
+                fontWeight: 700,
+                fontSize: '0.8rem',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: '0.45rem',
-                cursor: 'pointer',
-                boxShadow: isActive ? '0 4px 12px rgba(37, 99, 235, 0.25)' : 'none'
+                cursor: 'pointer'
               }}
             >
               {tab.icon}
@@ -471,36 +421,33 @@ export default function PrivacyPolicy(): React.ReactElement | null {
         })}
       </div>
 
-      {/* Main Responsive Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
-        {/* LEFT COLUMN (8 cols on desktop): Active Tab Content */}
+      {/* Grilla Principal */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Columna Izquierda (8 cols) */}
         <div className="lg:col-span-8 flex flex-col gap-4">
           {activeTab === 'policy' && (
             <>
               {policySections.map((sec) => (
                 <div
                   key={sec.id}
-                  className="rounded-3xl p-4 sm:p-6 shadow-sm text-left"
+                  className="rounded-lg p-4 sm:p-5 text-left"
                   style={{
                     backgroundColor: 'var(--color-surface)',
                     border: '1px solid var(--color-border)'
                   }}
                 >
-                  <div className="flex items-center gap-3 mb-3">
+                  <div className="flex items-center gap-2.5 mb-2.5">
                     <div
-                      className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                      className="w-8 h-8 rounded-md flex items-center justify-center shrink-0"
                       style={{
-                        backgroundColor: `${sec.color}18`,
-                        color: sec.color,
-                        border: `1px solid ${sec.color}35`
+                        backgroundColor: 'var(--color-background)',
+                        color: 'var(--color-text-light)',
+                        border: '1px solid var(--color-border)'
                       }}
                     >
                       {sec.icon}
                     </div>
-                    <h2
-                      className="text-base sm:text-lg font-black m-0"
-                      style={{ color: 'var(--color-text)' }}
-                    >
+                    <h2 className="text-sm sm:text-base font-bold m-0" style={{ color: 'var(--color-text)' }}>
                       {sec.title}
                     </h2>
                   </div>
@@ -515,19 +462,18 @@ export default function PrivacyPolicy(): React.ReactElement | null {
                   )}
 
                   {sec.bullets && (
-                    <div className="space-y-2.5 mt-2">
+                    <div className="space-y-2 mt-2">
                       {sec.bullets.map((b, i) => (
                         <div
                           key={i}
-                          className="p-3 rounded-2xl text-xs sm:text-sm leading-relaxed"
+                          className="p-3 rounded-md text-xs sm:text-sm leading-relaxed"
                           style={{
                             backgroundColor: 'var(--color-background)',
                             border: '1px solid var(--color-border)',
                             color: 'var(--color-text-light)'
                           }}
                         >
-                          <strong style={{ color: 'var(--color-text)' }}>{b.bold}</strong>{' '}
-                          {b.text}
+                          <strong style={{ color: 'var(--color-text)' }}>{b.bold}</strong> {b.text}
                         </div>
                       ))}
                     </div>
@@ -539,89 +485,77 @@ export default function PrivacyPolicy(): React.ReactElement | null {
 
           {activeTab === 'controls' && (
             <div
-              className="rounded-3xl p-4 sm:p-6 shadow-sm text-left"
+              className="rounded-lg p-4 sm:p-5 text-left"
               style={{
                 backgroundColor: 'var(--color-surface)',
                 border: '1px solid var(--color-border)'
               }}
             >
-              <div
-                className="pb-4 mb-4 border-b"
-                style={{ borderColor: 'var(--color-border)' }}
-              >
-                <h2 className="text-base sm:text-lg font-black m-0" style={{ color: 'var(--color-text)' }}>
-                  Preferencias de Privacidad y Consentimiento
+              <div className="pb-3.5 mb-4 border-b" style={{ borderColor: 'var(--color-border)' }}>
+                <h2 className="text-sm sm:text-base font-bold m-0" style={{ color: 'var(--color-text)' }}>
+                  Preferencias de privacidad y consentimiento
                 </h2>
-                <p className="text-xs sm:text-sm m-0 mt-1" style={{ color: 'var(--color-text-light)' }}>
+                <p className="text-xs m-0 mt-0.5" style={{ color: 'var(--color-text-light)' }}>
                   Configurá cómo se procesan y resguardan tus datos en este dispositivo y en la nube.
                 </p>
               </div>
 
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {[
                   {
                     key: 'cloudSyncEncrypted' as const,
-                    title: 'Sincronización Cloud con Cifrado AES-256',
+                    title: 'Sincronización Cloud con cifrado AES-256',
                     desc: 'Mantiene tus inspecciones, matrices, extintores y calendario respaldados en tu cuenta en la nube.',
-                    icon: <Cloud className="w-5 h-5" />,
-                    accent: '#2563eb'
+                    icon: <Cloud className="w-4 h-4" />
                   },
                   {
                     key: 'localAiProcessingOnly' as const,
-                    title: 'Procesamiento Local Estricto en Cámara IA y QR',
-                    desc: 'Garantiza que el video de detección de EPP y lectura QR nunca salga de la memoria de tu teléfono o PC.',
-                    icon: <Camera className="w-5 h-5" />,
-                    accent: '#7c3aed'
+                    title: 'Procesamiento local en Cámara IA y QR',
+                    desc: 'Evita almacenar video en servidores; solo se guardan las fotos que adjuntás a un informe.',
+                    icon: <Camera className="w-4 h-4" />
                   },
                   {
                     key: 'auditTrailLogging' as const,
-                    title: 'Registro de Trazabilidad Local (Audit Trail)',
-                    desc: 'Guarda un historial local de acciones críticas para demostrar cumplimiento ante auditorías ISO 45001 / 27001.',
-                    icon: <ShieldCheck className="w-5 h-5" />,
-                    accent: '#10b981'
+                    title: 'Registro de trazabilidad local (Audit Trail)',
+                    desc: 'Guarda un historial local de acciones críticas para auditorías ISO 45001 / 27001.',
+                    icon: <ShieldCheck className="w-4 h-4" />
                   },
                   {
                     key: 'preventiveNotifications' as const,
-                    title: 'Alertas Preventivas de Vencimientos en Dispositivo',
+                    title: 'Alertas preventivas de vencimientos',
                     desc: 'Permite avisos locales sobre matafuegos, capacitaciones, estudios y calibraciones próximas a vencer.',
-                    icon: <RefreshCw className="w-5 h-5" />,
-                    accent: '#d97706'
+                    icon: <RefreshCw className="w-4 h-4" />
                   },
                   {
                     key: 'anonymousDiagnostics' as const,
-                    title: 'Métricas de Rendimiento Anónimas',
+                    title: 'Métricas de rendimiento anónimas',
                     desc: 'Ayuda a mejorar la velocidad de generación de PDFs sin incluir datos personales ni de empresas.',
-                    icon: <Database className="w-5 h-5" />,
-                    accent: '#64748b'
+                    icon: <Database className="w-4 h-4" />
                   }
                 ].map((item) => {
                   const isOn = consents[item.key];
                   return (
                     <div
                       key={item.key}
-                      className="rounded-2xl p-3.5 sm:p-4 flex items-center justify-between gap-3"
+                      className="rounded-lg p-3.5 flex items-center justify-between gap-3"
                       style={{
                         backgroundColor: 'var(--color-background)',
-                        border: `1px solid ${
-                          isOn ? `${item.accent}40` : 'var(--color-border)'
-                        }`
+                        border: '1px solid var(--color-border)'
                       }}
                     >
                       <div className="flex items-start gap-3 min-w-0">
                         <div
-                          className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
+                          className="w-8 h-8 rounded-md flex items-center justify-center shrink-0 mt-0.5"
                           style={{
-                            backgroundColor: `${item.accent}18`,
-                            color: item.accent
+                            backgroundColor: 'var(--color-surface)',
+                            border: '1px solid var(--color-border)',
+                            color: 'var(--color-text-light)'
                           }}
                         >
                           {item.icon}
                         </div>
                         <div className="min-w-0">
-                          <span
-                            className="font-extrabold text-xs sm:text-sm block"
-                            style={{ color: 'var(--color-text)' }}
-                          >
+                          <span className="font-bold text-xs sm:text-sm block" style={{ color: 'var(--color-text)' }}>
                             {item.title}
                           </span>
                           <span
@@ -640,12 +574,13 @@ export default function PrivacyPolicy(): React.ReactElement | null {
                         onClick={() => toggleConsent(item.key, item.title)}
                         style={{
                           marginBottom: 0,
-                          width: '52px',
-                          height: '28px',
+                          boxShadow: 'none',
+                          width: '46px',
+                          height: '24px',
                           borderRadius: '9999px',
-                          backgroundColor: isOn ? '#10b981' : '#94a3b8',
+                          backgroundColor: isOn ? '#16A34A' : '#64748B',
                           border: 'none',
-                          padding: '3px',
+                          padding: '2px',
                           position: 'relative',
                           cursor: 'pointer',
                           flexShrink: 0
@@ -654,12 +589,11 @@ export default function PrivacyPolicy(): React.ReactElement | null {
                         <span
                           style={{
                             display: 'block',
-                            width: '22px',
-                            height: '22px',
+                            width: '20px',
+                            height: '20px',
                             borderRadius: '50%',
                             backgroundColor: '#ffffff',
-                            boxShadow: '0 2px 4px rgba(0,0,0,0.25)',
-                            transform: isOn ? 'translateX(24px)' : 'translateX(0px)',
+                            transform: isOn ? 'translateX(22px)' : 'translateX(0px)',
                             transition: 'transform 0.2s ease'
                           }}
                         />
@@ -673,28 +607,25 @@ export default function PrivacyPolicy(): React.ReactElement | null {
 
           {activeTab === 'rights' && (
             <div
-              className="rounded-3xl p-4 sm:p-6 shadow-sm text-left space-y-4"
+              className="rounded-lg p-4 sm:p-5 text-left space-y-4"
               style={{
                 backgroundColor: 'var(--color-surface)',
                 border: '1px solid var(--color-border)'
               }}
             >
-              <div
-                className="pb-4 border-b"
-                style={{ borderColor: 'var(--color-border)' }}
-              >
-                <h2 className="text-base sm:text-lg font-black m-0" style={{ color: 'var(--color-text)' }}>
-                  Ejercicio de Derechos ARCO y Portabilidad de Datos
+              <div className="pb-3.5 border-b" style={{ borderColor: 'var(--color-border)' }}>
+                <h2 className="text-sm sm:text-base font-bold m-0" style={{ color: 'var(--color-text)' }}>
+                  Ejercicio de Derechos ARCO y portabilidad de datos
                 </h2>
-                <p className="text-xs sm:text-sm m-0 mt-1" style={{ color: 'var(--color-text-light)' }}>
-                  Herramientas directas para acceder, exportar, auditar o depurar tu información almacenada.
+                <p className="text-xs m-0 mt-0.5" style={{ color: 'var(--color-text-light)' }}>
+                  Herramientas directas para acceder, exportar, imprimir o depurar tu información almacenada.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                {/* Portability Export */}
+                {/* Exportar Portabilidad */}
                 <div
-                  className="rounded-2xl p-4 flex flex-col justify-between gap-3"
+                  className="rounded-lg p-4 flex flex-col justify-between gap-3"
                   style={{
                     backgroundColor: 'var(--color-background)',
                     border: '1px solid var(--color-border)'
@@ -702,16 +633,17 @@ export default function PrivacyPolicy(): React.ReactElement | null {
                 >
                   <div>
                     <span
-                      className="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full"
+                      className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded"
                       style={{
-                        backgroundColor: 'rgba(37, 99, 235, 0.12)',
-                        color: '#2563eb'
+                        backgroundColor: 'var(--color-surface)',
+                        color: 'var(--color-text-light)',
+                        border: '1px solid var(--color-border)'
                       }}
                     >
-                      Derecho de Portabilidad
+                      PORTABILIDAD
                     </span>
-                    <h3 className="text-sm font-black mt-2 mb-1" style={{ color: 'var(--color-text)' }}>
-                      Descargar Todo Mi Archivo de Datos (.JSON)
+                    <h3 className="text-sm font-bold mt-2 mb-1" style={{ color: 'var(--color-text)' }}>
+                      Descargar archivo de datos (.JSON)
                     </h3>
                     <p className="text-xs m-0 leading-relaxed" style={{ color: 'var(--color-text-light)' }}>
                       Exportá un archivo estructurado con tus {storageStats.keysCount} módulos ({storageStats.sizeKb} KB), incluyendo perfil, empresas, matrices e inspecciones.
@@ -720,31 +652,32 @@ export default function PrivacyPolicy(): React.ReactElement | null {
                   <button
                     type="button"
                     onClick={handleExportPersonalData}
+                    className="rounded-lg"
                     style={{
                       marginBottom: 0,
+                      boxShadow: 'none',
                       width: '100%',
-                      padding: '0.7rem 1rem',
-                      borderRadius: '0.85rem',
-                      backgroundColor: '#2563eb',
-                      color: '#ffffff',
-                      border: 'none',
-                      fontWeight: 800,
-                      fontSize: '0.82rem',
+                      padding: '0.62rem 0.9rem',
+                      backgroundColor: '#F59E0B',
+                      color: '#0B0D10',
+                      border: '1px solid #D97706',
+                      fontWeight: 700,
+                      fontSize: '0.78rem',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      gap: '0.45rem',
+                      gap: '0.4rem',
                       cursor: 'pointer'
                     }}
                   >
                     <Download className="w-4 h-4" />
-                    Descargar Portabilidad (.JSON)
+                    Descargar portabilidad (.JSON)
                   </button>
                 </div>
 
-                {/* Print Privacy Certificate */}
+                {/* Imprimir Política */}
                 <div
-                  className="rounded-2xl p-4 flex flex-col justify-between gap-3"
+                  className="rounded-lg p-4 flex flex-col justify-between gap-3"
                   style={{
                     backgroundColor: 'var(--color-background)',
                     border: '1px solid var(--color-border)'
@@ -752,16 +685,17 @@ export default function PrivacyPolicy(): React.ReactElement | null {
                 >
                   <div>
                     <span
-                      className="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full"
+                      className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded"
                       style={{
-                        backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                        color: '#059669'
+                        backgroundColor: 'var(--color-surface)',
+                        color: 'var(--color-text-light)',
+                        border: '1px solid var(--color-border)'
                       }}
                     >
-                      Constancia para Clientes
+                      CONSTANCIA CLIENTES
                     </span>
-                    <h3 className="text-sm font-black mt-2 mb-1" style={{ color: 'var(--color-text)' }}>
-                      Imprimir Política de Confidencialidad PDF
+                    <h3 className="text-sm font-bold mt-2 mb-1" style={{ color: 'var(--color-text)' }}>
+                      Imprimir política en PDF
                     </h3>
                     <p className="text-xs m-0 leading-relaxed" style={{ color: 'var(--color-text-light)' }}>
                       Generá una versión impresa o PDF de esta política de resguardo técnico para adjuntar a carpetas de clientes o auditorías.
@@ -773,31 +707,32 @@ export default function PrivacyPolicy(): React.ReactElement | null {
                       setActiveTab('policy');
                       setTimeout(() => window.print(), 250);
                     }}
+                    className="rounded-lg"
                     style={{
                       marginBottom: 0,
+                      boxShadow: 'none',
                       width: '100%',
-                      padding: '0.7rem 1rem',
-                      borderRadius: '0.85rem',
-                      backgroundColor: '#059669',
-                      color: '#ffffff',
-                      border: 'none',
-                      fontWeight: 800,
-                      fontSize: '0.82rem',
+                      padding: '0.62rem 0.9rem',
+                      backgroundColor: 'var(--color-surface)',
+                      color: 'var(--color-text)',
+                      border: '1px solid var(--color-border)',
+                      fontWeight: 700,
+                      fontSize: '0.78rem',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      gap: '0.45rem',
+                      gap: '0.4rem',
                       cursor: 'pointer'
                     }}
                   >
                     <Printer className="w-4 h-4" />
-                    Imprimir / Guardar en PDF
+                    Imprimir / Guardar PDF
                   </button>
                 </div>
 
-                {/* Clear Session Cache */}
+                {/* Depurar Caché Temporal */}
                 <div
-                  className="rounded-2xl p-4 flex flex-col justify-between gap-3"
+                  className="rounded-lg p-4 flex flex-col justify-between gap-3"
                   style={{
                     backgroundColor: 'var(--color-background)',
                     border: '1px solid var(--color-border)'
@@ -805,16 +740,17 @@ export default function PrivacyPolicy(): React.ReactElement | null {
                 >
                   <div>
                     <span
-                      className="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full"
+                      className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded"
                       style={{
-                        backgroundColor: 'rgba(245, 158, 11, 0.14)',
-                        color: '#d97706'
+                        backgroundColor: 'var(--color-surface)',
+                        color: 'var(--color-text-light)',
+                        border: '1px solid var(--color-border)'
                       }}
                     >
-                      Mantenimiento Seguro
+                      MANTENIMIENTO
                     </span>
-                    <h3 className="text-sm font-black mt-2 mb-1" style={{ color: 'var(--color-text)' }}>
-                      Depurar Caché Temporal de Sesión
+                    <h3 className="text-sm font-bold mt-2 mb-1" style={{ color: 'var(--color-text)' }}>
+                      Depurar caché temporal de sesión
                     </h3>
                     <p className="text-xs m-0 leading-relaxed" style={{ color: 'var(--color-text-light)' }}>
                       Elimina rastros temporales de navegación sin borrar tus informes ni tu cuenta.
@@ -823,31 +759,32 @@ export default function PrivacyPolicy(): React.ReactElement | null {
                   <button
                     type="button"
                     onClick={handleClearTempCache}
+                    className="rounded-lg"
                     style={{
                       marginBottom: 0,
+                      boxShadow: 'none',
                       width: '100%',
-                      padding: '0.7rem 1rem',
-                      borderRadius: '0.85rem',
+                      padding: '0.62rem 0.9rem',
                       backgroundColor: 'var(--color-surface)',
                       color: 'var(--color-text)',
                       border: '1px solid var(--color-border)',
-                      fontWeight: 800,
-                      fontSize: '0.82rem',
+                      fontWeight: 700,
+                      fontSize: '0.78rem',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      gap: '0.45rem',
+                      gap: '0.4rem',
                       cursor: 'pointer'
                     }}
                   >
-                    <Trash2 className="w-4 h-4 text-amber-600" />
-                    Limpiar Caché de Sesión
+                    <Trash2 className="w-4 h-4" />
+                    Limpiar caché de sesión
                   </button>
                 </div>
 
-                {/* Rectification / Account Deletion Link */}
+                {/* Rectificación / Baja */}
                 <div
-                  className="rounded-2xl p-4 flex flex-col justify-between gap-3"
+                  className="rounded-lg p-4 flex flex-col justify-between gap-3"
                   style={{
                     backgroundColor: 'var(--color-background)',
                     border: '1px solid var(--color-border)'
@@ -855,43 +792,45 @@ export default function PrivacyPolicy(): React.ReactElement | null {
                 >
                   <div>
                     <span
-                      className="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full"
+                      className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded"
                       style={{
-                        backgroundColor: 'rgba(124, 58, 237, 0.14)',
-                        color: '#7c3aed'
+                        backgroundColor: 'var(--color-surface)',
+                        color: 'var(--color-text-light)',
+                        border: '1px solid var(--color-border)'
                       }}
                     >
-                      Rectificación y Supresión
+                      RECTIFICACIÓN / BAJA
                     </span>
-                    <h3 className="text-sm font-black mt-2 mb-1" style={{ color: 'var(--color-text)' }}>
-                      Editar Datos o Dar de Baja la Cuenta
+                    <h3 className="text-sm font-bold mt-2 mb-1" style={{ color: 'var(--color-text)' }}>
+                      Editar datos o dar de baja la cuenta
                     </h3>
                     <p className="text-xs m-0 leading-relaxed" style={{ color: 'var(--color-text-light)' }}>
-                      Accedé a tu Perfil Profesional para rectificar datos personales o solicitar la baja definitiva.
+                      Accedé a tu Perfil Profesional para rectificar datos personales o gestionar la baja definitiva.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => navigate('/profile')}
+                    className="rounded-lg"
                     style={{
                       marginBottom: 0,
+                      boxShadow: 'none',
                       width: '100%',
-                      padding: '0.7rem 1rem',
-                      borderRadius: '0.85rem',
-                      backgroundColor: 'rgba(124, 58, 237, 0.12)',
-                      color: '#7c3aed',
-                      border: '1px solid rgba(124, 58, 237, 0.3)',
-                      fontWeight: 800,
-                      fontSize: '0.82rem',
+                      padding: '0.62rem 0.9rem',
+                      backgroundColor: 'var(--color-surface)',
+                      color: 'var(--color-text)',
+                      border: '1px solid var(--color-border)',
+                      fontWeight: 700,
+                      fontSize: '0.78rem',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      gap: '0.45rem',
+                      gap: '0.4rem',
                       cursor: 'pointer'
                     }}
                   >
                     <User className="w-4 h-4" />
-                    Ir a Mi Perfil Profesional
+                    Ir a Mi Perfil
                   </button>
                 </div>
               </div>
@@ -899,76 +838,68 @@ export default function PrivacyPolicy(): React.ReactElement | null {
           )}
         </div>
 
-        {/* RIGHT COLUMN (4 cols on desktop): Internal Links Hub & DPO Contact */}
+        {/* Columna Derecha (4 cols) */}
         <div className="lg:col-span-4 flex flex-col gap-5">
-          {/* Internal Security & Privacy Links Hub */}
+          {/* Enlaces internos */}
           <div
-            className="rounded-3xl p-4 sm:p-6 shadow-sm text-left"
+            className="rounded-lg p-4 sm:p-5 text-left"
             style={{
               backgroundColor: 'var(--color-surface)',
               border: '1px solid var(--color-border)'
             }}
           >
-            <div
-              className="pb-3.5 mb-4 border-b"
-              style={{ borderColor: 'var(--color-border)' }}
-            >
+            <div className="pb-3 mb-3.5 border-b" style={{ borderColor: 'var(--color-border)' }}>
               <span
-                className="text-[10px] font-extrabold uppercase tracking-wider block mb-0.5"
-                style={{ color: '#2563eb' }}
+                className="font-mono text-[10px] font-bold uppercase tracking-wider block mb-0.5"
+                style={{ color: 'var(--color-text-light)' }}
               >
                 ECOSISTEMA DE SEGURIDAD
               </span>
-              <h3 className="text-base font-black m-0" style={{ color: 'var(--color-text)' }}>
-                Módulos y Enlaces Internos
+              <h3 className="text-sm font-bold m-0" style={{ color: 'var(--color-text)' }}>
+                Módulos y enlaces internos
               </h3>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               {internalLinks.map((item) => (
                 <button
                   key={item.path}
                   type="button"
                   onClick={() => navigate(item.path)}
+                  className="rounded-lg"
                   style={{
                     marginBottom: 0,
+                    boxShadow: 'none',
                     width: '100%',
-                    padding: '0.9rem',
-                    borderRadius: '1.1rem',
+                    padding: '0.75rem',
                     backgroundColor: 'var(--color-background)',
                     border: '1px solid var(--color-border)',
                     display: 'flex',
                     alignItems: 'flex-start',
-                    gap: '0.75rem',
+                    gap: '0.65rem',
                     textAlign: 'left',
                     cursor: 'pointer'
                   }}
                 >
                   <div
-                    className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
+                    className="w-8 h-8 rounded-md flex items-center justify-center shrink-0 mt-0.5"
                     style={{
-                      backgroundColor: `${item.accent}18`,
-                      color: item.accent,
-                      border: `1px solid ${item.accent}35`
+                      backgroundColor: 'var(--color-surface)',
+                      color: 'var(--color-text-light)',
+                      border: '1px solid var(--color-border)'
                     }}
                   >
                     {item.icon}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-1">
-                      <span
-                        className="text-xs sm:text-sm font-black truncate"
-                        style={{ color: 'var(--color-text)' }}
-                      >
+                      <span className="text-xs font-bold truncate" style={{ color: 'var(--color-text)' }}>
                         {item.title}
                       </span>
-                      <ChevronRight
-                        className="w-4 h-4 shrink-0"
-                        style={{ color: 'var(--color-text-light)' }}
-                      />
+                      <ChevronRight className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--color-text-light)' }} />
                     </div>
                     <p
-                      className="text-[11px] m-0 mt-1 leading-relaxed font-normal"
+                      className="text-[11px] m-0 mt-0.5 leading-snug font-normal"
                       style={{ color: 'var(--color-text-light)' }}
                     >
                       {item.desc}
@@ -979,29 +910,30 @@ export default function PrivacyPolicy(): React.ReactElement | null {
             </div>
           </div>
 
-          {/* Data Protection Contact Card */}
+          {/* Contacto de Privacidad */}
           <div
-            className="rounded-3xl p-4 sm:p-6 shadow-sm text-left"
+            className="rounded-lg p-4 sm:p-5 text-left"
             style={{
               backgroundColor: 'var(--color-surface)',
               border: '1px solid var(--color-border)'
             }}
           >
-            <div className="flex items-center gap-3 mb-3">
+            <div className="flex items-center gap-2.5 mb-3">
               <div
-                className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                className="w-8 h-8 rounded-md flex items-center justify-center shrink-0"
                 style={{
-                  backgroundColor: 'rgba(16, 185, 129, 0.14)',
-                  color: '#059669'
+                  backgroundColor: 'var(--color-background)',
+                  border: '1px solid var(--color-border)',
+                  color: 'var(--color-text-light)'
                 }}
               >
-                <Mail className="w-5 h-5" />
+                <Mail className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="text-sm sm:text-base font-black m-0" style={{ color: 'var(--color-text)' }}>
-                  Contacto de Privacidad y Soporte
+                <h3 className="text-sm font-bold m-0" style={{ color: 'var(--color-text)' }}>
+                  Contacto de privacidad y soporte
                 </h3>
-                <span className="text-[11px] font-bold" style={{ color: 'var(--color-text-light)' }}>
+                <span className="text-[11px]" style={{ color: 'var(--color-text-light)' }}>
                   Atención a profesionales y empresas
                 </span>
               </div>
@@ -1013,23 +945,23 @@ export default function PrivacyPolicy(): React.ReactElement | null {
 
             <a
               href="mailto:asistente.hs.soporte@gmail.com?subject=Consulta%20de%20Privacidad%20y%20Datos%20-%20Asistente%20H%26S"
+              className="rounded-lg"
               style={{
-                padding: '0.75rem 1rem',
-                borderRadius: '0.85rem',
-                backgroundColor: '#2563eb',
-                color: '#ffffff',
-                fontWeight: 800,
-                fontSize: '0.82rem',
+                padding: '0.68rem 1rem',
+                backgroundColor: '#F59E0B',
+                color: '#0B0D10',
+                border: '1px solid #D97706',
+                fontWeight: 700,
+                fontSize: '0.8rem',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: '0.45rem',
-                textDecoration: 'none',
-                boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)'
+                textDecoration: 'none'
               }}
             >
               <Mail className="w-4 h-4" />
-              Contactar Oficial de Privacidad
+              Contactar soporte
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
 
@@ -1040,11 +972,11 @@ export default function PrivacyPolicy(): React.ReactElement | null {
                 color: 'var(--color-text-light)'
               }}
             >
-              <span className="flex items-center gap-1 font-bold text-emerald-600">
+              <span className="flex items-center gap-1 font-bold" style={{ color: '#16A34A' }}>
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                Última revisión vigente
+                Revisión vigente
               </span>
-              <span className="font-semibold">
+              <span className="font-mono font-semibold">
                 {new Date().toLocaleDateString('es-AR', {
                   day: '2-digit',
                   month: 'short',

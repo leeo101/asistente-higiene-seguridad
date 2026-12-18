@@ -3166,12 +3166,14 @@ body.printing-isolated #pdf-content.ats-pdf-root,
 /* --- Global Mobile Overrides --- */
 @media (max-width: 768px) {
   .container {
-    padding-left: 1rem !important;
-    padding-right: 1rem !important;
+    padding-left: 0.5rem !important;
+    padding-right: 0.5rem !important;
+    max-width: 100% !important;
+    width: 100% !important;
   }
 
   .glass-card, .card {
-    padding: 1.25rem !important;
+    padding: 0.85rem !important;
   }
 
   h1 {
@@ -3905,24 +3907,53 @@ input, textarea, [contenteditable="true"] {
         width: 100%;
         max-width: 100%;
     }
-    #root, .app-container {
-        overflow-x: visible !important; 
-        width: 100%;
-        max-width: 100%;
-    }
-    .main-content {
-        padding: 0.5rem !important; 
+    html:not(.pdf-export-mode) #root,
+    html:not(.pdf-export-mode) .app-container {
+        overflow-x: clip !important;
         width: 100% !important;
-        overflow-x: visible !important;
+        max-width: 100vw !important;
+    }
+    html:not(.pdf-export-mode) .main-content {
+        padding: 0 !important;
+        width: 100% !important;
+        max-width: 100vw !important;
+        overflow-x: clip !important;
+        box-sizing: border-box !important;
+    }
+    .container {
+        padding-left: max(0.5rem, env(safe-area-inset-left)) !important;
+        padding-right: max(0.5rem, env(safe-area-inset-right)) !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
     }
     .card, .glass-card, .glass-panel, .glass-card-premium {
-        padding: 1rem !important;
-        margin-bottom: 0.8rem !important;
+        padding: 0.8rem !important;
+        margin-bottom: 0.75rem !important;
         border-radius: var(--radius-lg) !important;
         width: 100% !important;
         box-sizing: border-box !important;
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
+    }
+    .module-form-toolbar {
+        padding: 0.85rem !important;
+        border-radius: 12px !important;
+        margin-bottom: 1rem !important;
+        gap: 0.75rem !important;
+    }
+    .module-form-document {
+        padding: 0.5rem !important;
+        width: 100% !important;
+    }
+    .module-form-section {
+        margin-bottom: 1.25rem !important;
+    }
+    .module-form-input,
+    .module-form-select,
+    .module-form-textarea {
+        padding: 0.65rem 0.75rem !important;
+        font-size: 16px !important;
     }
     .table-responsive, [class*="table-container"], .overflow-x-auto {
         width: 100% !important;

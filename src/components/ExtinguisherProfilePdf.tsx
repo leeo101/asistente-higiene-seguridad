@@ -10,6 +10,7 @@ import {
   evaluateExtinguisherExpiration,
   evaluateExtinguisherLifespan,
 } from '../utils/extinguisherHelpers';
+import { getSavedProfessionalData } from '../utils/jsPdfSignatureHelper';
 
 const getRecargaExpirationStatus = (dateStr: any) => evaluateExtinguisherExpiration(dateStr);
 const getPHExpirationStatus = (dateStr: string) => evaluateExtinguisherExpiration(dateStr);
@@ -76,30 +77,12 @@ export default function ExtinguisherProfilePdf({
   const phStatus = getPHExpirationStatus(data.vencimientoPH);
   const lifespanStatus = getLifespanStatus(data.fechaFabricacion, data.tipo);
 
-  let actSignature = data?.professionalSignature || null;
-  let actStamp = data?.professionalStamp || null;
-  let actName = data?.professionalName || null;
-  let actLic = data?.professionalLicense || null;
-  let actTitle = data?.professionalTitle || null;
-
-  try {
-    const lsPersonal = localStorage.getItem('personalData');
-    const lsStamp = localStorage.getItem('signatureStampData');
-    const legacySig = localStorage.getItem('capturedSignature');
-    if (lsStamp) {
-      const parsed = JSON.parse(lsStamp);
-      if (!actSignature) actSignature = parsed.signature;
-      if (!actStamp) actStamp = parsed.stamp;
-    } else if (!actSignature && legacySig) {
-      actSignature = legacySig;
-    }
-    if (lsPersonal) {
-      const pd = JSON.parse(lsPersonal);
-      actName = actName || pd.name || pd.fullName;
-      actLic = actLic || pd.license || pd.matricula;
-      actTitle = actTitle || pd.profession || pd.profesion || pd.title;
-    }
-  } catch (e) {}
+  const proData = getSavedProfessionalData();
+  const actSignature = data?.professionalSignature || proData.signature || null;
+  const actStamp = data?.professionalStamp || proData.stamp || null;
+  const actName = data?.professionalName || proData.name || null;
+  const actLic = data?.professionalLicense || proData.license || null;
+  const actTitle = data?.professionalTitle || proData.profession || null;
 
   let latestInspection = data?.selectedInspection || null;
   if (!latestInspection) {
@@ -149,22 +132,34 @@ export default function ExtinguisherProfilePdf({
             </button>
             <h1 className="m-0 text-2xl font-extrabold">Previsualización de Ficha</h1>
           </div>
-          <div className="flex gap-3 flex-wrap">
+          <div className="flex gap-2.5 flex-wrap">
             <button
               onClick={handleDownloadPdf}
               disabled={isDownloadingPdf}
-              className="px-4 py-2 flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white border-none rounded-lg cursor-pointer font-bold"
+              style={{
+                backgroundColor: '#F59E0B',
+                color: '#0B0D10',
+                border: '1px solid #D97706',
+                boxShadow: 'none',
+                marginBottom: 0
+              }}
+              className="px-4 py-2 flex items-center gap-2 disabled:opacity-60 rounded-lg cursor-pointer font-bold text-sm"
             >
-              <Download size={18} /> {isDownloadingPdf ? 'Generando...' : 'Descargar PDF'}
+              <Download size={16} /> {isDownloadingPdf ? 'Generando...' : 'Descargar PDF'}
             </button>
             <button
               onClick={() => setShowShare(true)}
-              className="px-4 py-2 flex items-center gap-2 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg cursor-pointer font-semibold text-[var(--color-text)]"
+              style={{ boxShadow: 'none', marginBottom: 0 }}
+              className="px-4 py-2 flex items-center gap-2 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg cursor-pointer font-semibold text-sm text-[var(--color-text)]"
             >
-              <Share2 size={18} /> Compartir Ficha
+              <Share2 size={16} /> Compartir
             </button>
-            <button onClick={handlePrint} className="btn-primary m-0 flex items-center gap-2">
-              <Printer size={18} /> Imprimir / Exportar PDF
+            <button
+              onClick={handlePrint}
+              style={{ boxShadow: 'none', marginBottom: 0 }}
+              className="px-4 py-2 flex items-center gap-2 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg cursor-pointer font-semibold text-sm text-[var(--color-text)]"
+            >
+              <Printer size={16} /> Imprimir
             </button>
           </div>
         </div>
@@ -175,7 +170,7 @@ export default function ExtinguisherProfilePdf({
         open={showShare}
         onClose={() => setShowShare(false)}
         title={`Ficha Técnica - Extintor #${data.numero}`}
-        text={`📋 Ficha de Extintor\n🔥 Chapa: ${data.numero}\n📍 Ubicación: ${data.ubicacion}`}
+        text={`Ficha Técnica de Extintor — Chapa #${data.numero} — Ubicación: ${data.ubicacion}`}
         rawMessage={''}
         elementIdToPrint={pdfElementId}
         fileName={`Ficha_Extintor_${data.numero || 'Reporte'}.pdf`}
@@ -234,8 +229,8 @@ export default function ExtinguisherProfilePdf({
             `}
           </style>
 
-          {/* Barra superior tricolor ejecutiva */}
-          <div className="w-full h-1.5 bg-gradient-to-r from-red-600 via-amber-500 to-emerald-600 rounded-t-lg mb-2.5"></div>
+          {/* Barra superior Industrial Técnico */}
+          <div className="w-full h-1.5 rounded-t mb-2.5" style={{ backgroundColor: '#0F172A', borderBottom: '2px solid #F59E0B' }}></div>
 
           <div className="border-b-2 border-slate-900 pb-2 mb-3 flex justify-between items-center avoid-break">
             <div>
@@ -286,8 +281,17 @@ export default function ExtinguisherProfilePdf({
                   </div>
                   <div>
                     <div className="text-[8pt] text-slate-500 font-extrabold uppercase tracking-wider">Tipo de Agente</div>
-                    <div className="text-[10.5pt] font-black text-slate-900">{formatType(data.tipo)}</div>
+                    <div className="text-[10.5pt] font-black text-slate-900">
+                      {formatType(data.tipo)}
+                      {data.capacidad ? ` · ${data.capacidad}` : ''}
+                    </div>
                   </div>
+                  {data.potencialExtintor && (
+                    <div>
+                      <div className="text-[8pt] text-slate-500 font-extrabold uppercase tracking-wider">Potencial Extintor</div>
+                      <div className="text-[10pt] font-extrabold text-slate-900">{data.potencialExtintor}</div>
+                    </div>
+                  )}
                   <div>
                     <div className="text-[8pt] text-slate-500 font-extrabold uppercase tracking-wider">Ubicación</div>
                     <div className="text-[10pt] font-extrabold text-slate-900 flex items-center gap-1">

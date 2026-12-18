@@ -1,9 +1,10 @@
 import React, { useRef } from 'react';
-import { Calendar, Flame, MapPin } from 'lucide-react';
+import { Calendar } from 'lucide-react';
 import CompanyLogo from './CompanyLogo';
 import PdfSignatures from './PdfSignatures';
 import PdfBrandingFooter from './PdfBrandingFooter';
 import { evaluateExtinguisherExpiration } from '../utils/extinguisherHelpers';
+import { getSavedProfessionalData } from '../utils/jsPdfSignatureHelper';
 
 const getStatus = (dueDateStr: string) => {
   if (!dueDateStr) return { text: 'Sin Dato', color: '#64748b', vto: '-', base: '-' };
@@ -136,86 +137,66 @@ export default function ExtinguisherPdfGenerator({ extinguishers, showSignatures
                             }
                         `}
                     </style>
-                    {/* Top Accent Line tricolor */}
-                    <div className="w-full h-2 bg-gradient-to-r from-red-700 via-amber-500 to-emerald-600 rounded-t-xl mb-3"></div>
+                    {/* Top Accent Line Industrial Técnico */}
+                    <div className="w-full h-1.5 rounded-t mb-3" style={{ backgroundColor: '#0F172A', borderBottom: '2px solid #F59E0B' }}></div>
 
-                    {/* Header Ejecutivo */}
+                    {/* Header Técnico */}
                     <div className="border-b-2 border-slate-900 pb-3 mb-3 flex justify-between items-start">
                         <div className="flex flex-col gap-1">
                             <div className="flex items-center gap-2 flex-wrap">
-                                <span className="bg-slate-900 text-white font-black text-[8pt] px-2 py-0.5 rounded uppercase tracking-wider">
+                                <span className="bg-slate-900 text-white font-mono font-bold text-[7.5pt] px-2 py-0.5 rounded uppercase tracking-wider">
                                     PROTECCIÓN CONTRA INCENDIOS
                                 </span>
-                                <span className="bg-slate-100 text-slate-700 font-bold text-[8pt] px-2 py-0.5 rounded border border-slate-300 uppercase">
-                                    NORMA IRAM 3517-II · DEC. 351/79 CAP. 18
+                                <span className="bg-slate-100 text-slate-700 font-mono font-bold text-[7.5pt] px-2 py-0.5 rounded border border-slate-300 uppercase">
+                                    IRAM 3517-II · DEC. 351/79 CAP. 18 · NFPA 10
                                 </span>
                                 {stats.vencidos > 0 ? (
-                                    <span className="bg-red-600 text-white font-black text-[8pt] px-2 py-0.5 rounded uppercase animate-pulse">
-                                        🚨 {stats.vencidos} EQUIPOS VENCIDOS
+                                    <span className="bg-red-600 text-white font-mono font-bold text-[7.5pt] px-2 py-0.5 rounded uppercase">
+                                        {stats.vencidos} EQUIPOS VENCIDOS
                                     </span>
                                 ) : (
-                                    <span className="bg-emerald-600 text-white font-black text-[8pt] px-2 py-0.5 rounded uppercase">
-                                        ✓ DOTACIÓN EN REGLA
+                                    <span className="bg-emerald-600 text-white font-mono font-bold text-[7.5pt] px-2 py-0.5 rounded uppercase">
+                                        DOTACIÓN CONFORME
                                     </span>
                                 )}
                             </div>
-                            <h1 style={{ color: '#0f172a' }} className="m-0 text-[16pt] font-[900] uppercase tracking-tight">
+                            <h1 style={{ color: '#0f172a' }} className="m-0 text-[15.5pt] font-[900] uppercase tracking-tight">
                                 Planilla de Inspección y Control de Extintores
                             </h1>
-                            <p style={{ color: '#475569' }} className="m-0 text-[8.5pt] font-[700] flex items-center gap-3">
-                                <span><Calendar size={13} className="inline align-middle mr-1 text-slate-500" /> Fecha de Relevamiento: {new Date().toLocaleDateString('es-AR')}</span>
-                                <span>•</span>
-                                <span>Auditoría Periódica de Parque de Extintores</span>
+                            <p style={{ color: '#475569' }} className="m-0 text-[8.5pt] font-[600] flex items-center gap-2">
+                                <span><Calendar size={12} className="inline align-middle mr-1 text-slate-500" /> Fecha de Relevamiento: {new Date().toLocaleDateString('es-AR')}</span>
+                                <span>·</span>
+                                <span>Control Periódico de Parque de Extintores</span>
                             </p>
                         </div>
                         <div className="flex flex-col items-end gap-1 shrink-0">
                             <CompanyLogo style={{ maxHeight: '38px', maxWidth: '130px', objectFit: 'contain' }} />
-                            <div className="text-[8pt] font-mono text-slate-500 font-bold">
-                                REVISIÓN MENSUAL
+                            <div className="text-[7.5pt] font-mono text-slate-500 font-bold">
+                                REVISIÓN PERIÓDICA
                             </div>
                         </div>
                     </div>
 
                     {/* Resumen KPI de Parque de Matafuegos */}
                     <div className="grid grid-cols-4 gap-2 mb-3 avoid-break">
-                        <div className="bg-slate-50 border border-slate-200 rounded-xl p-2 flex items-center gap-2">
-                            <div className="w-7 h-7 rounded-lg bg-blue-100 text-blue-800 flex items-center justify-center font-black text-xs shrink-0">
-                                <Flame size={14} />
-                            </div>
-                            <div>
-                                <div className="text-[7pt] font-black text-slate-500 uppercase">Total Parque</div>
-                                <div className="text-[11pt] font-black text-slate-900">{stats.total} Equipos</div>
-                            </div>
+                        <div className="bg-white border border-slate-300 rounded-md p-2">
+                            <div className="text-[7pt] font-mono font-bold text-slate-500 uppercase">Total Parque</div>
+                            <div className="text-[11pt] font-black text-slate-900">{stats.total} Equipos</div>
                         </div>
 
-                        <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-2 flex items-center gap-2">
-                            <div className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-black text-xs shrink-0">
-                                ✓
-                            </div>
-                            <div>
-                                <div className="text-[7pt] font-black text-emerald-800 uppercase">Operativos / OK</div>
-                                <div className="text-[11pt] font-black text-emerald-700">{stats.operativos} ({stats.total > 0 ? Math.round((stats.operativos / stats.total) * 100) : 0}%)</div>
-                            </div>
+                        <div className="bg-white border border-slate-300 rounded-md p-2">
+                            <div className="text-[7pt] font-mono font-bold text-slate-500 uppercase">Operativos / OK</div>
+                            <div className="text-[11pt] font-black text-emerald-700">{stats.operativos} ({stats.total > 0 ? Math.round((stats.operativos / stats.total) * 100) : 0}%)</div>
                         </div>
 
-                        <div className={`rounded-xl p-2 flex items-center gap-2 border ${stats.vencidos > 0 ? 'bg-red-50 border-red-300' : 'bg-slate-50 border-slate-200'}`}>
-                            <div className={`w-7 h-7 rounded-lg flex items-center justify-center font-black text-xs shrink-0 ${stats.vencidos > 0 ? 'bg-red-600 text-white' : 'bg-slate-200 text-slate-600'}`}>
-                                ⚠
-                            </div>
-                            <div>
-                                <div className={`text-[7pt] font-black uppercase ${stats.vencidos > 0 ? 'text-red-700' : 'text-slate-500'}`}>Vencidos</div>
-                                <div className={`text-[11pt] font-black ${stats.vencidos > 0 ? 'text-red-700' : 'text-slate-700'}`}>{stats.vencidos} Equipos</div>
-                            </div>
+                        <div className="bg-white border border-slate-300 rounded-md p-2">
+                            <div className="text-[7pt] font-mono font-bold text-slate-500 uppercase">Vencidos</div>
+                            <div className={`text-[11pt] font-black ${stats.vencidos > 0 ? 'text-red-700' : 'text-slate-700'}`}>{stats.vencidos} Equipos</div>
                         </div>
 
-                        <div className="bg-amber-50 border border-amber-200 rounded-xl p-2 flex items-center gap-2">
-                            <div className="w-7 h-7 rounded-lg bg-amber-500 text-white flex items-center justify-center font-black text-xs shrink-0">
-                                ⏱
-                            </div>
-                            <div>
-                                <div className="text-[7pt] font-black text-amber-800 uppercase">A Vencer (30d)</div>
-                                <div className="text-[11pt] font-black text-amber-700">{stats.porVencer} Equipos</div>
-                            </div>
+                        <div className="bg-white border border-slate-300 rounded-md p-2">
+                            <div className="text-[7pt] font-mono font-bold text-slate-500 uppercase">A Vencer (30d)</div>
+                            <div className="text-[11pt] font-black text-amber-700">{stats.porVencer} Equipos</div>
                         </div>
                     </div>
 
@@ -271,8 +252,8 @@ export default function ExtinguisherPdfGenerator({ extinguishers, showSignatures
                     >
                       {/* Company Header */}
                       <div style={{ color: '#0f172a', backgroundColor: '#f8fafc', borderColor: '#cbd5e1', pageBreakInside: 'avoid', breakInside: 'avoid', pageBreakAfter: 'avoid', breakAfter: 'avoid' }} className="p-[6px_10px] rounded-[6px] flex items-center gap-[8px] border-[1.5px] mb-[4px]">
-                        <span style={{ color: '#0f172a' }} className="text-[10.5pt] font-[900]">
-                          🏢 {empresa} {chunkIdx > 0 ? '(Continuación)' : ''}
+                        <span style={{ color: '#0f172a' }} className="text-[10pt] font-[900] uppercase">
+                          {empresa} {chunkIdx > 0 ? '(Continuación)' : ''}
                         </span>
                                                     {chunkIdx === 0 &&
                                                         <span style={{ backgroundColor: '#e2e8f0', color: '#334155' }} className="text-[8.5pt] p-[2px_8px] rounded-[10px] font-[700]">
@@ -333,7 +314,14 @@ export default function ExtinguisherPdfGenerator({ extinguishers, showSignatures
                                                                             <div style={{ fontSize: '7pt', color: '#94a3b8', marginBottom: '1px' }}>{globalIdx + 1}</div>
                                                                             <div>{ext?.numero || ext?.chapa || '-'}</div>
                                                                         </td>
-                                                                        <td style={{ padding: '5px 6px', color: '#374151', fontWeight: 600, fontSize: '8pt' }}>{formatType(ext?.tipo)}</td>
+                                                                        <td style={{ padding: '5px 6px', color: '#374151', fontWeight: 600, fontSize: '8pt' }}>
+                                                                            <div>{formatType(ext?.tipo)}</div>
+                                                                            {(ext?.capacidad || ext?.potencialExtintor) && (
+                                                                                <div style={{ fontSize: '7pt', color: '#64748b', fontWeight: 700 }}>
+                                                                                    {[ext?.capacidad, ext?.potencialExtintor].filter(Boolean).join(' · ')}
+                                                                                </div>
+                                                                            )}
+                                                                        </td>
                                                                         <td style={{ padding: '5px 6px', fontSize: '7.5pt' }}>
                                                                             <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
                                                                                 <span style={{ color: '#475569' }}>Fab: <span style={{ fontWeight: 600 }}>{fabInfo.base}</span></span>
@@ -343,14 +331,14 @@ export default function ExtinguisherPdfGenerator({ extinguishers, showSignatures
                                                                         <td style={{ padding: '5px 6px', color: '#475569', fontSize: '8pt' }}>{ext?.ubicacion || 'Sin ubicación'}</td>
                                                                         <td style={{ padding: '5px 6px', fontSize: '7.5pt' }}>
                                                                             <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
-                                                                                <span style={{ color: '#475569' }}>Carga: <span style={{ fontWeight: 600 }}>{sCarga.base}</span></span>
-                                                                                <span style={{ color: cargaColor, fontWeight: sCarga.text === 'Vencido' ? 800 : 600 }}>Vto: {sCarga.vto}</span>
+                                                                                <span style={{ color: '#0f172a', fontWeight: 700 }}>{sCarga.vto}</span>
+                                                                                <span style={{ color: cargaColor, fontWeight: 800, fontSize: '6.8pt', textTransform: 'uppercase' }}>{sCarga.text}</span>
                                                                             </div>
                                                                         </td>
                                                                         <td style={{ padding: '5px 6px', fontSize: '7.5pt' }}>
                                                                             <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
-                                                                                <span style={{ color: '#475569' }}>PH: <span style={{ fontWeight: 600 }}>{sPH.base}</span></span>
-                                                                                <span style={{ color: phColor, fontWeight: sPH.text === 'Vencido' ? 800 : 600 }}>Vto: {sPH.vto}</span>
+                                                                                <span style={{ color: '#0f172a', fontWeight: 700 }}>{sPH.vto}</span>
+                                                                                <span style={{ color: phColor, fontWeight: 800, fontSize: '6.8pt', textTransform: 'uppercase' }}>{sPH.text}</span>
                                                                             </div>
                                                                         </td>
                                                                         <td style={{ padding: '5px 6px' }}>
@@ -388,34 +376,12 @@ export default function ExtinguisherPdfGenerator({ extinguishers, showSignatures
                             style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
                         >
                             {(() => {
-                                let actSignature = null;
-                                let actStamp = null;
-                                let actName = null;
-                                let actLic = null;
-                                let actTitle = null;
-
-                                try {
-                                    const lsStamp = typeof window !== 'undefined' ? localStorage.getItem('signatureStampData') : null;
-                                    const legacySig = typeof window !== 'undefined' ? localStorage.getItem('capturedSignature') : null;
-                                    if (lsStamp) {
-                                        const parsed = JSON.parse(lsStamp);
-                                        actSignature = parsed.signature;
-                                        actStamp = parsed.stamp;
-                                    } else if (legacySig) {
-                                        actSignature = legacySig;
-                                    }
-                                    const lsPersonal = typeof window !== 'undefined' ? localStorage.getItem('personalData') : null;
-                                    if (lsPersonal) {
-                                        const pd = JSON.parse(lsPersonal);
-                                        actName = pd.name || pd.fullName;
-                                        actLic = pd.license || pd.matricula;
-                                        actTitle = pd.profession || pd.profesion || pd.title || pd.titulo;
-                                    }
-                                } catch (e) {}
-
-                                if (!actTitle || actTitle === 'Técnico' || actTitle === 'PROFESIONAL') {
-                                    actTitle = 'Técnico Universitario en Higiene y Seguridad Laboral';
-                                }
+                                const proData = getSavedProfessionalData();
+                                const actSignature = proData.signature;
+                                const actStamp = proData.stamp;
+                                const actName = proData.name || 'Profesional';
+                                const actLic = proData.license || '';
+                                const actTitle = proData.profession || 'Técnico Universitario en Higiene y Seguridad Laboral';
 
                                 return (
                                     <PdfSignatures

@@ -132,7 +132,14 @@ export function DataTable<T extends Record<string, any>>({
   }
 
   return (
-    <div className="bg-[var(--color-surface)] rounded-lg border border-[var(--color-border)] overflow-hidden flex flex-col">
+    <div
+      className={
+        isMobile && renderMobileCard
+          ? 'flex flex-col w-full'
+          : 'bg-[var(--color-surface)] rounded-lg border border-[var(--color-border)] overflow-x-clip flex flex-col'
+      }
+      style={{ touchAction: 'pan-y' }}
+    >
       {/* Table Header Controls */}
       {!hideHeader && (
         <div style={{
@@ -175,10 +182,10 @@ export function DataTable<T extends Record<string, any>>({
 
       {/* Table / Card Content */}
       {isMobile && renderMobileCard ? (
-        <div className="flex flex-col gap-3 w-full">
+        <div className="flex flex-col gap-3 w-full" style={{ touchAction: 'pan-y' }}>
           {paginatedData.length > 0 ? (
             paginatedData.map((row, rowIndex) => (
-              <React.Fragment key={rowIndex}>
+              <React.Fragment key={row.id ?? rowIndex}>
                 {renderMobileCard(row, (currentPage - 1) * itemsPerPage + rowIndex)}
               </React.Fragment>
             ))
@@ -189,7 +196,16 @@ export function DataTable<T extends Record<string, any>>({
           )}
         </div>
       ) : (
-        <div style={{ overflowX: 'auto', width: '100%', WebkitOverflowScrolling: 'touch' }} className="overflow-x-auto w-full scrollbar-thin">
+        <div
+          style={{
+            overflowX: 'auto',
+            width: '100%',
+            WebkitOverflowScrolling: 'touch',
+            touchAction: 'pan-x pan-y',
+            overscrollBehaviorX: 'contain'
+          }}
+          className="overflow-x-auto w-full scrollbar-thin"
+        >
 
           <table className="w-[100%] border-collapse text-left">
             <thead>

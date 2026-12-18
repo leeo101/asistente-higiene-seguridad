@@ -5,6 +5,7 @@ import PdfBrandingFooter from './PdfBrandingFooter';
 import PdfSignatures from './PdfSignatures';
 import ReportContentRenderer from './reports/ReportContentRenderer';
 import { OFFICIAL_PLANILLA1_FACTORS, calculateNioshSrt886 } from '../utils/srtProtocols';
+import { getSavedProfessionalData } from '../utils/jsPdfSignatureHelper';
 
 interface ErgonomicsPdfGeneratorProps {
   data: any;
@@ -67,45 +68,25 @@ export default function ErgonomicsPdfGenerator({
 
   const borderColor = isHighRisk ? '#dc2626' : isModerateRisk ? '#f59e0b' : '#10b981';
 
-  // Fallback seguro de perfil y firma desde localStorage (fullName / matricula compatible)
-  let resolvedProfName = profile?.fullName || profile?.name || data.profesionalNombre || data.professionalName || '';
-  let resolvedProfLic = profile?.matricula || profile?.license || data.profesionalMatricula || data.professionalLicense || '';
-  let resolvedProfTitle = profile?.profession || 'PROFESIONAL DE HIGIENE Y SEGURIDAD';
-  let resolvedSig = signature?.signature || data.professionalSignature || null;
-  let resolvedStamp = signature?.stamp || data.professionalStamp || null;
-
-  if (!resolvedProfName || !resolvedProfLic || !resolvedSig) {
-    try {
-      const lsPersonal = typeof window !== 'undefined' ? localStorage.getItem('personalData') : null;
-      const lsStamp = typeof window !== 'undefined' ? localStorage.getItem('signatureStampData') : null;
-      const legacySig = typeof window !== 'undefined' ? localStorage.getItem('capturedSignature') : null;
-      if (lsPersonal) {
-        const pd = JSON.parse(lsPersonal);
-        resolvedProfName = resolvedProfName || pd.fullName || pd.name || '';
-        resolvedProfLic = resolvedProfLic || pd.matricula || pd.license || '';
-        if (pd.profession) resolvedProfTitle = pd.profession;
-      }
-      if (!resolvedSig) {
-        if (lsStamp) {
-          const parsed = JSON.parse(lsStamp);
-          resolvedSig = parsed.signature || legacySig || null;
-          resolvedStamp = resolvedStamp || parsed.stamp || null;
-        } else if (legacySig) {
-          resolvedSig = legacySig;
-        }
-      }
-    } catch {}
-  }
+  const proData = getSavedProfessionalData();
+  const resolvedProfName =
+    profile?.fullName || profile?.name || data.profesionalNombre || data.professionalName || proData.name || '';
+  const resolvedProfLic =
+    profile?.matricula || profile?.license || data.profesionalMatricula || data.professionalLicense || proData.license || '';
+  const resolvedProfTitle =
+    profile?.profession || proData.profession || 'PROFESIONAL DE HIGIENE Y SEGURIDAD';
+  const resolvedSig = signature?.signature || data.professionalSignature || proData.signature || null;
+  const resolvedStamp = signature?.stamp || data.professionalStamp || proData.stamp || null;
 
   return (
     <div
       id={customId}
-      className="report-print print:p-0 print:m-0 print:border-none print:shadow-none print:min-h-0 bg-[white] text-[#1e293b] p-[12mm_15mm] rounded-[8px] shadow-sm min-h-[29.7cm] h-[auto] text-[8.5pt]"
-      style={{ borderTop: `12px solid ${borderColor}` }}
+      className="pdf-container print-area report-print print:p-0 print:m-0 print:border-none print:shadow-none print:min-h-0 bg-[white] text-[#0f172a] p-[10mm_12mm] rounded-[6px] min-h-[29.7cm] h-[auto] text-[8.5pt] w-full max-w-[210mm] box-border"
+      style={{ borderTop: '5px solid #0F172A' }}
     >
       <style type="text/css" media="print">
         {`
-          @page { size: A4 portrait; margin: 10mm 12mm; }
+          @page { size: A4 portrait; margin: 10mm 10mm; }
           body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
           .no-print { display: none !important; }
           .report-print { 
@@ -113,9 +94,16 @@ export default function ErgonomicsPdfGenerator({
             margin: 0 !important; 
             padding: 0 !important; 
             border: none !important;
-            border-top: 12px solid ${borderColor} !important;
+            border-top: 5px solid #0F172A !important;
             min-height: 0 !important;
             height: auto !important;
+            width: 100% !important;
+            max-width: 100% !important;
+          }
+          .report-print table {
+            width: 100% !important;
+            min-width: 0 !important;
+            table-layout: fixed !important;
           }
           .ergo-section {
             overflow: visible !important;
@@ -134,30 +122,33 @@ export default function ErgonomicsPdfGenerator({
             display: table-header-group !important;
           }
           .ergo-section tr {
-            break-inside: auto !important;
-            page-break-inside: auto !important;
+            break-inside: avoid !important;
+            page-break-inside: avoid !important;
           }
           .company-logo { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }
         `}
       </style>
 
+      {/* Franja de acento Amarillo Seguridad */}
+      <div className="w-full h-1 mb-3" style={{ backgroundColor: '#F59E0B' }} />
+
       {/* Header Institucional S.R.T. */}
-      <div className="flex flex-row justify-between items-start border-b-[2px] border-slate-300 pb-3 mb-4 w-full">
+      <div className="flex flex-row justify-between items-start border-b-[2px] border-slate-900 pb-3 mb-4 w-full">
         <div className="flex-1 text-left">
-          <p className="m-0 font-extrabold text-[0.65rem] uppercase text-slate-500 tracking-wider">
+          <p className="m-0 font-mono font-bold text-[0.62rem] uppercase text-slate-500 tracking-wider">
             Superintendencia de Riesgos del Trabajo
           </p>
-          <p style={{ color: borderColor }} className="m-0 font-black text-[0.8rem] uppercase tracking-wide">
+          <p className="m-0 font-mono font-black text-[0.75rem] uppercase tracking-wide text-slate-900">
             Resolución S.R.T. N° 886/15 — Anexo I
           </p>
         </div>
         <div className="flex-[2] flex flex-col items-center justify-center text-center">
-          <h1 className="m-0 font-black text-[1.8rem] tracking-tight uppercase leading-none text-slate-900">
+          <h1 className="m-0 font-black text-[1.65rem] tracking-tight uppercase leading-none text-slate-900">
             PROTOCOLO DE ERGONOMÍA
           </h1>
           <div
             style={{ background: borderColor }}
-            className="mt-1 text-white px-3 py-0.5 rounded-full text-[0.65rem] font-black tracking-wider uppercase"
+            className="mt-1.5 text-white px-3 py-0.5 rounded text-[0.65rem] font-mono font-bold tracking-wider uppercase"
           >
             {nivelRiesgoFinal}
           </div>
@@ -241,7 +232,7 @@ export default function ErgonomicsPdfGenerator({
             10 Factores Reglamentarios
           </span>
         </div>
-        <table className="w-full text-left border-collapse text-[0.72rem]">
+        <table className="w-full table-fixed text-left border-collapse text-[0.72rem] break-words">
           <thead>
             <tr className="bg-slate-200/80 text-slate-700 border-b border-slate-300 font-extrabold text-[0.65rem] uppercase">
               <th className="p-1.5 text-center w-8 border-r border-slate-300">N°</th>
@@ -373,7 +364,7 @@ export default function ErgonomicsPdfGenerator({
             Jerarquía de Controles
           </span>
         </div>
-        <table className="w-full text-left border-collapse text-[0.72rem]">
+        <table className="w-full table-fixed text-left border-collapse text-[0.72rem] break-words">
           <thead>
             <tr className="bg-slate-200/80 text-slate-700 border-b border-slate-300 font-extrabold text-[0.65rem] uppercase">
               <th className="p-1.5 border-r border-slate-300">Factor de Riesgo</th>

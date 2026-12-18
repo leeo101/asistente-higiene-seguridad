@@ -10,18 +10,19 @@ import {
   Plus,
   Image as ImageIcon,
   ArrowLeft,
-  Flame,
   ClipboardCheck,
   FileText,
   Calendar,
-  MapPin
+  MapPin,
+  KeyRound
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
 import { compressImage } from '../utils/imageCompressor';
 import { safeJsonParse } from '../utils/storageHelper';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const NFPA10_CHECKLIST = [
   { id: 'c1', text: 'Ubicación correcta y asignada' },
@@ -34,6 +35,7 @@ const NFPA10_CHECKLIST = [
 ];
 
 export default function ExtinguisherInspection() {
+  useDocumentTitle('Inspección de Matafuego (NFPA 10)');
   const { requirePro } = usePaywall();
   const { id } = useParams();
   const navigate = useNavigate();
@@ -197,7 +199,7 @@ export default function ExtinguisherInspection() {
 
   const handleSave = async () => {
     if (checklist.some((c) => !c.status)) {
-      toast.error('Por favor, completa todos los puntos del checklist.');
+      toast.error('Por favor, completá todos los puntos del checklist.');
       return;
     }
 
@@ -320,66 +322,108 @@ export default function ExtinguisherInspection() {
       }, 500);
     } catch (error: any) {
       console.error('[ExtinguisherInspection] Error al guardar inspección:', error);
-      toast.error('Error al guardar la inspección. Intente nuevamente.', { id: toastId });
+      toast.error('Error al guardar la inspección. Intentá nuevamente.', { id: toastId });
     } finally {
       setIsSaving(false);
     }
   };
 
-  if (!extintor) return <div className="p-8 text-center text-slate-500">Cargando datos del equipo...</div>;
+  if (!extintor) {
+    return (
+      <div className="p-8 text-center text-sm" style={{ color: 'var(--color-text-light)' }}>
+        Cargando datos del equipo...
+      </div>
+    );
+  }
 
+  // Vista pública al escanear QR sin sesión
   if (isVisitorView) {
     const isExpired = extintor.vencimientoRecarga && new Date(extintor.vencimientoRecarga) < new Date();
     return (
       <div className="container max-w-[600px] py-8 px-4 mx-auto animate-fade-in">
-        <div className="bg-slate-900 text-white rounded-3xl p-6 shadow-2xl border border-slate-800 text-center relative overflow-hidden mb-6">
-          <div className="inline-flex p-3 rounded-2xl bg-emerald-500/20 text-emerald-400 mb-3">
-            <ShieldCheck size={36} />
+        <div
+          className="rounded-lg p-6 text-center mb-5"
+          style={{
+            backgroundColor: '#0F172A',
+            border: '1px solid #232830',
+            borderBottom: '3px solid #F59E0B',
+            color: '#F8FAFC'
+          }}
+        >
+          <div className="inline-flex p-2.5 rounded-md mb-3" style={{ backgroundColor: 'rgba(245, 158, 11, 0.14)', color: '#F59E0B' }}>
+            <ShieldCheck size={28} />
           </div>
-          <h1 className="text-2xl font-black mb-1">Verificación de Extintor</h1>
-          <p className="text-xs text-slate-400 font-mono mb-4">FICHA DE CONTROL PÚBLICA — AUDITADO H&amp;S</p>
+          <h1 className="text-xl font-black m-0 mb-1" style={{ color: '#F8FAFC' }}>
+            Verificación de Extintor
+          </h1>
+          <p className="font-mono text-[11px] m-0 mb-4" style={{ color: '#94A3B8' }}>
+            FICHA DE CONTROL PÚBLICA · IRAM 3517-2 · NFPA 10
+          </p>
 
-          <div
-            className={`inline-block px-4 py-2 rounded-full font-black text-sm uppercase tracking-wider mb-2 ${
-              isExpired
-                ? 'bg-red-500/20 text-red-400 border border-red-500/40'
-                : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-            }`}
+          <span
+            className="font-mono inline-block px-3 py-1 rounded text-xs font-bold uppercase tracking-wider"
+            style={{
+              backgroundColor: isExpired ? 'rgba(220, 38, 38, 0.16)' : 'rgba(22, 163, 74, 0.16)',
+              color: isExpired ? '#F87171' : '#4ADE80',
+              border: `1px solid ${isExpired ? 'rgba(220, 38, 38, 0.4)' : 'rgba(22, 163, 74, 0.4)'}`
+            }}
           >
-            {isExpired ? '⚠️ VENCIDO / REQUIERE INSPECCIÓN' : '🟢 APROBADO Y HABILITADO'}
-          </div>
+            {isExpired ? 'VENCIDO / REQUIERE RECARGA' : 'CONFORME Y HABILITADO'}
+          </span>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm mb-6 space-y-4">
-          <h2 className="text-lg font-black text-slate-900 dark:text-white border-b border-slate-200 dark:border-slate-800 pb-3">
+        <div
+          className="rounded-lg p-5 mb-5 space-y-4"
+          style={{
+            backgroundColor: 'var(--color-surface)',
+            border: '1px solid var(--color-border)'
+          }}
+        >
+          <h2
+            className="text-sm font-bold m-0 pb-2.5 border-b"
+            style={{ color: 'var(--color-text)', borderColor: 'var(--color-border)' }}
+          >
             Ficha Técnica del Equipo
           </h2>
 
-          <div className="grid grid-cols-2 gap-4 text-sm">
+          <div className="grid grid-cols-2 gap-3.5 text-sm">
             <div>
-              <span className="text-xs text-slate-500 block">Nº Chapa / ID</span>
-              <strong className="text-base text-slate-900 dark:text-white">
+              <span className="font-mono text-[10px] uppercase block" style={{ color: 'var(--color-text-light)' }}>
+                Nº Chapa / ID
+              </span>
+              <strong style={{ color: 'var(--color-text)' }}>
                 {extintor.numero || extintor.chapa || extintor.id}
               </strong>
             </div>
             <div>
-              <span className="text-xs text-slate-500 block">Tipo Agente</span>
-              <strong className="text-slate-900 dark:text-white">{extintor.tipo || 'PQS ABC'}</strong>
+              <span className="font-mono text-[10px] uppercase block" style={{ color: 'var(--color-text-light)' }}>
+                Tipo Agente
+              </span>
+              <strong style={{ color: 'var(--color-text)' }}>
+                {extintor.tipo || 'PQS ABC'}
+                {extintor.capacidad ? ` · ${extintor.capacidad}` : ''}
+              </strong>
             </div>
             <div>
-              <span className="text-xs text-slate-500 block">Ubicación / Sector</span>
-              <strong className="text-slate-900 dark:text-white">{extintor.ubicacion || 'Planta Principal'}</strong>
+              <span className="font-mono text-[10px] uppercase block" style={{ color: 'var(--color-text-light)' }}>
+                Ubicación / Sector
+              </span>
+              <strong style={{ color: 'var(--color-text)' }}>{extintor.ubicacion || 'Planta Principal'}</strong>
             </div>
             {extintor.marca && (
               <div>
-                <span className="text-xs text-slate-500 block">Marca</span>
-                <strong className="text-slate-900 dark:text-white">{extintor.marca}</strong>
+                <span className="font-mono text-[10px] uppercase block" style={{ color: 'var(--color-text-light)' }}>
+                  Marca
+                </span>
+                <strong style={{ color: 'var(--color-text)' }}>{extintor.marca}</strong>
               </div>
             )}
             {extintor.vencimientoRecarga && (
               <div>
-                <span className="text-xs text-slate-500 block">Vencimiento Recarga</span>
-                <strong className={isExpired ? 'text-red-500 font-bold' : 'text-emerald-500 font-bold'}>
+                <span className="font-mono text-[10px] uppercase block" style={{ color: 'var(--color-text-light)' }}>
+                  Vencimiento Recarga
+                </span>
+                <strong style={{ color: isExpired ? '#DC2626' : '#16A34A' }}>
                   {extintor.vencimientoRecarga}
                 </strong>
               </div>
@@ -387,28 +431,59 @@ export default function ExtinguisherInspection() {
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-sm mb-6">
-          <h3 className="text-base font-bold text-slate-900 dark:text-white mb-3">
+        <div
+          className="rounded-lg p-5 mb-5"
+          style={{
+            backgroundColor: 'var(--color-surface)',
+            border: '1px solid var(--color-border)'
+          }}
+        >
+          <h3 className="text-sm font-bold m-0 mb-3" style={{ color: 'var(--color-text)' }}>
             Puntos de Control Auditados (NFPA 10)
           </h3>
-          <ul className="space-y-2 text-xs">
+          <ul className="space-y-2 text-xs m-0 p-0 list-none">
             {checklist.map((item, idx) => (
-              <li key={idx} className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50">
-                <span className="font-medium text-slate-700 dark:text-slate-300">{item.text}</span>
-                <span className="font-bold text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded">CONFORME</span>
+              <li
+                key={idx}
+                className="flex items-center justify-between gap-2 p-2.5 rounded-md"
+                style={{
+                  backgroundColor: 'var(--color-background)',
+                  border: '1px solid var(--color-border)'
+                }}
+              >
+                <span className="font-medium" style={{ color: 'var(--color-text)' }}>
+                  {item.text}
+                </span>
+                <span
+                  className="font-mono text-[10px] font-bold px-2 py-0.5 rounded shrink-0"
+                  style={{
+                    backgroundColor: 'rgba(22, 163, 74, 0.12)',
+                    color: '#16A34A'
+                  }}
+                >
+                  CONFORME
+                </span>
               </li>
             ))}
           </ul>
         </div>
 
-        <div className="text-center pt-2 space-y-3">
-          <button
-            onClick={() => navigate('/login')}
-            className="w-full py-3.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl transition-all shadow-md flex items-center justify-center gap-2"
-          >
-            <span>🔑 Acceso para Inspectores EHS (Registrar Control)</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => navigate('/login')}
+          className="w-full rounded-lg text-sm font-bold flex items-center justify-center gap-2"
+          style={{
+            backgroundColor: '#F59E0B',
+            color: '#0B0D10',
+            border: '1px solid #D97706',
+            padding: '0.75rem 1rem',
+            cursor: 'pointer',
+            boxShadow: 'none',
+            marginBottom: 0
+          }}
+        >
+          <KeyRound size={16} /> Acceso para Inspectores H&amp;S (Registrar Control)
+        </button>
       </div>
     );
   }
@@ -418,38 +493,80 @@ export default function ExtinguisherInspection() {
   const allAnswered = checklist.length > 0 && answeredCount === checklist.length;
 
   return (
-    <div className="container max-w-[820px] mx-auto px-4 pb-28 pt-4">
-      <PremiumHeader
-        onBack={() => navigate('/extintores')}
-        title={`Inspección: #${extintor.numero}`}
-        subtitle={`${extintor.tipo} · ${extintor.ubicacion}${extintor.marca ? ` (${extintor.marca})` : ''}`}
-        icon={<ShieldCheck size={34} color="#ffffff" />}
-        color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)"
+    <div
+      className="container max-w-[860px] mx-auto px-3 sm:px-5 pb-28 animate-fade-in"
+      style={{ paddingTop: '6.5rem' }}
+    >
+      <ModuleHeader
+        breadcrumbs={[
+          { label: 'Inicio', to: '/' },
+          { label: 'Matafuegos', to: '/extintores' },
+          { label: `Inspección #${extintor.numero}` }
+        ]}
+        title={`Inspección: Extintor #${extintor.numero}`}
+        subtitle={`${extintor.tipo}${extintor.capacidad ? ` · ${extintor.capacidad}` : ''} · ${extintor.ubicacion}${extintor.marca ? ` (${extintor.marca})` : ''}`}
+        action={
+          <button
+            type="button"
+            onClick={() => navigate('/extintores')}
+            className="rounded-lg text-xs font-bold inline-flex items-center gap-1.5"
+            style={{
+              backgroundColor: 'var(--color-surface)',
+              color: 'var(--color-text)',
+              border: '1px solid var(--color-border)',
+              padding: '0.55rem 0.9rem',
+              cursor: 'pointer',
+              boxShadow: 'none',
+              marginBottom: 0
+            }}
+          >
+            <ArrowLeft size={14} /> Volver al listado
+          </button>
+        }
       />
 
       {/* Tarjeta Principal de Inspección NFPA 10 */}
-      <div className="glass-card mt-6 bg-white dark:bg-slate-800 p-5 sm:p-7 mb-6 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-lg">
-        <div className="flex justify-between items-center pb-4 mb-5 border-b border-slate-200 dark:border-slate-700 gap-3 flex-wrap">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-              <ClipboardCheck size={22} />
+      <div
+        className="p-4 sm:p-6 mb-5 rounded-lg"
+        style={{
+          backgroundColor: 'var(--color-surface)',
+          border: '1px solid var(--color-border)'
+        }}
+      >
+        <div
+          className="flex justify-between items-center pb-4 mb-4 border-b gap-3 flex-wrap"
+          style={{ borderColor: 'var(--color-border)' }}
+        >
+          <div className="flex items-center gap-2.5">
+            <div
+              className="w-9 h-9 rounded-md flex items-center justify-center shrink-0"
+              style={{
+                backgroundColor: 'var(--color-background)',
+                border: '1px solid var(--color-border)',
+                color: 'var(--color-text-light)'
+              }}
+            >
+              <ClipboardCheck size={18} />
             </div>
             <div>
-              <h3 className="m-0 text-base sm:text-lg font-black uppercase tracking-tight text-slate-900 dark:text-white">
-                Inspección NFPA 10
-              </h3>
-              <p className="m-0 text-xs text-slate-500 dark:text-slate-400 font-semibold flex items-center gap-1.5 mt-0.5">
-                <MapPin size={12} className="text-rose-500" /> {extintor.ubicacion || 'Planta Principal'} ·{' '}
+              <h2 className="m-0 text-sm sm:text-base font-bold" style={{ color: 'var(--color-text)' }}>
+                Checklist de Inspección (NFPA 10 · IRAM 3517-2)
+              </h2>
+              <p
+                className="m-0 text-xs flex items-center gap-1.5 mt-0.5 flex-wrap"
+                style={{ color: 'var(--color-text-light)' }}
+              >
+                <span className="inline-flex items-center gap-1">
+                  <MapPin size={12} /> {extintor.ubicacion || 'Planta Principal'}
+                </span>
+                <span>·</span>
                 <span
-                  className={
-                    hasNC
-                      ? 'text-rose-600 dark:text-rose-400 font-extrabold'
-                      : allAnswered
-                      ? 'text-emerald-600 dark:text-emerald-400 font-extrabold'
-                      : 'text-amber-600 dark:text-amber-400 font-extrabold'
-                  }
+                  className="font-mono font-bold"
+                  style={{
+                    color: hasNC ? '#DC2626' : allAnswered ? '#16A34A' : '#D97706'
+                  }}
                 >
-                  {answeredCount}/{checklist.length} puntos evaluados
+                  {answeredCount}/{checklist.length} EVALUADOS
                 </span>
               </p>
             </div>
@@ -458,27 +575,45 @@ export default function ExtinguisherInspection() {
           <button
             type="button"
             onClick={setAllOk}
-            style={{ backgroundColor: '#059669', color: '#ffffff', border: 'none' }}
-            className="px-4 py-2.5 text-xs font-extrabold rounded-xl cursor-pointer shadow-sm transition-all hover:opacity-90 hover:-translate-y-0.5 flex items-center gap-1.5"
+            className="rounded-lg text-xs font-bold inline-flex items-center gap-1.5"
+            style={{
+              backgroundColor: 'var(--color-background)',
+              color: '#16A34A',
+              border: '1px solid rgba(22, 163, 74, 0.4)',
+              padding: '0.52rem 0.9rem',
+              cursor: 'pointer',
+              boxShadow: 'none',
+              marginBottom: 0
+            }}
           >
-            <CheckCircle2 size={16} /> MARCAR TODO OK
+            <CheckCircle2 size={14} /> Marcar todo conforme
           </button>
         </div>
 
-        <div className="flex flex-col gap-3.5">
+        <div className="flex flex-col gap-3">
           {checklist.map((item, idx) => (
             <div
               key={item.id}
-              className={`p-4 rounded-2xl border transition-all ${
-                item.status === 'NC'
-                  ? 'bg-red-50/60 dark:bg-red-950/25 border-red-300 dark:border-red-900/60 shadow-xs'
-                  : item.status === 'C'
-                  ? 'bg-emerald-50/40 dark:bg-emerald-950/15 border-emerald-200 dark:border-emerald-900/40 shadow-xs'
-                  : 'bg-slate-50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-700'
-              }`}
+              className="p-3.5 sm:p-4 rounded-lg"
+              style={{
+                backgroundColor: 'var(--color-background)',
+                border: `1px solid ${
+                  item.status === 'NC'
+                    ? 'rgba(220, 38, 38, 0.45)'
+                    : item.status === 'C'
+                    ? 'rgba(22, 163, 74, 0.35)'
+                    : 'var(--color-border)'
+                }`
+              }}
             >
               <div className="flex items-start gap-2.5 mb-3">
-                <div className="font-black text-white text-xs text-center bg-slate-800 dark:bg-slate-600 py-1 px-2 rounded-lg shadow-xs shrink-0 mt-0.5 min-w-[28px]">
+                <div
+                  className="font-mono font-bold text-xs text-center py-0.5 px-2 rounded shrink-0 mt-0.5 min-w-[26px]"
+                  style={{
+                    backgroundColor: '#0F172A',
+                    color: '#F8FAFC'
+                  }}
+                >
                   {idx + 1}
                 </div>
                 <textarea
@@ -486,66 +621,88 @@ export default function ExtinguisherInspection() {
                   onChange={(e) => handleItemTextChange(idx, e.target.value)}
                   placeholder="Detalle a inspeccionar..."
                   rows={1}
-                  className="flex-1 p-1 text-sm font-bold text-slate-900 dark:text-slate-100 border border-transparent hover:border-slate-300 dark:hover:border-slate-600 focus:border-blue-500 focus:bg-white dark:focus:bg-slate-900 rounded-lg bg-transparent outline-none resize-none leading-snug"
+                  className="flex-1 p-1 text-sm font-semibold rounded bg-transparent outline-none resize-none leading-snug"
+                  style={{ color: 'var(--color-text)', border: '1px solid transparent' }}
                 />
                 <button
                   type="button"
                   onClick={() => handleRemoveItem(idx)}
-                  style={{ backgroundColor: '#fee2e2', color: '#ef4444', border: 'none' }}
-                  className="p-1.5 cursor-pointer rounded-lg transition-colors shrink-0 hover:opacity-80"
+                  style={{
+                    backgroundColor: 'var(--color-surface)',
+                    color: 'var(--color-text-light)',
+                    border: '1px solid var(--color-border)',
+                    padding: '4px',
+                    borderRadius: '6px',
+                    cursor: 'pointer',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                  className="hover:text-red-600 hover:border-red-400 transition-colors shrink-0"
                   title="Eliminar pregunta"
                 >
-                  <X size={15} />
+                  <X size={14} />
                 </button>
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <div className="inline-flex rounded-xl p-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 gap-1">
+                <div
+                  className="inline-flex rounded-lg p-1 gap-1"
+                  style={{
+                    backgroundColor: 'var(--color-surface)',
+                    border: '1px solid var(--color-border)'
+                  }}
+                >
                   <button
                     type="button"
                     onClick={() => handleStatus(idx, 'C')}
                     style={{
-                      backgroundColor: item.status === 'C' ? '#059669' : 'transparent',
-                      color: item.status === 'C' ? '#ffffff' : undefined,
-                      border: 'none'
+                      backgroundColor: item.status === 'C' ? '#16A34A' : 'transparent',
+                      color: item.status === 'C' ? '#ffffff' : 'var(--color-text-light)',
+                      border: 'none',
+                      padding: '0.38rem 0.7rem',
+                      borderRadius: '6px',
+                      fontSize: '0.75rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      boxShadow: 'none',
+                      marginBottom: 0
                     }}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer transition-all ${
-                      item.status === 'C'
-                        ? 'shadow-xs'
-                        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                    }`}
                   >
-                    ✓ C (Conforme)
+                    C (Conforme)
                   </button>
                   <button
                     type="button"
                     onClick={() => handleStatus(idx, 'NC')}
                     style={{
-                      backgroundColor: item.status === 'NC' ? '#dc2626' : 'transparent',
-                      color: item.status === 'NC' ? '#ffffff' : undefined,
-                      border: 'none'
+                      backgroundColor: item.status === 'NC' ? '#DC2626' : 'transparent',
+                      color: item.status === 'NC' ? '#ffffff' : 'var(--color-text-light)',
+                      border: 'none',
+                      padding: '0.38rem 0.7rem',
+                      borderRadius: '6px',
+                      fontSize: '0.75rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      boxShadow: 'none',
+                      marginBottom: 0
                     }}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer transition-all ${
-                      item.status === 'NC'
-                        ? 'shadow-xs'
-                        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                    }`}
                   >
-                    ✕ NC (No Conforme)
+                    NC (No Conforme)
                   </button>
                   <button
                     type="button"
                     onClick={() => handleStatus(idx, 'NA')}
                     style={{
                       backgroundColor: item.status === 'NA' ? '#475569' : 'transparent',
-                      color: item.status === 'NA' ? '#ffffff' : undefined,
-                      border: 'none'
+                      color: item.status === 'NA' ? '#ffffff' : 'var(--color-text-light)',
+                      border: 'none',
+                      padding: '0.38rem 0.7rem',
+                      borderRadius: '6px',
+                      fontSize: '0.75rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      boxShadow: 'none',
+                      marginBottom: 0
                     }}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer transition-all ${
-                      item.status === 'NA'
-                        ? 'shadow-xs'
-                        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                    }`}
                   >
                     N/A
                   </button>
@@ -554,10 +711,14 @@ export default function ExtinguisherInspection() {
                 <div className="flex gap-1.5 ml-auto">
                   <label
                     title="Tomar Foto"
-                    style={{ backgroundColor: '#e0e7ff', color: '#4f46e5', border: 'none' }}
-                    className="px-3 h-9 rounded-xl cursor-pointer flex items-center justify-center gap-1.5 text-xs font-extrabold transition-transform hover:-translate-y-0.5"
+                    style={{
+                      backgroundColor: 'var(--color-surface)',
+                      color: 'var(--color-text)',
+                      border: '1px solid var(--color-border)'
+                    }}
+                    className="px-2.5 h-8 rounded-md cursor-pointer flex items-center justify-center gap-1.5 text-xs font-bold"
                   >
-                    <Camera size={16} /> Foto
+                    <Camera size={14} /> Foto
                     <input
                       type="file"
                       accept="image/*"
@@ -568,10 +729,14 @@ export default function ExtinguisherInspection() {
                   </label>
                   <label
                     title="Subir de Galería"
-                    style={{ backgroundColor: '#f1f5f9', color: '#475569', border: 'none' }}
-                    className="px-3 h-9 rounded-xl cursor-pointer flex items-center justify-center gap-1.5 text-xs font-extrabold transition-transform hover:-translate-y-0.5"
+                    style={{
+                      backgroundColor: 'var(--color-surface)',
+                      color: 'var(--color-text)',
+                      border: '1px solid var(--color-border)'
+                    }}
+                    className="px-2.5 h-8 rounded-md cursor-pointer flex items-center justify-center gap-1.5 text-xs font-bold"
                   >
-                    <ImageIcon size={16} /> Galería
+                    <ImageIcon size={14} /> Galería
                     <input
                       type="file"
                       accept="image/*"
@@ -582,13 +747,19 @@ export default function ExtinguisherInspection() {
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-dashed border-slate-200 dark:border-slate-700">
+              <div className="pt-2 border-t border-dashed" style={{ borderColor: 'var(--color-border)' }}>
                 <input
                   type="text"
-                  placeholder="Observaciones / Detalles de este punto..."
+                  placeholder="Observaciones o hallazgos de este punto..."
                   value={item.notes}
                   onChange={(e) => handleNotes(idx, e.target.value)}
-                  className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 outline-none focus:border-blue-500 font-medium"
+                  className="w-full px-3 py-2 text-xs sm:text-sm rounded-md outline-none font-medium"
+                  style={{
+                    backgroundColor: 'var(--color-surface)',
+                    color: 'var(--color-text)',
+                    border: '1px solid var(--color-border)',
+                    marginBottom: 0
+                  }}
                 />
               </div>
 
@@ -597,13 +768,22 @@ export default function ExtinguisherInspection() {
                   {item.photos.map((p, pIdx) => (
                     <div
                       key={pIdx}
-                      className="relative w-14 h-14 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 shadow-xs"
+                      className="relative w-14 h-14 rounded-md overflow-hidden"
+                      style={{ border: '1px solid var(--color-border)' }}
                     >
                       <img src={p} alt="Evidencia" className="w-full h-full object-cover" />
                       <button
                         type="button"
                         onClick={() => removePhoto(idx, pIdx)}
-                        className="absolute top-0 right-0 bg-red-500 text-white border-none w-5 h-5 text-[10px] flex items-center justify-center cursor-pointer"
+                        style={{
+                          backgroundColor: '#DC2626',
+                          color: '#ffffff',
+                          border: 'none',
+                          padding: 0,
+                          marginBottom: 0,
+                          boxShadow: 'none'
+                        }}
+                        className="absolute top-0 right-0 w-5 h-5 text-[10px] flex items-center justify-center cursor-pointer"
                       >
                         ✕
                       </button>
@@ -617,36 +797,64 @@ export default function ExtinguisherInspection() {
           <button
             type="button"
             onClick={handleAddItem}
-            style={{ backgroundColor: '#eff6ff', color: '#2563eb', border: '2px dashed #bfdbfe' }}
-            className="px-4 py-2.5 mt-1 rounded-xl font-extrabold text-xs cursor-pointer flex justify-center items-center gap-2 transition-colors hover:bg-blue-100 mx-auto"
+            style={{
+              backgroundColor: 'var(--color-background)',
+              color: 'var(--color-text)',
+              border: '1px dashed var(--color-border)',
+              padding: '0.58rem 1rem',
+              borderRadius: '8px',
+              fontWeight: 700,
+              fontSize: '0.76rem',
+              cursor: 'pointer',
+              boxShadow: 'none',
+              marginBottom: 0
+            }}
+            className="mt-1 inline-flex justify-center items-center gap-1.5 mx-auto"
           >
-            <Plus size={16} /> AGREGAR PREGUNTA AL CHECKLIST
+            <Plus size={15} /> Agregar punto al checklist
           </button>
         </div>
       </div>
 
       {/* Evidencia General */}
-      <div className="glass-card bg-white dark:bg-slate-800 p-5 sm:p-6 mb-6 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm">
+      <div
+        className="p-4 sm:p-5 mb-5 rounded-lg"
+        style={{
+          backgroundColor: 'var(--color-surface)',
+          border: '1px solid var(--color-border)'
+        }}
+      >
         <div className="flex justify-between items-center flex-wrap gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
-              <Camera size={18} />
+            <div
+              className="w-8 h-8 rounded-md flex items-center justify-center shrink-0"
+              style={{
+                backgroundColor: 'var(--color-background)',
+                border: '1px solid var(--color-border)',
+                color: 'var(--color-text-light)'
+              }}
+            >
+              <Camera size={16} />
             </div>
             <div>
-              <label className="block text-xs sm:text-sm font-black text-slate-800 dark:text-slate-100 uppercase">
-                Evidencia General
+              <label className="block text-sm font-bold" style={{ color: 'var(--color-text)' }}>
+                Evidencia fotográfica general
               </label>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                Fotografías generales del matafuego y su ubicación ({generalPhotos.length})
+              <span className="text-xs" style={{ color: 'var(--color-text-light)' }}>
+                Fotos del matafuego y su ubicación ({generalPhotos.length})
               </span>
             </div>
           </div>
           <div className="flex gap-2">
             <label
-              style={{ backgroundColor: '#e0e7ff', color: '#4f46e5', border: 'none' }}
-              className="px-3.5 py-2 rounded-xl cursor-pointer flex items-center gap-1.5 text-xs font-extrabold transition-transform hover:-translate-y-0.5"
+              style={{
+                backgroundColor: 'var(--color-background)',
+                color: 'var(--color-text)',
+                border: '1px solid var(--color-border)'
+              }}
+              className="px-3 py-1.5 rounded-md cursor-pointer flex items-center gap-1.5 text-xs font-bold"
             >
-              <Camera size={16} /> Cámara
+              <Camera size={14} /> Cámara
               <input
                 type="file"
                 accept="image/*"
@@ -656,10 +864,14 @@ export default function ExtinguisherInspection() {
               />
             </label>
             <label
-              style={{ backgroundColor: '#f1f5f9', color: '#475569', border: 'none' }}
-              className="px-3.5 py-2 rounded-xl cursor-pointer flex items-center gap-1.5 text-xs font-extrabold transition-transform hover:-translate-y-0.5"
+              style={{
+                backgroundColor: 'var(--color-background)',
+                color: 'var(--color-text)',
+                border: '1px solid var(--color-border)'
+              }}
+              className="px-3 py-1.5 rounded-md cursor-pointer flex items-center gap-1.5 text-xs font-bold"
             >
-              <ImageIcon size={16} /> Galería
+              <ImageIcon size={14} /> Galería
               <input
                 type="file"
                 accept="image/*"
@@ -670,17 +882,29 @@ export default function ExtinguisherInspection() {
           </div>
         </div>
         {generalPhotos.length > 0 && (
-          <div className="flex gap-3 flex-wrap mt-4 pt-3 border-t border-slate-100 dark:border-slate-700/60">
+          <div
+            className="flex gap-2.5 flex-wrap mt-3.5 pt-3 border-t"
+            style={{ borderColor: 'var(--color-border)' }}
+          >
             {generalPhotos.map((p, pIdx) => (
               <div
                 key={pIdx}
-                className="relative w-20 h-20 rounded-xl overflow-hidden border-2 border-slate-200 dark:border-slate-700 shadow-xs"
+                className="relative w-20 h-20 rounded-md overflow-hidden"
+                style={{ border: '1px solid var(--color-border)' }}
               >
                 <img src={p} alt="Evidencia" className="w-full h-full object-cover" />
                 <button
                   type="button"
                   onClick={() => removeGeneralPhoto(pIdx)}
-                  className="absolute top-0 right-0 bg-red-500 text-white border-none w-5 h-5 text-xs flex items-center justify-center cursor-pointer"
+                  style={{
+                    backgroundColor: '#DC2626',
+                    color: '#ffffff',
+                    border: 'none',
+                    padding: 0,
+                    marginBottom: 0,
+                    boxShadow: 'none'
+                  }}
+                  className="absolute top-0 right-0 w-5 h-5 text-xs flex items-center justify-center cursor-pointer"
                 >
                   ✕
                 </button>
@@ -690,65 +914,100 @@ export default function ExtinguisherInspection() {
         )}
       </div>
 
-      {/* Observaciones Generales + Fecha y Firma del Inspector */}
-      <div className="glass-card bg-white dark:bg-slate-800 p-5 sm:p-6 mb-8 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-5">
+      {/* Observaciones Generales + Fecha e Inspector */}
+      <div
+        className="p-4 sm:p-5 mb-6 rounded-lg space-y-4"
+        style={{
+          backgroundColor: 'var(--color-surface)',
+          border: '1px solid var(--color-border)'
+        }}
+      >
         <div>
-          <label className="flex items-center gap-2 text-xs sm:text-sm font-black text-slate-800 dark:text-slate-100 uppercase mb-2">
-            <FileText size={16} className="text-amber-500" /> Observaciones Generales
+          <label
+            className="flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase mb-1.5"
+            style={{ color: 'var(--color-text-light)' }}
+          >
+            <FileText size={13} /> Observaciones generales
           </label>
           <textarea
             value={generalObservations}
             onChange={(e) => setGeneralObservations(e.target.value)}
-            placeholder="Agregue comentarios adicionales sobre la inspección..."
-            className="w-full p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 text-sm font-medium outline-none focus:border-blue-500 min-h-[85px] resize-y"
+            placeholder="Agregá comentarios adicionales sobre la inspección..."
+            className="w-full p-3 rounded-lg text-sm font-medium outline-none min-h-[85px] resize-y"
+            style={{
+              backgroundColor: 'var(--color-background)',
+              color: 'var(--color-text)',
+              border: '1px solid var(--color-border)'
+            }}
           />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100 dark:border-slate-700/60">
+        <div
+          className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-3 border-t"
+          style={{ borderColor: 'var(--color-border)' }}
+        >
           <div>
-            <label className="flex items-center gap-1.5 text-xs font-extrabold text-slate-500 dark:text-slate-400 mb-2 uppercase">
-              <Calendar size={14} className="text-blue-500" /> Fecha de Inspección
+            <label
+              className="flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase mb-1.5"
+              style={{ color: 'var(--color-text-light)' }}
+            >
+              <Calendar size={13} /> Fecha de inspección
             </label>
             <input
               type="date"
               value={inspectionDate}
               onChange={(e) => setInspectionDate(e.target.value)}
-              className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 text-sm outline-none focus:border-blue-500 font-bold"
+              className="w-full p-2.5 rounded-lg text-sm font-semibold outline-none"
+              style={{
+                backgroundColor: 'var(--color-background)',
+                color: 'var(--color-text)',
+                border: '1px solid var(--color-border)',
+                marginBottom: 0
+              }}
             />
           </div>
           <div>
-            <label className="block text-xs font-extrabold text-slate-500 dark:text-slate-400 mb-2 uppercase">
-              Firma / Nombre del Inspector
+            <label
+              className="block font-mono text-[11px] font-bold uppercase mb-1.5"
+              style={{ color: 'var(--color-text-light)' }}
+            >
+              Inspector responsable
             </label>
             <input
               type="text"
               placeholder="Nombre completo"
               value={inspectorName}
               onChange={(e) => setInspectorName(e.target.value)}
-              className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 text-sm outline-none focus:border-blue-500 font-bold"
+              className="w-full p-2.5 rounded-lg text-sm font-semibold outline-none"
+              style={{
+                backgroundColor: 'var(--color-background)',
+                color: 'var(--color-text)',
+                border: '1px solid var(--color-border)',
+                marginBottom: 0
+              }}
             />
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
+        <div
+          className="flex flex-wrap items-center justify-end gap-2.5 pt-4 border-t"
+          style={{ borderColor: 'var(--color-border)' }}
+        >
           <button
             type="button"
             onClick={() => navigate('/extintores')}
+            className="rounded-lg text-xs sm:text-sm font-bold inline-flex items-center gap-1.5"
             style={{
-              backgroundColor: '#f1f5f9',
-              color: '#475569',
-              border: '1px solid #cbd5e1',
-              padding: '12px 22px',
-              fontSize: '13px',
-              fontWeight: '800',
-              borderRadius: '14px',
+              backgroundColor: 'var(--color-background)',
+              color: 'var(--color-text)',
+              border: '1px solid var(--color-border)',
+              padding: '0.62rem 1rem',
               cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px'
+              boxShadow: 'none',
+              marginBottom: 0
             }}
           >
-            <ArrowLeft size={18} /> Cancelar
+            <ArrowLeft size={15} /> Cancelar
           </button>
 
           <button
@@ -758,22 +1017,19 @@ export default function ExtinguisherInspection() {
               requirePro(handleSave);
             }}
             disabled={isSaving}
+            className="rounded-lg text-sm font-bold inline-flex items-center gap-2"
             style={{
-              backgroundColor: '#059669',
-              color: '#ffffff',
-              border: 'none',
-              padding: '12px 26px',
-              fontSize: '13px',
-              fontWeight: '900',
-              borderRadius: '14px',
+              backgroundColor: '#F59E0B',
+              color: '#0B0D10',
+              border: '1px solid #D97706',
+              padding: '0.65rem 1.25rem',
               cursor: isSaving ? 'not-allowed' : 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-              boxShadow: '0 6px 20px rgba(5, 150, 105, 0.35)'
+              opacity: isSaving ? 0.7 : 1,
+              boxShadow: 'none',
+              marginBottom: 0
             }}
           >
-            <Save size={18} /> {isSaving ? 'GUARDANDO...' : 'FINALIZAR INSPECCIÓN'}
+            <Save size={16} /> {isSaving ? 'Guardando...' : 'Finalizar inspección'}
           </button>
         </div>
       </div>

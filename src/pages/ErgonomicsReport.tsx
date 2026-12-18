@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-
-import { ArrowLeft, Printer, Share2, CheckCircle2, FileEdit } from 'lucide-react';
+import { Printer, Share2, FileEdit } from 'lucide-react';
 import ShareModal from '../components/ShareModal';
+import ModuleHeader from '../components/ModuleHeader';
 import { usePaywall } from '../hooks/usePaywall';
-import { toast } from 'react-hot-toast';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import { printElementAsDocument } from '../utils/pdfHelper';
+import { getSavedProfessionalData } from '../utils/jsPdfSignatureHelper';
 import ErgonomicsPdfGenerator from '../components/ErgonomicsPdfGenerator';
 
 export default function ErgonomicsReport(): React.ReactElement | null {
@@ -32,28 +32,39 @@ export default function ErgonomicsReport(): React.ReactElement | null {
       setData(found);
     }
 
-    const savedProfile = localStorage.getItem('personalData');
-    if (savedProfile) {
-      try {
-        setProfile(JSON.parse(savedProfile));
-      } catch (e) {}
-    }
-
-    const sig = localStorage.getItem('signatureStampData');
-    if (sig) {
-      try {
-        setSignature(JSON.parse(sig));
-      } catch (e) {}
-    }
+    const proData = getSavedProfessionalData();
+    setProfile({
+      name: proData.name,
+      fullName: proData.name,
+      license: proData.license,
+      matricula: proData.license,
+      profession: proData.profession
+    });
+    setSignature({
+      signature: proData.signature,
+      stamp: proData.stamp
+    });
   }, [searchParams]);
 
   if (!data) {
     return (
-      <div className="container max-w-[800px] mx-auto py-16 text-center">
-        <h3 className="text-xl font-bold mb-4">Estudio ergonómico no encontrado</h3>
+      <div className="container max-w-[800px] mx-auto py-24 text-center">
+        <h3 className="text-lg font-bold mb-4" style={{ color: 'var(--color-text)' }}>
+          Estudio ergonómico no encontrado
+        </h3>
         <button
+          type="button"
           onClick={() => navigate('/ergonomics')}
-          className="px-4 py-2 bg-blue-600 text-white rounded-lg font-bold text-sm"
+          className="rounded-lg font-bold text-sm"
+          style={{
+            backgroundColor: '#F59E0B',
+            color: '#0B0D10',
+            border: '1px solid #D97706',
+            padding: '0.6rem 1.1rem',
+            cursor: 'pointer',
+            boxShadow: 'none',
+            marginBottom: 0
+          }}
         >
           Volver a Ergonomía
         </button>
@@ -67,100 +78,136 @@ export default function ErgonomicsReport(): React.ReactElement | null {
     });
   };
 
+  const shareMessage = `Protocolo de Ergonomía Laboral (Res. SRT 886/15)\nEmpresa: ${data.empresa}\nSector: ${data.sector}\nPuesto: ${data.puesto}\nNivel de Riesgo: ${data.nivelRiesgoGlobal || data.riesgo || 'N/A'}\n\nGenerado con Asistente HYS`;
+
   return (
-    <div className="container pb-32 max-w-[1000px] mx-auto">
+    <div className="container pb-24 max-w-[1000px] mx-auto" style={{ paddingTop: '6.5rem' }}>
       <ShareModal
         isOpen={showShare}
         open={showShare}
         onClose={() => setShowShare(false)}
         title={`Protocolo Ergonómico Res. SRT 886/15 – ${data.empresa}`}
-        text={`📋 Protocolo de Ergonomía Laboral (Res. SRT 886/15)\n🏢 Empresa: ${data.empresa}\n📍 Sector: ${data.sector}\n🪑 Puesto: ${data.puesto}\n⚠️ Nivel de Riesgo: ${data.nivelRiesgoGlobal || data.riesgo || 'N/A'}\n\nGenerado con Asistente HYS`}
-        rawMessage={`📋 Protocolo de Ergonomía Laboral (Res. SRT 886/15)\n🏢 Empresa: ${data.empresa}\n📍 Sector: ${data.sector}\n🪑 Puesto: ${data.puesto}\n⚠️ Nivel de Riesgo: ${data.nivelRiesgoGlobal || data.riesgo || 'N/A'}\n\nGenerado con Asistente HYS`}
+        text={shareMessage}
+        rawMessage={shareMessage}
         elementIdToPrint="pdf-content"
         fileName={`Protocolo_Ergonomia_Res_SRT_886_15_${(data.empresa || 'empresa').replace(/\s+/g, '_')}.pdf`}
       />
 
-      {/* Barra de Navegación Superior */}
-      <div className="no-print my-6 flex justify-between items-center flex-wrap gap-4">
-        <button
-          onClick={() => navigate('/ergonomics')}
-          className="flex items-center gap-2 text-sm font-bold text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white transition-colors"
-        >
-          <ArrowLeft size={18} /> Volver al listado
-        </button>
-
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => navigate('/ergonomics-form', { state: { editData: data } })}
-            className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold flex items-center gap-1.5 hover:bg-slate-50 transition-colors shadow-sm"
-          >
-            <FileEdit size={14} /> Editar Estudio
-          </button>
-        </div>
+      <div className="no-print">
+        <ModuleHeader
+          breadcrumbs={[
+            { label: 'Inicio', to: '/' },
+            { label: 'Ergonomía', to: '/ergonomics' },
+            { label: data.puesto || 'Protocolo A4' }
+          ]}
+          title={`Protocolo A4 — ${data.empresa || 'Empresa'}`}
+          subtitle={`Res. SRT 886/15 · ${data.sector || 'Sector'} · ${data.puesto || 'Puesto'}`}
+          action={
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => navigate('/ergonomics-form', { state: { editData: data } })}
+                className="rounded-lg text-xs font-bold inline-flex items-center gap-1.5"
+                style={{
+                  backgroundColor: 'var(--color-surface)',
+                  color: 'var(--color-text)',
+                  border: '1px solid var(--color-border)',
+                  padding: '0.55rem 0.9rem',
+                  cursor: 'pointer',
+                  boxShadow: 'none',
+                  marginBottom: 0
+                }}
+              >
+                <FileEdit size={14} /> Editar
+              </button>
+              <button
+                type="button"
+                onClick={() => requirePro(() => setShowShare(true))}
+                className="rounded-lg text-xs font-bold inline-flex items-center gap-1.5"
+                style={{
+                  backgroundColor: 'var(--color-surface)',
+                  color: 'var(--color-text)',
+                  border: '1px solid var(--color-border)',
+                  padding: '0.55rem 0.9rem',
+                  cursor: 'pointer',
+                  boxShadow: 'none',
+                  marginBottom: 0
+                }}
+              >
+                <Share2 size={14} /> Compartir
+              </button>
+              <button
+                type="button"
+                onClick={handlePrint}
+                className="rounded-lg text-xs sm:text-sm font-bold inline-flex items-center gap-1.5"
+                style={{
+                  backgroundColor: '#F59E0B',
+                  color: '#0B0D10',
+                  border: '1px solid #D97706',
+                  padding: '0.58rem 1rem',
+                  cursor: 'pointer',
+                  boxShadow: 'none',
+                  marginBottom: 0
+                }}
+              >
+                <Printer size={15} /> Imprimir / PDF
+              </button>
+            </div>
+          }
+        />
       </div>
 
       {/* Selector de Firmas (no imprime) */}
-      <div className="no-print mb-4 p-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl flex items-center gap-6 flex-wrap">
-        <span className="text-xs font-black text-slate-500 uppercase">INCLUIR FIRMAS EN EL REPORTE:</span>
-        <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700 dark:text-slate-300">
+      <div
+        className="no-print mb-4 p-3.5 rounded-lg flex items-center gap-5 flex-wrap"
+        style={{
+          backgroundColor: 'var(--color-surface)',
+          border: '1px solid var(--color-border)'
+        }}
+      >
+        <span className="font-mono text-[10px] font-bold uppercase" style={{ color: 'var(--color-text-light)' }}>
+          Firmas en el protocolo:
+        </span>
+        <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold" style={{ color: 'var(--color-text)' }}>
           <input
             type="checkbox"
             checked={showSignatures.operator}
             onChange={(e) => setShowSignatures((s) => ({ ...s, operator: e.target.checked }))}
-            className="accent-blue-600"
+            className="accent-amber-500"
           />
           Operador / Trabajador
         </label>
-        <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700 dark:text-slate-300">
+        <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold" style={{ color: 'var(--color-text)' }}>
           <input
             type="checkbox"
             checked={showSignatures.supervisor}
             onChange={(e) => setShowSignatures((s) => ({ ...s, supervisor: e.target.checked }))}
-            className="accent-blue-600"
+            className="accent-amber-500"
           />
           Supervisor / Empleador
         </label>
-        <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-700 dark:text-slate-300">
+        <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold" style={{ color: 'var(--color-text)' }}>
           <input
             type="checkbox"
             checked={showSignatures.professional}
             onChange={(e) => setShowSignatures((s) => ({ ...s, professional: e.target.checked }))}
-            className="accent-blue-600"
+            className="accent-amber-500"
           />
           Profesional Actuante
         </label>
       </div>
 
       {/* Protocolo Oficial Generado */}
-      <div className="bg-white rounded-xl shadow-lg p-2 sm:p-4">
+      <div
+        className="bg-white rounded-lg p-2 sm:p-4 overflow-x-auto"
+        style={{ border: '1px solid var(--color-border)' }}
+      >
         <ErgonomicsPdfGenerator
           data={data}
           profile={profile}
           signature={signature}
           showSignatures={showSignatures}
         />
-      </div>
-
-      {/* Floating Action Bar */}
-      <div className="no-print floating-action-bar">
-        <button
-          onClick={() => toast.success('Estudio guardado en tu dispositivo')}
-          className="btn-floating-action bg-[#36B37E] text-white"
-        >
-          <CheckCircle2 size={18} /> GUARDADO
-        </button>
-        <button
-          onClick={() => requirePro(() => setShowShare(true))}
-          className="btn-floating-action bg-[#0052CC] text-white"
-        >
-          <Share2 size={18} /> COMPARTIR
-        </button>
-        <button
-          onClick={handlePrint}
-          className="btn-floating-action bg-[#FF8B00] text-white"
-        >
-          <Printer size={18} /> IMPRIMIR PDF
-        </button>
       </div>
     </div>
   );

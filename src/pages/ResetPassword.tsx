@@ -40,7 +40,10 @@ export default function ResetPassword(): React.ReactElement | null {
       .catch(() => {
         if (!mounted) return;
         setCodeInvalid(true);
-        setStatus({ type: 'error', message: 'Este enlace ya fue utilizado o expiró. Solicitá uno nuevo desde el inicio de sesión.' });
+        setStatus({
+          type: 'error',
+          message: 'Este enlace ya fue utilizado o expiró. Solicitá uno nuevo desde el inicio de sesión.'
+        });
       })
       .finally(() => {
         if (mounted) setCheckingCode(false);
@@ -83,7 +86,9 @@ export default function ResetPassword(): React.ReactElement | null {
         try {
           const pd = JSON.parse(localStorage.getItem('personalData') || '{}');
           return pd.name || '';
-        } catch { return ''; }
+        } catch {
+          return '';
+        }
       })();
 
       // Notificar por correo usando un token Firebase autenticado (previene open relay)
@@ -92,7 +97,7 @@ export default function ResetPassword(): React.ReactElement | null {
         const idToken = await cred.user.getIdToken();
         await apiFetch('/api/send-password-changed-email', {
           method: 'POST',
-          headers: { 'Authorization': `Bearer ${idToken}` },
+          headers: { Authorization: `Bearer ${idToken}` },
           body: { name: cred.user.displayName || userName }
         }).catch(() => {});
         await signOut(auth).catch(() => {});
@@ -100,7 +105,7 @@ export default function ResetPassword(): React.ReactElement | null {
         // Si falla la notificación secundaria, no bloquear el éxito del cambio de clave
       }
 
-      setStatus({ type: 'success', message: '¡Listo! Tu contraseña se actualizó correctamente. Redirigiendo...' });
+      setStatus({ type: 'success', message: 'Tu contraseña se actualizó correctamente. Redirigiendo...' });
       toast.success('Contraseña actualizada con éxito');
       setTimeout(() => navigate('/login'), 2200);
     } catch (error) {
@@ -108,7 +113,8 @@ export default function ResetPassword(): React.ReactElement | null {
       const code = getErrorCode(error);
       let errorMessage = 'El enlace expiró o ya fue utilizado.';
       if (code === 'auth/weak-password') {
-        errorMessage = 'La contraseña es muy débil. Usá al menos 8 caracteres con mayúscula, minúscula, número y símbolo.';
+        errorMessage =
+          'La contraseña es muy débil. Usá al menos 8 caracteres con mayúscula, minúscula, número y símbolo.';
       } else if (code === 'auth/invalid-action-code' || code === 'auth/expired-action-code') {
         errorMessage = 'El enlace de recuperación es inválido o caducó. Pedí uno nuevo.';
       }
@@ -117,156 +123,301 @@ export default function ResetPassword(): React.ReactElement | null {
   };
 
   return (
-    <div className="min-h-screen bg-[#020617] text-white flex items-center justify-center p-4 sm:p-6 relative overflow-hidden">
-      {/* Glow ambiental */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[560px] h-[440px] bg-blue-600/15 rounded-full blur-[130px] pointer-events-none" />
-      <div className="absolute bottom-1/4 left-1/2 -translate-x-1/2 translate-y-1/2 w-[480px] h-[360px] bg-indigo-600/15 rounded-full blur-[120px] pointer-events-none" />
-
-      <div className="w-full max-w-[440px] relative z-10 bg-slate-900/85 backdrop-blur-xl border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl">
-        {/* Encabezado con Logo Asistente HYS */}
-        <div className="text-center mb-6">
-          <div className="inline-flex items-center justify-center p-3 rounded-2xl bg-white/5 border border-white/10 mb-4 shadow-lg">
+    <div
+      className="min-h-screen flex items-center justify-center p-4 sm:p-6"
+      style={{
+        backgroundColor: 'var(--color-background)',
+        color: 'var(--color-text)'
+      }}
+    >
+      <div
+        className="w-full max-w-[440px] rounded-lg overflow-hidden"
+        style={{
+          backgroundColor: 'var(--color-surface)',
+          border: '1px solid var(--color-border)'
+        }}
+      >
+        {/* Franja superior Industrial Técnico */}
+        <div
+          className="px-6 py-5 text-center"
+          style={{
+            backgroundColor: '#0F172A',
+            borderBottom: '3px solid #F59E0B',
+            color: '#F8FAFC'
+          }}
+        >
+          <div className="inline-flex items-center justify-center mb-3">
             <img
               src="/logo.png?v=3"
               alt="Asistente HYS"
-              className="h-12 w-auto object-contain"
-              onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }}
+              className="h-11 w-auto object-contain"
+              onError={(e) => {
+                (e.target as HTMLElement).style.display = 'none';
+              }}
             />
           </div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/15 border border-blue-400/30 text-blue-300 text-[11px] font-black uppercase tracking-wider mb-2">
-            <ShieldCheck size={13} /> Seguridad de Cuenta · Asistente HYS
+          <div
+            className="font-mono text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded mb-2"
+            style={{
+              backgroundColor: 'rgba(245, 158, 11, 0.14)',
+              color: '#F59E0B',
+              border: '1px solid rgba(245, 158, 11, 0.3)'
+            }}
+          >
+            <ShieldCheck size={12} /> SEGURIDAD DE CUENTA · ASISTENTE HYS
           </div>
-          <h1 className="text-2xl font-black text-white m-0 tracking-tight">
+          <h1 className="text-xl font-black m-0" style={{ color: '#F8FAFC' }}>
             Nueva Contraseña
           </h1>
           {verifiedEmail ? (
-            <p className="text-slate-300 text-xs sm:text-sm mt-1.5 m-0">
-              Cuenta: <strong className="text-blue-300">{verifiedEmail}</strong>
+            <p className="text-xs mt-1.5 m-0" style={{ color: '#CBD5E1' }}>
+              Cuenta: <strong style={{ color: '#F59E0B' }}>{verifiedEmail}</strong>
             </p>
           ) : (
-            <p className="text-slate-400 text-xs sm:text-sm mt-1.5 m-0">
-              Creá una clave segura para acceder a tu cuenta
+            <p className="text-xs mt-1.5 m-0" style={{ color: '#94A3B8' }}>
+              Definí una clave segura para acceder a tu cuenta
             </p>
           )}
         </div>
 
-        {checkingCode ? (
-          <div className="py-10 text-center text-slate-300 text-sm font-semibold">
-            Verificando enlace de seguridad...
-          </div>
-        ) : codeInvalid ? (
-          <div className="p-5 rounded-2xl bg-red-500/10 border border-red-500/30 text-center space-y-3">
-            <AlertCircle size={34} className="text-red-400 mx-auto" />
-            <p className="text-red-200 text-sm font-semibold m-0 leading-relaxed">
-              {status.message || 'El enlace de restablecimiento no es válido o venció.'}
-            </p>
+        <div className="p-6">
+          {checkingCode ? (
+            <div className="py-10 text-center text-sm font-semibold" style={{ color: 'var(--color-text-light)' }}>
+              Verificando enlace de seguridad...
+            </div>
+          ) : codeInvalid ? (
+            <div
+              className="p-5 rounded-lg text-center space-y-3"
+              style={{
+                backgroundColor: 'rgba(220, 38, 38, 0.08)',
+                border: '1px solid rgba(220, 38, 38, 0.3)'
+              }}
+            >
+              <AlertCircle size={30} className="mx-auto" style={{ color: '#DC2626' }} />
+              <p className="text-sm font-semibold m-0 leading-relaxed" style={{ color: 'var(--color-text)' }}>
+                {status.message || 'El enlace de restablecimiento no es válido o venció.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => navigate('/login')}
+                className="w-full rounded-lg text-sm font-bold"
+                style={{
+                  marginBottom: 0,
+                  boxShadow: 'none',
+                  padding: '0.7rem 1rem',
+                  backgroundColor: '#F59E0B',
+                  color: '#0B0D10',
+                  border: '1px solid #D97706',
+                  cursor: 'pointer'
+                }}
+              >
+                Solicitar un nuevo enlace
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleReset} className="space-y-4">
+              <div>
+                <label
+                  className="block font-mono text-[11px] font-bold uppercase mb-1.5"
+                  style={{ color: 'var(--color-text-light)' }}
+                >
+                  Nueva contraseña
+                </label>
+                <div className="relative">
+                  <Lock
+                    size={15}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    style={{ color: 'var(--color-text-light)' }}
+                  />
+                  <input
+                    type={showPass.new ? 'text' : 'password'}
+                    value={passwords.new}
+                    onChange={(e) => setPasswords({ ...passwords, new: e.target.value })}
+                    required
+                    autoComplete="new-password"
+                    placeholder="Ingresá tu nueva contraseña"
+                    className="w-full rounded-lg text-sm outline-none"
+                    style={{
+                      padding: '0.68rem 2.5rem 0.68rem 2.35rem',
+                      backgroundColor: 'var(--color-background)',
+                      color: 'var(--color-text)',
+                      border: '1px solid var(--color-border)'
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPass({ ...showPass, new: !showPass.new })}
+                    aria-label="Mostrar u ocultar nueva contraseña"
+                    style={{
+                      position: 'absolute',
+                      right: '0.5rem',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      background: 'transparent',
+                      border: 'none',
+                      padding: '0.25rem',
+                      marginBottom: 0,
+                      boxShadow: 'none',
+                      color: 'var(--color-text-light)',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {showPass.new ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label
+                  className="block font-mono text-[11px] font-bold uppercase mb-1.5"
+                  style={{ color: 'var(--color-text-light)' }}
+                >
+                  Confirmar contraseña
+                </label>
+                <div className="relative">
+                  <Lock
+                    size={15}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    style={{ color: 'var(--color-text-light)' }}
+                  />
+                  <input
+                    type={showPass.confirm ? 'text' : 'password'}
+                    value={passwords.confirm}
+                    onChange={(e) => setPasswords({ ...passwords, confirm: e.target.value })}
+                    required
+                    autoComplete="new-password"
+                    placeholder="Repetí tu nueva contraseña"
+                    className="w-full rounded-lg text-sm outline-none"
+                    style={{
+                      padding: '0.68rem 2.5rem 0.68rem 2.35rem',
+                      backgroundColor: 'var(--color-background)',
+                      color: 'var(--color-text)',
+                      border: '1px solid var(--color-border)'
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPass({ ...showPass, confirm: !showPass.confirm })}
+                    aria-label="Mostrar u ocultar confirmación"
+                    style={{
+                      position: 'absolute',
+                      right: '0.5rem',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      background: 'transparent',
+                      border: 'none',
+                      padding: '0.25rem',
+                      marginBottom: 0,
+                      boxShadow: 'none',
+                      color: 'var(--color-text-light)',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {showPass.confirm ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+
+              {/* Requisitos de contraseña */}
+              <div
+                className="p-3 rounded-lg grid grid-cols-2 gap-1.5 text-[11px] font-semibold"
+                style={{
+                  backgroundColor: 'var(--color-background)',
+                  border: '1px solid var(--color-border)'
+                }}
+              >
+                {[
+                  { ok: rules.length, label: 'Mínimo 8 caracteres' },
+                  { ok: rules.upper, label: 'Una mayúscula (A-Z)' },
+                  { ok: rules.lower, label: 'Una minúscula (a-z)' },
+                  { ok: rules.num, label: 'Un número (0-9)' },
+                  { ok: rules.special, label: 'Un símbolo (!@#$%...)' }
+                ].map((r) => (
+                  <div
+                    key={r.label}
+                    className="flex items-center gap-1.5"
+                    style={{ color: r.ok ? '#16A34A' : 'var(--color-text-light)' }}
+                  >
+                    <Check size={13} style={{ color: r.ok ? '#16A34A' : 'var(--color-border)' }} />
+                    <span>{r.label}</span>
+                  </div>
+                ))}
+              </div>
+
+              {status.message && (
+                <div
+                  className="p-3 rounded-lg text-xs font-semibold flex items-center gap-2 border"
+                  style={{
+                    backgroundColor:
+                      status.type === 'error'
+                        ? 'rgba(220, 38, 38, 0.08)'
+                        : status.type === 'success'
+                        ? 'rgba(22, 163, 74, 0.08)'
+                        : 'var(--color-background)',
+                    borderColor:
+                      status.type === 'error'
+                        ? 'rgba(220, 38, 38, 0.3)'
+                        : status.type === 'success'
+                        ? 'rgba(22, 163, 74, 0.3)'
+                        : 'var(--color-border)',
+                    color:
+                      status.type === 'error'
+                        ? '#DC2626'
+                        : status.type === 'success'
+                        ? '#16A34A'
+                        : 'var(--color-text)'
+                  }}
+                >
+                  {status.type === 'success' ? (
+                    <CheckCircle2 size={15} className="shrink-0" />
+                  ) : (
+                    <AlertCircle size={15} className="shrink-0" />
+                  )}
+                  <span>{status.message}</span>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={status.type === 'loading' || status.type === 'success'}
+                className="w-full rounded-lg text-sm font-bold transition-colors"
+                style={{
+                  marginBottom: 0,
+                  boxShadow: 'none',
+                  padding: '0.75rem 1rem',
+                  backgroundColor: status.type === 'success' ? '#16A34A' : '#F59E0B',
+                  color: status.type === 'success' ? '#FFFFFF' : '#0B0D10',
+                  border: status.type === 'success' ? '1px solid #15803D' : '1px solid #D97706',
+                  cursor: status.type === 'loading' || status.type === 'success' ? 'not-allowed' : 'pointer',
+                  opacity: status.type === 'loading' ? 0.7 : 1
+                }}
+              >
+                {status.type === 'loading' ? 'Guardando...' : 'Guardar nueva contraseña'}
+              </button>
+            </form>
+          )}
+
+          <div
+            className="mt-5 pt-4 text-center"
+            style={{ borderTop: '1px solid var(--color-border)' }}
+          >
             <button
               type="button"
               onClick={() => navigate('/login')}
-              className="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-extrabold text-sm border-none cursor-pointer shadow-lg"
+              className="inline-flex items-center gap-1.5 text-xs font-bold"
+              style={{
+                marginBottom: 0,
+                boxShadow: 'none',
+                padding: '0.25rem 0.5rem',
+                background: 'transparent',
+                border: 'none',
+                color: 'var(--color-text-light)',
+                cursor: 'pointer'
+              }}
             >
-              Solicitar un nuevo enlace
+              <ArrowLeft size={14} /> Volver al inicio de sesión
             </button>
           </div>
-        ) : (
-          <form onSubmit={handleReset} className="space-y-4">
-            <div>
-              <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-300 mb-1.5">
-                Nueva Contraseña
-              </label>
-              <div className="relative">
-                <Lock size={16} className="text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type={showPass.new ? 'text' : 'password'}
-                  value={passwords.new}
-                  onChange={(e) => setPasswords({ ...passwords, new: e.target.value })}
-                  required
-                  placeholder="Ingresá tu nueva contraseña"
-                  className="w-full py-3 pl-10 pr-11 rounded-xl bg-slate-950/80 border border-white/15 focus:border-blue-500 outline-none text-sm font-semibold text-white placeholder:text-slate-500"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPass({ ...showPass, new: !showPass.new })}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 bg-transparent border-none text-slate-400 hover:text-white cursor-pointer p-1"
-                >
-                  {showPass.new ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-300 mb-1.5">
-                Confirmar Contraseña
-              </label>
-              <div className="relative">
-                <Lock size={16} className="text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type={showPass.confirm ? 'text' : 'password'}
-                  value={passwords.confirm}
-                  onChange={(e) => setPasswords({ ...passwords, confirm: e.target.value })}
-                  required
-                  placeholder="Repetí tu nueva contraseña"
-                  className="w-full py-3 pl-10 pr-11 rounded-xl bg-slate-950/80 border border-white/15 focus:border-blue-500 outline-none text-sm font-semibold text-white placeholder:text-slate-500"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPass({ ...showPass, confirm: !showPass.confirm })}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 bg-transparent border-none text-slate-400 hover:text-white cursor-pointer p-1"
-                >
-                  {showPass.confirm ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
-            </div>
-
-            {/* Indicador visual de requisitos */}
-            <div className="p-3 rounded-xl bg-slate-950/60 border border-white/10 grid grid-cols-2 gap-1.5 text-[11px] font-semibold">
-              {[
-                { ok: rules.length, label: 'Mínimo 8 caracteres' },
-                { ok: rules.upper, label: 'Una mayúscula (A-Z)' },
-                { ok: rules.lower, label: 'Una minúscula (a-z)' },
-                { ok: rules.num, label: 'Un número (0-9)' },
-                { ok: rules.special, label: 'Un símbolo (!@#$%...)' }
-              ].map((r) => (
-                <div key={r.label} className={`flex items-center gap-1.5 ${r.ok ? 'text-emerald-400' : 'text-slate-400'}`}>
-                  <Check size={13} className={r.ok ? 'text-emerald-400' : 'text-slate-600'} />
-                  <span>{r.label}</span>
-                </div>
-              ))}
-            </div>
-
-            {status.message && (
-              <div
-                className={`p-3 rounded-xl text-xs font-bold flex items-center gap-2 border ${
-                  status.type === 'error'
-                    ? 'bg-red-500/15 border-red-500/35 text-red-200'
-                    : status.type === 'success'
-                    ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-200'
-                    : 'bg-blue-500/15 border-blue-500/35 text-blue-200'
-                }`}
-              >
-                {status.type === 'success' ? <CheckCircle2 size={16} className="shrink-0" /> : <AlertCircle size={16} className="shrink-0" />}
-                <span>{status.message}</span>
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={status.type === 'loading' || status.type === 'success'}
-              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 disabled:opacity-60 text-white font-black text-sm border-none cursor-pointer shadow-lg shadow-blue-600/25 transition-all"
-            >
-              {status.type === 'loading' ? 'Guardando...' : 'Guardar Nueva Contraseña'}
-            </button>
-          </form>
-        )}
-
-        <div className="mt-6 pt-4 border-t border-white/10 text-center">
-          <button
-            type="button"
-            onClick={() => navigate('/login')}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-400 hover:text-white bg-transparent border-none cursor-pointer transition-colors"
-          >
-            <ArrowLeft size={14} /> Volver al inicio de sesión
-          </button>
         </div>
       </div>
     </div>
