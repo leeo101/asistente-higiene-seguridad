@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { useCompany } from '../contexts/CompanyContext';
 import { useSync } from '../contexts/SyncContext';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
 import AnimatedPage from '../components/AnimatedPage';
 import SignatureCanvas from '../components/SignatureCanvas';
 import PdfSignatures from '../components/PdfSignatures';
@@ -277,32 +277,59 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
 
   return (
     <AnimatedPage>
-      <div className="container pb-[6rem] min-h-[100vh] flex flex-col pt-4">
-        <PremiumHeader
-          title="Permiso de Excavaciones y Zanjas"
-          subtitle="Habilitación diaria de seguridad, cálculo geotécnico de talud y entibados reglamentarios"
-          badge="Dec. 911/96 Cap. 10 & Res. SRT 550/11"
-          icon={<Pickaxe size={36} color="#ffffff" />}
-          logoSrc="/logos/excavaciones-zanjas.png"
-          gradient="linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%)"
-          onBack={() => navigate('/excavations')}
+      <div className="container pb-[5.5rem] min-h-[100vh] flex flex-col" style={{ paddingTop: '6.25rem' }}>
+        <ModuleHeader
+          breadcrumbs={[
+            { label: 'Inicio', to: '/' },
+            { label: 'Excavaciones y Zanjas', to: '/excavations' },
+            { label: isEditMode ? 'Editar Permiso' : 'Nuevo Permiso' }
+          ]}
+          title={isEditMode ? 'Editar Permiso de Excavaciones y Zanjas' : 'Permiso de Excavaciones y Zanjas'}
+          subtitle="Habilitación diaria de seguridad, cálculo geotécnico de talud y entibados · Dec. 911/96 Cap. 10 & Res. SRT 550/11"
+          action={
+            <button
+              type="button"
+              onClick={() => navigate('/excavations')}
+              style={{
+                background: 'var(--color-surface)',
+                color: 'var(--color-text)',
+                border: '1px solid var(--color-border)',
+                padding: '8px 14px',
+                borderRadius: '6px',
+                fontSize: '0.8rem',
+                fontWeight: 600,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                cursor: 'pointer',
+                boxShadow: 'none',
+                marginBottom: 0
+              }}
+            >
+              <ArrowLeft size={15} /> Volver al Listado
+            </button>
+          }
         />
 
-        <div className="max-w-4xl mx-auto w-full px-2 sm:px-4 mt-6">
-          <form onSubmit={handleSave} noValidate className="space-y-6">
-            {/* ========================================================
-                BLOQUE 1: Datos de la Excavación y Localización
-               ======================================================== */}
-            <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 sm:p-7 border border-slate-200 dark:border-slate-700 shadow-sm space-y-5">
-              <div className="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-slate-700">
-                <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center flex-shrink-0">
-                  <Pickaxe size={22} />
+        <div className="max-w-4xl mx-auto w-full">
+          <form onSubmit={handleSave} noValidate className="space-y-5">
+            {/* BLOQUE 1: Datos de la Excavación y Localización */}
+            <div
+              className="rounded-lg p-5 sm:p-6 space-y-4"
+              style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+            >
+              <div className="flex items-center gap-3 pb-3" style={{ borderBottom: '1px solid var(--color-border)' }}>
+                <div
+                  className="w-9 h-9 rounded-md flex items-center justify-center flex-shrink-0"
+                  style={{ background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text-muted)' }}
+                >
+                  <Pickaxe size={18} />
                 </div>
                 <div>
-                  <h2 className="text-base font-extrabold text-slate-900 dark:text-white m-0">
+                  <h2 className="text-sm font-bold text-[var(--color-text)] m-0">
                     1. Datos de la Excavación y Localización
                   </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 m-0 font-medium">
+                  <p className="text-xs text-[var(--color-text-muted)] m-0">
                     Identificación de la zanja o pozo, fecha de habilitación y obra
                   </p>
                 </div>
@@ -310,31 +337,33 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  <label className="block text-[10px] font-mono font-bold mb-1.5 uppercase tracking-wider text-[var(--color-text-muted)]">
                     N° de Permiso
                   </label>
                   <input
                     type="text"
                     value={permitNumber}
                     readOnly
-                    className="w-full text-xs font-mono font-bold px-3 py-2.5 border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-slate-300 rounded-xl outline-none"
+                    style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                    className="w-full text-xs font-mono font-bold px-3 py-2.5 rounded-md outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  <label className="block text-[10px] font-mono font-bold mb-1.5 uppercase tracking-wider text-[var(--color-text-muted)]">
                     Fecha de Habilitación *
                   </label>
                   <input
                     type="date"
                     value={date}
                     onChange={e => setDate(e.target.value)}
-                    className="w-full text-xs font-semibold px-3 py-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl focus:border-amber-500 outline-none"
+                    style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                    className="w-full text-xs font-semibold px-3 py-2.5 rounded-md outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  <label className="block text-[10px] font-mono font-bold mb-1.5 uppercase tracking-wider text-[var(--color-text-muted)]">
                     Obra / Proyecto
                   </label>
                   <input
@@ -342,12 +371,13 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
                     placeholder="Nombre de la obra o planta"
                     value={projectOrSite}
                     onChange={e => setProjectOrSite(e.target.value)}
-                    className="w-full text-xs font-semibold px-3 py-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl focus:border-amber-500 outline-none"
+                    style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                    className="w-full text-xs font-medium px-3 py-2.5 rounded-md outline-none"
                   />
                 </div>
 
                 <div className="md:col-span-3">
-                  <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  <label className="block text-[10px] font-mono font-bold mb-1.5 uppercase tracking-wider text-[var(--color-text-muted)]">
                     Ubicación Exacta de la Zanja / Pozo *
                   </label>
                   <input
@@ -355,25 +385,30 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
                     placeholder="Ej. Frente de obra manzana 4, traza de cañería de gas sector Este"
                     value={location}
                     onChange={e => setLocation(e.target.value)}
-                    className="w-full text-xs font-semibold px-3 py-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl focus:border-amber-500 outline-none"
+                    style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                    className="w-full text-xs font-medium px-3 py-2.5 rounded-md outline-none"
                   />
                 </div>
               </div>
             </div>
 
-            {/* ========================================================
-                BLOQUE 2: Dimensiones y Clasificación de Suelo
-               ======================================================== */}
-            <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 sm:p-7 border border-slate-200 dark:border-slate-700 shadow-sm space-y-5">
-              <div className="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-slate-700">
-                <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-600 flex items-center justify-center flex-shrink-0">
-                  <ShieldCheck size={22} />
+            {/* BLOQUE 2: Dimensiones y Clasificación de Suelo */}
+            <div
+              className="rounded-lg p-5 sm:p-6 space-y-4"
+              style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+            >
+              <div className="flex items-center gap-3 pb-3" style={{ borderBottom: '1px solid var(--color-border)' }}>
+                <div
+                  className="w-9 h-9 rounded-md flex items-center justify-center flex-shrink-0"
+                  style={{ background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text-muted)' }}
+                >
+                  <ShieldCheck size={18} />
                 </div>
                 <div>
-                  <h2 className="text-base font-extrabold text-slate-900 dark:text-white m-0">
+                  <h2 className="text-sm font-bold text-[var(--color-text)] m-0">
                     2. Dimensiones y Clasificación Geotécnica de Suelo
                   </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 m-0 font-medium">
+                  <p className="text-xs text-[var(--color-text-muted)] m-0">
                     Cálculo de estabilidad, ángulo de reposo y exigencia reglamentaria de entibado
                   </p>
                 </div>
@@ -381,7 +416,7 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  <label className="block text-[10px] font-mono font-bold mb-1.5 uppercase tracking-wider text-[var(--color-text-muted)]">
                     Profundidad Máxima (metros) *
                   </label>
                   <input
@@ -390,12 +425,13 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
                     min="0.2"
                     value={depthMeters}
                     onChange={e => setDepthMeters(parseFloat(e.target.value) || 0)}
-                    className="w-full text-xs font-bold px-3 py-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl focus:border-blue-500 outline-none"
+                    style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                    className="w-full text-xs font-mono font-bold px-3 py-2.5 rounded-md outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  <label className="block text-[10px] font-mono font-bold mb-1.5 uppercase tracking-wider text-[var(--color-text-muted)]">
                     Ancho de la Zanja (metros)
                   </label>
                   <input
@@ -404,12 +440,13 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
                     min="0.2"
                     value={widthMeters}
                     onChange={e => setWidthMeters(parseFloat(e.target.value) || 0)}
-                    className="w-full text-xs font-bold px-3 py-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl focus:border-blue-500 outline-none"
+                    style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                    className="w-full text-xs font-mono font-bold px-3 py-2.5 rounded-md outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  <label className="block text-[10px] font-mono font-bold mb-1.5 uppercase tracking-wider text-[var(--color-text-muted)]">
                     Longitud Estimada (metros)
                   </label>
                   <input
@@ -418,36 +455,45 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
                     min="1"
                     value={lengthMeters}
                     onChange={e => setLengthMeters(parseFloat(e.target.value) || 0)}
-                    className="w-full text-xs font-bold px-3 py-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl focus:border-blue-500 outline-none"
+                    style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                    className="w-full text-xs font-mono font-bold px-3 py-2.5 rounded-md outline-none"
                   />
                 </div>
 
                 <div className="md:col-span-3">
-                  <label className="block text-xs font-bold mb-2 uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  <label className="block text-[10px] font-mono font-bold mb-2 uppercase tracking-wider text-[var(--color-text-muted)]">
                     Tipo de Suelo (Clasificación Geotécnica OSHA / Dec. 911/96)
                   </label>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
                     {(['A', 'B', 'C'] as const).map(t => {
                       const isSelected = soilType === t;
                       return (
                         <div
                           key={t}
                           onClick={() => setSoilType(t)}
-                          className={`p-3.5 rounded-xl border transition-all cursor-pointer ${
-                            isSelected
-                              ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-600 dark:border-blue-500 shadow-xs ring-1 ring-blue-500'
-                              : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-blue-400'
-                          }`}
+                          style={{
+                            background: isSelected ? 'rgba(245, 158, 11, 0.1)' : 'var(--color-background)',
+                            border: isSelected ? '1.5px solid #F59E0B' : '1px solid var(--color-border)',
+                            borderRadius: '6px'
+                          }}
+                          className="p-3.5 transition-colors cursor-pointer"
                         >
                           <div className="flex items-center justify-between mb-1">
-                            <span className={`text-xs font-black ${isSelected ? 'text-blue-900 dark:text-blue-200' : 'text-slate-900 dark:text-white'}`}>
+                            <span className="text-xs font-bold text-[var(--color-text)]">
                               Suelo Tipo {t}
                             </span>
-                            <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-300">
+                            <span
+                              className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded"
+                              style={{
+                                background: isSelected ? '#F59E0B' : 'var(--color-surface)',
+                                color: isSelected ? '#0B0D10' : 'var(--color-text-muted)',
+                                border: isSelected ? '1px solid #D97706' : '1px solid var(--color-border)'
+                              }}
+                            >
                               Talud: {SOIL_TYPES_INFO[t].maxSlope}
                             </span>
                           </div>
-                          <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug m-0">
+                          <p className="text-[11px] text-[var(--color-text-muted)] leading-snug m-0">
                             {SOIL_TYPES_INFO[t].description}
                           </p>
                         </div>
@@ -459,24 +505,25 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
 
               {/* Alerta de exigencia normativa */}
               <div
-                className={`p-3.5 rounded-xl border flex items-start gap-3 ${
+                className="p-3.5 rounded-md flex items-start gap-3"
+                style={
                   isDeep
-                    ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-400 dark:border-amber-700 text-amber-950 dark:text-amber-200'
-                    : 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-400 dark:border-emerald-700 text-emerald-950 dark:text-emerald-200'
-                }`}
+                    ? { background: 'rgba(245, 158, 11, 0.1)', border: '1px solid rgba(245, 158, 11, 0.4)', color: 'var(--color-text)' }
+                    : { background: 'rgba(22, 163, 74, 0.08)', border: '1px solid rgba(22, 163, 74, 0.35)', color: 'var(--color-text)' }
+                }
               >
                 {isDeep ? (
-                  <AlertTriangle className="text-amber-600 shrink-0 mt-0.5" size={20} />
+                  <AlertTriangle style={{ color: '#D97706' }} className="shrink-0 mt-0.5" size={18} />
                 ) : (
-                  <CheckCircle2 className="text-emerald-600 shrink-0 mt-0.5" size={20} />
+                  <CheckCircle2 style={{ color: '#16A34A' }} className="shrink-0 mt-0.5" size={18} />
                 )}
                 <div>
-                  <strong className="text-xs font-black block">
+                  <strong className="text-xs font-bold block" style={{ color: isDeep ? '#D97706' : '#16A34A' }}>
                     {isDeep
                       ? 'Exigencia Reglamentaria: Profundidad > 1.20 metros'
                       : 'Profundidad Menor a 1.20 metros (Superficial)'}
                   </strong>
-                  <p className="text-[11px] mt-0.5 leading-snug m-0 opacity-90">
+                  <p className="text-[11px] mt-0.5 leading-snug m-0 text-[var(--color-text-muted)]">
                     {isDeep
                       ? `Bajo el Decreto 911/96 Art. 142 y Res. SRT 550/11, toda excavación superior a 1.20 m exige entibamiento continuo, tablestacado, caja metálica blindada o un talud con pendiente máxima de ${soilInfo.maxSlope}.`
                       : 'Zanja superficial exenta de entibado obligatorio salvo que existan vibraciones de tránsito pesado o falta de cohesión en las paredes.'}
@@ -486,13 +533,14 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
 
               {isDeep && (
                 <div>
-                  <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  <label className="block text-[10px] font-mono font-bold mb-1.5 uppercase tracking-wider text-[var(--color-text-muted)]">
                     Sistema de Protección o Entibado a Utilizar *
                   </label>
                   <select
                     value={shoringType}
                     onChange={e => setShoringType(e.target.value)}
-                    className="w-full text-xs font-semibold px-3 py-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl outline-none"
+                    style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                    className="w-full text-xs font-semibold px-3 py-2.5 rounded-md outline-none"
                   >
                     <option value="trench_box">Caja de Zanja Metálica Blindada (Trench Box)</option>
                     <option value="timber_shoring">Entibado de Madera Continuo con Puntales</option>
@@ -504,50 +552,61 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
               )}
             </div>
 
-            {/* ========================================================
-                BLOQUE 3: Verificaciones de Seguridad Críticas en Terreno
-               ======================================================== */}
-            <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 sm:p-7 border border-slate-200 dark:border-slate-700 shadow-sm space-y-5">
-              <div className="flex items-center justify-between flex-wrap gap-3 pb-3 border-b border-slate-100 dark:border-slate-700">
+            {/* BLOQUE 3: Verificaciones de Seguridad Críticas en Terreno */}
+            <div
+              className="rounded-lg p-5 sm:p-6 space-y-4"
+              style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+            >
+              <div
+                className="flex items-center justify-between flex-wrap gap-3 pb-3"
+                style={{ borderBottom: '1px solid var(--color-border)' }}
+              >
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center flex-shrink-0">
-                    <ShieldCheck size={22} />
+                  <div
+                    className="w-9 h-9 rounded-md flex items-center justify-center flex-shrink-0"
+                    style={{ background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text-muted)' }}
+                  >
+                    <ShieldCheck size={18} />
                   </div>
                   <div>
-                    <h2 className="text-base font-extrabold text-slate-900 dark:text-white m-0">
+                    <h2 className="text-sm font-bold text-[var(--color-text)] m-0">
                       3. Verificaciones de Seguridad Críticas en Terreno
                     </h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 m-0 font-medium">
+                    <p className="text-xs text-[var(--color-text-muted)] m-0">
                       Control operativo preventivo según Decreto 911/96 y Res. SRT 550/11
                     </p>
                   </div>
                 </div>
 
                 <div
-                  className={`px-3 py-1.5 rounded-xl border font-black text-xs flex items-center gap-1.5 ${
+                  className="px-2.5 py-1 rounded font-mono font-bold text-[11px] flex items-center gap-1.5"
+                  style={
                     allCompleted
-                      ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-300'
-                      : 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-300'
-                  }`}
+                      ? { background: 'rgba(22, 163, 74, 0.1)', color: '#16A34A', border: '1px solid rgba(22, 163, 74, 0.35)' }
+                      : { background: 'rgba(245, 158, 11, 0.1)', color: '#D97706', border: '1px solid rgba(245, 158, 11, 0.35)' }
+                  }
                 >
-                  {allCompleted ? <CheckCircle2 size={15} /> : <AlertTriangle size={15} />}
-                  <span>{completedChecks} de {totalChecks} Verificadas ({Math.round((completedChecks / totalChecks) * 100)}%)</span>
+                  {allCompleted ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />}
+                  <span>{completedChecks} / {totalChecks} ({Math.round((completedChecks / totalChecks) * 100)}%)</span>
                 </div>
               </div>
 
               {/* Barra de Progreso */}
-              <div className="w-full bg-slate-100 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
+              <div
+                className="w-full h-1.5 rounded-full overflow-hidden"
+                style={{ background: 'var(--color-background)', border: '1px solid var(--color-border)' }}
+              >
                 <div
                   className="h-full transition-all duration-300"
                   style={{
                     width: ((completedChecks / totalChecks) * 100) + '%',
-                    backgroundColor: allCompleted ? '#10b981' : '#f59e0b'
+                    backgroundColor: allCompleted ? '#16A34A' : '#F59E0B'
                   }}
                 />
               </div>
 
               {/* Lista Interactiva de Puntos Críticos */}
-              <div className="space-y-2.5">
+              <div className="space-y-2">
                 {checklistItems.map(item => {
                   const isChecked = Boolean((checklist as any)[item.key]);
 
@@ -555,42 +614,45 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
                     <div
                       key={item.key}
                       onClick={() => toggleCheck(item.key)}
-                      className={`p-3.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-3 select-none ${
-                        isChecked
-                          ? 'bg-emerald-50/70 dark:bg-emerald-950/20 border-emerald-500 shadow-xs'
-                          : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-slate-400'
-                      }`}
+                      style={{
+                        background: isChecked ? 'rgba(22, 163, 74, 0.08)' : 'var(--color-background)',
+                        border: isChecked ? '1px solid rgba(22, 163, 74, 0.45)' : '1px solid var(--color-border)',
+                        borderRadius: '6px'
+                      }}
+                      className="p-3 transition-colors cursor-pointer flex items-center justify-between gap-3 select-none"
                     >
                       <div className="flex items-center gap-3 flex-1 min-w-0">
                         <div
-                          className={`w-5 h-5 rounded-lg border flex items-center justify-center shrink-0 transition-all ${
-                            isChecked
-                              ? 'bg-emerald-600 border-emerald-600 text-white'
-                              : 'bg-white dark:bg-slate-700 border-slate-400'
-                          }`}
+                          style={{
+                            background: isChecked ? '#16A34A' : 'var(--color-surface)',
+                            border: isChecked ? '1px solid #16A34A' : '1px solid var(--color-border)',
+                            color: '#FFFFFF'
+                          }}
+                          className="w-5 h-5 rounded flex items-center justify-center shrink-0"
                         >
-                          {isChecked && <Check size={14} strokeWidth={3} />}
+                          {isChecked && <Check size={13} strokeWidth={3} />}
                         </div>
 
                         <div className="flex-1 min-w-0">
-                          <p className={`text-xs font-bold leading-tight m-0 ${isChecked ? 'text-emerald-950 dark:text-emerald-100' : 'text-slate-800 dark:text-slate-100'}`}>
+                          <p className="text-xs font-semibold leading-tight m-0 text-[var(--color-text)]">
                             {item.label}
                           </p>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug m-0 mt-0.5">
+                          <p className="text-[11px] text-[var(--color-text-muted)] leading-snug m-0 mt-0.5">
                             {item.desc}
                           </p>
-                          <span className="text-[10px] text-slate-400 font-mono block mt-0.5">
-                            Norma: {item.law}
+                          <span className="text-[10px] text-[var(--color-text-muted)] font-mono block mt-0.5">
+                            {item.law}
                           </span>
                         </div>
                       </div>
 
                       <span
-                        className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md shrink-0 ${
+                        className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded shrink-0"
+                        style={
                           isChecked
-                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200'
-                            : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300'
-                        }`}
+                            ? { background: 'rgba(22, 163, 74, 0.12)', color: '#16A34A' }
+                            : { background: 'var(--color-surface)', color: 'var(--color-text-muted)', border: '1px solid var(--color-border)' }
+                        }
                       >
                         {isChecked ? 'VERIFICADO' : 'PENDIENTE'}
                       </span>
@@ -600,19 +662,23 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
               </div>
             </div>
 
-            {/* ========================================================
-                BLOQUE 4: Personal Responsable y Firmas Digitales (Idéntico a ATS)
-               ======================================================== */}
-            <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 sm:p-7 border border-slate-200 dark:border-slate-700 shadow-sm space-y-5">
-              <div className="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-slate-700">
-                <div className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center flex-shrink-0">
-                  <Pencil size={22} />
+            {/* BLOQUE 4: Personal Responsable y Firmas Digitales */}
+            <div
+              className="rounded-lg p-5 sm:p-6 space-y-4"
+              style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+            >
+              <div className="flex items-center gap-3 pb-3" style={{ borderBottom: '1px solid var(--color-border)' }}>
+                <div
+                  className="w-9 h-9 rounded-md flex items-center justify-center flex-shrink-0"
+                  style={{ background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text-muted)' }}
+                >
+                  <Pencil size={18} />
                 </div>
                 <div>
-                  <h2 className="text-base font-extrabold text-slate-900 dark:text-white m-0">
+                  <h2 className="text-sm font-bold text-[var(--color-text)] m-0">
                     4. Firmas y Autorizaciones Digitales
                   </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 m-0 font-medium">
+                  <p className="text-xs text-[var(--color-text-muted)] m-0">
                     Habilitación de maniobras, selección de roles y firma digitalizada reglamentaria
                   </p>
                 </div>
@@ -621,7 +687,7 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
               {/* Nombres de los responsables */}
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  <label className="block text-[10px] font-mono font-bold mb-1.5 uppercase tracking-wider text-[var(--color-text-muted)]">
                     Operador / Maquinista
                   </label>
                   <input
@@ -629,12 +695,13 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
                     placeholder="Nombre del maquinista"
                     value={operatorName}
                     onChange={e => setOperatorName(e.target.value)}
-                    className="w-full text-xs font-semibold px-3 py-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl outline-none"
+                    style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                    className="w-full text-xs font-medium px-3 py-2.5 rounded-md outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  <label className="block text-[10px] font-mono font-bold mb-1.5 uppercase tracking-wider text-[var(--color-text-muted)]">
                     {professionalRole} *
                   </label>
                   <input
@@ -642,12 +709,13 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
                     placeholder="Nombre del especialista HyS"
                     value={competentPersonName}
                     onChange={e => setCompetentPersonName(e.target.value)}
-                    className="w-full text-xs font-semibold px-3 py-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl outline-none font-bold"
+                    style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                    className="w-full text-xs font-bold px-3 py-2.5 rounded-md outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  <label className="block text-[10px] font-mono font-bold mb-1.5 uppercase tracking-wider text-[var(--color-text-muted)]">
                     Supervisión / Capataz de Obra *
                   </label>
                   <input
@@ -655,12 +723,13 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
                     placeholder="Nombre del supervisor"
                     value={supervisorName}
                     onChange={e => setSupervisorName(e.target.value)}
-                    className="w-full text-xs font-semibold px-3 py-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl outline-none"
+                    style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                    className="w-full text-xs font-medium px-3 py-2.5 rounded-md outline-none"
                   />
                 </div>
 
                 <div className="md:col-span-3">
-                  <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  <label className="block text-[10px] font-mono font-bold mb-1.5 uppercase tracking-wider text-[var(--color-text-muted)]">
                     Observaciones Técnicas Adicionales
                   </label>
                   <textarea
@@ -668,14 +737,18 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
                     placeholder="Condiciones climáticas, proximidad de lluvias, vibraciones cercanas o turnos especiales..."
                     value={notes}
                     onChange={e => setNotes(e.target.value)}
-                    className="w-full text-xs px-3 py-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-xl outline-none"
+                    style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                    className="w-full text-xs px-3 py-2 rounded-md outline-none"
                   />
                 </div>
               </div>
 
-              {/* Switches para incluir firmas en el documento oficial (Idéntico a ATS) */}
-              <div className="no-print p-4 bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 rounded-2xl flex flex-col gap-3 items-center">
-                <span className="text-xs font-black uppercase text-slate-700 dark:text-slate-300 tracking-wider">
+              {/* Switches para incluir firmas */}
+              <div
+                className="no-print p-3.5 rounded-md flex flex-col gap-2.5 items-center"
+                style={{ background: 'var(--color-background)', border: '1px solid var(--color-border)' }}
+              >
+                <span className="text-[10px] font-mono font-bold uppercase text-[var(--color-text-muted)] tracking-wider">
                   INCLUIR FIRMAS EN EL PERMISO OFICIAL:
                 </span>
                 <div className="flex gap-2 flex-wrap justify-center">
@@ -690,11 +763,17 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
                         key={sig.id}
                         type="button"
                         onClick={() => setShowSignatures(prev => ({ ...prev, [sig.id]: !isChecked }))}
-                        className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                          isChecked
-                            ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
-                            : 'bg-white dark:bg-slate-800 text-slate-500 border-slate-300 dark:border-slate-700 opacity-60'
-                        }`}
+                        style={{
+                          padding: '6px 11px',
+                          minHeight: 'unset',
+                          background: isChecked ? '#F59E0B' : 'var(--color-surface)',
+                          color: isChecked ? '#0B0D10' : 'var(--color-text-muted)',
+                          border: isChecked ? '1px solid #D97706' : '1px solid var(--color-border)',
+                          borderRadius: '6px',
+                          boxShadow: 'none',
+                          marginBottom: 0
+                        }}
+                        className="text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                       >
                         {isChecked && <CheckCircle2 size={13} />}
                         <span>{sig.label}</span>
@@ -704,10 +783,10 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
                 </div>
               </div>
 
-              {/* Visualización oficial de firmas (Idéntico a ATS) */}
-              <div className="border border-slate-200 dark:border-slate-700 rounded-2xl p-4 bg-white dark:bg-slate-900/60 shadow-sm">
-                <div className="flex items-center justify-between mb-3 border-b border-slate-100 dark:border-slate-800 pb-2">
-                  <span className="text-xs font-black uppercase text-slate-500 tracking-wider">
+              {/* Visualización oficial de firmas */}
+              <div className="border border-slate-200 rounded-md p-4 bg-white">
+                <div className="flex items-center justify-between mb-3 border-b border-slate-100 pb-2">
+                  <span className="text-[10px] font-mono font-bold uppercase text-slate-500 tracking-wider">
                     Vista Previa Oficial de Firmas (Idéntico a Impresión):
                   </span>
                 </div>
@@ -739,8 +818,8 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
               </div>
 
               {/* Lienzos interactivos de firma táctil / mouse */}
-              <div className="pt-2">
-                <span className="block text-xs font-black uppercase tracking-wider mb-3 text-slate-700 dark:text-slate-300">
+              <div className="pt-1">
+                <span className="block text-[10px] font-mono font-bold uppercase tracking-wider mb-3 text-[var(--color-text-muted)]">
                   Lienzo de Firma Táctil / Digital en Pantalla:
                 </span>
 
@@ -772,58 +851,105 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
               </div>
             </div>
 
-            {/* ========================================================
-                BARRA DE BOTONES FINAL (Estilo Arco Eléctrico / Aptitudes)
-               ======================================================== */}
-            <div className="flex items-center justify-between flex-wrap gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
+            {/* BARRA DE BOTONES FINAL SOBRIA */}
+            <div
+              className="flex items-center justify-between flex-wrap gap-3 pt-4"
+              style={{ borderTop: '1px solid var(--color-border)' }}
+            >
               <button
                 type="button"
                 onClick={() => navigate('/excavations')}
-                className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs flex items-center gap-1.5 shadow-xs hover:border-slate-400 transition-colors cursor-pointer"
+                style={{
+                  padding: '9px 14px',
+                  minHeight: 'unset',
+                  background: 'var(--color-surface)',
+                  color: 'var(--color-text)',
+                  border: '1px solid var(--color-border)',
+                  borderRadius: '6px',
+                  boxShadow: 'none',
+                  marginBottom: 0
+                }}
+                className="font-semibold text-xs flex items-center gap-1.5 cursor-pointer"
               >
-                <ArrowLeft size={16} />
+                <ArrowLeft size={15} />
                 <span>Cancelar</span>
               </button>
 
-              <div className="flex items-center gap-2.5 flex-wrap">
-                {/* Botón Previa */}
+              <div className="flex items-center gap-2 flex-wrap">
                 <button
                   type="button"
                   onClick={() => setShowPreviewModal(true)}
-                  className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs flex items-center gap-2 shadow-md shadow-blue-600/20 transition-all cursor-pointer"
+                  style={{
+                    padding: '9px 14px',
+                    minHeight: 'unset',
+                    background: 'var(--color-surface)',
+                    color: 'var(--color-text)',
+                    border: '1px solid var(--color-border)',
+                    borderRadius: '6px',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                  className="font-semibold text-xs flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Eye size={16} />
+                  <Eye size={15} />
                   <span>Previsualizar A4</span>
                 </button>
 
-                {/* Botón Imprimir */}
                 <button
                   type="button"
                   onClick={handleDirectPrint}
                   disabled={isPrinting}
-                  className="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-black text-xs flex items-center gap-2 shadow-md shadow-amber-600/20 transition-all cursor-pointer"
+                  style={{
+                    padding: '9px 14px',
+                    minHeight: 'unset',
+                    background: 'var(--color-surface)',
+                    color: 'var(--color-text)',
+                    border: '1px solid var(--color-border)',
+                    borderRadius: '6px',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                  className="font-semibold text-xs flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Printer size={16} />
+                  <Printer size={15} />
                   <span>Imprimir Permiso</span>
                 </button>
 
-                {/* Botón Compartir */}
                 <button
                   type="button"
                   onClick={() => setShowShareModal(true)}
-                  className="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-800 text-white font-black text-xs flex items-center gap-2 shadow-md transition-all cursor-pointer"
+                  style={{
+                    padding: '9px 14px',
+                    minHeight: 'unset',
+                    background: 'var(--color-surface)',
+                    color: 'var(--color-text)',
+                    border: '1px solid var(--color-border)',
+                    borderRadius: '6px',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                  className="font-semibold text-xs flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Share2 size={16} />
+                  <Share2 size={15} />
                   <span>Compartir</span>
                 </button>
 
-                {/* Botón Guardar Permiso */}
                 <button
                   type="button"
                   onClick={handleSave}
-                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs flex items-center gap-2 shadow-md shadow-emerald-600/20 transition-all cursor-pointer active:scale-95"
+                  style={{
+                    padding: '9px 18px',
+                    minHeight: 'unset',
+                    background: '#F59E0B',
+                    color: '#0B0D10',
+                    border: '1px solid #D97706',
+                    borderRadius: '6px',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                  className="font-bold text-xs flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Save size={16} />
+                  <Save size={15} />
                   <span>Guardar Permiso</span>
                 </button>
               </div>
@@ -834,45 +960,79 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
 
       {/* Modal de Previsualización A4 en Vivo */}
       {showPreviewModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in">
-          <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-700/80 bg-slate-800/90 select-none shrink-0">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-amber-500/20 text-amber-400 rounded-xl">
-                  <Pickaxe size={20} />
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4"
+          style={{ backgroundColor: 'rgba(11, 13, 16, 0.76)' }}
+        >
+          <div
+            className="relative w-full max-w-[960px] h-[92vh] flex flex-col rounded-lg overflow-hidden"
+            style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+          >
+            <div
+              className="flex items-center justify-between px-4 sm:px-5 py-3 select-none shrink-0 gap-2"
+              style={{ borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface)' }}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div
+                  className="p-2 rounded-md shrink-0"
+                  style={{ background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                >
+                  <Pickaxe size={18} />
                 </div>
-                <div>
-                  <h2 className="text-base sm:text-lg font-bold text-white leading-tight">
+                <div className="min-w-0">
+                  <h2 className="text-sm sm:text-base font-bold leading-tight truncate m-0 text-[var(--color-text)]">
                     Vista Previa del Permiso de Excavación y Zanjas
                   </h2>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-[var(--color-text-muted)] truncate m-0">
                     Formato A4 oficial idéntico al documento final impreso (Dec. 911/96)
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 <button
+                  type="button"
                   onClick={() => {
                     setShowPreviewModal(false);
                     handleDirectPrint();
                   }}
-                  className="flex items-center gap-2 px-4 py-2 text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-xl shadow-lg shadow-amber-500/20 transition-all cursor-pointer"
+                  style={{
+                    padding: '8px 14px',
+                    minHeight: 'unset',
+                    background: '#F59E0B',
+                    color: '#0B0D10',
+                    border: '1px solid #D97706',
+                    borderRadius: '6px',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                  className="flex items-center gap-1.5 text-xs font-bold cursor-pointer"
                 >
-                  <Printer size={16} /> Imprimir / PDF
+                  <Printer size={15} /> Imprimir / PDF
                 </button>
                 <button
+                  type="button"
                   onClick={() => setShowPreviewModal(false)}
-                  className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer"
+                  style={{
+                    padding: 0,
+                    minHeight: 'unset',
+                    background: 'var(--color-background)',
+                    color: 'var(--color-text)',
+                    border: '1px solid var(--color-border)',
+                    borderRadius: '6px',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                  className="w-8 h-8 flex items-center justify-center cursor-pointer"
                   title="Cerrar vista previa"
                 >
-                  <X size={20} />
+                  <X size={16} />
                 </button>
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 sm:p-8 bg-slate-950/70 flex justify-center">
-              <div className="w-full max-w-[210mm] bg-white rounded-lg shadow-2xl overflow-hidden border border-slate-300">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-200 dark:bg-slate-950 flex justify-center">
+              <div className="w-full max-w-[210mm] bg-white rounded-md overflow-hidden border border-slate-300">
                 <ExcavationPdf data={pdfPayload} customId="preview-pdf-excavation" />
               </div>
             </div>
@@ -891,7 +1051,7 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
         open={showShareModal}
         onClose={() => setShowShareModal(false)}
         title={`Permiso Excavación - ${permitNumber}`}
-        text={`📋 Permiso Oficial de Excavaciones y Zanjas\n📌 N°: ${permitNumber}\n📍 Ubicación: ${location}\n📏 Profundidad: ${depthMeters} m\n📅 Fecha: ${date}`}
+        text={`Permiso Oficial de Excavaciones y Zanjas\nN°: ${permitNumber}\nUbicación: ${location}\nProfundidad: ${depthMeters} m\nFecha: ${date}`}
         rawMessage={`Permiso de Excavaciones y Zanjas ${permitNumber} - Ubicación: ${location} - Profundidad: ${depthMeters} m`}
         elementIdToPrint="pdf-sheet-excavation"
         fileName={`Permiso_Excavacion_${permitNumber}.pdf`}

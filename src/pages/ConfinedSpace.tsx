@@ -15,9 +15,7 @@ import {
 import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
 import ShareModal from '../components/ShareModal';
 import ConfinedSpacePdf from '../components/ConfinedSpacePdf';
-import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
-import Breadcrumbs from '../components/Breadcrumbs';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
 import AnimatedPage from '../components/AnimatedPage';
 import { DataTable } from '../components/DataTable';
 import ConfirmModal from '../components/ConfirmModal';
@@ -40,60 +38,61 @@ const ATMOSPHERIC_LIMITS = {
 
 // Tipos de espacios confinados
 const CONFINED_SPACE_TYPES = [
-{ id: 'tank', name: 'Tanque', icon: '🛢️' },
-{ id: 'vessel', name: 'Recipiente', icon: '📦' },
-{ id: 'silo', name: 'Silo', icon: '🏭' },
-{ id: 'pit', name: 'Fosa', icon: '⬇️' },
-{ id: 'tunnel', name: 'Túnel', icon: '🚇' },
-{ id: 'sewer', name: 'Alcantarilla', icon: '🕳️' },
-{ id: 'manhole', name: 'Boca de Visita', icon: '⭕' },
-{ id: 'other', name: 'Otro', icon: '📍' }];
+  { id: 'tank', name: 'Tanque' },
+  { id: 'vessel', name: 'Recipiente' },
+  { id: 'silo', name: 'Silo' },
+  { id: 'pit', name: 'Fosa' },
+  { id: 'tunnel', name: 'Túnel' },
+  { id: 'sewer', name: 'Alcantarilla' },
+  { id: 'manhole', name: 'Boca de Visita' },
+  { id: 'other', name: 'Otro' }
+];
 
-
-// Roles en espacio confinado (OSHA)
+// Roles en espacio confinado (Res. SRT 953/10)
 const ROLES = [
-{ id: 'entrant', name: 'Entrante', icon: '👤', color: '#3b82f6' },
-{ id: 'attendant', name: 'Vigía', icon: '👁️', color: '#f59e0b' },
-{ id: 'supervisor', name: 'Supervisor', icon: '👔', color: '#16a34a' },
-{ id: 'rescue', name: 'Rescate', icon: '🚑', color: '#dc2626' }];
-
+  { id: 'entrant', name: 'Entrante', color: '#475569' },
+  { id: 'attendant', name: 'Vigía', color: '#D97706' },
+  { id: 'supervisor', name: 'Supervisor', color: '#16A34A' },
+  { id: 'rescue', name: 'Rescate', color: '#DC2626' }
+];
 
 // Equipamiento requerido
 const EQUIPMENT_CHECKLIST = [
-{ id: 'gas_detector', name: 'Detector de Gases', icon: '💨', required: true },
-{ id: 'harness', name: 'Arnés de Seguridad', icon: '🦺', required: true },
-{ id: 'tripod', name: 'Trípode con Malacate', icon: '🏗️', required: true },
-{ id: 'ventilator', name: 'Ventilador', icon: '💨', required: false },
-{ id: 'radio', name: 'Radio Comunicación', icon: '📻', required: true },
-{ id: 'light', name: 'Iluminación', icon: '💡', required: true },
-{ id: 'scba', name: 'ERA (SCBA)', icon: '😷', required: false },
-{ id: 'first_aid', name: 'Botiquín Primeros Auxilios', icon: '🏥', required: true },
-{ id: 'fire_extinguisher', name: 'Extintor', icon: '🧯', required: true },
-{ id: 'barrier', name: 'Barreras/Señalización', icon: '🚧', required: true }];
-
+  { id: 'gas_detector', name: 'Detector de Gases', required: true },
+  { id: 'harness', name: 'Arnés de Seguridad', required: true },
+  { id: 'tripod', name: 'Trípode con Malacate', required: true },
+  { id: 'ventilator', name: 'Ventilador', required: false },
+  { id: 'radio', name: 'Radio Comunicación', required: true },
+  { id: 'light', name: 'Iluminación', required: true },
+  { id: 'scba', name: 'ERA (SCBA)', required: false },
+  { id: 'first_aid', name: 'Botiquín Primeros Auxilios', required: true },
+  { id: 'fire_extinguisher', name: 'Extintor', required: true },
+  { id: 'barrier', name: 'Barreras/Señalización', required: true }
+];
 
 // Estados del permiso
 const PERMIT_STATUS = {
-  draft: { label: 'BORRADOR', color: '#6b7280', bg: '#f3f4f6' },
-  pending: { label: 'PENDIENTE', color: '#f59e0b', bg: '#fffbeb' },
-  active: { label: 'ACTIVO', color: '#16a34a', bg: '#f0fdf4' },
-  suspended: { label: 'SUSPENDIDO', color: '#dc2626', bg: '#fef2f2' },
-  completed: { label: 'COMPLETADO', color: '#3b82f6', bg: '#eff6ff' },
-  expired: { label: 'EXPIRADO', color: '#9ca3af', bg: '#f9fafb' }
+  draft: { label: 'BORRADOR', color: '#64748B', bg: 'rgba(100, 116, 139, 0.12)' },
+  pending: { label: 'PENDIENTE', color: '#D97706', bg: 'rgba(245, 158, 11, 0.12)' },
+  active: { label: 'ACTIVO', color: '#16A34A', bg: 'rgba(22, 163, 74, 0.12)' },
+  suspended: { label: 'SUSPENDIDO', color: '#DC2626', bg: 'rgba(220, 38, 38, 0.12)' },
+  completed: { label: 'COMPLETADO', color: '#475569', bg: 'rgba(71, 85, 105, 0.12)' },
+  expired: { label: 'EXPIRADO', color: '#64748B', bg: 'rgba(100, 116, 139, 0.12)' }
 };
 
-// Hazards potenciales
+// Peligros potenciales
 const POTENTIAL_HAZARDS = [
-{ id: 'atmospheric', name: 'Atmosférico Peligroso', icon: '💨' },
-{ id: 'engulfment', name: 'Atrapamiento', icon: '🌊' },
-{ id: 'configuration', name: 'Configuración', icon: '📐' },
-{ id: 'electrical', name: 'Eléctrico', icon: '⚡' },
-{ id: 'mechanical', name: 'Mecánico', icon: '🔧' },
-{ id: 'thermal', name: 'Térmico', icon: '🔥' },
-{ id: 'noise', name: 'Ruido', icon: '🔊' },
-{ id: 'fall', name: 'Caída', icon: '⬇️' },
-{ id: 'chemical', name: 'Químico', icon: '🧪' },
-{ id: 'biological', name: 'Biológico', icon: '🦠' }];
+  { id: 'atmospheric', name: 'Atmosférico Peligroso' },
+  { id: 'engulfment', name: 'Atrapamiento' },
+  { id: 'configuration', name: 'Configuración' },
+  { id: 'electrical', name: 'Eléctrico' },
+  { id: 'mechanical', name: 'Mecánico' },
+  { id: 'thermal', name: 'Térmico' },
+  { id: 'noise', name: 'Ruido' },
+  { id: 'fall', name: 'Caída' },
+  { id: 'chemical', name: 'Químico' },
+  { id: 'biological', name: 'Biológico' }
+];
 
 
 export default function ConfinedSpace(): React.ReactElement | null {
@@ -163,16 +162,17 @@ export default function ConfinedSpace(): React.ReactElement | null {
 
   // --- Pre-Entry Checklist State ---
   const PRE_ENTRY_ITEMS = [
-  { id: 'pe1', emoji: '💨', label: 'Atmósfera verificada (O₂, LEL, CO, H₂S)', critical: true },
-  { id: 'pe2', emoji: '🦺', label: 'Arnés de seguridad y malacate listos', critical: true },
-  { id: 'pe3', emoji: '📻', label: 'Comunicación de radio establecida', critical: true },
-  { id: 'pe4', emoji: '👁️', label: 'Vigía asignado y en posición', critical: true },
-  { id: 'pe5', emoji: '🚨', label: 'Plan de rescate definido y conocido', critical: true },
-  { id: 'pe6', emoji: '💡', label: 'Iluminación adecuada instalada', critical: false },
-  { id: 'pe7', emoji: '💨', label: 'Ventilación forzada activa (si aplica)', critical: false },
-  { id: 'pe8', emoji: '🧯', label: 'Extintor a la vista y operativo', critical: false },
-  { id: 'pe9', emoji: '🚧', label: 'Zona delimitada y señalizada', critical: false },
-  { id: 'pe10', emoji: '📋', label: 'Permiso de trabajo vigente y firmado', critical: true }];
+    { id: 'pe1', label: 'Atmósfera verificada (O₂, LEL, CO, H₂S)', critical: true },
+    { id: 'pe2', label: 'Arnés de seguridad y malacate listos', critical: true },
+    { id: 'pe3', label: 'Comunicación de radio establecida', critical: true },
+    { id: 'pe4', label: 'Vigía asignado y en posición', critical: true },
+    { id: 'pe5', label: 'Plan de rescate definido y conocido', critical: true },
+    { id: 'pe6', label: 'Iluminación adecuada instalada', critical: false },
+    { id: 'pe7', label: 'Ventilación forzada activa (si aplica)', critical: false },
+    { id: 'pe8', label: 'Extintor a la vista y operativo', critical: false },
+    { id: 'pe9', label: 'Zona delimitada y señalizada', critical: false },
+    { id: 'pe10', label: 'Permiso de trabajo vigente y firmado', critical: true }
+  ];
 
   const [preEntryChecks, setPreEntryChecks] = useState<Record<string, boolean>>(
     Object.fromEntries(PRE_ENTRY_ITEMS.map((i) => [i.id, false]))
@@ -181,8 +181,8 @@ export default function ConfinedSpace(): React.ReactElement | null {
   const criticalItems = PRE_ENTRY_ITEMS.filter((i) => i.critical);
   const allCriticalDone = criticalItems.every((i) => preEntryChecks[i.id]);
   const preEntryPct = Math.round(preEntryDone / PRE_ENTRY_ITEMS.length * 100);
-  const semaphoreColor = allCriticalDone && preEntryPct === 100 ? '#10b981' : allCriticalDone ? '#f59e0b' : '#ef4444';
-  const semaphoreLabel = allCriticalDone && preEntryPct === 100 ? '✅ AUTORIZADO PARA INGRESAR' : allCriticalDone ? '⚠️ INCOMPLETO — Verificar items opcionales' : '🚫 ENTRADA PROHIBIDA — Items críticos pendientes';
+  const semaphoreColor = allCriticalDone && preEntryPct === 100 ? '#16A34A' : allCriticalDone ? '#D97706' : '#DC2626';
+  const semaphoreLabel = allCriticalDone && preEntryPct === 100 ? 'AUTORIZADO PARA INGRESAR' : allCriticalDone ? 'INCOMPLETO — Verificar ítems recomendados' : 'ENTRADA PROHIBIDA — Ítems críticos pendientes';
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -409,12 +409,11 @@ export default function ConfinedSpace(): React.ReactElement | null {
         const stType = CONFINED_SPACE_TYPES.find((t) => t.id === item.spaceType);
         return (
           <div className="flex flex-col">
-            <span className="font-black text-[13px] text-slate-900 dark:text-white">
-              {stType ? `${stType.icon} ` : '🕳️ '}
+            <span className="font-bold text-[13px] text-[var(--color-text)]">
               {item.spaceName || 'Sin Nombre'}
             </span>
-            <span className="font-semibold text-[11px] text-slate-500 dark:text-slate-400">
-              📍 {item.location || 'Sin ubicación'} {item.team?.attendant ? `· Vigía: ${item.team.attendant}` : ''}
+            <span className="font-medium text-[11px] text-[var(--color-text-muted)]">
+              {stType ? `${stType.name} · ` : ''}{item.location || 'Sin ubicación'}{item.team?.attendant ? ` · Vigía: ${item.team.attendant}` : ''}
             </span>
           </div>
         );
@@ -428,10 +427,10 @@ export default function ConfinedSpace(): React.ReactElement | null {
         const safe = item.isSafeToEnter !== false && item.atmosphericStatus !== 'danger';
         return (
           <div className="flex flex-col gap-0.5">
-            <span className={`text-[11px] font-black ${safe ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
-              {safe ? '✓ Atmósfera Segura' : '✗ Alerta de Gases'}
+            <span className="text-[11px] font-bold" style={{ color: safe ? '#16A34A' : '#DC2626' }}>
+              {safe ? 'Atmósfera Segura' : 'Alerta de Gases'}
             </span>
-            <span className="text-[10px] font-mono font-bold text-slate-500">
+            <span className="text-[10px] font-mono text-[var(--color-text-muted)]">
               O₂:{g.o2 || '-'}% · LEL:{g.lel || '-'}% · CO:{g.co || '-'}
             </span>
           </div>
@@ -442,7 +441,7 @@ export default function ConfinedSpace(): React.ReactElement | null {
       header: 'Fecha',
       accessor: 'createdAt',
       render: (item: any) => (
-        <span className="font-extrabold text-xs text-slate-800 dark:text-slate-200">
+        <span className="font-mono font-semibold text-xs text-[var(--color-text)]">
           {item.createdAt ? new Date(item.createdAt).toLocaleDateString('es-AR') : '—'}
         </span>
       ),
@@ -458,10 +457,11 @@ export default function ConfinedSpace(): React.ReactElement | null {
               backgroundColor: st.bg,
               color: st.color,
               border: `1px solid ${st.color}40`,
-              padding: '4px 10px',
-              borderRadius: '9999px',
-              fontSize: '11px',
-              fontWeight: '900',
+              padding: '3px 8px',
+              borderRadius: '4px',
+              fontSize: '10px',
+              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+              fontWeight: 700,
               display: 'inline-block',
             }}
           >
@@ -474,74 +474,155 @@ export default function ConfinedSpace(): React.ReactElement | null {
       header: 'Acciones',
       accessor: 'id',
       render: (item: any) => (
-        <div className="flex items-center gap-1.5 flex-wrap">
+        <div className="flex items-center gap-1 flex-nowrap">
           {isPermitAlert(item) && (
             <button
+              type="button"
               onClick={() => createCapaForPermit(item)}
               title="Generar CAPA por desvío crítico"
-              style={{ padding: '4px 8px', minHeight: 'unset' }}
-              className="rounded-md bg-rose-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+              style={{
+                padding: '5px 7px',
+                minHeight: 'unset',
+                background: 'rgba(220, 38, 38, 0.08)',
+                color: '#DC2626',
+                border: '1px solid rgba(220, 38, 38, 0.3)',
+                borderRadius: '5px',
+                boxShadow: 'none',
+                marginBottom: 0
+              }}
+              className="text-[10px] font-mono font-bold cursor-pointer inline-flex items-center gap-1"
             >
-              <ShieldAlert size={12} /> CAPA
+              <ShieldAlert size={13} /> CAPA
             </button>
           )}
           <button
+            type="button"
             onClick={() => {
               setCurrentPermitForReading(item);
               setShowAtmosphericModal(true);
             }}
             title="Registrar lectura de gases"
-            style={{ padding: '4px 8px', minHeight: 'unset' }}
-            className="rounded-md bg-indigo-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+            style={{
+              padding: '5px',
+              minHeight: 'unset',
+              background: 'var(--color-background)',
+              color: 'var(--color-text)',
+              border: '1px solid var(--color-border)',
+              borderRadius: '5px',
+              boxShadow: 'none',
+              marginBottom: 0
+            }}
+            className="cursor-pointer inline-flex items-center justify-center"
           >
-            <Activity size={12} /> Gases
+            <Activity size={14} />
           </button>
           <button
+            type="button"
             onClick={() => handlePreview(item)}
             title="Vista Previa A4"
-            style={{ padding: '4px 8px', minHeight: 'unset' }}
-            className="rounded-md bg-sky-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+            style={{
+              padding: '5px',
+              minHeight: 'unset',
+              background: 'var(--color-background)',
+              color: 'var(--color-text)',
+              border: '1px solid var(--color-border)',
+              borderRadius: '5px',
+              boxShadow: 'none',
+              marginBottom: 0
+            }}
+            className="cursor-pointer inline-flex items-center justify-center"
           >
-            <Eye size={12} /> Previa
+            <Eye size={14} />
           </button>
           <button
+            type="button"
             onClick={() => handleDirectPrint(item)}
-            title="Imprimir PDF Directo"
-            style={{ padding: '4px 8px', minHeight: 'unset' }}
-            className="rounded-md bg-teal-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+            title="Imprimir / PDF"
+            style={{
+              padding: '5px',
+              minHeight: 'unset',
+              background: 'var(--color-background)',
+              color: 'var(--color-text)',
+              border: '1px solid var(--color-border)',
+              borderRadius: '5px',
+              boxShadow: 'none',
+              marginBottom: 0
+            }}
+            className="cursor-pointer inline-flex items-center justify-center"
           >
-            <Printer size={12} /> PDF
+            <Printer size={14} />
           </button>
           <button
+            type="button"
             onClick={() => navigate('/confined-space/new', { state: { editData: item } })}
-            style={{ padding: '4px 8px', minHeight: 'unset' }}
-            className="rounded-md bg-amber-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+            title="Editar permiso"
+            style={{
+              padding: '5px',
+              minHeight: 'unset',
+              background: 'var(--color-background)',
+              color: 'var(--color-text)',
+              border: '1px solid var(--color-border)',
+              borderRadius: '5px',
+              boxShadow: 'none',
+              marginBottom: 0
+            }}
+            className="cursor-pointer inline-flex items-center justify-center"
           >
-            <Edit3 size={12} /> Editar
+            <Edit3 size={14} />
           </button>
           <button
+            type="button"
             onClick={() => clonePermit(item)}
             title="Clonar para nuevo turno"
-            style={{ padding: '4px 8px', minHeight: 'unset' }}
-            className="rounded-md bg-blue-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+            style={{
+              padding: '5px',
+              minHeight: 'unset',
+              background: 'var(--color-background)',
+              color: 'var(--color-text)',
+              border: '1px solid var(--color-border)',
+              borderRadius: '5px',
+              boxShadow: 'none',
+              marginBottom: 0
+            }}
+            className="cursor-pointer inline-flex items-center justify-center"
           >
-            <Copy size={12} />
+            <Copy size={14} />
           </button>
           <button
+            type="button"
             onClick={() => requirePro(() => setShareItem(item))}
             title="Compartir PDF"
-            style={{ padding: '4px 8px', minHeight: 'unset' }}
-            className="rounded-md bg-emerald-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+            style={{
+              padding: '5px',
+              minHeight: 'unset',
+              background: 'var(--color-background)',
+              color: 'var(--color-text)',
+              border: '1px solid var(--color-border)',
+              borderRadius: '5px',
+              boxShadow: 'none',
+              marginBottom: 0
+            }}
+            className="cursor-pointer inline-flex items-center justify-center"
           >
-            <Share2 size={12} />
+            <Share2 size={14} />
           </button>
           <button
+            type="button"
             onClick={() => deletePermit(item.id)}
             title="Eliminar"
-            style={{ padding: '4px 8px', minHeight: 'unset' }}
-            className="rounded-md bg-red-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+            style={{
+              padding: '5px',
+              minHeight: 'unset',
+              background: 'var(--color-background)',
+              color: '#DC2626',
+              border: '1px solid var(--color-border)',
+              borderRadius: '5px',
+              boxShadow: 'none',
+              marginBottom: 0
+            }}
+            className="cursor-pointer inline-flex items-center justify-center"
           >
-            <Trash2 size={12} />
+            <Trash2 size={14} />
           </button>
         </div>
       ),
@@ -604,22 +685,34 @@ export default function ConfinedSpace(): React.ReactElement | null {
 
   return (
     <AnimatedPage>
-      <div className="container pb-[6rem] min-h-[100vh] flex flex-col pt-4">
-      {/* Modal de Previsualización A4 Realista */}
+      <div className="container pb-[5.5rem] min-h-[100vh] flex flex-col" style={{ paddingTop: '6.25rem' }}>
+      {/* Modal de Previsualización A4 */}
       {previewItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in">
-          <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-700/80 bg-slate-800/90 select-none">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-emerald-500/20 text-emerald-400 rounded-xl">
-                  <FileText size={20} />
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4"
+          style={{ backgroundColor: 'rgba(11, 13, 16, 0.76)' }}
+        >
+          <div
+            className="relative w-full max-w-[960px] h-[92vh] flex flex-col rounded-lg overflow-hidden"
+            style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+          >
+            <div
+              className="flex items-center justify-between px-4 sm:px-5 py-3 select-none gap-2"
+              style={{ borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface)' }}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div
+                  className="p-2 rounded-md shrink-0"
+                  style={{ background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                >
+                  <FileText size={18} />
                 </div>
-                <div>
-                  <h2 className="text-base sm:text-lg font-bold text-white leading-tight">
-                    Vista Previa A4 • Permiso en Espacio Confinado PTSEC
+                <div className="min-w-0">
+                  <h2 className="text-sm sm:text-base font-bold leading-tight truncate m-0" style={{ color: 'var(--color-text)' }}>
+                    Vista Previa A4 · Permiso en Espacio Confinado PTSEC
                   </h2>
-                  <p className="text-xs text-slate-400">
-                    {previewItem.spaceName || 'Recinto'} • {previewItem.location || 'Planta'} • Res. SRT 953/10
+                  <p className="text-xs truncate m-0" style={{ color: 'var(--color-text-muted)' }}>
+                    {previewItem.spaceName || 'Recinto'} · {previewItem.location || 'Planta'} · Res. SRT 953/10
                   </p>
                 </div>
               </div>
@@ -628,10 +721,19 @@ export default function ConfinedSpace(): React.ReactElement | null {
                 <button
                   onClick={() => handleDownloadPreviewPdf(previewItem)}
                   disabled={isDownloadingPdf}
-                  style={{ padding: '8px 12px', minHeight: 'unset' }}
-                  className="flex items-center gap-2 text-xs font-bold text-white bg-sky-600 hover:bg-sky-500 disabled:opacity-60 rounded-xl shadow-lg transition-all cursor-pointer"
+                  style={{
+                    padding: '8px 12px',
+                    minHeight: 'unset',
+                    background: 'var(--color-background)',
+                    color: 'var(--color-text)',
+                    border: '1px solid var(--color-border)',
+                    borderRadius: '6px',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                  className="flex items-center gap-1.5 text-xs font-semibold disabled:opacity-60 cursor-pointer"
                 >
-                  <Download size={16} /> <span className="hidden sm:inline">{isDownloadingPdf ? 'Generando...' : 'Descargar'}</span>
+                  <Download size={15} /> <span className="hidden sm:inline">{isDownloadingPdf ? 'Generando...' : 'Descargar'}</span>
                 </button>
                 <button
                   onClick={() =>
@@ -643,24 +745,42 @@ export default function ConfinedSpace(): React.ReactElement | null {
                       )
                     )
                   }
-                  style={{ padding: '8px 14px', minHeight: 'unset' }}
-                  className="flex items-center gap-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-xl shadow-lg transition-all cursor-pointer"
+                  style={{
+                    padding: '8px 14px',
+                    minHeight: 'unset',
+                    background: '#F59E0B',
+                    color: '#0B0D10',
+                    border: '1px solid #D97706',
+                    borderRadius: '6px',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                  className="flex items-center gap-1.5 text-xs font-bold cursor-pointer"
                 >
-                  <Printer size={16} /> <span className="hidden sm:inline">Imprimir / PDF</span>
+                  <Printer size={15} /> <span className="hidden sm:inline">Imprimir / PDF</span>
                 </button>
                 <button
                   onClick={() => setPreviewItem(null)}
-                  style={{ padding: 0, minHeight: 'unset' }}
-                  className="w-9 h-9 flex items-center justify-center text-slate-300 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer"
+                  style={{
+                    padding: 0,
+                    minHeight: 'unset',
+                    background: 'var(--color-background)',
+                    color: 'var(--color-text)',
+                    border: '1px solid var(--color-border)',
+                    borderRadius: '6px',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                  className="w-8 h-8 flex items-center justify-center cursor-pointer"
                   title="Cerrar vista previa"
                 >
-                  <XCircle size={20} />
+                  <XCircle size={18} />
                 </button>
               </div>
             </div>
 
-            <div className="flex-1 overflow-auto p-3 sm:p-6 bg-slate-950/70">
-              <div className="w-fit min-w-[210mm] mx-auto bg-white rounded-lg shadow-2xl overflow-hidden border border-slate-300">
+            <div className="flex-1 overflow-auto p-3 sm:p-6 bg-slate-200 dark:bg-slate-950">
+              <div className="w-fit min-w-[210mm] mx-auto bg-white rounded-md overflow-hidden border border-slate-300">
                 <ConfinedSpacePdf
                   data={previewItem}
                   customId="confined-space-table-preview"
@@ -668,11 +788,24 @@ export default function ConfinedSpace(): React.ReactElement | null {
               </div>
             </div>
 
-            <div className="px-6 py-3 border-t border-slate-700/80 bg-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-              <span>Resolución SRT 953/10 & Res. 295/03 • Renglones y párrafos preservados</span>
+            <div
+              className="px-4 sm:px-5 py-2.5 flex items-center justify-between text-xs"
+              style={{ borderTop: '1px solid var(--color-border)', color: 'var(--color-text-muted)' }}
+            >
+              <span>Resolución SRT 953/10 &amp; Res. 295/03 · Formato A4</span>
               <button
                 onClick={() => setPreviewItem(null)}
-                className="px-3 py-1.5 text-slate-300 hover:text-white hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
+                style={{
+                  padding: '6px 12px',
+                  minHeight: 'unset',
+                  background: 'var(--color-background)',
+                  color: 'var(--color-text)',
+                  border: '1px solid var(--color-border)',
+                  borderRadius: '6px',
+                  boxShadow: 'none',
+                  marginBottom: 0
+                }}
+                className="text-xs font-semibold cursor-pointer"
               >
                 Cerrar
               </button>
@@ -695,8 +828,8 @@ export default function ConfinedSpace(): React.ReactElement | null {
         open={!!shareItem}
         onClose={() => setShareItem(null)}
         title={`Espacio Confinado - ${shareItem?.spaceName || ''}`}
-        text={shareItem ? `🕳️ Permiso Ingreso Espacio Confinado\n🆔 Espacio: ${shareItem.spaceName}\n📍 Ubicación: ${shareItem.location}\n📅 Fecha: ${new Date(shareItem.createdAt).toLocaleDateString('es-AR')}` : ''}
-        rawMessage={shareItem ? `🕳️ Permiso Ingreso Espacio Confinado\n🆔 Espacio: ${shareItem.spaceName}\n📍 Ubicación: ${shareItem.location}\n📅 Fecha: ${new Date(shareItem.createdAt).toLocaleDateString('es-AR')}` : ''}
+        text={shareItem ? `Permiso Ingreso Espacio Confinado\nEspacio: ${shareItem.spaceName}\nUbicación: ${shareItem.location}\nFecha: ${new Date(shareItem.createdAt).toLocaleDateString('es-AR')}` : ''}
+        rawMessage={shareItem ? `Permiso Ingreso Espacio Confinado\nEspacio: ${shareItem.spaceName}\nUbicación: ${shareItem.location}\nFecha: ${new Date(shareItem.createdAt).toLocaleDateString('es-AR')}` : ''}
         elementIdToPrint="pdf-content-confined"
         fileName={`Espacio_Confinado_${shareItem?.spaceName || 'Sin_Nombre'}.pdf`}
       />
@@ -705,127 +838,153 @@ export default function ConfinedSpace(): React.ReactElement | null {
         {shareItem && <ConfinedSpacePdf data={shareItem} customId="pdf-content-confined" />}
       </div>
 
-      <PremiumHeader
+      <ModuleHeader
+        breadcrumbs={[
+          { label: 'Inicio', to: '/' },
+          { label: 'Espacios Confinados' }
+        ]}
         title="Espacios Confinados"
-        subtitle="Res. S.R.T. N° 953/10 & Res. 295/03 • Permisos PTSEC, monitoreo atmosférico y rescate"
-        icon={<Tent size={36} color="#ffffff" />}
-        logoSrc="/logos/espacios-confinados.png"
+        subtitle="Res. S.R.T. N° 953/10 & Res. 295/03 · Permisos PTSEC, monitoreo atmosférico y rescate"
+        action={
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              navigate('/confined-space/new');
+            }}
+            style={{
+              background: '#F59E0B',
+              color: '#0B0D10',
+              border: '1px solid #D97706',
+              padding: '9px 16px',
+              borderRadius: '8px',
+              fontSize: '0.82rem',
+              fontWeight: 700,
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '6px',
+              cursor: 'pointer',
+              boxShadow: 'none',
+              marginBottom: 0,
+              whiteSpace: 'nowrap'
+            }}
+          >
+            <Plus size={16} /> Nuevo Permiso PTSEC
+          </button>
+        }
       />
 
-      {/* Top Summary Cards (KPIs) — Estilo Aptitudes Médicas */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mt-6">
-        <div
-          onClick={() => {
-            setActiveTab('permits');
-            setFilterStatus('all');
-          }}
-          className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-            activeTab === 'permits' && filterStatus === 'all'
-              ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-500 shadow-md'
-              : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-blue-400'
-          }`}
-        >
-          <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Total</span>
-            <Tent size={18} />
-          </div>
-          <div className="text-2xl font-black text-slate-900 dark:text-white">{stats.total}</div>
-          <span className="text-[11px] text-slate-500">Permisos cargados</span>
-        </div>
-
-        <div
-          onClick={() => {
-            setActiveTab('permits');
-            setFilterStatus('active');
-          }}
-          className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-            activeTab === 'permits' && filterStatus === 'active'
-              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 shadow-md'
-              : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-emerald-400'
-          }`}
-        >
-          <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Activos</span>
-            <CheckCircle2 size={18} />
-          </div>
-          <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{stats.active}</div>
-          <span className="text-[11px] text-slate-500">Ingreso habilitado</span>
-        </div>
-
-        <div
-          onClick={() => {
-            setActiveTab('permits');
-            setFilterStatus('pending');
-          }}
-          className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-            activeTab === 'permits' && filterStatus === 'pending'
-              ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 shadow-md'
-              : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-amber-400'
-          }`}
-        >
-          <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Pendientes</span>
-            <Clock size={18} />
-          </div>
-          <div className="text-2xl font-black text-amber-600 dark:text-amber-400">{stats.pending}</div>
-          <span className="text-[11px] text-slate-500">Por autorizar</span>
-        </div>
-
-        <div
-          onClick={() => {
-            setActiveTab('permits');
-            setFilterStatus('completed');
-          }}
-          className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-            activeTab === 'permits' && filterStatus === 'completed'
-              ? 'bg-purple-50 dark:bg-purple-950/40 border-purple-500 shadow-md'
-              : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-purple-400'
-          }`}
-        >
-          <div className="flex items-center justify-between text-purple-600 dark:text-purple-400 mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Completados</span>
-            <CheckSquare size={18} />
-          </div>
-          <div className="text-2xl font-black text-purple-600 dark:text-purple-400">{stats.completed}</div>
-          <span className="text-[11px] text-slate-500">Jornadas cerradas</span>
-        </div>
-
-        <div
-          onClick={() => {
-            setActiveTab('permits');
-            setFilterStatus('alert');
-          }}
-          className={`col-span-2 md:col-span-1 p-4 rounded-2xl border transition-all cursor-pointer ${
-            activeTab === 'permits' && filterStatus === 'alert'
-              ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-500 shadow-md'
-              : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-rose-400'
-          }`}
-        >
-          <div className="flex items-center justify-between text-rose-600 dark:text-rose-400 mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Alertas / Susp.</span>
-            <XCircle size={18} />
-          </div>
-          <div className="text-2xl font-black text-rose-600 dark:text-rose-400">{stats.alert}</div>
-          <span className="text-[11px] text-slate-500">Requiere acción</span>
-        </div>
+      {/* 5 Tarjetas KPI Uniformes */}
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+        {(
+          [
+            {
+              key: 'all',
+              label: 'Total',
+              value: stats.total,
+              desc: 'Permisos cargados',
+              dot: '#64748B',
+              numColor: 'var(--color-text)',
+              icon: <Tent size={15} style={{ color: 'var(--color-text-muted)' }} />
+            },
+            {
+              key: 'active',
+              label: 'Activos',
+              value: stats.active,
+              desc: 'Ingreso habilitado',
+              dot: '#16A34A',
+              numColor: '#16A34A',
+              icon: <CheckCircle2 size={15} style={{ color: 'var(--color-text-muted)' }} />
+            },
+            {
+              key: 'pending',
+              label: 'Pendientes',
+              value: stats.pending,
+              desc: 'Por autorizar',
+              dot: '#F59E0B',
+              numColor: '#D97706',
+              icon: <Clock size={15} style={{ color: 'var(--color-text-muted)' }} />
+            },
+            {
+              key: 'completed',
+              label: 'Completados',
+              value: stats.completed,
+              desc: 'Jornadas cerradas',
+              dot: '#64748B',
+              numColor: 'var(--color-text)',
+              icon: <CheckSquare size={15} style={{ color: 'var(--color-text-muted)' }} />
+            },
+            {
+              key: 'alert',
+              label: 'Alertas / Susp.',
+              value: stats.alert,
+              desc: 'Requiere acción',
+              dot: '#DC2626',
+              numColor: '#DC2626',
+              icon: <XCircle size={15} style={{ color: 'var(--color-text-muted)' }} />,
+              spanMobile: true
+            }
+          ] as const
+        ).map((kpi) => {
+          const isActive = activeTab === 'permits' && filterStatus === kpi.key;
+          return (
+            <button
+              key={kpi.key}
+              type="button"
+              onClick={() => {
+                setActiveTab('permits');
+                setFilterStatus(kpi.key);
+              }}
+              className={`text-left p-3.5 rounded-lg transition-colors cursor-pointer ${
+                'spanMobile' in kpi && kpi.spanMobile ? 'col-span-2 md:col-span-1' : ''
+              }`}
+              style={{
+                background: 'var(--color-surface)',
+                border: isActive ? '1.5px solid #F59E0B' : '1px solid var(--color-border)',
+                boxShadow: 'none',
+                marginBottom: 0
+              }}
+            >
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+                  <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: kpi.dot }} />
+                  {kpi.label}
+                </span>
+                {kpi.icon}
+              </div>
+              <div className="text-2xl font-extrabold leading-tight tabular-nums" style={{ color: kpi.numColor }}>
+                {kpi.value}
+              </div>
+              <span className="text-[11px] text-[var(--color-text-muted)]">{kpi.desc}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Buscador, Herramientas, Filtros y Tabla / Tarjetas — Estilo Aptitudes Médicas */}
-      <div className="mt-6 space-y-4">
+      {/* Buscador, Herramientas, Filtros y Tabla / Tarjetas */}
+      <div className="mt-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           {/* Input de Búsqueda */}
           <div className="relative flex-1 max-w-md">
             <Search
-              size={16}
-              className="text-slate-400 pointer-events-none z-10 absolute left-3 top-1/2 -translate-y-1/2"
+              size={15}
+              className="text-[var(--color-text-muted)] pointer-events-none z-10 absolute left-3 top-1/2 -translate-y-1/2"
             />
             <input
               type="text"
               placeholder="Buscar recinto, ubicación o vigía..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              style={{ paddingLeft: '2.25rem', marginBottom: 0 }}
-              className="w-full py-2 pr-3 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-900 dark:text-white shadow-xs focus:border-blue-500 outline-none transition-all"
+              style={{
+                paddingLeft: '2.25rem',
+                marginBottom: 0,
+                background: 'var(--color-surface)',
+                border: '1px solid var(--color-border)',
+                color: 'var(--color-text)',
+                borderRadius: '6px'
+              }}
+              className="w-full py-2 pr-3 text-xs font-medium outline-none"
             />
           </div>
 
@@ -833,12 +992,17 @@ export default function ConfinedSpace(): React.ReactElement | null {
             <button
               type="button"
               onClick={() => setActiveTab(activeTab === 'preentry' ? 'permits' : 'preentry')}
-              style={{ padding: '8px 12px', minHeight: 'unset' }}
-              className={`rounded-xl border text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5 ${
-                activeTab === 'preentry'
-                  ? 'bg-slate-900 text-amber-300 border-amber-400'
-                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700'
-              }`}
+              style={{
+                padding: '8px 12px',
+                minHeight: 'unset',
+                background: activeTab === 'preentry' ? '#F59E0B' : 'var(--color-surface)',
+                color: activeTab === 'preentry' ? '#0B0D10' : 'var(--color-text)',
+                border: activeTab === 'preentry' ? '1px solid #D97706' : '1px solid var(--color-border)',
+                borderRadius: '6px',
+                boxShadow: 'none',
+                marginBottom: 0
+              }}
+              className="text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
             >
               <Shield size={14} /> Pre-Entrada
             </button>
@@ -846,12 +1010,17 @@ export default function ConfinedSpace(): React.ReactElement | null {
             <button
               type="button"
               onClick={() => setActiveTab(activeTab === 'limits' ? 'permits' : 'limits')}
-              style={{ padding: '8px 12px', minHeight: 'unset' }}
-              className={`rounded-xl border text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5 ${
-                activeTab === 'limits'
-                  ? 'bg-indigo-600 text-white border-indigo-600'
-                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700'
-              }`}
+              style={{
+                padding: '8px 12px',
+                minHeight: 'unset',
+                background: activeTab === 'limits' ? '#F59E0B' : 'var(--color-surface)',
+                color: activeTab === 'limits' ? '#0B0D10' : 'var(--color-text)',
+                border: activeTab === 'limits' ? '1px solid #D97706' : '1px solid var(--color-border)',
+                borderRadius: '6px',
+                boxShadow: 'none',
+                marginBottom: 0
+              }}
+              className="text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
             >
               <Activity size={14} /> Límites Gases
             </button>
@@ -859,50 +1028,55 @@ export default function ConfinedSpace(): React.ReactElement | null {
             <button
               type="button"
               onClick={exportToCsv}
-              style={{ padding: '8px 12px', minHeight: 'unset' }}
-              className="rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold border-none cursor-pointer inline-flex items-center gap-1.5"
+              style={{
+                padding: '8px 12px',
+                minHeight: 'unset',
+                background: 'var(--color-surface)',
+                color: 'var(--color-text)',
+                border: '1px solid var(--color-border)',
+                borderRadius: '6px',
+                boxShadow: 'none',
+                marginBottom: 0
+              }}
+              className="text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5"
             >
               <Download size={14} /> CSV
-            </button>
-
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                navigate('/confined-space/new');
-              }}
-              style={{ padding: '8px 14px', minHeight: 'unset' }}
-              className="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold border-none cursor-pointer inline-flex items-center gap-1.5 shadow-sm"
-            >
-              <Plus size={14} /> Nuevo Permiso PTSEC
             </button>
           </div>
         </div>
 
-        {/* Filter Tabs (Dark Mode Safe) */}
+        {/* Filter Tabs */}
         {activeTab === 'permits' && (
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
             {[
-              { id: 'all', label: `Todos (${stats.total})`, activeCls: 'bg-blue-600 text-white border-blue-600' },
-              { id: 'active', label: `Activos (${stats.active})`, activeCls: 'bg-emerald-600 text-white border-emerald-600' },
-              { id: 'pending', label: `Pendientes (${stats.pending})`, activeCls: 'bg-amber-500 text-white border-amber-500' },
-              { id: 'completed', label: `Completados (${stats.completed})`, activeCls: 'bg-purple-600 text-white border-purple-600' },
-              { id: 'alert', label: `Alertas / Susp. (${stats.alert})`, activeCls: 'bg-rose-600 text-white border-rose-600' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setFilterStatus(tab.id)}
-                style={{ padding: '6px 12px', minHeight: 'unset' }}
-                className={`rounded-lg border font-extrabold whitespace-nowrap cursor-pointer transition-colors ${
-                  filterStatus === tab.id
-                    ? tab.activeCls
-                    : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+              { id: 'all', label: `Todos (${stats.total})` },
+              { id: 'active', label: `Activos (${stats.active})` },
+              { id: 'pending', label: `Pendientes (${stats.pending})` },
+              { id: 'completed', label: `Completados (${stats.completed})` },
+              { id: 'alert', label: `Alertas / Susp. (${stats.alert})` },
+            ].map((tab) => {
+              const active = filterStatus === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setFilterStatus(tab.id)}
+                  style={{
+                    padding: '6px 11px',
+                    minHeight: 'unset',
+                    background: active ? '#F59E0B' : 'var(--color-surface)',
+                    color: active ? '#0B0D10' : 'var(--color-text-muted)',
+                    border: active ? '1px solid #D97706' : '1px solid var(--color-border)',
+                    borderRadius: '6px',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                  className="font-bold whitespace-nowrap cursor-pointer transition-colors"
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
         )}
 
@@ -911,15 +1085,27 @@ export default function ConfinedSpace(): React.ReactElement | null {
           isMobile ? (
             <div className="space-y-3">
               {filteredPermits.length === 0 ? (
-                <div className="p-8 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center space-y-3">
-                  <div className="text-xs font-bold text-slate-500">
+                <div
+                  className="p-8 rounded-lg text-center space-y-3"
+                  style={{ background: 'var(--color-surface)', border: '1px dashed var(--color-border)' }}
+                >
+                  <div className="text-xs font-semibold text-[var(--color-text-muted)]">
                     No hay permisos de espacio confinado cargados para este filtro.
                   </div>
                   <button
                     type="button"
                     onClick={() => navigate('/confined-space/new')}
-                    style={{ padding: '8px 16px', minHeight: 'unset' }}
-                    className="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold border-none cursor-pointer inline-flex items-center gap-1.5"
+                    style={{
+                      padding: '8px 14px',
+                      minHeight: 'unset',
+                      background: '#F59E0B',
+                      color: '#0B0D10',
+                      border: '1px solid #D97706',
+                      borderRadius: '6px',
+                      boxShadow: 'none',
+                      marginBottom: 0
+                    }}
+                    className="text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
                   >
                     <Plus size={14} /> Nuevo Permiso PTSEC
                   </button>
@@ -932,15 +1118,19 @@ export default function ConfinedSpace(): React.ReactElement | null {
                   return (
                     <div
                       key={item.id}
-                      className="p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xs space-y-3"
+                      className="p-3.5 rounded-lg space-y-3"
+                      style={{
+                        background: 'var(--color-surface)',
+                        border: '1px solid var(--color-border)'
+                      }}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <h3 className="m-0 text-sm font-black text-slate-900 dark:text-white truncate">
+                          <h3 className="m-0 text-sm font-bold text-[var(--color-text)] truncate">
                             {item.spaceName || 'Sin Nombre'}
                           </h3>
-                          <p className="m-0 text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">
-                            📍 {item.location || 'Sin ubicación'}
+                          <p className="m-0 text-xs font-medium text-[var(--color-text-muted)] truncate">
+                            {item.location || 'Sin ubicación'}
                           </p>
                         </div>
                         <span
@@ -949,78 +1139,156 @@ export default function ConfinedSpace(): React.ReactElement | null {
                             backgroundColor: st.bg,
                             color: st.color,
                             border: `1px solid ${st.color}40`,
-                            padding: '3px 9px',
-                            borderRadius: '9999px',
+                            padding: '3px 8px',
+                            borderRadius: '4px',
                             fontSize: '10px',
-                            fontWeight: '900',
+                            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                            fontWeight: 700,
                           }}
                         >
                           {st.label}
                         </span>
                       </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900/60 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
-                        <span className={safe ? 'text-emerald-600 dark:text-emerald-400 font-black' : 'text-rose-600 dark:text-rose-400 font-black'}>
-                          {safe ? '✓ Gases OK' : '✗ Alerta'}
+                      <div
+                        className="flex flex-wrap items-center justify-between gap-2 text-[11px] p-2.5 rounded-md"
+                        style={{ background: 'var(--color-background)', border: '1px solid var(--color-border)' }}
+                      >
+                        <span className="font-bold" style={{ color: safe ? '#16A34A' : '#DC2626' }}>
+                          {safe ? 'Gases OK' : 'Alerta Gases'}
                         </span>
-                        <span className="font-mono font-bold">
+                        <span className="font-mono font-semibold text-[var(--color-text)]">
                           O₂:{g.o2 || '-'}% · LEL:{g.lel || '-'}%
                         </span>
-                        <span>{item.createdAt ? new Date(item.createdAt).toLocaleDateString('es-AR') : '—'}</span>
+                        <span className="font-mono text-[var(--color-text-muted)]">
+                          {item.createdAt ? new Date(item.createdAt).toLocaleDateString('es-AR') : '—'}
+                        </span>
                       </div>
 
-                      <div className="flex items-center gap-1.5 flex-wrap">
+                      <div className="flex items-center gap-1.5 flex-wrap pt-1 border-t border-[var(--color-border)]">
                         {isPermitAlert(item) && (
                           <button
+                            type="button"
                             onClick={() => createCapaForPermit(item)}
-                            style={{ padding: '5px 8px', minHeight: 'unset' }}
-                            className="rounded-md bg-rose-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                            style={{
+                              padding: '5px 8px',
+                              minHeight: 'unset',
+                              background: 'rgba(220, 38, 38, 0.08)',
+                              color: '#DC2626',
+                              border: '1px solid rgba(220, 38, 38, 0.3)',
+                              borderRadius: '5px',
+                              boxShadow: 'none',
+                              marginBottom: 0
+                            }}
+                            className="text-[11px] font-bold cursor-pointer inline-flex items-center gap-1"
                           >
                             <ShieldAlert size={12} /> CAPA
                           </button>
                         )}
                         <button
+                          type="button"
                           onClick={() => {
                             setCurrentPermitForReading(item);
                             setShowAtmosphericModal(true);
                           }}
-                          style={{ padding: '5px 8px', minHeight: 'unset' }}
-                          className="rounded-md bg-indigo-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                          style={{
+                            padding: '5px 8px',
+                            minHeight: 'unset',
+                            background: 'var(--color-background)',
+                            color: 'var(--color-text)',
+                            border: '1px solid var(--color-border)',
+                            borderRadius: '5px',
+                            boxShadow: 'none',
+                            marginBottom: 0
+                          }}
+                          className="text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1"
                         >
                           <Activity size={12} /> Gases
                         </button>
                         <button
+                          type="button"
                           onClick={() => handlePreview(item)}
-                          style={{ padding: '5px 8px', minHeight: 'unset' }}
-                          className="rounded-md bg-sky-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                          style={{
+                            padding: '5px 8px',
+                            minHeight: 'unset',
+                            background: 'var(--color-background)',
+                            color: 'var(--color-text)',
+                            border: '1px solid var(--color-border)',
+                            borderRadius: '5px',
+                            boxShadow: 'none',
+                            marginBottom: 0
+                          }}
+                          className="text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1"
                         >
                           <Eye size={12} /> Previa
                         </button>
                         <button
+                          type="button"
                           onClick={() => handleDirectPrint(item)}
-                          style={{ padding: '5px 8px', minHeight: 'unset' }}
-                          className="rounded-md bg-teal-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                          style={{
+                            padding: '5px 8px',
+                            minHeight: 'unset',
+                            background: 'var(--color-background)',
+                            color: 'var(--color-text)',
+                            border: '1px solid var(--color-border)',
+                            borderRadius: '5px',
+                            boxShadow: 'none',
+                            marginBottom: 0
+                          }}
+                          className="text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1"
                         >
                           <Printer size={12} /> PDF
                         </button>
                         <button
+                          type="button"
                           onClick={() => navigate('/confined-space/new', { state: { editData: item } })}
-                          style={{ padding: '5px 8px', minHeight: 'unset' }}
-                          className="rounded-md bg-amber-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                          style={{
+                            padding: '5px 8px',
+                            minHeight: 'unset',
+                            background: 'var(--color-background)',
+                            color: 'var(--color-text)',
+                            border: '1px solid var(--color-border)',
+                            borderRadius: '5px',
+                            boxShadow: 'none',
+                            marginBottom: 0
+                          }}
+                          className="text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1"
                         >
                           <Edit3 size={12} /> Editar
                         </button>
                         <button
+                          type="button"
                           onClick={() => requirePro(() => setShareItem(item))}
-                          style={{ padding: '5px 8px', minHeight: 'unset' }}
-                          className="rounded-md bg-emerald-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                          style={{
+                            padding: '5px 7px',
+                            minHeight: 'unset',
+                            background: 'var(--color-background)',
+                            color: 'var(--color-text)',
+                            border: '1px solid var(--color-border)',
+                            borderRadius: '5px',
+                            boxShadow: 'none',
+                            marginBottom: 0
+                          }}
+                          className="cursor-pointer inline-flex items-center"
+                          title="Compartir PDF"
                         >
                           <Share2 size={12} />
                         </button>
                         <button
+                          type="button"
                           onClick={() => deletePermit(item.id)}
-                          style={{ padding: '5px 8px', minHeight: 'unset' }}
-                          className="rounded-md bg-red-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                          style={{
+                            padding: '5px 7px',
+                            minHeight: 'unset',
+                            background: 'var(--color-background)',
+                            color: '#DC2626',
+                            border: '1px solid var(--color-border)',
+                            borderRadius: '5px',
+                            boxShadow: 'none',
+                            marginBottom: 0
+                          }}
+                          className="cursor-pointer inline-flex items-center"
+                          title="Eliminar"
                         >
                           <Trash2 size={12} />
                         </button>
@@ -1031,13 +1299,20 @@ export default function ConfinedSpace(): React.ReactElement | null {
               )}
             </div>
           ) : (
-            <div className="glass-card p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
+            <div
+              className="p-4 rounded-lg"
+              style={{
+                background: 'var(--color-surface)',
+                border: '1px solid var(--color-border)',
+                touchAction: 'pan-y'
+              }}
+            >
               <DataTable
                 data={filteredPermits}
                 columns={columns}
                 hideHeader={true}
                 emptyMessage="No hay permisos de espacio confinado cargados."
-                emptyIcon={<Tent size={48} />}
+                emptyIcon={<Tent size={40} />}
               />
             </div>
           )
@@ -1045,74 +1320,92 @@ export default function ConfinedSpace(): React.ReactElement | null {
       </div>
 
             {activeTab === 'preentry' &&
-      <div className="flex flex-col gap-[1.5rem]">
+      <div className="flex flex-col gap-4 mt-4">
                     {/* Semaphore Panel */}
-                    <div style={{
-
-          background: `${semaphoreColor}12`,
-          border: `2px solid ${semaphoreColor}`
-
-
-        }} className="p-[2rem] rounded-[20px] text-center">
-                        <div className="text-[3rem] mb-[0.5rem]">
-                            {allCriticalDone && preEntryPct === 100 ? '🟢' : allCriticalDone ? '🟡' : '🔴'}
+                    <div
+                      style={{
+                        background: 'var(--color-surface)',
+                        border: `1.5px solid ${semaphoreColor}`,
+                        borderRadius: '8px'
+                      }}
+                      className="p-6 text-center"
+                    >
+                        <div
+                          className="w-10 h-10 rounded-full mx-auto mb-3 flex items-center justify-center"
+                          style={{ backgroundColor: `${semaphoreColor}18`, color: semaphoreColor }}
+                        >
+                            {allCriticalDone && preEntryPct === 100 ? <CheckCircle2 size={22} /> : <AlertTriangle size={22} />}
                         </div>
-                        <div style={{ color: semaphoreColor }} className="text-[1.1rem] font-[900] mb-[0.5rem]">
+                        <div style={{ color: semaphoreColor }} className="text-sm font-mono font-bold uppercase tracking-wide mb-2">
                             {semaphoreLabel}
                         </div>
-                        <div className="h-[8px] bg-[rgba(0,0,0,0.1)] rounded-[999px] m-[1rem_auto] max-w-[300px] overflow-[hidden]">
-                            <div style={{ width: `${preEntryPct}%`, background: semaphoreColor }} className="h-[100%] rounded-[999px] transition-[width_0.5s_ease]" />
+                        <div
+                          className="h-2 rounded-full mx-auto my-3 max-w-[300px] overflow-hidden"
+                          style={{ background: 'var(--color-background)', border: '1px solid var(--color-border)' }}
+                        >
+                            <div style={{ width: `${preEntryPct}%`, background: semaphoreColor }} className="h-full transition-[width_0.3s_ease]" />
                         </div>
-                        <div className="text-[0.85rem] text-[var(--color-text-muted)] font-[700]">
+                        <div className="text-xs font-mono text-[var(--color-text-muted)] font-semibold">
                             {preEntryDone} / {PRE_ENTRY_ITEMS.length} verificaciones completadas
                         </div>
                         {preEntryPct === 100 &&
           <button
-            onClick={() => setPreEntryChecks(Object.fromEntries(PRE_ENTRY_ITEMS.map((i) => [i.id, false])))} className="mt-[1rem] p-[0.5rem_1.2rem] bg-[var(--color-surface)] border-[1px_solid_var(--color-border)] rounded-[12px] cursor-pointer text-[0.75rem] font-[700] text-[var(--color-text-muted)]">
-
-            
+            type="button"
+            onClick={() => setPreEntryChecks(Object.fromEntries(PRE_ENTRY_ITEMS.map((i) => [i.id, false])))}
+            style={{
+              padding: '6px 14px',
+              minHeight: 'unset',
+              background: 'var(--color-background)',
+              color: 'var(--color-text)',
+              border: '1px solid var(--color-border)',
+              borderRadius: '6px',
+              boxShadow: 'none',
+              marginBottom: 0
+            }}
+            className="mt-3 cursor-pointer text-xs font-semibold"
+          >
                                 Reiniciar Verificación
                             </button>
           }
                     </div>
 
                     {/* Checklist Grid */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         {PRE_ENTRY_ITEMS.map((item) => {
             const done = preEntryChecks[item.id];
             return (
               <button
                 key={item.id}
+                type="button"
                 onClick={() => setPreEntryChecks((prev) => ({ ...prev, [item.id]: !prev[item.id] }))}
                 style={{
-
-
-                  background: done ? 'rgba(16,185,129,0.08)' : 'var(--color-surface)',
-                  border: `2px solid ${done ? '#10b981' : item.critical ? 'rgba(239,68,68,0.4)' : 'var(--color-border)'}`
-
-
-
-
-                }} className="flex items-center gap-[1rem] p-[1rem_1.2rem] rounded-[14px] cursor-pointer text-left transition-[all_0.2s]">
-                
-                                    <div style={{
-
-
-                  background: done ? '#10b981' : 'var(--color-background)',
-                  border: `2px solid ${done ? '#10b981' : item.critical ? '#ef4444' : 'var(--color-border)'}`,
-
-                  fontSize: done ? '1rem' : '0.9rem',
-
-                  color: done ? '#fff' : 'inherit'
-                }} className="w-[36px] h-[36px] shrink-0 rounded-[50%] flex items-center justify-center transition-[all_0.25s]">
-                                        {done ? '✓' : item.emoji}
+                  background: done ? 'rgba(22, 163, 74, 0.08)' : 'var(--color-surface)',
+                  border: `1px solid ${done ? '#16A34A' : item.critical ? 'rgba(220, 38, 38, 0.35)' : 'var(--color-border)'}`,
+                  borderRadius: '8px',
+                  boxShadow: 'none',
+                  marginBottom: 0
+                }}
+                className="flex items-center gap-3 p-3.5 cursor-pointer text-left transition-colors"
+              >
+                                    <div
+                                      style={{
+                                        background: done ? '#16A34A' : 'var(--color-background)',
+                                        border: `1.5px solid ${done ? '#16A34A' : item.critical ? '#DC2626' : 'var(--color-border)'}`,
+                                        color: done ? '#FFFFFF' : 'var(--color-text-muted)'
+                                      }}
+                                      className="w-7 h-7 shrink-0 rounded-md flex items-center justify-center text-xs font-bold"
+                                    >
+                                        {done ? '✓' : ''}
                                     </div>
                                     <div>
-                                        <div style={{ color: done ? '#10b981' : 'var(--color-text)' }} className="font-[700] text-[0.88rem]">
+                                        <div style={{ color: done ? '#16A34A' : 'var(--color-text)' }} className="font-semibold text-[0.84rem]">
                                             {item.label}
                                         </div>
-                                        <div style={{ color: item.critical ? '#ef4444' : 'var(--color-text-muted)' }} className="text-[0.65rem] font-[700] mt-[0.2rem]">
-                                            {item.critical ? '🔴 OBLIGATORIO' : '🟟 Recomendado'}
+                                        <div
+                                          style={{ color: item.critical ? '#DC2626' : 'var(--color-text-muted)' }}
+                                          className="text-[10px] font-mono font-bold uppercase mt-0.5"
+                                        >
+                                            {item.critical ? 'Obligatorio' : 'Recomendado'}
                                         </div>
                                     </div>
                                 </button>);
@@ -1177,8 +1470,7 @@ export default function ConfinedSpace(): React.ReactElement | null {
         onClose={() => setConfirmModal({ isOpen: false, payload: null })}
         onConfirm={executeDelete}
         title="¿Eliminar permiso?"
-        message="Esta acción no se puede deshacer."
-        iconEmoji="🗑️" />
+        message="Esta acción no se puede deshacer." />
       
         </div>
     </AnimatedPage>);
@@ -1310,7 +1602,7 @@ function PermitCard({ permit, statusConfig, onAuthorize, onSuspend, onComplete, 
             <div className="flex-[1_1_200px] min-w-0">
                 <div className="flex items-center gap-[0.75rem] mb-[0.5rem] flex-wrap">
                     <h3 className="m-[0] text-[1.1rem] font-[800] text-[var(--color-text)] truncate max-w-[calc(100vw_-_200px)]">
-                        {spaceType?.icon} {permit.spaceName}
+                        {permit.spaceName}
                     </h3>
                     <span className="px-3 py-1 rounded-full text-xs font-extrabold uppercase shrink-0" style={{ backgroundColor: statusConfig.bg, color: statusConfig.color }}>
                         {isExpired ? 'EXPIRADO' : statusConfig.label}
@@ -1524,7 +1816,7 @@ function ActivePermitsList({ activePermits, onComplete, onSuspend, onView, onSha
                             <div className="flex-[1_1_200px]">
                                 <div className="flex items-center gap-[0.75rem] mb-[0.5rem] flex-wrap">
                                     <h3 className="m-0 text-xl font-black">
-                                        {spaceType?.icon} {permit.spaceName}
+                                        {permit.spaceName}
                                     </h3>
                                     {isExpired &&
                   <span className="p-[0.35rem_0.75rem] bg-[#9ca3af] text-[#fff] rounded-[var(--radius-full)] text-[0.7rem] font-[800] uppercase">
@@ -1635,101 +1927,116 @@ function ActivePermitsList({ activePermits, onComplete, onSuspend, onView, onSha
 
 function AtmosphericLimitsPanel({ limits }) {
   return (
-    <div className="flex flex-col gap-[1.5rem]">
-            <div className="bg-slate-900 border border-slate-700 rounded-2xl p-6">
-                <h3 className="m-[0_0_1.5rem_0] text-[1rem] font-[800]">
-                    <Activity size={20} className="inline mr-[0.5rem]" />
-                    Límites Atmosféricos Oficiales (Res. S.R.T. N° 953/10 & Res. MTEySS 295/03 Anexo IV)
-                </h3>
-                <div className="grid grid-template-columns-[repeat(auto-fit,_minmax(250px,_1fr))] gap-[1rem]">
-                    {Object.entries(limits).map(([key, limitVal]: [string, any]) =>
-          <div key={key} style={{
-
-            background: key === 'oxygen' ? '#eff6ff' : '#f0fdf4',
-            border: `1px solid ${key === 'oxygen' ? '#3b82f6' : '#16a34a'}`
-
-          }} className="p-[1.25rem] rounded-[var(--radius-xl)]">
-                            <div className="flex justify-between items-center mb-[0.75rem]">
-                                <span className="text-[0.75rem] font-[700] text-[var(--color-text-muted)] uppercase">
-                                    {limitVal.name}
-                                </span>
-                                <span style={{ color: key === 'oxygen' ? '#3b82f6' : '#16a34a' }} className="text-[0.7rem] font-[700]">
-                                    {limitVal.unit}
-                                </span>
-                            </div>
-                            <div className="flex items-baseline gap-[0.5rem]">
-                                <span className="text-[2.5rem] font-[900] text-[var(--color-text)]">
-                                    {limitVal.min}
-                                </span>
-                                <span className="text-[1.5rem] font-[700] text-[var(--color-text-muted)]">
-                                    - {limitVal.max}
-                                </span>
-                            </div>
-                            {key === 'oxygen' &&
-            <div className="mt-[0.75rem] text-[0.8rem] text-[var(--color-text-muted)]">
-                                    <AlertCircle size={14} className="inline mr-[4px]" />
-                                    Nivel normal: 20.9%
-                                </div>
-            }
-                        </div>
-          )}
-                </div>
+    <div className="flex flex-col gap-4 mt-4">
+      <div
+        className="rounded-lg p-5"
+        style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+      >
+        <h3 className="m-0 mb-4 text-xs font-mono font-bold uppercase tracking-wider text-[var(--color-text)] flex items-center gap-2">
+          <Activity size={16} style={{ color: 'var(--color-text-muted)' }} />
+          Límites Atmosféricos Oficiales (Res. S.R.T. N° 953/10 &amp; Res. MTEySS 295/03 Anexo IV)
+        </h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {Object.entries(limits).map(([key, limitVal]: [string, any]) => (
+            <div
+              key={key}
+              style={{
+                background: 'var(--color-background)',
+                border: '1px solid var(--color-border)',
+                borderRadius: '8px'
+              }}
+              className="p-4"
+            >
+              <div className="flex justify-between items-center mb-2">
+                <span className="text-[11px] font-mono font-bold text-[var(--color-text-muted)] uppercase">
+                  {limitVal.name}
+                </span>
+                <span
+                  className="text-[10px] font-mono font-bold px-2 py-0.5 rounded"
+                  style={{
+                    background: 'var(--color-surface)',
+                    border: '1px solid var(--color-border)',
+                    color: 'var(--color-text)'
+                  }}
+                >
+                  {limitVal.unit}
+                </span>
+              </div>
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-3xl font-extrabold text-[var(--color-text)] tabular-nums">
+                  {limitVal.min}
+                </span>
+                <span className="text-lg font-bold text-[var(--color-text-muted)] tabular-nums">
+                  – {limitVal.max}
+                </span>
+              </div>
+              <div className="mt-2 text-[11px] font-mono text-[var(--color-text-muted)]">
+                {key === 'oxygen' ? 'Nivel normal aire: 20.9%' : limitVal.norm}
+              </div>
             </div>
+          ))}
+        </div>
+      </div>
 
-            {/* Referencia rápida */}
-            <div className="bg-slate-900 border border-slate-700 rounded-2xl p-6">
-                <h3 className="m-[0_0_1rem_0] text-[1rem] font-[800]">
-                    <AlertTriangle size={20} className="inline mr-[0.5rem]" />
-                    Condiciones de Peligro Inmediato
-                </h3>
-                <div className="grid grid-template-columns-[repeat(auto-fit,_minmax(200px,_1fr))] gap-[0.75rem]">
-                    <DangerItem
+      {/* Referencia rápida */}
+      <div
+        className="rounded-lg p-5"
+        style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+      >
+        <h3 className="m-0 mb-3 text-xs font-mono font-bold uppercase tracking-wider text-[var(--color-text)] flex items-center gap-2">
+          <AlertTriangle size={16} style={{ color: '#DC2626' }} />
+          Condiciones de Peligro Inmediato (Prohibición de Ingreso)
+        </h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+          <DangerItem
             condition="Oxígeno < 19.5%"
             consequence="Hipoxia, pérdida de conciencia"
-            color="#dc2626" />
-          
-                    <DangerItem
+            color="#DC2626"
+          />
+          <DangerItem
             condition="Oxígeno > 23.5%"
-            consequence="Riesgo de incendio aumentado"
-            color="#dc2626" />
-          
-                    <DangerItem
+            consequence="Atmósfera enriquecida / riesgo de incendio"
+            color="#DC2626"
+          />
+          <DangerItem
             condition="LEL > 10%"
-            consequence="Atmósfera explosiva"
-            color="#dc2626" />
-          
-                    <DangerItem
-            condition="H2S > 10 ppm"
-            consequence="Tóxico, olor a huevo podrido"
-            color="#dc2626" />
-          
-                    <DangerItem
-            condition="CO > 35 ppm"
-            consequence="Veneno silencioso, sin olor"
-            color="#dc2626" />
-          
-                </div>
-            </div>
-        </div>);
-
+            consequence="Riesgo de atmósfera explosiva"
+            color="#DC2626"
+          />
+          <DangerItem
+            condition="H₂S > 10 ppm"
+            consequence="Tóxico agudo (CMP Res. 295/03)"
+            color="#DC2626"
+          />
+          <DangerItem
+            condition="CO > 25 ppm"
+            consequence="Monóxido de carbono (CMP Res. 295/03)"
+            color="#DC2626"
+          />
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function DangerItem({ condition, consequence, color }) {
   return (
-    <div style={{
-
-      background: `${color}10`,
-      border: `1px solid ${color}30`
-
-    }} className="p-[0.75rem] rounded-[var(--radius-lg)]">
-            <div style={{ color }} className="text-[0.85rem] font-[800] mb-[0.25rem]">
-                {condition}
-            </div>
-            <div className="text-[0.75rem] text-[var(--color-text-muted)]">
-                {consequence}
-            </div>
-        </div>);
-
+    <div
+      style={{
+        background: 'rgba(220, 38, 38, 0.06)',
+        border: '1px solid rgba(220, 38, 38, 0.28)',
+        borderRadius: '6px'
+      }}
+      className="p-3"
+    >
+      <div style={{ color }} className="text-xs font-mono font-bold mb-1">
+        {condition}
+      </div>
+      <div className="text-[11px] text-[var(--color-text-muted)] leading-snug">
+        {consequence}
+      </div>
+    </div>
+  );
 }
 
 
@@ -2048,170 +2355,219 @@ function AtmosphericReadingModal({ permit, onSave, onClose, limits }) {
   const currentStatus = getStatus();
 
   return (
-    <div className="modal-fullscreen-overlay" onClick={onClose}>
-            <div
-        className="card w-[100%] max-w-[500px] m-[auto]"
-
-
-
-
-
-        onClick={(e) => e.stopPropagation()}>
-        
-                <div className="flex justify-between items-center mb-[1.5rem]">
-
-
-
-
-          
-                    <h2 className="m-[0] text-[1.25rem] font-[900]">
-                        <Wind size={20} className="inline mr-[0.5rem]" />
-                        Lectura Atmosférica
-                    </h2>
-                    <button
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      style={{ backgroundColor: 'rgba(11, 13, 16, 0.72)' }}
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-[480px] rounded-lg p-5"
+        style={{
+          background: 'var(--color-surface)',
+          border: '1px solid var(--color-border)',
+          color: 'var(--color-text)'
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div
+          className="flex justify-between items-center pb-3 mb-4"
+          style={{ borderBottom: '1px solid var(--color-border)' }}
+        >
+          <h2 className="m-0 text-base font-bold flex items-center gap-2 text-[var(--color-text)]">
+            <Wind size={18} />
+            Lectura Atmosférica
+          </h2>
+          <button
+            type="button"
             onClick={onClose}
-            className="p-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 transition-colors">
-            
-                        <XCircle size={24} />
-                    </button>
-                </div>
+            style={{
+              padding: 0,
+              minHeight: 'unset',
+              background: 'var(--color-background)',
+              border: '1px solid var(--color-border)',
+              color: 'var(--color-text)',
+              borderRadius: '6px',
+              boxShadow: 'none',
+              marginBottom: 0
+            }}
+            className="w-8 h-8 flex items-center justify-center cursor-pointer"
+          >
+            <XCircle size={18} />
+          </button>
+        </div>
 
-                {/* Estado actual */}
-                <div style={{
+        {/* Estado actual */}
+        <div
+          style={{
+            background:
+              currentStatus.status === 'safe'
+                ? 'rgba(22, 163, 74, 0.08)'
+                : currentStatus.status === 'warning'
+                ? 'rgba(245, 158, 11, 0.1)'
+                : 'rgba(220, 38, 38, 0.08)',
+            border: `1px solid ${
+              currentStatus.status === 'safe'
+                ? 'rgba(22, 163, 74, 0.35)'
+                : currentStatus.status === 'warning'
+                ? 'rgba(245, 158, 11, 0.4)'
+                : 'rgba(220, 38, 38, 0.35)'
+            }`,
+            borderRadius: '6px'
+          }}
+          className="p-3 mb-4 text-center"
+        >
+          <div
+            style={{
+              color:
+                currentStatus.status === 'safe'
+                  ? '#16A34A'
+                  : currentStatus.status === 'warning'
+                  ? '#D97706'
+                  : '#DC2626'
+            }}
+            className="text-sm font-mono font-bold uppercase tracking-wider"
+          >
+            {currentStatus.text}
+          </div>
+        </div>
 
-          background: currentStatus.status === 'safe' ? '#f0fdf4' : currentStatus.status === 'warning' ? '#fffbeb' : '#fef2f2',
-          border: `2px solid ${currentStatus.status === 'safe' ? '#16a34a' : currentStatus.status === 'warning' ? '#f59e0b' : '#dc2626'}`
-
-
-
-        }} className="p-[1rem] rounded-[var(--radius-xl)] mb-[1.5rem] text-center">
-                    <div style={{
-
-
-            color: currentStatus.status === 'safe' ? '#16a34a' : currentStatus.status === 'warning' ? '#f59e0b' : '#dc2626'
-          }} className="text-[1.5rem] font-[900]">
-                        {currentStatus.text}
-                    </div>
-                </div>
-
-                {/* Campos de lectura */}
-                <div className="grid grid-template-columns-[1fr_1fr] gap-[1rem] mb-[1.5rem]">
-                    <div>
-                        <label className="block mb-2 text-sm font-semibold text-slate-400">Oxígeno (O₂) %</label>
-                        <input
+        {/* Campos de lectura */}
+        <div className="grid grid-cols-2 gap-3 mb-5">
+          <div>
+            <label className="block mb-1 text-[11px] font-mono font-bold uppercase text-[var(--color-text-muted)]">
+              Oxígeno (O₂) %
+            </label>
+            <input
               type="number"
               step="0.1"
               value={reading.oxygen}
               onChange={(e) => setReading({ ...reading, oxygen: e.target.value })}
               style={{
                 ...inputStyle,
-                background: reading.oxygen && (reading.oxygen < limits.oxygen.min || reading.oxygen > limits.oxygen.max) ? '#fef2f2' : 'var(--color-surface)',
-                borderColor: reading.oxygen && (reading.oxygen < limits.oxygen.min || reading.oxygen > limits.oxygen.max) ? '#dc2626' : 'var(--color-input-border)'
+                borderColor:
+                  reading.oxygen && (Number(reading.oxygen) < limits.oxygen.min || Number(reading.oxygen) > limits.oxygen.max)
+                    ? '#DC2626'
+                    : 'var(--color-border)'
               }}
-              placeholder="20.9" />
-            
-                        <div className="text-[0.7rem] text-[var(--color-text-muted)] mt-[0.25rem]">
-                            Rango: {limits.oxygen.min} - {limits.oxygen.max}%
-                        </div>
-                    </div>
-                    <div>
-                        <label className="block mb-2 text-sm font-semibold text-slate-400">LEL %</label>
-                        <input
+              placeholder="20.9"
+            />
+            <div className="text-[10px] font-mono text-[var(--color-text-muted)] mt-1">
+              Rango: {limits.oxygen.min} – {limits.oxygen.max}%
+            </div>
+          </div>
+          <div>
+            <label className="block mb-1 text-[11px] font-mono font-bold uppercase text-[var(--color-text-muted)]">
+              LEL %
+            </label>
+            <input
               type="number"
               step="0.1"
               value={reading.lel}
               onChange={(e) => setReading({ ...reading, lel: e.target.value })}
               style={{
                 ...inputStyle,
-                background: reading.lel && reading.lel > limits.lel.max ? '#fef2f2' : 'var(--color-surface)',
-                borderColor: reading.lel && reading.lel > limits.lel.max ? '#dc2626' : 'var(--color-input-border)'
+                borderColor: reading.lel && Number(reading.lel) > limits.lel.max ? '#DC2626' : 'var(--color-border)'
               }}
-              placeholder="0" />
-            
-                        <div className="text-[0.7rem] text-[var(--color-text-muted)] mt-[0.25rem]">
-                            Máx: {limits.lel.max}%
-                        </div>
-                    </div>
-                    <div>
-                        <label className="block mb-2 text-sm font-semibold text-slate-400">H₂S (ppm)</label>
-                        <input
+              placeholder="0"
+            />
+            <div className="text-[10px] font-mono text-[var(--color-text-muted)] mt-1">
+              Máx: {limits.lel.max}%
+            </div>
+          </div>
+          <div>
+            <label className="block mb-1 text-[11px] font-mono font-bold uppercase text-[var(--color-text-muted)]">
+              H₂S (ppm)
+            </label>
+            <input
               type="number"
               step="0.1"
               value={reading.h2s}
               onChange={(e) => setReading({ ...reading, h2s: e.target.value })}
               style={{
                 ...inputStyle,
-                background: reading.h2s && reading.h2s > limits.h2s.max ? '#fef2f2' : 'var(--color-surface)',
-                borderColor: reading.h2s && reading.h2s > limits.h2s.max ? '#dc2626' : 'var(--color-input-border)'
+                borderColor: reading.h2s && Number(reading.h2s) > limits.h2s.max ? '#DC2626' : 'var(--color-border)'
               }}
-              placeholder="0" />
-            
-                        <div className="text-[0.7rem] text-[var(--color-text-muted)] mt-[0.25rem]">
-                            Máx: {limits.h2s.max} ppm
-                        </div>
-                    </div>
-                    <div>
-                        <label className="block mb-2 text-sm font-semibold text-slate-400">CO (ppm)</label>
-                        <input
+              placeholder="0"
+            />
+            <div className="text-[10px] font-mono text-[var(--color-text-muted)] mt-1">
+              Máx: {limits.h2s.max} ppm
+            </div>
+          </div>
+          <div>
+            <label className="block mb-1 text-[11px] font-mono font-bold uppercase text-[var(--color-text-muted)]">
+              CO (ppm)
+            </label>
+            <input
               type="number"
               step="0.1"
               value={reading.co}
               onChange={(e) => setReading({ ...reading, co: e.target.value })}
               style={{
                 ...inputStyle,
-                background: reading.co && reading.co > limits.co.max ? '#fef2f2' : 'var(--color-surface)',
-                borderColor: reading.co && reading.co > limits.co.max ? '#dc2626' : 'var(--color-input-border)'
+                borderColor: reading.co && Number(reading.co) > limits.co.max ? '#DC2626' : 'var(--color-border)'
               }}
-              placeholder="0" />
-            
-                        <div className="text-[0.7rem] text-[var(--color-text-muted)] mt-[0.25rem]">
-                            Máx: {limits.co.max} ppm
-                        </div>
-                    </div>
-                </div>
-
-                <div className="flex gap-[1rem]">
-
-
-          
-                    <button
-            onClick={onClose}
-            className="flex-1 p-3 bg-slate-800 border border-slate-700 rounded-xl font-bold text-slate-300 hover:bg-slate-700 transition-colors">
-            
-                        Cancelar
-                    </button>
-                    <button
-            onClick={(e) => {e.preventDefault();handleSave();}}
-            className="btn-primary flex-[1]">
-
-            
-                        Guardar Lectura
-                    </button>
-                </div>
+              placeholder="0"
+            />
+            <div className="text-[10px] font-mono text-[var(--color-text-muted)] mt-1">
+              Máx: {limits.co.max} ppm
             </div>
-        </div>);
+          </div>
+        </div>
 
+        <div className="flex gap-2 justify-end pt-3" style={{ borderTop: '1px solid var(--color-border)' }}>
+          <button
+            type="button"
+            onClick={onClose}
+            style={{
+              padding: '9px 14px',
+              minHeight: 'unset',
+              background: 'var(--color-background)',
+              color: 'var(--color-text)',
+              border: '1px solid var(--color-border)',
+              borderRadius: '6px',
+              boxShadow: 'none',
+              marginBottom: 0
+            }}
+            className="text-xs font-semibold cursor-pointer"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              handleSave();
+            }}
+            style={{
+              padding: '9px 18px',
+              minHeight: 'unset',
+              background: '#F59E0B',
+              color: '#0B0D10',
+              border: '1px solid #D97706',
+              borderRadius: '6px',
+              boxShadow: 'none',
+              marginBottom: 0
+            }}
+            className="text-xs font-bold cursor-pointer"
+          >
+            Guardar Lectura
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }
-
-const labelStyle = {
-  display: 'block',
-  fontSize: '0.8rem',
-  fontWeight: 700,
-  color: 'var(--color-text-muted)',
-  textTransform: 'uppercase',
-  marginBottom: '0.5rem'
-};
 
 const inputStyle = {
   width: '100%',
-  padding: '0.75rem 1rem',
-  borderRadius: 'var(--radius-lg)',
-  border: '1px solid var(--color-input-border)',
-  background: 'var(--color-surface)',
+  padding: '0.6rem 0.75rem',
+  borderRadius: '6px',
+  border: '1px solid var(--color-border)',
+  background: 'var(--color-background)',
   color: 'var(--color-text)',
-  fontSize: '0.95rem',
-  fontWeight: 500,
+  fontSize: '0.88rem',
+  fontWeight: 600,
   outline: 'none',
-  transition: 'all var(--transition-fast)',
+  marginBottom: 0,
   boxSizing: 'border-box' as const
 };

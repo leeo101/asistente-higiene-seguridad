@@ -23,7 +23,6 @@ import { isFreeTrialModule } from '../config/freeTrialModules';
 import { apiFetch } from '../services/apiClient';
 import { auth, db } from '../firebase';
 import AnimatedPage from '../components/AnimatedPage';
-import CadGridWaveCanvas from '../components/landing/CadGridWaveCanvas';
 import StickyCtaBanner from '../components/StickyCtaBanner';
 import CommandCenterDashboard from '../components/CommandCenterDashboard';
 import { safeJsonParse, safeGetLocalStorage } from '../utils/storageHelper';
@@ -96,10 +95,10 @@ const getRegSub = (module: string): string => {
 };
 
 const quickLinks: QuickLink[] = [
-{ to: '/ai-advisor', icon: <Robot weight="duotone" size={26} />, logoSrc: '/logos/asistente-ia.png', label: 'Asesor IA', sub: 'Consultas, normativa y análisis con IA', color: '#a855f7', bg: 'rgba(168,85,247,0.1)', premium: true, category: 'ia', featured: true, badge: 'IA', norm: 'ISO 45001' },
+{ to: '/ai-advisor', icon: <Robot weight="duotone" size={26} />, logoSrc: '/logos/asistente-ia.png', label: 'Consultor Normativo', sub: 'Consultas técnicas y normativa SRT / ISO 45001', color: '#a855f7', bg: 'rgba(168,85,247,0.1)', premium: true, category: 'ia', featured: true, badge: 'SRT', norm: 'ISO 45001' },
 { to: '/ats', icon: <ShieldCheck weight="duotone" size={26} />, logoSrc: '/logos/ats.png', label: 'ATS', sub: 'Análisis de Trabajo Seguro — IPERC', color: '#10b981', bg: 'rgba(16,185,129,0.1)', premium: true, category: 'docs', featured: true, norm: 'ISO 45001' },
 { to: '/audit', icon: <ClipboardText weight="duotone" size={26} />, logoSrc: '/logos/auditoria.png', label: 'Auditorías', sub: 'Auditorías internas ISO 45001 / EHS', color: '#3b82f6', bg: 'rgba(59,130,246,0.1)', premium: true, category: 'management', norm: 'ISO 45001' },
-{ to: '/ai-camera-manager', icon: <Camera weight="duotone" size={26} />, logoSrc: '/logos/camara-ia.png', label: 'Cámara IA', sub: 'Detección de EPP en tiempo real', color: '#0ea5e9', bg: 'rgba(14,165,233,0.1)', premium: true, category: 'ia', featured: true, badge: 'IA', norm: 'ISO 45001' },
+{ to: '/ai-camera-manager', icon: <Camera weight="duotone" size={26} />, logoSrc: '/logos/camara-ia.png', label: 'Detector de EPP', sub: 'Detección de EPP en tiempo real', color: '#0ea5e9', bg: 'rgba(14,165,233,0.1)', premium: true, category: 'ia', featured: true, badge: 'Visión', norm: 'ISO 45001' },
 { to: '/capa', icon: <CheckCircle weight="duotone" size={26} />, logoSrc: '/logos/capa.png', label: 'CAPA', sub: 'Acciones Correctivas, Preventivas y de Mejora', color: '#10b981', bg: 'rgba(16,185,129,0.1)', premium: true, category: 'management', norm: 'ISO 9001' },
 { to: '/training-management', icon: <Users weight="duotone" size={26} />, logoSrc: '/logos/capacitar.png', label: 'Capacitar', sub: 'Gestión de Capacitaciones y Asistencia', color: '#3b82f6', bg: 'rgba(59,130,246,0.1)', premium: true, category: 'management', norm: 'ISO 45001' },
 { to: '/fire-load', icon: <Fire weight="duotone" size={26} />, logoSrc: '/logos/carga-fuego.png', label: 'Carga Fuego', sub: 'Estudio Oficial Dec. 351/79 Anexo VII — Madera Eq., RF y Extintores', color: '#f97316', bg: 'rgba(249,115,22,0.1)', premium: true, category: 'specific', featured: true, badge: 'Dec. 351/79', norm: 'Dec. 351/79' },
@@ -109,7 +108,7 @@ const quickLinks: QuickLink[] = [
 { to: '/ergonomics', icon: <PersonArmsSpread weight="duotone" size={26} />, logoSrc: '/logos/ergonomia.png', label: 'Ergonomía', sub: 'Protocolo Oficial Planillas 1 y 2 — Res. SRT 886/15', color: '#3b82f6', bg: 'rgba(59,130,246,0.1)', premium: true, category: 'specific', featured: true, badge: 'Res. 886/15', norm: 'Res. 886/15' },
 { to: '/confined-space', icon: <Tent weight="duotone" size={26} />, logoSrc: '/logos/espacios-confinados.png', label: 'Espacios Confinados', sub: 'Permiso Oficial PTSEC Res. SRT 953/10, Monitoreo Gases y LOTO', color: '#f59e0b', bg: 'rgba(245,158,11,0.1)', premium: true, category: 'critical', featured: true, badge: 'Res. SRT 953/10', norm: 'Res. SRT 953/10' },
 { to: '/thermal-stress', icon: <ThermometerHot weight="duotone" size={26} />, logoSrc: '/logos/estres-termico.png', label: 'Estrés Térmico', sub: 'Protocolo Oficial Carga Térmica (TGBH) y Frío — Res. 295/03 y SRT 30/23', color: '#f97316', bg: 'rgba(249,115,22,0.1)', premium: true, category: 'specific', featured: true, badge: 'Res. 295/03 & 30/23', norm: 'Res. 295/03' },
-{ to: '/extinguisher-ai', icon: <Fire weight="duotone" size={26} />, logoSrc: '/logos/extintores-ia.png', label: 'Extintores IA', sub: 'Identificación y diagnóstico con IA', color: '#dc2626', bg: 'rgba(220,38,38,0.1)', premium: true, category: 'ia', badge: 'IA', norm: 'NFPA 10' },
+{ to: '/extinguisher-ai', icon: <Fire weight="duotone" size={26} />, logoSrc: '/logos/extintores-ia.png', label: 'Inspección de Extintores', sub: 'Identificación y diagnóstico técnico de matafuegos', color: '#dc2626', bg: 'rgba(220,38,38,0.1)', premium: true, category: 'ia', badge: 'NFPA 10', norm: 'NFPA 10' },
 { to: '/lighting', icon: <Lightbulb weight="duotone" size={26} />, logoSrc: '/logos/iluminacion.png', label: 'Iluminación', sub: 'Protocolo Oficial Luxometría — Res. SRT 84/12', color: '#eab308', bg: 'rgba(234,179,8,0.1)', premium: true, category: 'specific', featured: true, badge: 'Res. 84/12', norm: 'Res. 84/12' },
 { to: '/reports', icon: <Scroll weight="duotone" size={26} />, logoSrc: '/logos/informes.png', label: 'Informes', sub: 'Informes Técnicos y Memorias de Cálculo', color: '#ec4899', bg: 'rgba(236,72,153,0.1)', premium: true, category: 'docs', norm: 'ISO 45001' },
 { to: '/accident-investigation', icon: <Siren weight="duotone" size={26} />, logoSrc: '/logos/investigacion.png', label: 'Investigación', sub: 'Árbol de Causas y Análisis de Accidentes', color: '#ef4444', bg: 'rgba(239,68,68,0.1)', premium: true, category: 'management', norm: 'ISO 45001' },
@@ -121,7 +120,7 @@ const quickLinks: QuickLink[] = [
 { to: '/mensajes', icon: <ChatText weight="duotone" size={26} />, logoSrc: '/logos/mensajeria-pro.png', label: 'Mensajería Pro', sub: 'Chat entre profesionales H&S', color: '#10b981', bg: 'rgba(16,185,129,0.1)', premium: true, category: 'management', badge: 'PRO', norm: 'ISO 45001' },
 { to: '/environmental', icon: <Droplets weight="duotone" size={26} />, logoSrc: '/logos/medio-ambiente.png', label: 'Medio Ambiente', sub: 'Monitoreo Ambiental — ISO 14001', color: '#0ea5e9', bg: 'rgba(14,165,233,0.1)', premium: true, category: 'specific', norm: 'ISO 14001' },
 { to: '/work-permit', icon: <Key weight="duotone" size={26} />, logoSrc: '/logos/permisos-trabajo.png', label: 'Permisos', sub: 'Permisos de Trabajo en Tareas de Alto Riesgo', color: '#2563eb', bg: 'rgba(37,99,235,0.1)', premium: true, category: 'critical', featured: true, norm: 'ISO 45001' },
-{ to: '/ai-general-camera-manager', icon: <ShieldWarning weight="duotone" size={26} />, logoSrc: '/logos/riesgos-ia.png', label: 'Riesgos IA', sub: 'Detección de riesgos en el entorno con IA', color: '#f43f5e', bg: 'rgba(244,63,94,0.1)', premium: true, category: 'ia', badge: 'IA', norm: 'ISO 31000' },
+{ to: '/ai-general-camera-manager', icon: <ShieldWarning weight="duotone" size={26} />, logoSrc: '/logos/riesgos-ia.png', label: 'Análisis de Riesgos', sub: 'Detección visual de condiciones inseguras en planta', color: '#f43f5e', bg: 'rgba(244,63,94,0.1)', premium: true, category: 'ia', badge: 'ISO 31000', norm: 'ISO 31000' },
 { to: '/noise-assessment', icon: <SpeakerHigh weight="duotone" size={26} />, logoSrc: '/logos/ruido.png', label: 'Ruido', sub: 'Protocolo Oficial Ruido Laboral — Res. SRT 85/12', color: '#8b5cf6', bg: 'rgba(139,92,246,0.1)', premium: true, category: 'specific', featured: true, badge: 'Res. 85/12', norm: 'Res. 85/12' },
 { to: '/asset-scanner', icon: <Camera weight="duotone" size={26} />, logoSrc: '/logos/escaner-qr.png', label: 'Escáner QR', sub: 'Control de activos con códigos QR', color: '#3b82f6', bg: 'rgba(59,130,246,0.1)', premium: true, category: 'management', badge: 'PRO', norm: 'ISO 45001' },
 { to: '/chemical-safety', icon: <Flask weight="duotone" size={26} />, logoSrc: '/logos/seguridad-quimica.png', label: 'Seguridad Química', sub: 'Estudio Oficial Contaminantes Res. 295/03 Anexo IV & SGA Res. 801/15', color: '#ec4899', bg: 'rgba(236,72,153,0.1)', premium: true, category: 'specific', featured: true, badge: 'Res. 295/03 & 801/15', norm: 'Res. 295/03' },
@@ -669,7 +668,6 @@ export default function Home(): React.ReactElement {
     <div className="page-transition pb-[4rem]">
 
         <div className="p-[clamp(7.5rem,_9.5vw,_8.5rem)_1.2rem_2rem] bg-[var(--color-hero-bg)] border-b border-[var(--color-border)] relative overflow-hidden">
-          <CadGridWaveCanvas isDark={isAppDark} />
           <div className="relative z-[1] max-w-[1200px] m-[0_auto]">
             <div className="stagger-item animation-delay-[0.1s]">
               <div className="flex items-center justify-between gap-2 flex-wrap mb-4">
@@ -1266,39 +1264,39 @@ export default function Home(): React.ReactElement {
               </div>
               <div className="flex items-center gap-[0.6rem] mb-[0.5rem] relative z-[5] no-print w-full">
                 {/* Categorías y Modo Campo */}
-                <div className="flex flex-nowrap gap-2 overflow-x-auto pb-1 hide-scrollbar items-center w-full" style={{ WebkitOverflowScrolling: 'touch', scrollSnapType: 'x mandatory' }}>
+                <div className="flex flex-nowrap md:flex-wrap gap-1.5 overflow-x-auto md:overflow-visible pb-1 pr-2 md:pr-0 hide-scrollbar items-center w-full" style={{ WebkitOverflowScrolling: 'touch' }}>
                   <button
                     onClick={() => setActiveCategory('all')}
-                    style={activeCategory === 'all' ? { scrollSnapAlign: 'start', background: '#F59E0B', color: '#0B0D10', borderColor: '#F59E0B' } : { scrollSnapAlign: 'start' }}
-                    className={`whitespace-nowrap px-3.5 py-2 rounded-md font-bold text-xs transition-colors flex-shrink-0 cursor-pointer border ${activeCategory === 'all' ? '' : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-[#F59E0B] hover:text-[var(--color-text)]'}`}>
+                    style={activeCategory === 'all' ? { background: '#F59E0B', color: '#0B0D10', borderColor: '#F59E0B', boxShadow: 'none', marginBottom: 0 } : { boxShadow: 'none', marginBottom: 0 }}
+                    className={`whitespace-nowrap px-3 py-1.5 rounded-md font-bold text-xs transition-colors flex-shrink-0 cursor-pointer border ${activeCategory === 'all' ? '' : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-[#F59E0B] hover:text-[var(--color-text)]'}`}>
                     {t('home.cat_all')}
                   </button>
 
                   <button
                     onClick={() => setActiveCategory('fav')}
-                    style={activeCategory === 'fav' ? { scrollSnapAlign: 'start', background: '#F59E0B', color: '#0B0D10', borderColor: '#F59E0B' } : { scrollSnapAlign: 'start' }}
-                    className={`whitespace-nowrap px-3.5 py-2 rounded-md font-bold text-xs transition-colors flex-shrink-0 cursor-pointer border flex items-center gap-1.5 ${activeCategory === 'fav' ? '' : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-[#F59E0B] hover:text-[var(--color-text)]'}`}>
+                    style={activeCategory === 'fav' ? { background: '#F59E0B', color: '#0B0D10', borderColor: '#F59E0B', boxShadow: 'none', marginBottom: 0 } : { boxShadow: 'none', marginBottom: 0 }}
+                    className={`whitespace-nowrap px-3 py-1.5 rounded-md font-bold text-xs transition-colors flex-shrink-0 cursor-pointer border flex items-center gap-1.5 ${activeCategory === 'fav' ? '' : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-[#F59E0B] hover:text-[var(--color-text)]'}`}>
                     <Star size={13} weight="fill" className={activeCategory === 'fav' ? 'text-[#0B0D10]' : 'text-[#F59E0B]'} />
                     <span>{t('home.cat_fav')} ({favorites.length})</span>
                   </button>
 
                   <button
                     onClick={() => setActiveCategory('new')}
-                    style={activeCategory === 'new' ? { scrollSnapAlign: 'start', background: '#F59E0B', color: '#0B0D10', borderColor: '#F59E0B' } : { scrollSnapAlign: 'start' }}
-                    className={`whitespace-nowrap px-3.5 py-2 rounded-md font-bold text-xs transition-colors flex-shrink-0 cursor-pointer border flex items-center gap-1.5 ${activeCategory === 'new' ? '' : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-[#F59E0B] hover:text-[var(--color-text)]'}`}>
+                    style={activeCategory === 'new' ? { background: '#F59E0B', color: '#0B0D10', borderColor: '#F59E0B', boxShadow: 'none', marginBottom: 0 } : { boxShadow: 'none', marginBottom: 0 }}
+                    className={`whitespace-nowrap px-3 py-1.5 rounded-md font-bold text-xs transition-colors flex-shrink-0 cursor-pointer border flex items-center gap-1.5 ${activeCategory === 'new' ? '' : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-[#F59E0B] hover:text-[var(--color-text)]'}`}>
                     <span>{t('home.cat_new')}</span>
                   </button>
 
-                  {categories.includes('docs') && <button onClick={() => setActiveCategory('docs')} style={activeCategory === 'docs' ? { scrollSnapAlign: 'start', background: '#F59E0B', color: '#0B0D10', borderColor: '#F59E0B' } : { scrollSnapAlign: 'start' }} className={`whitespace-nowrap px-3.5 py-2 rounded-md font-bold text-xs transition-colors flex-shrink-0 cursor-pointer border ${activeCategory === 'docs' ? '' : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-[#F59E0B] hover:text-[var(--color-text)]'}`}>{t('home.cat_docs')}</button>}
-                  {categories.includes('critical') && <button onClick={() => setActiveCategory('critical')} style={activeCategory === 'critical' ? { scrollSnapAlign: 'start', background: '#F59E0B', color: '#0B0D10', borderColor: '#F59E0B' } : { scrollSnapAlign: 'start' }} className={`whitespace-nowrap px-3.5 py-2 rounded-md font-bold text-xs transition-colors flex-shrink-0 cursor-pointer border ${activeCategory === 'critical' ? '' : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-[#F59E0B] hover:text-[var(--color-text)]'}`}>{t('home.cat_critical')}</button>}
-                  {categories.includes('specific') && <button onClick={() => setActiveCategory('specific')} style={activeCategory === 'specific' ? { scrollSnapAlign: 'start', background: '#F59E0B', color: '#0B0D10', borderColor: '#F59E0B' } : { scrollSnapAlign: 'start' }} className={`whitespace-nowrap px-3.5 py-2 rounded-md font-bold text-xs transition-colors flex-shrink-0 cursor-pointer border ${activeCategory === 'specific' ? '' : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-[#F59E0B] hover:text-[var(--color-text)]'}`}>{t('home.cat_specific')}</button>}
-                  {categories.includes('management') && <button onClick={() => setActiveCategory('management')} style={activeCategory === 'management' ? { scrollSnapAlign: 'start', background: '#F59E0B', color: '#0B0D10', borderColor: '#F59E0B' } : { scrollSnapAlign: 'start' }} className={`whitespace-nowrap px-3.5 py-2 rounded-md font-bold text-xs transition-colors flex-shrink-0 cursor-pointer border ${activeCategory === 'management' ? '' : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-[#F59E0B] hover:text-[var(--color-text)]'}`}>{t('home.cat_management')}</button>}
-                  {categories.includes('ia') && <button onClick={() => setActiveCategory('ia')} style={activeCategory === 'ia' ? { scrollSnapAlign: 'start', background: '#F59E0B', color: '#0B0D10', borderColor: '#F59E0B' } : { scrollSnapAlign: 'start' }} className={`whitespace-nowrap px-3.5 py-2 rounded-md font-bold text-xs transition-colors flex-shrink-0 cursor-pointer border ${activeCategory === 'ia' ? '' : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-[#F59E0B] hover:text-[var(--color-text)]'}`}>{t('home.cat_ia')}</button>}
+                  {categories.includes('docs') && <button onClick={() => setActiveCategory('docs')} style={activeCategory === 'docs' ? { background: '#F59E0B', color: '#0B0D10', borderColor: '#F59E0B', boxShadow: 'none', marginBottom: 0 } : { boxShadow: 'none', marginBottom: 0 }} className={`whitespace-nowrap px-3 py-1.5 rounded-md font-bold text-xs transition-colors flex-shrink-0 cursor-pointer border ${activeCategory === 'docs' ? '' : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-[#F59E0B] hover:text-[var(--color-text)]'}`}>{t('home.cat_docs')}</button>}
+                  {categories.includes('critical') && <button onClick={() => setActiveCategory('critical')} style={activeCategory === 'critical' ? { background: '#F59E0B', color: '#0B0D10', borderColor: '#F59E0B', boxShadow: 'none', marginBottom: 0 } : { boxShadow: 'none', marginBottom: 0 }} className={`whitespace-nowrap px-3 py-1.5 rounded-md font-bold text-xs transition-colors flex-shrink-0 cursor-pointer border ${activeCategory === 'critical' ? '' : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-[#F59E0B] hover:text-[var(--color-text)]'}`}>{t('home.cat_critical')}</button>}
+                  {categories.includes('specific') && <button onClick={() => setActiveCategory('specific')} style={activeCategory === 'specific' ? { background: '#F59E0B', color: '#0B0D10', borderColor: '#F59E0B', boxShadow: 'none', marginBottom: 0 } : { boxShadow: 'none', marginBottom: 0 }} className={`whitespace-nowrap px-3 py-1.5 rounded-md font-bold text-xs transition-colors flex-shrink-0 cursor-pointer border ${activeCategory === 'specific' ? '' : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-[#F59E0B] hover:text-[var(--color-text)]'}`}>{t('home.cat_specific')}</button>}
+                  {categories.includes('management') && <button onClick={() => setActiveCategory('management')} style={activeCategory === 'management' ? { background: '#F59E0B', color: '#0B0D10', borderColor: '#F59E0B', boxShadow: 'none', marginBottom: 0 } : { boxShadow: 'none', marginBottom: 0 }} className={`whitespace-nowrap px-3 py-1.5 rounded-md font-bold text-xs transition-colors flex-shrink-0 cursor-pointer border ${activeCategory === 'management' ? '' : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-[#F59E0B] hover:text-[var(--color-text)]'}`}>{t('home.cat_management')}</button>}
+                  {categories.includes('ia') && <button onClick={() => setActiveCategory('ia')} style={activeCategory === 'ia' ? { background: '#F59E0B', color: '#0B0D10', borderColor: '#F59E0B', boxShadow: 'none', marginBottom: 0 } : { boxShadow: 'none', marginBottom: 0 }} className={`whitespace-nowrap px-3 py-1.5 rounded-md font-bold text-xs transition-colors flex-shrink-0 cursor-pointer border ${activeCategory === 'ia' ? '' : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-[#F59E0B] hover:text-[var(--color-text)]'}`}>{t('home.cat_ia')}</button>}
                   
                   <button 
                     onClick={handleToggleInspectorMode}
-                    style={isInspectorMode ? { scrollSnapAlign: 'start', background: '#16A34A', color: '#FFFFFF', borderColor: '#16A34A' } : { scrollSnapAlign: 'start' }}
-                    className={`flex items-center gap-2 px-3.5 py-2 rounded-md font-bold text-xs transition-colors flex-shrink-0 cursor-pointer border outline-none ${isInspectorMode ? '' : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-[#16A34A] hover:text-[var(--color-text)]'}`}
+                    style={isInspectorMode ? { background: '#16A34A', color: '#FFFFFF', borderColor: '#16A34A', boxShadow: 'none', marginBottom: 0 } : { boxShadow: 'none', marginBottom: 0 }}
+                    className={`whitespace-nowrap flex items-center gap-2 px-3 py-1.5 rounded-md font-bold text-xs transition-colors flex-shrink-0 cursor-pointer border outline-none ${isInspectorMode ? '' : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-[#16A34A] hover:text-[var(--color-text)]'}`}
                   >
                     <span>{t('home.field_mode')}</span>
                     <div className={`relative w-[28px] h-[16px] rounded-full transition-colors ${isInspectorMode ? 'bg-white/35' : 'bg-[var(--color-border)]'}`}>
@@ -1547,42 +1545,6 @@ export default function Home(): React.ReactElement {
               )}
             </div>
           </div>
-
-
-          {/* Recent Works */}
-          {recentWorks.length > 0 &&
-          <div className="mb-[3rem]">
-              <h2 className="text-[clamp(1.25rem,_3.5vw,_1.45rem)] font-extrabold mb-[1.25rem] text-[var(--color-text)] flex items-center gap-[0.6rem]">
-                <ClockCounterClockwise weight="bold" size={22} className="text-[#F59E0B]" />
-                Trabajos Recientes
-              </h2>
-          <div className="flex flex-col gap-3">
-            {recentWorks.map((work, i) =>
-              <div
-                key={i}
-                className="p-4 flex items-center gap-4 transition-colors bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[#F59E0B] rounded-lg cursor-pointer"
-                onClick={() => handleRecentWorkClick(work.type)}>
-                <div className="w-[44px] h-[44px] rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text-muted)] flex items-center justify-center shrink-0">
-                  {typeColors[work.type]?.icon || <FileText size={20} weight="bold" />}
-                </div>
-                <div className="flex-[1] min-w-0">
-                  <h3 className="m-[0] text-[0.95rem] font-[700] text-[var(--color-text)] truncate">
-                    {work.title}
-                  </h3>
-                  <div className="flex items-center flex-wrap gap-[0.5rem] text-[0.78rem] text-[var(--color-text-muted)] mt-[0.25rem]">
-                    <span>{work.subtitle}</span>
-                    <span>·</span>
-                    <span className="font-mono">{new Date(work.date).toLocaleDateString('es-AR')}</span>
-                  </div>
-                </div>
-                <div className="font-mono px-2.5 py-1 bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text-muted)] rounded text-[11px] font-bold flex items-center gap-1.5 uppercase shrink-0">
-                  {work.type} <ArrowRight size={14} weight="bold" />
-                </div>
-              </div>
-              )}
-          </div>
-        </div>
-          }
         </div>
       {/* Removed legacy onboarding modal in favor of MarketingLanding */}
 

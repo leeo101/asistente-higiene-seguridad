@@ -162,7 +162,7 @@ export default function ConfinedSpacePdf({
     <div className="w-full flex justify-center py-4 bg-slate-100 print:bg-white print:py-0">
       <div
         id={customId || 'pdf-content'}
-        className="pdf-container print-area w-full max-w-[210mm] min-h-[297mm] p-6 sm:p-8 bg-white text-slate-900 shadow-xl rounded-2xl box-border mx-auto text-xs font-sans print:shadow-none print:p-0 print:max-w-none print:rounded-none"
+        className="pdf-container print-area w-full max-w-[210mm] min-h-[297mm] p-6 sm:p-8 bg-white text-slate-900 border border-slate-200 rounded-lg box-border mx-auto text-xs font-sans print:shadow-none print:p-0 print:max-w-none print:rounded-none print:border-none"
       >
         <style type="text/css" media="print">
           {`
@@ -183,13 +183,10 @@ export default function ConfinedSpacePdf({
           `}
         </style>
 
-        {/* Barra superior de estado */}
+        {/* Barra superior técnica */}
         <div
-          className={`w-full h-2 rounded-t-lg mb-3 ${
-            hasGasAlert
-              ? 'bg-gradient-to-r from-rose-600 via-red-600 to-rose-900'
-              : 'bg-gradient-to-r from-blue-600 via-emerald-600 to-teal-700'
-          }`}
+          className="w-full h-1.5 mb-3"
+          style={{ backgroundColor: hasGasAlert ? '#DC2626' : '#F59E0B' }}
         />
 
         {/* Encabezado Institucional Doble Membrete */}
@@ -435,7 +432,7 @@ export default function ConfinedSpacePdf({
           <div className="border border-slate-300 rounded-lg overflow-hidden print:overflow-visible mb-3 bg-white">
             <div
               style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}
-              className="bg-slate-800 text-white px-3 py-1.5 font-black text-[9.5px] uppercase tracking-wider"
+              className="bg-slate-900 text-white px-3 py-1.5 font-black text-[9.5px] uppercase tracking-wider"
             >
               5. DICTAMEN TÉCNICO, MEDIDAS PREVENTIVAS Y OBSERVACIONES
             </div>
@@ -447,8 +444,8 @@ export default function ConfinedSpacePdf({
 
         {/* Cierre del Permiso y Egreso Total del Personal */}
         <div style={avoidBreak} className="border border-slate-300 rounded-lg overflow-hidden mb-3 bg-slate-50/70">
-          <div className="bg-slate-700 text-white font-black text-[9px] px-3 py-1 uppercase tracking-wider flex items-center gap-1.5">
-            <Clock size={11} className="text-amber-300" />
+          <div className="bg-slate-900 text-white font-black text-[9px] px-3 py-1.5 uppercase tracking-wider flex items-center gap-1.5">
+            <Clock size={11} className="text-amber-400" />
             <span>CIERRE DEL PERMISO Y VERIFICACIÓN DE EGRESO TOTAL DEL PERSONAL</span>
           </div>
           <div className="grid grid-cols-3 gap-3 p-2 text-[9px] text-slate-700">

@@ -575,12 +575,15 @@ export default function MarketingLanding({ onStart, onLogin }: MarketingLandingP
               {!creatorPhotoFailed ? (
                 <img
                   src="/creador.jpg"
-                  alt="Creador de Asistente HYS"
+                  alt="Leo Rodríguez — Creador de Asistente HYS"
                   onError={() => setCreatorPhotoFailed(true)}
                   className="w-full h-full object-cover block"
                 />
               ) : (
-                <User size={34} strokeWidth={1.5} className={textSecondary} />
+                <div className="w-full h-full bg-[#0F172A] border border-[#F59E0B]/40 flex flex-col items-center justify-center">
+                  <span className="font-mono text-xl font-extrabold tracking-tight text-[#F8FAFC]">LR</span>
+                  <span className="font-mono text-[9px] uppercase tracking-widest text-[#F59E0B] mt-0.5">H&amp;S</span>
+                </div>
               )}
             </div>
 
@@ -591,6 +594,11 @@ export default function MarketingLanding({ onStart, onLogin }: MarketingLandingP
               <p className={`text-base sm:text-lg font-medium leading-relaxed m-0 ${textPrimary}`}>
                 “Soy técnico en Higiene y Seguridad y armé Asistente HYS porque estaba cansado de perder horas pasando planillas de la SRT a Excel y peleando con informes que se desarman.”
               </p>
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className={`font-bold ${textPrimary}`}>Enzo Leonel Rodríguez</span>
+                <span className={textSecondary}>·</span>
+                <span className={`font-mono text-[11px] ${textSecondary}`}>Técnico en Higiene y Seguridad · Mat. MP 4967</span>
+              </div>
               <div className="pt-2 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 text-xs">
                 <a
                   href={getWhatsAppUrl()}

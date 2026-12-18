@@ -31,34 +31,34 @@ import ConfinedSpacePdf from '../components/ConfinedSpacePdf';
 import { printElementAsDocument } from '../utils/pdfHelper';
 import SignatureCanvas from '../components/SignatureCanvas';
 import PdfSignatures from '../components/PdfSignatures';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
 import AnimatedPage from '../components/AnimatedPage';
 import WorkerMedicalChecker from '../components/WorkerMedicalChecker';
 import { evaluateAtmosphericConditions } from '../utils/srtProtocols';
 import type { GasStratum } from '../types/confinedSpace';
 
 const CONFINED_SPACE_TYPES = [
-  { id: 'tank', name: 'Tanque de Almacenamiento', icon: '🛢️' },
-  { id: 'vessel', name: 'Recipiente a Presión / Reactor', icon: '📦' },
-  { id: 'silo', name: 'Silo / Tolva', icon: '🏭' },
-  { id: 'pit', name: 'Fosa / Pozo Profundo', icon: '⬇️' },
-  { id: 'tunnel', name: 'Túnel / Conducto Subterráneo', icon: '🚇' },
-  { id: 'sewer', name: 'Alcantarilla / Red Pluvial', icon: '🕳️' },
-  { id: 'manhole', name: 'Cámara de Inspección / Manhole', icon: '⭕' },
-  { id: 'other', name: 'Otro Recinto Confinado', icon: '📍' },
+  { id: 'tank', name: 'Tanque de Almacenamiento' },
+  { id: 'vessel', name: 'Recipiente a Presión / Reactor' },
+  { id: 'silo', name: 'Silo / Tolva' },
+  { id: 'pit', name: 'Fosa / Pozo Profundo' },
+  { id: 'tunnel', name: 'Túnel / Conducto Subterráneo' },
+  { id: 'sewer', name: 'Alcantarilla / Red Pluvial' },
+  { id: 'manhole', name: 'Cámara de Inspección / Manhole' },
+  { id: 'other', name: 'Otro Recinto Confinado' },
 ];
 
 const POTENTIAL_HAZARDS = [
-  { id: 'atmospheric', name: 'Atmosférico Peligroso', icon: '💨' },
-  { id: 'engulfment', name: 'Atrapamiento / Hundimiento', icon: '🌊' },
-  { id: 'configuration', name: 'Configuración Atrapante', icon: '📐' },
-  { id: 'electrical', name: 'Riesgo Eléctrico', icon: '⚡' },
-  { id: 'mechanical', name: 'Piezas Móviles / Mecánico', icon: '🔧' },
-  { id: 'thermal', name: 'Estrés Térmico', icon: '🔥' },
-  { id: 'noise', name: 'Ruido / Resonancia', icon: '🔊' },
-  { id: 'fall', name: 'Caída / Desnivel', icon: '⬇️' },
-  { id: 'chemical', name: 'Químico / Corrosivo', icon: '🧪' },
-  { id: 'biological', name: 'Agentes Biológicos', icon: '🦠' },
+  { id: 'atmospheric', name: 'Atmosférico Peligroso' },
+  { id: 'engulfment', name: 'Atrapamiento / Hundimiento' },
+  { id: 'configuration', name: 'Configuración Atrapante' },
+  { id: 'electrical', name: 'Riesgo Eléctrico' },
+  { id: 'mechanical', name: 'Piezas Móviles / Mecánico' },
+  { id: 'thermal', name: 'Estrés Térmico' },
+  { id: 'noise', name: 'Ruido / Resonancia' },
+  { id: 'fall', name: 'Caída / Desnivel' },
+  { id: 'chemical', name: 'Químico / Corrosivo' },
+  { id: 'biological', name: 'Agentes Biológicos' },
 ];
 
 const STRATA_OPTIONS: { id: GasStratum; label: string }[] = [
@@ -92,9 +92,9 @@ const VENTILATION_ITEMS = [
 ];
 
 const inputClass =
-  'w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none font-semibold text-sm text-slate-900 dark:text-white';
+  'w-full p-2.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] focus:border-[#F59E0B] outline-none font-medium text-sm text-[var(--color-text)]';
 const labelClass =
-  'block text-xs font-extrabold mb-1.5 text-slate-700 dark:text-slate-300 uppercase tracking-wider';
+  'block text-[11px] font-mono font-bold mb-1.5 text-[var(--color-text-muted)] uppercase tracking-wider';
 
 export default function ConfinedSpaceForm(): React.ReactElement | null {
   const { requirePro } = usePaywall();
@@ -414,41 +414,16 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
 
   return (
     <AnimatedPage>
-      <div className="container pb-[6rem] min-h-[100vh] flex flex-col pt-4">
-        <PremiumHeader
-          title="Espacios Confinados"
-          subtitle="Permiso de Trabajo Seguro (PTSEC) • Res. S.R.T. N° 953/10 & Res. 295/03"
-          icon={<Tent size={36} color="#ffffff" />}
-          logoSrc="/logos/espacios-confinados.png"
-        />
-
-        {/* Tarjeta Principal Estilo Aptitudes Médicas */}
-        <div className="glass-card p-5 sm:p-8 mt-6 rounded-3xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl space-y-6">
-          {/* Header interno */}
-          <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-700 flex-wrap gap-3">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => navigate('/confined-space')}
-                style={{ padding: 0, minHeight: 'unset' }}
-                className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer flex items-center justify-center shrink-0"
-                title="Volver al Historial"
-              >
-                <ArrowLeft size={20} />
-              </button>
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold shrink-0">
-                <FileText size={22} />
-              </div>
-              <div>
-                <h2 className="m-0 text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
-                  {isEdit ? 'Editar Permiso PTSEC' : 'Nuevo Permiso en Espacio Confinado (PTSEC)'}
-                </h2>
-                <p className="m-0 text-xs text-slate-500 dark:text-slate-400 font-medium">
-                  Monitoreo atmosférico estratificado, bloqueo LOTO, rescate y roles reglamentarios
-                </p>
-              </div>
-            </div>
-
+      <div className="container pb-[5.5rem] min-h-[100vh] flex flex-col" style={{ paddingTop: '6.25rem' }}>
+        <ModuleHeader
+          breadcrumbs={[
+            { label: 'Inicio', to: '/' },
+            { label: 'Espacios Confinados', to: '/confined-space' },
+            { label: isEdit ? 'Editar Permiso PTSEC' : 'Nuevo Permiso PTSEC' }
+          ]}
+          title={isEdit ? 'Editar Permiso PTSEC' : 'Nuevo Permiso en Espacio Confinado (PTSEC)'}
+          subtitle="Res. S.R.T. N° 953/10 & Res. 295/03 · Monitoreo atmosférico estratificado, LOTO y rescate"
+          action={
             <VoiceDictationButton
               enableAI
               label="Dictar datos (IA)"
@@ -481,41 +456,64 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
                 }))
               }
             />
-          </div>
+          }
+        />
 
-          {/* Banner de Auditoría Atmosférica en Vivo (Estilo Aptitudes Médicas) */}
+        {/* Tarjeta Principal Industrial Técnica */}
+        <div
+          className="p-4 sm:p-6 rounded-lg space-y-6"
+          style={{
+            background: 'var(--color-surface)',
+            border: '1px solid var(--color-border)',
+            boxShadow: 'none'
+          }}
+        >
+          {/* Banner de Auditoría Atmosférica en Vivo */}
           {!currentAtmosphericEvaluation.isSafeToEnter ? (
-            <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/60 space-y-2">
+            <div
+              className="p-3.5 rounded-lg space-y-2"
+              style={{
+                background: 'rgba(220, 38, 38, 0.08)',
+                border: '1px solid rgba(220, 38, 38, 0.35)'
+              }}
+            >
               <div className="flex items-center justify-between flex-wrap gap-2">
-                <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300 font-extrabold text-xs uppercase tracking-wider">
-                  <AlertOctagon size={16} /> Auditoría Atmosférica Res. S.R.T. N° 953/10 — INGRESO BLOQUEADO
+                <div className="flex items-center gap-2 text-red-600 dark:text-red-400 font-bold text-xs uppercase tracking-wider font-mono">
+                  <AlertOctagon size={15} /> Auditoría Atmosférica Res. S.R.T. N° 953/10 — INGRESO BLOQUEADO
                 </div>
-                <span className="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black uppercase">
+                <span className="px-2 py-0.5 rounded bg-red-600 text-white text-[10px] font-mono font-bold uppercase">
                   PROHIBIDO INGRESAR
                 </span>
               </div>
-              <ul className="m-0 pl-4 space-y-1 text-xs text-amber-900 dark:text-amber-200 font-semibold list-disc">
+              <ul className="m-0 pl-4 space-y-1 text-xs text-red-700 dark:text-red-300 font-medium list-disc">
                 {currentAtmosphericEvaluation.warnings.map((w, idx) => (
                   <li key={idx}>{w}</li>
                 ))}
               </ul>
             </div>
           ) : (
-            <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-300 dark:border-emerald-700/50 flex items-center justify-between flex-wrap gap-2 text-xs text-emerald-800 dark:text-emerald-300 font-bold">
-              <div className="flex items-center gap-2.5">
-                <CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+            <div
+              className="p-3 rounded-lg flex items-center justify-between flex-wrap gap-2 text-xs font-semibold"
+              style={{
+                background: 'rgba(22, 163, 74, 0.08)',
+                border: '1px solid rgba(22, 163, 74, 0.3)',
+                color: '#16A34A'
+              }}
+            >
+              <div className="flex items-center gap-2">
+                <CheckCircle2 size={15} className="shrink-0" />
                 <span>
                   Atmósfera respirable y no explosiva conforme a Res. SRT 953/10 y Res. 295/03 (O₂: {permit.gasMonitoring?.o2}%, LEL: {permit.gasMonitoring?.lel}%, CO: {permit.gasMonitoring?.co} ppm, H₂S: {permit.gasMonitoring?.h2s} ppm).
                 </span>
               </div>
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black uppercase">
+              <span className="px-2 py-0.5 rounded bg-[#16A34A] text-white text-[10px] font-mono font-bold uppercase">
                 APTO INGRESO
               </span>
             </div>
           )}
 
           {/* Bloque 1: Datos Patronales y del Recinto */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             <div>
               <label className={labelClass}>Nombre del Recinto Confinado *</label>
               <input
@@ -538,7 +536,7 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
               >
                 {CONFINED_SPACE_TYPES.map((t) => (
                   <option key={t.id} value={t.id}>
-                    {t.icon} {t.name}
+                    {t.name}
                   </option>
                 ))}
               </select>
@@ -635,20 +633,27 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
           </div>
 
           {/* Bloque 2: Monitoreo Atmosférico Estratificado */}
-          <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 space-y-4">
+          <div
+            className="p-4 rounded-lg space-y-4"
+            style={{
+              background: 'var(--color-background)',
+              border: '1px solid var(--color-border)'
+            }}
+          >
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <span className="text-xs font-black text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-2">
-                <Activity size={16} className="text-emerald-600" />
+              <span className="text-[11px] font-mono font-bold text-[var(--color-text)] uppercase tracking-wider flex items-center gap-2">
+                <Activity size={15} style={{ color: 'var(--color-text-muted)' }} />
                 Monitoreo Atmosférico Estratificado (Res. SRT 953/10 &amp; Res. 295/03)
               </span>
               <span
-                className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-md ${
+                className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded"
+                style={
                   currentAtmosphericEvaluation.isSafeToEnter
-                    ? 'text-emerald-700 bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300'
-                    : 'text-rose-700 bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300'
-                }`}
+                    ? { background: 'rgba(22, 163, 74, 0.1)', color: '#16A34A', border: '1px solid rgba(22, 163, 74, 0.3)' }
+                    : { background: 'rgba(220, 38, 38, 0.1)', color: '#DC2626', border: '1px solid rgba(220, 38, 38, 0.3)' }
+                }
               >
-                {currentAtmosphericEvaluation.isSafeToEnter ? '✓ Atmósfera Segura' : '⛔ Condición Peligrosa'}
+                {currentAtmosphericEvaluation.isSafeToEnter ? 'Atmósfera Segura' : 'Condición Peligrosa'}
               </span>
             </div>
 
@@ -665,14 +670,19 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
                         gasMonitoring: { ...permit.gasMonitoring, stratum: st.id },
                       })
                     }
-                    style={{ padding: '8px 10px', minHeight: 'unset' }}
-                    className={`rounded-xl border text-xs font-extrabold cursor-pointer transition-all ${
-                      active
-                        ? 'bg-blue-600 text-white border-blue-600'
-                        : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700'
-                    }`}
+                    style={{
+                      padding: '8px 10px',
+                      minHeight: 'unset',
+                      background: active ? '#F59E0B' : 'var(--color-surface)',
+                      color: active ? '#0B0D10' : 'var(--color-text-muted)',
+                      border: active ? '1px solid #D97706' : '1px solid var(--color-border)',
+                      borderRadius: '6px',
+                      boxShadow: 'none',
+                      marginBottom: 0
+                    }}
+                    className="text-xs font-bold cursor-pointer transition-colors"
                   >
-                    {active ? '✓ ' : ''}{st.label}
+                    {st.label}
                   </button>
                 );
               })}
@@ -687,15 +697,15 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
               ].map((g) => (
                 <div
                   key={g.key}
-                  className={`p-3 rounded-xl border-2 transition-colors ${gasBoxTone(g.key, permit.gasMonitoring?.[g.key] ?? '')}`}
+                  className={`p-3 rounded-lg border transition-colors ${gasBoxTone(g.key, permit.gasMonitoring?.[g.key] ?? '')}`}
                 >
-                  <label className="block text-[11px] font-black text-slate-700 dark:text-slate-200 uppercase mb-1">
+                  <label className="block text-[10px] font-mono font-bold text-[var(--color-text)] uppercase mb-1">
                     {g.label}
                   </label>
                   <input
                     type="number"
                     step="0.1"
-                    className="w-full p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 font-black text-base text-slate-900 dark:text-white outline-none"
+                    className="w-full p-2 rounded-md bg-[var(--color-surface)] border border-[var(--color-border)] font-bold text-base text-[var(--color-text)] outline-none"
                     style={{ marginBottom: 0 }}
                     value={permit.gasMonitoring?.[g.key] ?? ''}
                     onChange={(e) =>
@@ -705,17 +715,23 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
                       })
                     }
                   />
-                  <span className="text-[10px] font-bold text-slate-500 block mt-1">{g.hint}</span>
+                  <span className="text-[10px] font-mono text-[var(--color-text-muted)] block mt-1">{g.hint}</span>
                 </div>
               ))}
 
-              <div className="p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 col-span-2 sm:col-span-1">
-                <label className="block text-[11px] font-black text-slate-700 dark:text-slate-200 uppercase mb-1">
+              <div
+                className="p-3 rounded-lg col-span-2 sm:col-span-1"
+                style={{
+                  background: 'var(--color-surface)',
+                  border: '1px solid var(--color-border)'
+                }}
+              >
+                <label className="block text-[10px] font-mono font-bold text-[var(--color-text)] uppercase mb-1">
                   Hora Control
                 </label>
                 <input
                   type="time"
-                  className="w-full p-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 font-black text-sm text-slate-900 dark:text-white outline-none"
+                  className="w-full p-2 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] font-bold text-sm text-[var(--color-text)] outline-none"
                   style={{ marginBottom: 0 }}
                   value={permit.gasMonitoring?.time || ''}
                   onChange={(e) =>
@@ -725,7 +741,7 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
                     })
                   }
                 />
-                <span className="text-[10px] font-bold text-slate-500 block mt-1">Monitoreo continuo</span>
+                <span className="text-[10px] font-mono text-[var(--color-text-muted)] block mt-1">Monitoreo continuo</span>
               </div>
             </div>
           </div>
@@ -741,29 +757,40 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
                     key={h.id}
                     type="button"
                     onClick={() => toggleHazard(h.id)}
-                    style={{ padding: '7px 12px', minHeight: 'unset' }}
-                    className={`rounded-xl border text-xs font-extrabold cursor-pointer transition-all ${
-                      active
-                        ? 'bg-amber-500 text-slate-950 border-amber-500 shadow-xs'
-                        : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:border-amber-400'
-                    }`}
+                    style={{
+                      padding: '6px 11px',
+                      minHeight: 'unset',
+                      background: active ? '#F59E0B' : 'var(--color-background)',
+                      color: active ? '#0B0D10' : 'var(--color-text-muted)',
+                      border: active ? '1px solid #D97706' : '1px solid var(--color-border)',
+                      borderRadius: '6px',
+                      boxShadow: 'none',
+                      marginBottom: 0
+                    }}
+                    className="text-xs font-bold cursor-pointer transition-colors"
                   >
-                    {h.icon} {h.name}
+                    {h.name}
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Bloque 4: Aislamiento LOTO, Ventilación y Rescate (Tarjetas Táctiles Verdes/Rojas estilo Aptitudes Médicas) */}
-          <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 space-y-5">
+          {/* Bloque 4: Aislamiento LOTO, Ventilación y Rescate */}
+          <div
+            className="p-4 rounded-lg space-y-5"
+            style={{
+              background: 'var(--color-background)',
+              border: '1px solid var(--color-border)'
+            }}
+          >
             {/* Aislamiento LOTO */}
             <div className="space-y-2.5">
-              <div className="flex items-center gap-2 text-xs font-black text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                <Lock size={15} className="text-amber-600" />
+              <div className="flex items-center gap-2 text-[11px] font-mono font-bold text-[var(--color-text)] uppercase tracking-wider">
+                <Lock size={14} style={{ color: 'var(--color-text-muted)' }} />
                 Enclavamiento y Bloqueo de Energías (LOTO)
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                 {ISOLATION_ITEMS.map((item) => {
                   const ok = permit.isolation?.[item.key] !== false;
                   return (
@@ -776,11 +803,11 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
                         })
                       }
                       style={{
-                        backgroundColor: ok ? '#dcfce7' : '#fff5f5',
-                        border: ok ? '2px solid #16a34a' : '1px solid #fca5a5',
-                        color: ok ? '#15803d' : '#991b1b',
-                        padding: '11px 13px',
-                        borderRadius: '12px',
+                        backgroundColor: ok ? 'rgba(22, 163, 74, 0.09)' : 'rgba(220, 38, 38, 0.08)',
+                        border: ok ? '1px solid rgba(22, 163, 74, 0.45)' : '1px solid rgba(220, 38, 38, 0.35)',
+                        color: 'var(--color-text)',
+                        padding: '10px 12px',
+                        borderRadius: '6px',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
@@ -789,23 +816,23 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
                         userSelect: 'none',
                       }}
                     >
-                      <span style={{ fontSize: '12px', fontWeight: '800' }}>{item.label}</span>
+                      <span style={{ fontSize: '12px', fontWeight: 600 }}>{item.label}</span>
                       <div
                         style={{
-                          width: '22px',
-                          height: '22px',
-                          borderRadius: '6px',
-                          backgroundColor: ok ? '#16a34a' : '#ef4444',
+                          width: '20px',
+                          height: '20px',
+                          borderRadius: '4px',
+                          backgroundColor: ok ? '#16A34A' : '#DC2626',
                           color: '#ffffff',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          fontSize: '13px',
-                          fontWeight: '900',
+                          fontSize: '12px',
+                          fontWeight: 700,
                           flexShrink: 0,
                         }}
                       >
-                        {ok ? '✓' : '✕'}
+                        {ok ? <Check size={13} /> : <X size={13} />}
                       </div>
                     </div>
                   );
@@ -814,12 +841,12 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
             </div>
 
             {/* Ventilación */}
-            <div className="space-y-2.5 pt-2 border-t border-slate-200 dark:border-slate-700">
-              <div className="flex items-center gap-2 text-xs font-black text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                <Wind size={15} className="text-sky-600" />
+            <div className="space-y-2.5 pt-3 border-t border-[var(--color-border)]">
+              <div className="flex items-center gap-2 text-[11px] font-mono font-bold text-[var(--color-text)] uppercase tracking-wider">
+                <Wind size={14} style={{ color: 'var(--color-text-muted)' }} />
                 Sistema de Ventilación del Recinto
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
                 {VENTILATION_ITEMS.map((item) => {
                   const ok = Boolean(permit.ventilation?.[item.key]);
                   return (
@@ -832,11 +859,11 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
                         })
                       }
                       style={{
-                        backgroundColor: ok ? '#dbeafe' : '#ffffff',
-                        border: ok ? '2px solid #2563eb' : '1px solid #cbd5e1',
-                        color: ok ? '#1e40af' : '#475569',
+                        backgroundColor: ok ? 'rgba(245, 158, 11, 0.12)' : 'var(--color-surface)',
+                        border: ok ? '1px solid rgba(245, 158, 11, 0.55)' : '1px solid var(--color-border)',
+                        color: 'var(--color-text)',
                         padding: '10px 12px',
-                        borderRadius: '12px',
+                        borderRadius: '6px',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
@@ -845,23 +872,22 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
                         userSelect: 'none',
                       }}
                     >
-                      <span style={{ fontSize: '12px', fontWeight: '800' }}>{item.label}</span>
+                      <span style={{ fontSize: '12px', fontWeight: 600 }}>{item.label}</span>
                       <div
                         style={{
                           width: '20px',
                           height: '20px',
-                          borderRadius: '6px',
-                          backgroundColor: ok ? '#2563eb' : '#cbd5e1',
-                          color: '#ffffff',
+                          borderRadius: '4px',
+                          backgroundColor: ok ? '#F59E0B' : 'transparent',
+                          border: ok ? '1px solid #D97706' : '1px solid var(--color-border)',
+                          color: '#0B0D10',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          fontSize: '12px',
-                          fontWeight: '900',
                           flexShrink: 0,
                         }}
                       >
-                        {ok ? '✓' : ''}
+                        {ok ? <Check size={13} /> : null}
                       </div>
                     </div>
                   );
@@ -870,12 +896,12 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
             </div>
 
             {/* Rescate sin Ingreso */}
-            <div className="space-y-2.5 pt-2 border-t border-slate-200 dark:border-slate-700">
-              <div className="flex items-center gap-2 text-xs font-black text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                <ShieldCheck size={15} className="text-emerald-600" />
+            <div className="space-y-2.5 pt-3 border-t border-[var(--color-border)]">
+              <div className="flex items-center gap-2 text-[11px] font-mono font-bold text-[var(--color-text)] uppercase tracking-wider">
+                <ShieldCheck size={14} style={{ color: 'var(--color-text-muted)' }} />
                 Sistema de Rescate sin Ingreso y Comunicación
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                 {RESCUE_ITEMS.map((item) => {
                   const ok = permit.rescue?.[item.key] !== false;
                   return (
@@ -888,11 +914,11 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
                         })
                       }
                       style={{
-                        backgroundColor: ok ? '#dcfce7' : '#fff5f5',
-                        border: ok ? '2px solid #16a34a' : '1px solid #fca5a5',
-                        color: ok ? '#15803d' : '#991b1b',
-                        padding: '11px 13px',
-                        borderRadius: '12px',
+                        backgroundColor: ok ? 'rgba(22, 163, 74, 0.09)' : 'rgba(220, 38, 38, 0.08)',
+                        border: ok ? '1px solid rgba(22, 163, 74, 0.45)' : '1px solid rgba(220, 38, 38, 0.35)',
+                        color: 'var(--color-text)',
+                        padding: '10px 12px',
+                        borderRadius: '6px',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
@@ -901,23 +927,23 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
                         userSelect: 'none',
                       }}
                     >
-                      <span style={{ fontSize: '12px', fontWeight: '800' }}>{item.label}</span>
+                      <span style={{ fontSize: '12px', fontWeight: 600 }}>{item.label}</span>
                       <div
                         style={{
-                          width: '22px',
-                          height: '22px',
-                          borderRadius: '6px',
-                          backgroundColor: ok ? '#16a34a' : '#ef4444',
+                          width: '20px',
+                          height: '20px',
+                          borderRadius: '4px',
+                          backgroundColor: ok ? '#16A34A' : '#DC2626',
                           color: '#ffffff',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          fontSize: '13px',
-                          fontWeight: '900',
+                          fontSize: '12px',
+                          fontWeight: 700,
                           flexShrink: 0,
                         }}
                       >
-                        {ok ? '✓' : '✕'}
+                        {ok ? <Check size={13} /> : <X size={13} />}
                       </div>
                     </div>
                   );
@@ -927,9 +953,15 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
           </div>
 
           {/* Bloque 5: Personal Asignado y Roles Reglamentarios */}
-          <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 space-y-4">
-            <div className="flex items-center gap-2 text-xs font-black text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-              <Users size={16} className="text-blue-600" />
+          <div
+            className="p-4 rounded-lg space-y-4"
+            style={{
+              background: 'var(--color-background)',
+              border: '1px solid var(--color-border)'
+            }}
+          >
+            <div className="flex items-center gap-2 text-[11px] font-mono font-bold text-[var(--color-text)] uppercase tracking-wider">
+              <Users size={15} style={{ color: 'var(--color-text-muted)' }} />
               Personal Asignado y Roles Reglamentarios (Res. SRT 953/10)
             </div>
 
@@ -978,7 +1010,7 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
             </div>
 
             {/* Entrantes Autorizados */}
-            <div className="pt-2 border-t border-slate-200 dark:border-slate-700 space-y-3">
+            <div className="pt-3 border-t border-[var(--color-border)] space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-end gap-2">
                 <div className="flex-1">
                   <WorkerMedicalChecker
@@ -992,8 +1024,17 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
                 <button
                   type="button"
                   onClick={handleAddEntrant}
-                  style={{ padding: '11px 16px', minHeight: 'unset' }}
-                  className="rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold border-none cursor-pointer inline-flex items-center justify-center gap-1.5 shrink-0"
+                  style={{
+                    padding: '10px 14px',
+                    minHeight: 'unset',
+                    background: 'var(--color-surface)',
+                    color: 'var(--color-text)',
+                    border: '1px solid var(--color-border)',
+                    borderRadius: '6px',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                  className="text-xs font-bold cursor-pointer inline-flex items-center justify-center gap-1.5 shrink-0"
                 >
                   <Plus size={15} /> Agregar Entrante
                 </button>
@@ -1004,14 +1045,27 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
                   {permit.team.entrants.map((entrant: string, idx: number) => (
                     <div
                       key={idx}
-                      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-xs font-bold text-slate-800 dark:text-slate-100"
+                      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-semibold"
+                      style={{
+                        background: 'var(--color-surface)',
+                        border: '1px solid var(--color-border)',
+                        color: 'var(--color-text)'
+                      }}
                     >
-                      <span>👤 {entrant}</span>
+                      <span>{entrant}</span>
                       <button
                         type="button"
                         onClick={() => handleRemoveEntrant(idx)}
-                        style={{ padding: 0, minHeight: 'unset' }}
-                        className="w-6 h-6 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 flex items-center justify-center border-none cursor-pointer"
+                        style={{
+                          padding: 0,
+                          minHeight: 'unset',
+                          background: 'transparent',
+                          border: 'none',
+                          color: '#DC2626',
+                          boxShadow: 'none',
+                          marginBottom: 0
+                        }}
+                        className="w-5 h-5 flex items-center justify-center cursor-pointer"
                         title="Quitar entrante"
                       >
                         <Trash2 size={13} />
@@ -1024,7 +1078,7 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
           </div>
 
           {/* Bloque 6: Descripción y Dictamen Técnico */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div>
               <label className={labelClass}>Descripción de la Tarea a Ejecutar</label>
               <textarea
@@ -1044,10 +1098,19 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
                   type="button"
                   onClick={handleGenerateConclusions}
                   disabled={isGeneratingAi}
-                  style={{ padding: '5px 11px', minHeight: 'unset' }}
-                  className="rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold border-none cursor-pointer inline-flex items-center gap-1.5"
+                  style={{
+                    padding: '5px 10px',
+                    minHeight: 'unset',
+                    background: 'var(--color-background)',
+                    color: 'var(--color-text)',
+                    border: '1px solid var(--color-border)',
+                    borderRadius: '6px',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                  className="text-xs font-bold cursor-pointer inline-flex items-center gap-1.5"
                 >
-                  <Sparkles size={13} />
+                  <Sparkles size={13} style={{ color: '#F59E0B' }} />
                   <span>{isGeneratingAi ? 'Redactando...' : 'Generar Dictamen'}</span>
                 </button>
               </div>
@@ -1062,10 +1125,10 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
             </div>
           </div>
 
-          {/* Bloque 7: Firmas Reglamentarias (Estilo Aptitudes Médicas) */}
-          <div className="space-y-4 pt-2 border-t border-slate-200 dark:border-slate-700">
+          {/* Bloque 7: Firmas Reglamentarias */}
+          <div className="space-y-4 pt-3 border-t border-[var(--color-border)]">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <span className="text-xs font-black text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+              <span className="text-[11px] font-mono font-bold text-[var(--color-text)] uppercase tracking-wider">
                 Firmas Reglamentarias en el Documento PDF
               </span>
               <div className="flex flex-wrap gap-2">
@@ -1080,12 +1143,17 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
                       key={sig.id}
                       type="button"
                       onClick={() => setShowSignatures((s: any) => ({ ...s, [sig.id]: !active }))}
-                      style={{ padding: '6px 12px', minHeight: 'unset' }}
-                      className={`rounded-xl border text-xs font-extrabold cursor-pointer transition-colors ${
-                        active
-                          ? 'bg-emerald-600 text-white border-emerald-600'
-                          : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-700'
-                      }`}
+                      style={{
+                        padding: '6px 11px',
+                        minHeight: 'unset',
+                        background: active ? '#F59E0B' : 'var(--color-background)',
+                        color: active ? '#0B0D10' : 'var(--color-text-muted)',
+                        border: active ? '1px solid #D97706' : '1px solid var(--color-border)',
+                        borderRadius: '6px',
+                        boxShadow: 'none',
+                        marginBottom: 0
+                      }}
+                      className="text-xs font-bold cursor-pointer transition-colors"
                     >
                       {active ? '✓ ' : '+ '}{sig.label}
                     </button>
@@ -1094,8 +1162,8 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
               </div>
             </div>
 
-            <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
-              <div className="text-[11px] font-black uppercase tracking-wider text-slate-400 text-center mb-1">
+            <div className="bg-white rounded-lg p-4 border border-slate-200">
+              <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 text-center mb-1">
                 VISTA PREVIA DE FIRMAS EN EL DOCUMENTO
               </div>
               <PdfSignatures
@@ -1137,9 +1205,12 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
               />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-2">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
               {showSignatures.operator && (
-                <div className="p-4 bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xs">
+                <div
+                  className="p-3.5 rounded-lg"
+                  style={{ background: 'var(--color-background)', border: '1px solid var(--color-border)' }}
+                >
                   <SignatureCanvas
                     onSave={(sig) => setPermit((prev: any) => ({ ...prev, operatorSignature: sig || '' }))}
                     initialImage={permit.operatorSignature}
@@ -1149,7 +1220,10 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
               )}
 
               {showSignatures.professional && (
-                <div className="p-4 bg-emerald-50/40 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/60 rounded-2xl shadow-xs">
+                <div
+                  className="p-3.5 rounded-lg"
+                  style={{ background: 'var(--color-background)', border: '1px solid var(--color-border)' }}
+                >
                   <SignatureCanvas
                     onSave={(sig) => setPermit((prev: any) => ({ ...prev, professionalSignature: sig || '' }))}
                     initialImage={permit.professionalSignature || professional.signature || ''}
@@ -1159,7 +1233,10 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
               )}
 
               {showSignatures.supervisor && (
-                <div className="p-4 bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xs">
+                <div
+                  className="p-3.5 rounded-lg"
+                  style={{ background: 'var(--color-background)', border: '1px solid var(--color-border)' }}
+                >
                   <SignatureCanvas
                     onSave={(sig) => setPermit((prev: any) => ({ ...prev, supervisorSignature: sig || '' }))}
                     initialImage={permit.supervisorSignature}
@@ -1170,91 +1247,95 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
             </div>
           </div>
 
-          {/* Botones de Acción Inferiores — Estilo Aptitudes Médicas */}
-          <div className="flex flex-wrap items-center justify-end gap-3 pt-6 border-t border-slate-200 dark:border-slate-700">
+          {/* Botones de Acción Inferiores Sobrios */}
+          <div className="flex flex-wrap items-center justify-end gap-2.5 pt-5 border-t border-[var(--color-border)]">
             <button
               type="button"
               onClick={() => navigate('/confined-space')}
               style={{
-                backgroundColor: '#dc2626',
-                color: '#ffffff',
-                border: 'none',
-                padding: '12px 22px',
+                backgroundColor: 'var(--color-background)',
+                color: 'var(--color-text)',
+                border: '1px solid var(--color-border)',
+                padding: '9px 16px',
                 minHeight: 'unset',
-                fontSize: '13px',
-                fontWeight: '900',
-                borderRadius: '12px',
+                fontSize: '0.8rem',
+                fontWeight: 600,
+                borderRadius: '6px',
                 cursor: 'pointer',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '8px',
-                boxShadow: '0 4px 12px rgba(220, 38, 38, 0.3)',
+                gap: '6px',
+                boxShadow: 'none',
+                marginBottom: 0
               }}
             >
-              <ArrowLeft size={18} /> Cancelar / Volver
+              <ArrowLeft size={15} /> Cancelar
             </button>
             <button
               type="button"
               onClick={() => setPreviewModalOpen(true)}
               style={{
-                backgroundColor: '#0284c7',
-                color: '#ffffff',
-                border: 'none',
-                padding: '12px 22px',
+                backgroundColor: 'var(--color-background)',
+                color: 'var(--color-text)',
+                border: '1px solid var(--color-border)',
+                padding: '9px 16px',
                 minHeight: 'unset',
-                fontSize: '13px',
-                fontWeight: '900',
-                borderRadius: '12px',
+                fontSize: '0.8rem',
+                fontWeight: 600,
+                borderRadius: '6px',
                 cursor: 'pointer',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '8px',
-                boxShadow: '0 4px 12px rgba(2, 132, 199, 0.3)',
+                gap: '6px',
+                boxShadow: 'none',
+                marginBottom: 0
               }}
             >
-              <Printer size={18} /> Vista Previa / Imprimir A4
+              <Printer size={15} /> Vista Previa A4
             </button>
             <button
               type="button"
               onClick={() => setShowShareModal(true)}
               style={{
-                backgroundColor: '#0d9488',
-                color: '#ffffff',
-                border: 'none',
-                padding: '12px 20px',
+                backgroundColor: 'var(--color-background)',
+                color: 'var(--color-text)',
+                border: '1px solid var(--color-border)',
+                padding: '9px 16px',
                 minHeight: 'unset',
-                fontSize: '13px',
-                fontWeight: '900',
-                borderRadius: '12px',
+                fontSize: '0.8rem',
+                fontWeight: 600,
+                borderRadius: '6px',
                 cursor: 'pointer',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '8px',
-                boxShadow: '0 4px 12px rgba(13, 148, 136, 0.3)',
+                gap: '6px',
+                boxShadow: 'none',
+                marginBottom: 0
               }}
             >
-              <Share2 size={18} /> Compartir
+              <Share2 size={15} /> Compartir
             </button>
             <button
               type="button"
               onClick={() => requirePro(handleSave)}
               style={{
-                backgroundColor: '#059669',
-                color: '#ffffff',
-                border: 'none',
-                padding: '12px 26px',
+                backgroundColor: '#F59E0B',
+                color: '#0B0D10',
+                border: '1px solid #D97706',
+                padding: '9px 20px',
                 minHeight: 'unset',
-                fontSize: '13px',
-                fontWeight: '900',
-                borderRadius: '12px',
+                fontSize: '0.8rem',
+                fontWeight: 700,
+                borderRadius: '6px',
                 cursor: 'pointer',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '8px',
-                boxShadow: '0 4px 14px rgba(5, 150, 105, 0.4)',
+                gap: '6px',
+                boxShadow: 'none',
+                marginBottom: 0
               }}
             >
-              <CheckCircle2 size={18} />
+              <CheckCircle2 size={16} />
               <span>{isEdit ? 'Actualizar Permiso PTSEC' : 'Guardar Permiso PTSEC'}</span>
             </button>
           </div>
@@ -1263,19 +1344,31 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
 
       {/* Modal de Previsualización A4 */}
       {previewModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in">
-          <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-slate-700/80 bg-slate-800/90 select-none gap-2">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4"
+          style={{ backgroundColor: 'rgba(11, 13, 16, 0.76)' }}
+        >
+          <div
+            className="relative w-full max-w-[960px] h-[92vh] flex flex-col rounded-lg overflow-hidden"
+            style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+          >
+            <div
+              className="flex items-center justify-between px-4 sm:px-5 py-3 select-none gap-2"
+              style={{ borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface)' }}
+            >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="p-2 bg-emerald-500/20 text-emerald-400 rounded-xl shrink-0">
-                  <FileText size={20} />
+                <div
+                  className="p-2 rounded-md shrink-0"
+                  style={{ background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                >
+                  <FileText size={18} />
                 </div>
                 <div className="min-w-0">
-                  <h2 className="text-sm sm:text-lg font-bold text-white leading-tight truncate m-0">
-                    Vista Previa A4 • Permiso Espacio Confinado PTSEC
+                  <h2 className="text-sm sm:text-base font-bold leading-tight truncate m-0" style={{ color: 'var(--color-text)' }}>
+                    Vista Previa A4 · Permiso Espacio Confinado PTSEC
                   </h2>
-                  <p className="text-xs text-slate-400 truncate m-0">
-                    Res. SRT 953/10 &amp; Res. 295/03 • Monitoreo atmosférico y firmas
+                  <p className="text-xs truncate m-0" style={{ color: 'var(--color-text-muted)' }}>
+                    Res. SRT 953/10 &amp; Res. 295/03 · Monitoreo atmosférico y firmas
                   </p>
                 </div>
               </div>
@@ -1285,34 +1378,64 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
                   onClick={() =>
                     requirePro(() => printElementAsDocument('confined-space-preview-modal', printDocTitle, false))
                   }
-                  style={{ padding: '8px 14px', minHeight: 'unset' }}
-                  className="flex items-center gap-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-xl shadow-lg transition-all cursor-pointer"
+                  style={{
+                    padding: '8px 14px',
+                    minHeight: 'unset',
+                    background: '#F59E0B',
+                    color: '#0B0D10',
+                    border: '1px solid #D97706',
+                    borderRadius: '6px',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                  className="flex items-center gap-2 text-xs font-bold cursor-pointer"
                 >
-                  <Printer size={16} /> <span className="hidden sm:inline">Imprimir / PDF</span>
+                  <Printer size={15} /> <span className="hidden sm:inline">Imprimir / PDF</span>
                 </button>
                 <button
                   onClick={() => setPreviewModalOpen(false)}
-                  style={{ padding: 0, minHeight: 'unset' }}
-                  className="w-9 h-9 flex items-center justify-center text-slate-300 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer"
+                  style={{
+                    padding: 0,
+                    minHeight: 'unset',
+                    background: 'var(--color-background)',
+                    color: 'var(--color-text)',
+                    border: '1px solid var(--color-border)',
+                    borderRadius: '6px',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                  className="w-8 h-8 flex items-center justify-center cursor-pointer"
                   title="Cerrar vista previa"
                 >
-                  <X size={20} />
+                  <X size={16} />
                 </button>
               </div>
             </div>
 
-            <div className="flex-1 overflow-auto p-3 sm:p-6 bg-slate-950/70">
-              <div className="w-fit min-w-[210mm] mx-auto bg-white rounded-lg shadow-2xl overflow-hidden border border-slate-300">
+            <div className="flex-1 overflow-auto p-3 sm:p-6 bg-slate-200 dark:bg-slate-950">
+              <div className="w-fit min-w-[210mm] mx-auto bg-white rounded-md overflow-hidden border border-slate-300">
                 <ConfinedSpacePdf data={pdfPayload} customId="confined-space-preview-modal" />
               </div>
             </div>
 
-            <div className="px-4 sm:px-6 py-3 border-t border-slate-700/80 bg-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-              <span>Resolución SRT 953/10 &amp; Res. 295/03 • Formato A4 Vertical</span>
+            <div
+              className="px-4 sm:px-5 py-2.5 flex items-center justify-between text-xs"
+              style={{ borderTop: '1px solid var(--color-border)', color: 'var(--color-text-muted)' }}
+            >
+              <span>Resolución SRT 953/10 &amp; Res. 295/03 · Formato A4 Vertical</span>
               <button
                 onClick={() => setPreviewModalOpen(false)}
-                style={{ padding: '6px 12px', minHeight: 'unset' }}
-                className="text-slate-300 hover:text-white hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
+                style={{
+                  padding: '6px 12px',
+                  minHeight: 'unset',
+                  background: 'var(--color-background)',
+                  color: 'var(--color-text)',
+                  border: '1px solid var(--color-border)',
+                  borderRadius: '6px',
+                  boxShadow: 'none',
+                  marginBottom: 0
+                }}
+                className="text-xs font-semibold cursor-pointer"
               >
                 Cerrar
               </button>

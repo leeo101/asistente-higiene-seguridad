@@ -18,7 +18,7 @@ import { useSync } from '../contexts/SyncContext';
 import { useCompany } from '../contexts/CompanyContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import toast from 'react-hot-toast';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
 import { usePaywall } from '../hooks/usePaywall';
 import AdBanner from '../components/AdBanner';
 import PdfBrandingFooter from '../components/PdfBrandingFooter';
@@ -603,13 +603,56 @@ export default function ThermalStress(): React.ReactElement | null {
     toast.success('Archivo CSV oficial exportado.');
   };
 
+  const openNewProtocolForm = () => {
+    setCurrentEditItem(null);
+    setFormData({
+      cuit: initialDefaults.cuit,
+      razonSocial: initialDefaults.razonSocial,
+      direccion: initialDefaults.direccion,
+      localidad: initialDefaults.localidad,
+      art: initialDefaults.art,
+      establecimiento: initialDefaults.establecimiento,
+      puesto: '',
+      sector: '',
+      tarea: '',
+      fecha: new Date().toISOString().split('T')[0],
+      cantTrabajadores: 1,
+      instMarca: 'Quest Technologies / 3M',
+      instModelo: 'QUESTemp° 34',
+      instSerie: 'QT-34-8841',
+      fechaCalibracion: '2025-06-15',
+      verifPre: 25.0,
+      verifPost: 25.1,
+      cargaSolar: false,
+      tbh: '24.5',
+      tg: '31.0',
+      tbs: '30.0',
+      viento: '0.3',
+      aptaMedica: true,
+      aclimatado: true,
+      ritmo: 'moderado',
+      ciclo: 'continuo',
+      indumentariaId: 'standard',
+      cav: 0.0,
+      evaluarFrio: false,
+      tempAireSeco: '',
+      velocidadVientoKmH: '',
+      operatorSignature: '',
+      supervisorSignature: '',
+      signature: '',
+      showSignatures: { operator: true, professional: true, supervisor: true }
+    });
+    setIsFormVisible(true);
+    window.scrollTo(0, 0);
+  };
+
   const columns = [
     {
       header: 'Fecha',
       accessor: 'fecha',
       sortable: true,
       render: (item: any) => (
-        <span className="text-slate-600 dark:text-slate-400 font-medium whitespace-nowrap">
+        <span className="font-mono text-xs font-semibold text-[var(--color-text-muted)] whitespace-nowrap">
           {item.fecha ? new Date(item.fecha + 'T12:00:00Z').toLocaleDateString('es-AR') : 'S/F'}
         </span>
       )
@@ -624,13 +667,13 @@ export default function ThermalStress(): React.ReactElement | null {
         const cuit = item.cuit || item.empresaCuit || '';
         return (
           <div>
-            <div className="font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
-              <ThermometerSun size={15} className="text-amber-500" />
+            <div className="font-bold text-[13px] text-[var(--color-text)] flex items-center gap-1.5">
+              <ThermometerSun size={14} style={{ color: 'var(--color-text-muted)' }} />
               {puesto}
             </div>
-            <div className="text-[11px] text-slate-500 flex items-center gap-1">
+            <div className="text-[11px] text-[var(--color-text-muted)] flex items-center gap-1">
               <span>{emp}</span>
-              {cuit && <span className="font-mono text-slate-400">({cuit})</span>}
+              {cuit && <span className="font-mono opacity-80">({cuit})</span>}
             </div>
           </div>
         );
@@ -640,8 +683,8 @@ export default function ThermalStress(): React.ReactElement | null {
       header: 'Sector',
       accessor: 'sector',
       render: (item: any) => (
-        <span className="flex items-center gap-1 text-slate-600 dark:text-slate-400 text-xs">
-          <MapPin size={13} className="text-slate-400 shrink-0" />
+        <span className="flex items-center gap-1 text-[var(--color-text-muted)] text-xs">
+          <MapPin size={13} className="shrink-0" />
           {item.trabajador?.sector || item.sector || 'N/A'}
         </span>
       )
@@ -655,11 +698,25 @@ export default function ThermalStress(): React.ReactElement | null {
         const cav = item.trabajador?.cav ?? item.cav ?? 0;
         return (
           <div className="flex items-center gap-1.5">
-            <span className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 rounded-md font-black text-slate-900 dark:text-white text-xs">
+            <span
+              className="px-2 py-0.5 rounded font-mono font-bold text-xs"
+              style={{
+                background: 'var(--color-background)',
+                border: '1px solid var(--color-border)',
+                color: 'var(--color-text)'
+              }}
+            >
               {val}°C
             </span>
             {cav > 0 && (
-              <span className="text-[10px] font-bold text-indigo-600 bg-indigo-50 dark:bg-indigo-900/30 px-1 rounded">
+              <span
+                className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded"
+                style={{
+                  background: 'var(--color-background)',
+                  border: '1px solid var(--color-border)',
+                  color: 'var(--color-text-muted)'
+                }}
+              >
                 +{cav}°C
               </span>
             )}
@@ -678,17 +735,18 @@ export default function ThermalStress(): React.ReactElement | null {
         const isVla = dictamen.includes('ACCIÓN') || dictamen.includes('VLA');
         const isCrit = dictamen.includes('CRÍTICO') || dictamen.includes('SUSPENDIDO');
 
+        const badgeStyle = isCrit || (!isOk && !isVla)
+          ? { bg: 'rgba(220, 38, 38, 0.1)', color: '#DC2626', border: '1px solid rgba(220, 38, 38, 0.3)' }
+          : isVla
+          ? { bg: 'rgba(245, 158, 11, 0.12)', color: '#D97706', border: '1px solid rgba(245, 158, 11, 0.35)' }
+          : { bg: 'rgba(22, 163, 74, 0.1)', color: '#16A34A', border: '1px solid rgba(22, 163, 74, 0.3)' };
+
         return (
-          <span className={`inline-flex items-center gap-1 text-[11px] font-black px-2 py-0.5 rounded-full border ${
-            isCrit
-              ? 'bg-rose-50 text-rose-700 border-rose-300'
-              : !isOk && !isVla
-              ? 'bg-red-50 text-red-700 border-red-300'
-              : isVla
-              ? 'bg-amber-50 text-amber-700 border-amber-300'
-              : 'bg-emerald-50 text-emerald-700 border-emerald-300'
-          }`}>
-            {isOk ? <CheckCircle2 size={13} /> : <TriangleAlert size={13} />}
+          <span
+            className="inline-flex items-center gap-1 text-[10px] font-mono font-bold px-2 py-0.5 rounded uppercase"
+            style={{ background: badgeStyle.bg, color: badgeStyle.color, border: badgeStyle.border }}
+          >
+            {isOk ? <CheckCircle2 size={12} /> : <TriangleAlert size={12} />}
             {dictamen}
           </span>
         );
@@ -698,8 +756,45 @@ export default function ThermalStress(): React.ReactElement | null {
       header: 'Acciones',
       accessor: 'id',
       render: (item: any) => (
-        <div className="flex gap-1.5">
+        <div className="flex items-center gap-1 flex-nowrap">
           <button
+            type="button"
+            onClick={() => handlePreview(item)}
+            title="Vista Previa A4 / Descargar PDF"
+            style={{
+              padding: '5px',
+              minHeight: 'unset',
+              background: 'var(--color-background)',
+              color: 'var(--color-text)',
+              border: '1px solid var(--color-border)',
+              borderRadius: '5px',
+              boxShadow: 'none',
+              marginBottom: 0
+            }}
+            className="cursor-pointer inline-flex items-center justify-center"
+          >
+            <Eye size={14} />
+          </button>
+          <button
+            type="button"
+            onClick={() => handlePrint(item)}
+            title="Imprimir / PDF Oficial"
+            style={{
+              padding: '5px',
+              minHeight: 'unset',
+              background: 'var(--color-background)',
+              color: 'var(--color-text)',
+              border: '1px solid var(--color-border)',
+              borderRadius: '5px',
+              boxShadow: 'none',
+              marginBottom: 0
+            }}
+            className="cursor-pointer inline-flex items-center justify-center"
+          >
+            <Printer size={14} />
+          </button>
+          <button
+            type="button"
             onClick={() => {
               setCurrentEditItem(item);
               setFormData({
@@ -743,63 +838,114 @@ export default function ThermalStress(): React.ReactElement | null {
               window.scrollTo(0, 0);
             }}
             title="Editar Protocolo"
-            className="p-1.5 rounded-lg bg-blue-500 hover:bg-blue-600 text-white transition-colors"
+            style={{
+              padding: '5px',
+              minHeight: 'unset',
+              background: 'var(--color-background)',
+              color: 'var(--color-text)',
+              border: '1px solid var(--color-border)',
+              borderRadius: '5px',
+              boxShadow: 'none',
+              marginBottom: 0
+            }}
+            className="cursor-pointer inline-flex items-center justify-center"
           >
-            <Pencil size={15} />
+            <Pencil size={14} />
           </button>
           <button
-            onClick={() => handlePreview(item)}
-            title="Vista Previa A4 / Descargar PDF"
-            className="p-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white transition-colors"
-          >
-            <Eye size={15} />
-          </button>
-          <button
-            onClick={() => handlePrint(item)}
-            title="Imprimir / PDF Oficial"
-            className="p-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
-          >
-            <Printer size={15} />
-          </button>
-          <button
+            type="button"
             onClick={() => handleClone(item)}
             title="Clonar para nueva medición"
-            className="p-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white transition-colors"
+            style={{
+              padding: '5px',
+              minHeight: 'unset',
+              background: 'var(--color-background)',
+              color: 'var(--color-text)',
+              border: '1px solid var(--color-border)',
+              borderRadius: '5px',
+              boxShadow: 'none',
+              marginBottom: 0
+            }}
+            className="cursor-pointer inline-flex items-center justify-center"
           >
-            <Copy size={15} />
+            <Copy size={14} />
           </button>
           {isThermalNonCompliant(item) && (
             <button
+              type="button"
               onClick={() => handleCreateCapa(item)}
               title="Crear CAPA por desvío térmico"
-              className="p-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white transition-colors"
+              style={{
+                padding: '5px',
+                minHeight: 'unset',
+                background: 'rgba(220, 38, 38, 0.08)',
+                color: '#DC2626',
+                border: '1px solid rgba(220, 38, 38, 0.3)',
+                borderRadius: '5px',
+                boxShadow: 'none',
+                marginBottom: 0
+              }}
+              className="cursor-pointer inline-flex items-center justify-center"
             >
-              <ShieldAlert size={15} />
+              <ShieldAlert size={14} />
             </button>
           )}
           <button
+            type="button"
             onClick={() => requirePro(() => {
               const url = `${window.location.origin}/v/${currentUser?.uid}/thermal/${item.id}?print=true`;
               setQrTarget({ text: url, title: `Estrés Térmico — ${item.trabajador?.puesto || item.puesto}` });
             })}
             title="Código QR"
-            className="p-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white transition-colors"
+            style={{
+              padding: '5px',
+              minHeight: 'unset',
+              background: 'var(--color-background)',
+              color: 'var(--color-text)',
+              border: '1px solid var(--color-border)',
+              borderRadius: '5px',
+              boxShadow: 'none',
+              marginBottom: 0
+            }}
+            className="cursor-pointer inline-flex items-center justify-center"
           >
-            <QrCode size={15} />
+            <QrCode size={14} />
           </button>
           <button
+            type="button"
             onClick={() => requirePro(() => setShareItem(item))}
             title="Compartir Informe"
-            className="p-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-colors"
+            style={{
+              padding: '5px',
+              minHeight: 'unset',
+              background: 'var(--color-background)',
+              color: 'var(--color-text)',
+              border: '1px solid var(--color-border)',
+              borderRadius: '5px',
+              boxShadow: 'none',
+              marginBottom: 0
+            }}
+            className="cursor-pointer inline-flex items-center justify-center"
           >
-            <Share2 size={15} />
+            <Share2 size={14} />
           </button>
           <button
+            type="button"
             onClick={() => setDeleteTarget(item.id)}
             title="Eliminar"
-            className="p-1.5 rounded-lg bg-red-500 hover:bg-red-600 text-white transition-colors"
+            style={{
+              padding: '5px',
+              minHeight: 'unset',
+              background: 'var(--color-background)',
+              color: '#DC2626',
+              border: '1px solid var(--color-border)',
+              borderRadius: '5px',
+              boxShadow: 'none',
+              marginBottom: 0
+            }}
+            className="cursor-pointer inline-flex items-center justify-center"
           >
-            <Trash2 size={15} />
+            <Trash2 size={14} />
           </button>
         </div>
       )
@@ -808,28 +954,52 @@ export default function ThermalStress(): React.ReactElement | null {
 
   return (
     <AnimatedPage>
-      <div className="container mx-auto px-3 sm:px-6 py-4">
+      <div className="container mx-auto px-3 sm:px-6 pb-[5.5rem]" style={{ paddingTop: '6.25rem' }}>
         {/* Modal de Eliminación */}
         {deleteTarget && (
-          <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-            <div className="p-6 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl max-w-sm w-full text-center shadow-2xl">
-              <Trash2 size={44} className="text-red-500 mx-auto mb-3" />
-              <h3 className="text-lg font-black text-slate-900 dark:text-white m-0 mb-1">
+          <div
+            className="fixed inset-0 z-[1000] flex items-center justify-center p-4"
+            style={{ backgroundColor: 'rgba(11, 13, 16, 0.72)' }}
+          >
+            <div
+              className="p-5 rounded-lg max-w-sm w-full text-center"
+              style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+            >
+              <Trash2 size={32} className="text-[#DC2626] mx-auto mb-3" />
+              <h3 className="text-base font-bold text-[var(--color-text)] m-0 mb-1">
                 ¿Eliminar protocolo?
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mb-5">
+              <p className="text-xs text-[var(--color-text-muted)] mb-5">
                 Esta acción no se puede deshacer. Se removerá del historial local.
               </p>
-              <div className="flex gap-3">
+              <div className="flex gap-2">
                 <button
+                  type="button"
                   onClick={() => setDeleteTarget(null)}
-                  className="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 font-bold text-slate-700 dark:text-slate-200 text-xs"
+                  style={{
+                    background: 'var(--color-background)',
+                    color: 'var(--color-text)',
+                    border: '1px solid var(--color-border)',
+                    borderRadius: '6px',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                  className="flex-1 py-2 font-semibold text-xs cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
+                  type="button"
                   onClick={confirmDelete}
-                  className="flex-1 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 text-white font-bold text-xs"
+                  style={{
+                    background: '#DC2626',
+                    color: '#FFFFFF',
+                    border: '1px solid #B91C1C',
+                    borderRadius: '6px',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                  className="flex-1 py-2 font-bold text-xs cursor-pointer"
                 >
                   Eliminar
                 </button>
@@ -840,31 +1010,55 @@ export default function ThermalStress(): React.ReactElement | null {
 
         {/* Modal de Vista Previa A4 */}
         {previewItem && (
-          <div className="fixed inset-0 z-[1050] flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md">
-            <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
-              <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-700/80 bg-slate-800/90">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-amber-500/20 text-amber-400 rounded-xl">
-                    <FileText size={20} />
+          <div
+            className="fixed inset-0 z-[1050] flex items-center justify-center p-2 sm:p-4"
+            style={{ backgroundColor: 'rgba(11, 13, 16, 0.76)' }}
+          >
+            <div
+              className="relative w-full max-w-[960px] h-[92vh] flex flex-col rounded-lg overflow-hidden"
+              style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+            >
+              <div
+                className="flex items-center justify-between px-4 sm:px-5 py-3 gap-2"
+                style={{ borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface)' }}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className="p-2 rounded-md shrink-0"
+                    style={{ background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                  >
+                    <FileText size={18} />
                   </div>
-                  <div>
-                    <h2 className="text-sm sm:text-base font-bold text-white leading-tight m-0">
-                      Vista Previa A4 • Protocolo de Carga Térmica
+                  <div className="min-w-0">
+                    <h2 className="text-sm sm:text-base font-bold leading-tight m-0 truncate text-[var(--color-text)]">
+                      Vista Previa A4 · Protocolo de Carga Térmica
                     </h2>
-                    <p className="text-xs text-slate-400 m-0">
-                      {previewItem.trabajador?.puesto || previewItem.puesto || 'Puesto'} • Res. MTEySS 295/03 &amp; Res. SRT 30/2023
+                    <p className="text-xs text-[var(--color-text-muted)] m-0 truncate">
+                      {previewItem.trabajador?.puesto || previewItem.puesto || 'Puesto'} · Res. MTEySS 295/03 &amp; Res. SRT 30/2023
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0">
                   <button
+                    type="button"
                     onClick={() => handleDownloadPreviewPdf(previewItem)}
                     disabled={isDownloadingPdf}
-                    className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-sky-600 hover:bg-sky-500 disabled:opacity-60 rounded-xl transition-colors cursor-pointer"
+                    style={{
+                      padding: '8px 12px',
+                      minHeight: 'unset',
+                      background: 'var(--color-background)',
+                      color: 'var(--color-text)',
+                      border: '1px solid var(--color-border)',
+                      borderRadius: '6px',
+                      boxShadow: 'none',
+                      marginBottom: 0
+                    }}
+                    className="flex items-center gap-1.5 text-xs font-semibold disabled:opacity-60 cursor-pointer"
                   >
-                    <Download size={15} /> {isDownloadingPdf ? 'Generando...' : 'Descargar PDF'}
+                    <Download size={14} /> <span className="hidden sm:inline">{isDownloadingPdf ? 'Generando...' : 'Descargar PDF'}</span>
                   </button>
                   <button
+                    type="button"
                     onClick={() =>
                       requirePro(() =>
                         printElementAsDocument(
@@ -873,21 +1067,42 @@ export default function ThermalStress(): React.ReactElement | null {
                         )
                       )
                     }
-                    className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-slate-950 bg-emerald-400 hover:bg-emerald-500 rounded-xl transition-colors cursor-pointer"
+                    style={{
+                      padding: '8px 14px',
+                      minHeight: 'unset',
+                      background: '#F59E0B',
+                      color: '#0B0D10',
+                      border: '1px solid #D97706',
+                      borderRadius: '6px',
+                      boxShadow: 'none',
+                      marginBottom: 0
+                    }}
+                    className="flex items-center gap-1.5 text-xs font-bold cursor-pointer"
                   >
-                    <Printer size={15} /> Imprimir
+                    <Printer size={14} /> Imprimir
                   </button>
                   <button
+                    type="button"
                     onClick={() => setPreviewItem(null)}
-                    className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer"
+                    style={{
+                      padding: 0,
+                      minHeight: 'unset',
+                      background: 'var(--color-background)',
+                      color: 'var(--color-text)',
+                      border: '1px solid var(--color-border)',
+                      borderRadius: '6px',
+                      boxShadow: 'none',
+                      marginBottom: 0
+                    }}
+                    className="w-8 h-8 flex items-center justify-center cursor-pointer"
                     title="Cerrar vista previa"
                   >
-                    <XCircle size={20} />
+                    <XCircle size={18} />
                   </button>
                 </div>
               </div>
-              <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-slate-950/70 flex justify-center">
-                <div className="w-full max-w-[210mm] bg-white rounded-lg shadow-2xl overflow-hidden border border-slate-300">
+              <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-slate-200 dark:bg-slate-950 flex justify-center">
+                <div className="w-full max-w-[210mm] bg-white rounded-md overflow-hidden border border-slate-300">
                   <ThermalStressPdfGenerator data={previewItem} customId="thermal-preview-pdf" onBack={() => setPreviewItem(null)} />
                 </div>
               </div>
@@ -901,8 +1116,8 @@ export default function ThermalStress(): React.ReactElement | null {
           open={!!shareItem}
           onClose={() => setShareItem(null)}
           title="Compartir Protocolo Oficial de Estrés Térmico"
-          text={shareItem ? `🌡️ Protocolo Oficial Estrés Térmico (Res. MTEySS 295/03 & Res. SRT 30/2023)\n🏢 Empresa: ${shareItem.razonSocial || shareItem.empresa || 'S/N'}\n📍 Puesto: ${shareItem.trabajador?.puesto || shareItem.puesto}\n📊 TGBH Efectivo: ${shareItem.metricas?.tgbhEfectivo ?? shareItem.resultados?.tgbh}°C | VLE: ${shareItem.metricas?.vlePermisible ?? shareItem.resultados?.vle}°C\n✅ Dictamen: ${shareItem.metricas?.dictamenGeneral || (shareItem.resultados?.admisible ? 'CONFORME' : 'SUPERA LMPE')}\n\nGenerado con Asistente de Higiene y Seguridad` : ''}
-          rawMessage={shareItem ? `🌡️ Protocolo Oficial Estrés Térmico (Res. MTEySS 295/03 & Res. SRT 30/2023)\n🏢 Empresa: ${shareItem.razonSocial || shareItem.empresa || 'S/N'}\n📍 Puesto: ${shareItem.trabajador?.puesto || shareItem.puesto}\n📊 TGBH Efectivo: ${shareItem.metricas?.tgbhEfectivo ?? shareItem.resultados?.tgbh}°C | VLE: ${shareItem.metricas?.vlePermisible ?? shareItem.resultados?.vle}°C\n✅ Dictamen: ${shareItem.metricas?.dictamenGeneral || (shareItem.resultados?.admisible ? 'CONFORME' : 'SUPERA LMPE')}\n\nGenerado con Asistente de Higiene y Seguridad` : ''}
+          text={shareItem ? `Protocolo Oficial Estrés Térmico (Res. MTEySS 295/03 & Res. SRT 30/2023)\nEmpresa: ${shareItem.razonSocial || shareItem.empresa || 'S/N'}\nPuesto: ${shareItem.trabajador?.puesto || shareItem.puesto}\nTGBH Efectivo: ${shareItem.metricas?.tgbhEfectivo ?? shareItem.resultados?.tgbh}°C | VLE: ${shareItem.metricas?.vlePermisible ?? shareItem.resultados?.vle}°C\nDictamen: ${shareItem.metricas?.dictamenGeneral || (shareItem.resultados?.admisible ? 'CONFORME' : 'SUPERA LMPE')}\n\nGenerado con Asistente de Higiene y Seguridad` : ''}
+          rawMessage={shareItem ? `Protocolo Oficial Estrés Térmico (Res. MTEySS 295/03 & Res. SRT 30/2023)\nEmpresa: ${shareItem.razonSocial || shareItem.empresa || 'S/N'}\nPuesto: ${shareItem.trabajador?.puesto || shareItem.puesto}\nTGBH Efectivo: ${shareItem.metricas?.tgbhEfectivo ?? shareItem.resultados?.tgbh}°C | VLE: ${shareItem.metricas?.vlePermisible ?? shareItem.resultados?.vle}°C\nDictamen: ${shareItem.metricas?.dictamenGeneral || (shareItem.resultados?.admisible ? 'CONFORME' : 'SUPERA LMPE')}\n\nGenerado con Asistente de Higiene y Seguridad` : ''}
           elementIdToPrint="thermal-share-pdf"
           fileName={`Protocolo_Termico_${shareItem?.trabajador?.puesto || shareItem?.puesto || 'report'}.pdf`}
         />
@@ -920,278 +1135,350 @@ export default function ThermalStress(): React.ReactElement | null {
         </div>
 
         {!isFormVisible ? (
-          /* ─── VISTA 1: LISTADO DE HISTORIAL Y BOTÓN NUEVO ─── */
-          <div className="animate-fade-in w-full max-w-6xl mx-auto space-y-6">
-            <PremiumHeader
+          /* ─── VISTA 1: LISTADO DE HISTORIAL ─── */
+          <div className="animate-fade-in w-full max-w-6xl mx-auto space-y-5">
+            <ModuleHeader
+              breadcrumbs={[
+                { label: 'Inicio', to: '/' },
+                { label: 'Estrés Térmico' }
+              ]}
               title="Protocolos de Carga Térmica y Frío"
-              subtitle={`Res. MTEySS 295/03 Anexo II & Res. SRT 30/2023 • ${filteredHistory.length} relevamientos`}
-              icon={<ThermometerSun size={36} className="text-white" />}
-              logoSrc="/logos/estres-termico.png"
+              subtitle={`Res. MTEySS 295/03 Anexo II & Res. SRT 30/2023 · ${filteredHistory.length} relevamientos`}
+              action={
+                <button
+                  type="button"
+                  onClick={openNewProtocolForm}
+                  style={{
+                    background: '#F59E0B',
+                    color: '#0B0D10',
+                    border: '1px solid #D97706',
+                    padding: '9px 16px',
+                    borderRadius: '8px',
+                    fontSize: '0.82rem',
+                    fontWeight: 700,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                    cursor: 'pointer',
+                    boxShadow: 'none',
+                    marginBottom: 0,
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  <Plus size={16} /> Nuevo Relevamiento
+                </button>
+              }
             />
 
-            {/* Tarjetas KPI de Estado Térmico */}
+            {/* 4 Tarjetas KPI Uniformes */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className="p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
-                <div className="text-[11px] font-bold uppercase text-slate-500">Total Relevamientos</div>
-                <div className="text-2xl font-black text-slate-900 dark:text-white mt-1">{kpiSummary.total}</div>
-              </div>
-              <div className="p-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/40 shadow-sm">
-                <div className="text-[11px] font-bold uppercase text-emerald-700 dark:text-emerald-400">Conformes</div>
-                <div className="text-2xl font-black text-emerald-800 dark:text-emerald-300 mt-1">{kpiSummary.conformes}</div>
-              </div>
-              <div className="p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/40 shadow-sm">
-                <div className="text-[11px] font-bold uppercase text-amber-700 dark:text-amber-400">Zona de Acción (VLA)</div>
-                <div className="text-2xl font-black text-amber-800 dark:text-amber-300 mt-1">{kpiSummary.zonaAccion}</div>
-              </div>
-              <div className="p-4 rounded-2xl bg-rose-50/70 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-800/40 shadow-sm">
-                <div className="text-[11px] font-bold uppercase text-rose-700 dark:text-rose-400">Supera LMPE / Críticos</div>
-                <div className="text-2xl font-black text-rose-800 dark:text-rose-300 mt-1">
-                  {kpiSummary.superaLmpe + kpiSummary.criticos}
+              {[
+                { label: 'Total Relevamientos', value: kpiSummary.total, dot: '#64748B', color: 'var(--color-text)' },
+                { label: 'Conformes', value: kpiSummary.conformes, dot: '#16A34A', color: '#16A34A' },
+                { label: 'Zona de Acción (VLA)', value: kpiSummary.zonaAccion, dot: '#F59E0B', color: '#D97706' },
+                { label: 'Supera LMPE / Críticos', value: kpiSummary.superaLmpe + kpiSummary.criticos, dot: '#DC2626', color: '#DC2626' }
+              ].map((kpi) => (
+                <div
+                  key={kpi.label}
+                  className="p-3.5 rounded-lg"
+                  style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+                >
+                  <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+                    <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: kpi.dot }} />
+                    {kpi.label}
+                  </div>
+                  <div className="text-2xl font-extrabold mt-1 tabular-nums" style={{ color: kpi.color }}>
+                    {kpi.value}
+                  </div>
                 </div>
-              </div>
+              ))}
             </div>
 
-            {/* Barra de Acciones */}
-            <div className="flex gap-3 flex-wrap justify-between items-center bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            {/* Barra de Acciones Sobria */}
+            <div
+              className="flex gap-3 flex-wrap justify-between items-center p-3.5 rounded-lg"
+              style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+            >
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
                   Estándar Vigente:
                 </span>
-                <span className="text-xs font-black bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30 px-2.5 py-1 rounded-lg">
+                <span
+                  className="text-[11px] font-mono font-bold px-2 py-0.5 rounded"
+                  style={{
+                    background: 'var(--color-background)',
+                    border: '1px solid var(--color-border)',
+                    color: 'var(--color-text)'
+                  }}
+                >
                   Res. SRT 30/2023 (TGBH + CAV + VLA/VLE)
                 </span>
               </div>
-              <div className="flex gap-2 w-full sm:w-auto">
-                <button
-                  type="button"
-                  onClick={exportCsv}
-                  className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-2.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 font-bold text-xs rounded-xl text-slate-700 dark:text-slate-200 transition-colors"
-                >
-                  <Download size={16} /> Exportar CSV
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCurrentEditItem(null);
-                    setFormData({
-                      cuit: initialDefaults.cuit,
-                      razonSocial: initialDefaults.razonSocial,
-                      direccion: initialDefaults.direccion,
-                      localidad: initialDefaults.localidad,
-                      art: initialDefaults.art,
-                      establecimiento: initialDefaults.establecimiento,
-                      puesto: '',
-                      sector: '',
-                      tarea: '',
-                      fecha: new Date().toISOString().split('T')[0],
-                      cantTrabajadores: 1,
-                      instMarca: 'Quest Technologies / 3M',
-                      instModelo: 'QUESTemp° 34',
-                      instSerie: 'QT-34-8841',
-                      fechaCalibracion: '2025-06-15',
-                      verifPre: 25.0,
-                      verifPost: 25.1,
-                      cargaSolar: false,
-                      tbh: '24.5',
-                      tg: '31.0',
-                      tbs: '30.0',
-                      viento: '0.3',
-                      aptaMedica: true,
-                      aclimatado: true,
-                      ritmo: 'moderado',
-                      ciclo: 'continuo',
-                      indumentariaId: 'standard',
-                      cav: 0.0,
-                      evaluarFrio: false,
-                      tempAireSeco: '',
-                      velocidadVientoKmH: '',
-                      operatorSignature: '',
-                      supervisorSignature: '',
-                      signature: '',
-                      showSignatures: { operator: true, professional: true, supervisor: true }
-                    });
-                    setIsFormVisible(true);
-                    window.scrollTo(0, 0);
-                  }}
-                  className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-extrabold text-xs rounded-xl shadow-md transition-transform hover:scale-[1.02] active:scale-[0.98]"
-                >
-                  <Plus size={18} strokeWidth={2.5} /> Nuevo Relevamiento
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={exportCsv}
+                style={{
+                  padding: '8px 12px',
+                  minHeight: 'unset',
+                  background: 'var(--color-background)',
+                  color: 'var(--color-text)',
+                  border: '1px solid var(--color-border)',
+                  borderRadius: '6px',
+                  boxShadow: 'none',
+                  marginBottom: 0
+                }}
+                className="flex items-center justify-center gap-1.5 font-semibold text-xs cursor-pointer"
+              >
+                <Download size={14} /> Exportar CSV
+              </button>
             </div>
 
             {/* Tabla de Historial */}
-            <DataTable
-              data={filteredHistory}
-              columns={columns}
-              searchPlaceholder="Buscar por puesto, empresa o sector..."
-              searchFields={['puesto', 'sector', 'tarea', 'razonSocial', 'cuit']}
-              emptyMessage="No hay evaluaciones térmicas registradas. Inicie una nueva con el botón superior."
-              emptyIcon={<ThermometerSun size={48} />}
-            />
+            <div
+              className="p-4 rounded-lg"
+              style={{
+                background: 'var(--color-surface)',
+                border: '1px solid var(--color-border)',
+                touchAction: 'pan-y'
+              }}
+            >
+              <DataTable
+                data={filteredHistory}
+                columns={columns}
+                searchPlaceholder="Buscar por puesto, empresa o sector..."
+                searchFields={['puesto', 'sector', 'tarea', 'razonSocial', 'cuit']}
+                emptyMessage="No hay evaluaciones térmicas registradas. Inicie una nueva con el botón superior."
+                emptyIcon={<ThermometerSun size={40} />}
+              />
+            </div>
 
             {qrTarget && <QRModal text={qrTarget.text} title={qrTarget.title} onClose={() => setQrTarget(null)} />}
           </div>
         ) : (
           /* ─── VISTA 2: FORMULARIO OFICIAL EN DOS COLUMNAS ─── */
-          <div className="no-print animate-fade-in w-full max-w-6xl mx-auto space-y-6">
-            <PremiumHeader
-              onBack={() => setIsFormVisible(false)}
+          <div className="no-print animate-fade-in w-full max-w-6xl mx-auto space-y-5">
+            <ModuleHeader
+              breadcrumbs={[
+                { label: 'Inicio', to: '/' },
+                { label: 'Estrés Térmico', to: '/thermal-stress' },
+                { label: currentEditItem ? 'Editar Protocolo' : 'Nuevo Protocolo' }
+              ]}
               title={currentEditItem ? 'Editar Protocolo de Estrés Térmico' : 'Nuevo Protocolo de Estrés Térmico y Frío'}
-              subtitle="Res. MTEySS 295/03 Anexo II & Res. SRT 30/2023 • Carga Térmica y Aclimatación"
-              icon={<ThermometerSun size={36} className="text-white" />}
-              logoSrc="/logos/estres-termico.png"
+              subtitle="Res. MTEySS 295/03 Anexo II & Res. SRT 30/2023 · Carga Térmica, CAV y Aclimatación"
+              action={
+                <button
+                  type="button"
+                  onClick={() => setIsFormVisible(false)}
+                  style={{
+                    background: 'var(--color-surface)',
+                    color: 'var(--color-text)',
+                    border: '1px solid var(--color-border)',
+                    padding: '8px 14px',
+                    borderRadius: '6px',
+                    fontSize: '0.8rem',
+                    fontWeight: 600,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    cursor: 'pointer',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                >
+                  <ArrowLeft size={15} /> Volver al Listado
+                </button>
+              }
             />
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
               {/* Columna Izquierda: Formulario (7 columnas) */}
-              <div className="lg:col-span-7 space-y-6">
+              <div className="lg:col-span-7 space-y-4">
                 {/* 1. Datos del Establecimiento */}
-                <div className="p-5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl shadow-sm space-y-4">
-                  <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2 m-0 border-b border-slate-100 dark:border-slate-700/60 pb-3">
-                    <Building2 size={18} className="text-blue-500" />
+                <div
+                  className="p-5 rounded-lg space-y-4"
+                  style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+                >
+                  <h3
+                    className="text-xs font-mono font-bold text-[var(--color-text)] uppercase tracking-wider flex items-center gap-2 m-0 pb-3"
+                    style={{ borderBottom: '1px solid var(--color-border)' }}
+                  >
+                    <Building2 size={15} style={{ color: 'var(--color-text-muted)' }} />
                     1. Identificación de la Empresa y Puesto
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">C.U.I.T. N°</label>
+                      <label className="block text-[10px] font-mono font-bold uppercase text-[var(--color-text-muted)] mb-1">C.U.I.T. N°</label>
                       <input
                         type="text"
                         value={formData.cuit}
                         onChange={(e) => handleInput('cuit', e.target.value)}
                         placeholder="30-12345678-9"
-                        className="w-full text-xs font-mono p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900"
+                        style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                        className="w-full text-xs font-mono p-2.5 rounded-md outline-none"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Razón Social</label>
+                      <label className="block text-[10px] font-mono font-bold uppercase text-[var(--color-text-muted)] mb-1">Razón Social</label>
                       <input
                         type="text"
                         value={formData.razonSocial}
                         onChange={(e) => handleInput('razonSocial', e.target.value)}
                         placeholder="Ej. Industrias Metalúrgicas S.A."
-                        className="w-full text-xs font-bold p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900"
+                        style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                        className="w-full text-xs font-semibold p-2.5 rounded-md outline-none"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Puesto de Trabajo a Evaluar *</label>
+                      <label className="block text-[10px] font-mono font-bold uppercase text-[var(--color-text-muted)] mb-1">Puesto de Trabajo a Evaluar *</label>
                       <input
                         type="text"
                         value={formData.puesto}
                         onChange={(e) => handleInput('puesto', e.target.value)}
                         placeholder="Ej. Operador de Horno de Fundición"
-                        className="w-full text-xs font-black p-2.5 rounded-xl border border-blue-300 dark:border-blue-700 bg-blue-50/30 dark:bg-blue-900/10"
+                        style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                        className="w-full text-xs font-bold p-2.5 rounded-md outline-none"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Sector / Área</label>
+                      <label className="block text-[10px] font-mono font-bold uppercase text-[var(--color-text-muted)] mb-1">Sector / Área</label>
                       <input
                         type="text"
                         value={formData.sector}
                         onChange={(e) => handleInput('sector', e.target.value)}
                         placeholder="Ej. Nave 2 - Fundición"
-                        className="w-full text-xs p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900"
+                        style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                        className="w-full text-xs p-2.5 rounded-md outline-none"
                       />
                     </div>
                     <div className="sm:col-span-2">
-                      <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Tarea Principal Realizada</label>
+                      <label className="block text-[10px] font-mono font-bold uppercase text-[var(--color-text-muted)] mb-1">Tarea Principal Realizada</label>
                       <input
                         type="text"
                         value={formData.tarea}
                         onChange={(e) => handleInput('tarea', e.target.value)}
                         placeholder="Ej. Carga y colada de lingotes en cubilote con pala y empuje manual"
-                        className="w-full text-xs p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900"
+                        style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                        className="w-full text-xs p-2.5 rounded-md outline-none"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Fecha del Relevamiento</label>
+                      <label className="block text-[10px] font-mono font-bold uppercase text-[var(--color-text-muted)] mb-1">Fecha del Relevamiento</label>
                       <input
                         type="date"
                         value={formData.fecha}
                         onChange={(e) => handleInput('fecha', e.target.value)}
-                        className="w-full text-xs p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900"
+                        style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                        className="w-full text-xs p-2.5 rounded-md outline-none"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">N° Trabajadores Expuestos</label>
+                      <label className="block text-[10px] font-mono font-bold uppercase text-[var(--color-text-muted)] mb-1">N° Trabajadores Expuestos</label>
                       <input
                         type="number"
                         min="1"
                         value={formData.cantTrabajadores}
                         onChange={(e) => handleInput('cantTrabajadores', e.target.value)}
-                        className="w-full text-xs p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900"
+                        style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                        className="w-full text-xs p-2.5 rounded-md outline-none"
                       />
                     </div>
                   </div>
                 </div>
 
                 {/* 2. Instrumental y Calibración */}
-                <div className="p-5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl shadow-sm space-y-4">
-                  <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2 m-0 border-b border-slate-100 dark:border-slate-700/60 pb-3">
-                    <Wrench size={18} className="text-amber-500" />
+                <div
+                  className="p-5 rounded-lg space-y-4"
+                  style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+                >
+                  <h3
+                    className="text-xs font-mono font-bold text-[var(--color-text)] uppercase tracking-wider flex items-center gap-2 m-0 pb-3"
+                    style={{ borderBottom: '1px solid var(--color-border)' }}
+                  >
+                    <Wrench size={15} style={{ color: 'var(--color-text-muted)' }} />
                     2. Instrumental de Medición y Calibración
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Marca y Modelo</label>
+                      <label className="block text-[10px] font-mono font-bold uppercase text-[var(--color-text-muted)] mb-1">Marca y Modelo</label>
                       <input
                         type="text"
                         value={`${formData.instMarca} ${formData.instModelo}`}
                         onChange={(e) => handleInput('instModelo', e.target.value)}
-                        className="w-full text-xs p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900"
+                        style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                        className="w-full text-xs p-2.5 rounded-md outline-none"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">N° de Serie</label>
+                      <label className="block text-[10px] font-mono font-bold uppercase text-[var(--color-text-muted)] mb-1">N° de Serie</label>
                       <input
                         type="text"
                         value={formData.instSerie}
                         onChange={(e) => handleInput('instSerie', e.target.value)}
-                        className="w-full text-xs font-mono p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900"
+                        style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                        className="w-full text-xs font-mono p-2.5 rounded-md outline-none"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Calibración Lab.</label>
+                      <label className="block text-[10px] font-mono font-bold uppercase text-[var(--color-text-muted)] mb-1">Calibración Lab.</label>
                       <input
                         type="date"
                         value={formData.fechaCalibracion}
                         onChange={(e) => handleInput('fechaCalibracion', e.target.value)}
-                        className="w-full text-xs p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900"
+                        style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                        className="w-full text-xs p-2.5 rounded-md outline-none"
                       />
                     </div>
                   </div>
                   {evalResult.calibracionLaboratorioVencida && (
-                    <div className="p-2.5 bg-amber-500/10 border border-amber-500/30 rounded-xl flex items-center gap-2 text-xs text-amber-700 dark:text-amber-400 font-bold">
-                      <AlertCircle size={16} /> Certificado de calibración con más de 24 meses de antigüedad.
+                    <div
+                      className="p-2.5 rounded-md flex items-center gap-2 text-xs font-semibold"
+                      style={{
+                        background: 'rgba(245, 158, 11, 0.1)',
+                        border: '1px solid rgba(245, 158, 11, 0.35)',
+                        color: '#D97706'
+                      }}
+                    >
+                      <AlertCircle size={15} /> Certificado de calibración con más de 24 meses de antigüedad.
                     </div>
                   )}
                 </div>
 
                 {/* 3. Variables Ambientales */}
-                <div className="p-5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl shadow-sm space-y-4">
-                  <div className="flex justify-between items-center border-b border-slate-100 dark:border-slate-700/60 pb-3 flex-wrap gap-2">
-                    <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2 m-0">
-                      <ThermometerSun size={18} className="text-orange-500" />
+                <div
+                  className="p-5 rounded-lg space-y-4"
+                  style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+                >
+                  <div
+                    className="flex justify-between items-center pb-3 flex-wrap gap-2"
+                    style={{ borderBottom: '1px solid var(--color-border)' }}
+                  >
+                    <h3 className="text-xs font-mono font-bold text-[var(--color-text)] uppercase tracking-wider flex items-center gap-2 m-0">
+                      <ThermometerSun size={15} style={{ color: 'var(--color-text-muted)' }} />
                       3. Variables Ambientales Medidas
                     </h3>
-                    <label className={`flex items-center gap-2 text-xs font-bold px-3 py-1.5 rounded-xl cursor-pointer transition-colors border ${
-                      formData.cargaSolar
-                        ? 'bg-orange-500 text-white border-orange-600 shadow-sm'
-                        : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-600'
-                    }`}>
+                    <label
+                      style={{
+                        background: formData.cargaSolar ? '#F59E0B' : 'var(--color-background)',
+                        color: formData.cargaSolar ? '#0B0D10' : 'var(--color-text-muted)',
+                        border: formData.cargaSolar ? '1px solid #D97706' : '1px solid var(--color-border)',
+                        borderRadius: '6px'
+                      }}
+                      className="flex items-center gap-2 text-xs font-bold px-3 py-1.5 cursor-pointer transition-colors"
+                    >
                       <input
                         type="checkbox"
                         checked={formData.cargaSolar}
                         onChange={(e) => handleInput('cargaSolar', e.target.checked)}
                         className="sr-only"
                       />
-                      <span>☀️ {formData.cargaSolar ? 'Con Carga Solar Directa' : 'Interior / Sombra'}</span>
+                      <span>{formData.cargaSolar ? 'Con Carga Solar Directa' : 'Interior / Sombra'}</span>
                     </label>
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div>
-                      <label className="block text-[11px] font-bold text-blue-700 dark:text-blue-400 mb-1">
+                      <label className="block text-[10px] font-mono font-bold uppercase text-[var(--color-text-muted)] mb-1">
                         Bulbo Húmedo (Tbh) °C *
                       </label>
                       <input
@@ -1200,11 +1487,12 @@ export default function ThermalStress(): React.ReactElement | null {
                         value={formData.tbh}
                         onChange={(e) => handleInput('tbh', e.target.value)}
                         placeholder="24.5"
-                        className="w-full text-sm font-black p-2.5 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/30 dark:bg-blue-900/10 text-blue-700 dark:text-blue-400"
+                        style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                        className="w-full text-sm font-mono font-bold p-2.5 rounded-md outline-none"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-orange-700 dark:text-orange-400 mb-1">
+                      <label className="block text-[10px] font-mono font-bold uppercase text-[var(--color-text-muted)] mb-1">
                         Globo Térmico (Tg) °C *
                       </label>
                       <input
@@ -1213,11 +1501,12 @@ export default function ThermalStress(): React.ReactElement | null {
                         value={formData.tg}
                         onChange={(e) => handleInput('tg', e.target.value)}
                         placeholder="31.0"
-                        className="w-full text-sm font-black p-2.5 rounded-xl border border-orange-200 dark:border-orange-800 bg-orange-50/30 dark:bg-orange-900/10 text-orange-700 dark:text-orange-400"
+                        style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                        className="w-full text-sm font-mono font-bold p-2.5 rounded-md outline-none"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-red-700 dark:text-red-400 mb-1">
+                      <label className="block text-[10px] font-mono font-bold uppercase text-[var(--color-text-muted)] mb-1">
                         Bulbo Seco (Tbs) °C
                       </label>
                       <input
@@ -1227,15 +1516,18 @@ export default function ThermalStress(): React.ReactElement | null {
                         value={formData.cargaSolar ? formData.tbs : ''}
                         onChange={(e) => handleInput('tbs', e.target.value)}
                         placeholder={formData.cargaSolar ? "30.0" : "N/A"}
-                        className={`w-full text-sm font-black p-2.5 rounded-xl border ${
-                          formData.cargaSolar 
-                            ? 'border-red-300 dark:border-red-800 bg-red-50/30 dark:bg-red-900/10 text-red-700' 
-                            : 'border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 text-slate-400 cursor-not-allowed'
-                        }`}
+                        style={{
+                          marginBottom: 0,
+                          background: 'var(--color-background)',
+                          border: '1px solid var(--color-border)',
+                          color: formData.cargaSolar ? 'var(--color-text)' : 'var(--color-text-muted)',
+                          opacity: formData.cargaSolar ? 1 : 0.6
+                        }}
+                        className={`w-full text-sm font-mono font-bold p-2.5 rounded-md outline-none ${!formData.cargaSolar ? 'cursor-not-allowed' : ''}`}
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block text-[10px] font-mono font-bold uppercase text-[var(--color-text-muted)] mb-1">
                         Viento (m/s)
                       </label>
                       <input
@@ -1245,28 +1537,36 @@ export default function ThermalStress(): React.ReactElement | null {
                         value={formData.viento}
                         onChange={(e) => handleInput('viento', e.target.value)}
                         placeholder="0.3"
-                        className="w-full text-sm font-bold p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900"
+                        style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                        className="w-full text-sm font-mono font-bold p-2.5 rounded-md outline-none"
                       />
                     </div>
                   </div>
                 </div>
 
                 {/* 4. Carga Metabólica, Indumentaria (CAV) y Condiciones Médicas */}
-                <div className="p-5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl shadow-sm space-y-4">
-                  <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2 m-0 border-b border-slate-100 dark:border-slate-700/60 pb-3">
-                    <Shirt size={18} className="text-purple-500" />
+                <div
+                  className="p-5 rounded-lg space-y-4"
+                  style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+                >
+                  <h3
+                    className="text-xs font-mono font-bold text-[var(--color-text)] uppercase tracking-wider flex items-center gap-2 m-0 pb-3"
+                    style={{ borderBottom: '1px solid var(--color-border)' }}
+                  >
+                    <Shirt size={15} style={{ color: 'var(--color-text-muted)' }} />
                     4. Exigencia Física, Indumentaria (CAV) y Salud
                   </h3>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block text-[10px] font-mono font-bold uppercase text-[var(--color-text-muted)] mb-1">
                         Carga Metabólica (Gasto Energético)
                       </label>
                       <select
                         value={formData.ritmo}
                         onChange={(e) => handleInput('ritmo', e.target.value)}
-                        className="w-full text-xs font-bold p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900"
+                        style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                        className="w-full text-xs font-semibold p-2.5 rounded-md outline-none"
                       >
                         {METABOLIC_PREFS.map(m => (
                           <option key={m.id} value={m.id}>{m.label}</option>
@@ -1275,13 +1575,14 @@ export default function ThermalStress(): React.ReactElement | null {
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block text-[10px] font-mono font-bold uppercase text-[var(--color-text-muted)] mb-1">
                         Régimen Trabajo / Descanso Declarado
                       </label>
                       <select
                         value={formData.ciclo}
                         onChange={(e) => handleInput('ciclo', e.target.value)}
-                        className="w-full text-xs font-bold p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900"
+                        style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                        className="w-full text-xs font-semibold p-2.5 rounded-md outline-none"
                       >
                         <option value="continuo">Continuo (100% Trabajo)</option>
                         <option value="75_25">75% Trabajo / 25% Descanso c/hora</option>
@@ -1291,13 +1592,14 @@ export default function ThermalStress(): React.ReactElement | null {
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      <label className="block text-[10px] font-mono font-bold uppercase text-[var(--color-text-muted)] mb-1">
                         Indumentaria de Trabajo (Factor de Ajuste CAV — Res. SRT 30/23)
                       </label>
                       <select
                         value={formData.indumentariaId}
                         onChange={(e) => handleInput('indumentariaId', e.target.value)}
-                        className="w-full text-xs font-bold p-2.5 rounded-xl border border-indigo-300 dark:border-indigo-700 bg-indigo-50/20 dark:bg-indigo-900/10 text-indigo-950 dark:text-indigo-200"
+                        style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                        className="w-full text-xs font-semibold p-2.5 rounded-md outline-none"
                       >
                         {CLOTHING_CAV_OPTIONS.map(c => (
                           <option key={c.id} value={c.id}>
@@ -1309,39 +1611,51 @@ export default function ThermalStress(): React.ReactElement | null {
 
                     {/* Toggles Aclimatado y Apto Médico */}
                     <div>
-                      <label className={`flex items-center gap-3 p-3 rounded-2xl border cursor-pointer font-bold text-xs transition-colors ${
-                        formData.aclimatado
-                          ? 'border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-800 dark:text-emerald-300'
-                          : 'border-amber-400 bg-amber-50/50 dark:bg-amber-950/20 text-amber-800 dark:text-amber-300'
-                      }`}>
+                      <label
+                        style={{
+                          background: formData.aclimatado ? 'rgba(22, 163, 74, 0.08)' : 'rgba(245, 158, 11, 0.1)',
+                          border: formData.aclimatado ? '1px solid rgba(22, 163, 74, 0.4)' : '1px solid rgba(245, 158, 11, 0.45)',
+                          color: 'var(--color-text)',
+                          borderRadius: '6px'
+                        }}
+                        className="flex items-center gap-3 p-3 cursor-pointer font-semibold text-xs transition-colors"
+                      >
                         <input
                           type="checkbox"
                           checked={formData.aclimatado}
                           onChange={(e) => handleInput('aclimatado', e.target.checked)}
-                          className="w-4 h-4 rounded text-emerald-600"
+                          className="w-4 h-4 rounded"
                         />
                         <div>
-                          <div>{formData.aclimatado ? '✅ Personal Aclimatado' : '⚠️ No Aclimatado (-2.0°C)'}</div>
-                          <div className="text-[10px] opacity-80 font-normal">Plan de 5 a 14 días cumplido</div>
+                          <div style={{ color: formData.aclimatado ? '#16A34A' : '#D97706' }} className="font-bold">
+                            {formData.aclimatado ? 'Personal Aclimatado' : 'No Aclimatado (-2.0°C)'}
+                          </div>
+                          <div className="text-[10px] text-[var(--color-text-muted)] font-normal">Plan de 5 a 14 días cumplido</div>
                         </div>
                       </label>
                     </div>
 
                     <div>
-                      <label className={`flex items-center gap-3 p-3 rounded-2xl border cursor-pointer font-bold text-xs transition-colors ${
-                        formData.aptaMedica
-                          ? 'border-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-800 dark:text-emerald-300'
-                          : 'border-red-400 bg-red-50/50 dark:bg-red-950/20 text-red-800 dark:text-red-300'
-                      }`}>
+                      <label
+                        style={{
+                          background: formData.aptaMedica ? 'rgba(22, 163, 74, 0.08)' : 'rgba(220, 38, 38, 0.08)',
+                          border: formData.aptaMedica ? '1px solid rgba(22, 163, 74, 0.4)' : '1px solid rgba(220, 38, 38, 0.35)',
+                          color: 'var(--color-text)',
+                          borderRadius: '6px'
+                        }}
+                        className="flex items-center gap-3 p-3 cursor-pointer font-semibold text-xs transition-colors"
+                      >
                         <input
                           type="checkbox"
                           checked={formData.aptaMedica}
                           onChange={(e) => handleInput('aptaMedica', e.target.checked)}
-                          className="w-4 h-4 rounded text-emerald-600"
+                          className="w-4 h-4 rounded"
                         />
                         <div>
-                          <div>{formData.aptaMedica ? '✅ Apto Médico Específico' : '❌ Falta Apto Médico'}</div>
-                          <div className="text-[10px] opacity-80 font-normal">Obligatorio por Res. SRT 30/23</div>
+                          <div style={{ color: formData.aptaMedica ? '#16A34A' : '#DC2626' }} className="font-bold">
+                            {formData.aptaMedica ? 'Apto Médico Específico' : 'Falta Apto Médico'}
+                          </div>
+                          <div className="text-[10px] text-[var(--color-text-muted)] font-normal">Obligatorio por Res. SRT 30/23</div>
                         </div>
                       </label>
                     </div>
@@ -1349,27 +1663,33 @@ export default function ThermalStress(): React.ReactElement | null {
                 </div>
 
                 {/* 5. Módulo Opcional: Estrés por Frío (Wind Chill) */}
-                <div className="p-5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl shadow-sm space-y-4">
-                  <div className="flex justify-between items-center border-b border-slate-100 dark:border-slate-700/60 pb-3">
-                    <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2 m-0">
-                      <Wind size={18} className="text-sky-500" />
+                <div
+                  className="p-5 rounded-lg space-y-4"
+                  style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+                >
+                  <div
+                    className="flex justify-between items-center pb-3"
+                    style={{ borderBottom: '1px solid var(--color-border)' }}
+                  >
+                    <h3 className="text-xs font-mono font-bold text-[var(--color-text)] uppercase tracking-wider flex items-center gap-2 m-0">
+                      <Wind size={15} style={{ color: 'var(--color-text-muted)' }} />
                       5. Estrés por Frío (Sensación Térmica / Wind Chill)
                     </h3>
-                    <label className="flex items-center gap-2 text-xs font-bold cursor-pointer">
+                    <label className="flex items-center gap-2 text-xs font-semibold text-[var(--color-text)] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={formData.evaluarFrio}
                         onChange={(e) => handleInput('evaluarFrio', e.target.checked)}
-                        className="w-4 h-4 rounded text-sky-600"
+                        className="w-4 h-4 rounded"
                       />
                       <span>Evaluar Frío</span>
                     </label>
                   </div>
 
                   {formData.evaluarFrio && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                       <div>
-                        <label className="block text-[11px] font-bold text-sky-700 dark:text-sky-300 mb-1">
+                        <label className="block text-[10px] font-mono font-bold uppercase text-[var(--color-text-muted)] mb-1">
                           Temperatura de Aire Seco (°C)
                         </label>
                         <input
@@ -1378,11 +1698,12 @@ export default function ThermalStress(): React.ReactElement | null {
                           value={formData.tempAireSeco}
                           onChange={(e) => handleInput('tempAireSeco', e.target.value)}
                           placeholder="Ej. -5.0"
-                          className="w-full text-xs font-black p-2.5 rounded-xl border border-sky-300 dark:border-sky-800 bg-sky-50/20"
+                          style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                          className="w-full text-xs font-mono font-bold p-2.5 rounded-md outline-none"
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-bold text-sky-700 dark:text-sky-300 mb-1">
+                        <label className="block text-[10px] font-mono font-bold uppercase text-[var(--color-text-muted)] mb-1">
                           Velocidad del Viento (km/h)
                         </label>
                         <input
@@ -1392,7 +1713,8 @@ export default function ThermalStress(): React.ReactElement | null {
                           value={formData.velocidadVientoKmH}
                           onChange={(e) => handleInput('velocidadVientoKmH', e.target.value)}
                           placeholder="Ej. 25"
-                          className="w-full text-xs font-black p-2.5 rounded-xl border border-sky-300 dark:border-sky-800 bg-sky-50/20"
+                          style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                          className="w-full text-xs font-mono font-bold p-2.5 rounded-md outline-none"
                         />
                       </div>
                     </div>
@@ -1400,100 +1722,112 @@ export default function ThermalStress(): React.ReactElement | null {
                 </div>
               </div>
 
-              {/* Columna Derecha: Tarjeta de Dictamen y Previsualización (5 columnas) */}
-              <div className="lg:col-span-5 space-y-6">
+              {/* Columna Derecha: Tarjeta de Dictamen y Firmas (5 columnas) */}
+              <div className="lg:col-span-5 space-y-4">
                 {/* Tarjeta de Dictamen Oficial */}
-                <div className={`rounded-3xl border-2 overflow-hidden shadow-xl transition-all ${
-                  evalResult.trabajoCriticoSuspendido
-                    ? 'border-rose-600 bg-rose-50/40 dark:bg-rose-950/20'
-                    : evalResult.limiteExcedido
-                    ? 'border-red-500 bg-red-50/40 dark:bg-red-950/20'
-                    : evalResult.nivelAccionAlcanzado
-                    ? 'border-amber-500 bg-amber-50/40 dark:bg-amber-950/20'
-                    : 'border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/20'
-                }`}>
-                  <div className={`p-4 text-white font-black text-sm uppercase tracking-wider flex items-center justify-between ${
-                    evalResult.trabajoCriticoSuspendido
-                      ? 'bg-rose-600'
-                      : evalResult.limiteExcedido
-                      ? 'bg-red-600'
-                      : evalResult.nivelAccionAlcanzado
-                      ? 'bg-amber-600'
-                      : 'bg-emerald-600'
-                  }`}>
+                <div
+                  className="rounded-lg overflow-hidden"
+                  style={{
+                    background: 'var(--color-surface)',
+                    border: '1px solid var(--color-border)'
+                  }}
+                >
+                  <div
+                    className="px-4 py-3 text-white font-mono font-bold text-xs uppercase tracking-wider flex items-center justify-between"
+                    style={{
+                      background: '#0F172A',
+                      borderBottom: `3px solid ${
+                        evalResult.trabajoCriticoSuspendido || evalResult.limiteExcedido
+                          ? '#DC2626'
+                          : evalResult.nivelAccionAlcanzado
+                          ? '#F59E0B'
+                          : '#16A34A'
+                      }`
+                    }}
+                  >
                     <span className="flex items-center gap-2">
-                      <Calculator size={18} /> Dictamen Oficial Res. SRT 30/23
+                      <Calculator size={15} className="text-[#F59E0B]" /> Dictamen Oficial Res. SRT 30/23
                     </span>
-                    <span className="text-[10px] font-mono bg-white/20 px-2 py-0.5 rounded">
+                    <span className="text-[10px] bg-white/10 px-2 py-0.5 rounded">
                       ACGIH
                     </span>
                   </div>
 
-                  <div className="p-6 text-center space-y-4">
+                  <div className="p-5 text-center space-y-4">
                     <div>
-                      <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">
+                      <div className="text-[10px] font-mono font-bold text-[var(--color-text-muted)] uppercase tracking-widest">
                         TGBH EFECTIVO (CON CAV)
                       </div>
-                      <div className="text-5xl font-black text-slate-900 dark:text-white my-1">
+                      <div className="text-4xl font-extrabold text-[var(--color-text)] my-1 tabular-nums">
                         {evalResult.tgbhEfectivo}°C
                       </div>
-                      <div className="text-xs text-slate-500">
-                        Base: {evalResult.tgbhMedido}°C • CAV: +{evalResult.cavAplicado}°C
+                      <div className="text-xs font-mono text-[var(--color-text-muted)]">
+                        Base: {evalResult.tgbhMedido}°C · CAV: +{evalResult.cavAplicado}°C
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/40">
-                        <span className="text-[10px] font-bold text-amber-700 dark:text-amber-400 block uppercase">
+                    <div className="grid grid-cols-2 gap-2.5 text-xs">
+                      <div
+                        className="p-2.5 rounded-md"
+                        style={{ background: 'var(--color-background)', border: '1px solid var(--color-border)' }}
+                      >
+                        <span className="text-[10px] font-mono font-bold text-[var(--color-text-muted)] block uppercase">
                           VLA (Acción)
                         </span>
-                        <span className="text-lg font-black text-amber-800 dark:text-amber-300">
+                        <span className="text-lg font-extrabold text-[#D97706] tabular-nums">
                           {evalResult.vlaAccion}°C
                         </span>
                       </div>
-                      <div className="p-2 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/40">
-                        <span className="text-[10px] font-bold text-red-700 dark:text-red-400 block uppercase">
+                      <div
+                        className="p-2.5 rounded-md"
+                        style={{ background: 'var(--color-background)', border: '1px solid var(--color-border)' }}
+                      >
+                        <span className="text-[10px] font-mono font-bold text-[var(--color-text-muted)] block uppercase">
                           VLE (Límite)
                         </span>
-                        <span className="text-lg font-black text-red-800 dark:text-red-300">
+                        <span className="text-lg font-extrabold text-[#DC2626] tabular-nums">
                           {evalResult.vlePermisible}°C
                         </span>
                       </div>
                     </div>
 
                     {/* Badge Dictamen */}
-                    <div className={`p-4 rounded-2xl flex items-center justify-center gap-3 border text-left ${
-                      evalResult.trabajoCriticoSuspendido
-                        ? 'bg-rose-100 dark:bg-rose-900/30 border-rose-300 text-rose-950 dark:text-rose-200'
-                        : evalResult.limiteExcedido
-                        ? 'bg-red-100 dark:bg-red-900/30 border-red-300 text-red-950 dark:text-red-200'
-                        : evalResult.nivelAccionAlcanzado
-                        ? 'bg-amber-100 dark:bg-amber-900/30 border-amber-300 text-amber-950 dark:text-amber-200'
-                        : 'bg-emerald-100 dark:bg-emerald-900/30 border-emerald-300 text-emerald-950 dark:text-emerald-200'
-                    }`}>
+                    <div
+                      className="p-3.5 rounded-md flex items-center gap-3 text-left"
+                      style={
+                        evalResult.trabajoCriticoSuspendido || evalResult.limiteExcedido
+                          ? { background: 'rgba(220, 38, 38, 0.08)', border: '1px solid rgba(220, 38, 38, 0.35)', color: '#DC2626' }
+                          : evalResult.nivelAccionAlcanzado
+                          ? { background: 'rgba(245, 158, 11, 0.1)', border: '1px solid rgba(245, 158, 11, 0.4)', color: '#D97706' }
+                          : { background: 'rgba(22, 163, 74, 0.08)', border: '1px solid rgba(22, 163, 74, 0.35)', color: '#16A34A' }
+                      }
+                    >
                       {evalResult.dictamenGeneral === 'CONFORME' ? (
-                        <CheckCircle2 size={32} className="text-emerald-600 shrink-0" />
+                        <CheckCircle2 size={24} className="shrink-0" />
                       ) : (
-                        <ShieldAlert size={32} className="shrink-0 text-red-600" />
+                        <ShieldAlert size={24} className="shrink-0" />
                       )}
                       <div>
-                        <div className="text-xs font-black uppercase tracking-tight">
+                        <div className="text-xs font-mono font-bold uppercase tracking-tight">
                           {evalResult.dictamenGeneral}
                         </div>
-                        <div className="text-[11px] font-medium opacity-90 mt-0.5">
+                        <div className="text-[11px] font-medium text-[var(--color-text)] mt-0.5">
                           {evalResult.regimenRecomendado}
                         </div>
                       </div>
                     </div>
 
                     {/* Hidratación Requerida */}
-                    <div className="p-3 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/40 rounded-xl text-left flex items-center gap-3">
-                      <Droplets size={22} className="text-blue-500 shrink-0" />
+                    <div
+                      className="p-3 rounded-md text-left flex items-center gap-3"
+                      style={{ background: 'var(--color-background)', border: '1px solid var(--color-border)' }}
+                    >
+                      <Droplets size={18} style={{ color: 'var(--color-text-muted)' }} className="shrink-0" />
                       <div>
-                        <div className="text-[10px] font-bold text-blue-900 dark:text-blue-300 uppercase">
+                        <div className="text-[10px] font-mono font-bold text-[var(--color-text-muted)] uppercase">
                           Hidratación Obligatoria
                         </div>
-                        <div className="text-xs font-black text-blue-950 dark:text-blue-200">
+                        <div className="text-xs font-bold text-[var(--color-text)]">
                           {evalResult.tasaHidratacionMlPorHora} ml/hora (1 vaso cada 15-20 min)
                         </div>
                       </div>
@@ -1502,11 +1836,48 @@ export default function ThermalStress(): React.ReactElement | null {
                 </div>
 
                 {/* Firmas Digitales */}
-                <div className="p-5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl shadow-sm space-y-4">
-                  <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2 m-0 border-b border-slate-100 dark:border-slate-700/60 pb-3">
-                    <Pencil size={18} className="text-blue-500" />
-                    Firmas y Validación
-                  </h3>
+                <div
+                  className="p-5 rounded-lg space-y-4"
+                  style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+                >
+                  <div
+                    className="flex items-center justify-between flex-wrap gap-2 pb-3"
+                    style={{ borderBottom: '1px solid var(--color-border)' }}
+                  >
+                    <h3 className="text-xs font-mono font-bold text-[var(--color-text)] uppercase tracking-wider flex items-center gap-2 m-0">
+                      <Pencil size={14} style={{ color: 'var(--color-text-muted)' }} />
+                      Firmas y Validación
+                    </h3>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        { id: 'operator', label: 'Trabajador' },
+                        { id: 'professional', label: 'Profesional' },
+                        { id: 'supervisor', label: 'Empleador' }
+                      ].map((sig) => {
+                        const active = showSignatures[sig.id as keyof typeof showSignatures];
+                        return (
+                          <button
+                            key={sig.id}
+                            type="button"
+                            onClick={() => setShowSignatures((s: any) => ({ ...s, [sig.id]: !active }))}
+                            style={{
+                              padding: '4px 8px',
+                              minHeight: 'unset',
+                              background: active ? '#F59E0B' : 'var(--color-background)',
+                              color: active ? '#0B0D10' : 'var(--color-text-muted)',
+                              border: active ? '1px solid #D97706' : '1px solid var(--color-border)',
+                              borderRadius: '4px',
+                              boxShadow: 'none',
+                              marginBottom: 0
+                            }}
+                            className="text-[11px] font-bold cursor-pointer"
+                          >
+                            {active ? '✓ ' : '+ '}{sig.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
 
                   <div className="space-y-4">
                     {showSignatures.operator && (
@@ -1523,42 +1894,98 @@ export default function ThermalStress(): React.ReactElement | null {
                         onSave={(sig) => handleInput('professionalSignature', sig || '')}
                       />
                     )}
+                    {showSignatures.supervisor && (
+                      <SignatureCanvas
+                        label="Firma del Empleador / Responsable"
+                        initialImage={formData.supervisorSignature || formData.signature}
+                        onSave={(sig) => {
+                          handleInput('supervisorSignature', sig || '');
+                          handleInput('signature', sig || '');
+                        }}
+                      />
+                    )}
                   </div>
                 </div>
               </div>
             </div>
 
             {/* Barra Inferior de Guardar y Generar PDF */}
-            <div className="sticky bottom-4 z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl flex justify-between items-center flex-wrap gap-3">
+            <div
+              className="sticky bottom-4 z-20 p-3.5 rounded-lg flex justify-between items-center flex-wrap gap-3"
+              style={{
+                background: 'var(--color-surface)',
+                border: '1px solid var(--color-border)'
+              }}
+            >
               <button
                 type="button"
                 onClick={() => setIsFormVisible(false)}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 font-bold text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                style={{
+                  padding: '8px 14px',
+                  minHeight: 'unset',
+                  background: 'var(--color-background)',
+                  color: 'var(--color-text)',
+                  border: '1px solid var(--color-border)',
+                  borderRadius: '6px',
+                  boxShadow: 'none',
+                  marginBottom: 0
+                }}
+                className="flex items-center gap-1.5 font-semibold text-xs cursor-pointer"
               >
-                <ArrowLeft size={16} /> Volver al Listado
+                <ArrowLeft size={15} /> Volver al Listado
               </button>
 
-              <div className="flex gap-2.5 flex-wrap">
+              <div className="flex gap-2 flex-wrap">
                 <button
                   type="button"
                   onClick={() => handlePreview()}
-                  className="flex items-center gap-2 px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-xs rounded-xl shadow-md transition-colors"
+                  style={{
+                    padding: '8px 14px',
+                    minHeight: 'unset',
+                    background: 'var(--color-background)',
+                    color: 'var(--color-text)',
+                    border: '1px solid var(--color-border)',
+                    borderRadius: '6px',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                  className="flex items-center gap-1.5 font-semibold text-xs cursor-pointer"
                 >
-                  <Eye size={16} /> Previa A4 / PDF
+                  <Eye size={15} /> Previa A4 / PDF
                 </button>
                 <button
                   type="button"
                   onClick={() => handlePrint()}
-                  className="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-xl shadow-md transition-colors"
+                  style={{
+                    padding: '8px 14px',
+                    minHeight: 'unset',
+                    background: 'var(--color-background)',
+                    color: 'var(--color-text)',
+                    border: '1px solid var(--color-border)',
+                    borderRadius: '6px',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                  className="flex items-center gap-1.5 font-semibold text-xs cursor-pointer"
                 >
-                  <Printer size={16} /> Imprimir
+                  <Printer size={15} /> Imprimir
                 </button>
                 <button
                   type="button"
                   onClick={() => requirePro(doSave)}
-                  className="flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-black text-xs rounded-xl shadow-lg transition-transform hover:scale-[1.02] active:scale-[0.98]"
+                  style={{
+                    padding: '8px 18px',
+                    minHeight: 'unset',
+                    background: '#F59E0B',
+                    color: '#0B0D10',
+                    border: '1px solid #D97706',
+                    borderRadius: '6px',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                  className="flex items-center gap-1.5 font-bold text-xs cursor-pointer"
                 >
-                  <Save size={16} /> Guardar Protocolo
+                  <Save size={15} /> Guardar Protocolo
                 </button>
               </div>
             </div>

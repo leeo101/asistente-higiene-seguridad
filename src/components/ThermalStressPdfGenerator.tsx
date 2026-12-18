@@ -141,7 +141,7 @@ export default function ThermalStressPdfGenerator({
     <div className="w-[100%] flex justify-center bg-slate-100 p-2 sm:p-6 print:p-0 print:bg-white">
       <div
         id={customId || "pdf-content"}
-        className="pdf-container print-area w-[100%] max-w-[210mm] min-h-[297mm] p-[12mm_15mm] bg-[#ffffff] text-[#0f172a] shadow-2xl print:shadow-none rounded-none sm:rounded-xl box-border m-[0_auto] font-sans"
+        className="pdf-container print-area w-[100%] max-w-[210mm] min-h-[297mm] p-[12mm_15mm] bg-[#ffffff] text-[#0f172a] border border-slate-200 print:border-none print:shadow-none rounded-none sm:rounded-lg box-border m-[0_auto] font-sans"
         ref={componentRef}
       >
         <style type="text/css" media="print">
@@ -152,6 +152,12 @@ export default function ThermalStressPdfGenerator({
             .print-area { box-shadow: none !important; margin: 0 !important; padding: 0 !important; width: 100% !important; max-width: none !important; }
           `}
         </style>
+
+        {/* Barra superior técnica */}
+        <div
+          className="w-full h-1.5 mb-3"
+          style={{ backgroundColor: isCritico || !isAdmisible ? '#DC2626' : '#F59E0B' }}
+        />
 
         {/* Encabezado Oficial Institucional SRT / MTEySS */}
         <div className="border-b-2 border-slate-900 pb-3 mb-4">
@@ -221,7 +227,7 @@ export default function ThermalStressPdfGenerator({
 
         {/* 2. Instrumental y Verificación In-Situ */}
         <div className="mb-3">
-          <div className="bg-slate-800 text-white px-3 py-1 text-[8.5pt] font-black uppercase tracking-wide rounded-t flex items-center justify-between">
+          <div className="bg-slate-900 text-white px-3 py-1 text-[8.5pt] font-black uppercase tracking-wide rounded-t flex items-center justify-between">
             <span className="flex items-center gap-1.5">
               <ThermometerSun size={13} className="text-amber-400" />
               2. INSTRUMENTAL DE MEDICIÓN TGBH Y VERIFICACIÓN
@@ -262,13 +268,13 @@ export default function ThermalStressPdfGenerator({
 
         {/* 3. Variables Ambientales y TGBH Medido */}
         <div className="mb-3">
-          <div className="bg-slate-800 text-white px-3 py-1 text-[8.5pt] font-black uppercase tracking-wide rounded-t flex items-center justify-between">
+          <div className="bg-slate-900 text-white px-3 py-1 text-[8.5pt] font-black uppercase tracking-wide rounded-t flex items-center justify-between">
             <span className="flex items-center gap-1.5">
-              <Droplets size={13} className="text-blue-300" />
+              <Droplets size={13} className="text-amber-400" />
               3. VARIABLES AMBIENTALES Y PONDERACIÓN TGBH
             </span>
             <span className="text-[7.5pt] text-amber-300 font-bold">
-              {cargaSolar ? '☀️ Exterior con Sol Directo' : '🏢 Interior o Sombra'}
+              {cargaSolar ? 'Exterior con Sol Directo' : 'Interior o Sombra'}
             </span>
           </div>
           <div className="border border-t-0 border-slate-300 p-2.5">
@@ -309,9 +315,9 @@ export default function ThermalStressPdfGenerator({
 
         {/* 4. Exigencia Física, Indumentaria (CAV) y Condiciones Médicas */}
         <div className="mb-3">
-          <div className="bg-slate-800 text-white px-3 py-1 text-[8.5pt] font-black uppercase tracking-wide rounded-t flex items-center justify-between">
+          <div className="bg-slate-900 text-white px-3 py-1 text-[8.5pt] font-black uppercase tracking-wide rounded-t flex items-center justify-between">
             <span className="flex items-center gap-1.5">
-              <Activity size={13} className="text-emerald-400" />
+              <Activity size={13} className="text-amber-400" />
               4. CARGA METABÓLICA, INDUMENTARIA (CAV) Y VIGILANCIA MÉDICA
             </span>
             <span className="text-[7.5pt] text-slate-300">Res. SRT 30/2023</span>
@@ -325,7 +331,7 @@ export default function ThermalStressPdfGenerator({
                   <div className="text-[7pt] text-slate-500">{getRitmoLabel(ritmo).desc}</div>
                 </td>
                 <td className="bg-slate-100 p-1.5 font-bold w-[20%] border border-slate-300">Régimen Declarado:</td>
-                <td className="p-1.5 font-bold text-purple-900 border border-slate-300">{getCicloLabel(ciclo)}</td>
+                <td className="p-1.5 font-bold text-slate-900 border border-slate-300">{getCicloLabel(ciclo)}</td>
               </tr>
               <tr>
                 <td className="bg-slate-100 p-1.5 font-bold border border-slate-300">Indumentaria de Trabajo:</td>
@@ -334,23 +340,23 @@ export default function ThermalStressPdfGenerator({
                   <div className="text-[7pt] text-slate-500">{clothingObj.description}</div>
                 </td>
                 <td className="bg-slate-100 p-1.5 font-bold border border-slate-300">Ajuste por Ropa (CAV):</td>
-                <td className="p-1.5 font-black text-indigo-700 border border-slate-300">+{cav.toFixed(1)} °C</td>
+                <td className="p-1.5 font-black text-slate-900 font-mono border border-slate-300">+{cav.toFixed(1)} °C</td>
               </tr>
               <tr>
                 <td className="bg-slate-100 p-1.5 font-bold border border-slate-300">Aclimatación Fisiológica:</td>
                 <td className="p-1.5 border border-slate-300">
                   {aclimatado ? (
-                    <span className="text-emerald-700 font-bold">✅ Aclimatado (Plan 5 a 14 días completado)</span>
+                    <span className="text-emerald-700 font-bold">Aclimatado (Plan 5 a 14 días completado)</span>
                   ) : (
-                    <span className="text-amber-700 font-bold">⚠️ No Aclimatado (Penalización de -2.0°C en VLE)</span>
+                    <span className="text-amber-700 font-bold">No Aclimatado (Penalización de -2.0°C en VLE)</span>
                   )}
                 </td>
                 <td className="bg-slate-100 p-1.5 font-bold border border-slate-300">Apto Médico Específico:</td>
                 <td className="p-1.5 border border-slate-300">
                   {aptaMedica ? (
-                    <span className="text-emerald-700 font-bold">✅ Presentado / Vigente</span>
+                    <span className="text-emerald-700 font-bold">Presentado / Vigente</span>
                   ) : (
-                    <span className="text-red-700 font-bold">❌ Pendiente (Exigido por Res. 30/23)</span>
+                    <span className="text-red-700 font-bold">Pendiente (Exigido por Res. 30/23)</span>
                   )}
                 </td>
               </tr>
@@ -361,12 +367,12 @@ export default function ThermalStressPdfGenerator({
         {/* 5. Módulo Opcional: Estrés por Frío (si aplica) */}
         {coldData && coldData.evaluarFrio && (
           <div className="mb-3">
-            <div className="bg-sky-900 text-white px-3 py-1 text-[8.5pt] font-black uppercase tracking-wide rounded-t flex items-center justify-between">
+            <div className="bg-slate-900 text-white px-3 py-1 text-[8.5pt] font-black uppercase tracking-wide rounded-t flex items-center justify-between">
               <span className="flex items-center gap-1.5">
-                <Wind size={13} className="text-cyan-300" />
+                <Wind size={13} className="text-amber-400" />
                 5. EVALUACIÓN DE ESTRÉS POR FRÍO — WIND CHILL (RES. 295/03 ANEXO II)
               </span>
-              <span className="text-[7.5pt] text-cyan-200">Enfriamiento por Viento</span>
+              <span className="text-[7.5pt] text-slate-300">Enfriamiento por Viento</span>
             </div>
             <table className="w-full border-collapse border border-slate-300 text-[8pt]">
               <tbody>
@@ -463,7 +469,7 @@ export default function ThermalStressPdfGenerator({
                 </div>
                 <div className="mt-2 pt-1.5 border-t border-slate-300/40 text-[7.5pt] flex justify-between items-center">
                   <span><strong>Régimen:</strong> {regimenRecomendado}</span>
-                  <span className="font-bold text-blue-900">💧 Hidratación: {tasaHidratacion} ml/hora</span>
+                  <span className="font-bold text-slate-900">Hidratación: {tasaHidratacion} ml/hora</span>
                 </div>
               </div>
             </div>
@@ -472,7 +478,7 @@ export default function ThermalStressPdfGenerator({
 
         {/* 7. Recomendaciones y Conclusiones Técnicas */}
         <div className="mb-3" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
-          <div className="bg-slate-800 text-white px-3 py-1 text-[8.5pt] font-black uppercase tracking-wide rounded-t">
+          <div className="bg-slate-900 text-white px-3 py-1 text-[8.5pt] font-black uppercase tracking-wide rounded-t">
             {coldData?.evaluarFrio ? '7' : '6'}. MEDIDAS DE CONTROL Y RECOMENDACIONES PREVENTIVAS
           </div>
           <div className="border border-t-0 border-slate-300 p-2 text-[7.5pt] text-slate-800 leading-snug bg-slate-50/50">

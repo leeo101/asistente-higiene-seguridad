@@ -31,13 +31,6 @@ const CORE_MODULES = [
     freeTrial: true,
   },
   {
-    code: 'RES. SRT 900/15',
-    title: 'Protocolo de Puesta a Tierra',
-    desc: 'Cargá mediciones de jabalinas, continuidad de masas y disparo de diferenciales con dictamen listo para imprimir.',
-    icon: Zap,
-    freeTrial: false,
-  },
-  {
     code: 'RES. SRT 299/11',
     title: 'Constancias de Entrega de EPP',
     desc: 'Planilla oficial con normas IRAM, fechas de recambio y firma del trabajador en pantalla sin papeles sueltos.',
@@ -51,16 +44,24 @@ const CORE_MODULES = [
     icon: Flame,
     freeTrial: true,
   },
+  {
+    code: 'DEC. 911/96 · ISO 45001',
+    title: 'Checklists de Obra y Planta',
+    desc: 'Relevamientos operativos de campo con hallazgos fotográficos, estado conforme/no conforme y reporte en PDF.',
+    icon: ClipboardCheck,
+    freeTrial: true,
+  },
 ];
 
 const COMPACT_MODULES = [
+  { code: 'RES. SRT 900/15', name: 'Protocolo de Puesta a Tierra (Jabalinas, continuidad y diferenciales)', icon: Zap },
   { code: 'RES. SRT 84/12', name: 'Protocolo de Iluminación (Luxometría y uniformidad)', icon: Sun },
   { code: 'RES. SRT 85/12', name: 'Protocolo de Ruido Laboral y dosis NSCE', icon: Volume2 },
   { code: 'RES. SRT 960/15', name: 'Autoelevadores: carnet Anexo I y check pre-operativo', icon: Truck },
   { code: 'RES. SRT 37/10', name: 'Aptitudes Médicas, vencimientos y Nómina RAR', icon: HeartPulse },
   { code: 'RES. SRT 463/09', name: 'RGRL Anual y Matriz de Cumplimiento Legal', icon: FileCheck2 },
   { code: 'RES. 295/03', name: 'Estrés Térmico (TGBH), Ventilación y Ergonomía 886/15', icon: Thermometer },
-  { code: 'ISO 45001', name: 'Checklists de obra, Auditorías internas y Acciones CAPA', icon: ClipboardCheck },
+  { code: 'ISO 45001', name: 'Auditorías internas, Acciones CAPA e Inspección de Racks', icon: ClipboardCheck },
   { code: 'GESTIÓN', name: 'Alertas de vencimientos y consultor de normativa SRT', icon: Bell },
   { code: 'ENTREGABLES', name: 'Informe mensual listo para entregarle a tu cliente y Dossier ZIP', icon: FolderArchive },
   { code: 'KPIs SRT', name: 'Índices de siniestralidad (IF, IG, II) y mapa de incidentes', icon: Gauge },

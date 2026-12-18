@@ -28,10 +28,9 @@ import {
   Barcode,
   CalendarBlank
 } from '@phosphor-icons/react';
-import { HeartPulse } from 'lucide-react';
 import { Html5Qrcode } from 'html5-qrcode';
 import AnimatedPage from '../components/AnimatedPage';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
 import ConfirmModal from '../components/ConfirmModal';
 import { QRCodeSVG } from 'qrcode.react';
 import QRCode from 'qrcode';
@@ -345,7 +344,7 @@ export default function AssetQRScanner() {
     }
     persistAssets(merged);
     if (merged[0]) setSelectedAssetId(merged[0].id);
-    toast.success(`${addedCount} equipo(s) reales importados con su código QR ✅`);
+    toast.success(`${addedCount} equipo(s) reales importados con su código QR`);
   };
 
   const handleCreateAssetCapa = (asset: Asset) => {
@@ -358,7 +357,7 @@ export default function AssetQRScanner() {
     const updated = [payload, ...existing];
     localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
     syncCollection('ehs_capa_db', updated);
-    toast.success(`Acción CAPA creada para ${asset.name} ✅`);
+    toast.success(`Acción CAPA creada para ${asset.name}`);
   };
 
   const openInspectionModal = (asset: Asset) => {
@@ -441,18 +440,20 @@ export default function AssetQRScanner() {
           const qrUrl = await QRCode.toDataURL(buildAssetPublicUrl(asset), { width: 180, margin: 1 });
           const statusBg =
             asset.status === 'Operativo'
-              ? '#059669'
+              ? '#16A34A'
               : asset.status === 'Requiere Mantenimiento'
-              ? '#d97706'
-              : '#dc2626';
+              ? '#D97706'
+              : '#DC2626';
           return `
             <div class="tag">
-              <div class="tag-header">ASISTENTE H&S · ${esc(asset.category)}</div>
-              <img src="${qrUrl}" alt="QR ${esc(asset.id)}" />
-              <div class="tag-name">${esc(asset.name)}</div>
-              <div class="tag-meta">${esc(asset.id)} · Serie: ${esc(asset.serialNumber)}</div>
-              <div class="tag-loc">${esc(asset.location)}</div>
-              <div class="tag-status" style="background:${statusBg}">${esc(asset.status)}</div>
+              <div class="tag-header">ASISTENTE H&amp;S &middot; ${esc(asset.category)}</div>
+              <div class="tag-body">
+                <img src="${qrUrl}" alt="QR ${esc(asset.id)}" />
+                <div class="tag-name">${esc(asset.name)}</div>
+                <div class="tag-meta">${esc(asset.id)} &middot; Serie: ${esc(asset.serialNumber)}</div>
+                <div class="tag-loc">${esc(asset.location)}</div>
+                <div class="tag-status" style="background:${statusBg}">${esc(asset.status)}</div>
+              </div>
             </div>
           `;
         })
@@ -471,15 +472,16 @@ export default function AssetQRScanner() {
             <title>Plancha A4 Etiquetas QR (${targetAssets.length})</title>
             <style>
               @page { size: A4 portrait; margin: 8mm; }
-              body { font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 0; background: #fff; color: #0f172a; }
+              body { font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 0; background: #fff; color: #0F172A; }
               .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8mm; }
-              .tag { border: 2px solid #0f172a; border-radius: 10px; padding: 8px; text-align: center; page-break-inside: avoid; break-inside: avoid; }
-              .tag-header { font-size: 9px; font-weight: 900; text-transform: uppercase; color: #047857; margin-bottom: 4px; }
+              .tag { border: 2px solid #0F172A; border-radius: 6px; overflow: hidden; text-align: center; page-break-inside: avoid; break-inside: avoid; }
+              .tag-header { background: #0F172A; color: #FFFFFF; border-bottom: 3px solid #F59E0B; font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; padding: 5px 8px; }
+              .tag-body { padding: 8px; }
               .tag img { width: 115px; height: 115px; display: block; margin: 4px auto; }
-              .tag-name { font-size: 12px; font-weight: 900; margin-top: 4px; line-height: 1.2; }
-              .tag-meta { font-size: 10px; font-weight: 700; color: #334155; margin-top: 2px; }
-              .tag-loc { font-size: 10px; font-weight: 700; color: #047857; margin-top: 2px; }
-              .tag-status { display: inline-block; margin-top: 5px; padding: 2px 10px; border-radius: 999px; color: #fff; font-size: 9px; font-weight: 900; text-transform: uppercase; }
+              .tag-name { font-size: 12px; font-weight: 800; margin-top: 4px; line-height: 1.2; color: #0F172A; }
+              .tag-meta { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; font-weight: 700; color: #475569; margin-top: 2px; }
+              .tag-loc { font-size: 10px; font-weight: 700; color: #334155; margin-top: 2px; }
+              .tag-status { display: inline-block; margin-top: 6px; padding: 2px 10px; border-radius: 4px; color: #FFFFFF; font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; }
             </style>
           </head>
           <body>
@@ -621,10 +623,10 @@ export default function AssetQRScanner() {
 
     const statusBg =
       selectedAsset.status === 'Operativo'
-        ? '#059669'
+        ? '#16A34A'
         : selectedAsset.status === 'Requiere Mantenimiento'
-        ? '#d97706'
-        : '#dc2626';
+        ? '#D97706'
+        : '#DC2626';
 
     const esc = (v: unknown) =>
       String(v ?? '')
@@ -652,36 +654,36 @@ export default function AssetQRScanner() {
               justify-content: center;
               text-align: center;
               background: #ffffff;
-              color: #0f172a;
+              color: #0F172A;
             }
             .card {
-              border: 4px solid #0f172a;
-              border-radius: 20px;
-              padding: 20px;
+              border: 2px solid #0F172A;
+              border-radius: 8px;
+              overflow: hidden;
               max-width: 330px;
               width: 100%;
               box-sizing: border-box;
             }
-            .badge {
+            .card-header {
+              background: #0F172A;
+              color: #FFFFFF;
+              border-bottom: 3px solid #F59E0B;
+              padding: 10px 14px;
               font-size: 11px;
-              font-weight: 900;
+              font-weight: 800;
               text-transform: uppercase;
               letter-spacing: 0.8px;
-              color: #065f46;
-              background: #d1fae5;
-              border: 1px solid #6ee7b7;
-              padding: 5px 12px;
-              border-radius: 9999px;
-              display: inline-block;
-              margin-bottom: 10px;
+            }
+            .card-body {
+              padding: 16px 18px 18px;
             }
             .qr-box {
               background: #ffffff;
-              padding: 12px;
-              border-radius: 16px;
-              border: 2px solid #cbd5e1;
+              padding: 10px;
+              border-radius: 6px;
+              border: 1px solid #CBD5E1;
               display: inline-block;
-              margin: 8px 0;
+              margin: 4px 0 8px;
             }
             .qr-box img {
               width: 185px;
@@ -689,64 +691,68 @@ export default function AssetQRScanner() {
               display: block;
             }
             .title {
-              font-size: 17px;
-              font-weight: 900;
-              color: #0f172a;
-              margin: 8px 0 4px 0;
+              font-size: 16px;
+              font-weight: 800;
+              color: #0F172A;
+              margin: 6px 0 4px 0;
               line-height: 1.25;
             }
             .meta {
-              font-size: 12px;
-              font-weight: 800;
+              font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+              font-size: 11px;
+              font-weight: 700;
               color: #334155;
               margin-bottom: 4px;
             }
             .location {
               font-size: 12px;
-              font-weight: 800;
-              color: #047857;
+              font-weight: 700;
+              color: #0F172A;
               margin-top: 4px;
             }
             .insp {
               font-size: 11px;
-              font-weight: 700;
-              color: #64748b;
+              font-weight: 600;
+              color: #64748B;
               margin-top: 4px;
             }
             .status {
               display: inline-block;
-              margin-top: 12px;
-              padding: 6px 16px;
-              border-radius: 9999px;
+              margin-top: 10px;
+              padding: 5px 14px;
+              border-radius: 4px;
               font-size: 11px;
-              font-weight: 900;
+              font-weight: 800;
               text-transform: uppercase;
+              letter-spacing: 0.5px;
               background: ${statusBg};
               color: #ffffff;
             }
             .footer {
               font-size: 10px;
-              font-weight: 700;
-              color: #64748b;
+              font-weight: 600;
+              color: #64748B;
               margin-top: 14px;
-              border-top: 1px dashed #cbd5e1;
+              border-top: 1px solid #E2E8F0;
               padding-top: 8px;
             }
           </style>
         </head>
         <body>
           <div class="card">
-            <div class="badge">🛡️ ASISTENTE H&S — CONTROL DE ACTIVO</div>
-            <div class="qr-box">
-              <img src="${safeQrSrc}" alt="QR Code" />
+            <div class="card-header">ASISTENTE H&amp;S &middot; CONTROL DE ACTIVO</div>
+            <div class="card-body">
+              <div class="qr-box">
+                <img src="${safeQrSrc}" alt="QR Code" />
+              </div>
+              <div class="title">${esc(selectedAsset.name)}</div>
+              <div class="meta">ID: ${esc(selectedAsset.id)} &middot; Serie: ${esc(selectedAsset.serialNumber)}</div>
+              <div class="meta">Categoría: ${esc(selectedAsset.category)}</div>
+              <div class="location">Ubicación: ${esc(selectedAsset.location)}</div>
+              <div class="insp">Últ. Inspección: ${esc(selectedAsset.lastInspection)}</div>
+              <div class="status">ESTADO: ${esc(selectedAsset.status)}</div>
+              <div class="footer">Escaneá este código QR en terreno para auditar e inspeccionar el activo</div>
             </div>
-            <div class="title">${esc(selectedAsset.name)}</div>
-            <div class="meta">ID: ${esc(selectedAsset.id)} • Serie: ${esc(selectedAsset.serialNumber)}</div>
-            <div class="meta">Categoría: ${esc(selectedAsset.category)}</div>
-            <div class="location">📍 ${esc(selectedAsset.location)}</div>
-            <div class="insp">📅 Últ. Inspección: ${esc(selectedAsset.lastInspection)}</div>
-            <div class="status">ESTADO: ${esc(selectedAsset.status)}</div>
-            <div class="footer">Escaneá este código QR en terreno para auditar e inspeccionar el activo</div>
           </div>
           <script>
             setTimeout(() => {
@@ -784,52 +790,57 @@ export default function AssetQRScanner() {
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
         // Borde industrial
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 8;
-        ctx.strokeRect(12, 12, canvas.width - 24, canvas.height - 24);
+        ctx.strokeStyle = '#0F172A';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
 
-        // Encabezado
-        ctx.fillStyle = '#059669';
-        ctx.font = 'bold 13px Segoe UI, sans-serif';
+        // Encabezado grafito mate + acento amarillo seguridad
+        ctx.fillStyle = '#0F172A';
+        ctx.fillRect(10, 10, canvas.width - 20, 44);
+        ctx.fillStyle = '#F59E0B';
+        ctx.fillRect(10, 54, canvas.width - 20, 4);
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 12px Segoe UI, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('ASISTENTE H&S — ETIQUETA QR DE ACTIVO', canvas.width / 2, 48);
+        ctx.fillText('ASISTENTE H&S · ETIQUETA QR DE ACTIVO', canvas.width / 2, 37);
 
         // Dibujar QR centrado
-        const qrSize = 240;
-        ctx.drawImage(img, (canvas.width - qrSize) / 2, 68, qrSize, qrSize);
+        const qrSize = 236;
+        ctx.drawImage(img, (canvas.width - qrSize) / 2, 74, qrSize, qrSize);
 
         // Textos del activo
-        ctx.fillStyle = '#0f172a';
-        ctx.font = 'bold 18px Segoe UI, sans-serif';
-        ctx.fillText(selectedAsset.name.slice(0, 34), canvas.width / 2, 345);
+        ctx.fillStyle = '#0F172A';
+        ctx.font = 'bold 17px Segoe UI, sans-serif';
+        ctx.fillText(selectedAsset.name.slice(0, 34), canvas.width / 2, 344);
 
         ctx.fillStyle = '#475569';
-        ctx.font = 'bold 13px Segoe UI, sans-serif';
+        ctx.font = 'bold 12px Consolas, monospace';
         ctx.fillText(
-          `ID: ${selectedAsset.id}  •  Serie: ${selectedAsset.serialNumber}`,
+          `ID: ${selectedAsset.id}  ·  Serie: ${selectedAsset.serialNumber}`,
           canvas.width / 2,
-          372
+          370
         );
 
-        ctx.fillStyle = '#047857';
+        ctx.fillStyle = '#0F172A';
         ctx.font = 'bold 13px Segoe UI, sans-serif';
-        ctx.fillText(`Ubicación: ${selectedAsset.location.slice(0, 38)}`, canvas.width / 2, 398);
+        ctx.fillText(`Ubicación: ${selectedAsset.location.slice(0, 38)}`, canvas.width / 2, 396);
 
-        ctx.fillStyle = '#64748b';
+        ctx.fillStyle = '#64748B';
         ctx.font = 'bold 12px Segoe UI, sans-serif';
-        ctx.fillText(`Últ. Inspección: ${selectedAsset.lastInspection}`, canvas.width / 2, 422);
+        ctx.fillText(`Últ. Inspección: ${selectedAsset.lastInspection}`, canvas.width / 2, 420);
 
-        // Píldora de estado
+        // Barra de estado
         ctx.fillStyle =
           selectedAsset.status === 'Operativo'
-            ? '#059669'
+            ? '#16A34A'
             : selectedAsset.status === 'Requiere Mantenimiento'
-            ? '#d97706'
-            : '#dc2626';
-        ctx.fillRect(90, 442, canvas.width - 180, 34);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 13px Segoe UI, sans-serif';
-        ctx.fillText(`ESTADO: ${selectedAsset.status.toUpperCase()}`, canvas.width / 2, 464);
+            ? '#D97706'
+            : '#DC2626';
+        ctx.fillRect(72, 442, canvas.width - 144, 34);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 12px Segoe UI, sans-serif';
+        ctx.fillText(`ESTADO: ${selectedAsset.status.toUpperCase()}`, canvas.width / 2, 463);
 
         const pngUrl = canvas.toDataURL('image/png');
         const downloadLink = document.createElement('a');
@@ -864,48 +875,31 @@ export default function AssetQRScanner() {
   }, [assets, statusFilter, categoryFilter, searchQuery]);
 
   const getCategoryMeta = (category: string) => {
+    const iconColor = 'var(--color-text-muted)';
     switch (category) {
       case 'Extintor':
         return {
-          icon: <Fire size={22} weight="duotone" style={{ color: '#f59e0b' }} />,
-          bg: 'rgba(245, 158, 11, 0.14)',
-          border: 'rgba(245, 158, 11, 0.35)',
-          color: '#fbbf24'
+          icon: <Fire size={19} weight="regular" style={{ color: iconColor }} />
         };
       case 'Tablero Eléctrico':
         return {
-          icon: <Lightning size={22} weight="duotone" style={{ color: '#3b82f6' }} />,
-          bg: 'rgba(59, 130, 246, 0.14)',
-          border: 'rgba(59, 130, 246, 0.35)',
-          color: '#60a5fa'
+          icon: <Lightning size={19} weight="regular" style={{ color: iconColor }} />
         };
       case 'Maquinaria':
         return {
-          icon: <Wrench size={22} weight="duotone" style={{ color: '#10b981' }} />,
-          bg: 'rgba(16, 185, 129, 0.14)',
-          border: 'rgba(16, 185, 129, 0.35)',
-          color: '#34d399'
+          icon: <Wrench size={19} weight="regular" style={{ color: iconColor }} />
         };
       case 'EPP / Arnés':
         return {
-          icon: <HardHat size={22} weight="duotone" style={{ color: '#a855f7' }} />,
-          bg: 'rgba(168, 85, 247, 0.14)',
-          border: 'rgba(168, 85, 247, 0.35)',
-          color: '#c084fc'
+          icon: <HardHat size={19} weight="regular" style={{ color: iconColor }} />
         };
       case 'Vehículo':
         return {
-          icon: <Truck size={22} weight="duotone" style={{ color: '#6366f1' }} />,
-          bg: 'rgba(99, 102, 241, 0.14)',
-          border: 'rgba(99, 102, 241, 0.35)',
-          color: '#818cf8'
+          icon: <Truck size={19} weight="regular" style={{ color: iconColor }} />
         };
       default:
         return {
-          icon: <Tag size={22} weight="duotone" style={{ color: '#10b981' }} />,
-          bg: 'rgba(16, 185, 129, 0.14)',
-          border: 'rgba(16, 185, 129, 0.35)',
-          color: '#34d399'
+          icon: <Tag size={19} weight="regular" style={{ color: iconColor }} />
         };
     }
   };
@@ -913,27 +907,27 @@ export default function AssetQRScanner() {
   const getStatusBadgeStyle = (status: AssetStatus) => {
     if (status === 'Operativo') {
       return {
-        backgroundColor: 'rgba(16, 185, 129, 0.16)',
-        color: '#059669',
-        border: '1.5px solid rgba(16, 185, 129, 0.45)',
-        dot: '#10b981',
+        backgroundColor: 'rgba(22, 163, 74, 0.1)',
+        color: '#16A34A',
+        border: '1px solid rgba(22, 163, 74, 0.3)',
+        dot: '#16A34A',
         label: 'Operativo'
       };
     }
     if (status === 'Requiere Mantenimiento') {
       return {
-        backgroundColor: 'rgba(245, 158, 11, 0.16)',
-        color: '#d97706',
-        border: '1.5px solid rgba(245, 158, 11, 0.45)',
-        dot: '#f59e0b',
+        backgroundColor: 'rgba(245, 158, 11, 0.12)',
+        color: '#D97706',
+        border: '1px solid rgba(245, 158, 11, 0.35)',
+        dot: '#F59E0B',
         label: 'En Mantenimiento'
       };
     }
     return {
-      backgroundColor: 'rgba(239, 68, 68, 0.16)',
-      color: '#dc2626',
-      border: '1.5px solid rgba(239, 68, 68, 0.45)',
-      dot: '#ef4444',
+      backgroundColor: 'rgba(220, 38, 38, 0.1)',
+      color: '#DC2626',
+      border: '1px solid rgba(220, 38, 38, 0.3)',
+      dot: '#DC2626',
       label: 'Fuera de Servicio'
     };
   };
@@ -942,54 +936,194 @@ export default function AssetQRScanner() {
     <AnimatedPage>
       <div
         className="container min-h-[100vh] flex flex-col px-3 sm:px-4"
-        style={{ paddingTop: '7.25rem', paddingBottom: '6.5rem' }}
+        style={{ paddingTop: '6.25rem', paddingBottom: '5.5rem' }}
       >
-        {/* Encabezado Oficial con Alto Contraste garantizado en Modo Claro y Oscuro */}
-        <PremiumHeader
-          title="Escáner e Inventario QR de Activos"
-          subtitle="Etiquetado inteligente QR/NFC, auditoría rápida en terreno y trazabilidad de inspecciones para equipos críticos"
-          badge="ISO 55001 · Ley 19.587 · Control de Activos"
-          icon={<QrCode size={36} color="#ffffff" />}
-          logoSrc="/logos/escaner-qr.png"
-          gradient="linear-gradient(135deg, #047857 0%, #0d9488 50%, #0284c7 100%)"
+        <ModuleHeader
+          breadcrumbs={[
+            { label: 'Inicio', to: '/' },
+            { label: 'Escáner QR de Activos' }
+          ]}
+          title="Escáner e Inventario QR"
+          subtitle="Etiquetado QR/NFC, auditoría en terreno y trazabilidad de inspecciones · ISO 55001 / Ley 19.587"
+          action={
+            <button
+              type="button"
+              onClick={openCreateModal}
+              style={{
+                background: '#F59E0B',
+                color: '#0B0D10',
+                border: '1px solid #D97706',
+                padding: '9px 16px',
+                borderRadius: '8px',
+                fontSize: '0.82rem',
+                fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '6px',
+                cursor: 'pointer',
+                boxShadow: 'none',
+                marginBottom: 0,
+                whiteSpace: 'nowrap'
+              }}
+            >
+              <Plus size={16} weight="bold" />
+              <span>Nuevo Activo</span>
+            </button>
+          }
         />
 
-        {/* Barra Principal de Botones de Acción (Visibilidad 100% blindada y Responsiva en Celular) */}
+        {/* Tarjetas de Resumen KPI (Filtros Interactivos por Estado) */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+          {(
+            [
+              {
+                key: 'all' as const,
+                label: 'Total Activos',
+                value: metrics.total,
+                desc: 'Etiquetas QR generadas',
+                dot: '#64748B',
+                numColor: 'var(--color-text)',
+                icon: <QrCode size={16} weight="regular" style={{ color: 'var(--color-text-muted)' }} />
+              },
+              {
+                key: 'Operativo' as const,
+                label: 'Operativos',
+                value: metrics.operativos,
+                desc: 'Habilitados para uso',
+                dot: '#16A34A',
+                numColor: '#16A34A',
+                icon: <CheckCircle size={16} weight="regular" style={{ color: 'var(--color-text-muted)' }} />
+              },
+              {
+                key: 'Requiere Mantenimiento' as const,
+                label: 'Mantenimiento',
+                value: metrics.mantenimiento,
+                desc: 'Requieren revisión técnica',
+                dot: '#F59E0B',
+                numColor: '#D97706',
+                icon: <Warning size={16} weight="regular" style={{ color: 'var(--color-text-muted)' }} />
+              },
+              {
+                key: 'Fuera de Servicio' as const,
+                label: 'Fuera de Servicio',
+                value: metrics.fueraServicio,
+                desc: 'Bloqueados / Baja',
+                dot: '#DC2626',
+                numColor: '#DC2626',
+                icon: <XCircle size={16} weight="regular" style={{ color: 'var(--color-text-muted)' }} />
+              }
+            ] as const
+          ).map((kpi) => {
+            const isActive = statusFilter === kpi.key;
+            return (
+              <button
+                key={kpi.key}
+                type="button"
+                onClick={() => setStatusFilter(kpi.key)}
+                style={{
+                  textAlign: 'left',
+                  padding: '0.9rem 1rem',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  background: 'var(--color-surface)',
+                  border: isActive ? '1.5px solid #F59E0B' : '1px solid var(--color-border)',
+                  boxShadow: 'none',
+                  marginBottom: 0,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '4px',
+                  transition: 'border-color 0.15s ease'
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    width: '100%'
+                  }}
+                >
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      fontSize: '0.7rem',
+                      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                      fontWeight: 700,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.04em',
+                      color: 'var(--color-text-muted)'
+                    }}
+                  >
+                    <span
+                      style={{
+                        width: '7px',
+                        height: '7px',
+                        borderRadius: '50%',
+                        backgroundColor: kpi.dot,
+                        flexShrink: 0
+                      }}
+                    />
+                    {kpi.label}
+                  </span>
+                  {kpi.icon}
+                </div>
+                <div
+                  style={{
+                    fontSize: '1.55rem',
+                    fontWeight: 800,
+                    color: kpi.numColor,
+                    lineHeight: 1.15,
+                    fontVariantNumeric: 'tabular-nums'
+                  }}
+                >
+                  {kpi.value}
+                </div>
+                <span style={{ fontSize: '0.7rem', fontWeight: 500, color: 'var(--color-text-muted)' }}>
+                  {kpi.desc}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Barra de Herramientas Sobria */}
         <div
           style={{
-            marginTop: '1.25rem',
-            padding: '1rem',
-            borderRadius: '18px',
+            padding: '0.85rem 1rem',
+            borderRadius: '8px',
             background: 'var(--color-surface)',
             border: '1px solid var(--color-border)',
-            boxShadow: 'var(--shadow-sm)'
+            boxShadow: 'none'
           }}
-          className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5"
+          className="flex flex-col lg:flex-row lg:items-center justify-between gap-3"
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <div
               style={{
-                width: '40px',
-                height: '40px',
-                borderRadius: '12px',
-                background: 'linear-gradient(135deg, rgba(16,185,129,0.18), rgba(2,132,199,0.18))',
-                border: '1px solid rgba(16,185,129,0.35)',
+                width: '36px',
+                height: '36px',
+                borderRadius: '8px',
+                background: 'var(--color-background)',
+                border: '1px solid var(--color-border)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#10b981',
+                color: 'var(--color-text)',
                 flexShrink: 0
               }}
             >
-              <Scan size={22} weight="bold" />
+              <Scan size={18} weight="regular" />
             </div>
             <div>
               <div
                 style={{
-                  fontWeight: 900,
-                  fontSize: '0.92rem',
+                  fontWeight: 700,
+                  fontSize: '0.88rem',
                   color: 'var(--color-text)',
-                  lineHeight: 1.2
+                  lineHeight: 1.25
                 }}
               >
                 Centro de Identificación y Escaneo en Terreno
@@ -997,339 +1131,148 @@ export default function AssetQRScanner() {
               <div
                 style={{
                   fontSize: '0.74rem',
-                  fontWeight: 600,
+                  fontWeight: 500,
                   color: 'var(--color-text-muted)',
-                  marginTop: '2px'
+                  marginTop: '1px'
                 }}
               >
-                Escaneá una etiqueta con tu cámara o seleccioná un equipo para imprimir su código QR oficial
+                Escaneá una etiqueta con cámara o seleccioná un equipo para imprimir su tag QR oficial
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2.5 w-full lg:w-auto">
-            {/* Botón Escanear QR en Vivo */}
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto">
             <button
               type="button"
               onClick={() => setIsScannerOpen(true)}
               style={{
-                background: 'linear-gradient(135deg, #0284c7, #2563eb)',
-                color: '#ffffff',
-                border: 'none',
-                padding: '10px 16px',
-                borderRadius: '12px',
-                fontSize: '0.82rem',
-                fontWeight: 800,
+                background: 'var(--color-background)',
+                color: 'var(--color-text)',
+                border: '1px solid var(--color-border)',
+                padding: '8px 12px',
+                borderRadius: '6px',
+                fontSize: '0.78rem',
+                fontWeight: 700,
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                gap: '8px',
+                gap: '6px',
                 cursor: 'pointer',
-                boxShadow: '0 4px 14px rgba(2, 132, 199, 0.35)',
+                boxShadow: 'none',
+                marginBottom: 0,
                 whiteSpace: 'nowrap'
               }}
             >
-              <Camera size={18} weight="bold" color="#ffffff" />
-              <span>Escanear Código QR</span>
+              <Camera size={16} weight="regular" style={{ color: '#F59E0B' }} />
+              <span>Escanear QR</span>
             </button>
 
-            <div className="grid grid-cols-2 sm:flex items-center gap-2.5 flex-wrap">
-              {/* Botón Importar Equipos Reales */}
-              <button
-                type="button"
-                onClick={handleImportRealEquipment}
-                style={{
-                  background: '#0284c7',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '10px 14px',
-                  borderRadius: '12px',
-                  fontSize: '0.8rem',
-                  fontWeight: 800,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '6px',
-                  cursor: 'pointer',
-                  boxShadow: '0 4px 12px rgba(2, 132, 199, 0.3)',
-                  whiteSpace: 'nowrap'
-                }}
-                title="Importar extintores y autoelevadores reales al inventario QR"
-              >
-                <UploadSimple size={18} weight="bold" color="#ffffff" />
-                <span>Importar Equipos</span>
-              </button>
-
-              {/* Botón Imprimir Plancha A4 */}
-              <button
-                type="button"
-                onClick={() => handlePrintBatchQR(filteredAssets)}
-                style={{
-                  background: '#0f766e',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '10px 14px',
-                  borderRadius: '12px',
-                  fontSize: '0.8rem',
-                  fontWeight: 800,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '6px',
-                  cursor: 'pointer',
-                  boxShadow: '0 4px 12px rgba(15, 118, 110, 0.3)',
-                  whiteSpace: 'nowrap'
-                }}
-                title="Imprimir plancha A4 con todas las etiquetas QR filtradas"
-              >
-                <Printer size={18} weight="bold" color="#ffffff" />
-                <span>Plancha A4 ({filteredAssets.length})</span>
-              </button>
-
-              {/* Botón Exportar CSV */}
-              <button
-                type="button"
-                onClick={handleExportCSV}
-                style={{
-                  background: '#4f46e5',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '10px 14px',
-                  borderRadius: '12px',
-                  fontSize: '0.8rem',
-                  fontWeight: 800,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '6px',
-                  cursor: 'pointer',
-                  boxShadow: '0 4px 12px rgba(79, 70, 229, 0.3)',
-                  whiteSpace: 'nowrap'
-                }}
-                title="Exportar inventario QR completo a Excel / CSV"
-              >
-                <FileCsv size={18} weight="bold" color="#ffffff" />
-                <span>Exportar CSV</span>
-              </button>
-
-              {/* Botón Registrar Nuevo Activo */}
-              <button
-                type="button"
-                onClick={openCreateModal}
-                style={{
-                  background: 'linear-gradient(135deg, #059669, #0d9488)',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '10px 14px',
-                  borderRadius: '12px',
-                  fontSize: '0.8rem',
-                  fontWeight: 900,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '6px',
-                  cursor: 'pointer',
-                  boxShadow: '0 4px 14px rgba(5, 150, 105, 0.4)',
-                  whiteSpace: 'nowrap'
-                }}
-              >
-                <Plus size={18} weight="bold" color="#ffffff" />
-                <span>Nuevo Activo</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Tarjetas de Resumen KPI (Filtros Interactivos por Estado) */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-4 mt-4">
-          <div
-            onClick={() => setStatusFilter('all')}
-            style={{
-              padding: '1rem 1.15rem',
-              borderRadius: '18px',
-              cursor: 'pointer',
-              background:
-                statusFilter === 'all' ? 'rgba(37, 99, 235, 0.12)' : 'var(--color-surface)',
-              border:
-                statusFilter === 'all'
-                  ? '2px solid #3b82f6'
-                  : '1px solid var(--color-border)',
-              boxShadow: statusFilter === 'all' ? '0 8px 20px rgba(37,99,235,0.15)' : 'var(--shadow-sm)',
-              transition: 'all 0.2s ease'
-            }}
-          >
-            <div
+            <button
+              type="button"
+              onClick={handleImportRealEquipment}
               style={{
-                display: 'flex',
+                background: 'var(--color-background)',
+                color: 'var(--color-text)',
+                border: '1px solid var(--color-border)',
+                padding: '8px 12px',
+                borderRadius: '6px',
+                fontSize: '0.78rem',
+                fontWeight: 600,
+                display: 'inline-flex',
                 alignItems: 'center',
-                justifyContent: 'space-between',
-                color: '#3b82f6',
-                marginBottom: '6px'
+                justifyContent: 'center',
+                gap: '6px',
+                cursor: 'pointer',
+                boxShadow: 'none',
+                marginBottom: 0,
+                whiteSpace: 'nowrap'
               }}
+              title="Importar extintores y autoelevadores reales al inventario QR"
             >
-              <span style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                Total Activos
-              </span>
-              <QrCode size={20} weight="duotone" />
-            </div>
-            <div style={{ fontSize: '1.65rem', fontWeight: 900, color: 'var(--color-text)', lineHeight: 1.1 }}>
-              {metrics.total}
-            </div>
-            <span style={{ fontSize: '0.7rem', fontWeight: 600, color: 'var(--color-text-muted)' }}>
-              Etiquetas QR generadas
-            </span>
-          </div>
+              <UploadSimple size={16} weight="regular" />
+              <span>Importar Equipos</span>
+            </button>
 
-          <div
-            onClick={() => setStatusFilter('Operativo')}
-            style={{
-              padding: '1rem 1.15rem',
-              borderRadius: '18px',
-              cursor: 'pointer',
-              background:
-                statusFilter === 'Operativo' ? 'rgba(16, 185, 129, 0.12)' : 'var(--color-surface)',
-              border:
-                statusFilter === 'Operativo'
-                  ? '2px solid #10b981'
-                  : '1px solid var(--color-border)',
-              boxShadow: statusFilter === 'Operativo' ? '0 8px 20px rgba(16,185,129,0.15)' : 'var(--shadow-sm)',
-              transition: 'all 0.2s ease'
-            }}
-          >
-            <div
+            <button
+              type="button"
+              onClick={() => handlePrintBatchQR(filteredAssets)}
               style={{
-                display: 'flex',
+                background: 'var(--color-background)',
+                color: 'var(--color-text)',
+                border: '1px solid var(--color-border)',
+                padding: '8px 12px',
+                borderRadius: '6px',
+                fontSize: '0.78rem',
+                fontWeight: 600,
+                display: 'inline-flex',
                 alignItems: 'center',
-                justifyContent: 'space-between',
-                color: '#10b981',
-                marginBottom: '6px'
+                justifyContent: 'center',
+                gap: '6px',
+                cursor: 'pointer',
+                boxShadow: 'none',
+                marginBottom: 0,
+                whiteSpace: 'nowrap'
               }}
+              title="Imprimir plancha A4 con todas las etiquetas QR filtradas"
             >
-              <span style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                Operativos
-              </span>
-              <CheckCircle size={20} weight="duotone" />
-            </div>
-            <div style={{ fontSize: '1.65rem', fontWeight: 900, color: '#10b981', lineHeight: 1.1 }}>
-              {metrics.operativos}
-            </div>
-            <span style={{ fontSize: '0.7rem', fontWeight: 600, color: 'var(--color-text-muted)' }}>
-              Habilitados para uso
-            </span>
-          </div>
+              <Printer size={16} weight="regular" />
+              <span>Plancha A4 ({filteredAssets.length})</span>
+            </button>
 
-          <div
-            onClick={() => setStatusFilter('Requiere Mantenimiento')}
-            style={{
-              padding: '1rem 1.15rem',
-              borderRadius: '18px',
-              cursor: 'pointer',
-              background:
-                statusFilter === 'Requiere Mantenimiento'
-                  ? 'rgba(245, 158, 11, 0.12)'
-                  : 'var(--color-surface)',
-              border:
-                statusFilter === 'Requiere Mantenimiento'
-                  ? '2px solid #f59e0b'
-                  : '1px solid var(--color-border)',
-              boxShadow:
-                statusFilter === 'Requiere Mantenimiento'
-                  ? '0 8px 20px rgba(245,158,11,0.15)'
-                  : 'var(--shadow-sm)',
-              transition: 'all 0.2s ease'
-            }}
-          >
-            <div
+            <button
+              type="button"
+              onClick={handleExportCSV}
               style={{
-                display: 'flex',
+                background: 'var(--color-background)',
+                color: 'var(--color-text)',
+                border: '1px solid var(--color-border)',
+                padding: '8px 12px',
+                borderRadius: '6px',
+                fontSize: '0.78rem',
+                fontWeight: 600,
+                display: 'inline-flex',
                 alignItems: 'center',
-                justifyContent: 'space-between',
-                color: '#f59e0b',
-                marginBottom: '6px'
+                justifyContent: 'center',
+                gap: '6px',
+                cursor: 'pointer',
+                boxShadow: 'none',
+                marginBottom: 0,
+                whiteSpace: 'nowrap'
               }}
+              title="Exportar inventario QR completo a Excel / CSV"
             >
-              <span style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                Mantenimiento
-              </span>
-              <Warning size={20} weight="duotone" />
-            </div>
-            <div style={{ fontSize: '1.65rem', fontWeight: 900, color: '#f59e0b', lineHeight: 1.1 }}>
-              {metrics.mantenimiento}
-            </div>
-            <span style={{ fontSize: '0.7rem', fontWeight: 600, color: 'var(--color-text-muted)' }}>
-              Requieren revisión técnica
-            </span>
-          </div>
-
-          <div
-            onClick={() => setStatusFilter('Fuera de Servicio')}
-            style={{
-              padding: '1rem 1.15rem',
-              borderRadius: '18px',
-              cursor: 'pointer',
-              background:
-                statusFilter === 'Fuera de Servicio'
-                  ? 'rgba(239, 68, 68, 0.12)'
-                  : 'var(--color-surface)',
-              border:
-                statusFilter === 'Fuera de Servicio'
-                  ? '2px solid #ef4444'
-                  : '1px solid var(--color-border)',
-              boxShadow:
-                statusFilter === 'Fuera de Servicio'
-                  ? '0 8px 20px rgba(239,68,68,0.15)'
-                  : 'var(--shadow-sm)',
-              transition: 'all 0.2s ease'
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                color: '#ef4444',
-                marginBottom: '6px'
-              }}
-            >
-              <span style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                Fuera de Servicio
-              </span>
-              <XCircle size={20} weight="duotone" />
-            </div>
-            <div style={{ fontSize: '1.65rem', fontWeight: 900, color: '#ef4444', lineHeight: 1.1 }}>
-              {metrics.fueraServicio}
-            </div>
-            <span style={{ fontSize: '0.7rem', fontWeight: 600, color: 'var(--color-text-muted)' }}>
-              Bloqueados / Baja
-            </span>
+              <FileCsv size={16} weight="regular" />
+              <span>CSV</span>
+            </button>
           </div>
         </div>
 
         {/* Layout Principal Responsivo: Inventario (7 cols) + Previsualizador Etiqueta QR (5 cols) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6">
-          {/* 📋 COLUMNA IZQUIERDA: Inventario de Activos */}
-          <div className="lg:col-span-7 space-y-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 mt-5">
+          {/* COLUMNA IZQUIERDA: Inventario de Activos */}
+          <div className="lg:col-span-7 space-y-3">
             {/* Buscador + Filtros de Categoría */}
             <div
               style={{
                 background: 'var(--color-surface)',
                 border: '1px solid var(--color-border)',
-                borderRadius: '20px',
-                padding: '1rem 1.25rem',
-                boxShadow: 'var(--shadow-sm)'
+                borderRadius: '8px',
+                padding: '0.9rem 1rem',
+                boxShadow: 'none'
               }}
               className="space-y-3"
             >
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Tag size={18} weight="duotone" style={{ color: '#10b981' }} />
+                  <Tag size={16} weight="regular" style={{ color: 'var(--color-text-muted)' }} />
                   <h3
                     style={{
                       margin: 0,
-                      fontSize: '0.88rem',
-                      fontWeight: 900,
+                      fontSize: '0.8rem',
+                      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                      fontWeight: 700,
                       textTransform: 'uppercase',
-                      letterSpacing: '0.5px',
+                      letterSpacing: '0.04em',
                       color: 'var(--color-text)'
                     }}
                   >
@@ -1337,17 +1280,17 @@ export default function AssetQRScanner() {
                   </h3>
                 </div>
 
-                {/* Buscador con alineación blindada */}
+                {/* Buscador */}
                 <div style={{ position: 'relative', flex: 1, maxWidth: '340px' }}>
                   <MagnifyingGlass
-                    size={16}
-                    weight="bold"
+                    size={15}
+                    weight="regular"
                     style={{
                       position: 'absolute',
-                      left: '12px',
+                      left: '11px',
                       top: '50%',
                       transform: 'translateY(-50%)',
-                      color: '#64748b',
+                      color: 'var(--color-text-muted)',
                       pointerEvents: 'none'
                     }}
                   />
@@ -1358,18 +1301,18 @@ export default function AssetQRScanner() {
                     placeholder="Buscar por nombre, ID, serie o sector..."
                     style={{
                       width: '100%',
-                      paddingLeft: '36px',
+                      paddingLeft: '34px',
                       paddingRight: searchQuery ? '32px' : '12px',
-                      paddingTop: '8px',
-                      paddingBottom: '8px',
+                      paddingTop: '7px',
+                      paddingBottom: '7px',
                       marginBottom: 0,
-                      height: '38px',
-                      borderRadius: '12px',
+                      height: '36px',
+                      borderRadius: '6px',
                       background: 'var(--color-background)',
                       border: '1px solid var(--color-border)',
                       color: 'var(--color-text)',
                       fontSize: '0.8rem',
-                      fontWeight: 600,
+                      fontWeight: 500,
                       boxSizing: 'border-box',
                       outline: 'none'
                     }}
@@ -1387,12 +1330,13 @@ export default function AssetQRScanner() {
                         border: 'none',
                         padding: '4px',
                         minHeight: 'unset',
-                        color: '#64748b',
+                        color: 'var(--color-text-muted)',
                         cursor: 'pointer',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        boxShadow: 'none'
+                        boxShadow: 'none',
+                        marginBottom: 0
                       }}
                       title="Limpiar búsqueda"
                     >
@@ -1420,21 +1364,18 @@ export default function AssetQRScanner() {
                       type="button"
                       onClick={() => setCategoryFilter(cat)}
                       style={{
-                        background: isActive
-                          ? 'linear-gradient(135deg, #059669, #0d9488)'
-                          : 'var(--color-background)',
-                        color: isActive ? '#ffffff' : 'var(--color-text-muted)',
-                        border: isActive
-                          ? '1px solid #059669'
-                          : '1px solid var(--color-border)',
-                        padding: '6px 12px',
-                        borderRadius: '999px',
+                        background: isActive ? '#F59E0B' : 'var(--color-background)',
+                        color: isActive ? '#0B0D10' : 'var(--color-text-muted)',
+                        border: isActive ? '1px solid #D97706' : '1px solid var(--color-border)',
+                        padding: '5px 11px',
+                        borderRadius: '6px',
                         fontSize: '0.73rem',
-                        fontWeight: 800,
+                        fontWeight: 700,
                         cursor: 'pointer',
                         whiteSpace: 'nowrap',
                         minHeight: 'unset',
-                        boxShadow: isActive ? '0 3px 10px rgba(5, 150, 105, 0.25)' : 'none',
+                        boxShadow: 'none',
+                        marginBottom: 0,
                         transition: 'all 0.15s ease'
                       }}
                     >
@@ -1446,19 +1387,19 @@ export default function AssetQRScanner() {
             </div>
 
             {/* Lista de Tarjetas de Activos */}
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {filteredAssets.length === 0 ? (
                 <div
                   style={{
                     padding: '2.5rem 1.5rem',
                     textAlign: 'center',
                     background: 'var(--color-surface)',
-                    borderRadius: '20px',
+                    borderRadius: '8px',
                     border: '1px dashed var(--color-border)'
                   }}
                 >
-                  <QrCode size={42} weight="duotone" style={{ color: '#64748b', margin: '0 auto 10px' }} />
-                  <div style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--color-text)' }}>
+                  <QrCode size={36} weight="regular" style={{ color: 'var(--color-text-muted)', margin: '0 auto 10px' }} />
+                  <div style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--color-text)' }}>
                     No se encontraron activos con los filtros aplicados
                   </div>
                   <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginTop: '4px', marginBottom: '14px' }}>
@@ -1472,14 +1413,16 @@ export default function AssetQRScanner() {
                       setCategoryFilter('all');
                     }}
                     style={{
-                      background: '#2563eb',
-                      color: '#ffffff',
-                      border: 'none',
-                      padding: '8px 16px',
-                      borderRadius: '10px',
+                      background: 'var(--color-background)',
+                      color: 'var(--color-text)',
+                      border: '1px solid var(--color-border)',
+                      padding: '8px 14px',
+                      borderRadius: '6px',
                       fontSize: '0.78rem',
-                      fontWeight: 800,
-                      cursor: 'pointer'
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      boxShadow: 'none',
+                      marginBottom: 0
                     }}
                   >
                     Restablecer Filtros
@@ -1496,29 +1439,27 @@ export default function AssetQRScanner() {
                       key={asset.id}
                       onClick={() => setSelectedAssetId(asset.id)}
                       style={{
-                        padding: '1.1rem 1.25rem',
-                        borderRadius: '20px',
+                        padding: '0.95rem 1.1rem',
+                        borderRadius: '8px',
                         background: 'var(--color-surface)',
                         border: isSelected
-                          ? '2px solid #10b981'
+                          ? '1.5px solid #F59E0B'
                           : '1px solid var(--color-border)',
-                        boxShadow: isSelected
-                          ? '0 10px 28px -6px rgba(16, 185, 129, 0.25)'
-                          : 'var(--shadow-sm)',
+                        boxShadow: 'none',
                         cursor: 'pointer',
-                        transition: 'all 0.2s ease'
+                        transition: 'border-color 0.15s ease'
                       }}
                     >
                       {/* Fila Superior: Icono + Datos Principales + Badge Estado */}
-                      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', minWidth: 0, flex: 1 }}>
+                      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
+                        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '11px', minWidth: 0, flex: 1 }}>
                           <div
                             style={{
-                              width: '46px',
-                              height: '46px',
-                              borderRadius: '14px',
-                              background: catMeta.bg,
-                              border: `1px solid ${catMeta.border}`,
+                              width: '38px',
+                              height: '38px',
+                              borderRadius: '6px',
+                              background: 'var(--color-background)',
+                              border: '1px solid var(--color-border)',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
@@ -1532,8 +1473,8 @@ export default function AssetQRScanner() {
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                               <span
                                 style={{
-                                  fontWeight: 900,
-                                  fontSize: '0.96rem',
+                                  fontWeight: 700,
+                                  fontSize: '0.92rem',
                                   color: 'var(--color-text)',
                                   lineHeight: 1.25
                                 }}
@@ -1542,14 +1483,14 @@ export default function AssetQRScanner() {
                               </span>
                               <span
                                 style={{
-                                  padding: '2px 8px',
-                                  borderRadius: '6px',
+                                  padding: '2px 7px',
+                                  borderRadius: '4px',
                                   fontSize: '0.7rem',
-                                  fontFamily: 'monospace',
-                                  fontWeight: 900,
-                                  backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                                  color: '#059669',
-                                  border: '1px solid rgba(16, 185, 129, 0.35)'
+                                  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                                  fontWeight: 700,
+                                  backgroundColor: 'var(--color-background)',
+                                  color: 'var(--color-text)',
+                                  border: '1px solid var(--color-border)'
                                 }}
                               >
                                 {asset.id}
@@ -1561,25 +1502,33 @@ export default function AssetQRScanner() {
                                 display: 'flex',
                                 flexWrap: 'wrap',
                                 alignItems: 'center',
-                                gap: '10px',
-                                marginTop: '6px',
-                                fontSize: '0.76rem',
-                                fontWeight: 700,
+                                gap: '8px',
+                                marginTop: '5px',
+                                fontSize: '0.75rem',
+                                fontWeight: 500,
                                 color: 'var(--color-text-muted)'
                               }}
                             >
                               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                                <Tag size={13} weight="bold" style={{ color: '#0ea5e9' }} />
+                                <Tag size={13} weight="regular" />
                                 {asset.category}
                               </span>
-                              <span>•</span>
-                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                                <Barcode size={14} weight="bold" style={{ color: '#8b5cf6' }} />
-                                Serie: {asset.serialNumber}
+                              <span>·</span>
+                              <span
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '4px',
+                                  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                                  fontSize: '0.72rem'
+                                }}
+                              >
+                                <Barcode size={13} weight="regular" />
+                                {asset.serialNumber}
                               </span>
-                              <span>•</span>
-                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: '#059669' }}>
-                                <MapPin size={13} weight="fill" />
+                              <span>·</span>
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: 'var(--color-text)' }}>
+                                <MapPin size={13} weight="regular" />
                                 {asset.location}
                               </span>
                             </div>
@@ -1589,16 +1538,16 @@ export default function AssetQRScanner() {
                                 display: 'flex',
                                 flexWrap: 'wrap',
                                 alignItems: 'center',
-                                gap: '10px',
+                                gap: '8px',
                                 marginTop: '4px',
                                 fontSize: '0.72rem',
-                                fontWeight: 600,
+                                fontWeight: 500,
                                 color: 'var(--color-text-muted)'
                               }}
                             >
                               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                                <CalendarBlank size={13} weight="bold" />
-                                Últ. Inspección: <strong>{asset.lastInspection}</strong>
+                                <CalendarBlank size={13} weight="regular" />
+                                Últ. Inspección: <strong style={{ color: 'var(--color-text)' }}>{asset.lastInspection}</strong>
                               </span>
                               {asset.notes && (
                                 <span
@@ -1611,7 +1560,7 @@ export default function AssetQRScanner() {
                                   }}
                                   title={asset.notes}
                                 >
-                                  — "{asset.notes}"
+                                  — {asset.notes}
                                 </span>
                               )}
                             </div>
@@ -1624,12 +1573,13 @@ export default function AssetQRScanner() {
                             backgroundColor: statusStyle.backgroundColor,
                             color: statusStyle.color,
                             border: statusStyle.border,
-                            padding: '5px 12px',
-                            borderRadius: '999px',
-                            fontSize: '0.72rem',
-                            fontWeight: 900,
+                            padding: '4px 10px',
+                            borderRadius: '4px',
+                            fontSize: '0.68rem',
+                            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                            fontWeight: 700,
                             textTransform: 'uppercase',
-                            letterSpacing: '0.4px',
+                            letterSpacing: '0.03em',
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: '6px',
@@ -1638,8 +1588,8 @@ export default function AssetQRScanner() {
                         >
                           <span
                             style={{
-                              width: '7px',
-                              height: '7px',
+                              width: '6px',
+                              height: '6px',
                               borderRadius: '50%',
                               backgroundColor: statusStyle.dot
                             }}
@@ -1648,16 +1598,15 @@ export default function AssetQRScanner() {
                         </span>
                       </div>
 
-                      {/* Fila Inferior: Botonera de Acciones 100% Visibles (Grilla 2x2 en celular, fila en escritorio) */}
+                      {/* Fila Inferior: Acciones Monocromáticas Sobrias */}
                       <div
                         style={{
-                          marginTop: '12px',
-                          paddingTop: '10px',
+                          marginTop: '10px',
+                          paddingTop: '9px',
                           borderTop: '1px solid var(--color-border)'
                         }}
-                        className="grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-end gap-2"
+                        className="grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-end gap-1.5"
                       >
-                        {/* Botón Ver Etiqueta QR */}
                         <button
                           type="button"
                           onClick={(e) => {
@@ -1666,27 +1615,28 @@ export default function AssetQRScanner() {
                             qrPreviewCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                           }}
                           style={{
-                            backgroundColor: isSelected ? '#0f172a' : '#2563eb',
-                            color: '#ffffff',
-                            border: 'none',
-                            padding: '7px 12px',
-                            borderRadius: '8px',
-                            fontSize: '0.74rem',
-                            fontWeight: 800,
+                            backgroundColor: isSelected ? 'rgba(245, 158, 11, 0.12)' : 'var(--color-background)',
+                            color: isSelected ? '#D97706' : 'var(--color-text)',
+                            border: isSelected ? '1px solid rgba(245, 158, 11, 0.45)' : '1px solid var(--color-border)',
+                            padding: '6px 10px',
+                            borderRadius: '6px',
+                            fontSize: '0.73rem',
+                            fontWeight: 600,
                             display: 'inline-flex',
                             alignItems: 'center',
                             justifyContent: 'center',
                             gap: '5px',
                             cursor: 'pointer',
-                            minHeight: '34px'
+                            minHeight: '32px',
+                            boxShadow: 'none',
+                            marginBottom: 0
                           }}
                           title="Previsualizar etiqueta QR oficial"
                         >
-                          <QrCode size={15} weight="bold" color="#ffffff" />
+                          <QrCode size={14} weight="regular" />
                           <span>{isSelected ? 'QR Activo' : 'Ver QR'}</span>
                         </button>
 
-                        {/* Botón Inspeccionar en Terreno */}
                         <button
                           type="button"
                           onClick={(e) => {
@@ -1694,27 +1644,28 @@ export default function AssetQRScanner() {
                             openInspectionModal(asset);
                           }}
                           style={{
-                            backgroundColor: '#059669',
-                            color: '#ffffff',
-                            border: 'none',
-                            padding: '7px 12px',
-                            borderRadius: '8px',
-                            fontSize: '0.74rem',
-                            fontWeight: 800,
+                            backgroundColor: 'var(--color-background)',
+                            color: 'var(--color-text)',
+                            border: '1px solid var(--color-border)',
+                            padding: '6px 10px',
+                            borderRadius: '6px',
+                            fontSize: '0.73rem',
+                            fontWeight: 600,
                             display: 'inline-flex',
                             alignItems: 'center',
                             justifyContent: 'center',
                             gap: '5px',
                             cursor: 'pointer',
-                            minHeight: '34px'
+                            minHeight: '32px',
+                            boxShadow: 'none',
+                            marginBottom: 0
                           }}
                           title="Registrar inspección o cambiar estado operativo"
                         >
-                          <ClipboardText size={15} weight="bold" color="#ffffff" />
+                          <ClipboardText size={14} weight="regular" />
                           <span>Inspeccionar</span>
                         </button>
 
-                        {/* Botón Editar */}
                         <button
                           type="button"
                           onClick={(e) => {
@@ -1722,27 +1673,28 @@ export default function AssetQRScanner() {
                             openEditModal(asset);
                           }}
                           style={{
-                            backgroundColor: '#d97706',
-                            color: '#ffffff',
-                            border: 'none',
-                            padding: '7px 12px',
-                            borderRadius: '8px',
-                            fontSize: '0.74rem',
-                            fontWeight: 800,
+                            backgroundColor: 'var(--color-background)',
+                            color: 'var(--color-text)',
+                            border: '1px solid var(--color-border)',
+                            padding: '6px 10px',
+                            borderRadius: '6px',
+                            fontSize: '0.73rem',
+                            fontWeight: 600,
                             display: 'inline-flex',
                             alignItems: 'center',
                             justifyContent: 'center',
                             gap: '5px',
                             cursor: 'pointer',
-                            minHeight: '34px'
+                            minHeight: '32px',
+                            boxShadow: 'none',
+                            marginBottom: 0
                           }}
                           title="Editar datos del activo"
                         >
-                          <PencilSimple size={15} weight="bold" color="#ffffff" />
+                          <PencilSimple size={14} weight="regular" />
                           <span>Editar</span>
                         </button>
 
-                        {/* Botón Eliminar */}
                         <button
                           type="button"
                           onClick={(e) => {
@@ -1750,23 +1702,25 @@ export default function AssetQRScanner() {
                             handleDeleteAsset(asset.id, asset.name);
                           }}
                           style={{
-                            backgroundColor: '#dc2626',
-                            color: '#ffffff',
-                            border: 'none',
-                            padding: '7px 12px',
-                            borderRadius: '8px',
-                            fontSize: '0.74rem',
-                            fontWeight: 800,
+                            backgroundColor: 'var(--color-background)',
+                            color: '#DC2626',
+                            border: '1px solid var(--color-border)',
+                            padding: '6px 10px',
+                            borderRadius: '6px',
+                            fontSize: '0.73rem',
+                            fontWeight: 600,
                             display: 'inline-flex',
                             alignItems: 'center',
                             justifyContent: 'center',
                             gap: '5px',
                             cursor: 'pointer',
-                            minHeight: '34px'
+                            minHeight: '32px',
+                            boxShadow: 'none',
+                            marginBottom: 0
                           }}
                           title="Eliminar activo del padrón"
                         >
-                          <Trash size={15} weight="bold" color="#ffffff" />
+                          <Trash size={14} weight="regular" />
                           <span>Eliminar</span>
                         </button>
                       </div>
@@ -1777,17 +1731,17 @@ export default function AssetQRScanner() {
             </div>
           </div>
 
-          {/* 🔲 COLUMNA DERECHA: Previsualización e Impresión Real de Etiqueta QR */}
+          {/* COLUMNA DERECHA: Previsualización e Impresión Real de Etiqueta QR */}
           <div className="lg:col-span-5" ref={qrPreviewCardRef}>
             <div
               style={{
                 background: 'var(--color-surface)',
-                border: '2px solid var(--color-border)',
-                borderRadius: '24px',
-                padding: '1.5rem',
-                boxShadow: 'var(--shadow-lg)',
+                border: '1px solid var(--color-border)',
+                borderRadius: '8px',
+                padding: '1.25rem',
+                boxShadow: 'none',
                 position: 'sticky',
-                top: '6.5rem',
+                top: '6rem',
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
@@ -1802,184 +1756,192 @@ export default function AssetQRScanner() {
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '6px',
-                      padding: '5px 14px',
-                      borderRadius: '999px',
-                      backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                      color: '#059669',
-                      border: '1px solid rgba(16, 185, 129, 0.35)',
-                      fontSize: '0.72rem',
-                      fontWeight: 900,
+                      padding: '4px 10px',
+                      borderRadius: '4px',
+                      backgroundColor: 'var(--color-background)',
+                      color: 'var(--color-text-muted)',
+                      border: '1px solid var(--color-border)',
+                      fontSize: '0.68rem',
+                      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                      fontWeight: 700,
                       textTransform: 'uppercase',
-                      letterSpacing: '0.5px',
+                      letterSpacing: '0.04em',
                       marginBottom: '12px'
                     }}
                   >
-                    <ShieldCheck size={16} weight="fill" />
+                    <ShieldCheck size={14} weight="regular" />
                     <span>Etiqueta QR Oficial de Inspección</span>
                   </div>
 
-                  {/* Tarjeta Física Industrial Simulada (Siempre fondo blanco para lectura óptica perfecta) */}
+                  {/* Tarjeta Física Industrial Simulada (Siempre fondo blanco para lectura óptica) */}
                   <div
                     style={{
-                      background: '#ffffff',
-                      color: '#0f172a',
-                      borderRadius: '22px',
-                      border: '3px solid #0f172a',
-                      padding: '1.25rem',
+                      background: '#FFFFFF',
+                      color: '#0F172A',
+                      borderRadius: '8px',
+                      border: '2px solid #0F172A',
+                      overflow: 'hidden',
                       width: '100%',
                       maxWidth: '320px',
-                      boxShadow: '0 12px 30px rgba(15, 23, 42, 0.12)',
+                      boxShadow: 'none',
                       marginBottom: '1rem'
                     }}
                   >
                     <div
                       style={{
-                        fontSize: '0.65rem',
-                        fontWeight: 900,
+                        background: '#0F172A',
+                        color: '#FFFFFF',
+                        borderBottom: '3px solid #F59E0B',
+                        padding: '7px 12px',
+                        fontSize: '0.66rem',
+                        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                        fontWeight: 700,
                         textTransform: 'uppercase',
-                        letterSpacing: '0.8px',
-                        color: '#047857',
-                        backgroundColor: '#d1fae5',
-                        padding: '3px 10px',
-                        borderRadius: '999px',
-                        display: 'inline-block',
-                        marginBottom: '10px'
+                        letterSpacing: '0.06em'
                       }}
                     >
-                      🛡️ ASISTENTE H&S — TAG DE ACTIVO
+                      ASISTENTE H&amp;S · TAG DE ACTIVO
                     </div>
 
-                    <div
-                      style={{
-                        padding: '12px',
-                        background: '#ffffff',
-                        borderRadius: '16px',
-                        border: '2px solid #e2e8f0',
-                        display: 'inline-block'
-                      }}
-                    >
-                      <QRCodeSVG
-                        id="asset-qr-svg"
-                        value={buildAssetPublicUrl(selectedAsset)}
-                        size={175}
-                        level="H"
-                      />
-                    </div>
-
-                    <div style={{ marginTop: '10px' }}>
+                    <div style={{ padding: '1rem 1rem 1.1rem' }}>
                       <div
                         style={{
-                          fontWeight: 900,
-                          fontSize: '1rem',
-                          color: '#0f172a',
-                          lineHeight: 1.25
+                          padding: '10px',
+                          background: '#FFFFFF',
+                          borderRadius: '6px',
+                          border: '1px solid #CBD5E1',
+                          display: 'inline-block'
                         }}
                       >
-                        {selectedAsset.name}
-                      </div>
-                      <div
-                        style={{
-                          fontSize: '0.75rem',
-                          fontWeight: 800,
-                          color: '#475569',
-                          marginTop: '4px'
-                        }}
-                      >
-                        ID: {selectedAsset.id} • Serie: {selectedAsset.serialNumber}
-                      </div>
-                      <div
-                        style={{
-                          fontSize: '0.75rem',
-                          fontWeight: 800,
-                          color: '#047857',
-                          marginTop: '3px'
-                        }}
-                      >
-                        📍 {selectedAsset.location}
-                      </div>
-                      <div
-                        style={{
-                          fontSize: '0.7rem',
-                          fontWeight: 700,
-                          color: '#64748b',
-                          marginTop: '3px'
-                        }}
-                      >
-                        📅 Últ. Inspección: {selectedAsset.lastInspection}
+                        <QRCodeSVG
+                          id="asset-qr-svg"
+                          value={buildAssetPublicUrl(selectedAsset)}
+                          size={172}
+                          level="H"
+                        />
                       </div>
 
-                      <div
-                        style={{
-                          display: 'inline-block',
-                          marginTop: '10px',
-                          padding: '4px 14px',
-                          borderRadius: '999px',
-                          fontSize: '0.68rem',
-                          fontWeight: 900,
-                          textTransform: 'uppercase',
-                          backgroundColor:
-                            selectedAsset.status === 'Operativo'
-                              ? '#059669'
-                              : selectedAsset.status === 'Requiere Mantenimiento'
-                              ? '#d97706'
-                              : '#dc2626',
-                          color: '#ffffff'
-                        }}
-                      >
-                        ESTADO: {selectedAsset.status}
+                      <div style={{ marginTop: '10px' }}>
+                        <div
+                          style={{
+                            fontWeight: 800,
+                            fontSize: '0.96rem',
+                            color: '#0F172A',
+                            lineHeight: 1.25
+                          }}
+                        >
+                          {selectedAsset.name}
+                        </div>
+                        <div
+                          style={{
+                            fontSize: '0.73rem',
+                            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                            fontWeight: 700,
+                            color: '#475569',
+                            marginTop: '4px'
+                          }}
+                        >
+                          ID: {selectedAsset.id} · Serie: {selectedAsset.serialNumber}
+                        </div>
+                        <div
+                          style={{
+                            fontSize: '0.75rem',
+                            fontWeight: 600,
+                            color: '#0F172A',
+                            marginTop: '3px'
+                          }}
+                        >
+                          {selectedAsset.location}
+                        </div>
+                        <div
+                          style={{
+                            fontSize: '0.7rem',
+                            fontWeight: 500,
+                            color: '#64748B',
+                            marginTop: '3px'
+                          }}
+                        >
+                          Últ. Inspección: {selectedAsset.lastInspection}
+                        </div>
+
+                        <div
+                          style={{
+                            display: 'inline-block',
+                            marginTop: '10px',
+                            padding: '4px 12px',
+                            borderRadius: '4px',
+                            fontSize: '0.67rem',
+                            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                            fontWeight: 700,
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.04em',
+                            backgroundColor:
+                              selectedAsset.status === 'Operativo'
+                                ? '#16A34A'
+                                : selectedAsset.status === 'Requiere Mantenimiento'
+                                ? '#D97706'
+                                : '#DC2626',
+                            color: '#FFFFFF'
+                          }}
+                        >
+                          ESTADO: {selectedAsset.status}
+                        </div>
                       </div>
                     </div>
                   </div>
 
-                  {/* Botones de Acción del QR (Visibilidad 100% garantizada con estilos explícitos) */}
-                  <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  {/* Botones de Acción del QR */}
+                  <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     {selectedAsset.status !== 'Operativo' && (
                       <button
                         type="button"
                         onClick={() => handleCreateAssetCapa(selectedAsset)}
                         style={{
                           width: '100%',
-                          background: 'linear-gradient(135deg, #e11d48, #be123c)',
-                          color: '#ffffff',
-                          border: 'none',
-                          padding: '10px 14px',
-                          borderRadius: '12px',
-                          fontSize: '0.82rem',
-                          fontWeight: 900,
+                          background: 'rgba(220, 38, 38, 0.08)',
+                          color: '#DC2626',
+                          border: '1px solid rgba(220, 38, 38, 0.35)',
+                          padding: '9px 12px',
+                          borderRadius: '6px',
+                          fontSize: '0.78rem',
+                          fontWeight: 700,
                           display: 'inline-flex',
                           alignItems: 'center',
                           justifyContent: 'center',
                           gap: '6px',
                           cursor: 'pointer',
-                          boxShadow: '0 4px 12px rgba(225, 29, 72, 0.35)'
+                          boxShadow: 'none',
+                          marginBottom: 0
                         }}
                       >
-                        <Warning size={17} weight="bold" color="#ffffff" />
+                        <Warning size={15} weight="bold" />
                         <span>Crear CAPA por desvío ({selectedAsset.status})</span>
                       </button>
                     )}
+
                     <div style={{ display: 'flex', gap: '8px', width: '100%' }}>
                       <button
                         type="button"
                         onClick={handlePrintQR}
                         style={{
                           flex: 1,
-                          background: 'linear-gradient(135deg, #2563eb, #4f46e5)',
-                          color: '#ffffff',
-                          border: 'none',
-                          padding: '12px 16px',
-                          borderRadius: '14px',
-                          fontSize: '0.84rem',
-                          fontWeight: 900,
+                          background: '#F59E0B',
+                          color: '#0B0D10',
+                          border: '1px solid #D97706',
+                          padding: '10px 14px',
+                          borderRadius: '6px',
+                          fontSize: '0.8rem',
+                          fontWeight: 700,
                           display: 'inline-flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          gap: '8px',
+                          gap: '6px',
                           cursor: 'pointer',
-                          boxShadow: '0 6px 18px rgba(37, 99, 235, 0.35)'
+                          boxShadow: 'none',
+                          marginBottom: 0
                         }}
                       >
-                        <Printer size={18} weight="bold" color="#ffffff" />
+                        <Printer size={16} weight="bold" />
                         <span>Imprimir Tag QR (A6)</span>
                       </button>
 
@@ -1987,24 +1949,25 @@ export default function AssetQRScanner() {
                         type="button"
                         onClick={handleDownloadQR}
                         style={{
-                          background: 'linear-gradient(135deg, #059669, #0d9488)',
-                          color: '#ffffff',
-                          border: 'none',
-                          padding: '12px 16px',
-                          borderRadius: '14px',
-                          fontSize: '0.84rem',
-                          fontWeight: 900,
+                          background: 'var(--color-background)',
+                          color: 'var(--color-text)',
+                          border: '1px solid var(--color-border)',
+                          padding: '10px 14px',
+                          borderRadius: '6px',
+                          fontSize: '0.8rem',
+                          fontWeight: 700,
                           display: 'inline-flex',
                           alignItems: 'center',
                           justifyContent: 'center',
                           gap: '6px',
                           cursor: 'pointer',
-                          boxShadow: '0 6px 18px rgba(5, 150, 105, 0.35)',
+                          boxShadow: 'none',
+                          marginBottom: 0,
                           flexShrink: 0
                         }}
                         title="Descargar imagen PNG lista para imprimir"
                       >
-                        <DownloadSimple size={18} weight="bold" color="#ffffff" />
+                        <DownloadSimple size={16} weight="regular" />
                         <span>PNG</span>
                       </button>
                     </div>
@@ -2015,21 +1978,23 @@ export default function AssetQRScanner() {
                         onClick={() => openInspectionModal(selectedAsset)}
                         style={{
                           flex: 1,
-                          backgroundColor: '#0284c7',
-                          color: '#ffffff',
-                          border: 'none',
-                          padding: '10px 14px',
-                          borderRadius: '12px',
-                          fontSize: '0.78rem',
-                          fontWeight: 800,
+                          backgroundColor: 'var(--color-background)',
+                          color: 'var(--color-text)',
+                          border: '1px solid var(--color-border)',
+                          padding: '9px 12px',
+                          borderRadius: '6px',
+                          fontSize: '0.76rem',
+                          fontWeight: 600,
                           display: 'inline-flex',
                           alignItems: 'center',
                           justifyContent: 'center',
                           gap: '6px',
-                          cursor: 'pointer'
+                          cursor: 'pointer',
+                          boxShadow: 'none',
+                          marginBottom: 0
                         }}
                       >
-                        <ClipboardText size={16} weight="bold" color="#ffffff" />
+                        <ClipboardText size={15} weight="regular" />
                         <span>Auditar / Inspeccionar</span>
                       </button>
 
@@ -2041,22 +2006,24 @@ export default function AssetQRScanner() {
                         }}
                         style={{
                           flex: 1,
-                          backgroundColor: '#475569',
-                          color: '#ffffff',
-                          border: 'none',
-                          padding: '10px 14px',
-                          borderRadius: '12px',
-                          fontSize: '0.78rem',
-                          fontWeight: 800,
+                          backgroundColor: 'var(--color-background)',
+                          color: 'var(--color-text)',
+                          border: '1px solid var(--color-border)',
+                          padding: '9px 12px',
+                          borderRadius: '6px',
+                          fontSize: '0.76rem',
+                          fontWeight: 600,
                           display: 'inline-flex',
                           alignItems: 'center',
                           justifyContent: 'center',
                           gap: '6px',
-                          cursor: 'pointer'
+                          cursor: 'pointer',
+                          boxShadow: 'none',
+                          marginBottom: 0
                         }}
                         title="Ver ficha pública como la ve quien escanea el QR"
                       >
-                        <ArrowSquareOut size={16} weight="bold" color="#ffffff" />
+                        <ArrowSquareOut size={15} weight="regular" />
                         <span>Vista Escaneo</span>
                       </button>
                     </div>
@@ -2064,8 +2031,8 @@ export default function AssetQRScanner() {
                 </>
               ) : (
                 <div style={{ padding: '3rem 1rem', color: 'var(--color-text-muted)' }}>
-                  <QrCode size={52} weight="duotone" style={{ margin: '0 auto 12px', opacity: 0.6 }} />
-                  <p style={{ fontWeight: 700, fontSize: '0.85rem', margin: 0 }}>
+                  <QrCode size={42} weight="regular" style={{ margin: '0 auto 12px', opacity: 0.6 }} />
+                  <p style={{ fontWeight: 600, fontSize: '0.84rem', margin: 0 }}>
                     Seleccioná un activo de la lista para visualizar, descargar o imprimir su etiqueta QR oficial.
                   </p>
                 </div>
@@ -2080,8 +2047,7 @@ export default function AssetQRScanner() {
             style={{
               position: 'fixed',
               inset: 0,
-              backgroundColor: 'rgba(2, 6, 23, 0.82)',
-              backdropFilter: 'blur(8px)',
+              backgroundColor: 'rgba(11, 13, 16, 0.72)',
               zIndex: 99999,
               display: 'flex',
               alignItems: 'center',
@@ -2092,385 +2058,16 @@ export default function AssetQRScanner() {
             <form
               onSubmit={handleSaveAsset}
               style={{
-                background: 'var(--color-surface-solid, #0f172a)',
+                background: 'var(--color-surface)',
                 color: 'var(--color-text)',
-                border: '2px solid var(--color-border)',
-                borderRadius: '24px',
+                border: '1px solid var(--color-border)',
+                borderRadius: '10px',
                 width: '100%',
                 maxWidth: '500px',
-                padding: '1.5rem',
-                boxShadow: '0 25px 60px rgba(0,0,0,0.45)',
+                padding: '1.25rem',
+                boxShadow: 'none',
                 maxHeight: '92vh',
                 overflowY: 'auto'
-              }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  paddingBottom: '12px',
-                  marginBottom: '16px',
-                  borderBottom: '1px solid var(--color-border)'
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <div
-                    style={{
-                      width: '38px',
-                      height: '38px',
-                      borderRadius: '10px',
-                      backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: '#10b981'
-                    }}
-                  >
-                    <QrCode size={22} weight="bold" />
-                  </div>
-                  <div>
-                    <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 900, color: 'var(--color-text)' }}>
-                      {editingId ? `Editar Activo (${editingId})` : 'Registrar Nuevo Activo QR'}
-                    </h3>
-                    <span style={{ fontSize: '0.73rem', fontWeight: 600, color: 'var(--color-text-muted)' }}>
-                      Generación automática de etiqueta QR verificable
-                    </span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  style={{
-                    background: 'var(--color-background)',
-                    color: 'var(--color-text)',
-                    border: '1px solid var(--color-border)',
-                    borderRadius: '10px',
-                    width: '36px',
-                    height: '36px',
-                    padding: 0,
-                    minHeight: 'unset',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer'
-                  }}
-                >
-                  <X size={18} weight="bold" />
-                </button>
-              </div>
-
-              <div className="space-y-3">
-                <div>
-                  <label
-                    style={{
-                      display: 'block',
-                      fontSize: '0.75rem',
-                      fontWeight: 800,
-                      textTransform: 'uppercase',
-                      color: 'var(--color-text)',
-                      marginBottom: '5px'
-                    }}
-                  >
-                    Nombre o Descripción del Activo *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Ej. Extintor CO2 5kg - Laboratorio 2"
-                    value={formData.name || ''}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '10px 12px',
-                      marginBottom: 0,
-                      borderRadius: '12px',
-                      background: 'var(--color-background)',
-                      border: '1px solid var(--color-border)',
-                      color: 'var(--color-text)',
-                      fontSize: '0.88rem',
-                      fontWeight: 600
-                    }}
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label
-                      style={{
-                        display: 'block',
-                        fontSize: '0.75rem',
-                        fontWeight: 800,
-                        textTransform: 'uppercase',
-                        color: 'var(--color-text)',
-                        marginBottom: '5px'
-                      }}
-                    >
-                      Categoría *
-                    </label>
-                    <select
-                      value={formData.category}
-                      onChange={(e) => setFormData({ ...formData, category: e.target.value as AssetCategory })}
-                      style={{
-                        width: '100%',
-                        padding: '10px 12px',
-                        marginBottom: 0,
-                        borderRadius: '12px',
-                        background: 'var(--color-background)',
-                        border: '1px solid var(--color-border)',
-                        color: 'var(--color-text)',
-                        fontSize: '0.85rem',
-                        fontWeight: 700
-                      }}
-                    >
-                      <option value="Extintor">Extintor / Matafuego</option>
-                      <option value="Tablero Eléctrico">Tablero Eléctrico</option>
-                      <option value="Maquinaria">Maquinaria / Autoelevador</option>
-                      <option value="EPP / Arnés">EPP / Arnés de Altura</option>
-                      <option value="Vehículo">Vehículo / Flota</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label
-                      style={{
-                        display: 'block',
-                        fontSize: '0.75rem',
-                        fontWeight: 800,
-                        textTransform: 'uppercase',
-                        color: 'var(--color-text)',
-                        marginBottom: '5px'
-                      }}
-                    >
-                      Estado Operativo *
-                    </label>
-                    <select
-                      value={formData.status}
-                      onChange={(e) => setFormData({ ...formData, status: e.target.value as AssetStatus })}
-                      style={{
-                        width: '100%',
-                        padding: '10px 12px',
-                        marginBottom: 0,
-                        borderRadius: '12px',
-                        background: 'var(--color-background)',
-                        border: '1px solid var(--color-border)',
-                        color: 'var(--color-text)',
-                        fontSize: '0.85rem',
-                        fontWeight: 700
-                      }}
-                    >
-                      <option value="Operativo">🟢 Operativo</option>
-                      <option value="Requiere Mantenimiento">🟡 Requiere Mantenimiento</option>
-                      <option value="Fuera de Servicio">🔴 Fuera de Servicio</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label
-                    style={{
-                      display: 'block',
-                      fontSize: '0.75rem',
-                      fontWeight: 800,
-                      textTransform: 'uppercase',
-                      color: 'var(--color-text)',
-                      marginBottom: '5px'
-                    }}
-                  >
-                    Ubicación Física / Sector *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Ej. Nave 3 - Columna D4"
-                    value={formData.location || ''}
-                    onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '10px 12px',
-                      marginBottom: 0,
-                      borderRadius: '12px',
-                      background: 'var(--color-background)',
-                      border: '1px solid var(--color-border)',
-                      color: 'var(--color-text)',
-                      fontSize: '0.88rem',
-                      fontWeight: 600
-                    }}
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label
-                      style={{
-                        display: 'block',
-                        fontSize: '0.75rem',
-                        fontWeight: 800,
-                        textTransform: 'uppercase',
-                        color: 'var(--color-text)',
-                        marginBottom: '5px'
-                      }}
-                    >
-                      Nº de Serie / Código Interno
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="Ej. EQ-9921"
-                      value={formData.serialNumber || ''}
-                      onChange={(e) => setFormData({ ...formData, serialNumber: e.target.value })}
-                      style={{
-                        width: '100%',
-                        padding: '10px 12px',
-                        marginBottom: 0,
-                        borderRadius: '12px',
-                        background: 'var(--color-background)',
-                        border: '1px solid var(--color-border)',
-                        color: 'var(--color-text)',
-                        fontSize: '0.85rem',
-                        fontWeight: 600
-                      }}
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      style={{
-                        display: 'block',
-                        fontSize: '0.75rem',
-                        fontWeight: 800,
-                        textTransform: 'uppercase',
-                        color: 'var(--color-text)',
-                        marginBottom: '5px'
-                      }}
-                    >
-                      Última Inspección
-                    </label>
-                    <input
-                      type="date"
-                      value={formData.lastInspection || ''}
-                      onChange={(e) => setFormData({ ...formData, lastInspection: e.target.value })}
-                      style={{
-                        width: '100%',
-                        padding: '10px 12px',
-                        marginBottom: 0,
-                        borderRadius: '12px',
-                        background: 'var(--color-background)',
-                        border: '1px solid var(--color-border)',
-                        color: 'var(--color-text)',
-                        fontSize: '0.85rem',
-                        fontWeight: 600
-                      }}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label
-                    style={{
-                      display: 'block',
-                      fontSize: '0.75rem',
-                      fontWeight: 800,
-                      textTransform: 'uppercase',
-                      color: 'var(--color-text)',
-                      marginBottom: '5px'
-                    }}
-                  >
-                    Observaciones Técnicas / Notas de Inspección
-                  </label>
-                  <textarea
-                    rows={2}
-                    placeholder="Ej. Presión normal, precinto intacto, próximo control mensual..."
-                    value={formData.notes || ''}
-                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                    style={{
-                      width: '100%',
-                      padding: '10px 12px',
-                      marginBottom: 0,
-                      borderRadius: '12px',
-                      background: 'var(--color-background)',
-                      border: '1px solid var(--color-border)',
-                      color: 'var(--color-text)',
-                      fontSize: '0.85rem',
-                      fontWeight: 600
-                    }}
-                  />
-                </div>
-              </div>
-
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'flex-end',
-                  gap: '10px',
-                  marginTop: '20px',
-                  paddingTop: '14px',
-                  borderTop: '1px solid var(--color-border)'
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  style={{
-                    backgroundColor: '#64748b',
-                    color: '#ffffff',
-                    border: 'none',
-                    padding: '10px 18px',
-                    borderRadius: '12px',
-                    fontSize: '0.82rem',
-                    fontWeight: 800,
-                    cursor: 'pointer'
-                  }}
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  style={{
-                    background: 'linear-gradient(135deg, #059669, #0d9488)',
-                    color: '#ffffff',
-                    border: 'none',
-                    padding: '10px 22px',
-                    borderRadius: '12px',
-                    fontSize: '0.82rem',
-                    fontWeight: 900,
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 14px rgba(5, 150, 105, 0.35)'
-                  }}
-                >
-                  {editingId ? 'Guardar Cambios' : 'Guardar y Generar QR'}
-                </button>
-              </div>
-            </form>
-          </div>
-        )}
-
-        {/* ─── MODAL 2: AUDITORÍA / INSPECCIÓN RÁPIDA EN TERRENO ─── */}
-        {inspectingAsset && (
-          <div
-            style={{
-              position: 'fixed',
-              inset: 0,
-              backgroundColor: 'rgba(2, 6, 23, 0.82)',
-              backdropFilter: 'blur(8px)',
-              zIndex: 99999,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '1rem'
-            }}
-          >
-            <form
-              onSubmit={handleConfirmInspection}
-              style={{
-                background: 'var(--color-surface-solid, #0f172a)',
-                color: 'var(--color-text)',
-                border: '2px solid var(--color-border)',
-                borderRadius: '24px',
-                width: '100%',
-                maxWidth: '460px',
-                padding: '1.5rem',
-                boxShadow: '0 25px 60px rgba(0,0,0,0.45)'
               }}
             >
               <div
@@ -2486,23 +2083,412 @@ export default function AssetQRScanner() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <div
                     style={{
-                      width: '38px',
-                      height: '38px',
-                      borderRadius: '10px',
-                      backgroundColor: 'rgba(2, 132, 199, 0.15)',
+                      width: '36px',
+                      height: '36px',
+                      borderRadius: '6px',
+                      backgroundColor: 'var(--color-background)',
+                      border: '1px solid var(--color-border)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      color: '#0284c7'
+                      color: 'var(--color-text)'
                     }}
                   >
-                    <ClipboardText size={22} weight="bold" />
+                    <QrCode size={18} weight="regular" />
                   </div>
                   <div>
-                    <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 900, color: 'var(--color-text)' }}>
+                    <h3 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 700, color: 'var(--color-text)' }}>
+                      {editingId ? `Editar Activo (${editingId})` : 'Registrar Nuevo Activo QR'}
+                    </h3>
+                    <span style={{ fontSize: '0.73rem', fontWeight: 500, color: 'var(--color-text-muted)' }}>
+                      Generación automática de etiqueta QR verificable
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  style={{
+                    background: 'var(--color-background)',
+                    color: 'var(--color-text)',
+                    border: '1px solid var(--color-border)',
+                    borderRadius: '6px',
+                    width: '34px',
+                    height: '34px',
+                    padding: 0,
+                    minHeight: 'unset',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                >
+                  <X size={16} weight="bold" />
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                <div>
+                  <label
+                    style={{
+                      display: 'block',
+                      fontSize: '0.7rem',
+                      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                      fontWeight: 700,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.03em',
+                      color: 'var(--color-text-muted)',
+                      marginBottom: '5px'
+                    }}
+                  >
+                    Nombre o Descripción del Activo *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Ej. Extintor CO2 5kg - Laboratorio 2"
+                    value={formData.name || ''}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      marginBottom: 0,
+                      borderRadius: '6px',
+                      background: 'var(--color-background)',
+                      border: '1px solid var(--color-border)',
+                      color: 'var(--color-text)',
+                      fontSize: '0.85rem',
+                      fontWeight: 500
+                    }}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      style={{
+                        display: 'block',
+                        fontSize: '0.7rem',
+                        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.03em',
+                        color: 'var(--color-text-muted)',
+                        marginBottom: '5px'
+                      }}
+                    >
+                      Categoría *
+                    </label>
+                    <select
+                      value={formData.category}
+                      onChange={(e) => setFormData({ ...formData, category: e.target.value as AssetCategory })}
+                      style={{
+                        width: '100%',
+                        padding: '9px 12px',
+                        marginBottom: 0,
+                        borderRadius: '6px',
+                        background: 'var(--color-background)',
+                        border: '1px solid var(--color-border)',
+                        color: 'var(--color-text)',
+                        fontSize: '0.84rem',
+                        fontWeight: 600
+                      }}
+                    >
+                      <option value="Extintor">Extintor / Matafuego</option>
+                      <option value="Tablero Eléctrico">Tablero Eléctrico</option>
+                      <option value="Maquinaria">Maquinaria / Autoelevador</option>
+                      <option value="EPP / Arnés">EPP / Arnés de Altura</option>
+                      <option value="Vehículo">Vehículo / Flota</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      style={{
+                        display: 'block',
+                        fontSize: '0.7rem',
+                        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.03em',
+                        color: 'var(--color-text-muted)',
+                        marginBottom: '5px'
+                      }}
+                    >
+                      Estado Operativo *
+                    </label>
+                    <select
+                      value={formData.status}
+                      onChange={(e) => setFormData({ ...formData, status: e.target.value as AssetStatus })}
+                      style={{
+                        width: '100%',
+                        padding: '9px 12px',
+                        marginBottom: 0,
+                        borderRadius: '6px',
+                        background: 'var(--color-background)',
+                        border: '1px solid var(--color-border)',
+                        color: 'var(--color-text)',
+                        fontSize: '0.84rem',
+                        fontWeight: 600
+                      }}
+                    >
+                      <option value="Operativo">Operativo</option>
+                      <option value="Requiere Mantenimiento">Requiere Mantenimiento</option>
+                      <option value="Fuera de Servicio">Fuera de Servicio</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    style={{
+                      display: 'block',
+                      fontSize: '0.7rem',
+                      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                      fontWeight: 700,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.03em',
+                      color: 'var(--color-text-muted)',
+                      marginBottom: '5px'
+                    }}
+                  >
+                    Ubicación Física / Sector *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Ej. Nave 3 - Columna D4"
+                    value={formData.location || ''}
+                    onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      marginBottom: 0,
+                      borderRadius: '6px',
+                      background: 'var(--color-background)',
+                      border: '1px solid var(--color-border)',
+                      color: 'var(--color-text)',
+                      fontSize: '0.85rem',
+                      fontWeight: 500
+                    }}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      style={{
+                        display: 'block',
+                        fontSize: '0.7rem',
+                        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.03em',
+                        color: 'var(--color-text-muted)',
+                        marginBottom: '5px'
+                      }}
+                    >
+                      Nº de Serie / Código Interno
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Ej. EQ-9921"
+                      value={formData.serialNumber || ''}
+                      onChange={(e) => setFormData({ ...formData, serialNumber: e.target.value })}
+                      style={{
+                        width: '100%',
+                        padding: '9px 12px',
+                        marginBottom: 0,
+                        borderRadius: '6px',
+                        background: 'var(--color-background)',
+                        border: '1px solid var(--color-border)',
+                        color: 'var(--color-text)',
+                        fontSize: '0.84rem',
+                        fontWeight: 500
+                      }}
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      style={{
+                        display: 'block',
+                        fontSize: '0.7rem',
+                        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.03em',
+                        color: 'var(--color-text-muted)',
+                        marginBottom: '5px'
+                      }}
+                    >
+                      Última Inspección
+                    </label>
+                    <input
+                      type="date"
+                      value={formData.lastInspection || ''}
+                      onChange={(e) => setFormData({ ...formData, lastInspection: e.target.value })}
+                      style={{
+                        width: '100%',
+                        padding: '9px 12px',
+                        marginBottom: 0,
+                        borderRadius: '6px',
+                        background: 'var(--color-background)',
+                        border: '1px solid var(--color-border)',
+                        color: 'var(--color-text)',
+                        fontSize: '0.84rem',
+                        fontWeight: 500
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    style={{
+                      display: 'block',
+                      fontSize: '0.7rem',
+                      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                      fontWeight: 700,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.03em',
+                      color: 'var(--color-text-muted)',
+                      marginBottom: '5px'
+                    }}
+                  >
+                    Observaciones Técnicas / Notas de Inspección
+                  </label>
+                  <textarea
+                    rows={2}
+                    placeholder="Ej. Presión normal, precinto intacto, próximo control mensual..."
+                    value={formData.notes || ''}
+                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      marginBottom: 0,
+                      borderRadius: '6px',
+                      background: 'var(--color-background)',
+                      border: '1px solid var(--color-border)',
+                      color: 'var(--color-text)',
+                      fontSize: '0.84rem',
+                      fontWeight: 500
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'flex-end',
+                  gap: '8px',
+                  marginTop: '18px',
+                  paddingTop: '12px',
+                  borderTop: '1px solid var(--color-border)'
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  style={{
+                    backgroundColor: 'var(--color-background)',
+                    color: 'var(--color-text)',
+                    border: '1px solid var(--color-border)',
+                    padding: '9px 16px',
+                    borderRadius: '6px',
+                    fontSize: '0.8rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  style={{
+                    background: '#F59E0B',
+                    color: '#0B0D10',
+                    border: '1px solid #D97706',
+                    padding: '9px 18px',
+                    borderRadius: '6px',
+                    fontSize: '0.8rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                >
+                  {editingId ? 'Guardar Cambios' : 'Guardar y Generar QR'}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {/* ─── MODAL 2: AUDITORÍA / INSPECCIÓN RÁPIDA EN TERRENO ─── */}
+        {inspectingAsset && (
+          <div
+            style={{
+              position: 'fixed',
+              inset: 0,
+              backgroundColor: 'rgba(11, 13, 16, 0.72)',
+              zIndex: 99999,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '1rem'
+            }}
+          >
+            <form
+              onSubmit={handleConfirmInspection}
+              style={{
+                background: 'var(--color-surface)',
+                color: 'var(--color-text)',
+                border: '1px solid var(--color-border)',
+                borderRadius: '10px',
+                width: '100%',
+                maxWidth: '460px',
+                padding: '1.25rem',
+                boxShadow: 'none'
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  paddingBottom: '12px',
+                  marginBottom: '14px',
+                  borderBottom: '1px solid var(--color-border)'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <div
+                    style={{
+                      width: '36px',
+                      height: '36px',
+                      borderRadius: '6px',
+                      backgroundColor: 'var(--color-background)',
+                      border: '1px solid var(--color-border)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: 'var(--color-text)'
+                    }}
+                  >
+                    <ClipboardText size={18} weight="regular" />
+                  </div>
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: '0.96rem', fontWeight: 700, color: 'var(--color-text)' }}>
                       Inspección en Terreno — {inspectingAsset.id}
                     </h3>
-                    <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#059669' }}>
+                    <span style={{ fontSize: '0.74rem', fontWeight: 600, color: 'var(--color-text-muted)' }}>
                       {inspectingAsset.name}
                     </span>
                   </div>
@@ -2514,7 +2500,7 @@ export default function AssetQRScanner() {
                     background: 'var(--color-background)',
                     color: 'var(--color-text)',
                     border: '1px solid var(--color-border)',
-                    borderRadius: '10px',
+                    borderRadius: '6px',
                     width: '34px',
                     height: '34px',
                     padding: 0,
@@ -2522,10 +2508,12 @@ export default function AssetQRScanner() {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    cursor: 'pointer'
+                    cursor: 'pointer',
+                    boxShadow: 'none',
+                    marginBottom: 0
                   }}
                 >
-                  <X size={18} weight="bold" />
+                  <X size={16} weight="bold" />
                 </button>
               </div>
 
@@ -2534,10 +2522,12 @@ export default function AssetQRScanner() {
                   <label
                     style={{
                       display: 'block',
-                      fontSize: '0.74rem',
-                      fontWeight: 800,
+                      fontSize: '0.7rem',
+                      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                      fontWeight: 700,
                       textTransform: 'uppercase',
-                      color: 'var(--color-text)',
+                      letterSpacing: '0.03em',
+                      color: 'var(--color-text-muted)',
                       marginBottom: '6px'
                     }}
                   >
@@ -2546,16 +2536,26 @@ export default function AssetQRScanner() {
                   <div className="grid grid-cols-1 gap-2">
                     {(
                       [
-                        { value: 'Operativo', label: '🟢 Operativo — Apto para uso inmediato', color: '#059669' },
+                        {
+                          value: 'Operativo',
+                          label: 'Operativo — Apto para uso inmediato',
+                          dot: '#16A34A',
+                          bg: 'rgba(22, 163, 74, 0.1)',
+                          border: '#16A34A'
+                        },
                         {
                           value: 'Requiere Mantenimiento',
-                          label: '🟡 Requiere Mantenimiento — Con observación',
-                          color: '#d97706'
+                          label: 'Requiere Mantenimiento — Con observación',
+                          dot: '#F59E0B',
+                          bg: 'rgba(245, 158, 11, 0.12)',
+                          border: '#D97706'
                         },
                         {
                           value: 'Fuera de Servicio',
-                          label: '🔴 Fuera de Servicio — Bloqueado / No usar',
-                          color: '#dc2626'
+                          label: 'Fuera de Servicio — Bloqueado / No usar',
+                          dot: '#DC2626',
+                          bg: 'rgba(220, 38, 38, 0.1)',
+                          border: '#DC2626'
                         }
                       ] as const
                     ).map((opt) => {
@@ -2568,17 +2568,31 @@ export default function AssetQRScanner() {
                           style={{
                             width: '100%',
                             textAlign: 'left',
-                            padding: '10px 14px',
-                            borderRadius: '12px',
-                            background: active ? opt.color : 'var(--color-background)',
-                            color: active ? '#ffffff' : 'var(--color-text)',
-                            border: active ? `2px solid ${opt.color}` : '1px solid var(--color-border)',
-                            fontWeight: 800,
-                            fontSize: '0.82rem',
-                            cursor: 'pointer'
+                            padding: '9px 12px',
+                            borderRadius: '6px',
+                            background: active ? opt.bg : 'var(--color-background)',
+                            color: 'var(--color-text)',
+                            border: active ? `1.5px solid ${opt.border}` : '1px solid var(--color-border)',
+                            fontWeight: active ? 700 : 500,
+                            fontSize: '0.8rem',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            boxShadow: 'none',
+                            marginBottom: 0
                           }}
                         >
-                          {opt.label}
+                          <span
+                            style={{
+                              width: '8px',
+                              height: '8px',
+                              borderRadius: '50%',
+                              backgroundColor: opt.dot,
+                              flexShrink: 0
+                            }}
+                          />
+                          <span>{opt.label}</span>
                         </button>
                       );
                     })}
@@ -2589,14 +2603,16 @@ export default function AssetQRScanner() {
                   <label
                     style={{
                       display: 'block',
-                      fontSize: '0.74rem',
-                      fontWeight: 800,
+                      fontSize: '0.7rem',
+                      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                      fontWeight: 700,
                       textTransform: 'uppercase',
-                      color: 'var(--color-text)',
+                      letterSpacing: '0.03em',
+                      color: 'var(--color-text-muted)',
                       marginBottom: '5px'
                     }}
                   >
-                    Inspector / Responsable H&S
+                    Inspector / Responsable H&amp;S
                   </label>
                   <input
                     type="text"
@@ -2605,14 +2621,14 @@ export default function AssetQRScanner() {
                     placeholder="Ej. Lic. Higiene y Seguridad"
                     style={{
                       width: '100%',
-                      padding: '10px 12px',
+                      padding: '9px 12px',
                       marginBottom: 0,
-                      borderRadius: '12px',
+                      borderRadius: '6px',
                       background: 'var(--color-background)',
                       border: '1px solid var(--color-border)',
                       color: 'var(--color-text)',
-                      fontSize: '0.85rem',
-                      fontWeight: 600
+                      fontSize: '0.84rem',
+                      fontWeight: 500
                     }}
                   />
                 </div>
@@ -2621,10 +2637,12 @@ export default function AssetQRScanner() {
                   <label
                     style={{
                       display: 'block',
-                      fontSize: '0.74rem',
-                      fontWeight: 800,
+                      fontSize: '0.7rem',
+                      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                      fontWeight: 700,
                       textTransform: 'uppercase',
-                      color: 'var(--color-text)',
+                      letterSpacing: '0.03em',
+                      color: 'var(--color-text-muted)',
                       marginBottom: '5px'
                     }}
                   >
@@ -2637,14 +2655,14 @@ export default function AssetQRScanner() {
                     placeholder="Detalle el estado físico, hallazgos o acciones correctivas..."
                     style={{
                       width: '100%',
-                      padding: '10px 12px',
+                      padding: '9px 12px',
                       marginBottom: 0,
-                      borderRadius: '12px',
+                      borderRadius: '6px',
                       background: 'var(--color-background)',
                       border: '1px solid var(--color-border)',
                       color: 'var(--color-text)',
-                      fontSize: '0.85rem',
-                      fontWeight: 600
+                      fontSize: '0.84rem',
+                      fontWeight: 500
                     }}
                   />
                 </div>
@@ -2655,13 +2673,13 @@ export default function AssetQRScanner() {
                       display: 'flex',
                       alignItems: 'center',
                       gap: '8px',
-                      padding: '10px 12px',
-                      borderRadius: '12px',
-                      background: 'rgba(225, 29, 72, 0.08)',
-                      border: '1px solid rgba(225, 29, 72, 0.35)',
-                      fontSize: '0.8rem',
-                      fontWeight: 800,
-                      color: '#be123c',
+                      padding: '9px 12px',
+                      borderRadius: '6px',
+                      background: 'rgba(220, 38, 38, 0.08)',
+                      border: '1px solid rgba(220, 38, 38, 0.3)',
+                      fontSize: '0.78rem',
+                      fontWeight: 600,
+                      color: '#DC2626',
                       cursor: 'pointer'
                     }}
                   >
@@ -2680,9 +2698,9 @@ export default function AssetQRScanner() {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'flex-end',
-                  gap: '10px',
-                  marginTop: '18px',
-                  paddingTop: '14px',
+                  gap: '8px',
+                  marginTop: '16px',
+                  paddingTop: '12px',
                   borderTop: '1px solid var(--color-border)'
                 }}
               >
@@ -2690,14 +2708,16 @@ export default function AssetQRScanner() {
                   type="button"
                   onClick={() => setInspectingAsset(null)}
                   style={{
-                    backgroundColor: '#64748b',
-                    color: '#ffffff',
-                    border: 'none',
-                    padding: '10px 16px',
-                    borderRadius: '12px',
-                    fontSize: '0.82rem',
-                    fontWeight: 800,
-                    cursor: 'pointer'
+                    backgroundColor: 'var(--color-background)',
+                    color: 'var(--color-text)',
+                    border: '1px solid var(--color-border)',
+                    padding: '9px 14px',
+                    borderRadius: '6px',
+                    fontSize: '0.8rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    boxShadow: 'none',
+                    marginBottom: 0
                   }}
                 >
                   Cancelar
@@ -2705,15 +2725,16 @@ export default function AssetQRScanner() {
                 <button
                   type="submit"
                   style={{
-                    background: 'linear-gradient(135deg, #059669, #0d9488)',
-                    color: '#ffffff',
-                    border: 'none',
-                    padding: '10px 20px',
-                    borderRadius: '12px',
-                    fontSize: '0.82rem',
-                    fontWeight: 900,
+                    background: '#F59E0B',
+                    color: '#0B0D10',
+                    border: '1px solid #D97706',
+                    padding: '9px 18px',
+                    borderRadius: '6px',
+                    fontSize: '0.8rem',
+                    fontWeight: 700,
                     cursor: 'pointer',
-                    boxShadow: '0 4px 14px rgba(5, 150, 105, 0.35)'
+                    boxShadow: 'none',
+                    marginBottom: 0
                   }}
                 >
                   Confirmar Inspección Hoy
@@ -2729,8 +2750,7 @@ export default function AssetQRScanner() {
             style={{
               position: 'fixed',
               inset: 0,
-              backgroundColor: 'rgba(2, 6, 23, 0.86)',
-              backdropFilter: 'blur(10px)',
+              backgroundColor: 'rgba(11, 13, 16, 0.76)',
               zIndex: 99999,
               display: 'flex',
               alignItems: 'center',
@@ -2740,14 +2760,14 @@ export default function AssetQRScanner() {
           >
             <div
               style={{
-                background: 'var(--color-surface-solid, #0f172a)',
+                background: 'var(--color-surface)',
                 color: 'var(--color-text)',
-                border: '2px solid var(--color-border)',
-                borderRadius: '24px',
+                border: '1px solid var(--color-border)',
+                borderRadius: '10px',
                 width: '100%',
                 maxWidth: '480px',
-                padding: '1.5rem',
-                boxShadow: '0 25px 60px rgba(0,0,0,0.5)',
+                padding: '1.25rem',
+                boxShadow: 'none',
                 maxHeight: '92vh',
                 overflowY: 'auto'
               }}
@@ -2765,23 +2785,24 @@ export default function AssetQRScanner() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <div
                     style={{
-                      width: '40px',
-                      height: '40px',
-                      borderRadius: '12px',
-                      background: 'linear-gradient(135deg, #0284c7, #2563eb)',
+                      width: '36px',
+                      height: '36px',
+                      borderRadius: '6px',
+                      background: 'var(--color-background)',
+                      border: '1px solid var(--color-border)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      color: '#ffffff'
+                      color: 'var(--color-text)'
                     }}
                   >
-                    <Scan size={22} weight="bold" />
+                    <Scan size={18} weight="regular" />
                   </div>
                   <div>
-                    <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 900, color: 'var(--color-text)' }}>
+                    <h3 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 700, color: 'var(--color-text)' }}>
                       Escáner Óptico QR de Activos
                     </h3>
-                    <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--color-text-muted)' }}>
+                    <span style={{ fontSize: '0.73rem', fontWeight: 500, color: 'var(--color-text-muted)' }}>
                       Apuntá al código QR del equipo o subí una captura
                     </span>
                   </div>
@@ -2796,18 +2817,20 @@ export default function AssetQRScanner() {
                     background: 'var(--color-background)',
                     color: 'var(--color-text)',
                     border: '1px solid var(--color-border)',
-                    borderRadius: '10px',
-                    width: '36px',
-                    height: '36px',
+                    borderRadius: '6px',
+                    width: '34px',
+                    height: '34px',
                     padding: 0,
                     minHeight: 'unset',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    cursor: 'pointer'
+                    cursor: 'pointer',
+                    boxShadow: 'none',
+                    marginBottom: 0
                   }}
                 >
-                  <X size={18} weight="bold" />
+                  <X size={16} weight="bold" />
                 </button>
               </div>
 
@@ -2821,9 +2844,9 @@ export default function AssetQRScanner() {
                     id="asset-live-qr-reader"
                     style={{
                       width: '100%',
-                      borderRadius: '16px',
+                      borderRadius: '8px',
                       overflow: 'hidden',
-                      border: '2px solid #0284c7',
+                      border: '1.5px solid #F59E0B',
                       background: '#000000',
                       minHeight: '260px'
                     }}
@@ -2833,14 +2856,16 @@ export default function AssetQRScanner() {
                     onClick={stopLiveScanner}
                     style={{
                       marginTop: '10px',
-                      backgroundColor: '#dc2626',
-                      color: '#ffffff',
-                      border: 'none',
-                      padding: '8px 18px',
-                      borderRadius: '10px',
-                      fontSize: '0.8rem',
-                      fontWeight: 800,
-                      cursor: 'pointer'
+                      backgroundColor: 'rgba(220, 38, 38, 0.1)',
+                      color: '#DC2626',
+                      border: '1px solid rgba(220, 38, 38, 0.35)',
+                      padding: '8px 16px',
+                      borderRadius: '6px',
+                      fontSize: '0.78rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      boxShadow: 'none',
+                      marginBottom: 0
                     }}
                   >
                     Detener Cámara
@@ -2852,47 +2877,48 @@ export default function AssetQRScanner() {
                     type="button"
                     onClick={startLiveScanner}
                     style={{
-                      background: 'linear-gradient(135deg, #0284c7, #2563eb)',
-                      color: '#ffffff',
-                      border: 'none',
+                      background: '#F59E0B',
+                      color: '#0B0D10',
+                      border: '1px solid #D97706',
                       padding: '14px 16px',
-                      borderRadius: '14px',
-                      fontSize: '0.84rem',
-                      fontWeight: 900,
+                      borderRadius: '8px',
+                      fontSize: '0.82rem',
+                      fontWeight: 700,
                       display: 'flex',
                       flexDirection: 'column',
                       alignItems: 'center',
                       justifyContent: 'center',
                       gap: '6px',
                       cursor: 'pointer',
-                      boxShadow: '0 6px 18px rgba(2, 132, 199, 0.35)'
+                      boxShadow: 'none',
+                      marginBottom: 0
                     }}
                   >
-                    <Camera size={26} weight="bold" color="#ffffff" />
+                    <Camera size={22} weight="bold" />
                     <span>Abrir Cámara QR</span>
                   </button>
 
                   <label
                     style={{
-                      background: 'linear-gradient(135deg, #059669, #0d9488)',
-                      color: '#ffffff',
-                      border: 'none',
+                      background: 'var(--color-background)',
+                      color: 'var(--color-text)',
+                      border: '1px solid var(--color-border)',
                       padding: '14px 16px',
-                      borderRadius: '14px',
-                      fontSize: '0.84rem',
-                      fontWeight: 900,
+                      borderRadius: '8px',
+                      fontSize: '0.82rem',
+                      fontWeight: 700,
                       display: 'flex',
                       flexDirection: 'column',
                       alignItems: 'center',
                       justifyContent: 'center',
                       gap: '6px',
                       cursor: 'pointer',
-                      boxShadow: '0 6px 18px rgba(5, 150, 105, 0.35)',
+                      boxShadow: 'none',
                       margin: 0,
                       textAlign: 'center'
                     }}
                   >
-                    <UploadSimple size={26} weight="bold" color="#ffffff" />
+                    <UploadSimple size={22} weight="regular" />
                     <span>Subir Foto de QR</span>
                     <input
                       type="file"
@@ -2914,9 +2940,11 @@ export default function AssetQRScanner() {
                 <label
                   style={{
                     display: 'block',
-                    fontSize: '0.74rem',
-                    fontWeight: 800,
+                    fontSize: '0.7rem',
+                    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                    fontWeight: 700,
                     textTransform: 'uppercase',
+                    letterSpacing: '0.03em',
                     color: 'var(--color-text-muted)',
                     marginBottom: '6px'
                   }}
@@ -2931,28 +2959,30 @@ export default function AssetQRScanner() {
                     placeholder="Ej. AST-1001 o EQ-88392"
                     style={{
                       flex: 1,
-                      padding: '10px 12px',
+                      padding: '9px 12px',
                       marginBottom: 0,
-                      borderRadius: '12px',
+                      borderRadius: '6px',
                       background: 'var(--color-background)',
                       border: '1px solid var(--color-border)',
                       color: 'var(--color-text)',
-                      fontSize: '0.85rem',
-                      fontWeight: 700
+                      fontSize: '0.84rem',
+                      fontWeight: 600
                     }}
                   />
                   <button
                     type="button"
                     onClick={() => handleDecodedQR(manualCodeInput)}
                     style={{
-                      backgroundColor: '#2563eb',
-                      color: '#ffffff',
-                      border: 'none',
-                      padding: '10px 16px',
-                      borderRadius: '12px',
-                      fontSize: '0.82rem',
-                      fontWeight: 800,
+                      backgroundColor: 'var(--color-background)',
+                      color: 'var(--color-text)',
+                      border: '1px solid var(--color-border)',
+                      padding: '9px 14px',
+                      borderRadius: '6px',
+                      fontSize: '0.8rem',
+                      fontWeight: 700,
                       cursor: 'pointer',
+                      boxShadow: 'none',
+                      marginBottom: 0,
                       flexShrink: 0
                     }}
                   >
@@ -2970,7 +3000,6 @@ export default function AssetQRScanner() {
             onConfirm={confirmDeleteAsset}
             title="¿Eliminar activo del inventario QR?"
             message={`Se eliminará "${deleteTarget.name}" (${deleteTarget.id}). Esta acción no se puede deshacer.`}
-            iconEmoji="🗑️"
           />
         )}
       </div>

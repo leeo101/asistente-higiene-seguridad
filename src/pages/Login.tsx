@@ -1,7 +1,6 @@
 import { useNavigate, useLocation, NavigateFunction, Location } from 'react-router-dom';
 import React, { useEffect, useState, useRef, ChangeEvent, FormEvent } from 'react';
 import { User, Lock, LogIn, Mail, ArrowLeft, ArrowRight, CheckCircle2, AlertCircle, ShieldCheck, CreditCard, Award, GraduationCap, Phone, MapPin, Smartphone, ExternalLink, Eye, EyeOff, Shield, LucideIcon, Check, ChevronDown, ChevronUp, Sparkles, Sun, Moon } from 'lucide-react';
-import CadGridWaveCanvas from '../components/landing/CadGridWaveCanvas';
 
 // ─── Brute-force protection constants ────────────────────────────────────────
 const MAX_ATTEMPTS = 5;
@@ -412,7 +411,6 @@ export default function Login(): React.ReactElement {
       className={`landing-industrial ${isDark ? 'landing-dark' : 'landing-light'} min-h-screen flex items-center justify-center p-4 sm:p-6 lg:p-8 relative overflow-hidden transition-colors duration-200 ${pageBg}`}
       style={{ fontFamily: "'Inter', system-ui, -apple-system, sans-serif" }}
     >
-      <CadGridWaveCanvas isDark={isDark} />
 
       {/* Main Centered Container */}
       <div className={`relative z-10 w-full max-w-[480px] mx-auto rounded-lg border p-5 sm:p-8 my-4 sm:my-6 ${cardBg}`}>

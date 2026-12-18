@@ -101,16 +101,16 @@ export const dictionary: Translations = {
   'home.private_dashboard': { es: 'Dashboard Privado', en: 'Private Dashboard', pt: 'Painel Privado' },
   'home.hello': { es: 'Hola', en: 'Hello', pt: 'Olá' },
   'home.subtitle': {
-    es: 'Tu centro de control de Higiene y Seguridad con IA.',
-    en: 'Your AI-powered Occupational Health & Safety control center.',
-    pt: 'Seu centro de controle de Higiene e Segurança com IA.'
+    es: 'Tu centro de control operativo de Higiene y Seguridad.',
+    en: 'Your Occupational Health & Safety control center.',
+    pt: 'Seu centro de controle operacional de Higiene e Segurança.'
   },
-  'home.ai_today': { es: 'IA · Hoy', en: 'AI · Today', pt: 'IA · Hoje' },
+  'home.ai_today': { es: 'Control · Hoy', en: 'Control · Today', pt: 'Controle · Hoje' },
   'home.daily_summary': { es: 'Resumen Diario', en: 'Daily Summary', pt: 'Resumo Diário' },
   'home.daily_subtitle': {
-    es: 'Consejos y análisis de tu asistente',
-    en: 'Tips and insights from your AI assistant',
-    pt: 'Dicas e análises do seu assistente'
+    es: 'Recordatorios y control operativo del día',
+    en: 'Daily reminders and operational control',
+    pt: 'Lembretes e controle operacional do dia'
   },
   'home.loading_insight': {
     es: 'Cargando análisis diario...',
@@ -138,14 +138,14 @@ export const dictionary: Translations = {
     en: 'Advanced tools and modules for your safety management.',
     pt: 'Ferramentas e módulos avançados para sua gestão de segurança.'
   },
-  'home.cat_all': { es: '✨ Todos', en: '✨ All', pt: '✨ Todos' },
+  'home.cat_all': { es: 'Todos', en: 'All', pt: 'Todos' },
   'home.cat_fav': { es: 'Favoritos', en: 'Favorites', pt: 'Favoritos' },
-  'home.cat_new': { es: '🚀 Nuevos 2026', en: '🚀 New 2026', pt: '🚀 Novos 2026' },
-  'home.cat_docs': { es: '📋 Docs', en: '📋 Docs', pt: '📋 Docs' },
-  'home.cat_critical': { es: '🛡️ Crítico', en: '🛡️ Critical', pt: '🛡️ Crítico' },
-  'home.cat_specific': { es: '⚙️ Específicos', en: '⚙️ Specific', pt: '⚙️ Específicos' },
-  'home.cat_management': { es: '📊 Gestión', en: '📊 Management', pt: '📊 Gestão' },
-  'home.cat_ia': { es: '🤖 IA', en: '🤖 AI', pt: '🤖 IA' },
+  'home.cat_new': { es: 'Nuevos', en: 'New', pt: 'Novos' },
+  'home.cat_docs': { es: 'Docs', en: 'Docs', pt: 'Docs' },
+  'home.cat_critical': { es: 'Crítico', en: 'Critical', pt: 'Crítico' },
+  'home.cat_specific': { es: 'Específicos', en: 'Specific', pt: 'Específicos' },
+  'home.cat_management': { es: 'Gestión', en: 'Management', pt: 'Gestão' },
+  'home.cat_ia': { es: 'Análisis Visual', en: 'Visual Analysis', pt: 'Análise Visual' },
   'home.field_mode': { es: 'Modo Campo', en: 'Field Mode', pt: 'Modo Campo' },
   'home.no_tools_found': { es: 'No se encontraron herramientas', en: 'No tools found', pt: 'Nenhuma ferramenta encontrada' },
   'home.try_another_search': { es: 'Probá con otro término de búsqueda.', en: 'Try another search term.', pt: 'Tente outro termo de busca.' },

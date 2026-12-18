@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { useCompany } from '../contexts/CompanyContext';
 import { useSync } from '../contexts/SyncContext';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
 import AnimatedPage from '../components/AnimatedPage';
 import ConfirmModal from '../components/ConfirmModal';
 import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
@@ -211,234 +211,213 @@ export default function ExcavationSafetyManager(): React.ReactElement | null {
 
   return (
     <AnimatedPage>
-      <div className="container pb-[6rem] min-h-[100vh] flex flex-col pt-4">
-        <PremiumHeader
+      <div className="container pb-[5.5rem] min-h-[100vh] flex flex-col" style={{ paddingTop: '6.25rem' }}>
+        <ModuleHeader
+          breadcrumbs={[
+            { label: 'Inicio', to: '/' },
+            { label: 'Excavaciones y Zanjas' }
+          ]}
           title="Seguridad en Excavaciones y Zanjas"
-          subtitle="Habilitación geotécnica, taludes y entibados reglamentarios bajo Dec. 911/96 y Res. SRT 550/11"
-          badge="Dec. 911/96 & Res. 550/11"
-          icon={<Pickaxe size={36} color="#ffffff" />}
-          logoSrc="/logos/excavaciones-zanjas.png"
-          gradient="linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%)"
-          onBack={() => navigate('/')}
+          subtitle="Habilitación geotécnica, taludes y entibados reglamentarios · Dec. 911/96 y Res. SRT 550/11"
+          action={
+            <button
+              type="button"
+              onClick={() => navigate('/excavations/new')}
+              style={{
+                background: '#F59E0B',
+                color: '#0B0D10',
+                border: '1px solid #D97706',
+                padding: '9px 16px',
+                borderRadius: '8px',
+                fontSize: '0.82rem',
+                fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '6px',
+                cursor: 'pointer',
+                boxShadow: 'none',
+                marginBottom: 0,
+                whiteSpace: 'nowrap'
+              }}
+            >
+              <Plus size={16} />
+              <span>Nuevo Permiso</span>
+            </button>
+          }
         />
 
-        {/* 4 Tarjetas KPI interactivas estilo Aptitudes Médicas */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
-          <div
-            onClick={() => setFilterStatus('all')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              filterStatus === 'all'
-                ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-blue-400'
-            }`}
-          >
-            <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Total Permisos</span>
-              <Layers size={20} />
-            </div>
-            <div className="text-2xl font-black text-slate-900 dark:text-white">{metrics.total}</div>
-            <span className="text-[11px] text-slate-500">Zanjas registradas</span>
-          </div>
-
-          <div
-            onClick={() => setFilterStatus('active')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              filterStatus === 'active'
-                ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-emerald-400'
-            }`}
-          >
-            <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Permisos Activos</span>
-              <CheckCircle2 size={20} />
-            </div>
-            <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{metrics.active}</div>
-            <span className="text-[11px] text-slate-500">Trabajos en curso</span>
-          </div>
-
-          <div
-            onClick={() => setFilterStatus('deep')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              filterStatus === 'deep'
-                ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-amber-400'
-            }`}
-          >
-            <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Profundas (&gt;1.20m)</span>
-              <Ruler size={20} />
-            </div>
-            <div className="text-2xl font-black text-amber-600 dark:text-amber-400">{metrics.deep}</div>
-            <span className="text-[11px] text-slate-500">Entibado reglamentario</span>
-          </div>
-
-          <div
-            onClick={() => setFilterStatus('completed')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              filterStatus === 'completed'
-                ? 'bg-slate-100 dark:bg-slate-750 border-slate-400 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-slate-400'
-            }`}
-          >
-            <div className="flex items-center justify-between text-slate-600 dark:text-slate-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Finalizados</span>
-              <Clock size={20} />
-            </div>
-            <div className="text-2xl font-black text-slate-700 dark:text-slate-300">{metrics.completed}</div>
-            <span className="text-[11px] text-slate-500">Tapadas y concluidas</span>
-          </div>
+        {/* 4 Tarjetas KPI Uniformes */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          {(
+            [
+              {
+                key: 'all',
+                label: 'Total Permisos',
+                value: metrics.total,
+                desc: 'Zanjas registradas',
+                dot: '#64748B',
+                numColor: 'var(--color-text)',
+                icon: <Layers size={15} style={{ color: 'var(--color-text-muted)' }} />
+              },
+              {
+                key: 'active',
+                label: 'Permisos Activos',
+                value: metrics.active,
+                desc: 'Trabajos en curso',
+                dot: '#16A34A',
+                numColor: '#16A34A',
+                icon: <CheckCircle2 size={15} style={{ color: 'var(--color-text-muted)' }} />
+              },
+              {
+                key: 'deep',
+                label: 'Profundas (>1.20m)',
+                value: metrics.deep,
+                desc: 'Entibado reglamentario',
+                dot: '#F59E0B',
+                numColor: '#D97706',
+                icon: <Ruler size={15} style={{ color: 'var(--color-text-muted)' }} />
+              },
+              {
+                key: 'completed',
+                label: 'Finalizados',
+                value: metrics.completed,
+                desc: 'Tapadas y concluidas',
+                dot: '#64748B',
+                numColor: 'var(--color-text)',
+                icon: <Clock size={15} style={{ color: 'var(--color-text-muted)' }} />
+              }
+            ] as const
+          ).map((kpi) => {
+            const isActive = filterStatus === kpi.key;
+            return (
+              <button
+                key={kpi.key}
+                type="button"
+                onClick={() => setFilterStatus(kpi.key)}
+                className="text-left p-3.5 rounded-lg transition-colors cursor-pointer"
+                style={{
+                  background: 'var(--color-surface)',
+                  border: isActive ? '1.5px solid #F59E0B' : '1px solid var(--color-border)',
+                  boxShadow: 'none',
+                  marginBottom: 0
+                }}
+              >
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+                    <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: kpi.dot }} />
+                    {kpi.label}
+                  </span>
+                  {kpi.icon}
+                </div>
+                <div className="text-2xl font-extrabold leading-tight tabular-nums" style={{ color: kpi.numColor }}>
+                  {kpi.value}
+                </div>
+                <span className="text-[11px] text-[var(--color-text-muted)]">{kpi.desc}</span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Toolbar de Búsqueda y Botones estilo Aptitudes Médicas */}
-        <div className="mt-8 space-y-4">
-          <div className="flex flex-row items-center justify-between gap-3">
-            <div className="relative flex-1 max-w-xs h-[38px]">
+        {/* Toolbar de Búsqueda y Exportación */}
+        <div className="mt-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="relative flex-1 max-w-md h-[36px]">
               <Search
-                size={16}
-                className="text-slate-400 pointer-events-none z-10"
-                style={{
-                  position: 'absolute',
-                  left: '0.75rem',
-                  top: 0,
-                  bottom: 0,
-                  marginTop: 'auto',
-                  marginBottom: 'auto',
-                  display: 'block'
-                }}
+                size={15}
+                className="text-[var(--color-text-muted)] pointer-events-none z-10 absolute left-3 top-1/2 -translate-y-1/2"
               />
               <input
                 type="text"
                 placeholder="Buscar por N°, lugar, obra o persona..."
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
-                style={{ paddingLeft: '2.25rem', paddingRight: '0.75rem', height: '38px', width: '100%', boxSizing: 'border-box', outline: 'none' }}
-                className="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-semibold text-slate-900 dark:text-white shadow-sm focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all"
+                style={{
+                  paddingLeft: '2.25rem',
+                  paddingRight: '0.75rem',
+                  height: '36px',
+                  width: '100%',
+                  boxSizing: 'border-box',
+                  outline: 'none',
+                  marginBottom: 0,
+                  background: 'var(--color-surface)',
+                  border: '1px solid var(--color-border)',
+                  color: 'var(--color-text)',
+                  borderRadius: '6px'
+                }}
+                className="text-xs font-medium"
               />
             </div>
 
-            <div className="flex items-center gap-2">
-              {/* Botón Exportar CSV */}
-              <button
-                type="button"
-                onClick={exportToCsv}
-                title="Exportar listado de permisos de excavación en CSV"
-                style={{
-                  backgroundColor: '#0284c7',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '6px 14px',
-                  fontSize: '12px',
-                  fontWeight: '800',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  whiteSpace: 'nowrap',
-                  height: '34px',
-                  boxShadow: '0 2px 6px rgba(2, 132, 199, 0.3)',
-                  minHeight: 'unset'
-                }}
-              >
-                <FileSpreadsheet size={14} />
-                <span>Exportar CSV</span>
-              </button>
-
-              {/* Botón Nuevo Permiso */}
-              <button
-                type="button"
-                onClick={() => navigate('/excavations/new')}
-                style={{
-                  backgroundColor: '#059669',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '6px 14px',
-                  fontSize: '12px',
-                  fontWeight: '800',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  whiteSpace: 'nowrap',
-                  height: '34px',
-                  boxShadow: '0 2px 6px rgba(5, 150, 105, 0.3)',
-                  minHeight: 'unset'
-                }}
-              >
-                <Plus size={14} />
-                <span>Nuevo Permiso</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={exportToCsv}
+              title="Exportar listado de permisos de excavación en CSV"
+              style={{
+                background: 'var(--color-surface)',
+                color: 'var(--color-text)',
+                border: '1px solid var(--color-border)',
+                padding: '7px 12px',
+                fontSize: '12px',
+                fontWeight: 600,
+                borderRadius: '6px',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '6px',
+                whiteSpace: 'nowrap',
+                height: '36px',
+                boxShadow: 'none',
+                minHeight: 'unset',
+                marginBottom: 0
+              }}
+            >
+              <FileSpreadsheet size={14} />
+              <span>Exportar CSV</span>
+            </button>
           </div>
 
-          {/* Filter Pills estilo Aptitudes Médicas */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
-            <button
-              onClick={() => setFilterStatus('all')}
-              style={{
-                backgroundColor: filterStatus === 'all' ? '#2563eb' : '#ffffff',
-                color: filterStatus === 'all' ? '#ffffff' : '#334155',
-                border: filterStatus === 'all' ? '1px solid #2563eb' : '1px solid #cbd5e1',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontWeight: '800',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              Todos ({metrics.total})
-            </button>
-            <button
-              onClick={() => setFilterStatus('active')}
-              style={{
-                backgroundColor: filterStatus === 'active' ? '#059669' : '#ffffff',
-                color: filterStatus === 'active' ? '#ffffff' : '#334155',
-                border: filterStatus === 'active' ? '1px solid #059669' : '1px solid #cbd5e1',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontWeight: '800',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              Activos ({metrics.active})
-            </button>
-            <button
-              onClick={() => setFilterStatus('deep')}
-              style={{
-                backgroundColor: filterStatus === 'deep' ? '#d97706' : '#ffffff',
-                color: filterStatus === 'deep' ? '#ffffff' : '#334155',
-                border: filterStatus === 'deep' ? '1px solid #d97706' : '1px solid #cbd5e1',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontWeight: '800',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              Profundas &gt;1.20m ({metrics.deep})
-            </button>
-            <button
-              onClick={() => setFilterStatus('completed')}
-              style={{
-                backgroundColor: filterStatus === 'completed' ? '#475569' : '#ffffff',
-                color: filterStatus === 'completed' ? '#ffffff' : '#334155',
-                border: filterStatus === 'completed' ? '1px solid #475569' : '1px solid #cbd5e1',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontWeight: '800',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              Finalizados ({metrics.completed})
-            </button>
+          {/* Filter Pills */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
+            {[
+              { id: 'all', label: `Todos (${metrics.total})` },
+              { id: 'active', label: `Activos (${metrics.active})` },
+              { id: 'deep', label: `Profundas >1.20m (${metrics.deep})` },
+              { id: 'completed', label: `Finalizados (${metrics.completed})` }
+            ].map((tab) => {
+              const active = filterStatus === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setFilterStatus(tab.id)}
+                  style={{
+                    backgroundColor: active ? '#F59E0B' : 'var(--color-surface)',
+                    color: active ? '#0B0D10' : 'var(--color-text-muted)',
+                    border: active ? '1px solid #D97706' : '1px solid var(--color-border)',
+                    padding: '6px 11px',
+                    borderRadius: '6px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                    minHeight: 'unset',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
 
           {/* Listado de Permisos */}
           {filteredPermits.length === 0 ? (
-            <div className="bg-white dark:bg-slate-800 rounded-2xl p-8 border border-slate-200 dark:border-slate-700 shadow-sm text-center">
+            <div
+              className="rounded-lg p-8 text-center"
+              style={{ background: 'var(--color-surface)', border: '1px dashed var(--color-border)' }}
+            >
               <EmptyStateIllustrated
                 title="No hay permisos de excavación registrados"
                 description="Habilita nuevas excavaciones y zanjas verificando pendientes seguras, presencia de interferencias enterradas y sistemas de entibado reglamentario."
@@ -447,90 +426,113 @@ export default function ExcavationSafetyManager(): React.ReactElement | null {
               />
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredPermits.map(permit => {
                 const soil = SOIL_TYPES_INFO[permit.soilType];
                 const isDeep = permit.depthMeters > 1.20;
+                const statusStyle =
+                  permit.status === 'active'
+                    ? { bg: 'rgba(22, 163, 74, 0.1)', color: '#16A34A', border: '1px solid rgba(22, 163, 74, 0.3)' }
+                    : permit.status === 'suspended'
+                    ? { bg: 'rgba(220, 38, 38, 0.1)', color: '#DC2626', border: '1px solid rgba(220, 38, 38, 0.3)' }
+                    : { bg: 'var(--color-background)', color: 'var(--color-text-muted)', border: '1px solid var(--color-border)' };
 
                 return (
                   <div
                     key={permit.id}
-                    className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-5 flex flex-col justify-between hover:shadow-md transition-shadow"
+                    className="rounded-lg p-4 flex flex-col justify-between"
+                    style={{
+                      background: 'var(--color-surface)',
+                      border: '1px solid var(--color-border)'
+                    }}
                   >
                     <div>
                       <div className="flex justify-between items-start gap-2">
-                        <div className="flex items-center gap-2.5">
-                          <span className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400">
-                            <Pickaxe size={22} />
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            className="p-2 rounded-md shrink-0"
+                            style={{
+                              background: 'var(--color-background)',
+                              border: '1px solid var(--color-border)',
+                              color: 'var(--color-text-muted)'
+                            }}
+                          >
+                            <Pickaxe size={18} />
                           </span>
-                          <div>
-                            <h3 className="font-extrabold text-slate-800 dark:text-slate-100 text-sm m-0">
+                          <div className="min-w-0">
+                            <h3 className="font-bold text-[var(--color-text)] text-sm m-0 font-mono">
                               {permit.permitNumber}
                             </h3>
-                            <p className="text-xs text-slate-500 dark:text-slate-400 font-mono m-0 mt-0.5 truncate max-w-[150px]">
+                            <p className="text-xs text-[var(--color-text-muted)] m-0 mt-0.5 truncate max-w-[160px]">
                               {permit.location}
                             </p>
                           </div>
                         </div>
-                        <span className={`text-[10px] font-black px-2.5 py-1 rounded-lg uppercase tracking-wider ${
-                          permit.status === 'active'
-                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                            : permit.status === 'suspended'
-                              ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
-                              : 'bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300'
-                        }`}>
+                        <span
+                          className="text-[10px] font-mono font-bold px-2 py-0.5 rounded uppercase tracking-wider shrink-0"
+                          style={{ background: statusStyle.bg, color: statusStyle.color, border: statusStyle.border }}
+                        >
                           {EXCAVATION_STATUS_LABELS[permit.status] || permit.status}
                         </span>
                       </div>
 
-                      <div className="mt-4 space-y-2 text-xs text-slate-600 dark:text-slate-300">
+                      <div className="mt-3.5 space-y-1.5 text-xs text-[var(--color-text-muted)]">
                         <div className="flex items-center gap-2">
-                          <Ruler size={14} className="text-slate-400 shrink-0" />
-                          <span>Profundidad: <strong className="text-slate-800 dark:text-slate-100">{permit.depthMeters} m</strong> ({permit.widthMeters}m x {permit.lengthMeters}m)</span>
+                          <Ruler size={13} className="shrink-0" />
+                          <span>Profundidad: <strong className="text-[var(--color-text)] font-mono">{permit.depthMeters} m</strong> ({permit.widthMeters}m x {permit.lengthMeters}m)</span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <ShieldAlert size={14} className="text-slate-400 shrink-0" />
-                          <span>Suelo: <strong className="text-slate-800 dark:text-slate-100">Tipo {permit.soilType}</strong> (Talud máx: {soil?.maxSlope})</span>
+                          <ShieldAlert size={13} className="shrink-0" />
+                          <span>Suelo: <strong className="text-[var(--color-text)]">Tipo {permit.soilType}</strong> (Talud máx: {soil?.maxSlope})</span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <Calendar size={14} className="text-slate-400 shrink-0" />
+                          <Calendar size={13} className="shrink-0" />
                           <span>Habilitado: {permit.competentPersonName} ({formatExcavationDateAr(permit.date)})</span>
                         </div>
                       </div>
 
-                      <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between text-xs gap-2">
-                        <span className={`px-2 py-0.5 rounded text-[11px] font-bold shrink-0 ${
-                          isDeep
-                            ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-900'
-                            : 'bg-slate-100 text-slate-700 dark:bg-slate-700'
-                        }`}>
-                          {isDeep ? 'Entibado Requerido (>1.2m)' : 'Zanja superficial'}
+                      <div
+                        className="mt-3.5 pt-3 flex items-center justify-between text-xs gap-2"
+                        style={{ borderTop: '1px solid var(--color-border)' }}
+                      >
+                        <span
+                          className="px-2 py-0.5 rounded text-[10px] font-mono font-bold shrink-0"
+                          style={
+                            isDeep
+                              ? { background: 'rgba(245, 158, 11, 0.12)', color: '#D97706', border: '1px solid rgba(245, 158, 11, 0.35)' }
+                              : { background: 'var(--color-background)', color: 'var(--color-text-muted)', border: '1px solid var(--color-border)' }
+                          }
+                        >
+                          {isDeep ? 'Entibado (>1.2m)' : 'Superficial'}
                         </span>
-                        <span className="text-slate-500 text-[11px] font-medium truncate" title={getShoringLabel(permit.shoringType)}>
+                        <span className="text-[var(--color-text-muted)] text-[11px] font-medium truncate" title={getShoringLabel(permit.shoringType)}>
                           {getShoringLabel(permit.shoringType)}
                         </span>
                       </div>
                     </div>
 
-                    {/* Acciones con Botones Sólidos */}
-                    <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-700 flex justify-end items-center gap-1.5 flex-wrap">
+                    {/* Acciones Monocromáticas Sobrias */}
+                    <div
+                      className="mt-4 pt-3 flex justify-end items-center gap-1 flex-wrap"
+                      style={{ borderTop: '1px solid var(--color-border)' }}
+                    >
                       {permit.status === 'active' && (
                         <>
                           <button
                             type="button"
                             onClick={() => updatePermitStatus(permit, 'completed')}
                             title="Finalizar y cerrar excavación"
-                            style={{ backgroundColor: '#0f766e', color: '#ffffff', border: 'none', padding: '5px 9px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', minHeight: 'unset' }}
+                            style={{ background: 'var(--color-background)', color: '#16A34A', border: '1px solid var(--color-border)', padding: '5px 8px', fontSize: '11px', fontWeight: 600, borderRadius: '5px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', minHeight: 'unset', boxShadow: 'none', marginBottom: 0 }}
                           >
-                            <CheckCircle2 size={12} /> Finalizar
+                            <CheckCircle2 size={13} /> Finalizar
                           </button>
                           <button
                             type="button"
                             onClick={() => updatePermitStatus(permit, 'suspended')}
                             title="Suspender por lluvia o inestabilidad"
-                            style={{ backgroundColor: '#b45309', color: '#ffffff', border: 'none', padding: '5px 9px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', minHeight: 'unset' }}
+                            style={{ background: 'var(--color-background)', color: '#D97706', border: '1px solid var(--color-border)', padding: '5px', borderRadius: '5px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', minHeight: 'unset', boxShadow: 'none', marginBottom: 0 }}
                           >
-                            <PauseCircle size={12} /> Suspender
+                            <PauseCircle size={13} />
                           </button>
                         </>
                       )}
@@ -539,9 +541,9 @@ export default function ExcavationSafetyManager(): React.ReactElement | null {
                           type="button"
                           onClick={() => updatePermitStatus(permit, 'active')}
                           title="Reactivar permiso"
-                          style={{ backgroundColor: '#16a34a', color: '#ffffff', border: 'none', padding: '5px 9px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', minHeight: 'unset' }}
+                          style={{ background: 'var(--color-background)', color: '#16A34A', border: '1px solid var(--color-border)', padding: '5px 8px', fontSize: '11px', fontWeight: 600, borderRadius: '5px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', minHeight: 'unset', boxShadow: 'none', marginBottom: 0 }}
                         >
-                          <PlayCircle size={12} /> Reactivar
+                          <PlayCircle size={13} /> Reactivar
                         </button>
                       )}
                       {hasExcavationSafetyAlert(permit) && (
@@ -549,104 +551,60 @@ export default function ExcavationSafetyManager(): React.ReactElement | null {
                           type="button"
                           onClick={() => handleCreateCapa(permit)}
                           title="Crear CAPA por incumplimiento o suspensión"
-                          style={{ backgroundColor: '#be123c', color: '#ffffff', border: 'none', padding: '5px 9px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', minHeight: 'unset' }}
+                          style={{ background: 'rgba(220, 38, 38, 0.08)', color: '#DC2626', border: '1px solid rgba(220, 38, 38, 0.3)', padding: '5px 7px', fontSize: '10px', fontWeight: 700, borderRadius: '5px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '3px', minHeight: 'unset', boxShadow: 'none', marginBottom: 0 }}
                         >
-                          <ShieldAlert size={12} /> CAPA
+                          <ShieldAlert size={13} /> CAPA
                         </button>
                       )}
                       <button
                         type="button"
+                        onClick={() => setViewPermit(permit)}
+                        title="Ver detalles"
+                        style={{ background: 'var(--color-background)', color: 'var(--color-text)', border: '1px solid var(--color-border)', padding: '5px', borderRadius: '5px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', minHeight: 'unset', boxShadow: 'none', marginBottom: 0 }}
+                      >
+                        <Eye size={13} />
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => handleDownloadPdf(permit)}
                         disabled={isPrinting}
-                        title="Descargar PDF Oficial A4"
-                        style={{ backgroundColor: '#0284c7', color: '#ffffff', border: 'none', padding: '5px 9px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: isPrinting ? 'not-allowed' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', minHeight: 'unset', opacity: isPrinting ? 0.7 : 1 }}
+                        title="Descargar PDF A4"
+                        style={{ background: 'var(--color-background)', color: 'var(--color-text)', border: '1px solid var(--color-border)', padding: '5px', borderRadius: '5px', cursor: isPrinting ? 'not-allowed' : 'pointer', display: 'inline-flex', alignItems: 'center', minHeight: 'unset', boxShadow: 'none', marginBottom: 0, opacity: isPrinting ? 0.6 : 1 }}
                       >
-                        <Download size={12} /> PDF
+                        <Download size={13} />
                       </button>
                       <button
                         type="button"
                         onClick={() => handlePrint(permit)}
                         disabled={isPrinting}
-                        title="Imprimir Permiso Oficial A4"
-                        style={{
-                          backgroundColor: '#059669',
-                          color: '#ffffff',
-                          border: 'none',
-                          padding: '5px 9px',
-                          fontSize: '11px',
-                          fontWeight: '800',
-                          borderRadius: '6px',
-                          cursor: isPrinting ? 'not-allowed' : 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          minHeight: 'unset',
-                          boxShadow: '0 2px 4px rgba(5, 150, 105, 0.2)',
-                          opacity: isPrinting ? 0.7 : 1
-                        }}
+                        title="Imprimir Permiso A4"
+                        style={{ background: 'var(--color-background)', color: 'var(--color-text)', border: '1px solid var(--color-border)', padding: '5px', borderRadius: '5px', cursor: isPrinting ? 'not-allowed' : 'pointer', display: 'inline-flex', alignItems: 'center', minHeight: 'unset', boxShadow: 'none', marginBottom: 0, opacity: isPrinting ? 0.6 : 1 }}
                       >
-                        {isPrinting ? <Loader2 size={12} className="animate-spin" /> : <FileText size={12} />}
-                        <span>Imprimir</span>
+                        {isPrinting ? <Loader2 size={13} className="animate-spin" /> : <FileText size={13} />}
                       </button>
                       <button
                         type="button"
                         onClick={() => navigate('/excavations/new', { state: { editData: permit } })}
                         title="Editar Permiso"
-                        style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '5px 9px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', minHeight: 'unset' }}
+                        style={{ background: 'var(--color-background)', color: 'var(--color-text)', border: '1px solid var(--color-border)', padding: '5px', borderRadius: '5px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', minHeight: 'unset', boxShadow: 'none', marginBottom: 0 }}
                       >
-                        <Pencil size={12} />
+                        <Pencil size={13} />
                       </button>
                       <button
                         type="button"
                         onClick={() => handleClone(permit)}
                         title="Clonar para nueva jornada"
-                        style={{ backgroundColor: '#7c3aed', color: '#ffffff', border: 'none', padding: '5px 9px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', minHeight: 'unset' }}
+                        style={{ background: 'var(--color-background)', color: 'var(--color-text)', border: '1px solid var(--color-border)', padding: '5px', borderRadius: '5px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', minHeight: 'unset', boxShadow: 'none', marginBottom: 0 }}
                       >
-                        <Copy size={12} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setViewPermit(permit)}
-                        title="Ver Detalles del Permiso de Excavación"
-                        style={{
-                          backgroundColor: '#2563eb',
-                          color: '#ffffff',
-                          border: 'none',
-                          padding: '5px 9px',
-                          fontSize: '11px',
-                          fontWeight: '800',
-                          borderRadius: '6px',
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          minHeight: 'unset',
-                          boxShadow: '0 2px 4px rgba(37, 99, 235, 0.2)'
-                        }}
-                      >
-                        <Eye size={12} /> Ver
+                        <Copy size={13} />
                       </button>
                       <button
                         type="button"
                         onClick={() => setDeleteId(permit.id)}
                         title="Eliminar Permiso"
-                        style={{
-                          backgroundColor: '#dc2626',
-                          color: '#ffffff',
-                          border: 'none',
-                          padding: '5px 9px',
-                          fontSize: '11px',
-                          fontWeight: '800',
-                          borderRadius: '6px',
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          minHeight: 'unset',
-                          boxShadow: '0 2px 4px rgba(220, 38, 38, 0.2)'
-                        }}
+                        style={{ background: 'var(--color-background)', color: '#DC2626', border: '1px solid var(--color-border)', padding: '5px', borderRadius: '5px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', minHeight: 'unset', boxShadow: 'none', marginBottom: 0 }}
                       >
-                        <Trash2 size={12} />
+                        <Trash2 size={13} />
                       </button>
                     </div>
                   </div>
@@ -658,117 +616,129 @@ export default function ExcavationSafetyManager(): React.ReactElement | null {
 
         {/* Modal de Detalle / Ver Permiso de Excavación */}
         {viewPermit && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm overflow-y-auto">
-            <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-5 my-auto animate-scale-up max-h-[90vh] overflow-y-auto">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto"
+            style={{ backgroundColor: 'rgba(11, 13, 16, 0.72)' }}
+          >
+            <div
+              className="rounded-lg max-w-2xl w-full p-5 sm:p-6 space-y-5 my-auto max-h-[90vh] overflow-y-auto"
+              style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+            >
+              <div
+                className="flex items-center justify-between pb-3"
+                style={{ borderBottom: '1px solid var(--color-border)' }}
+              >
                 <div className="flex items-center gap-2.5">
-                  <span className="p-2 rounded-xl bg-amber-500/10 text-amber-600">
-                    <Pickaxe size={22} />
+                  <span
+                    className="p-2 rounded-md"
+                    style={{ background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                  >
+                    <Pickaxe size={18} />
                   </span>
                   <div>
-                    <h3 className="text-base font-extrabold text-slate-800 dark:text-slate-100 m-0">
+                    <h3 className="text-base font-bold text-[var(--color-text)] m-0 font-mono">
                       Permiso: {viewPermit.permitNumber}
                     </h3>
-                    <span className="text-xs text-slate-400 font-mono">
-                      {viewPermit.location} • Fecha: {formatExcavationDateAr(viewPermit.date)}
+                    <span className="text-xs text-[var(--color-text-muted)] font-mono">
+                      {viewPermit.location} · Fecha: {formatExcavationDateAr(viewPermit.date)}
                     </span>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setViewPermit(null)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  style={{
+                    padding: 0,
+                    minHeight: 'unset',
+                    background: 'var(--color-background)',
+                    color: 'var(--color-text)',
+                    border: '1px solid var(--color-border)',
+                    borderRadius: '6px',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                  className="w-8 h-8 flex items-center justify-center cursor-pointer"
                 >
-                  <X size={20} />
+                  <X size={16} />
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-                  <span className="text-slate-400 block text-[10px] uppercase font-bold">Profundidad</span>
-                  <span className="text-sm font-black text-amber-600">
-                    {viewPermit.depthMeters} metros
-                  </span>
-                </div>
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-                  <span className="text-slate-400 block text-[10px] uppercase font-bold">Tipo de Suelo</span>
-                  <span className="text-sm font-bold text-slate-800 dark:text-slate-100">
-                    Tipo {viewPermit.soilType}
-                  </span>
-                </div>
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-                  <span className="text-slate-400 block text-[10px] uppercase font-bold">Entibado</span>
-                  <span className="text-sm font-bold text-slate-800 dark:text-slate-100">
-                    {getShoringLabel(viewPermit.shoringType)}
-                  </span>
-                </div>
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-                  <span className="text-slate-400 block text-[10px] uppercase font-bold">Persona Competente</span>
-                  <span className="text-sm font-bold text-slate-800 dark:text-slate-100 truncate block">
-                    {viewPermit.competentPersonName}
-                  </span>
-                </div>
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-                  <span className="text-slate-400 block text-[10px] uppercase font-bold">Supervisor</span>
-                  <span className="text-sm font-bold text-slate-800 dark:text-slate-100 truncate block">
-                    {viewPermit.supervisorName}
-                  </span>
-                </div>
-                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-                  <span className="text-slate-400 block text-[10px] uppercase font-bold">Estado</span>
-                  <span className="text-sm font-bold text-slate-800 dark:text-slate-100">
-                    {EXCAVATION_STATUS_LABELS[viewPermit.status] || viewPermit.status.toUpperCase()}
-                  </span>
-                </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                {[
+                  { label: 'Profundidad', value: `${viewPermit.depthMeters} metros`, accent: true },
+                  { label: 'Tipo de Suelo', value: `Tipo ${viewPermit.soilType}` },
+                  { label: 'Entibado', value: getShoringLabel(viewPermit.shoringType) },
+                  { label: 'Persona Competente', value: viewPermit.competentPersonName },
+                  { label: 'Supervisor', value: viewPermit.supervisorName },
+                  { label: 'Estado', value: EXCAVATION_STATUS_LABELS[viewPermit.status] || viewPermit.status.toUpperCase() }
+                ].map((info) => (
+                  <div
+                    key={info.label}
+                    className="p-3 rounded-md"
+                    style={{ background: 'var(--color-background)', border: '1px solid var(--color-border)' }}
+                  >
+                    <span className="text-[var(--color-text-muted)] block text-[10px] font-mono uppercase font-bold">{info.label}</span>
+                    <span className={`text-xs font-bold truncate block mt-0.5 ${info.accent ? 'text-[#D97706] font-mono' : 'text-[var(--color-text)]'}`}>
+                      {info.value}
+                    </span>
+                  </div>
+                ))}
               </div>
 
               {/* Checklist */}
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-2">
-                <span className="text-xs font-black text-slate-800 dark:text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
-                  <ShieldCheck size={16} className="text-emerald-500" />
+              <div
+                className="p-4 rounded-md space-y-2"
+                style={{ background: 'var(--color-background)', border: '1px solid var(--color-border)' }}
+              >
+                <span className="text-[11px] font-mono font-bold text-[var(--color-text)] uppercase tracking-wider flex items-center gap-1.5">
+                  <ShieldCheck size={15} style={{ color: 'var(--color-text-muted)' }} />
                   Controles de Seguridad (Dec. 911/96)
                 </span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-600 dark:text-slate-300 pt-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[var(--color-text)] pt-1">
                   <div className="flex items-center gap-2">
-                    <span className={`w-2 h-2 rounded-full ${viewPermit.checklist?.utilitiesLocated ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: viewPermit.checklist?.utilitiesLocated ? '#16A34A' : '#DC2626' }} />
                     <span>Interferencias sondeadas</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className={`w-2 h-2 rounded-full ${viewPermit.checklist?.spoilDistance1m ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: viewPermit.checklist?.spoilDistance1m ? '#16A34A' : '#DC2626' }} />
                     <span>Acopio tierra &gt; 1m del borde</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className={`w-2 h-2 rounded-full ${viewPermit.checklist?.safeAccessLadders7m ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: viewPermit.checklist?.safeAccessLadders7m ? '#16A34A' : '#DC2626' }} />
                     <span>Escaleras cada 7.5m</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className={`w-2 h-2 rounded-full ${viewPermit.checklist?.perimeterBarricades ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: viewPermit.checklist?.perimeterBarricades ? '#16A34A' : '#DC2626' }} />
                     <span>Vallado perimetral</span>
                   </div>
                 </div>
               </div>
 
               {/* Botones del Modal */}
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800 flex-wrap">
+              <div
+                className="flex items-center justify-end gap-2 pt-3 flex-wrap"
+                style={{ borderTop: '1px solid var(--color-border)' }}
+              >
                 <button
                   type="button"
                   onClick={() => handleDownloadPdf(viewPermit)}
                   disabled={isPrinting}
                   style={{
-                    backgroundColor: '#0284c7',
-                    color: '#ffffff',
-                    border: 'none',
-                    padding: '8px 16px',
+                    background: 'var(--color-background)',
+                    color: 'var(--color-text)',
+                    border: '1px solid var(--color-border)',
+                    padding: '8px 14px',
                     fontSize: '12px',
-                    fontWeight: '800',
-                    borderRadius: '8px',
+                    fontWeight: 600,
+                    borderRadius: '6px',
                     cursor: isPrinting ? 'not-allowed' : 'pointer',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '6px',
                     minHeight: 'unset',
-                    boxShadow: '0 2px 6px rgba(2, 132, 199, 0.3)',
-                    opacity: isPrinting ? 0.7 : 1
+                    boxShadow: 'none',
+                    marginBottom: 0,
+                    opacity: isPrinting ? 0.6 : 1
                   }}
                 >
                   <Download size={14} />
@@ -779,20 +749,21 @@ export default function ExcavationSafetyManager(): React.ReactElement | null {
                   onClick={() => handlePrint(viewPermit)}
                   disabled={isPrinting}
                   style={{
-                    backgroundColor: '#059669',
-                    color: '#ffffff',
-                    border: 'none',
-                    padding: '8px 16px',
+                    background: '#F59E0B',
+                    color: '#0B0D10',
+                    border: '1px solid #D97706',
+                    padding: '8px 14px',
                     fontSize: '12px',
-                    fontWeight: '800',
-                    borderRadius: '8px',
+                    fontWeight: 700,
+                    borderRadius: '6px',
                     cursor: isPrinting ? 'not-allowed' : 'pointer',
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '6px',
                     minHeight: 'unset',
-                    boxShadow: '0 2px 6px rgba(5, 150, 105, 0.3)',
-                    opacity: isPrinting ? 0.7 : 1
+                    boxShadow: 'none',
+                    marginBottom: 0,
+                    opacity: isPrinting ? 0.6 : 1
                   }}
                 >
                   {isPrinting ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />}
@@ -802,15 +773,17 @@ export default function ExcavationSafetyManager(): React.ReactElement | null {
                   type="button"
                   onClick={() => setViewPermit(null)}
                   style={{
-                    backgroundColor: '#475569',
-                    color: '#ffffff',
-                    border: 'none',
-                    padding: '8px 16px',
+                    background: 'var(--color-background)',
+                    color: 'var(--color-text)',
+                    border: '1px solid var(--color-border)',
+                    padding: '8px 14px',
                     fontSize: '12px',
-                    fontWeight: '800',
-                    borderRadius: '8px',
+                    fontWeight: 600,
+                    borderRadius: '6px',
                     cursor: 'pointer',
-                    minHeight: 'unset'
+                    minHeight: 'unset',
+                    boxShadow: 'none',
+                    marginBottom: 0
                   }}
                 >
                   Cerrar

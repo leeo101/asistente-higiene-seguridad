@@ -149,12 +149,12 @@ export default function ExcavationPdf({
         </div>
 
         {/* Panel de Metadatos de Ubicación y Parámetros Geotécnicos */}
-        <div className="border border-slate-300 rounded-lg mb-2.5 w-full overflow-hidden shadow-xs text-slate-900 avoid-break">
-          <div className="px-3 py-1.5 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
-            <span className="text-[6.5pt] font-extrabold text-amber-700 uppercase tracking-wider flex items-center gap-1">
+        <div className="border border-slate-300 rounded-lg mb-2.5 w-full overflow-hidden text-slate-900 avoid-break">
+          <div className="px-3 py-1.5 bg-slate-900 text-white flex justify-between items-center">
+            <span className="text-[6.5pt] font-extrabold text-amber-400 uppercase tracking-wider flex items-center gap-1">
               <Layers size={11} /> PARÁMETROS GEOTÉCNICOS Y GEOMETRÍA DE LA EXCAVACIÓN
             </span>
-            <span className="text-[6.5pt] font-mono text-slate-500 font-bold">
+            <span className="text-[6.5pt] font-mono text-slate-300 font-bold">
               UBICACIÓN: {data.location || 'Frente de Obra'}
             </span>
           </div>
