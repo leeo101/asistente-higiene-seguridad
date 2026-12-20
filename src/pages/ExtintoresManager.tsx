@@ -29,6 +29,8 @@ import {
   Save,
   Settings,
   ChevronDown,
+  List,
+  Table2,
   Sparkles,
   XCircle,
   ShieldAlert
@@ -82,6 +84,8 @@ export default function ExtintoresManager() {
   const [statusFilter, setStatusFilter] = useState<'all' | 'vencidos' | 'porVencer' | 'operativos'>('all');
   const [showForm, setShowForm] = useState(false);
   const [showTools, setShowTools] = useState(false);
+  const [expandedExtId, setExpandedExtId] = useState<string | null>(null);
+  const [mobileViewMode, setMobileViewMode] = useState<'list' | 'table'>('list');
   const [showBulkImportModal, setShowBulkImportModal] = useState(false);
   const [editingId, setEditingId] = useState<any>(null);
   const [qrData, setQrData] = useState<any>(null);
@@ -2690,180 +2694,234 @@ export default function ExtintoresManager() {
             )}
           </div>
 
-          {/* Tabla de Datos / Tarjetas Móviles (sin glass-card ni transform:hover que bloqueen el scroll táctil) */}
+          {/* Tabla de Datos / Listado Compacto Móvil (sin tarjetas grandes ni bloques que molesten) */}
           <div
-            className="p-0 sm:p-3 rounded-lg"
+            className="p-0 sm:p-1 rounded-lg"
             style={{
               backgroundColor: 'transparent',
               touchAction: 'pan-y'
             }}
           >
-            <DataTable
-              data={filtered}
-              columns={columns}
-              searchPlaceholder=""
-              emptyMessage="No hay extintores registrados."
-              emptyIcon={<Flame size={48} />}
-              hideHeader={true}
-              renderMobileCard={(item: any, idx: number) => {
-                const cat = getExtStatusCategory(item);
-                const isExpired = cat === 'vencidos';
-                const stCarga = getRecargaExpirationStatus(item.vencimientoRecarga);
-                const stPH = getPHExpirationStatus(item.vencimientoPH);
-                const stVida = getLifespanStatus(item.fechaFabricacion, item.tipo);
-                const lastInspection =
-                  item.inspections && item.inspections.length > 0
-                    ? item.inspections[item.inspections.length - 1]
-                    : null;
+            {/* Selector compacto Listado / Tabla solo en móvil */}
+            <div className="flex md:hidden items-center justify-between mb-2 px-0.5">
+              <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+                {filtered.length} {filtered.length === 1 ? 'extintor' : 'extintores'} · tocá una fila para acciones
+              </span>
+              <div className="inline-flex rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setMobileViewMode('list')}
+                  style={{
+                    backgroundColor: mobileViewMode === 'list' ? '#F59E0B' : 'transparent',
+                    color: mobileViewMode === 'list' ? '#0B0D10' : 'var(--color-text-muted)',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-bold cursor-pointer border-none"
+                >
+                  <List size={12} /> Listado
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMobileViewMode('table')}
+                  style={{
+                    backgroundColor: mobileViewMode === 'table' ? '#F59E0B' : 'transparent',
+                    color: mobileViewMode === 'table' ? '#0B0D10' : 'var(--color-text-muted)',
+                    boxShadow: 'none',
+                    marginBottom: 0
+                  }}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-bold cursor-pointer border-none"
+                >
+                  <Table2 size={12} /> Tabla
+                </button>
+              </div>
+            </div>
 
-                return (
-                  <div
-                    className={`p-3.5 rounded-2xl border transition-all flex flex-col gap-2.5 ${
-                      isExpired
-                        ? 'bg-red-50/40 dark:bg-red-950/20 border-red-300 dark:border-red-800/70'
-                        : cat === 'porVencer'
-                        ? 'bg-amber-50/40 dark:bg-amber-950/20 border-amber-300 dark:border-amber-800/70'
-                        : 'bg-slate-50/70 dark:bg-slate-900/60 border-slate-200 dark:border-slate-700'
-                    }`}
-                  >
-                    {/* Fila superior: Número, Chapa, Tipo y Estado */}
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="font-black text-white text-xs bg-slate-800 dark:bg-slate-700 px-2 py-1 rounded-lg shrink-0">
-                          #{idx + 1}
-                        </span>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-black text-base text-slate-900 dark:text-white leading-tight">
-                              Chapa #{item.numero}
-                            </span>
-                            <span className="py-0.5 px-2 bg-slate-200/80 dark:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-md text-[11px] font-extrabold">
-                              {formatType(item.tipo)}
-                            </span>
-                          </div>
-                          {(item.marca || item.numeroSerie || item.selloIRAM) && (
-                            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block truncate">
-                              {item.marca || ''}
-                              {item.numeroSerie ? ` · S/N: ${item.numeroSerie}` : ''}
-                              {item.selloIRAM ? ` · IRAM: ${item.selloIRAM}` : ''}
-                            </span>
+            {/* Vista móvil: Listado compacto unificado (sin tarjetas gigantes) */}
+            {mobileViewMode === 'list' && (
+              <div className="md:hidden">
+                {filtered.length === 0 ? (
+                  <div className="py-10 px-4 text-center text-[var(--color-text-muted)] bg-[var(--color-surface)] rounded-lg border border-[var(--color-border)]">
+                    <div className="opacity-25 mb-2 flex justify-center">
+                      <Flame size={40} />
+                    </div>
+                    <p className="text-sm font-semibold m-0">No hay extintores registrados.</p>
+                  </div>
+                ) : (
+                  <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] divide-y divide-[var(--color-border)] overflow-hidden">
+                    {filtered.map((item: any, idx: number) => {
+                      const cat = getExtStatusCategory(item);
+                      const isExpired = cat === 'vencidos';
+                      const stCarga = getRecargaExpirationStatus(item.vencimientoRecarga);
+                      const stPH = getPHExpirationStatus(item.vencimientoPH);
+                      const stVida = getLifespanStatus(item.fechaFabricacion, item.tipo);
+                      const lastInspection =
+                        item.inspections && item.inspections.length > 0
+                          ? item.inspections[item.inspections.length - 1]
+                          : null;
+                      const isExpanded = expandedExtId === String(item.id);
+                      const accentColor = isExpired ? '#DC2626' : cat === 'porVencer' ? '#D97706' : '#059669';
+
+                      return (
+                        <div
+                          key={item.id ?? idx}
+                          style={{ borderLeft: `3px solid ${accentColor}` }}
+                          className="transition-colors"
+                        >
+                          {/* Fila compacta principal */}
+                          <button
+                            type="button"
+                            onClick={() => setExpandedExtId(isExpanded ? null : String(item.id))}
+                            style={{
+                              backgroundColor: isExpanded ? 'var(--color-background)' : 'transparent',
+                              boxShadow: 'none',
+                              marginBottom: 0
+                            }}
+                            className="w-full text-left px-3 py-2.5 flex flex-col gap-1 cursor-pointer border-none"
+                          >
+                            <div className="flex items-center justify-between gap-2 w-full">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <span className="font-mono text-[11px] font-bold text-[var(--color-text-muted)] shrink-0">
+                                  #{idx + 1}
+                                </span>
+                                <span className="font-extrabold text-sm text-[var(--color-text)] truncate">
+                                  Chapa {item.numero}
+                                </span>
+                                <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text-muted)] shrink-0">
+                                  {formatType(item.tipo)}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <span
+                                  style={{
+                                    backgroundColor: stCarga.bg,
+                                    color: stCarga.color,
+                                    border: `1px solid ${stCarga.border}`
+                                  }}
+                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-bold text-[10px]"
+                                >
+                                  {stCarga.label}
+                                </span>
+                                <ChevronDown
+                                  size={14}
+                                  className={`text-[var(--color-text-muted)] transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                                />
+                              </div>
+                            </div>
+
+                            <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--color-text-muted)] w-full">
+                              <span className="inline-flex items-center gap-1 truncate min-w-0 font-medium text-[var(--color-text)]">
+                                <MapPin size={11} className="text-rose-500 shrink-0" />
+                                <span className="truncate">{item.ubicacion || 'Sin ubicación'}</span>
+                              </span>
+                              <span className="font-mono text-[10px] shrink-0 whitespace-nowrap">
+                                Rec: <strong style={{ color: stCarga.color }}>{stCarga.expirationDate || '—'}</strong>
+                                {' · '}
+                                PH: <strong style={{ color: stPH.color }}>{stPH.expirationDate || '—'}</strong>
+                              </span>
+                            </div>
+                          </button>
+
+                          {/* Panel desplegable compacto con detalle y acciones */}
+                          {isExpanded && (
+                            <div className="px-3 pb-3 pt-1.5 bg-[var(--color-background)] border-t border-[var(--color-border)] flex flex-col gap-2">
+                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--color-text-muted)]">
+                                {item.empresa && (
+                                  <span>Empresa: <strong className="text-[var(--color-text)]">{item.empresa}</strong></span>
+                                )}
+                                {item.marca && (
+                                  <span>Marca: <strong className="text-[var(--color-text)]">{item.marca}</strong></span>
+                                )}
+                                {item.numeroSerie && (
+                                  <span>S/N: <strong className="font-mono text-[var(--color-text)]">{item.numeroSerie}</strong></span>
+                                )}
+                                {item.selloIRAM && (
+                                  <span>IRAM: <strong className="font-mono text-[var(--color-text)]">{item.selloIRAM}</strong></span>
+                                )}
+                                {stVida && (
+                                  <span>Vida útil: <strong style={{ color: stVida.color }}>{stVida.label}</strong></span>
+                                )}
+                                {lastInspection && (
+                                  <span>
+                                    Últ. Insp.:{' '}
+                                    <strong style={{ color: lastInspection.resultado === 'C' ? '#059669' : '#dc2626' }}>
+                                      {new Date(lastInspection.fechaVisita + 'T12:00:00Z').toLocaleDateString('es-AR')} ({lastInspection.resultado === 'C' ? 'OK' : 'NC'})
+                                    </strong>
+                                  </span>
+                                )}
+                              </div>
+
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => navigate(`/extintores/inspect/${item.id}`)}
+                                  style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-text)', border: '1px solid var(--color-border)', boxShadow: 'none', marginBottom: 0 }}
+                                  className="py-1 px-2.5 rounded font-bold text-[11px] cursor-pointer inline-flex items-center gap-1"
+                                >
+                                  <ShieldCheck size={12} /> Insp.
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setShowHistoryModal(item)}
+                                  style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-text)', border: '1px solid var(--color-border)', boxShadow: 'none', marginBottom: 0 }}
+                                  className="py-1 px-2.5 rounded font-bold text-[11px] cursor-pointer inline-flex items-center gap-1"
+                                >
+                                  <History size={12} /> Historial
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleEdit(item)}
+                                  style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-text)', border: '1px solid var(--color-border)', boxShadow: 'none', marginBottom: 0 }}
+                                  className="py-1 px-2.5 rounded font-bold text-[11px] cursor-pointer inline-flex items-center gap-1"
+                                >
+                                  <Edit3 size={12} /> Editar
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => requirePro(() => generateQR(item))}
+                                  style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-text)', border: '1px solid var(--color-border)', boxShadow: 'none', marginBottom: 0 }}
+                                  className="py-1 px-2.5 rounded font-bold text-[11px] cursor-pointer inline-flex items-center gap-1"
+                                >
+                                  <QrCode size={12} /> QR
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => requirePro(() => setShareItem(item))}
+                                  style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-text)', border: '1px solid var(--color-border)', boxShadow: 'none', marginBottom: 0 }}
+                                  className="py-1 px-2.5 rounded font-bold text-[11px] cursor-pointer inline-flex items-center gap-1"
+                                >
+                                  <Share2 size={12} /> Compartir
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDelete(item.id)}
+                                  style={{ backgroundColor: 'var(--color-surface)', color: '#DC2626', border: '1px solid rgba(220, 38, 38, 0.35)', boxShadow: 'none', marginBottom: 0 }}
+                                  className="py-1 px-2.5 rounded font-bold text-[11px] cursor-pointer inline-flex items-center gap-1 ml-auto"
+                                >
+                                  <Trash2 size={12} /> Eliminar
+                                </button>
+                              </div>
+                            </div>
                           )}
                         </div>
-                      </div>
-
-                      <span
-                        style={{
-                          backgroundColor: stCarga.bg,
-                          color: stCarga.color,
-                          border: `1px solid ${stCarga.border}`
-                        }}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-extrabold text-[11px] shrink-0"
-                      >
-                        {stCarga.icon} {stCarga.label}
-                      </span>
-                    </div>
-
-                    {/* Ubicación y Empresa */}
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold text-slate-700 dark:text-slate-200">
-                      <span className="flex items-center gap-1">
-                        <MapPin size={13} className="text-rose-500 shrink-0" /> {item.ubicacion || 'Sin ubicación'}
-                      </span>
-                      {item.empresa && (
-                        <span className="text-slate-500 dark:text-slate-400">· {item.empresa}</span>
-                      )}
-                    </div>
-
-                    {/* Grilla compacta de vencimientos (Carga, P.H., Vida Útil / Última Insp) */}
-                    <div className="grid grid-cols-2 gap-2 p-2.5 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 text-[11px]">
-                      <div>
-                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Vto. Recarga</span>
-                        <span className="font-extrabold text-slate-800 dark:text-slate-100">
-                          {stCarga.expirationDate || 'Sin dato'}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] font-bold uppercase text-slate-400 block">Vto. Prueba Hidr.</span>
-                        <span className="font-extrabold text-slate-800 dark:text-slate-100">
-                          {stPH.expirationDate || 'Sin dato'}
-                        </span>
-                      </div>
-                      {stVida && (
-                        <div className="col-span-2 flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-700">
-                          <span className="text-[10px] font-bold uppercase text-slate-400">Vida Útil (20a):</span>
-                          <span style={{ color: stVida.color }} className="font-extrabold">
-                            {stVida.label}
-                          </span>
-                        </div>
-                      )}
-                      {lastInspection && (
-                        <div className="col-span-2 flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-700">
-                          <span className="text-[10px] font-bold uppercase text-slate-400">Última Inspección:</span>
-                          <span
-                            style={{ color: lastInspection.resultado === 'C' ? '#059669' : '#dc2626' }}
-                            className="font-black"
-                          >
-                            {new Date(lastInspection.fechaVisita + 'T12:00:00Z').toLocaleDateString('es-AR')} (
-                            {lastInspection.resultado === 'C' ? 'CONFORME' : 'NO CONFORME'})
-                          </span>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Botonera sobria para celular */}
-                    <div className="grid grid-cols-3 gap-1.5 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/extintores/inspect/${item.id}`)}
-                        style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-text)', border: '1px solid var(--color-border)', boxShadow: 'none', marginBottom: 0 }}
-                        className="py-1.5 px-2 rounded-md font-bold text-[11px] cursor-pointer flex items-center justify-center gap-1"
-                      >
-                        <ShieldCheck size={12} /> Insp.
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setShowHistoryModal(item)}
-                        style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-text)', border: '1px solid var(--color-border)', boxShadow: 'none', marginBottom: 0 }}
-                        className="py-1.5 px-2 rounded-md font-bold text-[11px] cursor-pointer flex items-center justify-center gap-1"
-                      >
-                        <History size={12} /> Historial
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleEdit(item)}
-                        style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-text)', border: '1px solid var(--color-border)', boxShadow: 'none', marginBottom: 0 }}
-                        className="py-1.5 px-2 rounded-md font-bold text-[11px] cursor-pointer flex items-center justify-center gap-1"
-                      >
-                        <Edit3 size={12} /> Editar
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => requirePro(() => generateQR(item))}
-                        style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-text)', border: '1px solid var(--color-border)', boxShadow: 'none', marginBottom: 0 }}
-                        className="py-1.5 px-2 rounded-md font-bold text-[11px] cursor-pointer flex items-center justify-center gap-1"
-                      >
-                        <QrCode size={12} /> QR
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => requirePro(() => setShareItem(item))}
-                        style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-text)', border: '1px solid var(--color-border)', boxShadow: 'none', marginBottom: 0 }}
-                        className="py-1.5 px-2 rounded-md font-bold text-[11px] cursor-pointer flex items-center justify-center gap-1"
-                      >
-                        <Share2 size={12} /> Compartir
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(item.id)}
-                        style={{ backgroundColor: 'var(--color-surface)', color: '#DC2626', border: '1px solid rgba(220, 38, 38, 0.35)', boxShadow: 'none', marginBottom: 0 }}
-                        className="py-1.5 px-2 rounded-md font-bold text-[11px] cursor-pointer flex items-center justify-center gap-1"
-                      >
-                        <Trash2 size={12} /> Eliminar
-                      </button>
-                    </div>
+                      );
+                    })}
                   </div>
-                );
-              }}
-            />
+                )}
+              </div>
+            )}
+
+            {/* Vista escritorio (siempre tabla) o móvil en modo Tabla */}
+            <div className={mobileViewMode === 'list' ? 'hidden md:block' : 'block'}>
+              <DataTable
+                data={filtered}
+                columns={columns}
+                searchPlaceholder=""
+                emptyMessage="No hay extintores registrados."
+                emptyIcon={<Flame size={48} />}
+                hideHeader={true}
+              />
+            </div>
           </div>
         </div>
       )}
