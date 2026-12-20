@@ -58,11 +58,10 @@ export default function AdminUsers(): React.ReactElement {
   const [filter, setFilter] = useState<'all' | 'pro' | 'free'>('all');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
-  // Redirigir si no es administrador
+  // Redirigir si no es administrador (validado por Custom Claim JWT isAdmin)
   useEffect(() => {
     if (!currentUser) return;
-    const email = (currentUser.email || '').toLowerCase().trim();
-    if (email !== 'enzorodriguez31@gmail.com' && email !== 'admin@asistentehs.com' && !isAdmin) {
+    if (!isAdmin) {
       toast.error('Acceso exclusivo para administradores');
       navigate('/');
     }

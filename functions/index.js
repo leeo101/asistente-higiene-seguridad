@@ -476,7 +476,7 @@ exports.forgotPassword = onRequest((req, res) => {
                 return res.json({ message: 'Si el correo está registrado, recibirás un código.' });
             }
 
-            const code = Math.floor(100000 + Math.random() * 900000).toString();
+            const code = require('crypto').randomInt(100000, 1000000).toString();
             const expiresAt = now + 10 * 60 * 1000; // 10 minutes
 
             // SECURITY: Store code server-side in Firestore with expiry
@@ -1056,9 +1056,6 @@ exports.generatePdf = onRequest({
 }, (req, res) => {
     return cors(req, res, async () => {
         if (req.method === 'OPTIONS') {
-            res.set('Access-Control-Allow-Origin', '*');
-            res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
-            res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
             return res.status(204).send('');
         }
         if (req.method !== 'POST') return res.status(405).send('Method Not Allowed');

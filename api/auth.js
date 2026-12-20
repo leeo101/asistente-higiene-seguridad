@@ -4,6 +4,7 @@ import welcomeEmail from './_welcome-email.js';
 import adminUsers from './_admin-users.js';
 import { setCorsHeaders, verifyToken } from './_verifyToken.js';
 import admin from 'firebase-admin';
+import crypto from 'crypto';
 
 const ADMIN_EMAILS = ['enzorodriguez31@gmail.com'];
 
@@ -73,15 +74,19 @@ async function handleRegisterRequest(req, res) {
 
   try {
     const clean = (val, max) => (typeof val === 'string' ? val.replace(/<[^>]*>/g, '').trim().slice(0, max) : '');
-    const docRef = await admin.firestore().collection('registration_requests').add({
+    const normalizedEmail = String(email).toLowerCase().trim();
+    // Deduplicación por hash de email para evitar inundación/spam en registration_requests
+    const docId = crypto.createHash('sha256').update(normalizedEmail).digest('hex').slice(0, 32);
+    const docRef = admin.firestore().collection('registration_requests').doc(docId);
+    await docRef.set({
       name: clean(name, 100),
-      email: String(email).toLowerCase().trim(),
+      email: normalizedEmail,
       profession: clean(profession, 150),
       phone: clean(phone, 30),
       status: 'pending',
       date: new Date().toISOString()
-    });
-    return res.status(201).json({ message: 'Solicitud enviada correctamente', id: docRef.id });
+    }, { merge: true });
+    return res.status(201).json({ message: 'Solicitud enviada correctamente' });
   } catch (err) {
     console.error('Error saving registration request:', err.message);
     return res.status(500).json({ error: 'Error al conectar con la base de datos' });
@@ -105,20 +110,25 @@ async function handleAdminRequests(req, res, url) {
   if (!admin.apps.length) return res.status(500).json({ error: 'Firestore no inicializado' });
   const db = admin.firestore();
 
-  if (req.method === 'GET') {
-    const snapshot = await db.collection('registration_requests').orderBy('date', 'desc').get();
-    return res.status(200).json(snapshot.docs.map(d => ({ id: d.id, ...d.data() })));
-  }
+  try {
+    if (req.method === 'GET') {
+      const snapshot = await db.collection('registration_requests').orderBy('date', 'desc').get();
+      return res.status(200).json(snapshot.docs.map(d => ({ id: d.id, ...d.data() })));
+    }
 
-  if (req.method === 'DELETE') {
-    const parts = url.split('/');
-    const id = parts[parts.length - 1] || req.query?.id;
-    if (!id || id === 'requests') return res.status(400).json({ error: 'ID requerido' });
-    await db.collection('registration_requests').doc(id).delete();
-    return res.status(200).json({ message: 'Solicitud eliminada' });
-  }
+    if (req.method === 'DELETE') {
+      const parts = url.split('/');
+      const id = parts[parts.length - 1] || req.query?.id;
+      if (!id || id === 'requests') return res.status(400).json({ error: 'ID requerido' });
+      await db.collection('registration_requests').doc(id).delete();
+      return res.status(200).json({ message: 'Solicitud eliminada' });
+    }
 
-  return res.status(405).json({ error: 'Method Not Allowed' });
+    return res.status(405).json({ error: 'Method Not Allowed' });
+  } catch (err) {
+    console.error('[ADMIN REQUESTS] Error:', err.message);
+    return res.status(500).json({ error: 'Error interno al gestionar solicitudes.' });
+  }
 }
 
 async function handleSignatureAttestation(req, res) {
@@ -130,9 +140,11 @@ async function handleSignatureAttestation(req, res) {
   }
 
   const forwardedFor = req.headers['x-forwarded-for'];
+  const vercelForwardedFor = req.headers['x-vercel-forwarded-for'];
   const rawIp =
-    (typeof forwardedFor === 'string' ? forwardedFor.split(',')[0].trim() : '') ||
     (typeof req.headers['x-real-ip'] === 'string' ? req.headers['x-real-ip'].trim() : '') ||
+    (typeof vercelForwardedFor === 'string' ? vercelForwardedFor.split(',')[0].trim() : '') ||
+    (typeof forwardedFor === 'string' ? forwardedFor.split(',')[0].trim() : '') ||
     req.socket?.remoteAddress ||
     'unknown';
   const ipAddress = String(rawIp).replace(/^::ffff:/, '');

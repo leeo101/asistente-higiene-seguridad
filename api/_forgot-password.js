@@ -1,5 +1,50 @@
 import { sendAppMail } from './_mailer.js';
 import { setCorsHeaders } from './_cors.js';
+import crypto from 'crypto';
+import admin from 'firebase-admin';
+
+const GENERIC_OK_MSG = 'Si el correo ingresado se encuentra registrado, recibirás un enlace.';
+
+function ensureAdmin() {
+    if (!admin.apps.length && process.env.FIREBASE_SERVICE_ACCOUNT_KEY) {
+        try {
+            let rawKey = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
+            if (rawKey.startsWith("'") && rawKey.endsWith("'")) rawKey = rawKey.slice(1, -1);
+            const sa = JSON.parse(rawKey);
+            if (sa.private_key) sa.private_key = sa.private_key.replace(/\\n/g, '\n');
+            admin.initializeApp({ credential: admin.credential.cert(sa) });
+        } catch (e) {
+            console.error('[forgot-password] Firebase Admin init error:', e.message);
+        }
+    }
+}
+
+async function checkPersistentRateLimit(key, maxRequests, windowMs) {
+    ensureAdmin();
+    if (!admin.apps.length) return true;
+    const db = admin.firestore();
+    const docId = crypto.createHash('sha256').update(key).digest('hex').slice(0, 40);
+    const ref = db.collection('rate_limits').doc(`fp_${docId}`);
+    const now = Date.now();
+    try {
+        return await db.runTransaction(async (tx) => {
+            const snap = await tx.get(ref);
+            const data = snap.exists ? snap.data() : null;
+            if (!data || now > (data.resetAt || 0)) {
+                tx.set(ref, { count: 1, resetAt: now + windowMs, updatedAt: now });
+                return true;
+            }
+            if ((data.count || 0) >= maxRequests) {
+                return false;
+            }
+            tx.update(ref, { count: (data.count || 0) + 1, updatedAt: now });
+            return true;
+        });
+    } catch (e) {
+        console.warn('[forgot-password] Rate limit fallback:', e.message);
+        return true;
+    }
+}
 
 export default async function handler(req, res) {
     // 🔐 Enable secure CORS configuration
@@ -15,48 +60,66 @@ export default async function handler(req, res) {
     }
 
     try {
-        const { email } = req.body;
-        if (!email) {
+        const rawEmail = req.body?.email;
+        const email = typeof rawEmail === 'string' ? rawEmail.trim().toLowerCase() : '';
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
             return res.status(400).json({ error: 'El correo electrónico es requerido.' });
         }
 
-        if (!process.env.VITE_FIREBASE_API_KEY) {
-            throw new Error("Missing VITE_FIREBASE_API_KEY env var.");
+        const clientIp =
+            (typeof req.headers['x-real-ip'] === 'string' ? req.headers['x-real-ip'].trim() : '') ||
+            (typeof req.headers['x-vercel-forwarded-for'] === 'string' ? req.headers['x-vercel-forwarded-for'].split(',')[0].trim() : '') ||
+            (typeof req.headers['x-forwarded-for'] === 'string' ? req.headers['x-forwarded-for'].split(',')[0].trim() : '') ||
+            req.socket?.remoteAddress ||
+            'unknown';
+
+        // Rate limit persistente en Firestore: máx 3/hora por email y 10/hora por IP
+        const [emailAllowed, ipAllowed] = await Promise.all([
+            checkPersistentRateLimit(`email:${email}`, 3, 60 * 60 * 1000),
+            checkPersistentRateLimit(`ip:${clientIp}`, 10, 60 * 60 * 1000)
+        ]);
+        if (!emailAllowed || !ipAllowed) {
+            return res.status(429).json({ error: 'Demasiadas solicitudes. Intentá nuevamente más tarde.' });
         }
 
-        // Generate password reset link using Firebase REST API
-        let firebaseLink;
+        // Generar enlace de reseteo usando Firebase Admin SDK (evita fallo de returnOobLink sin OAuth)
+        ensureAdmin();
+        let firebaseLink = null;
         try {
-            const response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=${process.env.VITE_FIREBASE_API_KEY}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    requestType: 'PASSWORD_RESET',
-                    email: email,
-                    returnOobLink: true
-                })
-            });
-
-            const data = await response.json();
-            
-            if (!response.ok) {
-                if (data.error && data.error.message === 'EMAIL_NOT_FOUND') {
-                    // 🛡️ Prevent User Enumeration by returning a generic 200 success response
-                    return res.status(200).json({
-                        message: 'Si el correo ingresado se encuentra registrado, recibirás un enlace.'
-                    });
+            if (admin.apps.length) {
+                firebaseLink = await admin.auth().generatePasswordResetLink(email);
+            } else if (process.env.VITE_FIREBASE_API_KEY) {
+                const response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=${process.env.VITE_FIREBASE_API_KEY}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        requestType: 'PASSWORD_RESET',
+                        email: email,
+                        returnOobLink: true
+                    })
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                    if (data.error?.message === 'EMAIL_NOT_FOUND') {
+                        return res.status(200).json({ message: GENERIC_OK_MSG });
+                    }
+                    throw new Error(data.error?.message || 'Identity Toolkit Error');
                 }
-                throw new Error(data.error ? data.error.message : 'Unknown Identity Toolkit Error');
+                firebaseLink = data.oobLink;
+            } else {
+                throw new Error('Firebase auth not configured');
             }
-            
-            firebaseLink = data.oobLink;
         } catch (authErr) {
-            console.error("Error generating Firebase link via REST:", authErr);
-            return res.status(400).json({
-                error: "Error interno en Firebase.",
-                details: authErr.message,
-                suggestion: "Contacte al administrador si el error persiste."
-            });
+            // 🛡️ Anti-enumeración: ante usuario inexistente devolver respuesta genérica 200
+            if (authErr?.code === 'auth/user-not-found' || authErr?.message === 'EMAIL_NOT_FOUND') {
+                return res.status(200).json({ message: GENERIC_OK_MSG });
+            }
+            console.error('[forgot-password] Error generating reset link:', authErr?.message || authErr);
+            return res.status(200).json({ message: GENERIC_OK_MSG });
+        }
+
+        if (!firebaseLink) {
+            return res.status(200).json({ message: GENERIC_OK_MSG });
         }
 
         // Parse the link to extract the oobCode, then build our custom app URL.
@@ -116,10 +179,9 @@ export default async function handler(req, res) {
         });
 
     } catch (error) {
-        console.error("Resend Error:", error);
+        console.error('[forgot-password] Mail/Internal error:', error?.message || error);
         return res.status(500).json({
-            error: 'Error al procesar la solicitud.',
-            details: error.message
+            error: 'Error al procesar la solicitud.'
         });
     }
 }

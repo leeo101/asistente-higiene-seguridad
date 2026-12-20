@@ -29,7 +29,7 @@ export default async function handler(req, res) {
     try {
         const { planId, promo, billingMode = 'recurring' } = req.body || {};
         const userId = user.uid;
-        const email = user.email || req.body?.email;
+        const email = user.email || '';
         const CYBER_MONDAY_DEADLINE = new Date('2026-11-07T17:00:00-03:00').getTime();
         const isCyberMonday = promo === 'cybermonday' && Date.now() <= CYBER_MONDAY_DEADLINE;
 
@@ -60,6 +60,6 @@ export default async function handler(req, res) {
         return res.status(200).json({ url: checkout.url, id: checkout.id, type: checkout.type });
     } catch (error) {
         console.error('PayPal Session Error:', error);
-        return res.status(500).json({ error: 'Error al crear la suscripción con PayPal', details: error.message });
+        return res.status(500).json({ error: 'Error al crear la suscripción con PayPal' });
     }
 }

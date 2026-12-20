@@ -28,6 +28,15 @@ function verifyMercadoPagoSignature(req, dataId) {
     const v1 = parts.v1;
     if (!ts || !v1) return false;
 
+    // Validar frescura del timestamp (±5 minutos) para mitigar replay
+    const tsNum = Number(ts);
+    if (!Number.isFinite(tsNum)) return false;
+    const tsMs = tsNum < 1e12 ? tsNum * 1000 : tsNum;
+    if (Math.abs(Date.now() - tsMs) > 5 * 60 * 1000) {
+        console.warn(`[SECURITY] Webhook MP rechazado por timestamp expirado (ts=${ts})`);
+        return false;
+    }
+
     const manifest = `id:${String(dataId).toLowerCase()};request-id:${xRequestId};ts:${ts};`;
     const expected = crypto.createHmac('sha256', secret).update(manifest).digest('hex');
     const a = Buffer.from(expected, 'utf8');
@@ -130,10 +139,16 @@ export default async function handler(req, res) {
             let isAuthorized = false;
             let isAutoRenew = false;
 
+            const CYBER_MONDAY_DEADLINE = new Date('2026-11-07T17:00:00-03:00').getTime();
+            const minUsd = Date.now() <= CYBER_MONDAY_DEADLINE ? 0.99 : 2.00;
+            const minExpectedArs = Math.floor(minUsd * (await getLiveUsdToArsRate()) * 0.85);
+
             if (isPreapprovalTopic) {
                 const preApproval = new PreApproval(client);
                 const preData = await preApproval.get({ id: webhookId });
-                if (preData.status === 'authorized') {
+                const preAmount = Number(preData.auto_recurring?.transaction_amount || 0);
+                const preCurrency = String(preData.auto_recurring?.currency_id || '').toUpperCase();
+                if (preData.status === 'authorized' && preCurrency === 'ARS' && preAmount >= minExpectedArs) {
                     isAuthorized = true;
                     isAutoRenew = true;
                     approvedUserId = preData.external_reference;
@@ -142,7 +157,11 @@ export default async function handler(req, res) {
             } else if (isPaymentTopic) {
                 const payment = new Payment(client);
                 const paymentData = await payment.get({ id: webhookId });
-                if (paymentData.status === 'approved') {
+                const paidAmount = Number(paymentData.transaction_amount || 0);
+                const paidCurrency = String(paymentData.currency_id || '').toUpperCase();
+                const opType = String(paymentData.operation_type || '');
+                const isValidOp = opType === 'regular_payment' || opType === 'recurring_payment';
+                if (paymentData.status === 'approved' && isValidOp && paidCurrency === 'ARS' && paidAmount >= minExpectedArs) {
                     isAuthorized = true;
                     isAutoRenew = Boolean(paymentData.metadata?.auto_renew || paymentData.point_of_interaction?.type === 'SUBSCRIPTIONS');
                     approvedUserId = paymentData.external_reference;
@@ -209,6 +228,10 @@ export default async function handler(req, res) {
                         console.log(`[Webhook] Replay bloqueado por ledger para evento ${webhookId}.`);
                         return res.status(200).send('Event already processed');
                     }
+                    if (!ledgerRes.ok) {
+                        console.error(`[Webhook] Error escribiendo ledger (${ledgerRes.status}) para evento ${webhookId}`);
+                        return res.status(500).send('Ledger error');
+                    }
 
                     // 2. Calculate new expiry
                     const baseDate = (currentExpiry && currentExpiry > Date.now()) ? new Date(currentExpiry) : new Date();
@@ -262,7 +285,7 @@ export default async function handler(req, res) {
         try {
             const { planId, promo, billingMode = 'recurring' } = req.body || {};
             const userId = user.uid;
-            const email = user.email || req.body?.email;
+            const email = user.email || '';
             const CYBER_MONDAY_DEADLINE = new Date('2026-11-07T17:00:00-03:00').getTime();
             const isCyberMonday = promo === 'cybermonday' && Date.now() <= CYBER_MONDAY_DEADLINE;
 
@@ -353,7 +376,7 @@ export default async function handler(req, res) {
                 subId = result.id;
             }
 
-            if (email) {
+            if (email && user.email_verified === true) {
                 try {
                     await sendAppMail({
                         to: email,
@@ -408,7 +431,7 @@ export default async function handler(req, res) {
             });
         } catch (error) {
             console.error("MP Error:", error);
-            return res.status(500).json({ error: 'Error al crear la preferencia', details: error.message });
+            return res.status(500).json({ error: 'Error al crear la preferencia de pago.' });
         }
     }
 }

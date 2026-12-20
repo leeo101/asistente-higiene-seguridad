@@ -250,7 +250,8 @@ export async function verifyPaypalPayment({ subscriptionId, orderId }) {
             throw new Error(`No se pudo verificar la suscripción de PayPal (${res.status})`);
         }
         const data = await res.json();
-        const isApproved = data.status === 'ACTIVE' || data.status === 'APPROVED';
+        // Exigir estado ACTIVE (cobro/suscripción activada); APPROVED sin activación no garantiza cobro
+        const isApproved = data.status === 'ACTIVE';
         return {
             approved: isApproved,
             autoRenew: true,
@@ -290,15 +291,20 @@ export async function verifyPaypalPayment({ subscriptionId, orderId }) {
         // Exigir captura confirmada (COMPLETED); APPROVED sin captura no garantiza fondos cobrados
         const isCompleted = orderData.status === 'COMPLETED';
         const pu = (orderData.purchase_units || [])[0] || {};
-        const customId = pu.custom_id || pu.payments?.captures?.[0]?.custom_id || null;
+        const capture = pu.payments?.captures?.[0];
+        const customId = pu.custom_id || capture?.custom_id || null;
         const payerEmail = (orderData.payer?.email_address || '').toLowerCase().trim();
+        const paidAmount = Number(capture?.amount?.value || pu.amount?.value || 0);
+        const paidCurrency = String(capture?.amount?.currency_code || pu.amount?.currency_code || '').toUpperCase();
 
         return {
             approved: isCompleted,
             autoRenew: false,
             customId,
             payerEmail,
-            referenceId: orderData.id
+            referenceId: orderData.id,
+            amountUsd: paidAmount,
+            currency: paidCurrency
         };
     }
 

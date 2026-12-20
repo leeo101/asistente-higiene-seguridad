@@ -1,4 +1,5 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
+import DOMPurify from 'dompurify';
 import {
   Bold, Italic, Underline, Strikethrough, AlignLeft, AlignCenter, AlignRight, AlignJustify,
   List, ListOrdered, Indent, Outdent, Table as TableIcon, Minus, Undo2, Redo2,
@@ -11,6 +12,22 @@ interface ReportRichEditorProps {
   onChange: (value: string) => void;
   placeholder?: string;
   templateType?: string;
+}
+
+const EDITOR_SANITIZE_CONFIG = {
+  ALLOWED_TAGS: [
+    'p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'strike',
+    'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+    'ul', 'ol', 'li',
+    'table', 'thead', 'tbody', 'tr', 'th', 'td',
+    'blockquote', 'hr', 'div', 'span', 'code', 'pre', 'font'
+  ],
+  ALLOWED_ATTR: ['class', 'style', 'align', 'colspan', 'rowspan', 'border', 'width', 'face', 'color', 'size']
+};
+
+function sanitizeEditorHtml(html: string): string {
+  if (typeof window === 'undefined') return html;
+  return DOMPurify.sanitize(html, EDITOR_SANITIZE_CONFIG);
 }
 
 export default function ReportRichEditor({
@@ -52,9 +69,9 @@ export default function ReportRichEditor({
           .split(/\r?\n\r?\n/)
           .map(p => `<p>${p.replace(/\r?\n/g, '<br>') || '<br>'}</p>`)
           .join('');
-        editorRef.current.innerHTML = formatted;
+        editorRef.current.innerHTML = sanitizeEditorHtml(formatted);
       } else {
-        editorRef.current.innerHTML = value || '<p><br></p>';
+        editorRef.current.innerHTML = sanitizeEditorHtml(value || '<p><br></p>');
       }
       lastEmittedValueRef.current = value || '';
       updateCounts();
@@ -88,13 +105,14 @@ export default function ReportRichEditor({
 
   const insertHtmlAtCursor = (htmlToInsert: string) => {
     if (!editorRef.current) return;
+    const safeHtml = sanitizeEditorHtml(htmlToInsert);
     editorRef.current.focus();
     const sel = window.getSelection();
     if (sel && sel.rangeCount > 0) {
       const range = sel.getRangeAt(0);
       range.deleteContents();
       const el = document.createElement('div');
-      el.innerHTML = htmlToInsert;
+      el.innerHTML = safeHtml;
       const frag = document.createDocumentFragment();
       let node: ChildNode | null;
       let lastNode: ChildNode | null = null;
@@ -110,7 +128,7 @@ export default function ReportRichEditor({
         sel.addRange(newRange);
       }
     } else {
-      editorRef.current.innerHTML += htmlToInsert;
+      editorRef.current.innerHTML += safeHtml;
     }
     handleInput();
   };

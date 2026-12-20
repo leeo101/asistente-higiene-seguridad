@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Newspaper, ExternalLink, BookOpen, AlertCircle } from 'lucide-react';
+import { safeHref } from '../utils/safeUrl';
 
 interface NewsItem {
   id: string;
@@ -176,7 +177,7 @@ export default function DailyNewsWidget() {
                       {item.source}
                     </span>
                     <a
-                      href={item.link}
+                      href={safeHref(item.link)}
                       target="_blank"
                       rel="noopener noreferrer"
                       style={{ color: '#2563eb' }}

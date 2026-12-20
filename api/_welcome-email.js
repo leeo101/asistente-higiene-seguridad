@@ -32,9 +32,14 @@ export default async function handler(req, res) {
     try {
         const recipientEmail = user.email;
         if (!recipientEmail) {
-            return res.status(400).json({ error: 'Cuenta sin email verificado' });
+            return res.status(400).json({ error: 'Cuenta sin email asociado' });
         }
-        const safeName = escapeHtml(req.body?.name || user.name || 'Profesional');
+        // Evitar inyección de phishing/URLs en el saludo usando solo caracteres de nombre
+        const rawName = String(user.name || req.body?.name || 'Profesional')
+            .replace(/https?:\/\/\S+|www\.\S+|\S+\.\S+/gi, '')
+            .replace(/[^\p{L}\p{N}\s.'-]/gu, '')
+            .trim();
+        const safeName = escapeHtml(rawName || 'Profesional');
 
         await sendAppMail({
             to: recipientEmail,

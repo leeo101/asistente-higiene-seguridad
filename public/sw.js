@@ -83,8 +83,16 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
 
-    const url = event.notification.data?.url ?? '/';
-    const fullUrl = new URL(url, self.location.origin).href;
+    const rawUrl = event.notification.data?.url ?? '/';
+    let fullUrl = self.location.origin + '/';
+    try {
+        const parsed = new URL(rawUrl, self.location.origin);
+        if (parsed.origin === self.location.origin) {
+            fullUrl = parsed.href;
+        }
+    } catch {
+        // fallback seguro al origen propio
+    }
 
     event.waitUntil(
         clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {

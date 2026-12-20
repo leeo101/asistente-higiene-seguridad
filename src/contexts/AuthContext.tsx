@@ -212,6 +212,15 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       } catch {
         // ignore
       }
+      // 🛡️ Purgar Cache Storage (PWA/Workbox) para no dejar datos en dispositivos compartidos
+      try {
+        if ('caches' in window) {
+          const cacheKeys = await caches.keys();
+          await Promise.all(cacheKeys.map((k) => caches.delete(k)));
+        }
+      } catch {
+        // ignore
+      }
     }
     await signOut(auth);
   };

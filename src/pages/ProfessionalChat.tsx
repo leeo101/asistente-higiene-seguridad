@@ -10,6 +10,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
 import { usePaywall } from '../hooks/usePaywall';
 import ConfirmModal from '../components/ConfirmModal';
+import { safeHref } from '../utils/safeUrl';
 import { getLocalTodayIso } from '../utils/dateHelper';
 import { safeGetLocalStorage, safeJsonParse } from '../utils/storageHelper';
 import {
@@ -1316,7 +1317,7 @@ export default function ProfessionalChat(): React.ReactElement {
 
                                 <div className="flex items-center gap-2 pt-2 border-t border-white/10">
                                   <a
-                                    href={m.attachment.publicUrl}
+                                    href={safeHref(m.attachment.publicUrl)}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="flex-1 py-1.5 px-3 rounded-lg bg-[#00a884] hover:bg-[#06cf9c] text-[#111b21] text-xs font-extrabold flex items-center justify-center gap-1.5 no-underline shadow-xs"
@@ -1324,7 +1325,7 @@ export default function ProfessionalChat(): React.ReactElement {
                                     <Eye size={13} /> Abrir Documento
                                   </a>
                                   <a
-                                    href={`${m.attachment.publicUrl}?print=true`}
+                                    href={safeHref(m.attachment.publicUrl ? `${m.attachment.publicUrl}?print=true` : '')}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     style={{ backgroundColor: '#202c33', color: '#e9edef' }}

@@ -43,7 +43,11 @@ export default async function handler(req, res) {
             hour: '2-digit', minute: '2-digit'
         });
 
-        const safeName = escapeHtml(req.body?.name || user.name || '');
+        const rawName = String(user.name || req.body?.name || '')
+            .replace(/https?:\/\/\S+|www\.\S+|\S+\.\S+/gi, '')
+            .replace(/[^\p{L}\p{N}\s.'-]/gu, '')
+            .trim();
+        const safeName = escapeHtml(rawName);
         const greeting = safeName ? `Hola, ${safeName}` : 'Hola';
 
         await sendAppMail({

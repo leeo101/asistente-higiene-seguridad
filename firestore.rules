@@ -48,9 +48,13 @@ service cloud.firestore {
     // ── Datos de Empresa / Multi-Tenant ─────────────────────────────────────
     // Colección jerárquica para empresas y consultoras
     match /companies/{companyId}/{document=**} {
-      // Lectura y escritura permitida si el token del usuario coincide con el companyId o si es propietario
+      // Lectura permitida si el token del usuario coincide con el companyId o si es propietario del documento existente
       allow read: if isAuthenticated() && (request.auth.token.companyId == companyId || isOwner(resource.data.createdBy));
-      allow write: if isAuthenticated() && (request.auth.token.companyId == companyId || isOwner(request.resource.data.createdBy));
+      allow create: if isAuthenticated() && (request.auth.token.companyId == companyId || isOwner(request.resource.data.createdBy));
+      allow update: if isAuthenticated()
+                    && (request.auth.token.companyId == companyId
+                        || (isOwner(resource.data.createdBy) && request.resource.data.createdBy == resource.data.createdBy));
+      allow delete: if isAuthenticated() && (request.auth.token.companyId == companyId || isOwner(resource.data.createdBy));
     }
 
     // ── Subscripción (PAYWALL) ─────────────────────────────────────────────────

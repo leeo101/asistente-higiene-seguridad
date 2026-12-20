@@ -3,6 +3,7 @@ import { MercadoPagoConfig, Payment, PreApproval } from 'mercadopago';
 import { verifyToken, setCorsHeaders } from './_verifyToken.js';
 import { getGoogleAccessToken, setFirebaseCustomClaims } from './_googleAuth.js';
 import { verifyPaypalPayment } from './_paypal.js';
+import { getLiveUsdToArsRate } from './_subscription-handler.js';
 
 const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
 const stripe = stripeSecretKey ? new Stripe(stripeSecretKey) : null;
@@ -28,6 +29,26 @@ export default async function handler(req, res) {
         const mpPaymentId = payment_id || collection_id;
         const uid = decodedUser.uid;
         const userEmail = (decodedUser.email || '').toLowerCase().trim();
+        const isEmailVerified = decodedUser.email_verified === true;
+
+        // 🔒 Verificación estricta de propiedad del pago:
+        // Si el pago tiene UID asociado (distinto de 'guest'), exigir coincidencia exacta con uid.
+        // Solo usar fallback por email si el email del token está verificado.
+        const isPaymentOwner = (refUid, payerEmail) => {
+            if (refUid && refUid !== 'guest') {
+                return String(refUid) === String(uid);
+            }
+            const normalizedPayer = (payerEmail || '').toLowerCase().trim();
+            return Boolean(isEmailVerified && userEmail && normalizedPayer && userEmail === normalizedPayer);
+        };
+
+        const getMinExpectedArs = async () => {
+            const CYBER_MONDAY_DEADLINE = new Date('2026-11-07T17:00:00-03:00').getTime();
+            const minUsd = Date.now() <= CYBER_MONDAY_DEADLINE ? 0.99 : 2.00;
+            const rate = await getLiveUsdToArsRate();
+            // Margen del 15% por variación de tipo de cambio entre creación y cobro
+            return Math.floor(minUsd * rate * 0.85);
+        };
 
         const getFirestoreSubData = async (projectId, accessToken) => {
             const url = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/users/${uid}/data/subscriptionData`;
@@ -76,9 +97,14 @@ export default async function handler(req, res) {
             });
 
             if (ppResult.approved) {
-                const isOwner =
-                    (ppResult.customId && ppResult.customId !== 'guest' && ppResult.customId === uid) ||
-                    (userEmail && ppResult.payerEmail && userEmail === ppResult.payerEmail.toLowerCase().trim());
+                if (!ppResult.autoRenew) {
+                    const minUsd = Date.now() <= new Date('2026-11-07T17:00:00-03:00').getTime() ? 0.90 : 1.80;
+                    if (ppResult.currency !== 'USD' || Number(ppResult.amountUsd || 0) < minUsd) {
+                        console.warn(`[SECURITY] Monto/moneda PayPal inválido (${ppResult.amountUsd} ${ppResult.currency}) para uid=${uid}`);
+                        return res.status(400).json({ error: 'El monto o moneda del pago de PayPal no corresponde al plan PRO.' });
+                    }
+                }
+                const isOwner = isPaymentOwner(ppResult.customId, ppResult.payerEmail);
 
                 if (!isOwner) {
                     console.warn(`[SECURITY] Intento de reclamar pago PayPal ajeno (${ppResult.referenceId}) por uid=${uid}`);
@@ -141,11 +167,15 @@ export default async function handler(req, res) {
         if (session_id && stripe) {
             const session = await stripe.checkout.sessions.retrieve(session_id);
             if (session.payment_status === 'paid') {
+                const minCents = Date.now() <= new Date('2026-11-07T17:00:00-03:00').getTime() ? 90 : 180;
+                if (session.mode !== 'subscription' || (session.currency || '').toLowerCase() !== 'usd' || Number(session.amount_total || 0) < minCents) {
+                    console.warn(`[SECURITY] Sesión Stripe inválida (mode=${session.mode}, amount=${session.amount_total}, currency=${session.currency}) por uid=${uid}`);
+                    return res.status(400).json({ error: 'El monto o tipo de sesión de Stripe no corresponde al plan PRO.' });
+                }
                 // 🔒 Ownership check: session must belong to the authenticated user
                 const sessionUid = session.client_reference_id;
                 const sessionEmail = (session.customer_email || session.customer_details?.email || '').toLowerCase().trim();
-                const isOwner = (sessionUid && sessionUid !== 'guest' && sessionUid === uid) ||
-                                (userEmail && sessionEmail && userEmail === sessionEmail);
+                const isOwner = isPaymentOwner(sessionUid, sessionEmail);
 
                 if (!isOwner) {
                     console.warn(`[SECURITY] Intento de reclamar sesión de Stripe ajena (${session_id}) por uid=${uid}`);
@@ -211,10 +241,16 @@ export default async function handler(req, res) {
             const preApproval = new PreApproval(mpClient);
             const preInfo = await preApproval.get({ id: preapproval_id });
             if (preInfo.status === 'authorized' || preInfo.status === 'active') {
+                const minArs = await getMinExpectedArs();
+                const preAmount = Number(preInfo.auto_recurring?.transaction_amount || 0);
+                const preCurrency = String(preInfo.auto_recurring?.currency_id || '').toUpperCase();
+                if (preCurrency !== 'ARS' || preAmount < minArs) {
+                    console.warn(`[SECURITY] PreApproval MP con monto/moneda inválido (${preAmount} ${preCurrency}, min=${minArs}) por uid=${uid}`);
+                    return res.status(400).json({ error: 'El monto de la suscripción de Mercado Pago no corresponde al plan PRO.' });
+                }
                 const extRef = preInfo.external_reference;
                 const payerEmail = (preInfo.payer_email || '').toLowerCase().trim();
-                const isOwner = (extRef && extRef !== 'guest' && extRef === uid) ||
-                                (userEmail && payerEmail && userEmail === payerEmail);
+                const isOwner = isPaymentOwner(extRef, payerEmail);
 
                 if (!isOwner) {
                     console.warn(`[SECURITY] Intento de reclamar PreApproval MP ajeno (${preapproval_id}) por uid=${uid}`);
@@ -278,11 +314,19 @@ export default async function handler(req, res) {
             const payment = new Payment(mpClient);
             const paymentInfo = await payment.get({ id: mpPaymentId });
             if (paymentInfo.status === 'approved') {
+                const minArs = await getMinExpectedArs();
+                const paidAmount = Number(paymentInfo.transaction_amount || 0);
+                const paidCurrency = String(paymentInfo.currency_id || '').toUpperCase();
+                const opType = String(paymentInfo.operation_type || '');
+                const isValidOp = opType === 'regular_payment' || opType === 'recurring_payment';
+                if (!isValidOp || paidCurrency !== 'ARS' || paidAmount < minArs) {
+                    console.warn(`[SECURITY] Pago MP inválido (id=${mpPaymentId}, amount=${paidAmount} ${paidCurrency}, op=${opType}, min=${minArs}) por uid=${uid}`);
+                    return res.status(400).json({ error: 'El comprobante de pago no corresponde al monto del plan PRO.' });
+                }
                 // 🔒 Ownership check: payment must belong to the authenticated user
                 const extRef = paymentInfo.external_reference;
                 const payerEmail = (paymentInfo.payer?.email || paymentInfo.additional_info?.payer?.email || '').toLowerCase().trim();
-                const isOwner = (extRef && extRef !== 'guest' && extRef === uid) ||
-                                (userEmail && payerEmail && userEmail === payerEmail);
+                const isOwner = isPaymentOwner(extRef, payerEmail);
 
                 if (!isOwner) {
                     console.warn(`[SECURITY] Intento de reclamar pago MP ajeno (${mpPaymentId}) por uid=${uid}`);

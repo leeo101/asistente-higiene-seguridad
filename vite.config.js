@@ -37,18 +37,6 @@ export default defineConfig({
         globIgnores: ['**/pdf-*.js', '**/excel-*.js', '**/charts-*.js', '**/html5-qrcode-scanner-*.js', '**/landing/**'],
         runtimeCaching: [
           {
-            urlPattern: /^https:\/\/firestore\.googleapis\.com\/.*/i,
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'firestore-cache',
-              expiration: {
-                maxEntries: 50,
-                maxAgeSeconds: 60 * 60 * 24 * 7 // 7 days
-              },
-              networkTimeoutSeconds: 10
-            }
-          },
-          {
             urlPattern: /^https:\/\/fonts\.(?:gstatic)\.com\/.*/i,
             handler: 'CacheFirst',
             options: {

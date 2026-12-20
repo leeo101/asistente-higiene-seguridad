@@ -21,7 +21,10 @@ export default function PublicWorkerPassView({ data }: PublicWorkerPassViewProps
   }
 
   const name = data.name || data.nombre || data.workerName || 'Trabajador S/N';
-  const dni = data.dni || data.cuit || data.workerDni || '-';
+  const rawDni = String(data.dni || data.cuit || data.workerDni || '').trim();
+  const maskedDni = rawDni && rawDni.length > 3
+    ? `${'•'.repeat(Math.max(4, rawDni.length - 3))}${rawDni.slice(-3)}`
+    : (rawDni || '-');
   const company = data.company || data.empresa || data.contractorName || 'Planta General';
   const position = data.position || data.puesto || data.jobPosition || 'Operario';
 
@@ -93,7 +96,7 @@ export default function PublicWorkerPassView({ data }: PublicWorkerPassViewProps
             {name}
           </h1>
           <div className="flex items-center gap-2 mt-1 text-xs font-bold text-slate-500 dark:text-slate-400 flex-wrap">
-            <span>DNI/CUIT: <strong className="text-slate-800 dark:text-slate-200">{dni}</strong></span>
+            <span>DNI/CUIT: <strong className="text-slate-800 dark:text-slate-200">{maskedDni}</strong></span>
             <span>•</span>
             <span>Empresa: <strong className="text-slate-800 dark:text-slate-200">{company}</strong></span>
           </div>
@@ -119,13 +122,15 @@ export default function PublicWorkerPassView({ data }: PublicWorkerPassViewProps
             </span>
           </div>
           <div className="text-sm font-extrabold text-slate-800 dark:text-slate-200">
-            {medicalExpiry ? `Vencimiento: ${new Date(medicalExpiry).toLocaleDateString('es-AR')}` : 'Apto Médico Vigente (Res. SRT 37/10)'}
+            {medicalStatus === 'ok'
+              ? 'Habilitado — Apto Médico Vigente (Res. SRT 37/10)'
+              : medicalStatus === 'warning'
+              ? 'Habilitado — Próximo a renovación'
+              : 'No habilitado — Requiere actualización médica'}
           </div>
-          {medicalExpiry && (
-            <div className="text-xs font-semibold text-slate-500 mt-1">
-              {medicalDays >= 0 ? `Quedan ${medicalDays} días de vigencia` : `Vencido hace ${Math.abs(medicalDays)} días`}
-            </div>
-          )}
+          <div className="text-xs font-semibold text-slate-500 mt-1">
+            Detalle clínico y fechas exactas protegidos por privacidad (Ley 25.326).
+          </div>
         </div>
 
         {/* 🔐 Permisos Habilitados */}

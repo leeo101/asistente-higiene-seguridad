@@ -18,8 +18,7 @@ export default function AdminRequests(): React.ReactElement | null {
 
   useEffect(() => {
     if (!currentUser) return;
-    const email = (currentUser.email || '').toLowerCase().trim();
-    if (email !== 'enzorodriguez31@gmail.com' && email !== 'admin@asistentehs.com' && !isAdmin) {
+    if (!isAdmin) {
       toast.error('Acceso exclusivo para administradores');
       navigate('/');
     }

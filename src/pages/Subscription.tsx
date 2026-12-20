@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { isTrustedCheckoutUrl } from '../utils/safeUrl';
 import {
   ShieldCheck,
   CreditCard,
@@ -323,10 +324,10 @@ export default function Subscription(): React.ReactElement | null {
       }
 
       const data = await response.json();
-      if (data.url) {
+      if (data.url && isTrustedCheckoutUrl(data.url, 'paypal')) {
         window.location.href = data.url;
       } else {
-        toast.error(data.error || 'No se pudo generar la sesión de cobro con PayPal.');
+        toast.error(data.error || 'No se pudo generar una URL de cobro válida con PayPal.');
         setLoading(false);
       }
     } catch (error: any) {
@@ -366,10 +367,10 @@ export default function Subscription(): React.ReactElement | null {
       }
 
       const data = await response.json();
-      if (data.init_point) {
+      if (data.init_point && isTrustedCheckoutUrl(data.init_point, 'mercadopago')) {
         window.location.href = data.init_point;
       } else {
-        toast.error(data.error || 'Error al generar el link de adhesión con Mercado Pago.');
+        toast.error(data.error || 'Error al generar un link válido de Mercado Pago.');
         setLoading(false);
       }
     } catch (error: any) {

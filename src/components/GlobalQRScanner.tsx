@@ -31,8 +31,24 @@ export default function GlobalQRScanner({ onClose }: { onClose: () => void }) {
           const path = decodedText.replace(window.location.origin, '');
           navigate(path);
           onClose();
-        } else if (decodedText.startsWith('http')) {
-          window.location.href = decodedText;
+        } else if (decodedText.startsWith('http://') || decodedText.startsWith('https://')) {
+          try {
+            const parsed = new URL(decodedText);
+            if (parsed.origin === window.location.origin) {
+              navigate(parsed.pathname + parsed.search + parsed.hash);
+              onClose();
+            } else {
+              // Evitar Open Redirect automático a sitios externos no confiables
+              const confirmed = window.confirm(`Este QR apunta a un sitio externo:\n${parsed.origin}\n\n¿Deseás abrirlo en una pestaña nueva?`);
+              if (confirmed) {
+                window.open(parsed.href, '_blank', 'noopener,noreferrer');
+              }
+              onClose();
+            }
+          } catch {
+            toast.error('URL de código QR inválida');
+            onClose();
+          }
         } else {
           toast.success(`Código detectado: ${decodedText}`);
           navigate('/asset-scanner');

@@ -123,10 +123,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps): React.ReactE
 
   const isActive = (path: string): boolean => isSidebarRouteActive(location.pathname, path);
 
-  const isUserAdmin =
-    isAdmin ||
-    currentUser?.email?.toLowerCase().trim() === 'enzorodriguez31@gmail.com' ||
-    currentUser?.email?.toLowerCase().trim() === 'admin@asistentehs.com';
+  const isUserAdmin = Boolean(isAdmin);
 
   const visibleItems = navItems.filter((item) => {
     if (item.adminOnly) return isUserAdmin;

@@ -139,7 +139,13 @@ app.post('/api/create-subscription', adminLimiter, verifyFirebaseToken, async (r
 // Helpers de seguridad para pagos (HMAC MercadoPago, ledger atómico anti-replay y merge de claims)
 function verifyMpWebhookSignatureServer(req, dataId) {
     const secret = process.env.MP_WEBHOOK_SECRET;
-    if (!secret) return true;
+    if (!secret) {
+        if (process.env.NODE_ENV === 'production') {
+            console.error('[SECURITY] MP_WEBHOOK_SECRET faltante en producción (fail-closed).');
+            return false;
+        }
+        return true;
+    }
     const xSignature = req.headers['x-signature'];
     const xRequestId = req.headers['x-request-id'] || '';
     if (!xSignature || typeof xSignature !== 'string') return false;
@@ -150,6 +156,10 @@ function verifyMpWebhookSignatureServer(req, dataId) {
         })
     );
     if (!parts.ts || !parts.v1) return false;
+    const tsNum = Number(parts.ts);
+    if (!Number.isFinite(tsNum)) return false;
+    const tsMs = tsNum < 1e12 ? tsNum * 1000 : tsNum;
+    if (Math.abs(Date.now() - tsMs) > 5 * 60 * 1000) return false;
     const manifest = `id:${String(dataId).toLowerCase()};request-id:${xRequestId};ts:${parts.ts};`;
     const expected = crypto.createHmac('sha256', secret).update(manifest).digest('hex');
     const a = Buffer.from(expected, 'utf8');

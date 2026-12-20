@@ -311,18 +311,33 @@ const verifyFirebaseToken = async (req, res, next) => {
 const requirePro = async (req, res, next) => {
     const PERMANENT_PRO_EMAILS = ['arielalaniz9@gmail.com'];
 
-    if (req.user && req.user.email) {
+    if (req.user && req.user.email && req.user.email_verified === true) {
         const email = req.user.email.toLowerCase();
         if (ADMIN_EMAILS.includes(email) || PERMANENT_PRO_EMAILS.includes(email)) {
             return next();
         }
     }
-    if (req.user && req.user.isPro) return next();
+    if (req.user && req.user.isPro) {
+        const proExpiry = Number(req.user.proExpiry || 0);
+        if (!proExpiry || proExpiry > Date.now()) {
+            return next();
+        }
+    }
     try {
         const subDoc = await admin.firestore().collection('users').doc(req.user.uid).collection('data').doc('subscriptionData').get();
-        if (subDoc.exists && subDoc.data().status === 'active') {
-             await admin.auth().setCustomUserClaims(req.user.uid, { isPro: true });
-             return next();
+        if (subDoc.exists) {
+            const data = subDoc.data() || {};
+            const expiry = Number(data.expiry || 0);
+            if (data.status === 'active' && (!expiry || expiry > Date.now())) {
+                const userRecord = await admin.auth().getUser(req.user.uid);
+                const existingClaims = userRecord.customClaims || {};
+                await admin.auth().setCustomUserClaims(req.user.uid, {
+                    ...existingClaims,
+                    isPro: true,
+                    ...(expiry ? { proExpiry: expiry } : {})
+                });
+                return next();
+            }
         }
     } catch (e) {}
     return res.status(403).json({ error: 'Se requiere suscripción PRO (Forbidden)' });

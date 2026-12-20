@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { Newspaper, ChevronRight, ExternalLink, BellRing } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
+import { safeHref } from '../utils/safeUrl';
 
 const NEWS_BY_COUNTRY: Record<string, Array<{ id: number; title: string; description: string; date: string; tag: string; link: string }>> = {
   argentina: [
@@ -293,9 +294,9 @@ export default function NewsWidget() {
                         </p>
 
                         <a
-              href={currentNews.link}
+              href={safeHref(currentNews.link)}
               target="_blank"
-              rel="noreferrer" className="inline-flex items-center gap-[0.3rem] text-[0.85rem] font-[700] text-[var(--color-primary)] no-underline">
+              rel="noopener noreferrer" className="inline-flex items-center gap-[0.3rem] text-[0.85rem] font-[700] text-[var(--color-primary)] no-underline">
 
 
 

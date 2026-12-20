@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { X, Download, Printer, Copy, Check, QrCode } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { publishPublicVerification } from '../services/cloudSync';
+import { safeHref } from '../utils/safeUrl';
 
 interface QRModalProps {
   text: string;
@@ -180,7 +181,7 @@ export default function QRModal({ text, title = 'Código QR', details, docData, 
 
           {/* QR Canvas Box */}
           <a
-            href={cleanText}
+            href={safeHref(cleanText)}
             target="_blank"
             rel="noopener noreferrer"
             className="p-3 bg-white rounded-2xl shadow-lg border-2 border-blue-500/20 relative group w-48 h-48 flex items-center justify-center mx-auto transition-transform hover:scale-105 my-2 shrink-0"

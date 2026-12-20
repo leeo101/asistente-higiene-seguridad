@@ -814,19 +814,19 @@ function App() {
                   <Route path="/risk-matrix" element={<RiskMatrix />} />
                   <Route path="/risk-matrix-report" element={<RiskMatrixReport />} />
                   <Route path="/incident-heatmap" element={<ProtectedRoute><IncidentHeatmap /></ProtectedRoute>} />
-                  <Route path="/reports" element={<Reports />} />
-                  <Route path="/reports-report" element={<ReportsReport />} />
+                  <Route path="/reports" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
+                  <Route path="/reports-report" element={<ProtectedRoute><ReportsReport /></ProtectedRoute>} />
                   <Route path="/entrenamientos" element={<ProtectedRoute><TrainingManagement /></ProtectedRoute>} />
-                  <Route path="/medical" element={<MedicalAptitudes />} />
+                  <Route path="/medical" element={<ProtectedRoute><MedicalAptitudes /></ProtectedRoute>} />
                   <Route path="/alcohol-drug-control" element={<ProtectedRoute><AlcoholDrugControl /></ProtectedRoute>} />
                   <Route path="/alcoholemia" element={<ProtectedRoute><AlcoholDrugControl /></ProtectedRoute>} />
-                  <Route path="/emergency-plan" element={<EmergencyPlan />} />
-                  <Route path="/worker-portal" element={<WorkerPortal />} />
-                  <Route path="/worker-portal/:dni" element={<WorkerPortal />} />
-                  <Route path="/accident-history" element={<AccidentHistory />} />
-                  <Route path="/ergonomics" element={<Ergonomics />} />
-                  <Route path="/ergonomics-form" element={<ErgonomicsForm />} />
-                  <Route path="/ergonomics-report" element={<ErgonomicsReport />} />
+                  <Route path="/emergency-plan" element={<ProtectedRoute><EmergencyPlan /></ProtectedRoute>} />
+                  <Route path="/worker-portal" element={<ProtectedRoute><WorkerPortal /></ProtectedRoute>} />
+                  <Route path="/worker-portal/:dni" element={<ProtectedRoute><WorkerPortal /></ProtectedRoute>} />
+                  <Route path="/accident-history" element={<ProtectedRoute><AccidentHistory /></ProtectedRoute>} />
+                  <Route path="/ergonomics" element={<ProtectedRoute><Ergonomics /></ProtectedRoute>} />
+                  <Route path="/ergonomics-form" element={<ProtectedRoute><ErgonomicsForm /></ProtectedRoute>} />
+                  <Route path="/ergonomics-report" element={<ProtectedRoute><ErgonomicsReport /></ProtectedRoute>} />
 
                   {/* Protected Private Routes */}
                   <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
@@ -844,15 +844,15 @@ function App() {
                   <Route path="/admin/requests" element={<ProtectedRoute><AdminRequests /></ProtectedRoute>} />
                   <Route path="/admin/users" element={<ProtectedRoute><AdminUsers /></ProtectedRoute>} />
                   <Route path="/admin" element={<Navigate to="/admin/users" replace />} />
-                  <Route path="/ppe-tracker" element={<PPETracker />} />
+                  <Route path="/ppe-tracker" element={<ProtectedRoute><PPETracker /></ProtectedRoute>} />
                   <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
                   <Route path="/management-report" element={<ProtectedRoute><ManagementReport /></ProtectedRoute>} />
                   <Route path="/accident-investigation" element={<ProtectedRoute><AccidentInvestigation /></ProtectedRoute>} />
                   <Route path="/training-management" element={<ProtectedRoute><TrainingManagement /></ProtectedRoute>} />
 
 
-                  <Route path="/extintores" element={<ExtintoresManager />} />
-                  <Route path="/extintores/inspect/:id" element={<ExtinguisherInspection />} />
+                  <Route path="/extintores" element={<ProtectedRoute><ExtintoresManager /></ProtectedRoute>} />
+                  <Route path="/extintores/inspect/:id" element={<ProtectedRoute><ExtinguisherInspection /></ProtectedRoute>} />
                   <Route path="/verify" element={<PublicView />} />
                   <Route path="/verify/:id" element={<PublicView />} />
                   <Route path="/sign" element={<MobileSignView />} />
