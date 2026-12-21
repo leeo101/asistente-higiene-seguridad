@@ -1064,14 +1064,17 @@ REGLAS ESTRICTAS:
 // ==========================================
 // AI CHAT & VOICE DICTATION & EXAMS
 // ==========================================
-app.post('/api/ai-chat', aiLimiter, verifyFirebaseToken, requirePro, async (req, res) => {
+app.post('/api/ai-chat', verifyFirebaseToken, requirePro, aiLimiter, async (req, res) => {
     try {
-        const { message, messages, systemInstruction } = req.body || {};
+        const { message, messages } = req.body || {};
         let prompt = '';
         if (message && typeof message === 'string') {
             prompt = message;
         } else if (Array.isArray(messages) && messages.length > 0) {
-            prompt = messages.map(m => `${m.role === 'system' ? 'INSTRUCCIÓN' : m.role === 'user' ? 'USUARIO' : 'ASISTENTE'}: ${m.content}`).join('\n\n');
+            prompt = messages
+                .filter(m => m && m.role !== 'system')
+                .map(m => `${m.role === 'user' ? 'USUARIO' : 'ASISTENTE'}: ${String(m.content || '')}`)
+                .join('\n\n');
         } else {
             return res.status(400).json({ error: 'Falta el mensaje o lista de mensajes' });
         }
@@ -1093,7 +1096,7 @@ app.post('/api/ai-chat', aiLimiter, verifyFirebaseToken, requirePro, async (req,
                 try {
                     const model = genAI.getGenerativeModel({
                         model: modelName,
-                        systemInstruction: systemInstruction || "Eres un Asistente Senior especializado en Higiene, Seguridad Laboral y Prevención de Riesgos en Argentina. Proporciona respuestas claras, técnicas y fundamentadas.",
+                        systemInstruction: "Eres un Asistente Senior especializado en Higiene, Seguridad Laboral y Prevención de Riesgos en Argentina. Proporciona respuestas claras, técnicas y fundamentadas.",
                     });
                     const fetchPromise = model.generateContent(prompt);
                     const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout de 25s')), 25000));

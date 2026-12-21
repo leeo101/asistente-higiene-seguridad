@@ -21,13 +21,15 @@ async function activate(emails) {
             const uid = user.uid;
             console.log(`User found: UID = ${uid}`);
 
-            // 1. Set Custom Claims
-            await auth.setCustomUserClaims(uid, { isPro: true });
-            console.log(`Custom claim { isPro: true } set.`);
-
-            // 2. Set Firestore subscriptionData
+            // 1. Set Custom Claims (merging existing claims so isAdmin is preserved)
             const expiry = new Date();
             expiry.setMonth(expiry.getMonth() + 1);
+
+            const existingClaims = user.customClaims || {};
+            await auth.setCustomUserClaims(uid, { ...existingClaims, isPro: true, proExpiry: expiry.getTime() });
+            console.log(`Custom claims merged with { isPro: true, proExpiry: ${expiry.getTime()} }.`);
+
+            // 2. Set Firestore subscriptionData
 
             await db.collection('users').doc(uid).collection('data').doc('subscriptionData').set({
                 status: 'active',

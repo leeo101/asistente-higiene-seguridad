@@ -18,11 +18,16 @@ export default function ShareAuditorModal({
   const { activeCompany } = useCompany();
   const [durationDays, setDurationDays] = useState<number>(30);
   const [copied, setCopied] = useState(false);
+  // Generate high-entropy cryptographic token
+  const [tokenSuffix] = useState(() =>
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID().replace(/-/g, '')
+      : Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
+  );
 
   if (!isOpen) return null;
 
-  // Generate or retrieve token
-  const token = `aud_${activeCompany?.id || 'all'}_${Math.random().toString(36).substring(2, 10)}`;
+  const token = `aud_${activeCompany?.id || 'all'}_${tokenSuffix}`;
   const shareUrl = `${window.location.origin}/auditor/${token}`;
 
   const handleCopyLink = () => {
@@ -47,7 +52,7 @@ export default function ShareAuditorModal({
   const handleShareWhatsApp = () => {
     handleCopyLink();
     const msg = `Estimado auditor/cliente,\nComparto el acceso de solo lectura al Portal de Conformidad y Protocolos de Higiene y Seguridad Laboral (${activeCompany?.name || 'Establecimiento'}):\n${shareUrl}`;
-    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, '_blank');
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
   };
 
   return (

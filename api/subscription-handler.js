@@ -1,6 +1,7 @@
 import createStripeSubscription from './_create-stripe-subscription.js';
 import createPaypalSubscription from './_create-paypal-subscription.js';
 import { cancelPaypalSubscription } from './_paypal.js';
+import { handleStripeWebhook, handlePaypalWebhook } from './_payment-webhooks.js';
 import verifyPayment from './_verify-payment.js';
 import subscriptionHandlerModule, { getLiveUsdToArsRate } from './_subscription-handler.js';
 import { verifyToken, setCorsHeaders } from './_verifyToken.js';
@@ -37,6 +38,47 @@ async function handleExchangeRate(req, res) {
   }
 }
 
+export async function cancelGatewaySubscriptionForUid(uid) {
+  if (!uid || !process.env.FIREBASE_SERVICE_ACCOUNT_KEY) return;
+  const projectId = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY).project_id;
+  const accessToken = await getGoogleAccessToken();
+  const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/users/${uid}/data/subscriptionData`;
+
+  try {
+    const resDoc = await fetch(firestoreUrl, { headers: { Authorization: `Bearer ${accessToken}` } });
+    if (resDoc.ok) {
+      const docData = await resDoc.json();
+      const subId = docData.fields?.subscriptionId?.stringValue;
+      const provider = docData.fields?.provider?.stringValue;
+
+      if (subId && provider === 'mercadopago' && process.env.MP_ACCESS_TOKEN) {
+        try {
+          const mpClient = new MercadoPagoConfig({ accessToken: process.env.MP_ACCESS_TOKEN });
+          const preApproval = new PreApproval(mpClient);
+          await preApproval.update({ id: subId, body: { status: 'cancelled' } });
+        } catch (mpErr) {
+          console.warn('[CancelSub] MP PreApproval cancel warning:', mpErr.message);
+        }
+      } else if (subId && provider === 'paypal' && process.env.PAYPAL_CLIENT_ID) {
+        try {
+          await cancelPaypalSubscription(subId);
+        } catch (ppErr) {
+          console.warn('[CancelSub] PayPal cancel warning:', ppErr.message);
+        }
+      } else if (subId && provider === 'stripe' && process.env.STRIPE_SECRET_KEY && subId.startsWith('sub_')) {
+        try {
+          const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+          await stripe.subscriptions.cancel(subId);
+        } catch (stErr) {
+          console.warn('[CancelSub] Stripe cancel warning:', stErr.message);
+        }
+      }
+    }
+  } catch (e) {
+    console.warn('[CancelSub] Lookup warning:', e.message);
+  }
+}
+
 async function handleCancelSubscription(req, res) {
   const corsOk = setCorsHeaders(req, res);
   if (!corsOk) return;
@@ -49,44 +91,10 @@ async function handleCancelSubscription(req, res) {
 
   try {
     if (process.env.FIREBASE_SERVICE_ACCOUNT_KEY) {
+      await cancelGatewaySubscriptionForUid(uid);
       const projectId = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY).project_id;
       const accessToken = await getGoogleAccessToken();
       const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/users/${uid}/data/subscriptionData`;
-
-      // Read current subscriptionId & provider to cancel at gateway if active
-      try {
-        const resDoc = await fetch(firestoreUrl, { headers: { Authorization: `Bearer ${accessToken}` } });
-        if (resDoc.ok) {
-          const docData = await resDoc.json();
-          const subId = docData.fields?.subscriptionId?.stringValue;
-          const provider = docData.fields?.provider?.stringValue;
-
-          if (subId && provider === 'mercadopago' && process.env.MP_ACCESS_TOKEN) {
-            try {
-              const mpClient = new MercadoPagoConfig({ accessToken: process.env.MP_ACCESS_TOKEN });
-              const preApproval = new PreApproval(mpClient);
-              await preApproval.update({ id: subId, body: { status: 'cancelled' } });
-            } catch (mpErr) {
-              console.warn('[CancelSub] MP PreApproval cancel warning:', mpErr.message);
-            }
-          } else if (subId && provider === 'paypal' && process.env.PAYPAL_CLIENT_ID) {
-            try {
-              await cancelPaypalSubscription(subId);
-            } catch (ppErr) {
-              console.warn('[CancelSub] PayPal cancel warning:', ppErr.message);
-            }
-          } else if (subId && provider === 'stripe' && process.env.STRIPE_SECRET_KEY && subId.startsWith('sub_')) {
-            try {
-              const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
-              await stripe.subscriptions.cancel(subId);
-            } catch (stErr) {
-              console.warn('[CancelSub] Stripe cancel warning:', stErr.message);
-            }
-          }
-        }
-      } catch (e) {
-        console.warn('[CancelSub] Lookup warning:', e.message);
-      }
 
       const patchUrl = `${firestoreUrl}?updateMask.fieldPaths=status&updateMask.fieldPaths=autoRenew&updateMask.fieldPaths=updatedAt`;
       await fetch(patchUrl, {
@@ -103,7 +111,7 @@ async function handleCancelSubscription(req, res) {
           }
         })
       });
-      await setFirebaseCustomClaims(uid, { isPro: false });
+      await setFirebaseCustomClaims(uid, { isPro: false, proExpiry: 0 });
     }
     return res.status(200).json({ success: true, message: 'Débito automático y suscripción cancelados.' });
   } catch (err) {
@@ -113,11 +121,16 @@ async function handleCancelSubscription(req, res) {
 }
 
 export default async function handler(req, res) {
-  const url = req.url || '';
-  if (url.includes('exchange-rate')) return handleExchangeRate(req, res);
-  if (url.includes('create-paypal-subscription')) return createPaypalSubscription(req, res);
-  if (url.includes('create-stripe-subscription')) return createStripeSubscription(req, res);
-  if (url.includes('verify-payment')) return verifyPayment(req, res);
-  if (url.includes('cancel-subscription')) return handleCancelSubscription(req, res);
-  return subscriptionHandlerModule(req, res);
+  const pathname = (req.url || '').split('?')[0].replace(/\/+$/, '');
+  if (pathname === '/api/exchange-rate') return handleExchangeRate(req, res);
+  if (pathname === '/api/create-paypal-subscription') return createPaypalSubscription(req, res);
+  if (pathname === '/api/create-stripe-subscription') return createStripeSubscription(req, res);
+  if (pathname === '/api/verify-payment') return verifyPayment(req, res);
+  if (pathname === '/api/cancel-subscription') return handleCancelSubscription(req, res);
+  if (pathname === '/api/stripe-webhook') return handleStripeWebhook(req, res);
+  if (pathname === '/api/paypal-webhook') return handlePaypalWebhook(req, res);
+  if (pathname === '/api/create-subscription' || pathname === '/api/mercadopago-webhook') {
+    return subscriptionHandlerModule(req, res);
+  }
+  return res.status(404).json({ error: 'Ruta de suscripción no encontrada.' });
 }

@@ -146,7 +146,7 @@ export default async function handler(req, res) {
             return res.status(200).json({ stats, users });
         } catch (err) {
             console.error('Error fetching admin users list:', err);
-            return res.status(500).json({ error: 'Error al obtener la lista de usuarios', details: err.message });
+            return res.status(500).json({ error: 'Error al obtener la lista de usuarios' });
         }
     }
 
@@ -154,13 +154,17 @@ export default async function handler(req, res) {
     if (req.method === 'POST') {
         try {
             const { targetUid, action, days = 30 } = req.body || {};
-            if (!targetUid || !action) {
-                return res.status(400).json({ error: 'Faltan targetUid o action' });
+            if (!targetUid || typeof targetUid !== 'string' || targetUid.length > 128 || !action) {
+                return res.status(400).json({ error: 'Faltan targetUid o action válidos' });
             }
 
             if (action === 'grant_pro') {
-                const newExpiry = Date.now() + days * 24 * 60 * 60 * 1000;
-                await setFirebaseCustomClaims(targetUid, { isPro: true });
+                const parsedDays = Number(days);
+                if (!Number.isInteger(parsedDays) || parsedDays < 1 || parsedDays > 366) {
+                    return res.status(400).json({ error: 'Cantidad de días inválida (debe ser un entero entre 1 y 366)' });
+                }
+                const newExpiry = Date.now() + parsedDays * 24 * 60 * 60 * 1000;
+                await setFirebaseCustomClaims(targetUid, { isPro: true, proExpiry: newExpiry });
 
                 if (admin.apps.length) {
                     await admin.firestore().collection('users').doc(targetUid).collection('data').doc('subscriptionData').set({
@@ -172,11 +176,11 @@ export default async function handler(req, res) {
                     }, { merge: true });
                 }
 
-                return res.status(200).json({ success: true, message: `Acceso PRO activado por ${days} días`, expiry: newExpiry });
+                return res.status(200).json({ success: true, message: `Acceso PRO activado por ${parsedDays} días`, expiry: newExpiry });
             }
 
             if (action === 'revoke_pro') {
-                await setFirebaseCustomClaims(targetUid, { isPro: false });
+                await setFirebaseCustomClaims(targetUid, { isPro: false, proExpiry: 0 });
 
                 if (admin.apps.length) {
                     await admin.firestore().collection('users').doc(targetUid).collection('data').doc('subscriptionData').set({
@@ -193,7 +197,7 @@ export default async function handler(req, res) {
             return res.status(400).json({ error: 'Acción no reconocida' });
         } catch (err) {
             console.error('Error modifying user subscription:', err);
-            return res.status(500).json({ error: 'Error al modificar suscripción', details: err.message });
+            return res.status(500).json({ error: 'Error al modificar suscripción' });
         }
     }
 

@@ -22,7 +22,11 @@ export default async function handler(req, res) {
 
     try {
 
-        const { country = 'argentina' } = req.body;
+        const rawCountry = req.body?.country;
+        const ALLOWED_COUNTRIES = new Set(['argentina', 'chile', 'mexico', 'méxico', 'colombia', 'peru', 'perú', 'uruguay', 'paraguay', 'bolivia', 'ecuador', 'espana', 'españa', 'brasil', 'latam']);
+        const country = (typeof rawCountry === 'string' && ALLOWED_COUNTRIES.has(rawCountry.trim().toLowerCase()))
+            ? rawCountry.trim().toLowerCase()
+            : 'argentina';
         const apiKey = process.env.GEMINI_API_KEY;
         if (!apiKey) return res.status(500).json({ error: 'Falta la API Key de Gemini (Serverless)' });
 

@@ -5,7 +5,6 @@ const PROD_ORIGINS = [
   'https://asistentehs-b594e.firebaseapp.com',
   // Capacitor WebView (Android/iOS)
   'https://localhost',
-  'http://localhost',
   'capacitor://localhost',
 ];
 
@@ -55,7 +54,6 @@ export function setCorsHeaders(req, res) {
   if (!origin) {
     res.setHeader('Access-Control-Allow-Methods', 'OPTIONS,GET,POST,PUT,DELETE');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Admin-Key');
-    res.setHeader('Access-Control-Allow-Credentials', 'true');
     return true;
   }
 
@@ -63,7 +61,6 @@ export function setCorsHeaders(req, res) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Access-Control-Allow-Methods', 'OPTIONS,GET,POST,PUT,DELETE');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Admin-Key');
-    res.setHeader('Access-Control-Allow-Credentials', 'true');
     res.setHeader('Vary', 'Origin');
     return true;
   }

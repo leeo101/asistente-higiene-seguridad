@@ -227,6 +227,14 @@
             "destination": "/api/subscription-handler.js"
         },
         {
+            "source": "/api/stripe-webhook",
+            "destination": "/api/subscription-handler.js"
+        },
+        {
+            "source": "/api/paypal-webhook",
+            "destination": "/api/subscription-handler.js"
+        },
+        {
             "source": "/((?!api/).*)",
             "destination": "/index.html"
         }

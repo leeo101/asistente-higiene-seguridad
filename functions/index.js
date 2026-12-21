@@ -27,6 +27,42 @@ setGlobalOptions({
 });
 
 // ==========================================
+// PRO SUBSCRIPTION VALIDATION HELPER
+// ==========================================
+const CF_ADMIN_EMAILS = ['enzorodriguez31@gmail.com', 'admin@asistentehs.com'];
+const CF_PERMANENT_PRO_EMAILS = ['arielalaniz9@gmail.com'];
+
+async function isProUser(decodedToken) {
+    if (!decodedToken || !decodedToken.uid) return false;
+    const email = (decodedToken.email || '').toLowerCase().trim();
+    if (
+        decodedToken.isAdmin === true ||
+        (decodedToken.email_verified === true && (CF_ADMIN_EMAILS.includes(email) || CF_PERMANENT_PRO_EMAILS.includes(email)))
+    ) {
+        return true;
+    }
+    if (decodedToken.isPro === true) {
+        const proExpiry = Number(decodedToken.proExpiry || 0);
+        if (!proExpiry || proExpiry > Date.now()) return true;
+    }
+    try {
+        const subDoc = await admin.firestore()
+            .collection('users').doc(decodedToken.uid)
+            .collection('data').doc('subscriptionData').get();
+        if (subDoc.exists) {
+            const data = subDoc.data() || {};
+            const expiry = Number(data.expiry || 0);
+            if (data.status === 'active' && (!expiry || expiry > Date.now())) {
+                return true;
+            }
+        }
+    } catch (err) {
+        logger.warn('isProUser Firestore fallback error:', err.message);
+    }
+    return false;
+}
+
+// ==========================================
 // RATE LIMITER FOR CLOUD FUNCTIONS
 // ==========================================
 const userRateLimits = new Map();
@@ -124,7 +160,10 @@ exports.analyzeImage = onRequest({ timeoutSeconds: 300, memory: "1GiB" }, (req, 
             } catch (e) {
                 return res.status(401).json({ error: 'Token inválido' });
             }
-            // 🛡️ Rate limit por usuario para evitar consumo abusivo de la API de Gemini
+            // 🛡️ Exigir suscripción PRO + Rate limit por usuario
+            if (!(await isProUser(decodedToken))) {
+                return res.status(403).json({ error: 'Se requiere suscripción PRO.' });
+            }
             const uid = decodedToken.uid;
             if (!checkRateLimit(uid)) {
                 return res.status(429).json({ error: 'Límite de 10 consultas por minuto alcanzado. Esperá un momento.' });
@@ -228,6 +267,9 @@ exports.predictAccidents = onRequest((req, res) => {
                 return res.status(401).json({ error: 'Token inválido' });
             }
 
+            if (!(await isProUser(decodedToken))) {
+                return res.status(403).json({ error: 'Se requiere suscripción PRO.' });
+            }
             // 🛡️ Rate limit por usuario
             if (!checkRateLimit(decodedToken.uid)) {
                 return res.status(429).json({ error: 'Límite de 10 consultas por minuto alcanzado. Esperá un momento.' });
@@ -306,6 +348,9 @@ exports.emergencyChat = onRequest((req, res) => {
                 return res.status(401).json({ error: 'Token inválido' });
             }
 
+            if (!(await isProUser(decodedToken))) {
+                return res.status(403).json({ error: 'Se requiere suscripción PRO.' });
+            }
             // 🛡️ Rate limit por usuario
             if (!checkRateLimit(decodedToken.uid)) {
                 return res.status(429).json({ error: 'Límite de consultas alcanzado. Por favor aguardá un minuto.' });
@@ -380,6 +425,9 @@ exports.visionAts = onRequest((req, res) => {
                 return res.status(401).json({ error: 'Token inválido' });
             }
 
+            if (!(await isProUser(decodedToken))) {
+                return res.status(403).json({ error: 'Se requiere suscripción PRO.' });
+            }
             // RATE LIMIT: max 10 calls per minute per user
             if (!checkRateLimit(decodedToken.uid)) {
                 return res.status(429).json({ error: 'Demasiadas solicitudes. Esperá un minuto antes de reintentar.' });
@@ -891,6 +939,9 @@ exports.analyzeGeneralRisks = onRequest({ timeoutSeconds: 300, memory: "1GiB" },
                 return res.status(401).json({ error: 'Token inválido' });
             }
 
+            if (!(await isProUser(decodedToken))) {
+                return res.status(403).json({ error: 'Se requiere suscripción PRO.' });
+            }
             // RATE LIMIT: max 10 calls per minute per user
             if (!checkRateLimit(decodedToken.uid)) {
                 return res.status(429).json({ error: 'Demasiadas solicitudes. Esperá un minuto antes de reintentar.' });
@@ -965,6 +1016,9 @@ exports.analyzeExtinguisher = onRequest({ timeoutSeconds: 300, memory: "1GiB" },
                 return res.status(401).json({ error: 'Token inválido' });
             }
 
+            if (!(await isProUser(decodedToken))) {
+                return res.status(403).json({ error: 'Se requiere suscripción PRO.' });
+            }
             // RATE LIMIT: max 10 calls per minute per user
             if (!checkRateLimit(decodedToken.uid)) {
                 return res.status(429).json({ error: 'Demasiadas solicitudes. Esperá un minuto antes de reintentar.' });
@@ -1071,6 +1125,10 @@ exports.generatePdf = onRequest({
             decodedToken = await admin.auth().verifyIdToken(idToken);
         } catch (e) {
             return res.status(401).json({ error: 'Token inválido o expirado' });
+        }
+
+        if (!(await isProUser(decodedToken))) {
+            return res.status(403).json({ error: 'Se requiere suscripción PRO para exportar PDF.' });
         }
 
         // SECURITY: Rate limit per user

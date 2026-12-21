@@ -33,8 +33,9 @@ async function run() {
             const expiry = new Date();
             expiry.setMonth(expiry.getMonth() + 1);
 
-            await auth.setCustomUserClaims(uid, { isPro: true });
-            console.log(`Custom claims set: { isPro: true }`);
+            const existingClaims = userRecord.customClaims || {};
+            await auth.setCustomUserClaims(uid, { ...existingClaims, isPro: true, proExpiry: expiry.getTime() });
+            console.log(`Custom claims merged with { isPro: true, proExpiry: ${expiry.getTime()} }`);
 
             const subData = {
                 status: 'active',

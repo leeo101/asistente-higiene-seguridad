@@ -172,6 +172,64 @@ export async function verifyToken(req, res) {
     return { ...decodedToken, uid }; // normalize uid
 }
 
+const AI_DAILY_QUOTA = 200; // Tope diario persistente por usuario PRO para proteger costos de Gemini
+
+async function enforceDailyAiQuota(uid) {
+    try {
+        const rawKey = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
+        if (!rawKey) return { allowed: true };
+        let cleanedKey = rawKey;
+        if (cleanedKey.startsWith("'") && cleanedKey.endsWith("'")) {
+            cleanedKey = cleanedKey.slice(1, -1);
+        }
+        const projectId = JSON.parse(cleanedKey).project_id;
+        if (!projectId) return { allowed: true };
+
+        const accessToken = await getGoogleAccessToken();
+        const dayKey = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        const safeDocId = `ai_${String(uid).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 80)}_${dayKey}`;
+        const docName = `projects/${projectId}/databases/(default)/documents/rate_limits/${safeDocId}`;
+
+        // Incremento atómico vía Firestore REST :commit
+        const commitRes = await fetch(
+            `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents:commit`,
+            {
+                method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${accessToken}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    writes: [
+                        {
+                            transform: {
+                                document: docName,
+                                fieldTransforms: [
+                                    { fieldPath: 'count', increment: { integerValue: '1' } },
+                                    { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' }
+                                ]
+                            }
+                        }
+                    ]
+                })
+            }
+        );
+
+        if (!commitRes.ok) return { allowed: true };
+        const commitData = await commitRes.json();
+        const newCount = Number(
+            commitData?.writeResults?.[0]?.transformResults?.[0]?.integerValue || 0
+        );
+        if (newCount > AI_DAILY_QUOTA) {
+            return { allowed: false, count: newCount };
+        }
+        return { allowed: true, count: newCount };
+    } catch (err) {
+        console.warn('[RATE LIMIT] Daily quota check warning:', err.message);
+        return { allowed: true };
+    }
+}
+
 /**
  * Verifica el JWT de Firebase Y valida que el usuario tenga suscripción PRO activa
  * (por custom claim, whitelist admin/PRO permanente o consulta directa a Firestore como fallback).
@@ -189,49 +247,67 @@ export async function verifyProToken(req, res) {
         return user;
     }
 
+    let isProVerified = false;
+
     // 2. Custom Claim isPro vigente en el token JWT
     if (user.isPro === true) {
         const proExpiry = Number(user.proExpiry || 0);
         if (!proExpiry || proExpiry > Date.now()) {
-            return user;
+            isProVerified = true;
         }
     }
 
     // 3. Fallback contra Firestore REST (por si el usuario acaba de pagar y aún no refrescó su JWT)
-    try {
-        const rawKey = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
-        if (rawKey) {
-            let cleanedKey = rawKey;
-            if (cleanedKey.startsWith("'") && cleanedKey.endsWith("'")) {
-                cleanedKey = cleanedKey.slice(1, -1);
-            }
-            const serviceAccount = JSON.parse(cleanedKey);
-            const projectId = serviceAccount.project_id || 'asistentehs-b594e';
-            const accessToken = await getGoogleAccessToken();
+    if (!isProVerified) {
+        try {
+            const rawKey = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
+            if (rawKey) {
+                let cleanedKey = rawKey;
+                if (cleanedKey.startsWith("'") && cleanedKey.endsWith("'")) {
+                    cleanedKey = cleanedKey.slice(1, -1);
+                }
+                const serviceAccount = JSON.parse(cleanedKey);
+                const projectId = serviceAccount.project_id || 'asistentehs-b594e';
+                const accessToken = await getGoogleAccessToken();
 
-            const fsUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/users/${encodeURIComponent(user.uid)}/data/subscriptionData`;
-            const fsRes = await fetch(fsUrl, {
-                headers: { Authorization: `Bearer ${accessToken}` }
-            });
+                const fsUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/users/${encodeURIComponent(user.uid)}/data/subscriptionData`;
+                const fsRes = await fetch(fsUrl, {
+                    headers: { Authorization: `Bearer ${accessToken}` }
+                });
 
-            if (fsRes.ok) {
-                const doc = await fsRes.json();
-                const fields = doc?.fields || {};
-                const status = fields.status?.stringValue;
-                const expiryStr = fields.expiry?.integerValue || fields.expiry?.stringValue || '0';
-                const expiryMs = parseInt(String(expiryStr), 10) || 0;
+                if (fsRes.ok) {
+                    const doc = await fsRes.json();
+                    const fields = doc?.fields || {};
+                    const status = fields.status?.stringValue;
+                    const expiryStr = fields.expiry?.integerValue || fields.expiry?.stringValue || '0';
+                    const expiryMs = parseInt(String(expiryStr), 10) || 0;
 
-                if (status === 'active' && (!expiryMs || expiryMs > Date.now())) {
-                    // Sincronizar claim en segundo plano para futuras requests sin consulta a Firestore
-                    setFirebaseCustomClaims(user.uid, { isPro: true, ...(expiryMs ? { proExpiry: expiryMs } : {}) }).catch(() => {});
-                    return user;
+                    if (status === 'active' && (!expiryMs || expiryMs > Date.now())) {
+                        // Sincronizar claim en segundo plano para futuras requests sin consulta a Firestore
+                        setFirebaseCustomClaims(user.uid, { isPro: true, ...(expiryMs ? { proExpiry: expiryMs } : {}) }).catch(() => {});
+                        isProVerified = true;
+                    }
                 }
             }
+        } catch (err) {
+            console.warn('[AUTH] Error en fallback Firestore para verificar PRO:', err.message);
         }
-    } catch (err) {
-        console.warn('[AUTH] Error en fallback Firestore para verificar PRO:', err.message);
     }
 
-    res.status(403).json({ error: 'Se requiere suscripción PRO (Forbidden)' });
-    return null;
+    if (!isProVerified) {
+        res.status(403).json({ error: 'Se requiere suscripción PRO (Forbidden)' });
+        return null;
+    }
+
+    // 4. Cuota diaria persistente en Firestore (resiste cold starts de Vercel)
+    const quota = await enforceDailyAiQuota(user.uid);
+    if (!quota.allowed) {
+        console.warn(`[RATE LIMIT] User ${user.uid} exceeded daily AI quota (${quota.count}/${AI_DAILY_QUOTA}).`);
+        res.status(429).json({
+            error: `Alcanzaste el límite diario de ${AI_DAILY_QUOTA} consultas de IA. Se reinicia a las 00:00 UTC.`
+        });
+        return null;
+    }
+
+    return user;
 }

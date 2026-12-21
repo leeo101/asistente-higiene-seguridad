@@ -25,7 +25,10 @@ export default async function handler(req, res) {
         }
 
         const { image } = body || {};
-        if (!image) return res.status(400).json({ error: 'No se envió imagen' });
+        if (!image || typeof image !== 'string') return res.status(400).json({ error: 'No se envió imagen' });
+        if (image.length > 5_600_000) {
+            return res.status(413).json({ error: 'El archivo supera el tamaño máximo permitido (4 MB).' });
+        }
 
         const apiKey = process.env.GEMINI_API_KEY;
         if (!apiKey) return res.status(500).json({ error: 'Falta la API Key de Gemini en el backend' });
@@ -36,7 +39,9 @@ export default async function handler(req, res) {
         if (!base64Data || base64Data.length < 10) {
             return res.status(400).json({ error: 'La imagen enviada no es válida o está vacía.' });
         }
-        const mimeType = image.includes(';') ? image.split(';')[0].split(':')[1] : 'image/jpeg';
+        const rawMime = image.includes(';') ? image.split(';')[0].split(':')[1] : 'image/jpeg';
+        const ALLOWED_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']);
+        const mimeType = ALLOWED_MIMES.has(rawMime) ? rawMime : 'image/jpeg';
 
         const prompt = `Analiza este documento laboral o de identidad (puede ser DNI, Certificado de cobertura ART, Seguro de Vida, Constancia AFIP/ARCA, etc.). Extrae la siguiente información y devuélvela estrictamente estructurada.`;
 

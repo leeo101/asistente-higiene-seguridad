@@ -25,7 +25,10 @@ export default async function handler(req, res) {
         }
 
         const { imageBase64 } = body || {};
-        if (!imageBase64) return res.status(400).json({ error: 'No se envió imagen' });
+        if (!imageBase64 || typeof imageBase64 !== 'string') return res.status(400).json({ error: 'No se envió imagen' });
+        if (imageBase64.length > 5_600_000) {
+            return res.status(413).json({ error: 'La imagen supera el tamaño máximo permitido (4 MB).' });
+        }
 
         const apiKey = process.env.GEMINI_API_KEY;
         if (!apiKey) return res.status(500).json({ error: 'Falta API Key de Gemini' });
@@ -33,7 +36,9 @@ export default async function handler(req, res) {
         const genAI = new GoogleGenerativeAI(apiKey);
 
         const base64Data = imageBase64.includes(',') ? imageBase64.split(',')[1] : imageBase64;
-        const mimeType = imageBase64.includes(';') ? imageBase64.split(';')[0].split(':')[1] : 'image/jpeg';
+        const rawMime = imageBase64.includes(';') ? imageBase64.split(';')[0].split(':')[1] : 'image/jpeg';
+        const ALLOWED_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+        const mimeType = ALLOWED_MIMES.has(rawMime) ? rawMime : 'image/jpeg';
 
         const imagePart = {
             inlineData: {

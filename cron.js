@@ -280,13 +280,19 @@ export const initCronJobs = () => {
                 }
 
                 if (alerts.length > 0) {
+                    const escapeHtml = (str) => String(str || '')
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;')
+                        .replace(/"/g, '&quot;')
+                        .replace(/'/g, '&#39;');
                     let html = `
                         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;">
                             <div style="background-color: #ef4444; color: #ffffff; padding: 20px; text-align: center;">
                                 <h2 style="margin: 0;">⚠️ Tienes ${alerts.length} alertas de vencimiento</h2>
                             </div>
                             <div style="padding: 20px;">
-                                <p>Hola ${userData.name || 'Usuario'},</p>
+                                <p>Hola ${escapeHtml(userData.name || 'Usuario')},</p>
                                 <p>El sistema ha detectado los siguientes elementos próximos a vencer o ya vencidos:</p>
                                 <table style="width: 100%; border-collapse: collapse; margin-top: 15px;">
                                     <thead>
@@ -303,8 +309,8 @@ export const initCronJobs = () => {
                         const stateText = a.isExpired ? `<span style="color:#ef4444; font-weight:bold;">Vencido hace ${Math.abs(a.daysLeft)} días</span>` : `<span style="color:#f59e0b; font-weight:bold;">Vence en ${a.daysLeft} días</span>`;
                         html += `
                             <tr style="border-bottom: 1px solid #e2e8f0;">
-                                <td style="padding: 10px;"><strong>${a.type}</strong></td>
-                                <td style="padding: 10px;">${a.label}</td>
+                                <td style="padding: 10px;"><strong>${escapeHtml(a.type)}</strong></td>
+                                <td style="padding: 10px;">${escapeHtml(a.label)}</td>
                                 <td style="padding: 10px;">${stateText}</td>
                             </tr>
                         `;

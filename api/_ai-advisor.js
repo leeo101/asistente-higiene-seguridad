@@ -30,7 +30,11 @@ export default async function handler(req, res) {
             }
         }
 
-        const { taskDescription, contextData, country = 'argentina' } = body || {};
+        const { taskDescription, contextData, country: rawCountry = 'argentina' } = body || {};
+        const ALLOWED_COUNTRIES = new Set(['argentina', 'chile', 'mexico', 'méxico', 'colombia', 'peru', 'perú', 'uruguay', 'paraguay', 'bolivia', 'ecuador', 'espana', 'españa', 'brasil', 'latam']);
+        const country = (typeof rawCountry === 'string' && ALLOWED_COUNTRIES.has(rawCountry.trim().toLowerCase()))
+            ? rawCountry.trim().toLowerCase()
+            : 'argentina';
 
         if (!taskDescription || typeof taskDescription !== 'string' || !taskDescription.trim()) {
             return res.status(400).json({ error: 'Falta la descripción de la tarea' });

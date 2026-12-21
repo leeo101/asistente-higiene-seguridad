@@ -2,6 +2,7 @@ import forgotPassword from './_forgot-password.js';
 import sendPasswordChangedEmail from './_send-password-changed-email.js';
 import welcomeEmail from './_welcome-email.js';
 import adminUsers from './_admin-users.js';
+import { cancelGatewaySubscriptionForUid } from './subscription-handler.js';
 import { setCorsHeaders, verifyToken } from './_verifyToken.js';
 import admin from 'firebase-admin';
 import crypto from 'crypto';
@@ -38,6 +39,12 @@ async function handleDeleteAccount(req, res) {
 
   const uid = user.uid;
   try {
+    // Cancelar suscripción activa en la pasarela antes de borrar los datos y el usuario
+    try {
+      await cancelGatewaySubscriptionForUid(uid);
+    } catch (subErr) {
+      console.warn(`[DELETE ACCOUNT] Subscription cancel warning for ${uid}:`, subErr.message);
+    }
     try {
       const db = admin.firestore();
       await db.recursiveDelete(db.collection('users').doc(uid));

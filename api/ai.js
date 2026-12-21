@@ -14,22 +14,27 @@ import emergencyChat from './_emergency-chat.js';
 import predictAccidents from './_predict-accidents.js';
 import visionAts from './_vision-ats.js';
 
-export default async function handler(req, res) {
-  const url = req.url || '';
-  if (url.includes('ai-ats-generator')) return aiAtsGenerator(req, res);
-  if (url.includes('ai-chat')) return aiChat(req, res);
-  if (url.includes('ai-legal-summary')) return aiLegalSummary(req, res);
-  if (url.includes('ai-report-conclusion')) return aiReportConclusion(req, res);
-  if (url.includes('ai-stopcard')) return aiStopcard(req, res);
-  if (url.includes('analyze-contractor-doc')) return analyzeContractorDoc(req, res);
-  if (url.includes('analyze-extinguisher')) return analyzeExtinguisher(req, res);
-  if (url.includes('analyze-general-risks')) return analyzeGeneralRisks(req, res);
-  if (url.includes('analyze-training-sheet')) return analyzeTrainingSheet(req, res);
-  if (url.includes('analyze-image')) return analyzeImage(req, res);
-  if (url.includes('daily-insight')) return dailyInsight(req, res);
-  if (url.includes('emergency-chat')) return emergencyChat(req, res);
-  if (url.includes('predict-accidents')) return predictAccidents(req, res);
-  if (url.includes('vision-ats')) return visionAts(req, res);
+const AI_ROUTES = {
+  '/api/ai-advisor': aiAdvisor,
+  '/api/ai-ats-generator': aiAtsGenerator,
+  '/api/ai-chat': aiChat,
+  '/api/ai-legal-summary': aiLegalSummary,
+  '/api/ai-report-conclusion': aiReportConclusion,
+  '/api/ai-stopcard': aiStopcard,
+  '/api/analyze-contractor-doc': analyzeContractorDoc,
+  '/api/analyze-extinguisher': analyzeExtinguisher,
+  '/api/analyze-general-risks': analyzeGeneralRisks,
+  '/api/analyze-training-sheet': analyzeTrainingSheet,
+  '/api/analyze-image': analyzeImage,
+  '/api/daily-insight': dailyInsight,
+  '/api/emergency-chat': emergencyChat,
+  '/api/predict-accidents': predictAccidents,
+  '/api/vision-ats': visionAts
+};
 
-  return aiAdvisor(req, res);
+export default async function handler(req, res) {
+  const pathname = (req.url || '').split('?')[0].replace(/\/+$/, '');
+  const routeHandler = AI_ROUTES[pathname];
+  if (routeHandler) return routeHandler(req, res);
+  return res.status(404).json({ error: 'Ruta de IA no encontrada.' });
 }
