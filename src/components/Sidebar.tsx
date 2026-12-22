@@ -152,7 +152,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps): React.ReactE
         {/* ── HEADER ── */}
         <div className="px-4 py-3.5 shrink-0 border-b border-[var(--color-border)] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <img src="/logo.png?v=3" alt="Logo" className="h-7 w-auto object-contain shrink-0" />
+            <img src="/logo.png?v=4" alt="Logo" className="h-7 w-auto object-contain shrink-0" />
             <span className="text-sm font-bold text-[var(--color-text)] tracking-tight truncate">
               {t('app.short_name')}
             </span>

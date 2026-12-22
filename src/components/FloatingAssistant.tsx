@@ -452,7 +452,7 @@ export default function FloatingAssistant() {
             <div className="flex items-center justify-between pb-3 mb-3 border-b border-[var(--color-border)]">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-9 h-9 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] flex items-center justify-center shrink-0 p-1">
-                  <img src="/logo-short.png?v=3" alt="HYS" className="w-full h-full object-contain" />
+                  <img src="/logo-short.png?v=4" alt="HYS" className="w-full h-full object-contain" />
                 </div>
                 <div className="min-w-0">
                   <h4 className="m-0 text-sm font-bold text-[var(--color-text)] truncate">Asistente Técnico HYS</h4>
@@ -551,7 +551,7 @@ export default function FloatingAssistant() {
                           {isPro ? 'MIEMBRO PRO' : 'PLAN BÁSICO'}
                         </div>
                       </div>
-                      <img src="/logo-short.png?v=3" alt="HYS" className="h-5 object-contain" />
+                      <img src="/logo-short.png?v=4" alt="HYS" className="h-5 object-contain" />
                     </div>
 
                     <div className="flex gap-3 items-center mb-4">
@@ -825,7 +825,7 @@ export default function FloatingAssistant() {
             <X size={20} strokeWidth={2.5} />
           ) : (
             <>
-              <img src="/logo-short.png?v=3" alt="HYS" className="w-7 h-5 object-contain shrink-0" />
+              <img src="/logo-short.png?v=4" alt="HYS" className="w-7 h-5 object-contain shrink-0" />
               <span className="font-mono text-[11px] font-bold uppercase tracking-wider leading-none">
                 Asistente
               </span>

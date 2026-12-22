@@ -26,7 +26,7 @@ export default function LoadingScreen() {
     <div className="loading-screen">
       <div className="loading-glow"></div>
       <img
-        src="/logo.png"
+        src="/logo.png?v=4"
         alt="Cargando Asistente HYS..."
         className="loading-logo"
       />

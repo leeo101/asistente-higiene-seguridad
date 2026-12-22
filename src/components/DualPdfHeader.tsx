@@ -120,7 +120,7 @@ export default function DualPdfHeader({
     }
   }
 
-  const pageLogoSrc = finalConsultantLogo || `${baseUrl}/logo.png?v=3`;
+  const pageLogoSrc = finalConsultantLogo || `${baseUrl}/logo.png?v=4`;
   const badgeClass = BADGE_COLORS[normBadgeColor] || BADGE_COLORS.blue;
 
   return (

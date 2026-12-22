@@ -112,7 +112,7 @@ export default function MarketingLanding({ onStart, onLogin }: MarketingLandingP
             aria-label="Asistente HYS - Inicio"
           >
             <img
-              src="/logo-nav.png"
+              src="/logo-nav.png?v=4"
               alt="Asistente HYS"
               width={96}
               height={34}
