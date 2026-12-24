@@ -20,8 +20,9 @@ import { usePaywall } from '../hooks/usePaywall';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import { getHotWorkLocalTodayIso, evaluateHotWorkCompliance } from '../utils/hotWorkHelpers';
 import { printElementAsDocument } from '../utils/pdfHelper';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
 import AnimatedPage from '../components/AnimatedPage';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import SignatureCanvas from '../components/SignatureCanvas';
 import PdfSignatures from '../components/PdfSignatures';
 import HotWorkPdf from '../components/HotWorkPdf';
@@ -43,9 +44,9 @@ const PPE_ITEMS: { key: keyof HotWorkPermitData['ppe']; label: string }[] = [
 ];
 
 const inputClass =
-  'w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none font-semibold text-sm text-slate-900 dark:text-white';
+  'w-full px-3 py-2 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] focus:border-[#F59E0B] outline-none font-medium text-xs text-[var(--color-text)] transition-colors';
 const labelClass =
-  'block text-xs font-extrabold mb-1.5 text-slate-700 dark:text-slate-300 uppercase tracking-wider';
+  'block text-[11px] font-bold mb-1.5 text-[var(--color-text-muted)] uppercase tracking-wider';
 
 export default function HotWorkPermitForm(): React.ReactElement | null {
   const navigate = useNavigate();
@@ -56,6 +57,7 @@ export default function HotWorkPermitForm(): React.ReactElement | null {
 
   const editData = (location.state as any)?.editData as HotWorkPermitData | undefined;
   const isEdit = Boolean(editData?.id);
+  useDocumentTitle(isEdit ? 'Editar Permiso en Caliente' : 'Nuevo Permiso en Caliente (NFPA 51B)');
 
   const [permitNumber] = useState(editData?.permitNumber || `HOT-${Date.now().toString().slice(-6)}`);
   const [date, setDate] = useState(editData?.date || getHotWorkLocalTodayIso());
@@ -278,75 +280,43 @@ export default function HotWorkPermitForm(): React.ReactElement | null {
 
   return (
     <AnimatedPage>
-      <div className="container pb-[6rem] min-h-[100vh] flex flex-col pt-4">
-        <PremiumHeader
-          title="Trabajo en Caliente"
-          subtitle="Prevención de incendios, corte y soldadura • NFPA 51B & Dec. 351/79 Cap. 18"
-          icon={<Flame size={36} color="#ffffff" />}
-          logoSrc="/logos/trabajo-en-caliente.png"
+      <div className="container max-w-6xl mx-auto px-4 sm:px-6 pb-20 space-y-5">
+        <ModuleHeader
+          title={isEdit ? `Editar Permiso en Caliente (${permitNumber})` : `Nuevo Permiso en Caliente (${permitNumber})`}
+          subtitle="Radio de 11 m, explosímetro 0% LEL, extintor y vigía · NFPA 51B y Dec. 351/79 Cap. 18"
+          onBack={() => navigate('/hot-work')}
         />
 
-        {/* Tarjeta Principal Estilo Aptitudes Médicas */}
         <form
           onSubmit={handleSave}
-          className="glass-card p-5 sm:p-8 mt-6 rounded-3xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl space-y-6"
+          className="p-5 sm:p-6 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] space-y-6"
         >
-          {/* Header interno */}
-          <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-700 flex-wrap gap-3">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => navigate('/hot-work')}
-                style={{ padding: 0, minHeight: 'unset' }}
-                className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer flex items-center justify-center shrink-0"
-                title="Volver al Historial"
-              >
-                <ArrowLeft size={20} />
-              </button>
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold shrink-0">
-                <FileText size={22} />
-              </div>
-              <div>
-                <h2 className="m-0 text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
-                  {isEdit ? `Editar Permiso ${permitNumber}` : `Nuevo Permiso en Caliente (${permitNumber})`}
-                </h2>
-                <p className="m-0 text-xs text-slate-500 dark:text-slate-400 font-medium">
-                  Verificación de radio de 11 m, explosímetro 0% LEL, extintor y vigía post-tarea
-                </p>
-              </div>
-            </div>
-
-            <span className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-black text-slate-700 dark:text-slate-200 font-mono">
-              {permitNumber}
-            </span>
-          </div>
-
-          {/* Banner de Auditoría NFPA 51B en Vivo (Estilo Aptitudes Médicas) */}
+          {/* Banner de Auditoría NFPA 51B en Vivo */}
           {!liveCompliance.atmosphereSafe || liveCompliance.needsCapa ? (
-            <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/60 space-y-2">
+            <div className="p-4 rounded-lg bg-[#DC2626]/10 border border-[#DC2626]/30 space-y-2">
               <div className="flex items-center justify-between flex-wrap gap-2">
-                <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300 font-extrabold text-xs uppercase tracking-wider">
-                  <AlertOctagon size={16} /> Auditoría Regulatoria NFPA 51B / Dec. 351/79
+                <div className="flex items-center gap-2 text-[#DC2626] font-bold text-xs uppercase tracking-wider">
+                  <AlertOctagon size={15} /> Auditoría Regulatoria NFPA 51B / Dec. 351/79
                 </div>
-                <span className="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black uppercase">
+                <span className="px-2.5 py-0.5 rounded-md bg-[#DC2626] text-white font-mono text-[10px] font-bold uppercase">
                   {!liveCompliance.atmosphereSafe ? 'PELIGRO EXPLOSIÓN' : 'CONTROLES PENDIENTES'}
                 </span>
               </div>
-              <ul className="m-0 pl-4 space-y-1 text-xs text-amber-900 dark:text-amber-200 font-semibold list-disc">
+              <ul className="m-0 pl-4 space-y-1 text-xs text-[var(--color-text)] font-medium list-disc">
                 {liveCompliance.reasons.map((reason, idx) => (
                   <li key={idx}>{reason}</li>
                 ))}
               </ul>
             </div>
           ) : (
-            <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-300 dark:border-emerald-700/50 flex items-center justify-between flex-wrap gap-2 text-xs text-emerald-800 dark:text-emerald-300 font-bold">
+            <div className="p-3.5 rounded-lg bg-[#16A34A]/10 border border-[#16A34A]/30 flex items-center justify-between flex-wrap gap-2 text-xs text-[var(--color-text)] font-semibold">
               <div className="flex items-center gap-2.5">
-                <CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <CheckCircle2 size={16} className="text-[#16A34A] shrink-0" />
                 <span>
-                  Condiciones conformes a NFPA 51B y Dec. 351/79 Cap. 18 ({completedChecks}/{totalChecks} controles verificados, guardia post-tarea de {fireWatchPostCheckTime} min).
+                  Condiciones conformes a NFPA 51B y Dec. 351/79 Cap. 18 (<span className="font-mono">{completedChecks}/{totalChecks}</span> controles verificados, guardia post-tarea de <span className="font-mono">{fireWatchPostCheckTime} min</span>).
                 </span>
               </div>
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black uppercase">
+              <span className="px-2.5 py-0.5 rounded-md bg-[#16A34A] text-white font-mono text-[10px] font-bold uppercase">
                 APTO HABILITAR
               </span>
             </div>
@@ -515,20 +485,19 @@ export default function HotWorkPermitForm(): React.ReactElement | null {
           </div>
 
           {/* Bloque 2: Control de Atmósfera / Explosímetro */}
-          <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 space-y-4">
+          <div className="p-5 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)] space-y-4">
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <span className="text-xs font-black text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-2">
-                <Activity size={16} className="text-amber-600" />
+              <span className="text-xs font-bold text-[var(--color-text)] uppercase tracking-wider flex items-center gap-2">
+                <Activity size={15} className="text-[#F59E0B]" />
                 Medición de Atmósfera / Explosímetro (0% LEL Obligatorio)
               </span>
               <button
                 type="button"
                 onClick={() => setGasRequired((v) => !v)}
-                style={{ padding: '6px 12px', minHeight: 'unset' }}
-                className={`rounded-xl border text-xs font-extrabold cursor-pointer transition-all ${
+                className={`px-3.5 py-1.5 rounded-md border text-xs font-bold cursor-pointer transition-colors ${
                   gasRequired
-                    ? 'bg-amber-500 text-slate-950 border-amber-500'
-                    : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-700'
+                    ? 'bg-[#F59E0B] text-[#0B0D10] border-[#F59E0B]'
+                    : 'bg-[var(--color-surface)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:text-[var(--color-text)]'
                 }`}
               >
                 {gasRequired ? '✓ Control LEL Activo' : '+ Activar Control de Gases'}
@@ -538,44 +507,40 @@ export default function HotWorkPermitForm(): React.ReactElement | null {
             {gasRequired && (
               <div className="space-y-4">
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                  <div className={`p-3 rounded-xl border-2 ${lelPercent === 0 ? 'border-emerald-400 bg-emerald-50/70' : 'border-rose-500 bg-rose-50'}`}>
-                    <label className="block text-[11px] font-black text-slate-700 uppercase mb-1">LEL (% · Exige 0%)</label>
+                  <div className={`p-3 rounded-md border-2 ${lelPercent === 0 ? 'border-[#16A34A]/50 bg-[#16A34A]/10' : 'border-[#DC2626] bg-[#DC2626]/10'}`}>
+                    <label className="block text-[10px] font-bold text-[var(--color-text-muted)] uppercase mb-1">LEL (% · Exige 0%)</label>
                     <input
                       type="number"
                       step="0.1"
-                      className="w-full p-2 rounded-lg bg-white border border-slate-300 font-black text-base text-slate-900 outline-none"
-                      style={{ marginBottom: 0 }}
+                      className="w-full px-2.5 py-1.5 rounded-md bg-[var(--color-surface)] border border-[var(--color-border)] font-mono font-bold text-sm text-[var(--color-text)] outline-none"
                       value={lelPercent}
                       onChange={(e) => setLelPercent(parseFloat(e.target.value) || 0)}
                     />
                   </div>
-                  <div className={`p-3 rounded-xl border-2 ${oxygenPercent >= 19.5 && oxygenPercent <= 23.5 ? 'border-emerald-400 bg-emerald-50/70' : 'border-rose-500 bg-rose-50'}`}>
-                    <label className="block text-[11px] font-black text-slate-700 uppercase mb-1">O₂ (% · 19.5–23.5)</label>
+                  <div className={`p-3 rounded-md border-2 ${oxygenPercent >= 19.5 && oxygenPercent <= 23.5 ? 'border-[#16A34A]/50 bg-[#16A34A]/10' : 'border-[#DC2626] bg-[#DC2626]/10'}`}>
+                    <label className="block text-[10px] font-bold text-[var(--color-text-muted)] uppercase mb-1">O₂ (% · 19.5–23.5)</label>
                     <input
                       type="number"
                       step="0.1"
-                      className="w-full p-2 rounded-lg bg-white border border-slate-300 font-black text-base text-slate-900 outline-none"
-                      style={{ marginBottom: 0 }}
+                      className="w-full px-2.5 py-1.5 rounded-md bg-[var(--color-surface)] border border-[var(--color-border)] font-mono font-bold text-sm text-[var(--color-text)] outline-none"
                       value={oxygenPercent}
                       onChange={(e) => setOxygenPercent(parseFloat(e.target.value) || 0)}
                     />
                   </div>
-                  <div className={`p-3 rounded-xl border-2 ${coPpm < 25 ? 'border-emerald-400 bg-emerald-50/70' : 'border-rose-500 bg-rose-50'}`}>
-                    <label className="block text-[11px] font-black text-slate-700 uppercase mb-1">CO (ppm · &lt; 25)</label>
+                  <div className={`p-3 rounded-md border-2 ${coPpm < 25 ? 'border-[#16A34A]/50 bg-[#16A34A]/10' : 'border-[#DC2626] bg-[#DC2626]/10'}`}>
+                    <label className="block text-[10px] font-bold text-[var(--color-text-muted)] uppercase mb-1">CO (ppm · &lt; 25)</label>
                     <input
                       type="number"
-                      className="w-full p-2 rounded-lg bg-white border border-slate-300 font-black text-base text-slate-900 outline-none"
-                      style={{ marginBottom: 0 }}
+                      className="w-full px-2.5 py-1.5 rounded-md bg-[var(--color-surface)] border border-[var(--color-border)] font-mono font-bold text-sm text-[var(--color-text)] outline-none"
                       value={coPpm}
                       onChange={(e) => setCoPpm(parseFloat(e.target.value) || 0)}
                     />
                   </div>
-                  <div className={`p-3 rounded-xl border-2 ${h2sPpm < 10 ? 'border-emerald-400 bg-emerald-50/70' : 'border-rose-500 bg-rose-50'}`}>
-                    <label className="block text-[11px] font-black text-slate-700 uppercase mb-1">H₂S (ppm · &lt; 10)</label>
+                  <div className={`p-3 rounded-md border-2 ${h2sPpm < 10 ? 'border-[#16A34A]/50 bg-[#16A34A]/10' : 'border-[#DC2626] bg-[#DC2626]/10'}`}>
+                    <label className="block text-[10px] font-bold text-[var(--color-text-muted)] uppercase mb-1">H₂S (ppm · &lt; 10)</label>
                     <input
                       type="number"
-                      className="w-full p-2 rounded-lg bg-white border border-slate-300 font-black text-base text-slate-900 outline-none"
-                      style={{ marginBottom: 0 }}
+                      className="w-full px-2.5 py-1.5 rounded-md bg-[var(--color-surface)] border border-[var(--color-border)] font-mono font-bold text-sm text-[var(--color-text)] outline-none"
                       value={h2sPpm}
                       onChange={(e) => setH2sPpm(parseFloat(e.target.value) || 0)}
                     />
@@ -588,7 +553,6 @@ export default function HotWorkPermitForm(): React.ReactElement | null {
                     <input
                       type="text"
                       className={inputClass}
-                      style={{ marginBottom: 0 }}
                       value={testerName}
                       onChange={(e) => setTesterName(e.target.value)}
                       placeholder="Nombre del técnico evaluador"
@@ -599,7 +563,6 @@ export default function HotWorkPermitForm(): React.ReactElement | null {
                     <input
                       type="text"
                       className={inputClass}
-                      style={{ marginBottom: 0 }}
                       value={equipmentModel}
                       onChange={(e) => setEquipmentModel(e.target.value)}
                       placeholder="Ej. MSA Altair 4XR"
@@ -610,117 +573,74 @@ export default function HotWorkPermitForm(): React.ReactElement | null {
             )}
           </div>
 
-          {/* Bloque 3: Checklist NFPA 51B (Tarjetas Táctiles Verdes/Rojas estilo Aptitudes Médicas) */}
-          <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 space-y-4">
+          {/* Bloque 3: Checklist NFPA 51B */}
+          <div className="p-5 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)] space-y-4">
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <span className="text-xs font-black text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-2">
-                <ShieldCheck size={16} className="text-emerald-600" />
-                Checklist Obligatorio NFPA 51B — Radio de 11 m ({completedChecks}/{totalChecks})
+              <span className="text-xs font-bold text-[var(--color-text)] uppercase tracking-wider flex items-center gap-2">
+                <ShieldCheck size={15} className="text-[#16A34A]" />
+                Checklist Obligatorio NFPA 51B — Radio de 11 m (<span className="font-mono">{completedChecks}/{totalChecks}</span>)
               </span>
               <button
                 type="button"
                 onClick={handleMarkAllChecksOk}
-                style={{ padding: '5px 10px', minHeight: 'unset' }}
-                className="rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                className="px-3 py-1.5 rounded-md bg-[#16A34A]/10 hover:bg-[#16A34A]/20 text-[#16A34A] border border-[#16A34A]/30 text-[11px] font-bold cursor-pointer inline-flex items-center gap-1 transition-colors"
               >
                 <Check size={12} /> Marcar Todos OK
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {NFPA_51B_REQUIREMENTS.map((req) => {
                 const ok = Boolean(checklist[req.id]);
                 return (
-                  <div
+                  <button
+                    type="button"
                     key={req.id}
                     onClick={() => handleToggleCheck(req.id)}
-                    style={{
-                      backgroundColor: ok ? '#dcfce7' : '#fff5f5',
-                      border: ok ? '2px solid #16a34a' : '1px solid #fca5a5',
-                      color: ok ? '#15803d' : '#991b1b',
-                      padding: '12px 14px',
-                      borderRadius: '12px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '10px',
-                      cursor: 'pointer',
-                      userSelect: 'none',
-                    }}
+                    className={`p-3 rounded-md border text-left flex items-center justify-between gap-2.5 cursor-pointer transition-colors ${
+                      ok
+                        ? 'bg-[#16A34A]/10 border-[#16A34A]/40 text-[var(--color-text)]'
+                        : 'bg-[#DC2626]/10 border-[#DC2626]/40 text-[var(--color-text)]'
+                    }`}
                   >
                     <div className="min-w-0">
-                      <div style={{ fontSize: '12px', fontWeight: '800' }}>{req.label}</div>
-                      <div style={{ fontSize: '11px', opacity: 0.85, marginTop: '2px' }}>{req.description}</div>
+                      <div className="text-xs font-bold leading-snug">{req.label}</div>
+                      <div className="text-[11px] text-[var(--color-text-muted)] mt-0.5">{req.description}</div>
                     </div>
-                    <div
-                      style={{
-                        width: '22px',
-                        height: '22px',
-                        borderRadius: '6px',
-                        backgroundColor: ok ? '#16a34a' : '#ef4444',
-                        color: '#ffffff',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: '13px',
-                        fontWeight: '900',
-                        flexShrink: 0,
-                      }}
-                    >
+                    <span className={`w-5 h-5 rounded flex items-center justify-center font-mono text-xs font-bold text-white shrink-0 ${ok ? 'bg-[#16A34A]' : 'bg-[#DC2626]'}`}>
                       {ok ? '✓' : '✕'}
-                    </div>
-                  </div>
+                    </span>
+                  </button>
                 );
               })}
             </div>
           </div>
 
           {/* Bloque 4: EPP Obligatorio */}
-          <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 space-y-3">
-            <span className="text-xs font-black text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-2">
-              <HardHat size={16} className="text-blue-600" />
+          <div className="p-5 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)] space-y-3">
+            <span className="text-xs font-bold text-[var(--color-text)] uppercase tracking-wider flex items-center gap-2">
+              <HardHat size={15} className="text-[#F59E0B]" />
               Elementos de Protección Personal (EPP) Exigidos
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
               {PPE_ITEMS.map((item) => {
                 const ok = Boolean(ppe[item.key]);
                 return (
-                  <div
+                  <button
+                    type="button"
                     key={item.key}
                     onClick={() => setPpe((prev) => ({ ...prev, [item.key]: !prev[item.key] }))}
-                    style={{
-                      backgroundColor: ok ? '#dbeafe' : '#ffffff',
-                      border: ok ? '2px solid #2563eb' : '1px solid #cbd5e1',
-                      color: ok ? '#1e40af' : '#475569',
-                      padding: '10px 12px',
-                      borderRadius: '12px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '8px',
-                      cursor: 'pointer',
-                      userSelect: 'none',
-                    }}
+                    className={`p-3 rounded-md border text-left flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                      ok
+                        ? 'bg-[#F59E0B]/10 border-[#F59E0B]/50 text-[var(--color-text)]'
+                        : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)]'
+                    }`}
                   >
-                    <span style={{ fontSize: '12px', fontWeight: '800' }}>{item.label}</span>
-                    <div
-                      style={{
-                        width: '20px',
-                        height: '20px',
-                        borderRadius: '6px',
-                        backgroundColor: ok ? '#2563eb' : '#cbd5e1',
-                        color: '#ffffff',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: '12px',
-                        fontWeight: '900',
-                        flexShrink: 0,
-                      }}
-                    >
+                    <span className="text-xs font-semibold">{item.label}</span>
+                    <span className={`w-5 h-5 rounded flex items-center justify-center font-mono text-xs font-bold shrink-0 ${ok ? 'bg-[#F59E0B] text-[#0B0D10]' : 'bg-[var(--color-background)] border border-[var(--color-border)]'}`}>
                       {ok ? '✓' : ''}
-                    </div>
-                  </div>
+                    </span>
+                  </button>
                 );
               })}
             </div>
@@ -839,90 +759,34 @@ export default function HotWorkPermitForm(): React.ReactElement | null {
             </div>
           </div>
 
-          {/* Botones Inferiores — Estilo Aptitudes Médicas */}
-          <div className="flex flex-wrap items-center justify-end gap-3 pt-6 border-t border-slate-200 dark:border-slate-700">
+          {/* Botones Inferiores */}
+          <div className="flex flex-wrap items-center justify-end gap-2.5 pt-5 border-t border-[var(--color-border)]">
             <button
               type="button"
               onClick={() => navigate('/hot-work')}
-              style={{
-                backgroundColor: '#dc2626',
-                color: '#ffffff',
-                border: 'none',
-                padding: '12px 22px',
-                minHeight: 'unset',
-                fontSize: '13px',
-                fontWeight: '900',
-                borderRadius: '12px',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                boxShadow: '0 4px 12px rgba(220, 38, 38, 0.3)',
-              }}
+              className="px-4 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
-              <ArrowLeft size={18} /> Cancelar / Volver
+              <ArrowLeft size={15} /> Cancelar
             </button>
             <button
               type="button"
               onClick={() => setPreviewModalOpen(true)}
-              style={{
-                backgroundColor: '#0284c7',
-                color: '#ffffff',
-                border: 'none',
-                padding: '12px 22px',
-                minHeight: 'unset',
-                fontSize: '13px',
-                fontWeight: '900',
-                borderRadius: '12px',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                boxShadow: '0 4px 12px rgba(2, 132, 199, 0.3)',
-              }}
+              className="px-4 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
-              <Printer size={18} /> Vista Previa / Imprimir A4
+              <Printer size={15} /> Vista Previa A4
             </button>
             <button
               type="button"
               onClick={() => setShowShareModal(true)}
-              style={{
-                backgroundColor: '#0d9488',
-                color: '#ffffff',
-                border: 'none',
-                padding: '12px 20px',
-                minHeight: 'unset',
-                fontSize: '13px',
-                fontWeight: '900',
-                borderRadius: '12px',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                boxShadow: '0 4px 12px rgba(13, 148, 136, 0.3)',
-              }}
+              className="px-4 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
-              <Share2 size={18} /> Compartir
+              <Share2 size={15} /> Compartir
             </button>
             <button
               type="submit"
-              style={{
-                backgroundColor: '#059669',
-                color: '#ffffff',
-                border: 'none',
-                padding: '12px 26px',
-                minHeight: 'unset',
-                fontSize: '13px',
-                fontWeight: '900',
-                borderRadius: '12px',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                boxShadow: '0 4px 14px rgba(5, 150, 105, 0.4)',
-              }}
+              className="px-5 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
-              <CheckCircle2 size={18} />
+              <CheckCircle2 size={15} />
               <span>{isEdit ? 'Actualizar Permiso' : 'Emitir Permiso en Caliente'}</span>
             </button>
           </div>
@@ -931,59 +795,48 @@ export default function HotWorkPermitForm(): React.ReactElement | null {
 
       {/* Modal de Previsualización A4 */}
       {previewModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in">
-          <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-slate-700/80 bg-slate-800/90 select-none gap-2">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-[#0B0D10]/85 backdrop-blur-sm">
+          <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-[#0B0D10] border border-slate-700 rounded-lg shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-800 bg-[#0B0D10] select-none gap-2">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="p-2 bg-emerald-500/20 text-emerald-400 rounded-xl shrink-0">
-                  <FileText size={20} />
+                <div className="p-2 bg-[#F59E0B]/15 text-[#F59E0B] rounded-md border border-[#F59E0B]/30 shrink-0">
+                  <FileText size={18} />
                 </div>
                 <div className="min-w-0">
-                  <h2 className="text-sm sm:text-lg font-bold text-white leading-tight truncate m-0">
-                    Vista Previa A4 • Permiso Trabajo en Caliente
+                  <h2 className="text-sm font-bold text-white leading-tight truncate m-0">
+                    Vista Previa A4 · Permiso Trabajo en Caliente
                   </h2>
-                  <p className="text-xs text-slate-400 truncate m-0">
-                    {permitNumber} • NFPA 51B &amp; Dec. 351/79 Cap. 18
+                  <p className="text-[11px] font-mono text-slate-400 truncate m-0">
+                    {permitNumber} · NFPA 51B y Dec. 351/79 Cap. 18
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
                 <button
+                  type="button"
                   onClick={() =>
                     requirePro(() => printElementAsDocument('hot-work-preview-modal', printDocTitle, false))
                   }
-                  style={{ padding: '8px 14px', minHeight: 'unset' }}
-                  className="flex items-center gap-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-xl shadow-lg transition-all cursor-pointer"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-[#0B0D10] bg-[#F59E0B] hover:bg-[#D97706] rounded-md transition-colors cursor-pointer"
                 >
-                  <Printer size={16} /> <span className="hidden sm:inline">Imprimir / PDF</span>
+                  <Printer size={15} /> <span className="hidden sm:inline">Imprimir / PDF</span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => setPreviewModalOpen(false)}
-                  style={{ padding: 0, minHeight: 'unset' }}
-                  className="w-9 h-9 flex items-center justify-center text-slate-300 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer"
+                  className="px-3 py-2 text-xs font-semibold text-slate-200 bg-[#161B22] hover:bg-[#1F2630] border border-slate-700 rounded-md transition-colors cursor-pointer"
                   title="Cerrar vista previa"
                 >
-                  <X size={20} />
+                  Cerrar
                 </button>
               </div>
             </div>
 
-            <div className="flex-1 overflow-auto p-3 sm:p-6 bg-slate-950/70">
-              <div className="w-fit min-w-[210mm] mx-auto bg-white rounded-lg shadow-2xl overflow-hidden border border-slate-300">
+            <div className="flex-1 overflow-auto p-3 sm:p-6 bg-[#11151C]">
+              <div className="w-fit min-w-[210mm] mx-auto bg-white rounded-md shadow-2xl overflow-hidden border border-slate-300">
                 <HotWorkPdf data={pdfPayload} customId="hot-work-preview-modal" />
               </div>
-            </div>
-
-            <div className="px-4 sm:px-6 py-3 border-t border-slate-700/80 bg-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-              <span>NFPA 51B &amp; Dec. 351/79 Cap. 18 • Formato A4 Vertical</span>
-              <button
-                onClick={() => setPreviewModalOpen(false)}
-                style={{ padding: '6px 12px', minHeight: 'unset' }}
-                className="text-slate-300 hover:text-white hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
-              >
-                Cerrar
-              </button>
             </div>
           </div>
         </div>

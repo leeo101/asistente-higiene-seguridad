@@ -67,10 +67,17 @@ export default function WorkingAtHeightPdf({
   let actStamp = data.professionalStamp || null;
   let actName = data.professionalName || null;
   let actLic = data.professionalLicense || data.license || null;
+  let actProfession = 'PROFESIONAL DE HIGIENE Y SEGURIDAD';
 
-  if (!actSignature) {
-    try {
-      const lsPersonal = localStorage.getItem('personalData');
+  try {
+    const lsPersonal = localStorage.getItem('personalData');
+    if (lsPersonal) {
+      const pd = JSON.parse(lsPersonal);
+      actName = actName || pd.name;
+      actLic = actLic || pd.license;
+      if (pd.profession) actProfession = String(pd.profession).toUpperCase();
+    }
+    if (!actSignature) {
       const lsStamp = localStorage.getItem('signatureStampData');
       const legacySig = localStorage.getItem('capturedSignature');
       if (lsStamp) {
@@ -80,13 +87,8 @@ export default function WorkingAtHeightPdf({
       } else if (legacySig) {
         actSignature = legacySig;
       }
-      if (lsPersonal) {
-        const pd = JSON.parse(lsPersonal);
-        actName = actName || pd.name;
-        actLic = actLic || pd.license;
-      }
-    } catch {}
-  }
+    }
+  } catch {}
 
   const workHeight = parseFloat(data.height) || 4.5;
   const lanyardLen = parseFloat(data.lanyardLength) || 1.8;
@@ -175,14 +177,11 @@ export default function WorkingAtHeightPdf({
           `}
         </style>
 
-        {/* Barra superior de estado */}
-        <div
-          className={`w-full h-2 rounded-t-lg mb-3 ${
-            isAuthorized
-              ? 'bg-gradient-to-r from-amber-500 via-amber-600 to-emerald-600'
-              : 'bg-gradient-to-r from-rose-600 via-red-600 to-rose-900'
-          }`}
-        />
+        {/* Barra superior Industrial Técnico */}
+        <div className="w-full mb-3">
+          <div className="w-full h-2 bg-[#0F172A]" />
+          <div className={`w-full h-1 ${isAuthorized ? 'bg-[#F59E0B]' : 'bg-[#DC2626]'}`} />
+        </div>
 
         {/* Encabezado Institucional Doble Membrete */}
         <DualPdfHeader
@@ -264,7 +263,7 @@ export default function WorkingAtHeightPdf({
           style={avoidBreak}
           className="border border-slate-300 rounded-lg overflow-hidden mb-3 bg-white"
         >
-          <div className="bg-slate-900 text-white font-black text-[9.5px] px-3 py-1.5 uppercase tracking-wider flex justify-between items-center">
+          <div className="bg-[#0F172A] border-b-2 border-[#F59E0B] text-white font-bold text-[9.5px] px-3 py-1.5 uppercase tracking-wider flex justify-between items-center">
             <span>1. IDENTIFICACIÓN PATRONAL, OPERARIO Y TAREA EN ALTURA</span>
             <span className="text-amber-400">VALIDEZ: JORNADA ÚNICA (MÁX. 8 HS)</span>
           </div>
@@ -332,7 +331,7 @@ export default function WorkingAtHeightPdf({
           style={avoidBreak}
           className="border border-slate-300 rounded-lg overflow-hidden mb-3 bg-white"
         >
-          <div className="bg-slate-900 text-white font-black text-[9.5px] px-3 py-1.5 uppercase tracking-wider flex justify-between items-center">
+          <div className="bg-[#0F172A] border-b-2 border-[#F59E0B] text-white font-bold text-[9.5px] px-3 py-1.5 uppercase tracking-wider flex justify-between items-center">
             <span className="flex items-center gap-1.5">
               <Ruler size={12} className="text-amber-400" />
               2. MEMORIA DE CÁLCULO DE DISTANCIA LIBRE DE CAÍDA (DLC) — FACTOR {anchorFactor}
@@ -424,7 +423,7 @@ export default function WorkingAtHeightPdf({
           style={avoidBreak}
           className="border border-slate-300 rounded-lg overflow-hidden mb-3 bg-white"
         >
-          <div className="bg-slate-900 text-white font-black text-[9.5px] px-3 py-1.5 uppercase tracking-wider flex justify-between items-center">
+          <div className="bg-[#0F172A] border-b-2 border-[#F59E0B] text-white font-bold text-[9.5px] px-3 py-1.5 uppercase tracking-wider flex justify-between items-center">
             <span>3. VERIFICACIÓN DE ARNÉS (IRAM 3622-1), ANCLAJE (22 kN), CLIMA Y RESCATE</span>
             <span className="text-amber-400">ARTS. 5–9 RES. SRT 61/23</span>
           </div>
@@ -606,7 +605,7 @@ export default function WorkingAtHeightPdf({
             box2={
               data.showSignatures?.professional !== false
                 ? {
-                    title: 'PROFESIONAL DE HIGIENE Y SEGURIDAD',
+                    title: actProfession,
                     subtitle: (actName || data.professionalName || 'Especialista HyS').toUpperCase(),
                     signatureUrl: actSignature || null,
                     stampUrl: data.professionalStamp || actStamp || null,

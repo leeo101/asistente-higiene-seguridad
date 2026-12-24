@@ -25,10 +25,12 @@ import {
   filterHeightPermitsByCompany,
   buildHeightCapaPayload,
 } from '../utils/workingAtHeightHelpers';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
+import TableActions from '../components/TableActions';
 import AnimatedPage from '../components/AnimatedPage';
 import ConfirmModal from '../components/ConfirmModal';
 import { DataTable } from '../components/DataTable';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 
 // Límites según Resolución S.R.T. N° 61/2023, Decreto 911/96 y Norma IRAM 3626
@@ -90,6 +92,7 @@ const PERMIT_STATUS = {
 };
 
 export default function WorkingAtHeight(): React.ReactElement | null {
+  useDocumentTitle('Trabajo en Altura — Permisos PTSA (Res. SRT 61/23)');
   const { requirePro, isPro } = usePaywall();
   const { activeCompany } = useCompany();
   const { syncCollection, syncPulse } = useSync();
@@ -314,11 +317,11 @@ export default function WorkingAtHeight(): React.ReactElement | null {
       accessor: 'workerName',
       render: (item: any) => (
         <div className="flex flex-col">
-          <span style={{ color: '#000000', fontWeight: '900', fontSize: '13px' }}>
+          <span className="font-bold text-sm text-[var(--color-text)] leading-tight">
             {item.workerName || 'Sin Nombre'}
           </span>
-          <span style={{ color: '#64748b', fontWeight: '700', fontSize: '11px' }}>
-            📍 {item.location || 'Sin ubicación'}
+          <span className="text-xs text-[var(--color-text-muted)] mt-0.5">
+            {item.location || 'Sin ubicación'}
           </span>
         </div>
       )
@@ -328,10 +331,10 @@ export default function WorkingAtHeight(): React.ReactElement | null {
       accessor: 'height',
       render: (item: any) => (
         <div className="flex flex-col">
-          <span style={{ color: '#000000', fontWeight: '800', fontSize: '12px' }}>
-            📏 {item.height ? `${item.height}m` : '1.8m'}
+          <span className="font-mono font-bold text-xs text-[var(--color-text)]">
+            {item.height ? `${item.height} m` : '1.8 m'}
           </span>
-          <span style={{ color: '#475569', fontWeight: '700', fontSize: '11px' }}>
+          <span className="text-[11px] text-[var(--color-text-muted)]">
             {item.workType ? (WORK_TYPES.find((w: any) => w.id === item.workType)?.name || item.workType) : 'General'}
           </span>
         </div>
@@ -341,7 +344,7 @@ export default function WorkingAtHeight(): React.ReactElement | null {
       header: 'Fecha',
       accessor: 'createdAt',
       render: (item: any) => (
-        <span style={{ color: '#000000', fontWeight: '900', fontSize: '12px' }}>
+        <span className="font-mono text-xs font-semibold text-[var(--color-text)] whitespace-nowrap">
           {item.createdAt ? new Date(item.createdAt).toLocaleDateString('es-AR') : '—'}
         </span>
       )
@@ -351,8 +354,16 @@ export default function WorkingAtHeight(): React.ReactElement | null {
       accessor: 'status',
       render: (item: any) => {
         const st = (PERMIT_STATUS as any)[item.status] || PERMIT_STATUS.draft;
+        const badgeCls =
+          item.status === 'active'
+            ? 'bg-[#16A34A]/10 text-[#16A34A] border-[#16A34A]/30'
+            : item.status === 'suspended'
+            ? 'bg-[#DC2626]/10 text-[#DC2626] border-[#DC2626]/30'
+            : item.status === 'pending'
+            ? 'bg-[#D97706]/10 text-[#D97706] border-[#D97706]/30'
+            : 'bg-[var(--color-background)] text-[var(--color-text-muted)] border-[var(--color-border)]';
         return (
-          <span style={{ backgroundColor: st.bg, color: st.color, border: `1px solid ${st.color}40`, padding: '4px 10px', borderRadius: '9999px', fontSize: '11px', fontWeight: '900', display: 'inline-block' }}>
+          <span className={`inline-flex px-2.5 py-0.5 rounded-md border font-mono text-[10px] font-bold uppercase ${badgeCls}`}>
             {st.label}
           </span>
         );
@@ -362,59 +373,66 @@ export default function WorkingAtHeight(): React.ReactElement | null {
       header: 'Acciones',
       accessor: 'id',
       render: (item: any) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+        <div className="flex items-center gap-1.5 justify-end">
           {permitNeedsHeightCapa(item) && (
             <button
+              type="button"
               onClick={() => handleCreateCapa(item)}
               title="Generar Acción Correctiva (CAPA) por bloqueo o desvío Res. SRT 61/23"
-              style={{ backgroundColor: '#e11d48', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              <ShieldAlert size={12} /> CAPA
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#DC2626]/10 hover:bg-[#DC2626]/20 text-[#DC2626] border border-[#DC2626]/30 text-xs font-bold cursor-pointer transition-colors"
+            >
+              <ShieldAlert size={13} /> CAPA
             </button>
           )}
           <button
+            type="button"
             onClick={() => handlePreview(item)}
             title="Vista Previa A4"
-            style={{ backgroundColor: '#0284c7', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Eye size={12} /> Previa A4
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] border border-[var(--color-border)] text-xs font-semibold cursor-pointer transition-colors"
+          >
+            <Eye size={13} /> Ver PDF
           </button>
-
-          <button
-            onClick={() => handleDirectPrint(item)}
-            title="Imprimir PDF Directo"
-            style={{ backgroundColor: '#475569', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Printer size={12} /> PDF
-          </button>
-
-          <button
-            onClick={() => navigate('/working-at-height/new', { state: { editData: item } })}
-            style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <FileText size={12} /> Editar
-          </button>
-
-          <button
-            onClick={() => navigate('/working-at-height/new', { state: { duplicateData: item } })}
-            title="Duplicar Permiso con fecha de hoy (sin firmas)"
-            style={{ backgroundColor: '#6366f1', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Copy size={12} /> Duplicar
-          </button>
-
-          <button
-            onClick={() => setSelectedPermit(item)}
-            style={{ backgroundColor: '#2563eb', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Eye size={12} /> Ver
-          </button>
-
-          <button
-            onClick={() => requirePro(() => setShareItem(item))}
-            style={{ backgroundColor: '#10b981', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Share2 size={12} /> Compartir
-          </button>
-
-          <button
-            onClick={() => deletePermit(item.id)}
-            style={{ backgroundColor: '#dc2626', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Trash2 size={12} /> Eliminar
-          </button>
+          <TableActions
+            actions={[
+              {
+                id: 'print',
+                label: 'Imprimir PDF directo',
+                icon: <Printer size={14} />,
+                onClick: () => handleDirectPrint(item)
+              },
+              {
+                id: 'edit',
+                label: 'Editar permiso',
+                icon: <Edit3 size={14} />,
+                onClick: () => navigate('/working-at-height/new', { state: { editData: item } })
+              },
+              {
+                id: 'duplicate',
+                label: 'Duplicar con fecha de hoy',
+                icon: <Copy size={14} />,
+                onClick: () => navigate('/working-at-height/new', { state: { duplicateData: item } })
+              },
+              {
+                id: 'detail',
+                label: 'Ver ficha técnica',
+                icon: <FileText size={14} />,
+                onClick: () => setSelectedPermit(item)
+              },
+              {
+                id: 'share',
+                label: 'Compartir / Exportar',
+                icon: <Share2 size={14} />,
+                onClick: () => requirePro(() => setShareItem(item))
+              },
+              {
+                id: 'delete',
+                label: 'Eliminar permiso',
+                icon: <Trash2 size={14} />,
+                danger: true,
+                onClick: () => deletePermit(item.id)
+              }
+            ]}
+          />
         </div>
       )
     }
@@ -479,28 +497,29 @@ export default function WorkingAtHeight(): React.ReactElement | null {
 
   return (
     <AnimatedPage>
-      <div className="container pb-[6rem] min-h-[100vh] flex flex-col pt-4">
-      {/* Modal de Previsualización A4 Realista */}
+      <div className="container max-w-7xl mx-auto px-4 sm:px-6 pb-20 space-y-6">
+      {/* Modal de Previsualización A4 */}
       {previewItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in">
-          <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-700/80 bg-slate-800/90 select-none">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-[#0B0D10]/85 backdrop-blur-sm">
+          <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-[#0B0D10] border border-slate-700 rounded-lg shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-800 bg-[#0B0D10] select-none">
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-amber-500/20 text-amber-400 rounded-xl">
-                  <FileText size={20} />
+                <div className="p-2 bg-[#F59E0B]/15 text-[#F59E0B] rounded-md border border-[#F59E0B]/30">
+                  <FileText size={18} />
                 </div>
                 <div>
-                  <h2 className="text-base sm:text-lg font-bold text-white leading-tight">
-                    Vista Previa A4 • Permiso en Altura PTSA
+                  <h2 className="text-sm font-bold text-white leading-tight m-0">
+                    Vista Previa A4 · Permiso en Altura PTSA
                   </h2>
-                  <p className="text-xs text-slate-400">
-                    {previewItem.workerName || 'Operario'} • {previewItem.location || 'Obra'} • Res. SRT 61/23
+                  <p className="text-[11px] font-mono text-slate-400 m-0">
+                    {previewItem.workerName || 'Operario'} · {previewItem.location || 'Obra'} · Res. SRT 61/23
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
                 <button
+                  type="button"
                   onClick={() =>
                     requirePro(() =>
                       printElementAsDocument(
@@ -510,39 +529,28 @@ export default function WorkingAtHeight(): React.ReactElement | null {
                       )
                     )
                   }
-                  style={{ padding: '8px 14px', minHeight: 'unset' }}
-                  className="flex items-center gap-2 text-xs font-bold text-slate-950 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 rounded-xl shadow-lg shadow-amber-500/20 transition-all cursor-pointer"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-[#0B0D10] bg-[#F59E0B] hover:bg-[#D97706] rounded-md transition-colors cursor-pointer"
                 >
-                  <Printer size={16} /> <span className="hidden sm:inline">Imprimir / PDF</span>
+                  <Printer size={15} /> <span className="hidden sm:inline">Imprimir / PDF</span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => setPreviewItem(null)}
-                  style={{ padding: 0, minHeight: 'unset' }}
-                  className="w-9 h-9 flex items-center justify-center text-slate-300 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer"
+                  className="px-3 py-2 text-xs font-semibold text-slate-200 bg-[#161B22] hover:bg-[#1F2630] border border-slate-700 rounded-md transition-colors cursor-pointer"
                   title="Cerrar vista previa"
                 >
-                  <XCircle size={20} />
+                  Cerrar
                 </button>
               </div>
             </div>
 
-            <div className="flex-1 overflow-auto p-3 sm:p-6 bg-slate-950/70">
-              <div className="w-fit min-w-[210mm] mx-auto bg-white rounded-lg shadow-2xl overflow-hidden border border-slate-300">
+            <div className="flex-1 overflow-auto p-3 sm:p-6 bg-[#11151C]">
+              <div className="w-fit min-w-[210mm] mx-auto bg-white rounded-md shadow-2xl overflow-hidden border border-slate-300">
                 <WorkingAtHeightPdf
                   data={previewItem}
                   customId="working-at-height-table-preview"
                 />
               </div>
-            </div>
-
-            <div className="px-6 py-3 border-t border-slate-700/80 bg-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-              <span>Resolución SRT 61/23 & Dec. 911/96 • Renglones y párrafos preservados</span>
-              <button
-                onClick={() => setPreviewItem(null)}
-                className="px-3 py-1.5 text-slate-300 hover:text-white hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
-              >
-                Cerrar
-              </button>
             </div>
           </div>
         </div>
@@ -569,175 +577,180 @@ export default function WorkingAtHeight(): React.ReactElement | null {
       <div className="ats-pdf-offscreen" id="working-at-height-share-print" aria-hidden="true">
         {shareItem && <WorkingAtHeightPdf data={shareItem} customId="working-at-height-share-print" />}
       </div>
-      
-      <PremiumHeader
+
+      <ModuleHeader
         title="Trabajo en Altura"
-        subtitle="Res. S.R.T. N° 61/23 & Dec. 911/96 • Permisos PTSA, cálculo DLC y anclajes 22 kN"
-        icon={<HardHat size={36} color="#ffffff" />}
-        logoSrc="/logos/trabajo-en-altura.png"
+        subtitle="Permisos PTSA, cálculo DLC y anclajes 22 kN · Res. S.R.T. N° 61/23 y Dec. 911/96"
+        onBack={() => navigate('/')}
+        action={
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={exportToCsv}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors"
+            >
+              <Download size={15} /> Exportar CSV
+            </button>
+            <button
+              type="button"
+              onClick={handleCreatePermit}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold cursor-pointer transition-colors"
+            >
+              <Plus size={15} /> Nuevo Permiso PTSA
+            </button>
+          </div>
+        }
       />
 
-      {/* Top Summary Cards (KPIs) — Estilo Aptitudes Médicas */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mt-6">
-        <div
+      {/* KPIs Industrial Técnico */}
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+        <button
+          type="button"
           onClick={() => setFilterStatus('all')}
-          className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+          className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
             filterStatus === 'all'
-              ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-500 shadow-md'
-              : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-blue-400'
+              ? 'border-[#F59E0B] ring-1 ring-[#F59E0B]/30'
+              : 'border-[var(--color-border)] hover:border-[#F59E0B]/50'
           }`}
         >
-          <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 mb-2">
+          <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
             <span className="text-[11px] font-bold uppercase tracking-wider">Total</span>
-            <HardHat size={18} />
+            <HardHat size={15} className="text-[#F59E0B]" />
           </div>
-          <div className="text-2xl font-black text-slate-900 dark:text-white">{stats.total}</div>
-          <span className="text-[11px] text-slate-500">Permisos cargados</span>
-        </div>
+          <div className="font-mono text-2xl font-bold text-[var(--color-text)]">{stats.total}</div>
+          <span className="text-[11px] text-[var(--color-text-muted)]">Permisos cargados</span>
+        </button>
 
-        <div
+        <button
+          type="button"
           onClick={() => setFilterStatus('active')}
-          className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+          className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
             filterStatus === 'active'
-              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 shadow-md'
-              : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-emerald-400'
+              ? 'border-[#16A34A] ring-1 ring-[#16A34A]/30'
+              : 'border-[var(--color-border)] hover:border-[#16A34A]/50'
           }`}
         >
-          <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 mb-2">
+          <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
             <span className="text-[11px] font-bold uppercase tracking-wider">Activos</span>
-            <CheckCircle2 size={18} />
+            <CheckCircle2 size={15} className="text-[#16A34A]" />
           </div>
-          <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{stats.active}</div>
-          <span className="text-[11px] text-slate-500">Personal habilitado</span>
-        </div>
+          <div className="font-mono text-2xl font-bold text-[#16A34A]">{stats.active}</div>
+          <span className="text-[11px] text-[var(--color-text-muted)]">Personal habilitado</span>
+        </button>
 
-        <div
+        <button
+          type="button"
           onClick={() => setFilterStatus('pending')}
-          className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+          className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
             filterStatus === 'pending'
-              ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 shadow-md'
-              : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-amber-400'
+              ? 'border-[#D97706] ring-1 ring-[#D97706]/30'
+              : 'border-[var(--color-border)] hover:border-[#D97706]/50'
           }`}
         >
-          <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-2">
+          <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
             <span className="text-[11px] font-bold uppercase tracking-wider">Pendientes</span>
-            <Clock size={18} />
+            <Clock size={15} className="text-[#D97706]" />
           </div>
-          <div className="text-2xl font-black text-amber-600 dark:text-amber-400">{stats.pending}</div>
-          <span className="text-[11px] text-slate-500">Por autorizar</span>
-        </div>
+          <div className="font-mono text-2xl font-bold text-[#D97706]">{stats.pending}</div>
+          <span className="text-[11px] text-[var(--color-text-muted)]">Por autorizar</span>
+        </button>
 
-        <div
+        <button
+          type="button"
           onClick={() => setFilterStatus('completed')}
-          className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+          className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
             filterStatus === 'completed'
-              ? 'bg-purple-50 dark:bg-purple-950/40 border-purple-500 shadow-md'
-              : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-purple-400'
+              ? 'border-[#F59E0B] ring-1 ring-[#F59E0B]/30'
+              : 'border-[var(--color-border)] hover:border-[#F59E0B]/50'
           }`}
         >
-          <div className="flex items-center justify-between text-purple-600 dark:text-purple-400 mb-2">
+          <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
             <span className="text-[11px] font-bold uppercase tracking-wider">Completados</span>
-            <CheckSquare size={18} />
+            <CheckSquare size={15} className="text-[var(--color-text-muted)]" />
           </div>
-          <div className="text-2xl font-black text-purple-600 dark:text-purple-400">{stats.completed}</div>
-          <span className="text-[11px] text-slate-500">Altura prom: {stats.avgHeight}m</span>
-        </div>
+          <div className="font-mono text-2xl font-bold text-[var(--color-text)]">{stats.completed}</div>
+          <span className="text-[11px] text-[var(--color-text-muted)] font-mono">Prom: {stats.avgHeight} m</span>
+        </button>
 
-        <div
+        <button
+          type="button"
           onClick={() => setFilterStatus('blocked')}
-          className={`col-span-2 md:col-span-1 p-4 rounded-2xl border transition-all cursor-pointer ${
+          className={`col-span-2 md:col-span-1 text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
             filterStatus === 'blocked'
-              ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-500 shadow-md'
-              : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-rose-400'
+              ? 'border-[#DC2626] ring-1 ring-[#DC2626]/30'
+              : 'border-[var(--color-border)] hover:border-[#DC2626]/50'
           }`}
         >
-          <div className="flex items-center justify-between text-rose-600 dark:text-rose-400 mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider">Con Alerta / Bloqueo</span>
-            <XCircle size={18} />
+          <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+            <span className="text-[11px] font-bold uppercase tracking-wider">Con Bloqueo</span>
+            <XCircle size={15} className="text-[#DC2626]" />
           </div>
-          <div className="text-2xl font-black text-rose-600 dark:text-rose-400">{stats.blocked}</div>
-          <span className="text-[11px] text-slate-500">Requiere acción</span>
-        </div>
+          <div className={`font-mono text-2xl font-bold ${stats.blocked > 0 ? 'text-[#DC2626]' : 'text-[var(--color-text)]'}`}>
+            {stats.blocked}
+          </div>
+          <span className="text-[11px] text-[var(--color-text-muted)]">Requiere acción</span>
+        </button>
       </div>
 
-      {/* Buscador, Acciones, Filtros y Tabla / Tarjetas — Estilo Aptitudes Médicas */}
-      <div className="mt-6 space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          {/* Input de Búsqueda */}
-          <div className="relative flex-1 max-w-md">
+      {/* Filtros y Buscador */}
+      <div className="space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0 text-xs">
+            {[
+              { id: 'all', label: `Todos (${stats.total})` },
+              { id: 'active', label: `Activos (${stats.active})` },
+              { id: 'pending', label: `Pendientes (${stats.pending})` },
+              { id: 'completed', label: `Completados (${stats.completed})` },
+              { id: 'blocked', label: `Con Alertas (${stats.blocked})` },
+            ].map((tab) => {
+              const isSelected = filterStatus === tab.id;
+              const isBlocked = tab.id === 'blocked';
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setFilterStatus(tab.id)}
+                  className={`px-3.5 py-2 rounded-md border font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                    isSelected
+                      ? isBlocked
+                        ? 'bg-[#DC2626] text-white border-[#DC2626]'
+                        : 'bg-[#F59E0B] text-[#0B0D10] border-[#F59E0B]'
+                      : 'bg-[var(--color-surface)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:text-[var(--color-text)]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="relative md:w-72">
             <Search
-              size={16}
-              className="text-slate-400 pointer-events-none z-10 absolute left-3 top-1/2 -translate-y-1/2"
+              size={15}
+              className="text-[var(--color-text-muted)] pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
             />
             <input
               type="text"
               placeholder="Buscar trabajador, DNI o ubicación..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              style={{ paddingLeft: '2.25rem', marginBottom: 0 }}
-              className="w-full py-2 pr-3 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-900 dark:text-white shadow-xs focus:border-amber-500 outline-none transition-all"
+              className="w-full pl-9 pr-3 py-2 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-md text-xs text-[var(--color-text)] focus:border-[#F59E0B] outline-none transition-colors"
             />
           </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={exportToCsv}
-              style={{ padding: '8px 12px', minHeight: 'unset' }}
-              className="rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold border-none cursor-pointer inline-flex items-center gap-1.5"
-            >
-              <Download size={14} /> CSV
-            </button>
-
-            <button
-              type="button"
-              onClick={handleCreatePermit}
-              style={{ padding: '8px 14px', minHeight: 'unset' }}
-              className="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold border-none cursor-pointer inline-flex items-center gap-1.5 shadow-sm"
-            >
-              <Plus size={14} /> Nuevo Permiso PTSA
-            </button>
-          </div>
-        </div>
-
-        {/* Filter Tabs (Dark Mode Safe) */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
-          {[
-            { id: 'all', label: `Todos (${stats.total})`, activeCls: 'bg-blue-600 text-white border-blue-600' },
-            { id: 'active', label: `Activos (${stats.active})`, activeCls: 'bg-emerald-600 text-white border-emerald-600' },
-            { id: 'pending', label: `Pendientes (${stats.pending})`, activeCls: 'bg-amber-500 text-white border-amber-500' },
-            { id: 'completed', label: `Completados (${stats.completed})`, activeCls: 'bg-purple-600 text-white border-purple-600' },
-            { id: 'blocked', label: `Con Alertas (${stats.blocked})`, activeCls: 'bg-rose-600 text-white border-rose-600' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setFilterStatus(tab.id)}
-              style={{ padding: '6px 12px', minHeight: 'unset' }}
-              className={`rounded-lg border font-extrabold whitespace-nowrap cursor-pointer transition-colors ${
-                filterStatus === tab.id
-                  ? tab.activeCls
-                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
         </div>
 
         {/* Vista Móvil en Tarjetas vs DataTable Desktop */}
         {isMobile ? (
           <div className="space-y-3">
             {filteredPermits.length === 0 ? (
-              <div className="p-8 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center space-y-3">
-                <div className="text-xs font-bold text-slate-500">
+              <div className="p-8 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] text-center space-y-3">
+                <div className="text-xs font-semibold text-[var(--color-text-muted)]">
                   No hay permisos de trabajo en altura cargados para este filtro.
                 </div>
                 <button
                   type="button"
                   onClick={handleCreatePermit}
-                  style={{ padding: '8px 16px', minHeight: 'unset' }}
-                  className="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold border-none cursor-pointer inline-flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold border-none cursor-pointer inline-flex items-center gap-1.5"
                 >
                   <Plus size={14} /> Nuevo Permiso PTSA
                 </button>
@@ -751,96 +764,61 @@ export default function WorkingAtHeight(): React.ReactElement | null {
                 return (
                   <div
                     key={item.id}
-                    className="p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xs space-y-3"
+                    className="p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] space-y-3"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <h3 className="m-0 text-sm font-black text-slate-900 dark:text-white truncate">
+                        <h3 className="m-0 text-sm font-bold text-[var(--color-text)] truncate">
                           {item.workerName || 'Sin Nombre'}
                         </h3>
-                        <p className="m-0 text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">
-                          📍 {item.location || 'Sin ubicación'}
+                        <p className="m-0 text-xs text-[var(--color-text-muted)] truncate">
+                          {item.location || 'Sin ubicación'}
                         </p>
                       </div>
-                      <span
-                        className="shrink-0"
-                        style={{
-                          backgroundColor: st.bg,
-                          color: st.color,
-                          border: `1px solid ${st.color}40`,
-                          padding: '3px 9px',
-                          borderRadius: '9999px',
-                          fontSize: '10px',
-                          fontWeight: '900',
-                        }}
-                      >
+                      <span className="shrink-0 px-2 py-0.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] font-mono text-[10px] font-bold uppercase text-[var(--color-text)]">
                         {st.label}
                       </span>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900/60 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
-                      <span>{wt ? `${wt.icon} ${wt.name}` : '🏗️ Altura'}</span>
+                    <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-[var(--color-text-muted)] bg-[var(--color-background)] p-2.5 rounded-md border border-[var(--color-border)]">
+                      <span>{wt ? wt.name : 'Altura'}</span>
                       <span>
-                        Altura: <strong>{item.height ? `${item.height}m` : '—'}</strong>
+                        Altura: <strong className="text-[var(--color-text)]">{item.height ? `${item.height} m` : '—'}</strong>
                       </span>
-                      <span className={dlcOk ? 'text-emerald-600 dark:text-emerald-400 font-black' : 'text-rose-600 dark:text-rose-400 font-black'}>
+                      <span className={dlcOk ? 'text-[#16A34A] font-bold' : 'text-[#DC2626] font-bold'}>
                         {dlcOk ? '✓ DLC OK' : '✗ DLC Insuf.'}
                       </span>
                       <span>{item.createdAt ? new Date(item.createdAt).toLocaleDateString('es-AR') : '—'}</span>
                     </div>
 
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      {needsCapa && (
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        {needsCapa && (
+                          <button
+                            type="button"
+                            onClick={() => handleCreateCapa(item)}
+                            className="px-2.5 py-1.5 rounded-md bg-[#DC2626]/10 text-[#DC2626] border border-[#DC2626]/30 text-xs font-bold cursor-pointer inline-flex items-center gap-1"
+                          >
+                            <ShieldAlert size={12} /> CAPA
+                          </button>
+                        )}
                         <button
-                          onClick={() => handleCreateCapa(item)}
-                          style={{ padding: '5px 8px', minHeight: 'unset' }}
-                          className="rounded-md bg-rose-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                          type="button"
+                          onClick={() => handlePreview(item)}
+                          className="px-2.5 py-1.5 rounded-md bg-[var(--color-background)] text-[var(--color-text)] border border-[var(--color-border)] text-xs font-semibold cursor-pointer inline-flex items-center gap-1"
                         >
-                          <ShieldAlert size={12} /> CAPA
+                          <Eye size={12} /> Ver PDF
                         </button>
-                      )}
-                      <button
-                        onClick={() => handlePreview(item)}
-                        style={{ padding: '5px 8px', minHeight: 'unset' }}
-                        className="rounded-md bg-sky-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
-                      >
-                        <Eye size={12} /> Previa
-                      </button>
-                      <button
-                        onClick={() => handleDirectPrint(item)}
-                        style={{ padding: '5px 8px', minHeight: 'unset' }}
-                        className="rounded-md bg-teal-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
-                      >
-                        <Printer size={12} /> PDF
-                      </button>
-                      <button
-                        onClick={() => navigate('/working-at-height/new', { state: { editData: item } })}
-                        style={{ padding: '5px 8px', minHeight: 'unset' }}
-                        className="rounded-md bg-amber-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
-                      >
-                        <Edit3 size={12} /> Editar
-                      </button>
-                      <button
-                        onClick={() => navigate('/working-at-height/new', { state: { duplicateData: item } })}
-                        style={{ padding: '5px 8px', minHeight: 'unset' }}
-                        className="rounded-md bg-indigo-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
-                      >
-                        <Copy size={12} /> Duplicar
-                      </button>
-                      <button
-                        onClick={() => requirePro(() => setShareItem(item))}
-                        style={{ padding: '5px 8px', minHeight: 'unset' }}
-                        className="rounded-md bg-emerald-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
-                      >
-                        <Share2 size={12} />
-                      </button>
-                      <button
-                        onClick={() => deletePermit(item.id)}
-                        style={{ padding: '5px 8px', minHeight: 'unset' }}
-                        className="rounded-md bg-red-600 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
-                      >
-                        <Trash2 size={12} />
-                      </button>
+                      </div>
+                      <TableActions
+                        actions={[
+                          { id: 'print', label: 'Imprimir PDF', icon: <Printer size={14} />, onClick: () => handleDirectPrint(item) },
+                          { id: 'edit', label: 'Editar', icon: <Edit3 size={14} />, onClick: () => navigate('/working-at-height/new', { state: { editData: item } }) },
+                          { id: 'duplicate', label: 'Duplicar', icon: <Copy size={14} />, onClick: () => navigate('/working-at-height/new', { state: { duplicateData: item } }) },
+                          { id: 'share', label: 'Compartir', icon: <Share2 size={14} />, onClick: () => requirePro(() => setShareItem(item)) },
+                          { id: 'delete', label: 'Eliminar', icon: <Trash2 size={14} />, danger: true, onClick: () => deletePermit(item.id) }
+                        ]}
+                      />
                     </div>
                   </div>
                 );
@@ -848,15 +826,13 @@ export default function WorkingAtHeight(): React.ReactElement | null {
             )}
           </div>
         ) : (
-          <div className="glass-card p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
-            <DataTable
-              data={filteredPermits}
-              columns={columns}
-              hideHeader={true}
-              emptyMessage="No hay permisos de trabajo en altura cargados."
-              emptyIcon={<HardHat size={48} />}
-            />
-          </div>
+          <DataTable
+            data={filteredPermits}
+            columns={columns}
+            hideHeader={true}
+            emptyMessage="No hay permisos de trabajo en altura cargados."
+            emptyIcon={<HardHat size={44} className="text-[#F59E0B]" />}
+          />
         )}
       </div>
 

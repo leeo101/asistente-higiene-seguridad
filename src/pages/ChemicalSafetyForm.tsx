@@ -318,9 +318,9 @@ export default function ChemicalSafetyForm(): React.ReactElement | null {
         {step === 1 && (
           <ModuleFormSection title="I — Establecimiento y Sustancia Química" icon={<Building2 />}>
             {/* Precarga de sustancias Res. 295/03 */}
-            <div className="p-4 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-200 dark:border-indigo-900 mb-6">
-              <span className="text-[0.7rem] font-black uppercase text-indigo-700 dark:text-indigo-300 block mb-2">
-                ⚡ Carga Rápida desde Catálogo Oficial Res. MTEySS 295/03:
+            <div className="p-4 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)] border-l-4 border-l-[#F59E0B] mb-6">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#D97706] block mb-2">
+                Carga Rápida desde Catálogo Oficial Res. MTEySS 295/03:
               </span>
               <div className="flex gap-2 flex-wrap">
                 {COMMON_CHEMICAL_SUBSTANCES.map((s) => (
@@ -328,7 +328,7 @@ export default function ChemicalSafetyForm(): React.ReactElement | null {
                     key={s.id}
                     type="button"
                     onClick={() => handleSelectPreloadedSubstance(s.id)}
-                    className="px-3 py-1 bg-white dark:bg-slate-900 border border-indigo-300 dark:border-indigo-800 rounded-lg text-xs font-bold text-slate-800 dark:text-slate-200 hover:bg-indigo-50 transition-colors cursor-pointer"
+                    className="px-3 py-1.5 bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[#F59E0B] rounded-md text-xs font-semibold text-[var(--color-text)] transition-colors cursor-pointer"
                   >
                     {s.nombreQuimico.split(' ')[0]}
                   </button>
@@ -499,14 +499,13 @@ export default function ChemicalSafetyForm(): React.ReactElement | null {
               </div>
             </div>
 
-            <div className="flex justify-center w-full mt-6">
+            <div className="flex justify-end w-full mt-6">
               <button
                 type="button"
                 onClick={handleNext}
-                style={{ background: 'linear-gradient(135deg, #10b981, #059669)', color: 'white', border: 'none' }}
-                className="px-6 py-2.5 rounded-xl flex items-center justify-center gap-2 text-sm font-extrabold shadow-lg hover:opacity-90 transition-all cursor-pointer"
+                className="px-5 py-2.5 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] flex items-center justify-center gap-2 text-xs font-bold transition-colors cursor-pointer"
               >
-                Continuar a SGA & NFPA <ChevronRight size={18} />
+                Continuar a SGA &amp; NFPA <ChevronRight size={16} />
               </button>
             </div>
           </ModuleFormSection>
@@ -520,20 +519,20 @@ export default function ChemicalSafetyForm(): React.ReactElement | null {
               <label className="text-[0.7rem] font-[800] text-[var(--color-text-muted)] uppercase tracking-wider block mb-2">
                 Palabra de Advertencia Oficial (Res. SRT 801/15)
               </label>
-              <div className="flex gap-4">
+              <div className="flex gap-2.5 flex-wrap">
                 {(['PELIGRO', 'ATENCIÓN', 'SIN CLASIFICAR'] as GHSWordSignal[]).map((w) => (
                   <button
                     key={w}
                     type="button"
                     onClick={() => setFormData({ ...formData, signalWord: w })}
-                    className={`px-4 py-2 rounded-xl text-xs font-black uppercase transition-all cursor-pointer ${
+                    className={`px-4 py-2 rounded-md text-xs font-bold uppercase border transition-colors cursor-pointer ${
                       formData.signalWord === w
                         ? w === 'PELIGRO'
-                          ? 'bg-rose-600 text-white shadow-md'
+                          ? 'bg-[#DC2626] text-white border-[#DC2626]'
                           : w === 'ATENCIÓN'
-                          ? 'bg-amber-500 text-white shadow-md'
-                          : 'bg-slate-600 text-white'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                          ? 'bg-[#F59E0B] text-[#0B0D10] border-[#F59E0B]'
+                          : 'bg-slate-600 text-white border-slate-600'
+                        : 'bg-[var(--color-surface)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:text-[var(--color-text)]'
                     }`}
                   >
                     {w}
@@ -582,8 +581,8 @@ export default function ChemicalSafetyForm(): React.ReactElement | null {
             </div>
 
             {/* Diamante NFPA 704 Interactivo */}
-            <div className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 mb-8">
-              <h4 className="text-sm font-black uppercase tracking-wider text-[var(--color-text)] mb-4">
+            <div className="p-5 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)] mb-8">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--color-text)] mb-4">
                 Diamante NFPA 704 (Identificación Rápida de Riesgo en Almacenamiento)
               </h4>
 
@@ -670,22 +669,20 @@ export default function ChemicalSafetyForm(): React.ReactElement | null {
               </div>
             </div>
 
-            <div className="flex gap-4 flex-wrap justify-center w-full">
+            <div className="flex gap-3 justify-between w-full">
               <button
                 type="button"
                 onClick={handleBack}
-                style={{ background: 'linear-gradient(135deg, #64748b, #475569)', color: 'white', border: 'none' }}
-                className="px-6 py-2.5 rounded-xl flex items-center justify-center gap-2 font-extrabold text-sm shadow-lg hover:opacity-90 transition-all cursor-pointer"
+                className="px-4 py-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] flex items-center justify-center gap-1.5 font-semibold text-xs transition-colors cursor-pointer"
               >
-                <ChevronLeft size={18} /> Atrás
+                <ChevronLeft size={16} /> Atrás
               </button>
               <button
                 type="button"
                 onClick={handleNext}
-                style={{ background: 'linear-gradient(135deg, #10b981, #059669)', color: 'white', border: 'none' }}
-                className="px-6 py-2.5 rounded-xl flex items-center justify-center gap-2 font-extrabold text-sm shadow-lg hover:opacity-90 transition-all cursor-pointer"
+                className="px-5 py-2.5 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] flex items-center justify-center gap-1.5 font-bold text-xs transition-colors cursor-pointer"
               >
-                Continuar a Límites Res. 295/03 <ChevronRight size={18} />
+                Continuar a Límites Res. 295/03 <ChevronRight size={16} />
               </button>
             </div>
           </ModuleFormSection>
@@ -695,43 +692,51 @@ export default function ChemicalSafetyForm(): React.ReactElement | null {
         {step === 3 && (
           <ModuleFormSection title="III — Límites Higiénicos y Monitoreo Ambiental (Res. MTEySS 295/03 Anexo IV)" icon={<Activity />}>
             {/* Panel de Métricas en Vivo */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-              <div className="p-4 rounded-2xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900">
-                <span className="text-[10px] font-black text-blue-600 uppercase tracking-widest block">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+              <div className="p-4 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)]">
+                <span className="text-[10px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider block">
                   Concentración Medida
                 </span>
-                <div className="text-3xl font-black text-blue-900 dark:text-blue-200">
-                  {formData.concentracionMedida} <span className="text-sm font-bold text-slate-500">{formData.unidadMedicion}</span>
+                <div className="font-mono text-2xl font-bold text-[var(--color-text)] mt-1">
+                  {formData.concentracionMedida} <span className="text-xs font-semibold text-[var(--color-text-muted)]">{formData.unidadMedicion}</span>
                 </div>
-                <span className="text-[11px] text-slate-500 font-medium block">
+                <span className="text-[11px] text-[var(--color-text-muted)] block mt-0.5">
                   Monitoreo en el puesto
                 </span>
               </div>
 
-              <div className="p-4 rounded-2xl bg-purple-50/50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-900">
-                <span className="text-[10px] font-black text-purple-600 uppercase tracking-widest block">
+              <div className="p-4 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)]">
+                <span className="text-[10px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider block">
                   C.M.P. Normativo (8 Horas)
                 </span>
-                <div className="text-3xl font-black text-purple-900 dark:text-purple-200">
-                  {formData.cmp} <span className="text-sm font-bold text-slate-500">{formData.unidadMedicion}</span>
+                <div className="font-mono text-2xl font-bold text-[#F59E0B] mt-1">
+                  {formData.cmp} <span className="text-xs font-semibold text-[var(--color-text-muted)]">{formData.unidadMedicion}</span>
                 </div>
-                <span className="text-[11px] text-slate-500 font-medium block">
+                <span className="text-[11px] text-[var(--color-text-muted)] block mt-0.5">
                   Límite Permisible Res. 295/03
                 </span>
               </div>
 
-              <div className={`p-4 rounded-2xl border ${
-                liveExposure.superaCMP ? 'bg-rose-50 border-rose-300 dark:bg-rose-950/30' :
-                liveExposure.alcanzaNivelAccion ? 'bg-amber-50 border-amber-300 dark:bg-amber-950/30' :
-                'bg-emerald-50 border-emerald-300 dark:bg-emerald-950/30'
+              <div className={`p-4 rounded-lg border-2 bg-[var(--color-background)] ${
+                liveExposure.superaCMP ? 'border-[#DC2626]' :
+                liveExposure.alcanzaNivelAccion ? 'border-[#D97706]' :
+                'border-[#16A34A]'
               }`}>
-                <span className="text-[10px] font-black uppercase tracking-widest block text-slate-600">
+                <span className="text-[10px] font-bold uppercase tracking-wider block text-[var(--color-text-muted)]">
                   Índice Exposición (IE)
                 </span>
-                <div className="text-3xl font-black text-slate-900 dark:text-white">
+                <div className={`font-mono text-2xl font-bold mt-1 ${
+                  liveExposure.superaCMP ? 'text-[#DC2626]' :
+                  liveExposure.alcanzaNivelAccion ? 'text-[#D97706]' :
+                  'text-[#16A34A]'
+                }`}>
                   IE = {liveExposure.indiceExposicion}
                 </div>
-                <span className="text-xs font-black uppercase block mt-1">
+                <span className={`font-mono text-[11px] font-bold uppercase block mt-0.5 ${
+                  liveExposure.superaCMP ? 'text-[#DC2626]' :
+                  liveExposure.alcanzaNivelAccion ? 'text-[#D97706]' :
+                  'text-[#16A34A]'
+                }`}>
                   {liveExposure.dictamenExposicion} ({liveExposure.porcentajeCMP}%)
                 </span>
               </div>
@@ -843,22 +848,20 @@ export default function ChemicalSafetyForm(): React.ReactElement | null {
               />
             </div>
 
-            <div className="flex gap-4 flex-wrap justify-center w-full mt-6">
+            <div className="flex gap-3 justify-between w-full mt-6">
               <button
                 type="button"
                 onClick={handleBack}
-                style={{ background: 'linear-gradient(135deg, #64748b, #475569)', color: 'white', border: 'none' }}
-                className="px-6 py-2.5 rounded-xl flex items-center justify-center gap-2 font-extrabold text-sm shadow-lg hover:opacity-90 transition-all cursor-pointer"
+                className="px-4 py-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] flex items-center justify-center gap-1.5 font-semibold text-xs transition-colors cursor-pointer"
               >
-                <ChevronLeft size={18} /> Atrás
+                <ChevronLeft size={16} /> Atrás
               </button>
               <button
                 type="button"
                 onClick={handleNext}
-                style={{ background: 'linear-gradient(135deg, #10b981, #059669)', color: 'white', border: 'none' }}
-                className="px-6 py-2.5 rounded-xl flex items-center justify-center gap-2 font-extrabold text-sm shadow-lg hover:opacity-90 transition-all cursor-pointer"
+                className="px-5 py-2.5 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] flex items-center justify-center gap-1.5 font-bold text-xs transition-colors cursor-pointer"
               >
-                Continuar a EPP y Firmas <ChevronRight size={18} />
+                Continuar a EPP y Firmas <ChevronRight size={16} />
               </button>
             </div>
           </ModuleFormSection>
@@ -881,7 +884,7 @@ export default function ChemicalSafetyForm(): React.ReactElement | null {
                 ].map((item) => (
                   <label
                     key={item.key}
-                    className="flex items-center gap-2.5 p-3 rounded-xl border bg-slate-50 dark:bg-slate-900 cursor-pointer"
+                    className="flex items-center gap-2.5 p-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] cursor-pointer"
                   >
                     <input
                       type="checkbox"
@@ -890,11 +893,26 @@ export default function ChemicalSafetyForm(): React.ReactElement | null {
                         ...formData,
                         ppe: { ...formData.ppe, [item.key]: e.target.checked }
                       })}
-                      className="accent-indigo-600 w-4 h-4"
+                      className="accent-[#F59E0B] w-4 h-4"
                     />
-                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200">{item.label}</span>
+                    <span className="text-xs font-semibold text-[var(--color-text)]">{item.label}</span>
                   </label>
                 ))}
+              </div>
+              <div className="mt-3">
+                <label className="text-[0.7rem] font-[800] text-[var(--color-text-muted)] uppercase tracking-wider block mb-1">
+                  Especificaciones Técnicas del EPP (Filtros, Material, Norma)
+                </label>
+                <input
+                  type="text"
+                  className="module-form-input text-xs"
+                  value={formData.ppe?.especificaciones || ''}
+                  onChange={(e) => setFormData({
+                    ...formData,
+                    ppe: { ...formData.ppe, especificaciones: e.target.value }
+                  })}
+                  placeholder="Ej: Guantes de nitrilo EN 374, semimáscara con cartucho A1 para vapores orgánicos..."
+                />
               </div>
             </div>
 
@@ -907,7 +925,7 @@ export default function ChemicalSafetyForm(): React.ReactElement | null {
                 <textarea
                   rows={2}
                   className="module-form-input text-xs"
-                  value={formData.firstAid?.inhalation}
+                  value={formData.firstAid?.inhalation || ''}
                   onChange={(e) => setFormData({
                     ...formData,
                     firstAid: { ...formData.firstAid, inhalation: e.target.value }
@@ -922,10 +940,40 @@ export default function ChemicalSafetyForm(): React.ReactElement | null {
                 <textarea
                   rows={2}
                   className="module-form-input text-xs"
-                  value={formData.firstAid?.skin}
+                  value={formData.firstAid?.skin || ''}
                   onChange={(e) => setFormData({
                     ...formData,
                     firstAid: { ...formData.firstAid, skin: e.target.value }
+                  })}
+                />
+              </div>
+
+              <div>
+                <label className="text-[0.7rem] font-[800] text-[var(--color-text-muted)] uppercase tracking-wider block mb-1">
+                  En caso de Contacto Ocular
+                </label>
+                <textarea
+                  rows={2}
+                  className="module-form-input text-xs"
+                  value={formData.firstAid?.eyes || ''}
+                  onChange={(e) => setFormData({
+                    ...formData,
+                    firstAid: { ...formData.firstAid, eyes: e.target.value }
+                  })}
+                />
+              </div>
+
+              <div>
+                <label className="text-[0.7rem] font-[800] text-[var(--color-text-muted)] uppercase tracking-wider block mb-1">
+                  En caso de Ingestión
+                </label>
+                <textarea
+                  rows={2}
+                  className="module-form-input text-xs"
+                  value={formData.firstAid?.ingestion || ''}
+                  onChange={(e) => setFormData({
+                    ...formData,
+                    firstAid: { ...formData.firstAid, ingestion: e.target.value }
                   })}
                 />
               </div>
@@ -934,16 +982,16 @@ export default function ChemicalSafetyForm(): React.ReactElement | null {
             {/* Conclusiones y Dictamen */}
             <div className="mb-8">
               <div className="flex justify-between items-center mb-2 flex-wrap gap-2">
-                <label className="font-extrabold text-sm text-[var(--color-text)] m-0">
+                <label className="font-bold text-sm text-[var(--color-text)] m-0">
                   Dictamen Higiénico y Recomendaciones (Res. MTEySS 295/03)
                 </label>
                 <button
                   type="button"
-                  className="px-3 py-1.5 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-lg font-bold text-xs flex items-center gap-1.5 shadow hover:opacity-90 cursor-pointer"
+                  className="px-3 py-1.5 bg-[var(--color-surface)] hover:bg-[#F59E0B]/10 text-[#D97706] border border-[#F59E0B]/40 rounded-md font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
                   onClick={handleGenerateConclusion}
                   disabled={isGeneratingConclusion}
                 >
-                  {isGeneratingConclusion ? <Loader2 size={14} className="animate-spin" /> : null}
+                  {isGeneratingConclusion ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={13} />}
                   {isGeneratingConclusion ? 'REDACTANDO...' : 'REDACTAR CON IA'}
                 </button>
               </div>
@@ -958,19 +1006,19 @@ export default function ChemicalSafetyForm(): React.ReactElement | null {
 
             {/* Firmas Digitales */}
             <div className="mb-8">
-              <label className="font-extrabold text-sm text-[var(--color-text)] block mb-3">
+              <label className="font-bold text-sm text-[var(--color-text)] block mb-3">
                 Firmas y Validación Institucional
               </label>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
-                <div className="p-4 bg-slate-50 dark:bg-slate-900/40 border rounded-xl">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                <div className="p-4 bg-[var(--color-background)] border border-[var(--color-border)] rounded-lg">
                   <SignatureCanvas
                     onSave={(sig) => setFormData((prev: any) => ({ ...prev, operatorSignature: sig || '' }))}
                     initialImage={formData.operatorSignature}
                     label="Firma del Operador / Trabajador"
                   />
                 </div>
-                <div className="p-4 bg-slate-50 dark:bg-slate-900/40 border rounded-xl">
+                <div className="p-4 bg-[var(--color-background)] border border-[var(--color-border)] rounded-lg">
                   <SignatureCanvas
                     onSave={(sig) => setFormData((prev: any) => ({ ...prev, supervisorSignature: sig || '' }))}
                     initialImage={formData.supervisorSignature}
@@ -985,8 +1033,7 @@ export default function ChemicalSafetyForm(): React.ReactElement | null {
               <button
                 type="button"
                 onClick={handleBack}
-                style={{ background: 'linear-gradient(135deg, #64748b, #475569)', color: 'white', border: 'none' }}
-                className="flex-1 min-w-[90px] px-3 py-2.5 rounded-xl flex items-center justify-center gap-1.5 font-extrabold text-xs shadow hover:opacity-90 cursor-pointer"
+                className="flex-1 min-w-[90px] px-3 py-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] flex items-center justify-center gap-1.5 font-semibold text-xs transition-colors cursor-pointer"
               >
                 <ChevronLeft size={16} /> ATRÁS
               </button>
@@ -994,19 +1041,17 @@ export default function ChemicalSafetyForm(): React.ReactElement | null {
               <button
                 type="button"
                 onClick={() => requirePro(handleSave)}
-                style={{ background: 'linear-gradient(135deg, #10b981, #059669)', color: 'white', border: 'none' }}
-                className="flex-1 min-w-[110px] px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5 font-extrabold text-xs shadow-lg hover:opacity-90 cursor-pointer"
+                className="flex-1 min-w-[130px] px-4 py-2.5 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] flex items-center justify-center gap-1.5 font-bold text-xs transition-colors cursor-pointer"
               >
-                <Save size={16} /> GUARDAR SUSTANCIA
+                <Save size={15} /> GUARDAR SUSTANCIA
               </button>
 
               <button
                 type="button"
                 onClick={handlePrint}
-                style={{ background: 'linear-gradient(135deg, #3b82f6, #2563eb)', color: 'white', border: 'none' }}
-                className="flex-1 min-w-[100px] px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5 font-extrabold text-xs shadow-lg hover:opacity-90 cursor-pointer"
+                className="flex-1 min-w-[110px] px-4 py-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] flex items-center justify-center gap-1.5 font-semibold text-xs transition-colors cursor-pointer"
               >
-                <Printer size={16} /> IMPRIMIR PDF
+                <Printer size={15} /> IMPRIMIR PDF
               </button>
             </div>
           </ModuleFormSection>

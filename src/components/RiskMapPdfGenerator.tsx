@@ -530,23 +530,44 @@ export default function RiskMapPdfGenerator({
   };
 
   return (
-    <div className="container pb-[3rem] min-h-[100vh] flex flex-col">
-            <div className="no-print flex items-center justify-between mb-[1.5rem] z-[10] flex-wrap gap-[1rem]">
-                <div className="flex items-center gap-[1rem]">
-                    <button onClick={onBack} className="p-[0.5rem] bg-[var(--color-surface)] border-[1px_solid_var(--color-border)] cursor-pointer rounded-[50%] text-[var(--color-text)]">
-                        <ArrowLeft size={20} />
+    <div className="container max-w-[1200px] mx-auto px-4 pb-12 min-h-[100vh] flex flex-col">
+            <div className="no-print flex items-center justify-between mb-5 z-[10] flex-wrap gap-3 p-3.5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)]">
+                <div className="flex items-center gap-3">
+                    <button
+                      onClick={onBack}
+                      aria-label="Volver"
+                      className="p-2 bg-[var(--color-background)] border border-[var(--color-border)] hover:border-[#F59E0B] cursor-pointer rounded-md text-[var(--color-text)] transition-colors"
+                    >
+                        <ArrowLeft size={18} />
                     </button>
-                    <h1 className="m-[0] text-[1.5rem] font-[800]">Previsualización del Mapa de Riesgos</h1>
+                    <div>
+                      <h1 className="m-0 text-base sm:text-lg font-bold text-[var(--color-text)] leading-tight">
+                        Previsualización del Plano A4
+                      </h1>
+                      <p className="m-0 text-[11px] font-mono text-[var(--color-text-muted)]">
+                        {mapData?.empresa || 'Empresa'} · {mapData?.sector || 'Sector'} · IRAM 10005 / ISO 7010
+                      </p>
+                    </div>
                 </div>
-                <div className="flex gap-[0.8rem]">
-                    <button onClick={onShare} className="btn-secondary m-[0] flex items-center gap-[0.5rem]">
+                <div className="flex items-center gap-2 flex-wrap">
+                    <button
+                      onClick={onShare}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-semibold bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] hover:border-[#F59E0B] cursor-pointer transition-colors"
+                    >
                         Compartir PDF
                     </button>
-                    <button onClick={handleDownloadPdf} disabled={isDownloadingPdf} className="btn-secondary m-[0] flex items-center gap-[0.5rem]" style={{ backgroundColor: '#059669', color: '#ffffff', border: 'none' }}>
-                        <Download size={18} /> {isDownloadingPdf ? 'Generando...' : 'Descargar PDF'}
+                    <button
+                      onClick={handleDownloadPdf}
+                      disabled={isDownloadingPdf}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-semibold bg-[#11151B] hover:bg-[#1E242E] text-white border border-[#2A313D] cursor-pointer transition-colors disabled:opacity-60"
+                    >
+                        <Download size={15} /> {isDownloadingPdf ? 'Generando...' : 'Descargar PDF'}
                     </button>
-                    <button onClick={handlePrint} className="btn-primary m-[0] flex items-center gap-[0.5rem]">
-                        <Printer size={18} /> Imprimir / Exportar A4
+                    <button
+                      onClick={handlePrint}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-bold bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none cursor-pointer transition-colors"
+                    >
+                        <Printer size={15} /> Imprimir / Exportar A4
                     </button>
                 </div>
             </div>
@@ -643,20 +664,25 @@ export default function RiskMapPdfGenerator({
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      borderBottom: '2px solid #0f172a',
-                      paddingBottom: '4px',
+                      backgroundColor: '#0f172a',
+                      color: '#ffffff',
+                      borderBottom: '2.5px solid #f59e0b',
+                      padding: '4px 10px',
                       marginBottom: '4px',
                       flexShrink: 0
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <MapIcon size={18} color="#0f172a" />
-                      <span style={{ fontSize: '11pt', fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                      <MapIcon size={16} color="#f59e0b" />
+                      <span style={{ fontSize: '10.5pt', fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase' }}>
                         {isEvacuation ? 'PLANO DE EVACUACIÓN Y SALIDAS DE EMERGENCIA' : 'MAPA DE RIESGOS INTEGRAL'}
                       </span>
                     </div>
-                    <div style={{ fontSize: '9pt', color: '#334155', fontWeight: 600 }}>
-                      <span>{mapData?.empresa || 'EMPRESA'}</span> {mapData?.sector ? ` | ${mapData.sector}` : ''}
+                    <div style={{ fontSize: '8.5pt', color: '#e2e8f0', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span>{mapData?.empresa || 'EMPRESA'}{mapData?.sector ? ` · ${mapData.sector}` : ''}</span>
+                      <span style={{ color: '#f59e0b', fontSize: '7.5pt', fontWeight: 800, fontFamily: 'monospace' }}>
+                        ISO 7010 / IRAM 10005
+                      </span>
                     </div>
                   </div>
 
@@ -951,12 +977,11 @@ export default function RiskMapPdfGenerator({
                       </div>
                     </div>
 
-                    {/* Tarjeta Oficial Profesional H&S (Estilo ATS / Checklist / Aptitudes Médicas) */}
+                    {/* Tarjeta Oficial Profesional H&S */}
                     <div
                       style={{
-                        border: '2px solid #86efac',
-                        backgroundColor: '#f0fdf4',
-                        borderRadius: '6px',
+                        border: '2px solid #0f172a',
+                        backgroundColor: '#f8fafc',
                         display: 'flex',
                         flexDirection: 'column',
                         justifyContent: 'space-between',
@@ -965,8 +990,8 @@ export default function RiskMapPdfGenerator({
                         boxSizing: 'border-box'
                       }}
                     >
-                      {/* Franja superior verde esmeralda */}
-                      <div style={{ height: '3px', width: '100%', background: 'linear-gradient(to right, #10b981, #16a34a)' }} />
+                      {/* Franja superior ámbar técnico */}
+                      <div style={{ height: '3px', width: '100%', backgroundColor: '#f59e0b' }} />
 
                       {/* Título de la tarjeta */}
                       <div
@@ -974,8 +999,8 @@ export default function RiskMapPdfGenerator({
                           fontSize: '6pt',
                           fontWeight: 900,
                           textTransform: 'uppercase',
-                          color: '#14532d',
-                          letterSpacing: '0.01em',
+                          color: '#0f172a',
+                          letterSpacing: '0.03em',
                           textAlign: 'center',
                           paddingTop: '2px',
                           lineHeight: 1.1
@@ -993,10 +1018,10 @@ export default function RiskMapPdfGenerator({
                           alignItems: 'center',
                           justifyContent: 'center',
                           gap: '6px',
-                          borderBottom: '1px dashed #bbf7d0',
+                          borderBottom: '1px dashed #cbd5e1',
                           padding: '1px 5px',
                           backgroundColor: '#ffffff',
-                          borderRadius: '3px',
+                          borderRadius: '2px',
                           margin: '0 4px'
                         }}
                       >
@@ -1033,7 +1058,7 @@ export default function RiskMapPdfGenerator({
                           style={{
                             fontSize: '6.8pt',
                             fontWeight: 900,
-                            color: '#14532d',
+                            color: '#0f172a',
                             textTransform: 'uppercase',
                             letterSpacing: '0.02em',
                             whiteSpace: 'nowrap',
@@ -1043,13 +1068,13 @@ export default function RiskMapPdfGenerator({
                             lineHeight: 1.1
                           }}
                         >
-                          {actName || 'PROFESIONAL'}
+                          {actName || 'PROFESIONAL HYS'}
                         </div>
                         <div
                           style={{
                             fontSize: '5.8pt',
                             fontWeight: 700,
-                            color: '#15803d',
+                            color: '#475569',
                             textTransform: 'uppercase',
                             whiteSpace: 'nowrap',
                             overflow: 'hidden',
@@ -1065,12 +1090,13 @@ export default function RiskMapPdfGenerator({
                             <span
                               style={{
                                 padding: '1px 6px',
-                                backgroundColor: '#15803d',
-                                color: '#ffffff',
-                                borderRadius: '3px',
+                                backgroundColor: '#0f172a',
+                                color: '#f59e0b',
+                                borderRadius: '2px',
                                 fontWeight: 900,
                                 fontSize: '6pt',
                                 letterSpacing: '0.04em',
+                                fontFamily: 'monospace',
                                 textTransform: 'uppercase'
                               }}
                             >
@@ -1082,7 +1108,7 @@ export default function RiskMapPdfGenerator({
                                 padding: '1px 5px',
                                 backgroundColor: '#e2e8f0',
                                 color: '#475569',
-                                borderRadius: '3px',
+                                borderRadius: '2px',
                                 fontWeight: 800,
                                 fontSize: '5.5pt'
                               }}
@@ -1090,8 +1116,8 @@ export default function RiskMapPdfGenerator({
                               Mat. Registrada
                             </span>
                           )}
-                          <span style={{ fontSize: '5.5pt', color: '#166534', fontWeight: 800 }}>
-                            🔒 FIRMA DIGITAL HYS
+                          <span style={{ fontSize: '5.5pt', color: '#334155', fontWeight: 800 }}>
+                            DEC. 351/79
                           </span>
                         </div>
                       </div>

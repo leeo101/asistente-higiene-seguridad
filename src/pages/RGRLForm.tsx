@@ -1,15 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
-  ArrowLeft, ClipboardCheck, Save, Eye, Printer, Plus, Trash2,
+  ArrowLeft, ClipboardCheck, Save, Eye, Printer,
   CheckCircle2, AlertTriangle, Sparkles, Building2, ShieldCheck,
-  Check, X, Minus, Filter, UserCheck, Share2
+  Check, Filter, Share2
 } from 'lucide-react';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { toast } from 'react-hot-toast';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import RGRLPdf from '../components/RGRLPdf';
-import SignatureCanvas from '../components/SignatureCanvas';
 import ShareModal from '../components/ShareModal';
 import { usePaywall } from '../hooks/usePaywall';
 import {
@@ -328,41 +327,47 @@ export default function RGRLForm(): React.ReactElement | null {
           onBack={() => navigate('/rgrl')}
           title={isEdit ? 'Editar Relevamiento RGRL' : 'Nuevo Relevamiento General (RGRL)'}
           subtitle="Resolución S.R.T. N° 463/09 · Declaración Jurada Anual ante ART"
-          icon={<ClipboardCheck size={28} className="text-blue-500" />}
+          icon={<ClipboardCheck size={24} className="text-[#F59E0B]" />}
         />
 
         {/* Live Safety Assessment Banner */}
-        <div className="mb-6 p-4 rounded-2xl border transition-all duration-300 shadow-sm">
+        <div className={`mb-6 p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] border-l-4 ${
+          liveEvaluation.compliancePercent >= 90
+            ? 'border-l-[#16A34A]'
+            : liveEvaluation.compliancePercent >= 75
+            ? 'border-l-[#D97706]'
+            : 'border-l-[#DC2626]'
+        }`}>
           <div className="flex items-center justify-between flex-wrap gap-3">
             <div className="flex items-center gap-3">
               {liveEvaluation.compliancePercent >= 90 ? (
-                <div className="w-12 h-12 rounded-xl bg-emerald-500/20 text-emerald-500 flex items-center justify-center font-black">
-                  <CheckCircle2 size={28} />
+                <div className="w-11 h-11 rounded-lg bg-[#16A34A]/10 border border-[#16A34A]/25 text-[#16A34A] flex items-center justify-center shrink-0">
+                  <CheckCircle2 size={24} />
                 </div>
               ) : liveEvaluation.compliancePercent >= 75 ? (
-                <div className="w-12 h-12 rounded-xl bg-amber-500/20 text-amber-500 flex items-center justify-center font-black">
-                  <AlertTriangle size={28} />
+                <div className="w-11 h-11 rounded-lg bg-[#D97706]/10 border border-[#D97706]/25 text-[#D97706] flex items-center justify-center shrink-0">
+                  <AlertTriangle size={24} />
                 </div>
               ) : (
-                <div className="w-12 h-12 rounded-xl bg-rose-500/20 text-rose-500 flex items-center justify-center font-black">
-                  <AlertTriangle size={28} />
+                <div className="w-11 h-11 rounded-lg bg-[#DC2626]/10 border border-[#DC2626]/25 text-[#DC2626] flex items-center justify-center shrink-0">
+                  <AlertTriangle size={24} />
                 </div>
               )}
               <div>
-                <h4 className="m-0 text-base font-black uppercase tracking-tight flex items-center gap-2 text-slate-900 dark:text-white">
-                  DIAGNÓSTICO LEGAL: {liveEvaluation.estadoGeneral} ({liveEvaluation.compliancePercent}%)
+                <h4 className="m-0 text-sm sm:text-base font-bold uppercase tracking-tight flex items-center gap-2 text-[var(--color-text)]">
+                  DIAGNÓSTICO LEGAL: {liveEvaluation.estadoGeneral} (<span className="font-mono">{liveEvaluation.compliancePercent}%</span>)
                 </h4>
-                <p className="m-0 text-xs text-slate-500 dark:text-slate-400">
-                  {liveEvaluation.cumpleCount} conformidades · {liveEvaluation.noCumpleCount} no conformidades · {liveEvaluation.noAplicaCount} no aplican.
+                <p className="m-0 text-xs text-[var(--color-text-muted)] font-mono">
+                  {liveEvaluation.cumpleCount} conformes · {liveEvaluation.noCumpleCount} no conformes · {liveEvaluation.noAplicaCount} N/A
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <button
                 type="button"
                 onClick={handleMarkAllCumple}
-                className="px-3 py-1.5 rounded-lg bg-emerald-600/10 hover:bg-emerald-600/20 text-emerald-500 border border-emerald-500/30 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-[#16A34A]/10 hover:bg-[#16A34A]/20 text-[#16A34A] border border-[#16A34A]/30 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Check size={14} />
                 Marcar Todo Cumple
@@ -370,9 +375,9 @@ export default function RGRLForm(): React.ReactElement | null {
               <button
                 type="button"
                 onClick={handleLoadTypicalSample}
-                className="px-3 py-1.5 rounded-lg bg-amber-600/10 hover:bg-amber-600/20 text-amber-500 border border-amber-500/30 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-[var(--color-background)] hover:border-[#F59E0B] text-[var(--color-text)] border border-[var(--color-border)] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
               >
-                
+                <Sparkles size={13} className="text-[#F59E0B]" />
                 Ejemplo Desvíos
               </button>
             </div>
@@ -444,7 +449,7 @@ export default function RGRLForm(): React.ReactElement | null {
                   toast.success(`Sincronizados ${synced} ítems desde: ${snap.details.join(', ')}`);
                 }
               }}
-              className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer border-0 shadow-sm"
+              className="px-3.5 py-2 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               <Sparkles size={14} /> Autocompletar desde Módulos Vigentes
             </button>
@@ -524,12 +529,12 @@ export default function RGRLForm(): React.ReactElement | null {
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Localidad y Provincia</label>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Localidad</label>
                 <input
                   type="text"
-                  value={`${survey.localidad ? survey.localidad + ', ' : ''}${survey.provincia}`}
+                  value={survey.localidad || ''}
                   onChange={e => setSurvey(s => ({ ...s, localidad: e.target.value }))}
-                  placeholder="Avellaneda, Buenos Aires"
+                  placeholder="Ej: Avellaneda, Rosario, Córdoba"
                   className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
                 />
               </div>
@@ -619,21 +624,21 @@ export default function RGRLForm(): React.ReactElement | null {
               <span className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                 <Filter size={14} /> Filtro de Preguntas:
               </span>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 {[
                   { id: 'ALL', label: `Todos (${survey.items.length})` },
-                  { id: 'NO_CUMPLE', label: `Solo NO CUMPLE (${metrics.noCumpleCount})`, color: 'text-rose-500' },
-                  { id: 'CUMPLE', label: `Solo CUMPLE (${metrics.cumpleCount})`, color: 'text-emerald-500' },
-                  { id: 'NO_APLICA', label: `Solo N/A (${metrics.noAplicaCount})` }
+                  { id: 'NO_CUMPLE', label: `NO CUMPLE (${metrics.noCumpleCount})` },
+                  { id: 'CUMPLE', label: `CUMPLE (${metrics.cumpleCount})` },
+                  { id: 'NO_APLICA', label: `N/A (${metrics.noAplicaCount})` }
                 ].map(f => (
                   <button
                     key={f.id}
                     type="button"
                     onClick={() => setFilterItemState(f.id as any)}
-                    className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                    className={`px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer border ${
                       filterItemState === f.id
-                        ? 'bg-blue-600 text-white shadow-xs'
-                        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 border border-slate-200 dark:border-slate-700'
+                        ? 'bg-[#F59E0B] text-[#0B0D10] border-[#F59E0B] font-bold'
+                        : 'bg-[var(--color-surface)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:text-[var(--color-text)]'
                     }`}
                   >
                     {f.label}
@@ -806,10 +811,10 @@ export default function RGRLForm(): React.ReactElement | null {
                 type="button"
                 onClick={handleGenerateAiConclusion}
                 disabled={isGeneratingAi}
-                className="flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-xl text-xs font-bold shadow-md cursor-pointer transition-all"
+                className="flex items-center gap-1.5 px-3.5 py-2 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] rounded-lg text-xs font-bold cursor-pointer transition-colors disabled:opacity-50"
               >
-                
-                {isGeneratingAi ? 'Generando...' : 'Generar Dictamen con IA / Res. SRT 463'}
+                <Sparkles size={14} />
+                {isGeneratingAi ? 'Generando...' : 'Generar Dictamen Técnico (Res. SRT 463)'}
               </button>
             </div>
             <textarea

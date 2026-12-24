@@ -4,8 +4,10 @@ import {
   MapPin, Printer, Download, ShieldAlert, Plus
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
 import ConfirmModal from '../components/ConfirmModal';
+import CompanyLogo from '../components/CompanyLogo';
+import PdfBrandingFooter from '../components/PdfBrandingFooter';
 import { useSync } from '../contexts/SyncContext';
 import { useCompany } from '../contexts/CompanyContext';
 import { compressImage } from '../utils/imageCompressor';
@@ -271,7 +273,7 @@ export default function IncidentHeatmap() {
   };
 
   return (
-    <div className="container max-w-[1200px] mx-auto px-4 pb-32 animate-fade-in">
+    <div className="container max-w-7xl mx-auto px-4 sm:px-6 pb-24 animate-fade-in">
       <style>{`
         @keyframes pulse-ring {
           0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0.85; }
@@ -291,100 +293,130 @@ export default function IncidentHeatmap() {
         .dark .custom-scrollbar::-webkit-scrollbar-thumb { background: #475569; }
       `}</style>
 
-      <PremiumHeader
-        title="Mapa de Calor de Incidentes"
-        subtitle="Identificá visualmente zonas críticas y focos de riesgo en tu planta"
-        icon={<AlertTriangle size={32} color="#ffffff" />}
-        logoSrc="/logos/mapa-calor.png"
-        color="linear-gradient(135deg, #f97316 0%, #ea580c 50%, #c2410c 100%)"
-      />
-
-      {/* KPI Summary Strip */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mt-6">
-        <div className="p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Focos en Plano</span>
-          <div className="text-2xl font-black text-slate-900 dark:text-white mt-1">{pointsSummary.total}</div>
-        </div>
-        <div className="p-4 rounded-2xl bg-white dark:bg-slate-800 border border-red-200 dark:border-red-900/50 shadow-sm">
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-red-600 dark:text-red-400">Alta (Crítica)</span>
-          <div className="text-2xl font-black text-red-600 dark:text-red-400 mt-1">{pointsSummary.alta}</div>
-        </div>
-        <div className="p-4 rounded-2xl bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-900/50 shadow-sm">
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400">Media (Moderada)</span>
-          <div className="text-2xl font-black text-amber-600 dark:text-amber-400 mt-1">{pointsSummary.media}</div>
-        </div>
-        <div className="p-4 rounded-2xl bg-white dark:bg-slate-800 border border-blue-200 dark:border-blue-900/50 shadow-sm">
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-blue-600 dark:text-blue-400">Baja (Leve)</span>
-          <div className="text-2xl font-black text-blue-600 dark:text-blue-400 mt-1">{pointsSummary.baja}</div>
-        </div>
+      <div className="no-print">
+        <ModuleHeader
+          breadcrumbs={[
+            { label: 'Inicio', to: '/' },
+            { label: 'Mapa de Calor' }
+          ]}
+          title="Mapa de Calor de Incidentes"
+          subtitle="Mapeo georreferenciado de focos críticos, recurrencia de siniestros y derivación directa a CAPA"
+          action={mapImage ? (
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={handleExportCSV}
+                style={{ boxShadow: 'none', margin: 0 }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[#F59E0B] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors"
+              >
+                <Download size={14} /> CSV
+              </button>
+              <button
+                type="button"
+                onClick={handlePrintPdf}
+                style={{ boxShadow: 'none', margin: 0 }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[#F59E0B] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors"
+              >
+                <Printer size={14} /> Imprimir PDF
+              </button>
+              <button
+                type="button"
+                onClick={handleSave}
+                style={{ boxShadow: 'none', margin: 0 }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none text-xs font-bold cursor-pointer transition-colors"
+              >
+                <Save size={14} /> {editingMapId ? 'Actualizar Mapa' : 'Guardar Mapa'}
+              </button>
+            </div>
+          ) : undefined}
+        />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6 mt-6">
+      {/* 4 Tarjetas KPI uniformes Industrial Técnico */}
+      <div className="no-print grid grid-cols-2 lg:grid-cols-4 gap-3 mt-2">
+        {[
+          { label: 'Focos en Plano', value: pointsSummary.total, sub: `${companyMaps.length} mapa(s) guardado(s)`, dot: '#64748b', color: undefined },
+          { label: 'Alta (Crítica)', value: pointsSummary.alta, sub: 'Intervención inmediata', dot: '#dc2626', color: pointsSummary.alta > 0 ? '#dc2626' : undefined },
+          { label: 'Media (Moderada)', value: pointsSummary.media, sub: 'Control preventivo', dot: '#d97706', color: pointsSummary.media > 0 ? '#d97706' : undefined },
+          { label: 'Baja (Leve)', value: pointsSummary.baja, sub: 'Seguimiento rutinario', dot: '#3b82f6', color: undefined }
+        ].map((kpi) => (
+          <div key={kpi.label} className="p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)]">
+            <div className="flex items-center gap-2 mb-1.5">
+              <span className="inline-block w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: kpi.dot }} />
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] truncate">
+                {kpi.label}
+              </span>
+            </div>
+            <div className="font-mono text-2xl font-bold text-[var(--color-text)]" style={kpi.color ? { color: kpi.color } : undefined}>
+              {kpi.value}
+            </div>
+            <div className="text-xs text-[var(--color-text-muted)] mt-1 truncate">{kpi.sub}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-5 mt-5">
         {/* Left Panel: Map Editor */}
         <div className="flex flex-col gap-4">
           {!mapImage ? (
-            <div className="bg-white dark:bg-slate-800 rounded-3xl p-10 md:p-16 text-center border-2 border-dashed border-slate-300 dark:border-slate-700 flex flex-col items-center justify-center cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-all hover:scale-[1.01] shadow-sm">
+            <div className="bg-[var(--color-surface)] rounded-lg p-10 md:p-16 text-center border-2 border-dashed border-[var(--color-border)] hover:border-[#F59E0B] flex flex-col items-center justify-center cursor-pointer transition-colors">
               <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" id="upload-base-map" />
               <label htmlFor="upload-base-map" className="cursor-pointer flex flex-col items-center">
-                <div className="w-16 h-16 bg-orange-100 dark:bg-orange-950/50 text-orange-600 rounded-2xl flex items-center justify-center mb-6">
-                  <Upload size={32} />
+                <div className="w-14 h-14 bg-[var(--color-background)] border border-[var(--color-border)] text-[#F59E0B] rounded-lg flex items-center justify-center mb-4">
+                  <Upload size={26} />
                 </div>
-                <h3 className="text-xl font-black text-slate-800 dark:text-slate-100 mb-2">Subir Plano Base</h3>
-                <p className="text-slate-500 dark:text-slate-400 text-sm max-w-sm">
-                  Subí una imagen (JPG, PNG) del croquis o planta para mapear los puntos calientes de incidentes. Se optimiza automáticamente.
+                <h3 className="text-base font-bold text-[var(--color-text)] mb-1.5 m-0">Subir Plano Base de Planta</h3>
+                <p className="text-[var(--color-text-muted)] text-xs max-w-sm m-0 leading-relaxed">
+                  Cargá una imagen (JPG, PNG) del croquis o lay-out de planta para posicionar focos de incidentes y generar el mapa de calor.
                 </p>
               </label>
             </div>
           ) : (
-            <div id="heatmap-printable-area" className="bg-white dark:bg-slate-800 rounded-3xl p-4 md:p-6 flex flex-col gap-4 shadow-sm border border-slate-200 dark:border-slate-700">
+            <div id="heatmap-printable-area" className="bg-[var(--color-surface)] rounded-lg p-4 md:p-5 flex flex-col gap-4 border border-[var(--color-border)] print:bg-white print:border-none print:p-0">
               <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-2.5 no-print">
                 <input
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Título del Mapa (Ej: Planta Baja - Incidentes 2026)"
-                  className="w-full md:flex-1 p-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 font-extrabold text-base outline-none focus:border-orange-500 transition-colors"
+                  style={{ marginBottom: 0, height: '40px' }}
+                  className="w-full md:flex-1 px-3.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-bold text-sm outline-none focus:border-[#F59E0B] transition-colors"
                 />
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={handlePrintPdf}
-                    className="px-3 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white border-none text-xs font-extrabold cursor-pointer flex items-center gap-1.5"
-                    title="Imprimir / Guardar PDF"
-                  >
-                    <Printer size={16} /> PDF
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleExportCSV}
-                    className="px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white border-none text-xs font-extrabold cursor-pointer flex items-center gap-1.5"
-                    title="Exportar focos a Excel / CSV"
-                  >
-                    <Download size={16} /> Excel
-                  </button>
-                  <button
-                    type="button"
                     onClick={() => setConfirmState({ isOpen: true, type: 'discard' })}
-                    style={{ backgroundColor: '#fee2e2', color: '#dc2626', border: 'none' }}
-                    className="p-2.5 rounded-xl cursor-pointer hover:bg-red-200 transition-colors flex items-center justify-center"
+                    style={{ boxShadow: 'none', margin: 0, height: '40px' }}
+                    className="px-3 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] hover:border-[#DC2626] text-[var(--color-text-muted)] hover:text-[#DC2626] cursor-pointer transition-colors inline-flex items-center gap-1.5 text-xs font-semibold"
                     title="Descartar plano actual"
                   >
-                    <Trash2 size={18} />
+                    <Trash2 size={14} /> Descartar
                   </button>
                 </div>
               </div>
 
-              <div className="hidden print:block mb-2">
-                <h2 className="text-lg font-black text-slate-900 m-0">{title || 'Mapa de Calor de Incidentes'}</h2>
-                <p className="text-xs text-slate-600 m-0">
-                  {activeCompany?.name ? `${activeCompany.name} • ` : ''}Total focos: {pointsSummary.total} (Alta: {pointsSummary.alta} | Media: {pointsSummary.media} | Baja: {pointsSummary.baja})
-                </p>
+              {/* Encabezado Institucional visible al imprimir PDF */}
+              <div className="hidden print:block mb-3">
+                <div style={{ backgroundColor: '#0f172a', borderBottom: '4px solid #f59e0b' }} className="p-3.5 rounded-md text-white flex justify-between items-center gap-4">
+                  <div>
+                    <span style={{ color: '#f59e0b' }} className="font-mono text-[9px] font-bold uppercase tracking-widest block">
+                      MAPA DE CALOR DE INCIDENTES Y FOCOS DE RIESGO · LEY 19.587 · ISO 45001
+                    </span>
+                    <h2 className="text-base font-black text-white m-0 mt-0.5 uppercase">{title || 'Mapa de Calor de Incidentes'}</h2>
+                    <p className="font-mono text-[10px] text-slate-300 m-0 mt-0.5">
+                      {activeCompany?.name ? `${activeCompany.name} · ` : ''}Emitido: {new Date().toLocaleDateString('es-AR')} · Focos: {pointsSummary.total} (Alta: {pointsSummary.alta} | Media: {pointsSummary.media} | Baja: {pointsSummary.baja})
+                    </p>
+                  </div>
+                  <div className="bg-white px-2 py-1 rounded">
+                    <CompanyLogo style={{ maxHeight: '30px', maxWidth: '100px', objectFit: 'contain' }} />
+                  </div>
+                </div>
               </div>
 
               <div
                 ref={containerRef}
                 onClick={handleMapClick}
-                className="relative w-full rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 cursor-crosshair bg-slate-950 shadow-inner"
+                className="relative w-full rounded-md overflow-hidden border border-[var(--color-border)] cursor-crosshair bg-[#0B0D10]"
               >
                 <img
                   src={mapImage}
@@ -430,7 +462,7 @@ export default function IncidentHeatmap() {
                         }}
                       />
                       <div
-                        className="absolute w-6 h-6 rounded-full bg-white border-2 shadow-md center-pulse cursor-pointer flex items-center justify-center hover:scale-125 transition-transform text-[10px] font-black"
+                        className="absolute w-6 h-6 rounded-full bg-white border-2 shadow-md center-pulse cursor-pointer flex items-center justify-center hover:scale-125 transition-transform font-mono text-[10px] font-black"
                         style={{
                           borderColor: color,
                           color,
@@ -448,7 +480,7 @@ export default function IncidentHeatmap() {
                       </div>
 
                       {isHovered && p.description && (
-                        <div className="no-print absolute left-1/2 -translate-x-1/2 bottom-5 whitespace-nowrap max-w-[220px] truncate bg-slate-900/95 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg shadow-xl border border-white/15 pointer-events-none">
+                        <div className="no-print absolute left-1/2 -translate-x-1/2 bottom-5 whitespace-nowrap max-w-[220px] truncate bg-[#0B0D10]/95 text-[#F3F4F6] text-[11px] font-semibold px-2.5 py-1 rounded shadow-xl border border-[#232830] pointer-events-none">
                           #{idx + 1}: {p.description}
                         </div>
                       )}
@@ -457,34 +489,42 @@ export default function IncidentHeatmap() {
                 })}
               </div>
 
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400 no-print">
-                <span className="flex items-center gap-1.5">
-                  <MapPin size={14} className="text-orange-500" /> Focos en plano: {points.length}
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 text-xs text-[var(--color-text-muted)] no-print">
+                <span className="font-mono font-bold flex items-center gap-1.5">
+                  <MapPin size={13} className="text-[#F59E0B]" /> Focos en plano: {points.length}
                 </span>
                 <span>Hacé clic sobre el plano para posicionar un foco numerado.</span>
               </div>
 
               {/* Tabla de focos visible al imprimir */}
               {points.length > 0 && (
-                <div className="hidden print:block mt-3 border-t border-slate-300 pt-2">
-                  <table className="w-full text-xs border-collapse">
+                <div className="hidden print:block mt-3">
+                  <div style={{ backgroundColor: '#0f172a', borderLeft: '4px solid #f59e0b' }} className="px-3 py-1.5 text-white font-bold text-[10px] uppercase tracking-wider rounded-t">
+                    Detalle de Focos Relevados ({points.length})
+                  </div>
+                  <table className="w-full text-[10px] border-collapse border border-slate-300">
                     <thead>
                       <tr className="bg-slate-100">
-                        <th className="p-1.5 text-left border border-slate-300">#</th>
-                        <th className="p-1.5 text-left border border-slate-300">Severidad</th>
-                        <th className="p-1.5 text-left border border-slate-300">Descripción del Foco</th>
+                        <th className="p-1.5 text-left font-mono border border-slate-300 w-10">N°</th>
+                        <th className="p-1.5 text-left font-mono border border-slate-300 w-32">Severidad</th>
+                        <th className="p-1.5 text-left font-mono border border-slate-300 w-24">Coordenadas</th>
+                        <th className="p-1.5 text-left font-mono border border-slate-300">Descripción del Foco</th>
                       </tr>
                     </thead>
                     <tbody>
                       {points.map((p, idx) => (
                         <tr key={p.id}>
-                          <td className="p-1.5 border border-slate-300 font-bold">{idx + 1}</td>
-                          <td className="p-1.5 border border-slate-300 font-bold">{getSeverityLabel(p.severity)}</td>
-                          <td className="p-1.5 border border-slate-300">{p.description}</td>
+                          <td className="p-1.5 border border-slate-300 font-mono font-bold">{idx + 1}</td>
+                          <td className="p-1.5 border border-slate-300 font-bold" style={{ color: getSeverityColor(p.severity) }}>{getSeverityLabel(p.severity)}</td>
+                          <td className="p-1.5 border border-slate-300 font-mono text-slate-600">X:{p.x.toFixed(0)}% Y:{p.y.toFixed(0)}%</td>
+                          <td className="p-1.5 border border-slate-300 text-slate-800">{p.description}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
+                  <div className="mt-4">
+                    <PdfBrandingFooter />
+                  </div>
                 </div>
               )}
             </div>
@@ -492,58 +532,64 @@ export default function IncidentHeatmap() {
         </div>
 
         {/* Right Panel: Side Tools */}
-        <div className="flex flex-col gap-6 no-print">
-          <div className="bg-white dark:bg-slate-800 rounded-3xl p-5 shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col gap-4">
-            <h3 className="m-0 text-base font-black flex items-center gap-2" style={{ color: 'var(--color-text)' }}>
-              <PlusCircle size={20} className="text-orange-500" /> Opciones de Foco
+        <div className="flex flex-col gap-4 no-print">
+          <div className="bg-[var(--color-surface)] rounded-lg p-4 border border-[var(--color-border)] flex flex-col gap-3.5">
+            <h3 className="m-0 font-mono text-xs font-bold uppercase tracking-wider flex items-center gap-2 text-[var(--color-text)]">
+              <PlusCircle size={15} className="text-[#F59E0B]" /> Opciones de Foco
             </h3>
 
             <div>
-              <label className="text-[0.7rem] font-extrabold text-slate-400 block mb-2 uppercase tracking-wider">Gravedad del Foco</label>
-              <div className="flex flex-col gap-2">
+              <label className="font-mono text-[10px] font-bold text-[var(--color-text-muted)] block mb-2 uppercase tracking-wider">
+                Gravedad del Nuevo Foco
+              </label>
+              <div className="flex flex-col gap-1.5">
                 {[
-                  { id: 'alta', label: 'Alta (Crítica)', color: '#ef4444', emoji: '🔴' },
-                  { id: 'media', label: 'Media (Moderada)', color: '#f59e0b', emoji: '🟠' },
-                  { id: 'baja', label: 'Baja (Leve)', color: '#3b82f6', emoji: '🔵' },
-                ].map((s) => (
-                  <button
-                    key={s.id}
-                    onClick={() => setActiveSeverity(s.id as any)}
-                    style={{
-                      borderColor: activeSeverity === s.id ? s.color : 'transparent',
-                      background: activeSeverity === s.id ? `${s.color}15` : 'transparent',
-                      color: activeSeverity === s.id ? s.color : 'var(--color-text)',
-                    }}
-                    className="p-3 rounded-2xl text-sm font-extrabold text-left border-2 cursor-pointer transition-all flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-900/50"
-                  >
-                    <span>{s.emoji}</span>
-                    {s.label}
-                  </button>
-                ))}
+                  { id: 'alta', label: 'Alta (Crítica)', color: '#dc2626' },
+                  { id: 'media', label: 'Media (Moderada)', color: '#d97706' },
+                  { id: 'baja', label: 'Baja (Leve)', color: '#3b82f6' },
+                ].map((s) => {
+                  const active = activeSeverity === s.id;
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => setActiveSeverity(s.id as any)}
+                      style={{
+                        boxShadow: 'none',
+                        margin: 0,
+                        borderColor: active ? s.color : 'var(--color-border)',
+                        backgroundColor: active ? `${s.color}15` : 'var(--color-background)',
+                        color: active ? s.color : 'var(--color-text)',
+                      }}
+                      className="p-2.5 rounded-md text-xs font-bold text-left border cursor-pointer transition-colors flex items-center gap-2"
+                    >
+                      <span className="inline-block w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: s.color }} />
+                      {s.label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2 pt-1">
               <button
+                type="button"
                 onClick={handleSave}
-                style={{
-                  background: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)',
-                  color: '#ffffff',
-                  opacity: mapImage ? 1 : 0.5,
-                  border: 'none',
-                }}
-                className="w-full p-3.5 rounded-2xl font-black text-sm cursor-pointer flex items-center justify-center gap-2 shadow-md hover:scale-[1.01] active:scale-[0.99] transition-all"
+                disabled={!mapImage}
+                style={{ boxShadow: 'none', margin: 0 }}
+                className="w-full py-2.5 px-4 rounded-md bg-[#F59E0B] hover:bg-[#D97706] disabled:opacity-50 text-[#0B0D10] border-none font-bold text-xs cursor-pointer flex items-center justify-center gap-2 transition-colors"
               >
-                <Save size={18} /> {editingMapId ? 'Actualizar Mapa de Calor' : 'Guardar Mapa de Calor'}
+                <Save size={15} /> {editingMapId ? 'Actualizar Mapa de Calor' : 'Guardar Mapa de Calor'}
               </button>
 
               {editingMapId && (
                 <button
                   type="button"
                   onClick={handleResetEditor}
-                  className="w-full p-2.5 rounded-xl font-bold text-xs cursor-pointer flex items-center justify-center gap-1.5 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 border-none hover:opacity-90"
+                  style={{ boxShadow: 'none', margin: 0 }}
+                  className="w-full py-2 px-3 rounded-md font-semibold text-xs cursor-pointer flex items-center justify-center gap-1.5 bg-[var(--color-background)] border border-[var(--color-border)] hover:border-[#F59E0B] text-[var(--color-text)] transition-colors"
                 >
-                  <Plus size={15} /> Crear Nuevo Plano
+                  <Plus size={14} /> Crear Nuevo Plano
                 </button>
               )}
             </div>
@@ -551,12 +597,12 @@ export default function IncidentHeatmap() {
 
           {/* Incident Points List Panel */}
           {mapImage && points.length > 0 && (
-            <div className="bg-white dark:bg-slate-800 rounded-3xl p-5 shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col gap-4">
-              <h3 className="m-0 text-base font-black flex items-center gap-2" style={{ color: 'var(--color-text)' }}>
-                <MapPin size={20} className="text-orange-500" /> Focos Registrados ({points.length})
+            <div className="bg-[var(--color-surface)] rounded-lg p-4 border border-[var(--color-border)] flex flex-col gap-3">
+              <h3 className="m-0 font-mono text-xs font-bold uppercase tracking-wider flex items-center gap-2 text-[var(--color-text)]">
+                <MapPin size={15} className="text-[#F59E0B]" /> Focos Registrados ({points.length})
               </h3>
 
-              <div className="flex flex-col gap-3 max-h-[320px] overflow-y-auto custom-scrollbar pr-1">
+              <div className="flex flex-col gap-2.5 max-h-[320px] overflow-y-auto custom-scrollbar pr-1">
                 {points.map((p, idx) => {
                   const color = getSeverityColor(p.severity);
                   const isEditing = editingPointId === p.id;
@@ -564,10 +610,10 @@ export default function IncidentHeatmap() {
                   return (
                     <div
                       key={p.id}
-                      className="p-3 rounded-2xl border-2 transition-all flex flex-col gap-2 relative bg-slate-50 dark:bg-slate-900"
+                      className="p-3 rounded-md border transition-colors flex flex-col gap-2 bg-[var(--color-background)]"
                       style={{
-                        borderColor: isEditing ? color : 'var(--color-input-border, #e2e8f0)',
-                        boxShadow: isEditing ? `${color}15 0px 4px 12px` : 'none',
+                        borderColor: isEditing ? color : 'var(--color-border)',
+                        borderLeft: `3px solid ${color}`
                       }}
                       onMouseEnter={() => setHoveredPointId(p.id)}
                       onMouseLeave={() => setHoveredPointId(null)}
@@ -575,13 +621,13 @@ export default function IncidentHeatmap() {
                       <div className="flex justify-between items-center gap-2">
                         <div className="flex items-center gap-1.5">
                           <span
-                            className="w-5 h-5 rounded-full text-[10px] font-black flex items-center justify-center text-white"
+                            className="w-5 h-5 rounded font-mono text-[10px] font-bold flex items-center justify-center text-white"
                             style={{ backgroundColor: color }}
                           >
                             {idx + 1}
                           </span>
                           <span
-                            className="px-2 py-0.5 rounded-full text-[0.6rem] font-extrabold uppercase"
+                            className="font-mono px-1.5 py-0.5 rounded text-[10px] font-bold uppercase"
                             style={{ background: `${color}15`, color }}
                           >
                             {getSeverityLabel(p.severity)}
@@ -589,23 +635,27 @@ export default function IncidentHeatmap() {
                         </div>
                         <div className="flex items-center gap-1">
                           <button
+                            type="button"
                             onClick={() => handleCreateCapaForPoint(p, idx + 1)}
                             title="Derivar este foco a CAPA"
-                            className="px-1.5 py-0.5 rounded-md bg-orange-600/15 text-orange-600 dark:text-orange-400 border-none cursor-pointer font-bold text-[10px] flex items-center gap-0.5"
+                            style={{ boxShadow: 'none', margin: 0 }}
+                            className="px-2 py-0.5 rounded bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[#F59E0B] text-[#F59E0B] cursor-pointer font-mono font-bold text-[10px] inline-flex items-center gap-0.5 transition-colors"
                           >
                             <ShieldAlert size={11} /> CAPA
                           </button>
                           <button
+                            type="button"
                             onClick={() => setEditingPointId(isEditing ? null : p.id)}
-                            style={{ color: isEditing ? '#10b981' : '#3b82f6', border: 'none', background: 'transparent' }}
-                            className="p-1 cursor-pointer font-bold text-xs"
+                            style={{ boxShadow: 'none', margin: 0, color: isEditing ? '#16A34A' : 'var(--color-text-muted)' }}
+                            className="p-1 cursor-pointer font-semibold text-xs bg-transparent border-none hover:text-[var(--color-text)]"
                           >
                             {isEditing ? 'Listo' : 'Editar'}
                           </button>
                           <button
+                            type="button"
                             onClick={(e) => handleRemovePoint(p.id, e)}
-                            style={{ color: '#ef4444', border: 'none', background: 'transparent' }}
-                            className="p-1 cursor-pointer"
+                            style={{ boxShadow: 'none', margin: 0 }}
+                            className="p-1 cursor-pointer bg-transparent border-none text-[var(--color-text-muted)] hover:text-[#DC2626]"
                           >
                             <Trash2 size={13} />
                           </button>
@@ -621,32 +671,35 @@ export default function IncidentHeatmap() {
                                 prev.map((item) => (item.id === p.id ? { ...item, description: e.target.value } : item))
                               );
                             }}
-                            className="p-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-semibold focus:border-orange-500 outline-none resize-none h-16"
+                            className="p-2 text-xs rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] font-medium focus:border-[#F59E0B] outline-none resize-none h-16"
                             placeholder="Describa el incidente..."
                           />
                           <div className="flex gap-1">
                             {(['alta', 'media', 'baja'] as const).map((s) => (
                               <button
                                 key={s}
+                                type="button"
                                 onClick={() => {
                                   setPoints((prev) =>
                                     prev.map((item) => (item.id === p.id ? { ...item, severity: s } : item))
                                   );
                                 }}
-                                className="flex-1 py-1 text-[0.65rem] font-bold rounded-lg cursor-pointer border"
+                                className="flex-1 py-1 text-[10px] font-mono font-bold uppercase rounded cursor-pointer border"
                                 style={{
+                                  boxShadow: 'none',
+                                  margin: 0,
                                   backgroundColor: p.severity === s ? getSeverityColor(s) : 'transparent',
                                   color: p.severity === s ? '#ffffff' : 'var(--color-text)',
                                   borderColor: getSeverityColor(s),
                                 }}
                               >
-                                {s === 'alta' ? 'Alta' : s === 'media' ? 'Media' : 'Baja'}
+                                {s}
                               </button>
                             ))}
                           </div>
                         </div>
                       ) : (
-                        <p className="m-0 text-xs font-semibold text-slate-700 dark:text-slate-300 leading-relaxed">
+                        <p className="m-0 text-xs text-[var(--color-text)] leading-relaxed">
                           {p.description || 'Sin descripción'}
                         </p>
                       )}
@@ -659,39 +712,40 @@ export default function IncidentHeatmap() {
 
           {/* Saved Maps Gallery */}
           {companyMaps.length > 0 && (
-            <div className="bg-white dark:bg-slate-800 rounded-3xl p-5 shadow-sm border border-slate-200 dark:border-slate-700 flex flex-col gap-4">
-              <h3 className="m-0 text-base font-black flex items-center gap-2" style={{ color: 'var(--color-text)' }}>
-                <Map size={20} className="text-orange-500" /> Mapas Guardados ({companyMaps.length})
+            <div className="bg-[var(--color-surface)] rounded-lg p-4 border border-[var(--color-border)] flex flex-col gap-3">
+              <h3 className="m-0 font-mono text-xs font-bold uppercase tracking-wider flex items-center gap-2 text-[var(--color-text)]">
+                <Map size={15} className="text-[#F59E0B]" /> Mapas Guardados ({companyMaps.length})
               </h3>
-              <div className="flex flex-col gap-2 max-h-[400px] overflow-y-auto custom-scrollbar pr-1">
+              <div className="flex flex-col gap-2 max-h-[380px] overflow-y-auto custom-scrollbar pr-1">
                 {companyMaps.map((m) => (
                   <div
                     key={m.id}
                     onClick={() => loadMap(m)}
-                    className={`p-3.5 rounded-2xl border cursor-pointer transition-all flex flex-col gap-2 group relative overflow-hidden ${
-                      editingMapId === m.id
-                        ? 'bg-orange-50 dark:bg-orange-950/30 border-orange-500'
-                        : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:border-orange-300 dark:hover:border-orange-800'
-                    }`}
+                    style={{
+                      borderColor: editingMapId === m.id ? '#F59E0B' : 'var(--color-border)'
+                    }}
+                    className="p-3 rounded-md border bg-[var(--color-background)] hover:border-[#F59E0B] cursor-pointer transition-colors flex flex-col gap-1.5 relative"
                   >
                     <div className="flex justify-between items-start gap-2">
-                      <h4 className="m-0 text-sm font-black text-slate-800 dark:text-slate-100 flex-1 truncate pr-6">{m.title}</h4>
+                      <h4 className="m-0 text-xs font-bold text-[var(--color-text)] flex-1 truncate pr-6">{m.title}</h4>
                       <button
+                        type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           setConfirmState({ isOpen: true, type: 'delete', targetId: m.id });
                         }}
-                        className="absolute right-3 top-3 text-slate-400 hover:text-red-500 bg-transparent border-none cursor-pointer p-1"
+                        style={{ boxShadow: 'none', margin: 0 }}
+                        className="absolute right-2.5 top-2.5 text-[var(--color-text-muted)] hover:text-[#DC2626] bg-transparent border-none cursor-pointer p-1"
                         title="Eliminar Mapa"
                       >
-                        <Trash2 size={14} />
+                        <Trash2 size={13} />
                       </button>
                     </div>
-                    <div className="text-[0.7rem] font-bold text-slate-500 dark:text-slate-400 flex items-center justify-between mt-1">
+                    <div className="font-mono text-[10px] font-semibold text-[var(--color-text-muted)] flex items-center justify-between">
                       <span className="flex items-center gap-1">
-                        <Calendar size={12} /> {new Date(m.updatedAt || m.createdAt).toLocaleDateString('es-AR')}
+                        <Calendar size={11} /> {new Date(m.updatedAt || m.createdAt).toLocaleDateString('es-AR')}
                       </span>
-                      <span className="bg-orange-100 dark:bg-orange-950/40 text-orange-600 dark:text-orange-400 px-2 py-0.5 rounded-md">
+                      <span className="bg-[var(--color-surface)] border border-[var(--color-border)] text-[#F59E0B] px-1.5 py-0.5 rounded">
                         {m.points.length} focos
                       </span>
                     </div>

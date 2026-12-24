@@ -46,13 +46,23 @@ export default function LightingPdfGenerator({ data, customId = 'pdf-content' }:
   const uniformidad = results?.factorUniformidad ?? (results?.uniformidad ?? 0);
   const uniformidadOk = uniformidad >= 0.50;
 
+  // Conteo de puntos conformes vs deficientes + Índice del local K (IRAM AADL J 20-06)
+  const reqBase = parseFloat(luxRequerido) || 0;
+  const okPoints = meds.filter((m: any) => (parseFloat(m.luxMedido) || 0) >= (parseFloat(m.luxRequeridoNorma) || reqBase)).length;
+  const failPoints = meds.length - okPoints;
+  const L = parseFloat(largoLocalM) || 0;
+  const W = parseFloat(anchoLocalM) || 0;
+  const H = parseFloat(alturaMontajeM) || 0;
+  const roomIndexK = L > 0 && W > 0 && H > 0 ? (L * W) / (H * (L + W)) : null;
+  const minGridPoints = roomIndexK !== null ? Math.pow(Math.floor(roomIndexK) + 2, 2) : null;
+
   return (
     <div className="w-full flex justify-center">
       <div
         id={customId || "pdf-content"}
-        className="pdf-container print-area w-full max-w-[210mm] min-h-[297mm] p-[10mm_12mm] bg-white text-slate-800 shadow-xl rounded-lg box-border mx-auto text-[8.5pt] font-sans"
+        className="pdf-container print-area w-full max-w-[210mm] min-h-[297mm] p-[10mm_12mm] bg-white text-slate-800 shadow-xl rounded-md box-border mx-auto text-[8.5pt] font-sans"
         style={{
-          borderTop: cumple ? '10px solid #eab308' : '10px solid #dc2626'
+          borderTop: cumple ? '6px solid #0f172a' : '6px solid #dc2626'
         }}
       >
         <style type="text/css" media="print">
@@ -154,9 +164,11 @@ export default function LightingPdfGenerator({ data, customId = 'pdf-content' }:
               </div>
             </div>
             <div className="p-2">
-              <span className="text-[0.58rem] font-extrabold text-slate-500 uppercase block">Dimensiones / Altura</span>
+              <span className="text-[0.58rem] font-extrabold text-slate-500 uppercase block">Dimensiones / Índice K</span>
               <div className="font-bold text-xs text-slate-800">
-                {largoLocalM && anchoLocalM ? `${largoLocalM}m x ${anchoLocalM}m` : 'Área Operativa'} {alturaMontajeM ? `| H. Montaje: ${alturaMontajeM}m` : ''}
+                {largoLocalM && anchoLocalM ? `${largoLocalM}m × ${anchoLocalM}m` : 'Área Operativa'}
+                {alturaMontajeM ? ` · H: ${alturaMontajeM}m` : ''}
+                {roomIndexK !== null ? ` · K=${roomIndexK.toFixed(2)} (mín. ${minGridPoints} ptos)` : ''}
               </div>
             </div>
           </div>
@@ -178,12 +190,12 @@ export default function LightingPdfGenerator({ data, customId = 'pdf-content' }:
         </div>
 
         {/* 4. Tabla de Puntos de Medición (Res. SRT 84/12 Anexo I) */}
-        <div className="mb-2.5 border border-slate-300 rounded-lg overflow-hidden">
-          <div className="bg-amber-600 px-3 py-1 flex items-center justify-between text-white">
+        <div className="mb-2.5 border border-slate-300 rounded overflow-hidden">
+          <div className="bg-slate-900 px-3 py-1.5 flex items-center justify-between text-white" style={{ borderBottom: '2px solid #f59e0b' }}>
             <div className="flex items-center gap-1.5 font-black text-[0.7rem] uppercase tracking-wide">
-              <Lightbulb size={13} /> 3. PUNTOS DE MEDICIÓN ({meds.length} PUNTOS RELEVADOS)
+              <Lightbulb size={13} className="text-amber-400" /> 3. PUNTOS DE MEDICIÓN ({meds.length} RELEVADOS · ✓ {okPoints} OK · ✗ {failPoints} DEFICIENTES)
             </div>
-            <span className="text-[0.62rem] font-bold opacity-90">Protocolo Res. SRT 84/12</span>
+            <span className="text-[0.62rem] font-bold text-amber-300">Protocolo Res. SRT 84/12</span>
           </div>
           <table className="w-full text-[7.5pt]">
             <thead>
@@ -231,7 +243,7 @@ export default function LightingPdfGenerator({ data, customId = 'pdf-content' }:
         </div>
 
         {/* 5. Cuadro Estadístico y Dictamen de Uniformidad (IRAM AADL J 20-06) */}
-        <div style={{ border: `1.5px solid ${cumple ? '#86efac' : '#fca5a5'}` }} className="rounded-lg mb-2.5 overflow-hidden">
+        <div style={{ border: `1.5px solid ${cumple ? '#86efac' : '#fca5a5'}`, breakInside: 'avoid', pageBreakInside: 'avoid' }} className="rounded mb-2.5 overflow-hidden">
           <div style={{ background: cumple ? '#f0fdf4' : '#fef2f2' }} className="p-2.5 px-3 flex items-center justify-between flex-wrap gap-2 text-xs">
             <div>
               <div className="text-[0.58rem] font-extrabold text-slate-500 uppercase mb-0.5">ILUMINANCIA MEDIA (Emed)</div>
@@ -258,9 +270,9 @@ export default function LightingPdfGenerator({ data, customId = 'pdf-content' }:
 
         {/* 6. Conclusión Técnica y Medidas de Adecuación */}
         {conclusion && (
-          <div className="border border-slate-300 rounded-lg mb-2.5 overflow-hidden">
-            <div className="bg-slate-700 px-3 py-1 flex items-center gap-1.5">
-              <FileText size={12} className="text-white" />
+          <div style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }} className="border border-slate-300 rounded mb-2.5 overflow-hidden">
+            <div className="bg-slate-900 px-3 py-1 flex items-center gap-1.5" style={{ borderBottom: '2px solid #f59e0b' }}>
+              <FileText size={12} className="text-amber-400" />
               <span className="font-black text-[0.65rem] text-white uppercase tracking-wide">CONCLUSIONES TÉCNICAS Y RECOMENDACIONES PREVENTIVAS</span>
             </div>
             <div className="p-2 text-[7.5pt] text-slate-700 leading-relaxed bg-slate-50 font-medium">

@@ -11,6 +11,7 @@ import {
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import { buildCapaFromAuditFinding, isFindingOverdue } from '../utils/auditHelpers';
 import AuditPdf from '../components/AuditPdf';
+import ModuleHeader from '../components/ModuleHeader';
 import { printElementAsDocument } from '../utils/pdfHelper';
 import { toast } from 'react-hot-toast';
 
@@ -131,83 +132,51 @@ export default function AuditDetail(): React.ReactElement | null {
     : '-';
 
   return (
-    <div className="container pb-[6rem] max-w-[960px] pt-28">
-      {/* Header */}
-      <div
-        style={{
-          background: `${statusConfig.bg}`,
-          borderBottom: `2px solid ${statusConfig.color}`
-        }}
-        className="mb-6 p-6 rounded-2xl border border-[var(--glass-border)] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4"
-      >
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => navigate('/audit')}
-            className="p-2 rounded-xl bg-white/80 text-slate-700 hover:bg-white cursor-pointer border border-slate-300"
-            title="Volver"
-          >
-            <ArrowLeft size={20} />
-          </button>
-          <div
-            style={{
-              background: `linear-gradient(135deg, ${statusConfig.color}, ${statusConfig.color}cc)`
-            }}
-            className="w-14 h-14 rounded-xl flex items-center justify-center text-white shrink-0"
-          >
-            <ClipboardCheck size={28} strokeWidth={2.5} />
+    <div className="container max-w-5xl mx-auto px-4 sm:px-6 pb-20 space-y-6">
+      <ModuleHeader
+        title={`${auditType?.icon ? `${auditType.icon} ` : ''}${audit.title}`}
+        subtitle={`${audit.facilityName ? `${audit.facilityName} · ` : ''}${audit.location || 'Sin ubicación'} · ${statusConfig.label}`}
+        onBack={() => navigate('/audit')}
+        action={
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => navigate('/audit/new', { state: { editData: audit } })}
+              className="px-3.5 py-2 rounded-md text-xs font-bold bg-[var(--color-surface)] text-[var(--color-text)] border border-[var(--color-border)] hover:border-[#F59E0B] cursor-pointer flex items-center gap-1.5 transition-colors"
+            >
+              <Edit3 size={14} className="text-[#F59E0B]" /> Editar
+            </button>
+            <button
+              onClick={handlePrint}
+              className="px-3.5 py-2 rounded-md text-xs font-black uppercase tracking-wider bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] cursor-pointer border-none flex items-center gap-1.5 transition-colors"
+            >
+              <Printer size={14} /> Imprimir PDF
+            </button>
           </div>
-          <div>
-            <h2 className="m-0 text-xl sm:text-2xl font-black text-slate-900">
-              {auditType?.icon} {audit.title}
-            </h2>
-            <p className="m-[0.25rem_0_0_0] text-slate-600 text-sm">
-              {audit.facilityName ? `${audit.facilityName} • ` : ''}
-              {audit.location || 'Sin ubicación'} •{' '}
-              <span style={{ color: statusConfig.color }} className="font-extrabold">
-                {statusConfig.label}
-              </span>
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => navigate('/audit/new', { state: { editData: audit } })}
-            className="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-amber-600 text-white hover:bg-amber-500 cursor-pointer border-none flex items-center gap-1.5"
-          >
-            <Edit3 size={15} /> Editar
-          </button>
-          <button
-            onClick={handlePrint}
-            className="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-blue-600 text-white hover:bg-blue-500 cursor-pointer border-none flex items-center gap-1.5"
-          >
-            <Printer size={15} /> Imprimir PDF
-          </button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Progreso y Cumplimiento */}
-      <div className="card p-6 mb-6">
+      <div className="rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] p-5">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h3 className="text-sm font-extrabold uppercase m-0">
-            Desempeño del Relevamiento ({evaluatedCount}/{totalChecklist} calificados)
+          <h3 className="text-xs font-black uppercase tracking-wider text-[var(--color-text)] m-0">
+            Desempeño del Relevamiento (<span className="font-mono">{evaluatedCount}/{totalChecklist}</span> calificados)
           </h3>
-          <div className="flex items-center gap-2 text-xs font-bold">
-            <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-500">
+          <div className="flex items-center gap-2 text-xs font-mono font-bold">
+            <span className="px-2.5 py-0.5 rounded bg-[#16A34A]/10 text-[#16A34A] border border-[#16A34A]/30">
               ✓ {siCount} Conformes
             </span>
-            <span className="px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-500">
+            <span className="px-2.5 py-0.5 rounded bg-[#DC2626]/10 text-[#DC2626] border border-[#DC2626]/30">
               ✗ {noCount} Desvíos
             </span>
-            <span className="px-3 py-1 rounded-full bg-blue-600 text-white font-black">
-              {compliance}% Cumplimiento
+            <span className="px-2.5 py-0.5 rounded bg-[#F59E0B] text-[#0B0D10] font-black">
+              {compliance}%
             </span>
           </div>
         </div>
-        <div className="h-3 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+        <div className="h-2.5 bg-[var(--color-background)] border border-[var(--color-border)] rounded-full overflow-hidden">
           <div
             style={{ width: `${compliance}%` }}
-            className="h-full bg-gradient-to-r from-blue-600 to-emerald-500 rounded-full"
+            className={`h-full rounded-full transition-all ${compliance >= 80 ? 'bg-[#16A34A]' : compliance >= 50 ? 'bg-[#F59E0B]' : 'bg-[#DC2626]'}`}
           />
         </div>
       </div>
@@ -431,7 +400,7 @@ export default function AuditDetail(): React.ReactElement | null {
           {audit.status === 'planned' && (
             <button
               onClick={() => updateAuditStatus('in_progress')}
-              className="btn-primary flex-auto m-0 bg-gradient-to-r from-amber-500 to-amber-600"
+              className="flex-auto px-4 py-2.5 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-black uppercase tracking-wider border-none cursor-pointer transition-colors"
             >
               Iniciar Ejecución
             </button>
@@ -439,7 +408,7 @@ export default function AuditDetail(): React.ReactElement | null {
           {audit.status === 'in_progress' && (
             <button
               onClick={() => updateAuditStatus('completed')}
-              className="btn-primary flex-auto m-0 bg-gradient-to-r from-emerald-600 to-teal-600"
+              className="flex-auto px-4 py-2.5 rounded-md bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-black uppercase tracking-wider border-none cursor-pointer transition-colors"
             >
               Finalizar y Cerrar Auditoría
             </button>

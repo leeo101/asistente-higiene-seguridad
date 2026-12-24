@@ -18,8 +18,10 @@ export default function FleetPdfGenerator({
   const isApto = data.status === 'Apto';
   const totalItems = checklistItems.length;
   const okCount = checklistItems.filter((it) => (data.checklist?.[it.id] || 'ok') === 'ok').length;
-  const failCount = checklistItems.filter((it) => data.checklist?.[it.id] === 'fail').length;
+  const failedItems = checklistItems.filter((it) => data.checklist?.[it.id] === 'fail');
+  const failCount = failedItems.length;
   const naCount = checklistItems.filter((it) => data.checklist?.[it.id] === 'na').length;
+  const compliancePct = totalItems - naCount > 0 ? Math.round((okCount / (totalItems - naCount)) * 100) : 100;
 
   const cargoSubtitle =
     data.cargoMode === 'operaciones_campo'
@@ -108,7 +110,7 @@ export default function FleetPdfGenerator({
                   textAlign: 'center'
                 }}
               >
-                <div style={{ fontSize: '6pt', fontWeight: 900, color: '#0369a1', letterSpacing: '0.06em' }}>
+                <div style={{ fontSize: '6pt', fontWeight: 900, color: '#475569', letterSpacing: '0.06em' }}>
                   SISTEMA DE GESTIÓN INTEGRADO · CALIDAD, HIGIENE Y SEGURIDAD
                 </div>
                 <div style={{ fontSize: '9.5pt', fontWeight: 900, color: '#0f172a', marginTop: '1px' }}>
@@ -161,14 +163,15 @@ export default function FleetPdfGenerator({
         </table>
         )}
 
-        {/* ── 1. ENCABEZADO EJECUTIVO INSTITUCIONAL ── */}
+        {/* ── 1. ENCABEZADO EJECUTIVO INSTITUCIONAL (Industrial Técnico) ── */}
         <div
           style={{
             backgroundColor: '#f8fafc',
-            border: '1.5px solid #cbd5e1',
-            borderTop: '4px solid #0284c7',
-            borderRadius: '10px',
-            padding: '10px 12px',
+            border: '1px solid #cbd5e1',
+            borderTop: '3.5px solid #0f172a',
+            borderLeft: '4px solid #f59e0b',
+            borderRadius: '4px',
+            padding: '8px 11px',
             marginBottom: '8px',
             display: 'flex',
             justifyContent: 'space-between',
@@ -176,39 +179,39 @@ export default function FleetPdfGenerator({
             gap: '12px'
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
             <div
               style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '9px',
-                backgroundColor: '#e0f2fe',
-                border: '1px solid #7dd3fc',
+                width: '32px',
+                height: '32px',
+                borderRadius: '6px',
+                backgroundColor: '#0f172a',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 flexShrink: 0
               }}
             >
-              <Truck size={20} color="#0369a1" />
+              <Truck size={18} color="#f59e0b" />
             </div>
             <div>
               <span
                 style={{
-                  fontSize: '6.5pt',
-                  fontWeight: 900,
-                  color: '#0369a1',
-                  letterSpacing: '0.08em',
+                  fontSize: '6.2pt',
+                  fontWeight: 800,
+                  color: '#475569',
+                  letterSpacing: '0.07em',
                   textTransform: 'uppercase',
                   display: 'block'
                 }}
               >
-                SISTEMA DE GESTIÓN DE HIGIENE, SEGURIDAD Y TRANSPORTE — LEY N° 19.587 / LEY N° 24.449
+                {data.company ? `${String(data.company).toUpperCase()} · ` : ''}
+                LEY N° 19.587 / LEY N° 24.449 / ISO 39001
               </span>
               <h1
                 style={{
                   margin: '1px 0',
-                  fontSize: '11.5pt',
+                  fontSize: '11pt',
                   fontWeight: 900,
                   color: '#0f172a',
                   letterSpacing: '-0.01em',
@@ -217,22 +220,24 @@ export default function FleetPdfGenerator({
               >
                 PLANILLA DE INSPECCIÓN PRE-OPERACIONAL DE FLOTA Y DESPACHO DE CARGAS
               </h1>
-              <span style={{ fontSize: '6.8pt', fontWeight: 700, color: '#475569', display: 'block' }}>
+              <span style={{ fontSize: '6.6pt', fontWeight: 700, color: '#475569', display: 'block' }}>
                 {cargoSubtitle}
               </span>
             </div>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '3px', flexShrink: 0 }}>
-            <CompanyLogo style={{ maxHeight: '30px', maxWidth: '105px', objectFit: 'contain' }} />
+            {data.includeSgcCoding === false && (
+              <CompanyLogo style={{ maxHeight: '28px', maxWidth: '100px', objectFit: 'contain' }} />
+            )}
             <div
               style={{
-                padding: '2.5px 9px',
-                borderRadius: '999px',
+                padding: '2.5px 8px',
+                borderRadius: '4px',
                 backgroundColor: isApto ? '#dcfce7' : '#fee2e2',
                 border: `1.5px solid ${isApto ? '#16a34a' : '#dc2626'}`,
                 color: isApto ? '#15803d' : '#b91c1c',
-                fontSize: '7.5pt',
+                fontSize: '7.2pt',
                 fontWeight: 900,
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -243,7 +248,7 @@ export default function FleetPdfGenerator({
               {isApto ? 'UNIDAD APTA PARA SALIR' : 'NO APTO — BLOQUEO PREVENTIVO'}
             </div>
             <span style={{ fontSize: '6pt', fontFamily: 'monospace', color: '#64748b', fontWeight: 700 }}>
-              Ref: {data.id || `FLT-${new Date().getFullYear()}`}
+              Ref: {data.id || `FLT-${new Date().getFullYear()}`} · Cumpl.: {compliancePct}%
             </span>
           </div>
         </div>
@@ -350,7 +355,7 @@ export default function FleetPdfGenerator({
           }}
         >
           <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <ClipboardList size={13} color="#38bdf8" />
+            <ClipboardList size={13} color="#f59e0b" />
             LISTA DE VERIFICACIÓN TÉCNICA Y SEGURIDAD DE LA CARGA ({totalItems} PUNTOS EVALUADOS)
           </span>
           <div style={{ display: 'flex', gap: '10px', fontSize: '6.8pt' }}>
@@ -373,7 +378,7 @@ export default function FleetPdfGenerator({
           {categories.map((cat) => {
             const catItems = checklistItems.filter((i) => i.category === cat);
             return (
-              <div key={cat} style={{ marginBottom: '5px' }}>
+              <div key={cat} style={{ marginBottom: '5px', breakInside: 'avoid', pageBreakInside: 'avoid' }}>
                 <div
                   style={{
                     backgroundColor: '#e2e8f0',
@@ -467,14 +472,52 @@ export default function FleetPdfGenerator({
           })}
         </div>
 
+        {/* ── 4B. RESUMEN DE NO CONFORMIDADES / BLOQUEO (SI HAY FALLAS) ── */}
+        {failedItems.length > 0 && (
+          <div
+            style={{
+              border: '1.5px solid #dc2626',
+              borderLeft: '4px solid #dc2626',
+              backgroundColor: '#fef2f2',
+              borderRadius: '4px',
+              padding: '6px 9px',
+              marginBottom: '8px',
+              breakInside: 'avoid',
+              pageBreakInside: 'avoid'
+            }}
+          >
+            <span
+              style={{
+                fontSize: '6.5pt',
+                fontWeight: 900,
+                color: '#b91c1c',
+                textTransform: 'uppercase',
+                display: 'block',
+                marginBottom: '3px'
+              }}
+            >
+              DESVÍOS / FALLAS DETECTADAS ({failedItems.length}) — REQUIERE ACCIÓN CORRECTIVA ANTES DE SALIR:
+            </span>
+            <ul style={{ margin: 0, paddingLeft: '14px', fontSize: '6.8pt', color: '#7f1d1d', fontWeight: 700, lineHeight: 1.35 }}>
+              {failedItems.map((fi) => (
+                <li key={fi.id}>
+                  <strong>[{fi.category}]</strong> {fi.label}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {/* ── 5. OBSERVACIONES Y DICTAMEN ── */}
         <div
           style={{
             border: '1px solid #94a3b8',
             backgroundColor: '#ffffff',
-            borderRadius: '6px',
+            borderRadius: '4px',
             padding: '5px 8px',
-            marginBottom: '8px'
+            marginBottom: '8px',
+            breakInside: 'avoid',
+            pageBreakInside: 'avoid'
           }}
         >
           <span

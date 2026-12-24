@@ -26,7 +26,7 @@ import toast from 'react-hot-toast';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useCompany } from '../contexts/CompanyContext';
 import { useSync } from '../contexts/SyncContext';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
 import AnimatedPage from '../components/AnimatedPage';
 import ConfirmModal from '../components/ConfirmModal';
 import {
@@ -80,28 +80,31 @@ function loadOrSeed<T>(key: string, fallback: T[]): T[] {
 function StatusPill({ status, days }: { status: ExpiryStatus; days: number }) {
   if (status === 'baja') {
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-600">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-mono text-[10px] font-bold uppercase bg-[var(--color-background)] text-[var(--color-text-muted)] border border-[var(--color-border)]">
         BAJA / F. SERVICIO
       </span>
     );
   }
   if (status === 'vencido') {
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black bg-red-100 dark:bg-red-500/20 text-red-800 dark:text-red-300 border border-red-300 dark:border-red-500/40">
-        🔴 VENCIDO ({Math.abs(days)}d)
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-mono text-[10px] font-bold uppercase bg-red-500/10 text-[#DC2626] border border-[#DC2626]/35">
+        <span className="w-1.5 h-1.5 rounded-full bg-[#DC2626]" />
+        VENCIDO ({Math.abs(days)}d)
       </span>
     );
   }
   if (status === 'por_vencer') {
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black bg-amber-100 dark:bg-amber-500/20 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40">
-        🟡 VENCE EN {days} DÍAS
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-mono text-[10px] font-bold uppercase bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-[#F59E0B]/40">
+        <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B]" />
+        VENCE EN {days}d
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40">
-      🟢 VIGENTE ({days}d)
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-mono text-[10px] font-bold uppercase bg-emerald-500/10 text-[#16A34A] border border-[#16A34A]/35">
+      <span className="w-1.5 h-1.5 rounded-full bg-[#16A34A]" />
+      VIGENTE ({days}d)
     </span>
   );
 }
@@ -809,142 +812,16 @@ export default function OperationsControlBoard(): React.ReactElement {
 
   return (
     <AnimatedPage>
-      <div
-        className="min-h-screen bg-slate-50 dark:bg-slate-950 pb-24 text-slate-800 dark:text-slate-100 transition-colors"
-        style={{ paddingTop: '6.5rem' }}
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <PremiumHeader
-            title="Tablero de Control: Hidrogrúas, Tanques, Izaje y Calibraciones"
-            subtitle="Seguimiento unificado de vencimientos para transporte de cargas líquidas (petróleo, gasolina, agua), material tubular e izaje."
-            icon={<Truck size={28} />}
-            logoSrc="/logos/hidrogruas-operaciones.png"
-          />
-
-          {/* ── TARJETAS SEMÁFORO DE VENCIMIENTOS (ALTO CONTRASTE EN CLARO Y OSCURO) ── */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-5 mb-6">
-            <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex items-center justify-between">
-              <div>
-                <span className="text-[11px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Total Seguimiento
-                </span>
-                <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-0.5">
-                  {metrics.total}
-                </div>
-                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                  Equipos, izaje y carnets
-                </span>
-              </div>
-              <div className="w-11 h-11 rounded-xl bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-400 flex items-center justify-center shrink-0">
-                <ShieldAlert size={22} />
-              </div>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border-2 border-emerald-500/40 dark:border-emerald-500/30 shadow-xs flex items-center justify-between">
-              <div>
-                <span className="text-[11px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-                  🟢 Al Día (&gt;30d)
-                </span>
-                <div className="text-2xl sm:text-3xl font-black text-emerald-700 dark:text-emerald-300 mt-0.5">
-                  {metrics.valid}
-                </div>
-                <span className="text-xs font-bold text-emerald-800/80 dark:text-emerald-300/80">
-                  Habilitados para operar
-                </span>
-              </div>
-              <div className="w-11 h-11 rounded-xl bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
-                <CheckCircle2 size={22} />
-              </div>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border-2 border-amber-500/50 dark:border-amber-500/30 shadow-xs flex items-center justify-between">
-              <div>
-                <span className="text-[11px] font-black uppercase tracking-wider text-amber-700 dark:text-amber-300">
-                  🟡 Por Vencer (≤30d)
-                </span>
-                <div className="text-2xl sm:text-3xl font-black text-amber-600 dark:text-amber-300 mt-0.5">
-                  {metrics.warning}
-                </div>
-                <span className="text-xs font-bold text-amber-800/80 dark:text-amber-200/80">
-                  Programar renovación
-                </span>
-              </div>
-              <div className="w-11 h-11 rounded-xl bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
-                <Bell size={22} />
-              </div>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border-2 border-red-500/40 dark:border-red-500/30 shadow-xs flex items-center justify-between">
-              <div>
-                <span className="text-[11px] font-black uppercase tracking-wider text-red-700 dark:text-red-400">
-                  🔴 Vencidos / Bloqueo
-                </span>
-                <div className="text-2xl sm:text-3xl font-black text-red-600 dark:text-red-300 mt-0.5">
-                  {metrics.expired}
-                </div>
-                <span className="text-xs font-bold text-red-800/80 dark:text-red-300/80">No autorizados a salir</span>
-              </div>
-              <div className="w-11 h-11 rounded-xl bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-300 flex items-center justify-center shrink-0">
-                <AlertTriangle size={22} />
-              </div>
-            </div>
-          </div>
-
-          {/* ── BARRA DE ACCIONES RÁPIDAS (PDF / EXCEL / BUSCADOR) ── */}
-          <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs mb-5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
-            <div className="flex flex-1 items-center gap-2">
-              <div className="relative flex-1">
-                <Search
-                  size={16}
-                  style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)' }}
-                  className="text-slate-400 pointer-events-none"
-                />
-                <input
-                  type="text"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  style={{ paddingLeft: '2.5rem' }}
-                  placeholder="Buscar por dominio, tag de eslinga, chofer, serie o ente certificador..."
-                  className="w-full pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
-                />
-              </div>
-              <button
-                type="button"
-                onClick={() => setStatusFilter((s) => (s === 'all' ? 'alerts' : 'all'))}
-                className={`px-3.5 py-2.5 rounded-xl text-xs font-extrabold border cursor-pointer flex items-center gap-1.5 shrink-0 ${
-                  statusFilter === 'alerts'
-                    ? 'bg-amber-100 dark:bg-amber-500/20 border-amber-400 dark:border-amber-500/50 text-amber-900 dark:text-amber-300'
-                    : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
-                }`}
-              >
-                <Filter size={14} />
-                {statusFilter === 'alerts' ? 'Solo Alertas (≤30d)' : 'Todos'}
-              </button>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <input ref={fileInputRef} type="file" accept=".xlsx" onChange={handleImportExcel} className="hidden" />
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="px-3.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 border border-emerald-300 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-300 font-extrabold text-xs cursor-pointer flex items-center gap-1.5"
-              >
-                <Upload size={15} /> Importar Excel
-              </button>
-              <button
-                type="button"
-                onClick={handleExportExcel}
-                className="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs cursor-pointer border-none flex items-center gap-1.5 shadow-xs"
-              >
-                <Download size={15} /> Exportar Excel (5 Hojas)
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate('/alcohol-drug-control')}
-                className="px-3.5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-extrabold text-xs cursor-pointer border-none flex items-center gap-1.5 shadow-xs"
-              >
-                <ShieldAlert size={15} /> Alcoholemia y P.S.A.
-              </button>
+      <div className="min-h-screen bg-[var(--color-background)] text-[var(--color-text)] pb-24 transition-colors">
+        <div className="container max-w-7xl mx-auto px-4 sm:px-6 space-y-5">
+          <ModuleHeader
+            breadcrumbs={[
+              { label: 'Inicio', to: '/' },
+              { label: 'Hidrogrúas, Tanques e Izaje' }
+            ]}
+            title="Hidrogrúas, Tanques, Izaje y Calibraciones"
+            subtitle="Seguimiento unificado de vencimientos para transporte de cargas líquidas (petróleo, gasolina, agua), material tubular, operadores y calibraciones."
+            action={
               <button
                 type="button"
                 onClick={() =>
@@ -958,55 +835,182 @@ export default function OperationsControlBoard(): React.ReactElement {
                     instruments
                   })
                 }
-                className="px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs cursor-pointer border-none flex items-center gap-1.5 shadow-xs"
+                style={{ boxShadow: 'none', marginBottom: 0 }}
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none rounded-md font-bold text-xs cursor-pointer transition-colors whitespace-nowrap"
               >
                 <FileText size={15} /> Reporte PDF Integral
+              </button>
+            }
+          />
+
+          {/* ── TARJETAS SEMÁFORO DE VENCIMIENTOS (INDUSTRIAL TÉCNICO) ── */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] flex items-center justify-between gap-2">
+              <div>
+                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+                  Total Seguimiento
+                </span>
+                <div className="font-mono text-2xl sm:text-3xl font-black text-[var(--color-text)] mt-0.5">
+                  {metrics.total}
+                </div>
+                <span className="text-[11px] text-[var(--color-text-muted)]">Equipos, izaje y carnets</span>
+              </div>
+              <div className="w-10 h-10 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-[#F59E0B] flex items-center justify-center shrink-0">
+                <ShieldAlert size={20} />
+              </div>
+            </div>
+
+            <div className="p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] border-l-4 border-l-[#16A34A] flex items-center justify-between gap-2">
+              <div>
+                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#16A34A]">
+                  Al Día (&gt;30d)
+                </span>
+                <div className="font-mono text-2xl sm:text-3xl font-black text-[#16A34A] mt-0.5">
+                  {metrics.valid}
+                </div>
+                <span className="text-[11px] text-[var(--color-text-muted)]">Habilitados para operar</span>
+              </div>
+              <div className="w-10 h-10 rounded-md bg-emerald-500/10 text-[#16A34A] flex items-center justify-center shrink-0">
+                <CheckCircle2 size={20} />
+              </div>
+            </div>
+
+            <div className="p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] border-l-4 border-l-[#F59E0B] flex items-center justify-between gap-2">
+              <div>
+                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                  Por Vencer (≤30d)
+                </span>
+                <div className="font-mono text-2xl sm:text-3xl font-black text-amber-600 dark:text-amber-400 mt-0.5">
+                  {metrics.warning}
+                </div>
+                <span className="text-[11px] text-[var(--color-text-muted)]">Programar renovación</span>
+              </div>
+              <div className="w-10 h-10 rounded-md bg-amber-500/15 text-[#F59E0B] flex items-center justify-center shrink-0">
+                <Bell size={20} />
+              </div>
+            </div>
+
+            <div className="p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] border-l-4 border-l-[#DC2626] flex items-center justify-between gap-2">
+              <div>
+                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#DC2626]">
+                  Vencidos / Bloqueo
+                </span>
+                <div className="font-mono text-2xl sm:text-3xl font-black text-[#DC2626] mt-0.5">
+                  {metrics.expired}
+                </div>
+                <span className="text-[11px] text-[var(--color-text-muted)]">No autorizados a salir</span>
+              </div>
+              <div className="w-10 h-10 rounded-md bg-red-500/10 text-[#DC2626] flex items-center justify-center shrink-0">
+                <AlertTriangle size={20} />
+              </div>
+            </div>
+          </div>
+
+          {/* ── BARRA DE ACCIONES RÁPIDAS (EXCEL / BUSCADOR / FILTROS) ── */}
+          <div className="p-3.5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5">
+            <div className="flex flex-1 items-center gap-2">
+              <div className="relative flex-1">
+                <Search
+                  size={16}
+                  style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }}
+                  className="text-[var(--color-text-muted)] pointer-events-none"
+                />
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  style={{ paddingLeft: '2.35rem', marginBottom: 0 }}
+                  placeholder="Buscar por dominio, tag de eslinga, chofer, serie o ente certificador..."
+                  className="w-full pr-3 h-10 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-xs font-medium text-[var(--color-text)] focus:outline-none focus:border-[#F59E0B] transition-colors"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setStatusFilter((s) => (s === 'all' ? 'alerts' : 'all'))}
+                style={{ boxShadow: 'none', marginBottom: 0 }}
+                className={`px-3 h-10 rounded-md text-xs font-bold border cursor-pointer inline-flex items-center gap-1.5 shrink-0 transition-colors ${
+                  statusFilter === 'alerts'
+                    ? 'bg-[#F59E0B] border-[#D97706] text-[#0B0D10]'
+                    : 'bg-[var(--color-background)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+                }`}
+              >
+                <Filter size={14} />
+                {statusFilter === 'alerts' ? 'Solo Alertas (≤30d)' : 'Todos'}
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <input ref={fileInputRef} type="file" accept=".xlsx" onChange={handleImportExcel} className="hidden" />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                style={{ boxShadow: 'none', marginBottom: 0 }}
+                className="px-3 h-10 rounded-md bg-[var(--color-background)] hover:border-[#F59E0B] border border-[var(--color-border)] text-[var(--color-text)] font-bold text-xs cursor-pointer inline-flex items-center gap-1.5 transition-colors"
+              >
+                <Upload size={14} /> Importar Excel
+              </button>
+              <button
+                type="button"
+                onClick={handleExportExcel}
+                style={{ boxShadow: 'none', marginBottom: 0 }}
+                className="px-3 h-10 rounded-md bg-[var(--color-background)] hover:border-[#F59E0B] border border-[var(--color-border)] text-[var(--color-text)] font-bold text-xs cursor-pointer inline-flex items-center gap-1.5 transition-colors"
+              >
+                <Download size={14} /> Exportar Excel (5 Hojas)
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/alcohol-drug-control')}
+                style={{ boxShadow: 'none', marginBottom: 0 }}
+                className="px-3 h-10 rounded-md bg-[var(--color-background)] hover:border-[#F59E0B] border border-[var(--color-border)] text-[var(--color-text)] font-bold text-xs cursor-pointer inline-flex items-center gap-1.5 transition-colors"
+              >
+                <ShieldAlert size={14} className="text-[#F59E0B]" /> Alcoholemia y P.S.A.
               </button>
             </div>
           </div>
 
-          {/* ── PESTAÑAS DEL TABLERO (SIN BARRA DE SCROLL FEA) ── */}
-          <div className="flex flex-wrap gap-2 mb-6">
+          {/* ── PESTAÑAS DEL TABLERO ── */}
+          <div className="flex flex-wrap gap-1.5">
             {[
               {
                 key: 'summary' as TabKey,
                 label: `Resumen y Alertas (${metrics.expired + metrics.warning})`,
-                icon: <Bell size={16} />
+                icon: <Bell size={14} />
               },
               {
                 key: 'tanks_hydros' as TabKey,
                 label: `Hidrogrúas (${tanksHydros.length})`,
-                icon: <Truck size={16} />
+                icon: <Truck size={14} />
               },
               {
                 key: 'cisterns' as TabKey,
                 label: `Cisternas y Pernos (${cisterns.length})`,
-                icon: <Container size={16} />
+                icon: <Container size={14} />
               },
               {
                 key: 'drivers' as TabKey,
-                label: `Operadores Hidrogrúas (${drivers.length})`,
-                icon: <UserCheck size={16} />
+                label: `Operadores (${drivers.length})`,
+                icon: <UserCheck size={14} />
               },
               {
                 key: 'instruments' as TabKey,
-                label: `Equipos Calibrados (${instruments.length})`,
-                icon: <Gauge size={16} />
+                label: `Calibraciones (${instruments.length})`,
+                icon: <Gauge size={14} />
               },
               {
                 key: 'rigging' as TabKey,
-                label: `Elementos de Izaje (${riggingGear.length})`,
-                icon: <Anchor size={16} />
+                label: `Izaje (${riggingGear.length})`,
+                icon: <Anchor size={14} />
               }
             ].map((t) => (
               <button
                 key={t.key}
                 type="button"
                 onClick={() => setActiveTab(t.key)}
-                className={`px-4 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm flex items-center gap-2 whitespace-nowrap cursor-pointer border transition-all ${
+                style={{ boxShadow: 'none', marginBottom: 0 }}
+                className={`px-3.5 py-2 rounded-md font-bold text-xs inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer border transition-colors ${
                   activeTab === t.key
-                    ? 'bg-blue-600 text-white border-blue-600 shadow-md shadow-blue-600/20'
-                    : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-blue-400'
+                    ? 'bg-[#F59E0B] text-[#0B0D10] border-[#D97706]'
+                    : 'bg-[var(--color-surface)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:border-[#F59E0B] hover:text-[var(--color-text)]'
                 }`}
               >
                 {t.icon}
@@ -1017,15 +1021,14 @@ export default function OperationsControlBoard(): React.ReactElement {
 
           {/* ── TAB 1: RESUMEN UNIFICADO Y PRÓXIMOS VENCIMIENTOS ── */}
           {activeTab === 'summary' && (
-            <div className="space-y-4">
-              <div className="p-4 rounded-2xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-3.5">
+              <div className="p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] border-l-4 border-l-[#F59E0B] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h3 className="m-0 text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                    🔔 Radar Automático de Vencimientos (Tanques, Hidrogrúas, Eslingas, Grilletes, Choferes y Calibraciones)
+                  <h3 className="m-0 text-sm font-bold text-[var(--color-text)]">
+                    Radar Automático de Vencimientos (Tanques, Hidrogrúas, Eslingas, Choferes y Calibraciones)
                   </h3>
-                  <p className="m-0 text-xs text-slate-600 dark:text-slate-300 mt-0.5">
-                    Ordenado desde el vencimiento más urgente. Todos los vencimientos ≤ 30 días se sincronizan con la
-                    campana de alertas y el Calendario Anual.
+                  <p className="m-0 text-xs text-[var(--color-text-muted)] mt-0.5">
+                    Ordenado desde el vencimiento más urgente. Los vencimientos ≤ 30 días se sincronizan con la campana de alertas y el Calendario Anual.
                   </p>
                 </div>
                 <div className="flex gap-2 shrink-0">
@@ -1035,14 +1038,15 @@ export default function OperationsControlBoard(): React.ReactElement {
                       setActiveTab('tanks_hydros');
                       setTankModalOpen(true);
                     }}
-                    className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold border-none cursor-pointer flex items-center gap-1"
+                    style={{ boxShadow: 'none', marginBottom: 0 }}
+                    className="px-3.5 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold border-none cursor-pointer inline-flex items-center gap-1"
                   >
                     <Plus size={14} /> Nuevo Equipo
                   </button>
                 </div>
               </div>
 
-              <div className="space-y-2.5">
+              <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] divide-y divide-[var(--color-border)] overflow-hidden">
                 {allAlerts
                   .filter((a) => (statusFilter === 'alerts' ? a.status === 'vencido' || a.status === 'por_vencer' : true))
                   .filter(
@@ -1052,29 +1056,34 @@ export default function OperationsControlBoard(): React.ReactElement {
                       a.subtitle.toLowerCase().includes(q) ||
                       a.categoryLabel.toLowerCase().includes(q)
                   )
-                  .map((item) => (
-                    <div
-                      key={item.id}
-                      onClick={() => setActiveTab(item.tab)}
-                      className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500 transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs"
-                    >
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="px-2.5 py-0.5 rounded-md text-[10px] font-black uppercase bg-blue-100 dark:bg-blue-500/20 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-500/30">
-                            {item.categoryLabel}
-                          </span>
-                          <span className="text-sm font-black text-slate-900 dark:text-white">{item.title}</span>
+                  .map((item) => {
+                    const accent =
+                      item.status === 'vencido' ? '#DC2626' : item.status === 'por_vencer' ? '#F59E0B' : '#16A34A';
+                    return (
+                      <div
+                        key={item.id}
+                        onClick={() => setActiveTab(item.tab)}
+                        style={{ borderLeft: `3px solid ${accent}` }}
+                        className="px-3.5 py-3 hover:bg-[var(--color-background)] transition-colors cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                      >
+                        <div className="space-y-0.5 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="px-1.5 py-0.5 rounded font-mono text-[10px] font-bold uppercase bg-[var(--color-background)] text-[var(--color-text-muted)] border border-[var(--color-border)]">
+                              {item.categoryLabel}
+                            </span>
+                            <span className="text-sm font-bold text-[var(--color-text)] truncate">{item.title}</span>
+                          </div>
+                          <p className="m-0 text-xs text-[var(--color-text-muted)]">{item.subtitle}</p>
                         </div>
-                        <p className="m-0 text-xs font-medium text-slate-600 dark:text-slate-400">{item.subtitle}</p>
+                        <div className="flex items-center gap-3 self-end sm:self-center shrink-0">
+                          <span className="font-mono text-xs text-[var(--color-text-muted)]">
+                            Vto: <strong className="text-[var(--color-text)]">{item.expiryDate}</strong>
+                          </span>
+                          <StatusPill status={item.status} days={item.days} />
+                        </div>
                       </div>
-                      <div className="flex items-center gap-3 self-end sm:self-center shrink-0">
-                        <span className="text-xs font-bold text-slate-600 dark:text-slate-400">
-                          Vto: <strong className="text-slate-900 dark:text-white">{item.expiryDate}</strong>
-                        </span>
-                        <StatusPill status={item.status} days={item.days} />
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
               </div>
             </div>
           )}
@@ -1120,9 +1129,10 @@ export default function OperationsControlBoard(): React.ReactElement {
                     });
                     setTankModalOpen(true);
                   }}
-                  className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs border-none cursor-pointer flex items-center gap-1.5 self-start"
+                  style={{ boxShadow: 'none', marginBottom: 0 }}
+                  className="px-3.5 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] font-bold text-xs border-none cursor-pointer inline-flex items-center gap-1.5 self-start transition-colors"
                 >
-                  <Plus size={16} /> Agregar Hidrogrúa
+                  <Plus size={15} /> Agregar Hidrogrúa
                 </button>
               </div>
 
@@ -1304,7 +1314,8 @@ export default function OperationsControlBoard(): React.ReactElement {
                     });
                     setCisternModalOpen(true);
                   }}
-                  className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs border-none cursor-pointer flex items-center gap-1.5 self-start"
+                  style={{ boxShadow: 'none', marginBottom: 0 }}
+                  className="px-3.5 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] font-bold text-xs border-none cursor-pointer inline-flex items-center gap-1.5 self-start transition-colors"
                 >
                   <Plus size={16} /> Agregar Cisterna
                 </button>
@@ -1523,7 +1534,8 @@ export default function OperationsControlBoard(): React.ReactElement {
                     });
                     setRiggingModalOpen(true);
                   }}
-                  className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs border-none cursor-pointer flex items-center gap-1.5 self-start"
+                  style={{ boxShadow: 'none', marginBottom: 0 }}
+                  className="px-3.5 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] font-bold text-xs border-none cursor-pointer inline-flex items-center gap-1.5 self-start transition-colors"
                 >
                   <Plus size={16} /> Agregar Elemento de Izaje
                 </button>
@@ -1673,7 +1685,8 @@ export default function OperationsControlBoard(): React.ReactElement {
                     });
                     setDriverModalOpen(true);
                   }}
-                  className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs border-none cursor-pointer flex items-center gap-1.5 self-start"
+                  style={{ boxShadow: 'none', marginBottom: 0 }}
+                  className="px-3.5 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] font-bold text-xs border-none cursor-pointer inline-flex items-center gap-1.5 self-start transition-colors"
                 >
                   <Plus size={16} /> Agregar Operador
                 </button>
@@ -1853,7 +1866,8 @@ export default function OperationsControlBoard(): React.ReactElement {
                     });
                     setInstModalOpen(true);
                   }}
-                  className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs border-none cursor-pointer flex items-center gap-1.5 self-start"
+                  style={{ boxShadow: 'none', marginBottom: 0 }}
+                  className="px-3.5 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] font-bold text-xs border-none cursor-pointer inline-flex items-center gap-1.5 self-start transition-colors"
                 >
                   <Plus size={16} /> Agregar Equipo Calibrado
                 </button>
@@ -2132,7 +2146,8 @@ export default function OperationsControlBoard(): React.ReactElement {
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 rounded-xl bg-blue-600 text-white text-xs font-extrabold border-none cursor-pointer"
+                style={{ boxShadow: 'none', marginBottom: 0 }}
+                className="px-5 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold border-none cursor-pointer transition-colors"
               >
                 Guardar Hidrogrúa
               </button>
@@ -2313,7 +2328,8 @@ export default function OperationsControlBoard(): React.ReactElement {
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 rounded-xl bg-blue-600 text-white text-xs font-extrabold border-none cursor-pointer"
+                style={{ boxShadow: 'none', marginBottom: 0 }}
+                className="px-5 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold border-none cursor-pointer transition-colors"
               >
                 Guardar Cisterna
               </button>
@@ -2475,7 +2491,8 @@ export default function OperationsControlBoard(): React.ReactElement {
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 rounded-xl bg-blue-600 text-white text-xs font-extrabold border-none cursor-pointer"
+                style={{ boxShadow: 'none', marginBottom: 0 }}
+                className="px-5 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold border-none cursor-pointer transition-colors"
               >
                 Guardar Elemento
               </button>
@@ -2644,7 +2661,8 @@ export default function OperationsControlBoard(): React.ReactElement {
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 rounded-xl bg-blue-600 text-white text-xs font-extrabold border-none cursor-pointer"
+                style={{ boxShadow: 'none', marginBottom: 0 }}
+                className="px-5 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold border-none cursor-pointer transition-colors"
               >
                 Guardar Chofer
               </button>
@@ -2825,7 +2843,8 @@ export default function OperationsControlBoard(): React.ReactElement {
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 rounded-xl bg-blue-600 text-white text-xs font-extrabold border-none cursor-pointer"
+                style={{ boxShadow: 'none', marginBottom: 0 }}
+                className="px-5 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold border-none cursor-pointer transition-colors"
               >
                 Guardar Equipo
               </button>

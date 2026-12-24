@@ -5,6 +5,7 @@ import DualPdfHeader from './DualPdfHeader';
 import PdfSignatures from './PdfSignatures';
 import PdfBrandingFooter from './PdfBrandingFooter';
 import { evaluateFullNoiseProtocolSRT85 } from '../utils/srtProtocols';
+import { formatNoiseLocalDate } from '../utils/noiseHelpers';
 
 const TYPE_MAP: Record<string, string> = {
   personal: 'Dosimetría Personal',
@@ -94,12 +95,19 @@ export default function NoiseAssessmentPdf({ data }: { data: any }): React.React
   let actStamp: string | null = professionalStamp || null;
   let actName: string | null = data?.professionalName || technician || null;
   let actLic: string | null = data?.professionalLicense || technicianLicense || null;
+  let actProfession: string = 'ESPECIALISTA EN HIGIENE Y SEGURIDAD';
 
-  if (!actSignature) {
-    try {
+  try {
+    const lsPersonal = localStorage.getItem('personalData');
+    if (lsPersonal) {
+      const pd = JSON.parse(lsPersonal);
+      actName = actName || pd.name;
+      actLic = actLic || pd.license;
+      if (pd.profession) actProfession = String(pd.profession).toUpperCase();
+    }
+    if (!actSignature) {
       const lsStamp = localStorage.getItem('signatureStampData');
       const legacySig = localStorage.getItem('capturedSignature');
-      const lsPersonal = localStorage.getItem('personalData');
       if (lsStamp) {
         const parsed = JSON.parse(lsStamp);
         actSignature = parsed.signature;
@@ -107,13 +115,19 @@ export default function NoiseAssessmentPdf({ data }: { data: any }): React.React
       } else if (legacySig) {
         actSignature = legacySig;
       }
-      if (lsPersonal) {
-        const pd = JSON.parse(lsPersonal);
-        actName = actName || pd.name;
-        actLic = actLic || pd.license;
-      }
-    } catch (e) {}
-  }
+    }
+  } catch (e) {}
+
+  const formattedDate = formatNoiseLocalDate(fMed);
+  const instrumentalConformes = !evalMetrics.calibracionLaboratorioVencida && !evalMetrics.derivaCalibracionInSituExcedida;
+  const eppEffectiveLevel =
+    typeof hearingProtection === 'object' && hearingProtection?.nivelEfectivoAtenuado != null
+      ? Number(hearingProtection.nivelEfectivoAtenuado)
+      : Math.max(0, Math.round((evalMetrics.nivelCorregidoLaeq - 12.6) * 10) / 10);
+  const eppAdecuado =
+    typeof hearingProtection === 'object' && hearingProtection?.atenuacionAdecuada != null
+      ? Boolean(hearingProtection.atenuacionAdecuada)
+      : eppEffectiveLevel <= 80;
 
   // Nombre del protector
   const eppNombre = typeof hearingProtection === 'object'
@@ -126,9 +140,10 @@ export default function NoiseAssessmentPdf({ data }: { data: any }): React.React
         id="noise-pdf-document"
         className="pdf-container print-area w-full max-w-[210mm] min-h-[297mm] p-[10mm_12mm] bg-white text-slate-800 shadow-xl rounded-lg box-border mx-auto text-[8.5pt] font-sans"
         style={{
-          borderTop: isCritical ? '10px solid #dc2626' : isConforme ? '10px solid #10b981' : '10px solid #f59e0b'
+          borderTop: '8px solid #0F172A'
         }}
       >
+        <div className="h-1 w-full bg-[#F59E0B] -mt-[10mm] mb-3" />
         <style type="text/css" media="print">
           {`
             @page { size: A4 portrait; margin: 6mm; }
@@ -144,7 +159,7 @@ export default function NoiseAssessmentPdf({ data }: { data: any }): React.React
               margin: 0 !important;
               padding: 0 !important;
               box-shadow: none !important;
-              border-top: ${isCritical ? '10px solid #dc2626' : isConforme ? '10px solid #10b981' : '10px solid #f59e0b'} !important;
+              border-top: 8px solid #0F172A !important;
               border-radius: 0 !important;
               min-height: 0 !important;
               height: auto !important;
@@ -174,13 +189,13 @@ export default function NoiseAssessmentPdf({ data }: { data: any }): React.React
           establishmentAddress={direccion}
           consultantName={actName}
           consultantLicense={actLic}
-          date={fMed ? new Date(fMed).toLocaleDateString('es-AR') : undefined}
+          date={formattedDate !== '-' ? formattedDate : undefined}
         />
 
         {/* 1. Datos del Establecimiento y Empleador */}
-        <div className="border border-slate-300 rounded-lg mb-2.5 overflow-hidden">
-          <div className="bg-slate-100 px-3 py-1 font-black text-[0.68rem] text-slate-700 uppercase tracking-wider border-b border-slate-300 flex items-center gap-1.5">
-            <Building2 size={12} /> 1. DATOS DEL ESTABLECIMIENTO Y PUESTO EVALUADO
+        <div className="border border-slate-300 rounded-md mb-2.5 overflow-hidden">
+          <div className="bg-[#0F172A] px-3 py-1.5 font-bold text-[0.68rem] text-white uppercase tracking-wider border-b-2 border-[#F59E0B] flex items-center gap-1.5">
+            <Building2 size={12} className="text-[#F59E0B]" /> 1. DATOS DEL ESTABLECIMIENTO Y PUESTO EVALUADO
           </div>
           <div className="grid grid-cols-2 bg-slate-50 border-b border-slate-200">
             <div className="p-2 border-r border-slate-200">
@@ -210,7 +225,7 @@ export default function NoiseAssessmentPdf({ data }: { data: any }): React.React
             <div className="p-2 border-r border-slate-200">
               <span className="text-[0.58rem] font-extrabold text-slate-500 uppercase block">Fecha y Horario</span>
               <div className="font-bold text-xs text-slate-800">
-                {new Date(fMed).toLocaleDateString('es-AR')} {horaInicio && horaFin ? `(${horaInicio} a ${horaFin})` : ''}
+                {formattedDate} {horaInicio && horaFin ? `(${horaInicio} a ${horaFin})` : ''}
               </div>
             </div>
             <div className="p-2 border-r border-slate-200">
@@ -227,9 +242,9 @@ export default function NoiseAssessmentPdf({ data }: { data: any }): React.React
         </div>
 
         {/* 2. Instrumental Utilizado y Calibraciones */}
-        <div className="border border-slate-300 rounded-lg mb-2.5 overflow-hidden">
-          <div className="bg-slate-100 px-3 py-1 font-black text-[0.68rem] text-slate-700 uppercase tracking-wider border-b border-slate-300 flex items-center gap-1.5">
-            <Award size={12} /> 2. INSTRUMENTAL UTILIZADO Y VERIFICACIÓN ACÚSTICA (RES. SRT 85/12)
+        <div className="border border-slate-300 rounded-md mb-2.5 overflow-hidden">
+          <div className="bg-[#0F172A] px-3 py-1.5 font-bold text-[0.68rem] text-white uppercase tracking-wider border-b-2 border-[#F59E0B] flex items-center gap-1.5">
+            <Award size={12} className="text-[#F59E0B]" /> 2. INSTRUMENTAL UTILIZADO Y VERIFICACIÓN ACÚSTICA (RES. SRT 85/12)
           </div>
           <div className="grid grid-cols-3 bg-white border-b border-slate-200">
             <div className="p-2 border-r border-slate-200">
@@ -255,7 +270,7 @@ export default function NoiseAssessmentPdf({ data }: { data: any }): React.React
             <div className="p-2 border-r border-slate-200">
               <span className="text-[0.58rem] font-extrabold text-slate-500 uppercase block">Verificación In-Situ Pre / Post</span>
               <div className="font-bold text-xs text-slate-800">
-                Pre: {instrument?.verificacionInicialDb ? `${instrument.verificacionInicialDb} dB` : '94.0 dB'} | Post: {instrument?.verificacionFinalDb ? `${instrument.verificacionFinalDb} dB` : '94.0 dB'} (Δ ≤ 0.5 dB OK)
+                Pre: {instrument?.verificacionInicialDb ? `${instrument.verificacionInicialDb} dB` : '94.0 dB'} | Post: {instrument?.verificacionFinalDb ? `${instrument.verificacionFinalDb} dB` : '94.0 dB'} ({evalMetrics.derivaCalibracionInSituExcedida ? 'Δ > 0.5 dB EXCEDIDA' : 'Δ ≤ 0.5 dB OK'})
               </div>
             </div>
             <div className="p-2 border-r border-slate-200">
@@ -266,8 +281,12 @@ export default function NoiseAssessmentPdf({ data }: { data: any }): React.React
             </div>
             <div className="p-2">
               <span className="text-[0.58rem] font-extrabold text-slate-500 uppercase block">Estado Instrumental</span>
-              <div className="font-bold text-xs text-emerald-700 flex items-center gap-1">
-                <CheckCircle2 size={12} /> Calibración y Deriva Conformes
+              <div className={`font-bold text-xs flex items-center gap-1 ${instrumentalConformes ? 'text-emerald-700' : 'text-red-700'}`}>
+                {instrumentalConformes ? (
+                  <><CheckCircle2 size={12} /> Calibración y Deriva Conformes</>
+                ) : (
+                  <><XCircle size={12} /> {evalMetrics.calibracionLaboratorioVencida ? 'Calibración Lab. Vencida (>24m)' : 'Deriva In-Situ > 0.5 dB'}</>
+                )}
               </div>
             </div>
           </div>
@@ -335,9 +354,9 @@ export default function NoiseAssessmentPdf({ data }: { data: any }): React.React
         </div>
 
         {/* 4. Evaluación del Protector Auditivo (IRAM 4060) */}
-        <div className="border border-slate-300 rounded-lg mb-2.5 overflow-hidden">
-          <div className="bg-slate-100 px-3 py-1 font-black text-[0.68rem] text-slate-700 uppercase tracking-wider border-b border-slate-300 flex items-center gap-1.5">
-            <Headphones size={12} /> 3. EVALUACIÓN Y ADECUACIÓN DEL PROTECTOR AUDITIVO
+        <div className="border border-slate-300 rounded-md mb-2.5 overflow-hidden">
+          <div className="bg-[#0F172A] px-3 py-1.5 font-bold text-[0.68rem] text-white uppercase tracking-wider border-b-2 border-[#F59E0B] flex items-center gap-1.5">
+            <Headphones size={12} className="text-[#F59E0B]" /> 3. EVALUACIÓN Y ADECUACIÓN DEL PROTECTOR AUDITIVO
           </div>
           <div className="grid grid-cols-3 bg-white p-2">
             <div>
@@ -352,19 +371,17 @@ export default function NoiseAssessmentPdf({ data }: { data: any }): React.React
             </div>
             <div>
               <span className="text-[0.58rem] font-extrabold text-slate-500 uppercase block">Nivel Efectivo al Oído</span>
-              <div className="font-black text-xs text-emerald-700">
-                {typeof hearingProtection === 'object' && hearingProtection?.nivelEfectivoAtenuado
-                  ? `${hearingProtection.nivelEfectivoAtenuado} dB(A)`
-                  : `${Math.max(0, Math.round(evalMetrics.nivelCorregidoLaeq - 12.6))} dB(A)`} (Adecuado ≤ 80 dBA)
+              <div className={`font-black text-xs ${eppAdecuado ? 'text-emerald-700' : 'text-red-700'}`}>
+                {eppEffectiveLevel} dB(A) ({eppAdecuado ? 'Adecuado ≤ 80 dBA' : 'Insuficiente > 80 dBA'})
               </div>
             </div>
           </div>
         </div>
 
         {/* 5. Conclusiones Técnicas y Medidas de Control */}
-        <div className="border border-slate-300 rounded-lg mb-3 overflow-hidden">
-          <div className="bg-slate-100 px-3 py-1 font-black text-[0.68rem] text-slate-700 uppercase tracking-wider border-b border-slate-300 flex items-center gap-1.5">
-            <Activity size={12} /> 4. CONCLUSIONES TÉCNICAS Y MEDIDAS DE CONTROL
+        <div className="border border-slate-300 rounded-md mb-3 overflow-hidden">
+          <div className="bg-[#0F172A] px-3 py-1.5 font-bold text-[0.68rem] text-white uppercase tracking-wider border-b-2 border-[#F59E0B] flex items-center gap-1.5">
+            <Activity size={12} className="text-[#F59E0B]" /> 4. CONCLUSIONES TÉCNICAS Y MEDIDAS DE CONTROL
           </div>
           <div className="p-2.5 bg-white text-[7.5pt] space-y-1.5">
             <div className="font-semibold text-slate-800">
@@ -397,7 +414,7 @@ export default function NoiseAssessmentPdf({ data }: { data: any }): React.React
               isProfessional: false
             } : null}
             box2={showSignatures?.professional !== false ? {
-              title: 'ESPECIALISTA EN HIGIENE Y SEGURIDAD',
+              title: actProfession,
               subtitle: (actName || 'Profesional H&S').toUpperCase(),
               signatureUrl: actSignature || null,
               stampUrl: professionalStamp || actStamp || null,

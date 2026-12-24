@@ -3,10 +3,16 @@ import autoTable from 'jspdf-autotable';
 import {
   RackInspectionReport,
   RackSystem,
-  RACK_TYPE_LABELS,
-  RACK_RISK_INFO
+  RACK_TYPE_LABELS
 } from '../data/rackInspectionData';
 import { drawJsPdfSignatures, getSavedProfessionalData } from './jsPdfSignatureHelper';
+
+function formatDateAr(iso?: string): string {
+  if (!iso) return '—';
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso.trim());
+  if (!match) return iso;
+  return `${match[3]}/${match[2]}/${match[1]}`;
+}
 
 export function generateRackTechnicalReportPdf(
   report: RackInspectionReport,
@@ -17,53 +23,71 @@ export function generateRackTechnicalReportPdf(
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
 
+  // ─── BARRA SUPERIOR INDUSTRIAL TÉCNICO (#0F172A + #F59E0B) ──────────────
+  doc.setFillColor(15, 23, 42);
+  doc.rect(14, 8, pageWidth - 28, 3.2, 'F');
+  doc.setFillColor(245, 158, 11);
+  doc.rect(14, 11.2, pageWidth - 28, 1, 'F');
+
   // ─── ENCABEZADO TÉCNICO OFICIAL ──────────────────────────────────────────
-  doc.setDrawColor(30, 41, 59);
-  doc.setLineWidth(0.4);
-  doc.rect(14, 10, pageWidth - 28, 22);
+  doc.setDrawColor(51, 65, 85);
+  doc.setLineWidth(0.35);
+  doc.rect(14, 12.2, pageWidth - 28, 22);
 
   // Divisiones del encabezado
-  doc.line(60, 10, 60, 32);
-  doc.line(155, 10, 155, 32);
-  doc.line(155, 17, pageWidth - 14, 17);
-  doc.line(155, 24, pageWidth - 14, 24);
+  doc.line(60, 12.2, 60, 34.2);
+  doc.line(154, 12.2, 154, 34.2);
+  doc.line(154, 19.5, pageWidth - 14, 19.5);
+  doc.line(154, 26.8, pageWidth - 14, 26.8);
 
   // Empresa
   doc.setTextColor(15, 23, 42);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
-  doc.text(companyName.toUpperCase(), 37, 19, { align: 'center' });
+  const compLines = doc.splitTextToSize(companyName.toUpperCase(), 42);
+  doc.text(compLines, 37, 20.5, { align: 'center' });
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(6.5);
-  doc.text(`CUIT: ${companyCuit}`, 37, 25, { align: 'center' });
-
-  // Título Central
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9);
-  doc.text('INFORME TÉCNICO PERICIAL DE RACKS Y ESTANTERÍAS', 107.5, 17, { align: 'center' });
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.5);
-  doc.text('INSPECCIÓN TÉCNICA VISUAL ANUAL — NORMA IRAM 38500 / UNE-EN 15635', 107.5, 23, { align: 'center' });
   doc.setFontSize(6.5);
   doc.setTextColor(71, 85, 105);
-  doc.text(`Identificación: ${report.rackCode} | Sector: ${report.warehouseSector}`, 107.5, 28, { align: 'center' });
+  doc.text(`CUIT: ${companyCuit}`, 37, 30.5, { align: 'center' });
+
+  // Título Central
+  doc.setTextColor(15, 23, 42);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9);
+  doc.text('INFORME TÉCNICO PERICIAL DE RACKS Y ESTANTERÍAS', 107, 19, { align: 'center' });
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.3);
+  doc.text('INSPECCIÓN TÉCNICA VISUAL ANUAL — NORMA IRAM 38500 / UNE-EN 15635', 107, 25, { align: 'center' });
+  doc.setFontSize(6.5);
+  doc.setTextColor(71, 85, 105);
+  doc.text(`Identificación: ${report.rackCode} | Sector: ${report.warehouseSector}`, 107, 30.5, { align: 'center' });
 
   // Control Documental Derecho
   doc.setTextColor(15, 23, 42);
-  doc.setFontSize(6.5);
-  doc.text(`FECHA: ${report.inspectionDate}`, 158, 14.5);
-  doc.text(`DICTAMEN: ${report.overallResult === 'peligro_rojo_descarga_inmediata' ? 'PELIGRO ROJO' : report.overallResult === 'riesgo_ambar' ? 'RIESGO ÁMBAR' : 'CONFORME'}`, 158, 21.5);
-  doc.text(`ACTA: RACK-${report.id.substring(0, 6).toUpperCase()}`, 158, 28.5);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(6.3);
+  doc.text(`FECHA: ${formatDateAr(report.inspectionDate)}`, 156.5, 16.8);
+  doc.setFont('helvetica', 'bold');
+  doc.text(`DICTAMEN: ${report.overallResult === 'peligro_rojo_descarga_inmediata' ? 'PELIGRO ROJO' : report.overallResult === 'riesgo_ambar' ? 'RIESGO ÁMBAR' : 'CONFORME'}`, 156.5, 24.2);
+  doc.setFont('helvetica', 'normal');
+  doc.text(`ACTA: RACK-${report.id.substring(0, 6).toUpperCase()}`, 156.5, 31.2);
 
-  let currentY = 38;
+  const drawSectionBar = (y: number, label: string) => {
+    doc.setFillColor(241, 245, 249);
+    doc.rect(14, y, pageWidth - 28, 6, 'F');
+    doc.setFillColor(245, 158, 11);
+    doc.rect(14, y, 2, 6, 'F');
+    doc.setTextColor(15, 23, 42);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.5);
+    doc.text(label, 19, y + 4.2);
+  };
+
+  let currentY = 39;
 
   // ─── 1. DATOS TÉCNICOS DE LA INSTALACIÓN ─────────────────────────────────
-  doc.setFillColor(241, 245, 249);
-  doc.rect(14, currentY, pageWidth - 28, 6, 'F');
-  doc.setTextColor(15, 23, 42);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.text('1. PARÁMETROS ESTRUCTURALES DEL EQUIPAMIENTO ALMACENERO', 18, currentY + 4.2);
+  drawSectionBar(currentY, '1. PARÁMETROS ESTRUCTURALES DEL EQUIPAMIENTO ALMACENERO');
   currentY += 8;
 
   const rackTypeStr = rack ? RACK_TYPE_LABELS[rack.rackType] || rack.rackType : 'Selectivo Convencional';
@@ -80,7 +104,7 @@ export function generateRackTechnicalReportPdf(
     body: [[report.rackCode, rackTypeStr, manufacturerStr, String(installYear), String(totalBays), String(totalLevels), maxLevelKg, maxBayKg]],
     theme: 'grid',
     headStyles: {
-      fillColor: [30, 41, 59],
+      fillColor: [15, 23, 42],
       textColor: [255, 255, 255],
       fontSize: 6.5,
       fontStyle: 'bold',
@@ -92,12 +116,7 @@ export function generateRackTechnicalReportPdf(
   currentY = (doc as any).lastAutoTable.finalY + 6;
 
   // ─── 2. CHECKLIST GENERAL DE SEGURIDAD (IRAM 38500 / EN 15635) ─────────────
-  doc.setFillColor(241, 245, 249);
-  doc.rect(14, currentY, pageWidth - 28, 6, 'F');
-  doc.setTextColor(15, 23, 42);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.text('2. AUDITORÍA DE CONDICIONES GENERALES Y DISPOSITIVOS DE SEGURIDAD', 18, currentY + 4.2);
+  drawSectionBar(currentY, '2. AUDITORÍA DE CONDICIONES GENERALES Y DISPOSITIVOS DE SEGURIDAD');
   currentY += 8;
 
   const generalRows = [
@@ -144,7 +163,7 @@ export function generateRackTechnicalReportPdf(
     body: generalRows,
     theme: 'grid',
     headStyles: {
-      fillColor: [51, 65, 85],
+      fillColor: [15, 23, 42],
       textColor: [255, 255, 255],
       fontSize: 6.5,
       fontStyle: 'bold'
@@ -169,12 +188,7 @@ export function generateRackTechnicalReportPdf(
   currentY = (doc as any).lastAutoTable.finalY + 6;
 
   // ─── 3. CLASIFICACIÓN DE DAÑOS Y SEMÁFORO DE RIESGO ───────────────────────
-  doc.setFillColor(241, 245, 249);
-  doc.rect(14, currentY, pageWidth - 28, 6, 'F');
-  doc.setTextColor(15, 23, 42);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.text('3. MATRIZ DE DAÑOS Y CLASIFICACIÓN POR SEMÁFORO DE RIESGO', 18, currentY + 4.2);
+  drawSectionBar(currentY, '3. MATRIZ DE DAÑOS Y CLASIFICACIÓN POR SEMÁFORO DE RIESGO');
   currentY += 8;
 
   if (report.damages.length === 0) {
@@ -214,7 +228,7 @@ export function generateRackTechnicalReportPdf(
       body: damageRows,
       theme: 'grid',
       headStyles: {
-        fillColor: [30, 41, 59],
+        fillColor: [15, 23, 42],
         textColor: [255, 255, 255],
         fontSize: 6.5,
         fontStyle: 'bold'
@@ -276,12 +290,7 @@ export function generateRackTechnicalReportPdf(
     currentY = 20;
   }
 
-  doc.setFillColor(241, 245, 249);
-  doc.rect(14, currentY, pageWidth - 28, 6, 'F');
-  doc.setTextColor(15, 23, 42);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.text('4. CONCLUSIONES PERICIALES Y PLAN DE ACCIÓN', 18, currentY + 4.2);
+  drawSectionBar(currentY, '4. CONCLUSIONES PERICIALES Y PLAN DE ACCIÓN');
   currentY += 8;
 
   doc.setFont('helvetica', 'normal');
@@ -330,6 +339,21 @@ export function generateRackTechnicalReportPdf(
       isProfessional: false
     }
   });
+
+  // Numeración de páginas
+  const totalPages = doc.getNumberOfPages();
+  for (let i = 1; i <= totalPages; i++) {
+    doc.setPage(i);
+    doc.setFontSize(6.5);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(100, 116, 139);
+    doc.text(
+      `Informe IRAM 38500 — ${report.rackCode} (${companyName}) | Página ${i} de ${totalPages}`,
+      pageWidth / 2,
+      doc.internal.pageSize.getHeight() - 6,
+      { align: 'center' }
+    );
+  }
 
   doc.save(`Informe_Tecnico_IRAM38500_${report.rackCode}_${report.inspectionDate}.pdf`);
 }
@@ -440,8 +464,8 @@ export function generateRackLockoutTagPdf(
   doc.setFontSize(9);
   doc.setTextColor(100, 116, 139);
   doc.setFont('helvetica', 'normal');
-  doc.text(`Inspección Pericial realizada el: ${report.inspectionDate} | Inspector: ${report.inspectorName}`, pageWidth / 2, 245, { align: 'center' });
-  doc.text(`Próxima Inspección Reglamentaria: ${rack?.nextInspectionDate || 'En 12 meses'} | Ley 19.587 Dec. 351/79`, pageWidth / 2, 252, { align: 'center' });
+  doc.text(`Inspección Pericial realizada el: ${formatDateAr(report.inspectionDate)} | Inspector: ${report.inspectorName}`, pageWidth / 2, 245, { align: 'center' });
+  doc.text(`Próxima Inspección Reglamentaria: ${rack?.nextInspectionDate ? formatDateAr(rack.nextInspectionDate) : 'En 12 meses'} | Ley 19.587 Dec. 351/79`, pageWidth / 2, 252, { align: 'center' });
 
   doc.save(`Cartel_RACK_${report.rackCode}_${isRed ? 'CLAUSURA' : isAmber ? 'ALERTA' : 'HABILITADO'}.pdf`);
 }

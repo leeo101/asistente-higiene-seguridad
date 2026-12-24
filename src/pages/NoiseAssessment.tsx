@@ -10,10 +10,12 @@ import {
 import ShareModal from '../components/ShareModal';
 import NoiseAssessmentPdf from '../components/NoiseAssessmentPdf';
 import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
+import TableActions from '../components/TableActions';
 import ConfirmModal from '../components/ConfirmModal';
 import { DataTable } from '../components/DataTable';
 import AnimatedPage from '../components/AnimatedPage';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { downloadCSV } from '../services/exportCsv';
 import toast from 'react-hot-toast';
 import { useCompany } from '../contexts/CompanyContext';
@@ -54,6 +56,7 @@ const HEARING_PROTECTION = [
 ];
 
 export default function NoiseAssessment(): React.ReactElement | null {
+  useDocumentTitle('Evaluación de Ruido Laboral (Res. SRT 85/12)');
   const navigate = useNavigate();
   const { activeCompany } = useCompany();
   const { syncCollection, syncPulse } = useSync();
@@ -196,8 +199,8 @@ export default function NoiseAssessment(): React.ReactElement | null {
       accessor: 'date',
       sortable: true,
       render: (item: any) => (
-        <span style={{ color: '#000000', fontWeight: '900', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-          <Calendar size={14} className="text-amber-500" />
+        <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[var(--color-text)] whitespace-nowrap">
+          <Calendar size={13} className="text-[#F59E0B] shrink-0" />
           {formatNoiseLocalDate(item.date || item.fecha)}
         </span>
       )
@@ -208,11 +211,13 @@ export default function NoiseAssessment(): React.ReactElement | null {
       sortable: true,
       render: (item: any) => (
         <div>
-          <div style={{ color: '#000000', fontWeight: '900', fontSize: '14px', lineHeight: '1.2' }}>
+          <div className="font-bold text-sm text-[var(--color-text)] leading-tight">
             {item.empresa || item.razonSocial || 'Empresa sin especificar'}
           </div>
-          <div style={{ color: '#475569', fontWeight: '700', fontSize: '12px', marginTop: '2px' }}>
-            📍 {item.sector || item.location || 'General'} {item.cuit ? `• CUIT: ${item.cuit}` : ''}
+          <div className="text-xs text-[var(--color-text-muted)] mt-0.5 flex items-center gap-1">
+            <MapPin size={11} className="shrink-0" />
+            <span>{item.sector || item.location || 'General'}</span>
+            {item.cuit && <span className="font-mono opacity-80">· CUIT {item.cuit}</span>}
           </div>
         </div>
       )
@@ -223,11 +228,12 @@ export default function NoiseAssessment(): React.ReactElement | null {
       sortable: true,
       render: (item: any) => (
         <div>
-          <div style={{ color: '#000000', fontWeight: '900', fontSize: '13px', lineHeight: '1.2' }}>
-            👤 {item.workerName || item.trabajadorNombre || 'Trabajador del Puesto'}
+          <div className="font-semibold text-xs text-[var(--color-text)] leading-tight flex items-center gap-1">
+            <User size={12} className="text-[var(--color-text-muted)] shrink-0" />
+            <span>{item.workerName || item.trabajadorNombre || 'Trabajador del Puesto'}</span>
           </div>
-          <div style={{ color: '#64748b', fontWeight: '600', fontSize: '11px', marginTop: '1px' }}>
-            🛠️ Puesto: {item.puestoTrabajo || item.task || item.tarea || 'Operativo'}
+          <div className="text-[11px] text-[var(--color-text-muted)] mt-0.5">
+            Puesto: {item.puestoTrabajo || item.task || item.tarea || 'Operativo'}
           </div>
         </div>
       )
@@ -238,26 +244,21 @@ export default function NoiseAssessment(): React.ReactElement | null {
       sortable: true,
       render: (item: any) => {
         const lavgVal = parseFloat(item.levels?.lavg || item.levels?.laeq || 0);
-        const dosis = item.levels?.dose || Math.round((8 / (8 / Math.pow(2, (lavgVal - 85)/3))) * 100);
+        const dosis = item.levels?.dose || Math.round((8 / (8 / Math.pow(2, (lavgVal - 85) / 3))) * 100);
         const isCritical = lavgVal > 85;
+        const isAction = !isCritical && lavgVal >= 80;
+        const badgeClass = isCritical
+          ? 'bg-[#DC2626]/10 text-[#DC2626] border-[#DC2626]/30'
+          : isAction
+          ? 'bg-[#D97706]/10 text-[#D97706] border-[#D97706]/30'
+          : 'bg-[#16A34A]/10 text-[#16A34A] border-[#16A34A]/30';
         return (
           <div>
-            <span style={{ 
-              backgroundColor: isCritical ? '#fef2f2' : '#f0fdf4', 
-              color: isCritical ? '#dc2626' : '#16a34a', 
-              border: `1px solid ${isCritical ? '#fecdd3' : '#bbf7d0'}`,
-              padding: '3px 8px', 
-              borderRadius: '6px', 
-              fontWeight: '900', 
-              fontSize: '12px',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px'
-            }}>
-              <Volume2 size={13} /> {lavgVal} dB(A)
+            <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border font-mono text-xs font-bold ${badgeClass}`}>
+              <Volume2 size={12} /> {lavgVal} dB(A)
             </span>
-            <span style={{ display: 'block', color: '#64748b', fontSize: '11px', fontWeight: '700', marginTop: '2px' }}>
-              Dosis: {dosis}% • Jornada: {item.duracionJornadaHoras || item.duration || 8}h
+            <span className="block font-mono text-[11px] text-[var(--color-text-muted)] mt-1">
+              Dosis: {dosis}% · {item.duracionJornadaHoras || item.duration || 8}h
             </span>
           </div>
         );
@@ -273,11 +274,11 @@ export default function NoiseAssessment(): React.ReactElement | null {
         const nrr = typeof item.hearingProtection === 'object' ? item.hearingProtection?.nrr_snr : null;
         return (
           <div>
-            <span style={{ backgroundColor: '#f1f5f9', color: '#334155', border: '1px solid #cbd5e1', padding: '3px 8px', borderRadius: '6px', fontWeight: '800', fontSize: '11px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              <Headphones size={13} className="text-blue-500" /> {eppText}
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-xs font-semibold">
+              <Headphones size={12} className="text-[#F59E0B] shrink-0" /> {eppText}
             </span>
             {nrr && (
-              <span style={{ display: 'block', color: '#64748b', fontSize: '10px', fontWeight: '700', marginTop: '1px' }}>
+              <span className="block font-mono text-[10px] text-[var(--color-text-muted)] mt-0.5">
                 NRR: {nrr} dB
               </span>
             )}
@@ -295,27 +296,27 @@ export default function NoiseAssessment(): React.ReactElement | null {
         const isAction = !isCritical && levelVal >= 80 && levelVal <= 85;
         if (isInvalid) {
           return (
-            <span style={{ backgroundColor: '#fef2f2', color: '#be123c', border: '1px solid #fda4af', padding: '4px 8px', borderRadius: '6px', fontWeight: '900', fontSize: '11px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#DC2626]/30 bg-[#DC2626]/10 text-[#DC2626] font-mono text-[11px] font-bold uppercase whitespace-nowrap">
               <AlertTriangle size={12} /> INVÁLIDA (CAL/FONDO)
             </span>
           );
         }
         if (isCritical) {
           return (
-            <span style={{ backgroundColor: '#fef2f2', color: '#dc2626', border: '1px solid #fca5a5', padding: '4px 8px', borderRadius: '6px', fontWeight: '900', fontSize: '11px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#DC2626]/30 bg-[#DC2626]/10 text-[#DC2626] font-mono text-[11px] font-bold uppercase whitespace-nowrap">
               <AlertTriangle size={12} /> SUPERA LMPE
             </span>
           );
         }
         if (isAction) {
           return (
-            <span style={{ backgroundColor: '#fffbeb', color: '#d97706', border: '1px solid #fde68a', padding: '4px 8px', borderRadius: '6px', fontWeight: '900', fontSize: '11px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#D97706]/30 bg-[#D97706]/10 text-[#D97706] font-mono text-[11px] font-bold uppercase whitespace-nowrap">
               <Activity size={12} /> ALERTA (80-85)
             </span>
           );
         }
         return (
-          <span style={{ backgroundColor: '#f0fdf4', color: '#16a34a', border: '1px solid #bbf7d0', padding: '4px 8px', borderRadius: '6px', fontWeight: '900', fontSize: '11px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#16A34A]/30 bg-[#16A34A]/10 text-[#16A34A] font-mono text-[11px] font-bold uppercase whitespace-nowrap">
             <CheckCircle2 size={12} /> CONFORME
           </span>
         );
@@ -327,42 +328,48 @@ export default function NoiseAssessment(): React.ReactElement | null {
       render: (item: any) => {
         const needsCapa = isNoiseProtocolCritical(item) || isNoiseProtocolInvalid(item);
         return (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+          <div className="flex items-center gap-1.5 justify-end">
             {needsCapa && (
               <button
+                type="button"
                 onClick={() => handleCreateCapa(item)}
                 title="Generar Acción Correctiva (CAPA) por desvío Res. SRT 85/12"
-                style={{ backgroundColor: '#e11d48', color: '#ffffff', border: 'none', padding: '5px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(225, 29, 72, 0.2)' }}>
-                <ShieldAlert size={12} /> CAPA
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#DC2626]/10 hover:bg-[#DC2626]/20 text-[#DC2626] border border-[#DC2626]/30 text-xs font-bold cursor-pointer transition-colors"
+              >
+                <ShieldAlert size={13} /> CAPA
               </button>
             )}
             <button
+              type="button"
               onClick={() => setSelectedMeasurement(item)}
               title="Ver Protocolo Oficial Anexo I"
-              style={{ backgroundColor: '#2563eb', color: '#ffffff', border: 'none', padding: '5px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(37, 99, 235, 0.2)' }}>
-              <FileText size={12} /> Ver PDF
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] border border-[var(--color-border)] text-xs font-semibold cursor-pointer transition-colors"
+            >
+              <FileText size={13} /> Ver PDF
             </button>
-
-            <button
-              onClick={() => navigate('/noise-assessment/new', { state: { editData: item } })}
-              title="Editar Medición"
-              style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '5px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(217, 119, 6, 0.2)' }}>
-              <Edit3 size={12} /> Editar
-            </button>
-
-            <button
-              onClick={() => setShareItem(item)}
-              title="Exportar PDF o Compartir"
-              style={{ backgroundColor: '#10b981', color: '#ffffff', border: 'none', padding: '5px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(16, 185, 129, 0.2)' }}>
-              <Share2 size={12} /> Compartir
-            </button>
-
-            <button
-              onClick={() => setConfirmModal({ isOpen: true, payload: item.id })}
-              title="Eliminar Medición"
-              style={{ backgroundColor: '#dc2626', color: '#ffffff', border: 'none', padding: '5px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(220, 38, 38, 0.2)' }}>
-              <Trash2 size={12} /> Eliminar
-            </button>
+            <TableActions
+              actions={[
+                {
+                  id: 'edit',
+                  label: 'Editar medición',
+                  icon: <Edit3 size={14} />,
+                  onClick: () => navigate('/noise-assessment/new', { state: { editData: item } })
+                },
+                {
+                  id: 'share',
+                  label: 'Compartir / Exportar',
+                  icon: <Share2 size={14} />,
+                  onClick: () => setShareItem(item)
+                },
+                {
+                  id: 'delete',
+                  label: 'Eliminar medición',
+                  icon: <Trash2 size={14} />,
+                  danger: true,
+                  onClick: () => setConfirmModal({ isOpen: true, payload: item.id })
+                }
+              ]}
+            />
           </div>
         );
       }
@@ -371,22 +378,24 @@ export default function NoiseAssessment(): React.ReactElement | null {
 
   if (selectedMeasurement) {
     return (
-      <div className="print-only-wrapper min-h-[100vh] bg-slate-900 pb-12 pt-4">
-        <div className="no-print flex items-center justify-between max-w-[210mm] mx-auto mb-4 px-4">
+      <div className="print-only-wrapper min-h-screen bg-[#0B0D10] pb-12 pt-6">
+        <div className="no-print flex items-center justify-between max-w-[210mm] mx-auto mb-5 px-4">
           <button
+            type="button"
             onClick={() => setSelectedMeasurement(null)}
-            className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl font-bold text-xs cursor-pointer border border-slate-700 transition-all">
-            <ArrowLeft size={16} /> Volver al Historial
+            className="inline-flex items-center gap-2 px-4 py-2 bg-[#161B22] hover:bg-[#1F2630] text-slate-200 rounded-md font-semibold text-xs cursor-pointer border border-slate-700 transition-colors">
+            <ArrowLeft size={15} /> Volver al Historial
           </button>
           <button
+            type="button"
             onClick={() =>
               printElementAsDocument(
                 'noise-pdf-document',
                 `Protocolo_Ruido_SRT85_${selectedMeasurement.workerName || selectedMeasurement.trabajadorNombre || 'SRT'}`
               )
             }
-            className="flex items-center gap-2 px-5 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-extrabold text-xs cursor-pointer shadow-lg shadow-amber-500/30 transition-all">
-            <Printer size={16} /> Imprimir / PDF
+            className="inline-flex items-center gap-2 px-5 py-2 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] rounded-md font-bold text-xs cursor-pointer transition-colors">
+            <Printer size={15} /> Imprimir / Guardar PDF
           </button>
         </div>
         <NoiseAssessmentPdf data={selectedMeasurement} />
@@ -396,8 +405,8 @@ export default function NoiseAssessment(): React.ReactElement | null {
 
   return (
     <AnimatedPage>
-      <div className="container pb-[6rem] min-h-[100vh] flex flex-col pt-4">
-        
+      <div className="container max-w-7xl mx-auto px-4 sm:px-6 pb-20 space-y-6">
+
         <ShareModal
           isOpen={!!shareItem}
           open={!!shareItem}
@@ -413,143 +422,139 @@ export default function NoiseAssessment(): React.ReactElement | null {
           {shareItem && <NoiseAssessmentPdf data={shareItem} />}
         </div>
 
-        <PremiumHeader
-          title="Evaluación de Ruido en Ambiente de Trabajo"
-          subtitle="Mediciones de Nivel Sonoro Continuo Equivalente • Res. SRT 85/12 / Res. 295/03"
-          icon={<Volume2 size={36} color="#ffffff" />}
-          logoSrc="/logos/ruido.png"
-          color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)" 
+        <ModuleHeader
+          title="Evaluación de Ruido Laboral"
+          subtitle="Mediciones de Nivel Sonoro Continuo Equivalente · Res. SRT 85/12 y Res. 295/03"
+          onBack={() => navigate('/')}
+          action={
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleExportCSV}
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors"
+              >
+                <Download size={15} /> Exportar CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/noise-assessment/new')}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold cursor-pointer transition-colors"
+              >
+                <Plus size={15} /> Nueva Medición
+              </button>
+            </div>
+          }
         />
 
-        {/* Tarjetas resumen KPI Estilo Aptitudes Médicas */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
-          <div 
+        {/* KPIs Industrial Técnico */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <button
+            type="button"
             onClick={() => setFilterType('all')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              filterType === 'all' 
-                ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-500 shadow-md' 
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-blue-400'
-            }`}>
-            <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Total Mediciones</span>
-              <Activity size={18} />
+            className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
+              filterType === 'all'
+                ? 'border-[#F59E0B] ring-1 ring-[#F59E0B]/30'
+                : 'border-[var(--color-border)] hover:border-[#F59E0B]/50'
+            }`}
+          >
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Total Mediciones</span>
+              <Activity size={15} className="text-[#F59E0B]" />
             </div>
-            <div className="text-2xl font-black text-slate-900 dark:text-white">{stats.total}</div>
-          </div>
+            <div className="font-mono text-2xl font-bold text-[var(--color-text)]">{stats.total}</div>
+          </button>
 
-          <div 
+          <button
+            type="button"
             onClick={() => setFilterType('critical')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              filterType === 'critical' 
-                ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-500 shadow-md' 
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-rose-400'
-            }`}>
-            <div className="flex items-center justify-between text-rose-600 dark:text-rose-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Nivel Crítico (&gt;85 dB)</span>
-              <AlertTriangle size={18} />
+            className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
+              filterType === 'critical'
+                ? 'border-[#DC2626] ring-1 ring-[#DC2626]/30'
+                : 'border-[var(--color-border)] hover:border-[#DC2626]/50'
+            }`}
+          >
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Críticas (&gt;85 dB)</span>
+              <AlertTriangle size={15} className="text-[#DC2626]" />
             </div>
-            <div className="text-2xl font-black text-rose-600 dark:text-rose-400">{stats.critical}</div>
-          </div>
+            <div className={`font-mono text-2xl font-bold ${stats.critical > 0 ? 'text-[#DC2626]' : 'text-[var(--color-text)]'}`}>
+              {stats.critical}
+            </div>
+          </button>
 
-          <div 
+          <button
+            type="button"
             onClick={() => setFilterType('all')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              filterType === 'all' 
-                ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 shadow-md' 
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-amber-400'
-            }`}>
-            <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Promedio dB(A)</span>
-              <Gauge size={18} />
+            className="text-left p-4 rounded-lg border border-[var(--color-border)] hover:border-[#F59E0B]/50 transition-colors cursor-pointer bg-[var(--color-surface)]"
+          >
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Promedio LAeq</span>
+              <Gauge size={15} className="text-[#D97706]" />
             </div>
-            <div className="text-2xl font-black text-amber-600 dark:text-amber-400">{stats.avgLevel} <span className="text-xs font-normal">dB(A)</span></div>
-          </div>
+            <div className="font-mono text-2xl font-bold text-[var(--color-text)]">
+              {stats.avgLevel} <span className="text-xs font-semibold text-[var(--color-text-muted)]">dB(A)</span>
+            </div>
+          </button>
 
-          <div 
+          <button
+            type="button"
             onClick={() => setFilterType('personal')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              filterType === 'personal' 
-                ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 shadow-md' 
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-emerald-400'
-            }`}>
-            <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Trabajadores Evaluados</span>
-              <User size={18} />
+            className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
+              filterType === 'personal'
+                ? 'border-[#16A34A] ring-1 ring-[#16A34A]/30'
+                : 'border-[var(--color-border)] hover:border-[#16A34A]/50'
+            }`}
+          >
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Trabajadores Evaluados</span>
+              <User size={15} className="text-[#16A34A]" />
             </div>
-            <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{stats.workersExposed}</div>
-          </div>
+            <div className="font-mono text-2xl font-bold text-[var(--color-text)]">{stats.workersExposed}</div>
+          </button>
         </div>
 
-        {/* Toolbar de Acciones con Botones de Colores Vibrantes */}
-        <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-4 mt-6 mb-4">
-          <div className="flex items-center gap-2 overflow-x-auto pb-2 sm:pb-0">
-            {[
-              { id: 'all', label: 'Todas las mediciones', bg: '#2563eb', activeBg: '#1d4ed8' },
-              { id: 'personal', label: '👤 Dosimetría Personal', bg: '#059669', activeBg: '#047857' },
-              { id: 'area', label: '📍 Medición de Área', bg: '#0284c7', activeBg: '#0369a1' },
-              { id: 'peak', label: '💥 Ruido de Impacto', bg: '#9333ea', activeBg: '#7e22ce' },
-              { id: 'critical', label: '⚠️ Exposición Crítica', bg: '#dc2626', activeBg: '#991b1b' }
-            ].map((tab) => {
-              const isSelected = filterType === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setFilterType(tab.id)}
-                  style={{
-                    backgroundColor: isSelected ? tab.activeBg : tab.bg,
-                    color: '#ffffff',
-                    boxShadow: isSelected ? '0 4px 14px rgba(0,0,0,0.25)' : '0 2px 6px rgba(0,0,0,0.12)',
-                    transform: isSelected ? 'scale(1.04)' : 'none',
-                    border: 'none',
-                    padding: '8px 16px',
-                    borderRadius: '12px',
-                    fontWeight: 800,
-                    fontSize: '12px',
-                    cursor: 'pointer',
-                    whiteSpace: 'nowrap',
-                    transition: 'all 0.2s ease'
-                  }}>
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleExportCSV}
-              style={{ backgroundColor: '#4f46e5', color: '#ffffff', border: 'none' }}
-              className="px-4 py-2.5 rounded-xl font-extrabold text-xs flex items-center gap-2 shadow-md hover:bg-indigo-700 transition-colors cursor-pointer">
-              <Download size={16} /> Exportar Excel / CSV
-            </button>
-
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                navigate('/noise-assessment/new');
-              }}
-              style={{ backgroundColor: '#059669', color: '#ffffff', border: 'none' }}
-              className="px-5 py-2.5 rounded-xl font-extrabold text-xs flex items-center gap-2 shadow-md hover:bg-emerald-700 transition-colors cursor-pointer">
-              <Plus size={16} /> Nueva Medición
-            </button>
-          </div>
+        {/* Filtros por Tipo / Estado */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          {[
+            { id: 'all', label: 'Todas las mediciones' },
+            { id: 'personal', label: 'Dosimetría Personal' },
+            { id: 'area', label: 'Medición de Área' },
+            { id: 'peak', label: 'Ruido de Impacto' },
+            { id: 'critical', label: 'Exposición Crítica' }
+          ].map((tab) => {
+            const isSelected = filterType === tab.id;
+            const isCriticalTab = tab.id === 'critical';
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setFilterType(tab.id)}
+                className={`px-3.5 py-2 rounded-md text-xs font-bold whitespace-nowrap cursor-pointer border transition-colors ${
+                  isSelected
+                    ? isCriticalTab
+                      ? 'bg-[#DC2626] text-white border-[#DC2626]'
+                      : 'bg-[#F59E0B] text-[#0B0D10] border-[#F59E0B]'
+                    : 'bg-[var(--color-surface)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:text-[var(--color-text)]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
 
-        {/* Data Table Estilo Aptitudes Médicas */}
+        {/* Tabla de Protocolos */}
         {filteredMeasurements.length === 0 ? (
           <EmptyStateIllustrated
             title="Sin Mediciones de Ruido"
-            description="Comenzá a evaluar la exposición al ruido según ISO 9612 para proteger la salud auditiva."
-            icon={<Volume2 />} 
+            description="Comenzá a evaluar la exposición al ruido según Res. SRT 85/12 e ISO 9612 para proteger la salud auditiva."
+            icon={<Volume2 />}
           />
         ) : (
           <DataTable
             data={filteredMeasurements}
             columns={columns}
-            searchPlaceholder="Buscar por trabajador, ubicación, tarea..."
+            searchPlaceholder="Buscar por empresa, sector, trabajador o puesto..."
           />
         )}
 
@@ -559,7 +564,7 @@ export default function NoiseAssessment(): React.ReactElement | null {
           onConfirm={executeDelete}
           title="¿Eliminar medición de ruido?"
           message="Esta acción eliminará la medición del registro permanentemente."
-          iconEmoji="🗑️" 
+          iconEmoji="🗑️"
         />
       </div>
     </AnimatedPage>

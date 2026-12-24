@@ -223,7 +223,7 @@ export default function ExtinguisherAIPdfGenerator({
       num: '02',
       component: 'Marbete / Oblea y Vigencia de Carga Anual',
       norm: 'Recarga y control anual obligatorio (Validez 12 meses — IRAM 3517-2)',
-      value: `${statusConfig.label} (Vto: ${record.nextCheck || 'S/D'})`,
+      value: `${statusConfig.label} (Vto: ${formatExtDateAr(record.nextCheck)})`,
       ok: record.status !== 'vencido'
     },
     {
@@ -264,7 +264,7 @@ export default function ExtinguisherAIPdfGenerator({
       value:
         record.cylinderStatus === 'abollado_oxido'
           ? 'CON CORROSIÓN / ABOLLADURA'
-          : `CILINDRO ÓPTIMO ${record.hydraulicTestExpiry ? `(PH: ${record.hydraulicTestExpiry})` : ''}`,
+          : `CILINDRO ÓPTIMO ${record.hydraulicTestExpiry ? `(PH: ${formatExtDateAr(record.hydraulicTestExpiry)})` : ''}`,
       ok: isCylinderOk
     },
     {
@@ -372,8 +372,9 @@ export default function ExtinguisherAIPdfGenerator({
               <span>DICTAMEN CONTRA INCENDIOS · EXTINTOR #{record.extinguisherNumber || String(record.id).slice(-5)}</span>
               <span
                 style={{
-                  backgroundColor: isLocalEngine ? '#fef3c7' : '#e0e7ff',
-                  color: isLocalEngine ? '#92400e' : '#3730a3',
+                  backgroundColor: isLocalEngine ? '#fef3c7' : '#f1f5f9',
+                  color: isLocalEngine ? '#92400e' : '#0f172a',
+                  border: `1px solid ${isLocalEngine ? '#fde68a' : '#cbd5e1'}`,
                   padding: '1px 6px',
                   borderRadius: '4px',
                   fontSize: '0.54rem'
@@ -494,13 +495,14 @@ export default function ExtinguisherAIPdfGenerator({
           style={{
             backgroundColor: '#0f172a',
             color: '#ffffff',
+            borderLeft: '4px solid #f59e0b',
             padding: '5px 10px',
             fontSize: '0.68rem',
             fontWeight: 900,
             textTransform: 'uppercase',
             letterSpacing: '0.06em',
-            borderTopLeftRadius: '6px',
-            borderTopRightRadius: '6px'
+            borderTopLeftRadius: '4px',
+            borderTopRightRadius: '4px'
           }}
         >
           I. IDENTIFICACIÓN DEL ESTABLECIMIENTO Y FICHA TÉCNICA DEL EXTINTOR
@@ -532,7 +534,7 @@ export default function ExtinguisherAIPdfGenerator({
               <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 800, color: '#475569' }}>
                 N° EXTINTOR / MARBETE:
               </td>
-              <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', fontWeight: 800, color: '#1e40af' }}>
+              <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', fontWeight: 800, color: '#0f172a', fontFamily: 'monospace' }}>
                 {record.extinguisherNumber || `EXT-${String(record.id).slice(-5)}`}
               </td>
               <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 800, color: '#475569' }}>
@@ -578,9 +580,17 @@ export default function ExtinguisherAIPdfGenerator({
                 {spec.agent}
               </td>
               <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 800, color: '#475569' }}>
-                PROFESIONAL H&S:
+                VTO. PRUEBA HIDRÁULICA:
               </td>
-              <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', fontWeight: 700, color: '#0f172a' }}>
+              <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', fontWeight: 700, color: '#0f172a', fontFamily: 'monospace' }}>
+                {formatExtDateAr(record.hydraulicTestExpiry)}
+              </td>
+            </tr>
+            <tr>
+              <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 800, color: '#475569' }}>
+                PROFESIONAL H&amp;S:
+              </td>
+              <td colSpan={3} style={{ padding: '5px 8px', border: '1px solid #cbd5e1', fontWeight: 700, color: '#0f172a' }}>
                 {profName} {profLicense ? `(Mat. ${profLicense})` : ''}
               </td>
             </tr>
@@ -601,13 +611,14 @@ export default function ExtinguisherAIPdfGenerator({
           style={{
             backgroundColor: '#0f172a',
             color: '#ffffff',
+            borderLeft: '4px solid #f59e0b',
             padding: '5px 10px',
             fontSize: '0.68rem',
             fontWeight: 900,
             textTransform: 'uppercase',
             letterSpacing: '0.06em',
-            borderTopLeftRadius: '6px',
-            borderTopRightRadius: '6px'
+            borderTopLeftRadius: '4px',
+            borderTopRightRadius: '4px'
           }}
         >
           II. EVIDENCIA FOTOGRÁFICA, DIAGNÓSTICO DE MANÓMETRO Y APTITUD POR CLASE DE FUEGO
@@ -782,13 +793,14 @@ export default function ExtinguisherAIPdfGenerator({
           style={{
             backgroundColor: '#0f172a',
             color: '#ffffff',
+            borderLeft: '4px solid #f59e0b',
             padding: '5px 10px',
             fontSize: '0.68rem',
             fontWeight: 900,
             textTransform: 'uppercase',
             letterSpacing: '0.06em',
-            borderTopLeftRadius: '6px',
-            borderTopRightRadius: '6px'
+            borderTopLeftRadius: '4px',
+            borderTopRightRadius: '4px'
           }}
         >
           III. PROTOCOLO DE VERIFICACIÓN TÉCNICA Y CONTROL PERIÓDICO (NORMA IRAM 3517-2 / DEC. 351/79 ART. 176)
@@ -862,15 +874,16 @@ export default function ExtinguisherAIPdfGenerator({
         <div>
           <div
             style={{
-              backgroundColor: '#1e293b',
+              backgroundColor: '#0f172a',
               color: '#ffffff',
+              borderLeft: '4px solid #f59e0b',
               padding: '5px 10px',
               fontSize: '0.64rem',
               fontWeight: 900,
               textTransform: 'uppercase',
               letterSpacing: '0.06em',
-              borderTopLeftRadius: '6px',
-              borderTopRightRadius: '6px'
+              borderTopLeftRadius: '4px',
+              borderTopRightRadius: '4px'
             }}
           >
             IV. PRESCRIPCIONES Y PLAN DE ACCIÓN
@@ -907,13 +920,14 @@ export default function ExtinguisherAIPdfGenerator({
             style={{
               backgroundColor: '#0f172a',
               color: '#ffffff',
+              borderLeft: '4px solid #f59e0b',
               padding: '5px 10px',
               fontSize: '0.64rem',
               fontWeight: 900,
               textTransform: 'uppercase',
               letterSpacing: '0.06em',
-              borderTopLeftRadius: '6px',
-              borderTopRightRadius: '6px'
+              borderTopLeftRadius: '4px',
+              borderTopRightRadius: '4px'
             }}
           >
             V. MARCO LEGAL APLICABLE

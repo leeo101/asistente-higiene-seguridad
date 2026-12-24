@@ -52,28 +52,28 @@ export default function HotWorkPdf({
   let actStamp = data.professionalStamp || null;
   let actName = data.professionalName || null;
   let actLic = data.professionalLicense || null;
+  let actProfession = 'PROFESIONAL DE HIGIENE Y SEGURIDAD';
 
-  if (!actSignature || !actName || !actLic) {
-    try {
-      const lsPersonal = localStorage.getItem('personalData');
+  try {
+    const lsPersonal = localStorage.getItem('personalData');
+    if (lsPersonal) {
+      const pd = JSON.parse(lsPersonal);
+      actName = actName || pd.fullName || pd.name || null;
+      actLic = actLic || pd.matricula || pd.license || null;
+      if (pd.profession) actProfession = String(pd.profession).toUpperCase();
+    }
+    if (!actSignature) {
       const lsStamp = localStorage.getItem('signatureStampData');
       const legacySig = localStorage.getItem('capturedSignature');
-      if (!actSignature) {
-        if (lsStamp) {
-          const parsed = JSON.parse(lsStamp);
-          actSignature = parsed.signature || null;
-          actStamp = actStamp || parsed.stamp || null;
-        } else if (legacySig) {
-          actSignature = legacySig;
-        }
+      if (lsStamp) {
+        const parsed = JSON.parse(lsStamp);
+        actSignature = parsed.signature || null;
+        actStamp = actStamp || parsed.stamp || null;
+      } else if (legacySig) {
+        actSignature = legacySig;
       }
-      if (lsPersonal) {
-        const pd = JSON.parse(lsPersonal);
-        actName = actName || pd.fullName || pd.name || null;
-        actLic = actLic || pd.matricula || pd.license || null;
-      }
-    } catch {}
-  }
+    }
+  } catch {}
 
   const evalRes = evaluateHotWorkCompliance(data);
   const activityName =
@@ -129,14 +129,11 @@ export default function HotWorkPdf({
           `}
         </style>
 
-        {/* Barra superior de estado */}
-        <div
-          className={`w-full h-2 rounded-t-lg mb-3 ${
-            isAuthorized
-              ? 'bg-gradient-to-r from-amber-500 via-orange-600 to-emerald-600'
-              : 'bg-gradient-to-r from-rose-600 via-red-600 to-rose-900'
-          }`}
-        />
+        {/* Barra superior Industrial Técnico */}
+        <div className="w-full mb-3">
+          <div className="w-full h-2 bg-[#0F172A]" />
+          <div className={`w-full h-1 ${isAuthorized ? 'bg-[#F59E0B]' : 'bg-[#DC2626]'}`} />
+        </div>
 
         {/* Encabezado Institucional Doble Membrete */}
         <DualPdfHeader
@@ -194,7 +191,7 @@ export default function HotWorkPdf({
 
         {/* Cuadro 1: Datos Operativos y Personal */}
         <div style={avoidBreak} className="border border-slate-300 rounded-lg overflow-hidden mb-3 bg-white">
-          <div className="bg-slate-900 text-white font-black text-[9.5px] px-3 py-1.5 uppercase tracking-wider flex justify-between items-center">
+          <div className="bg-[#0F172A] border-b-2 border-[#F59E0B] text-white font-bold text-[9.5px] px-3 py-1.5 uppercase tracking-wider flex justify-between items-center">
             <span className="flex items-center gap-1.5">
               <Flame size={12} className="text-amber-400" />
               1. DATOS OPERATIVOS, UBICACIÓN Y RESPONSABLES
@@ -297,7 +294,7 @@ export default function HotWorkPdf({
 
         {/* Cuadro 3: Checklist Obligatorio NFPA 51B (Radio 11m) + EPP */}
         <div style={avoidBreak} className="border border-slate-300 rounded-lg overflow-hidden mb-3 bg-white">
-          <div className="bg-slate-900 text-white font-black text-[9.5px] px-3 py-1.5 uppercase tracking-wider flex justify-between items-center">
+          <div className="bg-[#0F172A] border-b-2 border-[#F59E0B] text-white font-bold text-[9.5px] px-3 py-1.5 uppercase tracking-wider flex justify-between items-center">
             <span>VERIFICACIÓN OBLIGATORIA DE SEGURIDAD (RADIO 11 m — NFPA 51B)</span>
             <span className="text-amber-400">{completedChecks}/{totalChecks} CONFORMES</span>
           </div>
@@ -414,7 +411,7 @@ export default function HotWorkPdf({
             box2={
               data.showSignatures?.professional !== false
                 ? {
-                    title: 'PROFESIONAL DE HIGIENE Y SEGURIDAD',
+                    title: actProfession,
                     subtitle: (actName || 'Especialista HyS').toUpperCase(),
                     signatureUrl: actSignature || null,
                     stampUrl: actStamp || null,

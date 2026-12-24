@@ -28,6 +28,7 @@ export default function RGRLPdf({ data }: Props): React.ReactElement | null {
   let actStamp: string | null = null;
   let actName: string | null = data.profesionalHySNombre || null;
   let actLic: string | null = data.profesionalHySMatricula || null;
+  let actTitle: string = 'PROFESIONAL DE HIGIENE Y SEGURIDAD EN EL TRABAJO';
 
   try {
     const lsStamp = localStorage.getItem('signatureStampData');
@@ -44,6 +45,7 @@ export default function RGRLPdf({ data }: Props): React.ReactElement | null {
       const pd = JSON.parse(lsPersonal);
       actName = actName || pd.name;
       actLic = actLic || pd.license;
+      if (pd.profession) actTitle = String(pd.profession).toUpperCase();
     }
   } catch (e) {}
 
@@ -70,17 +72,20 @@ export default function RGRLPdf({ data }: Props): React.ReactElement | null {
           `}
         </style>
 
-        {/* Top Accent Line */}
-        <div className="w-full h-2 bg-gradient-to-r from-blue-700 via-indigo-600 to-slate-900 rounded-t-lg mb-4"></div>
+        {/* Top Accent Line Industrial Técnico (#0F172A + #F59E0B) */}
+        <div className="w-full mb-4 rounded-t overflow-hidden">
+          <div className="w-full h-1.5 bg-[#0F172A]" />
+          <div className="w-full h-1 bg-[#F59E0B]" />
+        </div>
 
         {/* Encabezado Oficial SRT */}
-        <div className="flex justify-between items-start border-b-2 border-slate-900 pb-3 mb-4">
+        <div className="flex justify-between items-start border-b-2 border-[#0F172A] pb-3 mb-4">
           <div className="flex flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="bg-blue-950 text-white font-black text-[9px] px-2 py-0.5 rounded uppercase tracking-wider">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="bg-[#0F172A] text-white font-black text-[9px] px-2 py-0.5 rounded uppercase tracking-wider">
                 SUPERINTENDENCIA DE RIESGOS DEL TRABAJO
               </span>
-              <span className="bg-indigo-600 text-white font-black text-[9px] px-2 py-0.5 rounded uppercase tracking-wider">
+              <span className="bg-[#F59E0B] text-[#0B0D10] font-black text-[9px] px-2 py-0.5 rounded uppercase tracking-wider">
                 DECLARACIÓN JURADA ANUAL
               </span>
               <span className="bg-slate-800 text-white font-bold text-[9px] px-2 py-0.5 rounded uppercase">
@@ -90,15 +95,15 @@ export default function RGRLPdf({ data }: Props): React.ReactElement | null {
             <h1 className="m-0 text-xl sm:text-2xl font-black tracking-tight text-slate-900 uppercase">
               RELEVAMIENTO GENERAL DE RIESGOS LABORALES (R.G.R.L.)
             </h1>
-            <div className="text-[10.5px] font-black text-blue-800 uppercase tracking-wide">
+            <div className="text-[10.5px] font-black text-slate-700 uppercase tracking-wide">
               {annexTitle}
             </div>
           </div>
           <div className="flex flex-col items-end gap-1.5">
             <CompanyLogo style={{ maxHeight: '46px', maxWidth: '150px', objectFit: 'contain' }} />
-            <div className="text-right bg-slate-50 border border-slate-300 px-2.5 py-1 rounded-lg shadow-2xs">
+            <div className="text-right bg-slate-50 border border-slate-300 px-2.5 py-1 rounded">
               <div className="text-[8px] font-black text-slate-500 uppercase tracking-widest">REGISTRO RGRL N°</div>
-              <div className="text-xs font-black text-blue-700 font-mono">#{data.id ? data.id.slice(-8).toUpperCase() : 'S/N'}</div>
+              <div className="text-xs font-black text-[#0F172A] font-mono">#{data.id ? data.id.slice(-8).toUpperCase() : 'S/N'}</div>
             </div>
           </div>
         </div>
@@ -143,9 +148,9 @@ export default function RGRLPdf({ data }: Props): React.ReactElement | null {
         </div>
 
         {/* Datos de la Empresa y ART */}
-        <div className="border border-slate-300 rounded-xl overflow-hidden mb-4 bg-white page-break-inside-avoid">
-          <div className="bg-slate-900 text-white px-3 py-1.5 text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5">
-            <Building2 size={14} className="text-blue-400" /> 1. IDENTIFICACIÓN DEL ESTABLECIMIENTO Y ASEGURADORA (A.R.T.)
+        <div className="border border-slate-300 rounded overflow-hidden mb-4 bg-white page-break-inside-avoid">
+          <div className="bg-[#0F172A] text-white px-3 py-1.5 text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 border-b-2 border-[#F59E0B]">
+            <Building2 size={14} className="text-[#F59E0B]" /> 1. IDENTIFICACIÓN DEL ESTABLECIMIENTO Y ASEGURADORA (A.R.T.)
           </div>
           <div className="p-3 grid grid-cols-2 sm:grid-cols-4 gap-y-2 gap-x-3 text-[10.5px]">
             <div>
@@ -183,9 +188,9 @@ export default function RGRLPdf({ data }: Props): React.ReactElement | null {
 
         {/* Cuestionario RGRL */}
         <div className="mb-4">
-          <div className="bg-slate-800 text-white px-3 py-1.5 text-[10px] font-black uppercase tracking-wider flex justify-between items-center rounded-t-lg">
+          <div className="bg-[#0F172A] text-white px-3 py-1.5 text-[10px] font-black uppercase tracking-wider flex justify-between items-center rounded-t border-b-2 border-[#F59E0B]">
             <span>2. RELEVAMIENTO DE CUMPLIMIENTO NORMATIVO (PLANILLA OFICIAL S.R.T.)</span>
-            <span className="text-[9px] font-bold opacity-90">SRT / LEY 19.587</span>
+            <span className="text-[9px] font-bold text-amber-300">SRT / LEY 19.587</span>
           </div>
           <table className="w-full border-collapse border border-slate-300 text-[10px]">
             <thead>
@@ -260,12 +265,24 @@ export default function RGRLPdf({ data }: Props): React.ReactElement | null {
                     <td className="p-1.5 border border-rose-300 text-slate-800 leading-snug">{p.descripcionIncumplimiento}</td>
                     <td className="p-1.5 border border-rose-300 text-slate-900 font-semibold">{p.medidaCorrectiva}</td>
                     <td className="p-1.5 border border-rose-300 text-center font-black text-slate-800">{p.plazoEstimadoDias} días</td>
-                    <td className="p-1.5 border border-rose-300 text-center font-mono font-black text-rose-700">{p.fechaLimite}</td>
+                    <td className="p-1.5 border border-rose-300 text-center font-mono font-black text-rose-700">{formatRgrlLocalDate(p.fechaLimite)}</td>
                     <td className="p-1.5 border border-rose-300 text-slate-700 text-[9px] font-medium">{p.responsable}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {/* Observaciones Generales y Dictamen Técnico Anual */}
+        {data.observacionesGenerales && (
+          <div className="border border-slate-300 rounded overflow-hidden mb-4 bg-white page-break-inside-avoid">
+            <div className="bg-[#0F172A] text-white px-3 py-1.5 text-[10px] font-black uppercase tracking-wider border-b-2 border-[#F59E0B]">
+              {data.planRegularizacion && data.planRegularizacion.length > 0 ? '4.' : '3.'} DICTAMEN TÉCNICO Y OBSERVACIONES GENERALES
+            </div>
+            <div className="p-3 text-[9.5px] text-slate-800 whitespace-pre-line leading-relaxed">
+              {data.observacionesGenerales}
+            </div>
           </div>
         )}
 
@@ -288,7 +305,7 @@ export default function RGRLPdf({ data }: Props): React.ReactElement | null {
               isProfessional: false
             }}
             box2={{
-              title: 'TÉCNICO UNIVERSITARIO EN HIGIENE Y SEGURIDAD LABORAL',
+              title: actTitle,
               subtitle: (actName || data.profesionalHySNombre || 'Profesional').toUpperCase(),
               signatureUrl: actSignature,
               stampUrl: actStamp,

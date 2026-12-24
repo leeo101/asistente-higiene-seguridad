@@ -2,16 +2,18 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Zap, Plus, Search, FileText, Eye, Edit3, Trash2, CheckCircle2,
-  Calendar, ShieldAlert, BarChart3, Share2, Download, Copy,
-  Building2, Gauge, AlertTriangle, ShieldCheck, Printer, X, TrendingUp, ZoomIn, ZoomOut, RotateCcw
+  ShieldAlert, Share2, Download, Copy,
+  AlertTriangle, Printer, X, TrendingUp, ZoomIn, ZoomOut, RotateCcw
 } from 'lucide-react';
 import ShareModal from '../components/ShareModal';
 import GroundingProtocolPdf from '../components/GroundingProtocolPdf';
 import { printElementAsDocument } from '../utils/pdfHelper';
 import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
+import TableActions from '../components/TableActions';
 import ConfirmModal from '../components/ConfirmModal';
 import AnimatedPage from '../components/AnimatedPage';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { downloadCSV } from '../services/exportCsv';
 import toast from 'react-hot-toast';
 import type { GroundingProtocol } from '../types/grounding';
@@ -140,6 +142,7 @@ const INITIAL_SAMPLE: GroundingProtocol = {
 };
 
 export default function GroundingProtocol(): React.ReactElement | null {
+  useDocumentTitle('Puesta a Tierra y Continuidad (Res. SRT 900/15)');
   const navigate = useNavigate();
   const { activeCompany } = useCompany();
   const { syncCollection, syncPulse } = useSync();
@@ -317,398 +320,372 @@ export default function GroundingProtocol(): React.ReactElement | null {
 
   return (
     <AnimatedPage>
-      <div
-        className="container min-h-screen pb-16 flex flex-col"
-        style={{ paddingTop: '7rem' }}
-      >
-        {/* Encabezado Principal Limpio (sin botones adentro del recuadro dorado) */}
-        <PremiumHeader
+      <div className="container max-w-7xl mx-auto px-4 sm:px-6 pb-20 space-y-6">
+        <ModuleHeader
           title="Puesta a Tierra y Continuidad de Masas"
-          subtitle="Protocolo Oficial conforme a la Resolución S.R.T. N° 900/15 y AEA 90364"
-          icon={<Zap size={28} className="text-amber-400" />}
-          logoSrc="/logos/puesta-tierra.png"
+          subtitle="Protocolo oficial conforme a Resolución S.R.T. N° 900/15 y Reglamentación AEA 90364."
           onBack={() => navigate('/')}
-        />
-
-        <div className="max-w-7xl w-full mx-auto mt-5 space-y-5">
-          {/* Barra de Botones de Acción Principal (Fuera del recuadro dorado y con colores vivos) */}
-          <div className="bg-white dark:bg-slate-800/90 p-3.5 sm:px-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                <Zap size={18} />
-              </div>
-              <div>
-                <h2 className="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100 m-0 leading-tight">
-                  Gestión de Protocolos Eléctricos (Res. SRT 900/15)
-                </h2>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 m-0">
-                  Administrá mediciones de jabalinas, continuidad de masas y disyuntores diferenciales
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2.5 flex-wrap sm:justify-end">
+          action={
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setShowTrendChart(prev => !prev)}
-                style={{
-                  background: showTrendChart
-                    ? 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)'
-                    : 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
-                  color: '#ffffff'
-                }}
-                className="px-4 py-2.5 rounded-xl border-none text-xs font-extrabold flex items-center gap-2 shadow-md shadow-indigo-500/20 hover:opacity-95 transition-all cursor-pointer"
+                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold border transition-colors ${
+                  showTrendChart
+                    ? 'bg-[#F59E0B]/15 text-[#D97706] border-[#F59E0B]'
+                    : 'bg-[var(--color-surface)] text-[var(--color-text)] border-[var(--color-border)] hover:border-[#F59E0B]'
+                }`}
               >
-                <TrendingUp size={15} />
-                <span>{showTrendChart ? 'Ocultar Tendencias' : 'Tendencias Históricas'}</span>
+                <TrendingUp size={15} className="text-[#F59E0B]" />
+                <span>{showTrendChart ? 'Ocultar Tendencias' : 'Tendencias'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleExportCSV}
-                style={{
-                  background: 'linear-gradient(135deg, #059669 0%, #0d9488 100%)',
-                  color: '#ffffff'
-                }}
-                className="px-4 py-2.5 rounded-xl border-none text-xs font-extrabold flex items-center gap-2 shadow-md shadow-emerald-500/20 hover:opacity-95 transition-all cursor-pointer"
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--color-surface)] text-[var(--color-text)] border border-[var(--color-border)] hover:border-[var(--color-text-muted)] transition-colors"
               >
-                <Download size={15} />
+                <Download size={15} className="text-[var(--color-text-muted)]" />
                 <span>Exportar CSV</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => navigate('/grounding/new')}
-                style={{
-                  background: 'linear-gradient(135deg, #f59e0b 0%, #ea580c 100%)',
-                  color: '#ffffff'
-                }}
-                className="px-4.5 py-2.5 rounded-xl border-none text-xs font-black flex items-center gap-2 shadow-lg shadow-amber-500/25 hover:opacity-95 transition-all cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] transition-colors"
               >
-                <Plus size={16} />
-                <span>Nueva Medición Res. 900/15</span>
+                <Plus size={15} />
+                <span>Nueva Medición</span>
               </button>
             </div>
+          }
+        />
+
+        {/* Tarjetas de Métricas KPI */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <button
+            type="button"
+            onClick={() => setFilterStatus('all')}
+            className={`text-left bg-[var(--color-surface)] p-4 rounded-lg border transition-colors flex items-center justify-between ${
+              filterStatus === 'all' ? 'border-[#F59E0B]' : 'border-[var(--color-border)] hover:border-[var(--color-text-muted)]'
+            }`}
+          >
+            <div>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] block">Protocolos</span>
+              <span className="text-2xl font-bold font-mono text-[var(--color-text)] mt-1 block">{stats.total}</span>
+            </div>
+            <div className="w-10 h-10 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)] flex items-center justify-center text-[var(--color-text-muted)] shrink-0">
+              <FileText size={20} />
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setFilterStatus(filterStatus === 'conforme' ? 'all' : 'conforme')}
+            className={`text-left bg-[var(--color-surface)] p-4 rounded-lg border transition-colors flex items-center justify-between ${
+              filterStatus === 'conforme' ? 'border-[#16A34A]' : 'border-[var(--color-border)] hover:border-[var(--color-text-muted)]'
+            }`}
+          >
+            <div>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] block">Conformes</span>
+              <span className="text-2xl font-bold font-mono text-[#16A34A] mt-1 block">{stats.conformes}</span>
+            </div>
+            <div className="w-10 h-10 rounded-lg bg-[#16A34A]/10 border border-[#16A34A]/25 flex items-center justify-center text-[#16A34A] shrink-0">
+              <CheckCircle2 size={20} />
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setFilterStatus(filterStatus === 'no_conforme' ? 'all' : 'no_conforme')}
+            className={`text-left bg-[var(--color-surface)] p-4 rounded-lg border transition-colors flex items-center justify-between ${
+              filterStatus === 'no_conforme' ? 'border-[#DC2626]' : 'border-[var(--color-border)] hover:border-[var(--color-text-muted)]'
+            }`}
+          >
+            <div>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] block">Con Desvíos</span>
+              <span className={`text-2xl font-bold font-mono mt-1 block ${stats.conDesvios > 0 ? 'text-[#DC2626]' : 'text-[var(--color-text)]'}`}>{stats.conDesvios}</span>
+            </div>
+            <div className="w-10 h-10 rounded-lg bg-[#DC2626]/10 border border-[#DC2626]/25 flex items-center justify-center text-[#DC2626] shrink-0">
+              <AlertTriangle size={20} />
+            </div>
+          </button>
+
+          <div className="bg-[var(--color-surface)] p-4 rounded-lg border border-[var(--color-border)] flex items-center justify-between">
+            <div>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] block">Jabalinas / PAT</span>
+              <span className="text-2xl font-bold font-mono text-[var(--color-text)] mt-1 block">{stats.totalJabalinas}</span>
+            </div>
+            <div className="w-10 h-10 rounded-lg bg-[#F59E0B]/10 border border-[#F59E0B]/25 flex items-center justify-center text-[#F59E0B] shrink-0">
+              <Zap size={20} />
+            </div>
           </div>
+        </div>
 
-          {/* Tarjetas de Métricas */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs flex items-center gap-3">
-              <div className="p-3 bg-blue-50 dark:bg-blue-900/30 text-blue-600 rounded-lg">
-                <FileText size={24} />
-              </div>
-              <div>
-                <span className="text-xs text-slate-500 font-semibold block">Protocolos Realizados</span>
-                <span className="text-2xl font-black text-slate-900 dark:text-white">{stats.total}</span>
-              </div>
-            </div>
+        {/* Gráfico de Tendencias Comparativas PAT */}
+        {showTrendChart && (
+          <MeasurementTrendChart
+            title="Evolución Histórica de Resistencia de Puesta a Tierra"
+            subtitle="Res. S.R.T. 900/15 & Reglamentación AEA 90364 (Máximo admisible: 10 Ω)"
+            unit="Ω"
+            legalLimit={10}
+            limitLabel="Máx. reglamentario (10 Ω)"
+            limitType="max"
+            data={patTrendData}
+          />
+        )}
 
-            <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs flex items-center gap-3">
-              <div className="p-3 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 rounded-lg">
-                <CheckCircle2 size={24} />
-              </div>
-              <div>
-                <span className="text-xs text-slate-500 font-semibold block">Instalaciones Conformes</span>
-                <span className="text-2xl font-black text-emerald-600">{stats.conformes}</span>
-              </div>
-            </div>
-
-            <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs flex items-center gap-3">
-              <div className="p-3 bg-amber-50 dark:bg-amber-900/30 text-amber-600 rounded-lg">
-                <AlertTriangle size={24} />
-              </div>
-              <div>
-                <span className="text-xs text-slate-500 font-semibold block">Con Desvíos / A Adecuar</span>
-                <span className="text-2xl font-black text-amber-600">{stats.conDesvios}</span>
-              </div>
-            </div>
-
-            <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs flex items-center gap-3">
-              <div className="p-3 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 rounded-lg">
-                <Zap size={24} />
-              </div>
-              <div>
-                <span className="text-xs text-slate-500 font-semibold block">Jabalinas / PAT Ensayadas</span>
-                <span className="text-2xl font-black text-indigo-600">{stats.totalJabalinas}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Gráfico de Tendencias Comparativas PAT */}
-          {showTrendChart && (
-            <MeasurementTrendChart
-              title="Evolución Histórica de Resistencia de Puesta a Tierra"
-              subtitle="Res. S.R.T. 900/15 & Reglamentación AEA 90364 (Máximo admisible: 10 Ω)"
-              unit="Ω"
-              legalLimit={10}
-              limitLabel="Máx. reglamentario (10 Ω)"
-              limitType="max"
-              data={patTrendData}
+        {/* Barra de Filtros y Búsqueda */}
+        <div className="bg-[var(--color-surface)] p-3.5 rounded-lg border border-[var(--color-border)] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div className="relative w-full sm:w-96 flex items-center">
+            <Search size={15} className="absolute left-3 text-[var(--color-text-muted)] pointer-events-none" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+              placeholder="Buscar por Razón Social, CUIT, Dirección..."
+              className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] placeholder-[var(--color-text-muted)] focus:outline-none focus:border-[#F59E0B] transition-colors"
             />
-          )}
-
-          {/* Barra de Filtros y Búsqueda */}
-          <div className="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="relative w-full sm:w-96 flex items-center">
-              <Search size={16} className="absolute left-3.5 text-slate-400 pointer-events-none" />
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={e => setSearchTerm(e.target.value)}
-                placeholder="Buscar por Razón Social, CUIT, Dirección..."
-                style={{ paddingLeft: '2.4rem' }}
-                className="w-full pr-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-amber-500"
-              />
-            </div>
-
-            <div className="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto">
-              <button
-                type="button"
-                onClick={() => setFilterStatus('all')}
-                className={`px-3.5 py-2 text-xs font-extrabold rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
-                  filterStatus === 'all'
-                    ? 'bg-blue-600 text-white shadow-sm'
-                    : 'bg-slate-100 dark:bg-slate-700/60 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
-                }`}
-              >
-                Todos ({stats.total})
-              </button>
-              <button
-                type="button"
-                onClick={() => setFilterStatus('conforme')}
-                className={`px-3.5 py-2 text-xs font-extrabold rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
-                  filterStatus === 'conforme'
-                    ? 'bg-emerald-600 text-white shadow-sm'
-                    : 'bg-slate-100 dark:bg-slate-700/60 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
-                }`}
-              >
-                Conformes ({stats.conformes})
-              </button>
-              <button
-                type="button"
-                onClick={() => setFilterStatus('no_conforme')}
-                className={`px-3.5 py-2 text-xs font-extrabold rounded-xl transition-colors whitespace-nowrap cursor-pointer ${
-                  filterStatus === 'no_conforme'
-                    ? 'bg-amber-600 text-white shadow-sm'
-                    : 'bg-slate-100 dark:bg-slate-700/60 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
-                }`}
-              >
-                Con Observaciones ({stats.conDesvios})
-              </button>
-            </div>
           </div>
 
-          {/* Listado de Protocolos */}
-          {filteredProtocols.length === 0 ? (
-            <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-8 text-center">
-              <EmptyStateIllustrated
-                title="No se encontraron protocolos de puesta a tierra"
-                description="Comience creando una nueva medición para generar el informe oficial según Res. SRT 900/15."
-                actionLabel="Nueva Medición Res. 900/15"
-                onAction={() => navigate('/grounding/new')}
-              />
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {filteredProtocols.map(p => {
-                const evalData = evaluateFullGroundingProtocol(p);
-                const isConforme = evalData.isFullyCompliant;
+          <div className="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto">
+            {[
+              { id: 'all' as const, label: `Todos (${stats.total})` },
+              { id: 'conforme' as const, label: `Conformes (${stats.conformes})` },
+              { id: 'no_conforme' as const, label: `Con Desvíos (${stats.conDesvios})` },
+            ].map(tab => {
+              const active = filterStatus === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setFilterStatus(tab.id)}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap border ${
+                    active
+                      ? 'bg-[#F59E0B] text-[#0B0D10] border-[#F59E0B] font-bold'
+                      : 'bg-[var(--color-background)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:text-[var(--color-text)]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
-                // Verificación de vencimiento sin desfase UTC-3
-                const validity = evaluateGroundingValidity(p.fechaVencimiento);
-                const estaVencido = validity.status === 'expired';
-                const proximoAVencer = validity.status === 'expiring';
-                const diasRestantes = validity.daysRemaining ?? 0;
-                const needsCapa = !isConforme || evalData.calibracionVencida || estaVencido;
+        {/* Listado de Protocolos */}
+        {filteredProtocols.length === 0 ? (
+          <div className="bg-[var(--color-surface)] rounded-lg border border-[var(--color-border)] p-8 text-center">
+            <EmptyStateIllustrated
+              title="No se encontraron protocolos de puesta a tierra"
+              description="Comience creando una nueva medición para generar el informe oficial según Res. SRT 900/15."
+              actionLabel="Nueva Medición Res. 900/15"
+              onAction={() => navigate('/grounding/new')}
+            />
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {filteredProtocols.map(p => {
+              const evalData = evaluateFullGroundingProtocol(p);
+              const isConforme = evalData.isFullyCompliant;
 
-                return (
-                  <div
-                    key={p.id}
-                    className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4 shadow-xs hover:border-blue-400 dark:hover:border-blue-500 transition-all flex flex-col lg:flex-row lg:items-center justify-between gap-4"
-                  >
-                    {/* Info de la Empresa */}
-                    <div className="space-y-1 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                          {p.razonSocial || 'Sin Razón Social'}
-                        </h3>
-                        <span className="text-xs font-mono font-bold text-slate-500 bg-slate-100 dark:bg-slate-700 px-2 py-0.5 rounded">
-                          CUIT: {p.cuit || 'S/D'}
-                        </span>
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-black uppercase ${
-                          isConforme ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300'
-                        }`}>
-                          {isConforme ? 'CONFORME SRT 900' : 'NO CONFORME'}
-                        </span>
+              const validity = evaluateGroundingValidity(p.fechaVencimiento);
+              const estaVencido = validity.status === 'expired';
+              const proximoAVencer = validity.status === 'expiring';
+              const diasRestantes = validity.daysRemaining ?? 0;
+              const needsCapa = !isConforme || evalData.calibracionVencida || estaVencido;
 
-                        {estaVencido ? (
-                          <span className="px-2 py-0.5 rounded bg-red-500 text-white text-[10px] font-bold uppercase">
-                            VENCIDO
-                          </span>
-                        ) : proximoAVencer ? (
-                          <span className="px-2 py-0.5 rounded bg-amber-500 text-white text-[10px] font-bold uppercase">
-                            VENCE EN {diasRestantes} DÍAS
-                          </span>
-                        ) : null}
+              const leftBorderClass = !isConforme || estaVencido || evalData.calibracionVencida
+                ? 'border-l-[#DC2626]'
+                : proximoAVencer
+                ? 'border-l-[#D97706]'
+                : 'border-l-[#16A34A]';
 
-                        {evalData.calibracionVencida && (
-                          <span className="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold uppercase">
-                            CALIBRACIÓN VENCIDA
-                          </span>
-                        )}
-                      </div>
+              return (
+                <div
+                  key={p.id}
+                  className={`bg-[var(--color-surface)] rounded-lg border border-[var(--color-border)] border-l-4 ${leftBorderClass} p-4 hover:border-[var(--color-text-muted)] transition-colors flex flex-col lg:flex-row lg:items-center justify-between gap-4`}
+                >
+                  {/* Info de la Empresa */}
+                  <div className="space-y-1.5 flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-sm font-bold text-[var(--color-text)]">
+                        {p.razonSocial || 'Sin Razón Social'}
+                      </h3>
+                      <span className="text-[11px] font-mono font-semibold text-[var(--color-text-muted)] bg-[var(--color-background)] border border-[var(--color-border)] px-2 py-0.5 rounded">
+                        CUIT: {p.cuit || 'S/D'}
+                      </span>
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${
+                        isConforme
+                          ? 'bg-[#16A34A]/10 text-[#16A34A] border-[#16A34A]/30'
+                          : 'bg-[#DC2626]/10 text-[#DC2626] border-[#DC2626]/30'
+                      }`}>
+                        {isConforme ? 'Conforme SRT 900' : 'No Conforme'}
+                      </span>
 
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
-                        <span>🏭 {p.establecimiento || 'Planta Principal'} ({p.tipoInstalacion || 'Industrial'})</span>
-                        {p.artNombre && <span>🛡️ ART: {p.artNombre}</span>}
-                        <span>📍 {p.direccion}</span>
-                        <span>⚡ Esquema {p.esquemaConexionTierra} · {p.tensionSuministro}</span>
-                        <span>📅 Ensayo: {formatGroundingLocalDate(p.fechaMedicion)}</span>
-                        <span className="text-amber-600 dark:text-amber-400 font-semibold">
-                          🛡️ Vence: {formatGroundingLocalDate(p.fechaVencimiento)}
+                      {estaVencido ? (
+                        <span className="px-2 py-0.5 rounded bg-[#DC2626] text-white text-[10px] font-bold uppercase">
+                          Vencido
                         </span>
-                      </div>
-                    </div>
+                      ) : proximoAVencer ? (
+                        <span className="px-2 py-0.5 rounded bg-[#D97706]/15 text-[#D97706] border border-[#D97706]/30 text-[10px] font-bold uppercase">
+                          Vence en {diasRestantes} días
+                        </span>
+                      ) : null}
 
-                    {/* Métricas rápidas */}
-                    <div className="flex items-center gap-4 py-2 lg:py-0 border-y lg:border-y-0 lg:border-x border-slate-100 dark:border-slate-700/60 px-0 lg:px-4">
-                      <div className="text-center">
-                        <span className="text-[10px] uppercase font-bold text-slate-500 block">Jabalinas</span>
-                        <span className="text-base font-black text-slate-900 dark:text-white">
-                          {evalData.jabalinasConformes}/{evalData.totalJabalinas}
+                      {evalData.calibracionVencida && (
+                        <span className="px-2 py-0.5 rounded bg-[#DC2626]/15 text-[#DC2626] border border-[#DC2626]/30 text-[10px] font-bold uppercase">
+                          Calibración vencida
                         </span>
-                      </div>
-                      <div className="text-center">
-                        <span className="text-[10px] uppercase font-bold text-slate-500 block">Promedio PAT</span>
-                        <span className="text-base font-black text-blue-600 dark:text-blue-400">
-                          {evalData.promedioResistenciaOhms} Ω
-                        </span>
-                      </div>
-                      <div className="text-center">
-                        <span className="text-[10px] uppercase font-bold text-slate-500 block">Continuidad</span>
-                        <span className="text-base font-black text-slate-900 dark:text-white">
-                          {evalData.masasConformes}/{evalData.totalMasas}
-                        </span>
-                      </div>
-                      <div className="text-center">
-                        <span className="text-[10px] uppercase font-bold text-slate-500 block">Tensión Uc</span>
-                        <span className={`text-base font-black ${evalData.tensionContactoExcedida ? 'text-red-500' : 'text-emerald-600 dark:text-emerald-400'}`}>
-                          {evalData.tensionContactoPresuntaMaxVolts} V
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Botones de acción con colores */}
-                    <div className="flex items-center gap-1.5 self-end lg:self-center flex-wrap">
-                      {needsCapa && (
-                        <button
-                          type="button"
-                          onClick={() => handleCreateCapa(p)}
-                          title="Generar Acción Correctiva (CAPA) por desvío o vencimiento"
-                          className="px-2.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-600 text-rose-600 dark:text-rose-400 hover:text-white border border-rose-500/30 font-bold text-xs flex items-center gap-1 transition-all cursor-pointer"
-                        >
-                          <ShieldAlert size={15} />
-                          <span>CAPA</span>
-                        </button>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => { setSelectedProtocol(p); setPreviewZoom(1); }}
-                        title="Vista Previa A4 Protocolo Oficial"
-                        className="px-2.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500 text-sky-600 dark:text-sky-400 hover:text-white border border-sky-500/30 font-bold text-xs flex items-center gap-1 transition-all cursor-pointer"
-                      >
-                        <Eye size={16} />
-                        <span className="hidden xl:inline">Previa</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDirectPrint(p)}
-                        title="Imprimir / Exportar PDF Oficial Directo"
-                        className="px-2.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-600 text-emerald-600 dark:text-emerald-400 hover:text-white border border-emerald-500/30 font-bold text-xs flex items-center gap-1 transition-all cursor-pointer"
-                      >
-                        <Printer size={16} />
-                        <span className="hidden xl:inline">PDF</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => navigate('/grounding/new', { state: { editData: p } })}
-                        title="Editar Protocolo"
-                        className="p-2 rounded-xl bg-amber-500/15 hover:bg-amber-500 text-amber-600 dark:text-amber-400 hover:text-white border border-amber-500/30 transition-all cursor-pointer"
-                      >
-                        <Edit3 size={16} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDuplicate(p)}
-                        title="Duplicar como Borrador"
-                        className="p-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-600 text-indigo-600 dark:text-indigo-400 hover:text-white border border-indigo-500/30 transition-all cursor-pointer"
-                      >
-                        <Copy size={16} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setShareItem({ title: `Protocolo Res. SRT 900/15 - ${p.razonSocial}`, text: `Medición de PAT: ${evalData.promedioResistenciaOhms} Ω. Estado: ${isConforme ? 'Conforme' : 'Con desvíos'}` })}
-                        title="Compartir"
-                        className="p-2 rounded-xl bg-teal-500/15 hover:bg-teal-600 text-teal-600 dark:text-teal-400 hover:text-white border border-teal-500/30 transition-all cursor-pointer"
-                      >
-                        <Share2 size={16} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDeleteConfirm({ isOpen: true, id: p.id })}
-                        title="Eliminar"
-                        className="p-2 rounded-xl bg-rose-500/15 hover:bg-rose-600 text-rose-600 dark:text-rose-400 hover:text-white border border-rose-500/30 transition-all cursor-pointer"
-                      >
-                        <Trash2 size={16} />
-                      </button>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--color-text-muted)]">
+                      <span>{p.establecimiento || 'Planta Principal'} ({p.tipoInstalacion || 'Industrial'})</span>
+                      {p.artNombre && <span>ART: {p.artNombre}</span>}
+                      <span>{p.direccion}</span>
+                      <span className="font-mono">Esquema {p.esquemaConexionTierra} · {p.tensionSuministro}</span>
+                      <span className="font-mono">Ensayo: {formatGroundingLocalDate(p.fechaMedicion)}</span>
+                      <span className="font-mono text-[#D97706] font-semibold">
+                        Vence: {formatGroundingLocalDate(p.fechaVencimiento)}
+                      </span>
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+
+                  {/* Métricas rápidas */}
+                  <div className="flex items-center gap-4 py-2 lg:py-0 border-y lg:border-y-0 lg:border-x border-[var(--color-border)] px-0 lg:px-4 shrink-0">
+                    <div className="text-center">
+                      <span className="text-[10px] uppercase font-semibold text-[var(--color-text-muted)] block">Jabalinas</span>
+                      <span className="text-sm font-bold font-mono text-[var(--color-text)]">
+                        {evalData.jabalinasConformes}/{evalData.totalJabalinas}
+                      </span>
+                    </div>
+                    <div className="text-center">
+                      <span className="text-[10px] uppercase font-semibold text-[var(--color-text-muted)] block">Prom. PAT</span>
+                      <span className="text-sm font-bold font-mono text-[#F59E0B]">
+                        {evalData.promedioResistenciaOhms} Ω
+                      </span>
+                    </div>
+                    <div className="text-center">
+                      <span className="text-[10px] uppercase font-semibold text-[var(--color-text-muted)] block">Masas</span>
+                      <span className="text-sm font-bold font-mono text-[var(--color-text)]">
+                        {evalData.masasConformes}/{evalData.totalMasas}
+                      </span>
+                    </div>
+                    <div className="text-center">
+                      <span className="text-[10px] uppercase font-semibold text-[var(--color-text-muted)] block">Tensión Uc</span>
+                      <span className={`text-sm font-bold font-mono ${evalData.tensionContactoExcedida ? 'text-[#DC2626]' : 'text-[#16A34A]'}`}>
+                        {evalData.tensionContactoPresuntaMaxVolts} V
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Acciones sobrias + TableActions */}
+                  <div className="flex items-center gap-1.5 self-end lg:self-center shrink-0">
+                    {needsCapa && (
+                      <button
+                        type="button"
+                        onClick={() => handleCreateCapa(p)}
+                        title="Generar Acción Correctiva (CAPA) por desvío o vencimiento"
+                        className="px-2.5 py-1.5 rounded-md bg-[#DC2626]/10 hover:bg-[#DC2626]/20 text-[#DC2626] border border-[#DC2626]/30 font-bold text-xs inline-flex items-center gap-1 transition-colors"
+                      >
+                        <ShieldAlert size={13} />
+                        <span>CAPA</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => { setSelectedProtocol(p); setPreviewZoom(typeof window !== 'undefined' && window.innerWidth < 640 ? 0.45 : 1); }}
+                      title="Vista Previa A4 Protocolo Oficial"
+                      className="px-2.5 py-1.5 rounded-md bg-[var(--color-background)] hover:border-[#F59E0B] text-[var(--color-text)] border border-[var(--color-border)] font-semibold text-xs inline-flex items-center gap-1.5 transition-colors"
+                    >
+                      <Eye size={14} className="text-[#F59E0B]" />
+                      <span>Previa</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDirectPrint(p)}
+                      title="Imprimir / Exportar PDF Oficial Directo"
+                      className="px-2.5 py-1.5 rounded-md bg-[var(--color-background)] hover:border-[var(--color-text-muted)] text-[var(--color-text)] border border-[var(--color-border)] font-semibold text-xs inline-flex items-center gap-1.5 transition-colors"
+                    >
+                      <Printer size={14} className="text-[var(--color-text-muted)]" />
+                      <span>PDF</span>
+                    </button>
+
+                    <TableActions
+                      actions={[
+                        {
+                          id: 'edit',
+                          label: 'Editar protocolo',
+                          icon: <Edit3 size={14} />,
+                          onClick: () => navigate('/grounding/new', { state: { editData: p } }),
+                        },
+                        {
+                          id: 'duplicate',
+                          label: 'Duplicar como borrador',
+                          icon: <Copy size={14} />,
+                          onClick: () => handleDuplicate(p),
+                        },
+                        {
+                          id: 'share',
+                          label: 'Compartir resumen',
+                          icon: <Share2 size={14} />,
+                          onClick: () => setShareItem({ title: `Protocolo Res. SRT 900/15 - ${p.razonSocial}`, text: `Medición de PAT: ${evalData.promedioResistenciaOhms} Ω. Estado: ${isConforme ? 'Conforme' : 'Con desvíos'}` }),
+                        },
+                        {
+                          id: 'delete',
+                          label: 'Eliminar protocolo',
+                          icon: <Trash2 size={14} />,
+                          onClick: () => setDeleteConfirm({ isOpen: true, id: p.id }),
+                          danger: true,
+                        },
+                      ]}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
 
         {/* Modal para Vista Previa e Impresión del PDF */}
         {selectedProtocol && (
-          <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4 overflow-y-auto">
-            <div className="bg-slate-100 dark:bg-slate-900 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl border border-slate-300 dark:border-slate-700">
-              {/* Header del Modal */}
-              <div className="p-3 sm:p-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-800 rounded-t-2xl">
-                <div>
-                  <h3 className="font-bold text-slate-900 dark:text-white text-base">
+          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+            <div className="bg-[#11151B] rounded-xl w-full max-w-[960px] h-[92vh] flex flex-col shadow-2xl border border-[#262C36] overflow-hidden">
+              <div className="px-4 sm:px-6 py-3.5 border-b border-[#262C36] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#0B0D10]">
+                <div className="min-w-0">
+                  <h3 className="font-bold text-white text-sm truncate">
                     Protocolo Oficial Res. SRT 900/15
                   </h3>
-                  <p className="text-xs text-slate-500">
-                    {selectedProtocol.razonSocial} · Medición del {selectedProtocol.fechaMedicion}
+                  <p className="text-[11px] text-slate-400 font-mono truncate">
+                    {selectedProtocol.razonSocial} · Medición: {formatGroundingLocalDate(selectedProtocol.fechaMedicion)}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  {/* Controles de Zoom */}
-                  <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-700 rounded-lg p-1">
+                  <div className="flex items-center gap-1 bg-[#161B22] border border-[#262C36] rounded-lg p-1">
                     <button
                       type="button"
-                      onClick={() => setPreviewZoom(z => Math.max(0.6, z - 0.1))}
-                      className="p-1 rounded hover:bg-white dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition-colors"
+                      onClick={() => setPreviewZoom(z => Math.max(0.35, z - 0.1))}
+                      className="p-1 rounded hover:bg-[#262C36] text-slate-300 hover:text-white transition-colors"
                       title="Reducir Zoom"
                     >
                       <ZoomOut size={15} />
                     </button>
-                    <span className="text-[11px] font-bold px-1.5 min-w-[42px] text-center text-slate-700 dark:text-slate-200">
+                    <span className="text-[11px] font-mono font-bold px-1.5 min-w-[40px] text-center text-slate-200">
                       {Math.round(previewZoom * 100)}%
                     </span>
                     <button
                       type="button"
                       onClick={() => setPreviewZoom(z => Math.min(1.5, z + 0.1))}
-                      className="p-1 rounded hover:bg-white dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition-colors"
+                      className="p-1 rounded hover:bg-[#262C36] text-slate-300 hover:text-white transition-colors"
                       title="Aumentar Zoom"
                     >
                       <ZoomIn size={15} />
                     </button>
                     <button
                       type="button"
-                      onClick={() => setPreviewZoom(1)}
-                      className="p-1 rounded hover:bg-white dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition-colors"
+                      onClick={() => setPreviewZoom(typeof window !== 'undefined' && window.innerWidth < 640 ? 0.45 : 1)}
+                      className="p-1 rounded hover:bg-[#262C36] text-slate-300 hover:text-white transition-colors"
                       title="Restablecer Zoom"
                     >
                       <RotateCcw size={14} />
@@ -720,23 +697,22 @@ export default function GroundingProtocol(): React.ReactElement | null {
                     onClick={() => {
                       printElementAsDocument('grounding-preview-modal', `Protocolo_PAT_SRT900_${selectedProtocol.razonSocial || 'SRT'}`);
                     }}
-                    className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="px-3.5 py-2 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold flex items-center gap-1.5 transition-colors whitespace-nowrap"
                   >
-                    <Printer size={15} /> <span className="hidden sm:inline">Imprimir / </span>Guardar PDF
+                    <Printer size={14} /> <span className="hidden sm:inline">Imprimir / </span>Guardar PDF
                   </button>
                   <button
                     type="button"
                     onClick={() => setSelectedProtocol(null)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors cursor-pointer"
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#262C36] transition-colors"
                   >
-                    <X size={20} />
+                    <X size={18} />
                   </button>
                 </div>
               </div>
 
-              {/* Contenedor del PDF con scroll */}
-              <div className="p-6 overflow-y-auto flex-1 flex justify-center bg-slate-200/80 dark:bg-slate-950">
-                <div style={{ transform: `scale(${previewZoom})`, transformOrigin: 'top center', transition: 'transform 0.2s ease-out' }}>
+              <div className="p-3 sm:p-6 overflow-auto flex-1 flex justify-center items-start bg-[#0B0D10]">
+                <div style={{ zoom: previewZoom, transformOrigin: 'top center' }} className="w-full max-w-[210mm]">
                   <GroundingProtocolPdf data={selectedProtocol} customId="grounding-preview-modal" />
                 </div>
               </div>

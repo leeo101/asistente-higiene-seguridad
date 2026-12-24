@@ -27,8 +27,8 @@ import AnimatedPage from '../components/AnimatedPage';
 import QRModal from '../components/QRModal';
 import QRSignatureModal from '../components/QRSignatureModal';
 import { downloadCSV } from '../services/exportCsv';
-import Breadcrumbs from '../components/Breadcrumbs';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
+import TableActions from '../components/TableActions';
 import WorkPermitPdfGenerator from '../components/WorkPermitPdfGenerator';
 import { printElementAsDocument } from '../utils/pdfHelper';
 import { validateWorkerMedicalStatus } from '../utils/workerValidation';
@@ -542,86 +542,59 @@ export default function WorkPermit(): React.ReactElement | null {
     header: 'Acciones',
     accessor: 'id',
     render: (item: any) => (
-      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+      <div className="flex items-center gap-1.5">
         <button
           type="button"
           onClick={() => setPreviewPermit(item)}
-          title="Vista Previa A4"
-          style={{ backgroundColor: '#059669', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <Eye size={12} /> Ver A4
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] hover:border-[#F59E0B] cursor-pointer transition-colors"
+        >
+          <Eye size={13} /> Ver A4
         </button>
-        <button
-          type="button"
-          onClick={() => handleDirectPrintList(item)}
-          title="Imprimir PDF A4"
-          style={{ backgroundColor: '#0284c7', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <Printer size={12} /> Imprimir
-        </button>
-        <button
-          type="button"
-          onClick={() => { setFormData(item); setShowForm(true); }}
-          title="Editar Permiso"
-          style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <Pencil size={12} /> Editar
-        </button>
-        <button
-          type="button"
-          onClick={() => requirePro(() => { const url = `${window.location.origin}/v/${currentUser?.uid}/permit/${item.id}?print=true`; setQrTarget({ text: url, title: `Permiso — ${item.empresa}` }); })}
-          title="Ver Código QR"
-          style={{ backgroundColor: '#8b5cf6', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <QrCode size={12} /> QR
-        </button>
-        <button
-          type="button"
-          onClick={() => requirePro(() => setShareItem(item))}
-          title="Compartir PDF"
-          style={{ backgroundColor: '#10b981', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <Share2 size={12} /> Compartir
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setFormData({
-              ...item,
-              id: null,
-              numeroPermiso: '',
-              fecha: getLocalTodayIso(),
-              estado: 'Borrador',
-              firmas: { solicitante: null, supervisor: null, ehs: null },
-              operatorSignature: '',
-              professionalSignature: '',
-              supervisorSignature: '',
-            });
-            setShowForm(true);
-            toast.success('Permiso duplicado con fecha de hoy (sin firmas)');
-          }}
-          title="Duplicar Permiso con fecha de hoy"
-          style={{ backgroundColor: '#6366f1', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <Copy size={12} /> Duplicar
-        </button>
-        <button
-          type="button"
-          onClick={() => setDeleteTarget(item.id)}
-          title="Eliminar Permiso"
-          style={{ backgroundColor: '#dc2626', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <Trash2 size={12} /> Eliminar
-        </button>
+        <TableActions
+          actions={[
+            { id: 'print', label: 'Imprimir PDF A4', icon: <Printer size={14} />, onClick: () => handleDirectPrintList(item) },
+            { id: 'edit', label: 'Editar permiso', icon: <Pencil size={14} />, onClick: () => { setFormData(item); setShowForm(true); } },
+            { id: 'qr', label: 'Código QR', icon: <QrCode size={14} />, onClick: () => requirePro(() => { const url = `${window.location.origin}/v/${currentUser?.uid}/permit/${item.id}?print=true`; setQrTarget({ text: url, title: `Permiso — ${item.empresa}` }); }) },
+            { id: 'share', label: 'Compartir PDF', icon: <Share2 size={14} />, onClick: () => requirePro(() => setShareItem(item)) },
+            {
+              id: 'duplicate',
+              label: 'Duplicar con fecha de hoy',
+              icon: <Copy size={14} />,
+              onClick: () => {
+                setFormData({
+                  ...item,
+                  id: null,
+                  numeroPermiso: '',
+                  fecha: getLocalTodayIso(),
+                  estado: 'Borrador',
+                  firmas: { solicitante: null, supervisor: null, ehs: null },
+                  operatorSignature: '',
+                  professionalSignature: '',
+                  supervisorSignature: '',
+                });
+                setShowForm(true);
+                toast.success('Permiso duplicado con fecha de hoy (sin firmas)');
+              },
+            },
+            { id: 'delete', label: 'Eliminar permiso', icon: <Trash2 size={14} />, onClick: () => setDeleteTarget(item.id), danger: true },
+          ]}
+        />
       </div>
     )
   }];
 
 
   return (
-    <div className="container max-w-5xl pb-32">
+    <div className="container max-w-7xl mx-auto px-4 sm:px-6 pb-32">
       {deleteTarget && (
-        <div className="fixed inset-0 bg-black/50 z-[9999] flex items-center justify-center">
-          <div className="bg-white dark:bg-slate-800 p-8 rounded-2xl max-w-md w-[90%] text-center shadow-xl border border-slate-200 dark:border-slate-700">
-            <AlertCircle size={48} className="text-red-500 mx-auto mb-4" />
-            <h3 className="m-0 mb-4 text-xl font-bold text-slate-800 dark:text-slate-100">¿Eliminar este permiso de trabajo?</h3>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">Esta acción eliminará el registro permanentemente.</p>
-            <div className="flex gap-4 justify-center">
-              <button onClick={() => setDeleteTarget(null)} className="px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors font-bold text-xs cursor-pointer">Cancelar</button>
-              <button onClick={confirmDelete} className="px-4 py-2 rounded-lg border-none bg-red-600 text-white font-bold hover:bg-red-700 transition-colors shadow-sm text-xs cursor-pointer">Eliminar</button>
+        <div className="fixed inset-0 bg-black/70 z-[9999] flex items-center justify-center p-4 backdrop-blur-sm">
+          <div className="bg-[var(--color-surface)] p-6 rounded-lg max-w-md w-full text-center shadow-2xl border border-[var(--color-border)]">
+            <AlertCircle size={40} className="text-[#DC2626] mx-auto mb-3" />
+            <h3 className="m-0 mb-2 text-base font-bold text-[var(--color-text)]">¿Eliminar este permiso de trabajo?</h3>
+            <p className="text-xs text-[var(--color-text-muted)] mb-5">Esta acción eliminará el registro permanentemente.</p>
+            <div className="flex gap-2.5 justify-center">
+              <button onClick={() => setDeleteTarget(null)} className="px-4 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-semibold text-xs cursor-pointer">Cancelar</button>
+              <button onClick={confirmDelete} className="px-4 py-2 rounded-md border-none bg-[#DC2626] hover:bg-[#B91C1C] text-white font-bold text-xs cursor-pointer">Eliminar</button>
             </div>
           </div>
         </div>
@@ -629,139 +602,121 @@ export default function WorkPermit(): React.ReactElement | null {
 
       {!showForm ? (
         <AnimatedPage>
-          <div className="mb-6">
-            <Breadcrumbs />
-          </div>
-
-          <PremiumHeader
-            onBack={showForm ? () => setShowForm(false) : undefined}
-            title="Permisos de Trabajo"
-            subtitle="Gestión de Tareas Críticas y Permisos Especiales (Res. 311/03 / SRT)"
-            icon={<ShieldCheck size={32} color="#ffffff" />}
-            logoSrc="/logos/permisos-trabajo.png"
-            color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)"
+          <ModuleHeader
+            title="Permisos de Trabajo (PTAR)"
+            subtitle="Gestión de tareas críticas y permisos especiales · Dec. 351/79 · Dec. 911/96 · Res. SRT 953/10"
+            breadcrumbs={[
+              { label: 'Inicio', to: '/' },
+              { label: 'Permisos de Trabajo' },
+            ]}
+            onBack={() => navigate('/')}
+            action={
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => requirePro(handleExportCSV)}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-semibold bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] hover:border-[#F59E0B] transition-colors cursor-pointer"
+                >
+                  <Download size={14} /> Exportar CSV
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowForm(true)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-bold bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none transition-colors cursor-pointer"
+                >
+                  <Plus size={15} /> Nuevo Permiso
+                </button>
+              </div>
+            }
           />
 
-          {/* Tarjetas Resumen KPI Estilo Aptitudes Médicas */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
-            <div
+          {/* KPIs */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+            <button
+              type="button"
               onClick={() => setFilterType('all')}
-              className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-                filterType === 'all'
-                  ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-500 shadow-md'
-                  : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-blue-400'
+              className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
+                filterType === 'all' ? 'border-[#F59E0B] ring-1 ring-[#F59E0B]/30' : 'border-[var(--color-border)] hover:border-[#F59E0B]/50'
               }`}>
-              <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 mb-2">
-                <span className="text-xs font-bold uppercase tracking-wider">Total Permisos</span>
-                <ShieldCheck size={18} />
+              <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+                <span className="text-[11px] font-bold uppercase tracking-wider">Total Permisos</span>
+                <ShieldCheck size={16} className="text-[#F59E0B]" />
               </div>
-              <div className="text-2xl font-black text-slate-900 dark:text-white">{history.length}</div>
-            </div>
+              <div className="text-2xl font-bold font-mono text-[var(--color-text)]">{history.length}</div>
+            </button>
 
-            <div
+            <button
+              type="button"
               onClick={() => setFilterType('aprobado')}
-              className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-                filterType === 'aprobado'
-                  ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 shadow-md'
-                  : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-emerald-400'
+              className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
+                filterType === 'aprobado' ? 'border-[#16A34A] ring-1 ring-[#16A34A]/30' : 'border-[var(--color-border)] hover:border-[#16A34A]/50'
               }`}>
-              <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 mb-2">
-                <span className="text-xs font-bold uppercase tracking-wider">Permisos Aprobados</span>
-                <CheckCircle2 size={18} />
+              <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+                <span className="text-[11px] font-bold uppercase tracking-wider">Aprobados</span>
+                <CheckCircle2 size={16} className="text-[#16A34A]" />
               </div>
-              <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
+              <div className="text-2xl font-bold font-mono text-[#16A34A]">
                 {history.filter((h: any) => h.estado === 'Aprobado').length}
               </div>
-            </div>
+            </button>
 
-            <div
+            <button
+              type="button"
               onClick={() => setFilterType('pendiente')}
-              className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-                filterType === 'pendiente'
-                  ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 shadow-md'
-                  : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-amber-400'
+              className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
+                filterType === 'pendiente' ? 'border-[#D97706] ring-1 ring-[#D97706]/30' : 'border-[var(--color-border)] hover:border-[#D97706]/50'
               }`}>
-              <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-2">
-                <span className="text-xs font-bold uppercase tracking-wider">Pendientes / Borrador</span>
-                <Clock size={18} />
+              <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+                <span className="text-[11px] font-bold uppercase tracking-wider">Pendientes</span>
+                <Clock size={16} className="text-[#D97706]" />
               </div>
-              <div className="text-2xl font-black text-amber-600 dark:text-amber-400">
+              <div className="text-2xl font-bold font-mono text-[#D97706]">
                 {history.filter((h: any) => h.estado !== 'Aprobado').length}
               </div>
-            </div>
+            </button>
 
-            <div
+            <button
+              type="button"
               onClick={() => setFilterType('criticos')}
-              className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-                filterType === 'criticos'
-                  ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-500 shadow-md'
-                  : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-rose-400'
+              className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
+                filterType === 'criticos' ? 'border-[#DC2626] ring-1 ring-[#DC2626]/30' : 'border-[var(--color-border)] hover:border-[#DC2626]/50'
               }`}>
-              <div className="flex items-center justify-between text-rose-600 dark:text-rose-400 mb-2">
-                <span className="text-xs font-bold uppercase tracking-wider">Tareas Críticas</span>
-                <Flame size={18} />
+              <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+                <span className="text-[11px] font-bold uppercase tracking-wider">Tareas Críticas</span>
+                <Flame size={16} className="text-[#DC2626]" />
               </div>
-              <div className="text-2xl font-black text-rose-600 dark:text-rose-400">
+              <div className="text-2xl font-bold font-mono text-[#DC2626]">
                 {history.filter((h: any) => ['altura', 'caliente', 'fuego', 'confinado', 'electrico'].includes(h.tipoPermiso)).length}
               </div>
-            </div>
+            </button>
           </div>
 
-          {/* Toolbar con Botones de Filtro Vibrantes */}
-          <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-4 mt-6 mb-4">
-            <div className="flex items-center gap-2 overflow-x-auto pb-2 sm:pb-0">
-              {[
-                { id: 'all', label: 'Todos los Permisos', bg: '#2563eb', activeBg: '#1d4ed8' },
-                { id: 'altura', label: '🧗 Altura', bg: '#dc2626', activeBg: '#b91c1c' },
-                { id: 'caliente', label: '🔥 Trabajo en Caliente', bg: '#ea580c', activeBg: '#c2410c' },
-                { id: 'electrico', label: '⚡ Eléctrico / LOTO', bg: '#d97706', activeBg: '#b45309' },
-                { id: 'confinado', label: '📦 Espacio Confinado', bg: '#9333ea', activeBg: '#7e22ce' },
-                { id: 'excavacion', label: '🚧 Excavación', bg: '#0284c7', activeBg: '#0369a1' },
-                { id: 'aprobado', label: '✅ Aprobados', bg: '#059669', activeBg: '#047857' }
-              ].map((tab) => {
-                const isSelected = filterType === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setFilterType(tab.id)}
-                    style={{
-                      backgroundColor: isSelected ? tab.activeBg : tab.bg,
-                      color: '#ffffff',
-                      boxShadow: isSelected ? '0 4px 14px rgba(0,0,0,0.25)' : '0 2px 6px rgba(0,0,0,0.12)',
-                      transform: isSelected ? 'scale(1.04)' : 'none',
-                      border: 'none',
-                      padding: '8px 16px',
-                      borderRadius: '12px',
-                      fontWeight: 800,
-                      fontSize: '12px',
-                      cursor: 'pointer',
-                      whiteSpace: 'nowrap',
-                      transition: 'all 0.2s ease'
-                    }}>
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => requirePro(handleExportCSV)}
-                style={{ backgroundColor: '#4f46e5', color: '#ffffff', border: 'none' }}
-                className="px-4 py-2.5 rounded-xl font-extrabold text-xs flex items-center gap-2 shadow-md hover:bg-indigo-700 transition-colors cursor-pointer">
-                <Download size={16} /> Exportar Excel / CSV
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowForm(true)}
-                style={{ backgroundColor: '#059669', color: '#ffffff', border: 'none' }}
-                className="px-5 py-2.5 rounded-xl font-extrabold text-xs flex items-center gap-2 shadow-md hover:bg-emerald-700 transition-colors cursor-pointer">
-                <Plus size={16} /> Nueva Tarea
-              </button>
-            </div>
+          {/* Filtros por tipo */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-2 mb-4 text-xs">
+            {[
+              { id: 'all', label: 'Todos' },
+              { id: 'altura', label: 'Altura' },
+              { id: 'caliente', label: 'Trabajo en Caliente' },
+              { id: 'electrico', label: 'Eléctrico / LOTO' },
+              { id: 'confinado', label: 'Espacio Confinado' },
+              { id: 'excavacion', label: 'Excavación' },
+              { id: 'aprobado', label: 'Aprobados' }
+            ].map((tab) => {
+              const isSelected = filterType === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setFilterType(tab.id)}
+                  className={`px-3 py-1.5 rounded-md font-semibold cursor-pointer border transition-colors whitespace-nowrap ${
+                    isSelected
+                      ? 'bg-[#F59E0B] text-[#0B0D10] border-[#F59E0B] font-bold'
+                      : 'bg-[var(--color-surface)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:text-[var(--color-text)]'
+                  }`}>
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
 
           <div className="ats-pdf-offscreen" aria-hidden="true">
@@ -849,50 +804,42 @@ export default function WorkPermit(): React.ReactElement | null {
       ) : (
 
       <AnimatedPage>
-                    <div className="no-print mb-8">
-                        <PremiumHeader onBack={showForm ? () => {setShowForm(false);} : undefined}
-          title={editData ? 'Editar Permiso de Trabajo' : 'Nuevo Permiso de Trabajo'}
-          subtitle="Gestión de Riesgos Especiales"
-          icon={<ShieldCheck size={32} color="#ffffff" />}
-          logoSrc="/logos/permisos-trabajo.png"
-          color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)" />
-          
-                        <div className="flex justify-between items-center flex-wrap gap-3 mt-4">
-                            <button
+                    <div className="no-print mb-6">
+                        <ModuleHeader
+                          onBack={() => setShowForm(false)}
+                          title={editData ? 'Editar Permiso de Trabajo' : 'Nuevo Permiso de Trabajo'}
+                          subtitle="Gestión de riesgos especiales y liberación de tareas críticas (PTAR)"
+                          breadcrumbs={[
+                            { label: 'Inicio', to: '/' },
+                            { label: 'Permisos de Trabajo', onClick: () => setShowForm(false) },
+                            { label: editData ? 'Editar' : 'Nuevo' },
+                          ]}
+                          action={
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <button
                                 type="button"
-                                onClick={() => setShowForm(false)}
-                                className="bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-xs px-4 py-2.5 rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer"
-                                style={{ backgroundColor: '#1e293b', color: '#ffffff' }}
-                            >
-                                <ArrowLeft size={16} /> VOLVER AL LISTADO
-                            </button>
-                            <div className="flex items-center gap-3 flex-wrap">
-                                <button
-                                    type="button"
-                                    onClick={handlePrint}
-                                    className="bg-amber-600 hover:bg-amber-700 active:scale-95 text-white font-black text-xs px-5 py-2.5 rounded-xl shadow-md hover:shadow-lg transition-all flex items-center gap-2 cursor-pointer uppercase tracking-wide"
-                                    style={{ backgroundColor: '#ea580c', color: '#ffffff' }}
-                                >
-                                    <Printer size={16} /> IMPRIMIR PDF
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={handleShare}
-                                    className="bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-black text-xs px-5 py-2.5 rounded-xl shadow-md hover:shadow-lg transition-all flex items-center gap-2 cursor-pointer uppercase tracking-wide"
-                                    style={{ backgroundColor: '#2563eb', color: '#ffffff' }}
-                                >
-                                    <Share2 size={16} /> COMPARTIR
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={(e) => { e.preventDefault(); requirePro(handleSave); }}
-                                    className="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black text-xs px-5 py-2.5 rounded-xl shadow-md hover:shadow-lg transition-all flex items-center gap-2 cursor-pointer uppercase tracking-wide"
-                                    style={{ backgroundColor: '#059669', color: '#ffffff' }}
-                                >
-                                    <Save size={16} /> GUARDAR PERMISO
-                                </button>
+                                onClick={handleShare}
+                                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-semibold bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] hover:border-[#F59E0B] transition-colors cursor-pointer"
+                              >
+                                <Share2 size={14} /> Compartir
+                              </button>
+                              <button
+                                type="button"
+                                onClick={handlePrint}
+                                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-semibold bg-[#11151B] hover:bg-[#1E242E] text-white border border-[#2A313D] transition-colors cursor-pointer"
+                              >
+                                <Printer size={14} /> Imprimir PDF
+                              </button>
+                              <button
+                                type="button"
+                                onClick={(e) => { e.preventDefault(); requirePro(handleSave); }}
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-bold bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none transition-colors cursor-pointer"
+                              >
+                                <Save size={14} /> Guardar Permiso
+                              </button>
                             </div>
-                        </div>
+                          }
+                        />
                     </div>
             <ShareModal
               isOpen={showShare}
@@ -906,27 +853,24 @@ export default function WorkPermit(): React.ReactElement | null {
             />
 
             {/* Action Bar Flotante */}
-            <div className="no-print floating-action-bar flex gap-3">
+            <div className="no-print floating-action-bar flex gap-2.5">
                 <button
                     onClick={(e) => { e.preventDefault(); requirePro(handleSave); }}
-                    className="btn-floating-action flex items-center gap-2 px-5 py-3 rounded-2xl font-black text-xs text-white shadow-xl hover:scale-105 transition-all cursor-pointer"
-                    style={{ backgroundColor: '#059669', color: '#ffffff' }}
+                    className="btn-floating-action flex items-center gap-1.5 px-4 py-2.5 rounded-md font-bold text-xs bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none cursor-pointer transition-colors"
                 >
-                    <Save size={18} /> GUARDAR
+                    <Save size={16} /> Guardar
                 </button>
                 <button
                     onClick={handleShare}
-                    className="btn-floating-action flex items-center gap-2 px-5 py-3 rounded-2xl font-black text-xs text-white shadow-xl hover:scale-105 transition-all cursor-pointer"
-                    style={{ backgroundColor: '#2563eb', color: '#ffffff' }}
+                    className="btn-floating-action flex items-center gap-1.5 px-4 py-2.5 rounded-md font-semibold text-xs bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] hover:border-[#F59E0B] cursor-pointer transition-colors"
                 >
-                    <Share2 size={18} /> COMPARTIR
+                    <Share2 size={16} /> Compartir
                 </button>
                 <button
                     onClick={handlePrint}
-                    className="btn-floating-action flex items-center gap-2 px-5 py-3 rounded-2xl font-black text-xs text-white shadow-xl hover:scale-105 transition-all cursor-pointer"
-                    style={{ backgroundColor: '#ea580c', color: '#ffffff' }}
+                    className="btn-floating-action flex items-center gap-1.5 px-4 py-2.5 rounded-md font-semibold text-xs bg-[#11151B] hover:bg-[#1E242E] text-white border border-[#2A313D] cursor-pointer transition-colors"
                 >
-                    <Printer size={18} /> IMPRIMIR PDF
+                    <Printer size={16} /> Imprimir PDF
                 </button>
             </div>
 

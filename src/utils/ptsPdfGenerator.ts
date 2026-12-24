@@ -3,6 +3,13 @@ import autoTable from 'jspdf-autotable';
 import { PTSProcedure } from '../data/ptsProcedureData';
 import { drawJsPdfSignatures, getSavedProfessionalData } from './jsPdfSignatureHelper';
 
+function formatDateAr(iso?: string): string {
+  if (!iso) return '-';
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso.trim());
+  if (!match) return iso;
+  return `${match[3]}/${match[2]}/${match[1]}`;
+}
+
 export function generatePTSDocumentPdf(
   procedure: PTSProcedure,
   companyName: string = 'Establecimiento Industrial',
@@ -12,45 +19,58 @@ export function generatePTSDocumentPdf(
   const pageWidth = doc.internal.pageSize.getWidth();
 
   // ─── PÁGINA 1: PROCEDIMIENTO DE TRABAJO SEGURO ──────────────────────────
+  // Barra superior Industrial Técnico (#0F172A + #F59E0B)
+  doc.setFillColor(15, 23, 42);
+  doc.rect(14, 8, pageWidth - 28, 3.2, 'F');
+  doc.setFillColor(245, 158, 11);
+  doc.rect(14, 11.2, pageWidth - 28, 1, 'F');
+
   // Encabezado ISO 45001 / ISO 9001
   doc.setDrawColor(51, 65, 85);
-  doc.setLineWidth(0.4);
-  doc.rect(14, 10, pageWidth - 28, 22);
+  doc.setLineWidth(0.35);
+  doc.rect(14, 12.2, pageWidth - 28, 23);
 
   // Cuadrícula del encabezado
-  doc.line(60, 10, 60, 32);
-  doc.line(155, 10, 155, 32);
-  doc.line(155, 17, pageWidth - 14, 17);
-  doc.line(155, 24, pageWidth - 14, 24);
+  doc.line(60, 12.2, 60, 35.2);
+  doc.line(152, 12.2, 152, 35.2);
+  doc.line(152, 18, pageWidth - 14, 18);
+  doc.line(152, 23.8, pageWidth - 14, 23.8);
+  doc.line(152, 29.5, pageWidth - 14, 29.5);
 
   // Nombre de Empresa
   doc.setTextColor(15, 23, 42);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
-  doc.text(companyName.toUpperCase(), 37, 19, { align: 'center' });
+  const companyLines = doc.splitTextToSize(companyName.toUpperCase(), 42);
+  doc.text(companyLines, 37, 20.5, { align: 'center' });
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(6.5);
-  doc.text(`CUIT: ${companyCuit}`, 37, 25, { align: 'center' });
-
-  // Título Central
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.5);
-  doc.text('PROCEDIMIENTO DE TRABAJO SEGURO (PTS)', 107.5, 17, { align: 'center' });
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.5);
-  doc.text(procedure.title.length > 50 ? procedure.title.substring(0, 48) + '...' : procedure.title, 107.5, 23, { align: 'center' });
   doc.setFontSize(6.5);
   doc.setTextColor(71, 85, 105);
-  doc.text('SISTEMA DE GESTIÓN DE SEGURIDAD Y SALUD EN EL TRABAJO — ISO 45001', 107.5, 28, { align: 'center' });
+  doc.text(`CUIT: ${companyCuit}`, 37, 31.5, { align: 'center' });
+
+  // Título Central
+  doc.setTextColor(15, 23, 42);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9.5);
+  doc.text('PROCEDIMIENTO DE TRABAJO SEGURO (PTS)', 106, 19.5, { align: 'center' });
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.5);
+  doc.text(procedure.title.length > 52 ? procedure.title.substring(0, 50) + '...' : procedure.title, 106, 25.5, { align: 'center' });
+  doc.setFontSize(6.3);
+  doc.setTextColor(71, 85, 105);
+  doc.text('SISTEMA DE GESTIÓN DE SEGURIDAD Y SALUD EN EL TRABAJO — ISO 45001 / LEY 19.587', 106, 31.2, { align: 'center' });
 
   // Control Documental Derecho
   doc.setTextColor(15, 23, 42);
-  doc.setFontSize(6.5);
-  doc.text(`CÓDIGO: ${procedure.code}`, 158, 14.5);
-  doc.text(`VERSIÓN: ${procedure.version}`, 158, 21.5);
-  doc.text(`VIGENCIA: ${procedure.effectiveDate}`, 158, 28.5);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(6.3);
+  doc.text(`CÓDIGO: ${procedure.code}`, 154.5, 16);
+  doc.setFont('helvetica', 'normal');
+  doc.text(`VERSIÓN: ${procedure.version}`, 154.5, 21.8);
+  doc.text(`VIGENCIA: ${formatDateAr(procedure.effectiveDate)}`, 154.5, 27.5);
+  doc.text(`PRÓX. REV.: ${formatDateAr(procedure.nextReviewDate)}`, 154.5, 33.2);
 
-  let currentY = 38;
+  let currentY = 40;
   const ensureSpace = (needed: number) => {
     if (currentY + needed > 272) {
       doc.addPage();
@@ -58,13 +78,19 @@ export function generatePTSDocumentPdf(
     }
   };
 
-  // 1. OBJETIVO Y ALCANCE
-  doc.setFillColor(241, 245, 249);
-  doc.rect(14, currentY, pageWidth - 28, 6, 'F');
-  doc.setTextColor(15, 23, 42);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.text('1. OBJETIVO Y ALCANCE', 18, currentY + 4.2);
+  const drawSectionBar = (y: number, label: string) => {
+    doc.setFillColor(241, 245, 249);
+    doc.rect(14, y, pageWidth - 28, 6, 'F');
+    doc.setFillColor(245, 158, 11);
+    doc.rect(14, y, 2, 6, 'F');
+    doc.setTextColor(15, 23, 42);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.5);
+    doc.text(label, 19, y + 4.2);
+  };
+
+  // 1. OBJETIVO, ALCANCE Y RESPONSABILIDADES
+  drawSectionBar(currentY, '1. OBJETIVO, ALCANCE Y RESPONSABILIDADES');
 
   currentY += 9;
   doc.setFont('helvetica', 'bold');
@@ -81,16 +107,23 @@ export function generatePTSDocumentPdf(
   doc.setFont('helvetica', 'normal');
   const scopeLines = doc.splitTextToSize(procedure.scope || '-', pageWidth - 32);
   doc.text(scopeLines, 16, currentY + 3.5);
-  currentY += 6 + scopeLines.length * 3.5;
+  currentY += 4.5 + scopeLines.length * 3.5;
+
+  if (procedure.responsibilities) {
+    const respLines = doc.splitTextToSize(procedure.responsibilities, pageWidth - 32);
+    ensureSpace(8 + respLines.length * 3.5);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Responsabilidades:', 16, currentY);
+    doc.setFont('helvetica', 'normal');
+    doc.text(respLines, 16, currentY + 3.5);
+    currentY += 5.5 + respLines.length * 3.5;
+  } else {
+    currentY += 1.5;
+  }
 
   // 2. EPP OBLIGATORIO
   ensureSpace(14 + (procedure.requiredPPE?.length || 0) * 4);
-  doc.setFillColor(241, 245, 249);
-  doc.rect(14, currentY, pageWidth - 28, 6, 'F');
-  doc.setTextColor(15, 23, 42);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.text('2. ELEMENTOS DE PROTECCIÓN PERSONAL (EPP) OBLIGATORIOS (RES. SRT 299/11)', 18, currentY + 4.2);
+  drawSectionBar(currentY, '2. ELEMENTOS DE PROTECCIÓN PERSONAL (EPP) OBLIGATORIOS (RES. SRT 299/11)');
 
   currentY += 9;
   doc.setFont('helvetica', 'normal');
@@ -107,12 +140,7 @@ export function generatePTSDocumentPdf(
   // 3. VERIFICACIONES PREVIAS
   const checkLines = doc.splitTextToSize(procedure.preliminaryChecks || '-', pageWidth - 32);
   ensureSpace(12 + checkLines.length * 3.5);
-  doc.setFillColor(241, 245, 249);
-  doc.rect(14, currentY, pageWidth - 28, 6, 'F');
-  doc.setTextColor(15, 23, 42);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.text('3. VERIFICACIONES Y CONDICIONES PREVIAS DE SEGURIDAD', 18, currentY + 4.2);
+  drawSectionBar(currentY, '3. VERIFICACIONES Y CONDICIONES PREVIAS DE SEGURIDAD');
 
   currentY += 9;
   doc.setFont('helvetica', 'normal');
@@ -202,12 +230,7 @@ export function generatePTSDocumentPdf(
     afterTableY = 20;
   }
 
-  doc.setFillColor(241, 245, 249);
-  doc.rect(14, afterTableY, pageWidth - 28, 6, 'F');
-  doc.setTextColor(15, 23, 42);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.5);
-  doc.text('6. PROTOCOLO DE ACTUACIÓN ANTE EMERGENCIAS Y ACCIDENTES', 18, afterTableY + 4.2);
+  drawSectionBar(afterTableY, '6. PROTOCOLO DE ACTUACIÓN ANTE EMERGENCIAS Y ACCIDENTES');
 
   afterTableY += 9;
   doc.setFont('helvetica', 'normal');
@@ -256,13 +279,15 @@ export function generatePTSDocumentPdf(
 
   doc.setFillColor(15, 23, 42);
   doc.rect(0, 0, pageWidth, 22, 'F');
+  doc.setFillColor(245, 158, 11);
+  doc.rect(0, 22, pageWidth, 1.5, 'F');
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
   doc.text('REGISTRO DE DIFUSIÓN Y TOMA DE CONOCIMIENTO', 14, 10);
   doc.setFontSize(7.5);
   doc.setFont('helvetica', 'normal');
-  doc.text(`Constancia de notificación y capacitación del procedimiento: ${procedure.code} — ${procedure.title}`, 14, 16);
+  doc.text(`Constancia de notificación del procedimiento: ${procedure.code} (${procedure.version}) — ${procedure.title}`, 14, 16.5);
 
   const ackRows = procedure.acknowledgements && procedure.acknowledgements.length > 0
     ? procedure.acknowledgements.map((ack, i) => [
@@ -270,7 +295,7 @@ export function generatePTSDocumentPdf(
         ack.workerName,
         ack.workerDni,
         ack.sector,
-        ack.acknowledgedDate,
+        formatDateAr(ack.acknowledgedDate),
         ack.signed ? 'FIRMA REGISTRADA (DIGITAL)' : 'PENDIENTE'
       ])
     : [

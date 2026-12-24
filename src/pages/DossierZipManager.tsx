@@ -274,7 +274,7 @@ export default function DossierZipManager(): React.ReactElement | null {
 
   return (
     <AnimatedPage>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-2 pb-20 space-y-5">
+      <div className="container max-w-7xl mx-auto px-4 sm:px-6 pb-20 space-y-5">
         <ModuleHeader
           breadcrumbs={[
             { label: 'Inicio', to: '/' },

@@ -617,116 +617,71 @@ export default function GroundingProtocolForm(): React.ReactElement | null {
       </div>
 
       <div className="max-w-5xl mx-auto px-4 pt-4 flex flex-wrap items-center justify-between gap-2">
-        <div className="text-xs text-slate-600 dark:text-slate-400 font-mono font-bold bg-slate-200/70 dark:bg-slate-800 px-2.5 py-1 rounded-md">
+        <div className="text-xs text-[var(--color-text-muted)] font-mono font-bold bg-[var(--color-surface)] border border-[var(--color-border)] px-2.5 py-1 rounded-md">
           ID: {protocol.id}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => { setPreviewModalOpen(true); setFormPreviewZoom(1); }}
-            style={{
-              background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
-              color: '#ffffff',
-              border: '1px solid #38bdf8'
-            }}
-            className="px-3.5 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 shadow-sm hover:opacity-95 cursor-pointer"
+            onClick={() => { setPreviewModalOpen(true); setFormPreviewZoom(typeof window !== 'undefined' && window.innerWidth < 640 ? 0.45 : 1); }}
+            className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--color-surface)] text-[var(--color-text)] border border-[var(--color-border)] hover:border-[#F59E0B] flex items-center gap-1.5 transition-colors"
           >
-            <Eye size={15} />
+            <Eye size={14} className="text-[#F59E0B]" />
             <span>Vista Previa A4</span>
           </button>
           <button
             type="button"
             onClick={() => printElementAsDocument('grounding-form-print', `Protocolo_PAT_SRT900_${protocol.razonSocial || 'Borrador'}`)}
-            style={{
-              background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-              color: '#ffffff',
-              border: '1px solid #34d399'
-            }}
-            className="px-3.5 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 shadow-sm hover:opacity-95 cursor-pointer"
+            className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--color-surface)] text-[var(--color-text)] border border-[var(--color-border)] hover:border-[var(--color-text-muted)] flex items-center gap-1.5 transition-colors"
           >
-            <Printer size={15} />
+            <Printer size={14} className="text-[var(--color-text-muted)]" />
             <span>Imprimir / PDF</span>
           </button>
           <button
             type="button"
             onClick={handleSave}
-            style={{
-              background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-              color: '#ffffff',
-              border: '1px solid #60a5fa'
-            }}
-            className="px-4 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 shadow-sm hover:opacity-95 cursor-pointer"
+            className="px-4 py-2 rounded-lg text-xs font-bold bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] flex items-center gap-1.5 transition-colors"
           >
-            <Save size={15} />
+            <Save size={14} />
             <span>Guardar Protocolo</span>
           </button>
         </div>
       </div>
 
       <div className="max-w-5xl mx-auto px-4 py-6 space-y-6">
-        {/* Banner informativo de alto contraste y botones de plantillas rápidas */}
-        <div
-          style={{
-            background: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #1d4ed8 100%)',
-            color: '#ffffff',
-            border: '1px solid #3b82f6',
-            boxShadow: '0 10px 25px -5px rgba(30, 58, 138, 0.35)'
-          }}
-          className="rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
-        >
+        {/* Banner informativo Industrial Técnico y plantillas rápidas */}
+        <div className="bg-[var(--color-surface)] border border-[var(--color-border)] border-l-4 border-l-[#F59E0B] rounded-lg p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-start sm:items-center gap-3.5">
-            <div
-              style={{
-                background: 'rgba(245, 158, 11, 0.22)',
-                border: '1px solid rgba(251, 191, 36, 0.5)',
-                color: '#fbbf24'
-              }}
-              className="p-3 rounded-xl shrink-0"
-            >
-              <Zap size={28} />
+            <div className="p-2.5 rounded-lg bg-[#F59E0B]/10 border border-[#F59E0B]/30 text-[#F59E0B] shrink-0">
+              <Zap size={24} />
             </div>
             <div>
-              <h2 className="text-base sm:text-lg font-extrabold flex flex-wrap items-center gap-2" style={{ color: '#ffffff' }}>
+              <h2 className="text-sm sm:text-base font-bold flex flex-wrap items-center gap-2 text-[var(--color-text)]">
                 <span>Protocolo Obligatorio Res. SRT 900/15</span>
-                <span
-                  style={{ background: '#fbbf24', color: '#0f172a' }}
-                  className="text-[10px] px-2.5 py-0.5 rounded-full font-black tracking-wide uppercase"
-                >
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#F59E0B]/15 text-[#D97706] border border-[#F59E0B]/30 font-bold tracking-wide uppercase">
                   VALIDEZ ANUAL (12 MESES)
                 </span>
               </h2>
-              <p className="text-xs sm:text-sm mt-1 max-w-2xl leading-relaxed" style={{ color: '#dbeafe' }}>
+              <p className="text-xs mt-1 max-w-2xl leading-relaxed text-[var(--color-text-muted)]">
                 Genere el informe técnico oficial con validez legal exigido por la Superintendencia de Riesgos del Trabajo (Anexo I y II), inspectores municipales y aseguradoras (ART).
               </p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={loadTypicalTemplate}
-              style={{
-                background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
-                color: '#0f172a',
-                border: '1px solid #fde68a',
-                fontWeight: 900
-              }}
-              className="px-3.5 py-2 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-md hover:opacity-95 transition-all cursor-pointer whitespace-nowrap"
+              className="px-3.5 py-2 rounded-lg text-xs font-bold bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
             >
-              
-              <span>Cargar Plantilla Industrial</span>
+              <Sparkles size={14} />
+              <span>Plantilla Industrial</span>
             </button>
             <button
               type="button"
               onClick={loadConstructionTemplate}
-              style={{
-                background: 'rgba(255, 255, 255, 0.14)',
-                color: '#ffffff',
-                border: '1px solid rgba(255, 255, 255, 0.35)',
-                fontWeight: 800
-              }}
-              className="px-3.5 py-2 rounded-xl text-xs flex items-center justify-center gap-1.5 hover:bg-white/20 transition-all cursor-pointer whitespace-nowrap"
+              className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--color-background)] border border-[var(--color-border)] hover:border-[#F59E0B] text-[var(--color-text)] flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
             >
-              <HardHat size={15} className="text-amber-300" />
+              <HardHat size={14} className="text-[#F59E0B]" />
               <span>Plantilla Obra (Dec. 911/96)</span>
             </button>
           </div>
@@ -865,12 +820,12 @@ export default function GroundingProtocolForm(): React.ReactElement | null {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Localidad y Provincia</label>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Localidad</label>
               <input
                 type="text"
-                value={`${protocol.localidad ? protocol.localidad + ', ' : ''}${protocol.provincia}`}
+                value={protocol.localidad || ''}
                 onChange={e => setProtocol(p => ({ ...p, localidad: e.target.value }))}
-                placeholder="Pilar, Buenos Aires"
+                placeholder="Ej: Pilar, Rosario, Córdoba"
                 className="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
               />
             </div>
@@ -1097,7 +1052,7 @@ export default function GroundingProtocolForm(): React.ReactElement | null {
             <button
               type="button"
               onClick={addJabalina}
-              className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Plus size={14} />
               Agregar Jabalina / Malla
@@ -1236,7 +1191,7 @@ export default function GroundingProtocolForm(): React.ReactElement | null {
             <button
               type="button"
               onClick={addContinuidad}
-              className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Plus size={14} />
               Agregar Masa / Equipo
@@ -1319,7 +1274,7 @@ export default function GroundingProtocolForm(): React.ReactElement | null {
             <button
               type="button"
               onClick={addDiferencial}
-              className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Plus size={14} />
               Agregar Disyuntor
@@ -1473,14 +1428,9 @@ export default function GroundingProtocolForm(): React.ReactElement | null {
             <button
               type="button"
               onClick={handleAutoConclusions}
-              style={{
-                background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
-                color: '#0f172a',
-                fontWeight: 900
-              }}
-              className="px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 transition-all shadow-sm hover:opacity-95 cursor-pointer"
+              className="px-3.5 py-2 rounded-lg text-xs font-bold bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              
+              <Sparkles size={14} />
               <span>Redactar Conclusiones Automáticas</span>
             </button>
           </div>
@@ -1721,42 +1671,42 @@ export default function GroundingProtocolForm(): React.ReactElement | null {
       </div>
       {/* Modal Vista Previa A4 */}
       {previewModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-slate-100 dark:bg-slate-900 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl border border-slate-300 dark:border-slate-700">
-            <div className="p-3 sm:p-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-800 rounded-t-2xl">
-              <div>
-                <h3 className="font-bold text-slate-900 dark:text-white text-base">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+          <div className="bg-[#11151B] rounded-xl w-full max-w-[960px] h-[92vh] flex flex-col shadow-2xl border border-[#262C36] overflow-hidden">
+            <div className="px-4 sm:px-6 py-3.5 border-b border-[#262C36] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#0B0D10]">
+              <div className="min-w-0">
+                <h3 className="font-bold text-white text-sm truncate">
                   Vista Previa Oficial A4 · Res. SRT 900/15
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-[11px] text-slate-400 font-mono truncate">
                   {protocol.razonSocial || 'Borrador'} · Medición: {protocol.fechaMedicion}
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-700 rounded-lg p-1">
+                <div className="flex items-center gap-1 bg-[#161B22] border border-[#262C36] rounded-lg p-1">
                   <button
                     type="button"
-                    onClick={() => setFormPreviewZoom(z => Math.max(0.6, z - 0.1))}
-                    className="p-1 rounded hover:bg-white dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition-colors"
+                    onClick={() => setFormPreviewZoom(z => Math.max(0.35, z - 0.1))}
+                    className="p-1 rounded hover:bg-[#262C36] text-slate-300 hover:text-white transition-colors"
                     title="Reducir Zoom"
                   >
                     <ZoomOut size={15} />
                   </button>
-                  <span className="text-[11px] font-bold px-1.5 min-w-[42px] text-center text-slate-700 dark:text-slate-200">
+                  <span className="text-[11px] font-mono font-bold px-1.5 min-w-[40px] text-center text-slate-200">
                     {Math.round(formPreviewZoom * 100)}%
                   </span>
                   <button
                     type="button"
                     onClick={() => setFormPreviewZoom(z => Math.min(1.5, z + 0.1))}
-                    className="p-1 rounded hover:bg-white dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition-colors"
+                    className="p-1 rounded hover:bg-[#262C36] text-slate-300 hover:text-white transition-colors"
                     title="Aumentar Zoom"
                   >
                     <ZoomIn size={15} />
                   </button>
                   <button
                     type="button"
-                    onClick={() => setFormPreviewZoom(1)}
-                    className="p-1 rounded hover:bg-white dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition-colors"
+                    onClick={() => setFormPreviewZoom(typeof window !== 'undefined' && window.innerWidth < 640 ? 0.45 : 1)}
+                    className="p-1 rounded hover:bg-[#262C36] text-slate-300 hover:text-white transition-colors"
                     title="Restablecer Zoom"
                   >
                     <RotateCcw size={14} />
@@ -1768,22 +1718,22 @@ export default function GroundingProtocolForm(): React.ReactElement | null {
                   onClick={() => {
                     printElementAsDocument('grounding-form-preview-modal', `Protocolo_PAT_SRT900_${protocol.razonSocial || 'Borrador'}`);
                   }}
-                  className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-3.5 py-2 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold flex items-center gap-1.5 transition-colors whitespace-nowrap"
                 >
-                  <Printer size={15} /> <span className="hidden sm:inline">Imprimir / </span>Guardar PDF
+                  <Printer size={14} /> <span className="hidden sm:inline">Imprimir / </span>Guardar PDF
                 </button>
                 <button
                   type="button"
                   onClick={() => setPreviewModalOpen(false)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors cursor-pointer"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#262C36] transition-colors"
                 >
-                  <X size={20} />
+                  <X size={18} />
                 </button>
               </div>
             </div>
 
-            <div className="p-6 overflow-y-auto flex-1 flex justify-center bg-slate-200/80 dark:bg-slate-950">
-              <div style={{ transform: `scale(${formPreviewZoom})`, transformOrigin: 'top center', transition: 'transform 0.2s ease-out' }}>
+            <div className="p-3 sm:p-6 overflow-auto flex-1 flex justify-center items-start bg-[#0B0D10]">
+              <div style={{ zoom: formPreviewZoom, transformOrigin: 'top center' }} className="w-full max-w-[210mm]">
                 <GroundingProtocolPdf data={protocol} customId="grounding-form-preview-modal" />
               </div>
             </div>

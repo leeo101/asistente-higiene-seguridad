@@ -24,6 +24,7 @@ export default function GroundingProtocolPdf({ data, customId = 'pdf-content' }:
   let actStamp: string | null = data.professionalStamp || null;
   let actName: string | null = data.profesionalNombre || null;
   let actLic: string | null = data.profesionalMatricula || null;
+  let actTitle: string | null = data.profesionalTitulo || null;
 
   try {
     const lsStamp = localStorage.getItem('signatureStampData');
@@ -40,6 +41,7 @@ export default function GroundingProtocolPdf({ data, customId = 'pdf-content' }:
       const pd = JSON.parse(lsPersonal);
       actName = actName || pd.name;
       actLic = actLic || pd.license;
+      actTitle = actTitle || pd.profession;
     }
   } catch (e) {}
 
@@ -211,9 +213,9 @@ export default function GroundingProtocolPdf({ data, customId = 'pdf-content' }:
 
         {/* Tabla A: Medición de Puesta a Tierra (Jabalinas / Mallas) */}
         <div className="mb-4">
-          <div className="bg-slate-800 text-white px-2.5 py-1 text-[8.5pt] font-black uppercase tracking-wider flex justify-between items-center rounded-t">
+          <div className="bg-[#0F172A] text-white px-2.5 py-1.5 text-[8.5pt] font-black uppercase tracking-wider flex justify-between items-center rounded-t border-b-2 border-[#F59E0B]">
             <span>TABLA 1 · RESISTENCIA DE PUESTA A TIERRA (ELECTRODOS / JABALINAS)</span>
-            <span className="text-[7.5pt] font-normal opacity-90">Límite: ≤ 10 Ω (General) / ≤ 40 Ω (con ID)</span>
+            <span className="text-[7.5pt] font-normal text-amber-300">Límite: ≤ 10 Ω (General) / ≤ 40 Ω (con ID)</span>
           </div>
           <table className="w-full border-collapse border border-slate-300 text-[8pt]">
             <thead>
@@ -267,9 +269,9 @@ export default function GroundingProtocolPdf({ data, customId = 'pdf-content' }:
 
         {/* Tabla B: Continuidad de las Masas Eléctricas */}
         <div className="mb-4">
-          <div className="bg-slate-800 text-white px-2.5 py-1 text-[8.5pt] font-black uppercase tracking-wider flex justify-between items-center rounded-t">
+          <div className="bg-[#0F172A] text-white px-2.5 py-1.5 text-[8.5pt] font-black uppercase tracking-wider flex justify-between items-center rounded-t border-b-2 border-[#F59E0B]">
             <span>TABLA 2 · CONTINUIDAD DEL CONDUCTOR DE PROTECCIÓN (PE) Y MASAS</span>
-            <span className="text-[7.5pt] font-normal opacity-90">Límite Admisible: ≤ 1.0 Ω (AEA 90364)</span>
+            <span className="text-[7.5pt] font-normal text-amber-300">Límite Admisible: ≤ 1.0 Ω (AEA 90364)</span>
           </div>
           <table className="w-full border-collapse border border-slate-300 text-[8pt]">
             <thead>
@@ -317,9 +319,9 @@ export default function GroundingProtocolPdf({ data, customId = 'pdf-content' }:
         {/* Tabla C: Dispositivos Diferenciales */}
         {data.diferenciales && data.diferenciales.length > 0 && (
           <div className="mb-4">
-            <div className="bg-slate-800 text-white px-2.5 py-1 text-[8.5pt] font-black uppercase tracking-wider flex justify-between items-center rounded-t">
+            <div className="bg-[#0F172A] text-white px-2.5 py-1.5 text-[8.5pt] font-black uppercase tracking-wider flex justify-between items-center rounded-t border-b-2 border-[#F59E0B]">
               <span>TABLA 3 · ENSAYO DE INTERRUPTORES DIFERENCIALES (DISYUNTORES)</span>
-              <span className="text-[7.5pt] font-normal opacity-90">Tiempo Máx: ≤ 200 ms a 1x IΔn</span>
+              <span className="text-[7.5pt] font-normal text-amber-300">Tiempo Máx: ≤ 200 ms a 1x IΔn</span>
             </div>
             <table className="w-full border-collapse border border-slate-300 text-[8pt]">
               <thead>
@@ -424,7 +426,7 @@ export default function GroundingProtocolPdf({ data, customId = 'pdf-content' }:
             license: data.cuit ? `CUIT ${data.cuit}` : undefined
           }}
           box2={{
-            title: (data.profesionalTitulo || 'PROFESIONAL ACTUANTE HYS / MATRICULADO').toUpperCase(),
+            title: (actTitle || 'PROFESIONAL ACTUANTE HYS / MATRICULADO').toUpperCase(),
             subtitle: (actName || data.profesionalNombre || 'Profesional').toUpperCase(),
             signatureUrl: actSignature,
             stampUrl: actStamp,

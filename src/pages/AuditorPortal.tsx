@@ -161,27 +161,27 @@ export default function AuditorPortal(): React.ReactElement {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center text-white">
-        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500" />
+      <div className="min-h-screen bg-[#0B0D10] flex items-center justify-center text-white">
+        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-[#F59E0B]" />
       </div>
     );
   }
 
   if (!isValidToken) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4 text-white">
-        <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-3xl p-8 text-center">
-          <div className="w-16 h-16 rounded-full bg-red-500/20 text-red-400 flex items-center justify-center mx-auto mb-4">
-            <Lock size={32} />
+      <div className="min-h-screen bg-[#0B0D10] flex items-center justify-center p-4 text-white">
+        <div className="max-w-md w-full bg-[#14181F] border border-white/10 rounded-lg p-7 text-center">
+          <div className="w-14 h-14 rounded-lg bg-[#DC2626]/15 border border-[#DC2626]/30 text-[#DC2626] flex items-center justify-center mx-auto mb-4">
+            <Lock size={28} />
           </div>
-          <h2 className="text-xl font-black mb-2">Enlace de Auditoría Expirado o Inválido</h2>
+          <h2 className="text-lg font-black mb-2">Enlace de Auditoría Expirado o Inválido</h2>
           <p className="text-xs text-slate-400 mb-6">
             El token de acceso proporcionado ha caducado o fue revocado por el responsable de Higiene y Seguridad. Solicite un nuevo enlace de acceso seguro.
           </p>
           <button
             type="button"
             onClick={() => navigate('/')}
-            className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl cursor-pointer border-none"
+            className="px-5 py-2.5 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] font-black text-xs uppercase tracking-wider rounded-md cursor-pointer border-none transition-colors"
           >
             Ir a la Página Principal
           </button>
@@ -191,20 +191,21 @@ export default function AuditorPortal(): React.ReactElement {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 pb-16">
+    <div className="min-h-screen bg-[#0B0D10] text-slate-100 pb-16">
       {/* Top Banner */}
-      <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md px-4 sm:px-8 py-4">
-        <div className="max-w-6xl mx-auto flex items-center justify-between gap-4 flex-wrap">
+      <header className="border-b border-white/10 bg-[#14181F]">
+        <div className="h-1 bg-[#F59E0B] w-full" />
+        <div className="max-w-6xl mx-auto px-4 sm:px-8 py-4 flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-blue-600/30 border border-blue-400/30 rounded-2xl text-blue-400">
-              <ShieldCheck size={26} />
+            <div className="p-2.5 bg-[#F59E0B]/15 border border-[#F59E0B]/35 rounded-md text-[#F59E0B]">
+              <ShieldCheck size={22} />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-base sm:text-lg font-black text-white m-0">
                   Portal de Auditoría & Conformidad Legal
                 </h1>
-                <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                <span className="px-2 py-0.5 text-[10px] font-mono font-bold uppercase rounded bg-[#16A34A]/15 text-[#16A34A] border border-[#16A34A]/30">
                   Solo Lectura
                 </span>
               </div>
@@ -214,18 +215,18 @@ export default function AuditorPortal(): React.ReactElement {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 text-xs text-slate-400">
-            <Calendar size={14} className="text-blue-400" />
+          <div className="flex items-center gap-2 text-xs font-mono text-slate-400">
+            <Calendar size={14} className="text-[#F59E0B]" />
             <span>Válido hasta: {tokenMeta?.expiresAt ? new Date(tokenMeta.expiresAt).toLocaleDateString('es-AR') : 'Permanente'}</span>
           </div>
         </div>
       </header>
 
       {/* Main Container */}
-      <main className="max-w-6xl mx-auto px-4 sm:px-8 py-8 space-y-6">
+      <main className="max-w-6xl mx-auto px-4 sm:px-8 py-7 space-y-6">
         {/* Notice Card */}
-        <div className="p-4 rounded-2xl bg-blue-950/30 border border-blue-800/40 flex items-start gap-3.5">
-          <Lock size={20} className="text-blue-400 mt-0.5 shrink-0" />
+        <div className="p-4 rounded-lg bg-[#14181F] border border-[#F59E0B]/30 flex items-start gap-3.5">
+          <Lock size={18} className="text-[#F59E0B] mt-0.5 shrink-0" />
           <div className="text-xs text-slate-300">
             <span className="font-bold text-white block mb-0.5">
               Acceso Seguro para Auditores de ART, Inspectores y Comitentes
@@ -237,13 +238,13 @@ export default function AuditorPortal(): React.ReactElement {
         {/* Search & Filters */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="relative w-full sm:w-80">
-            <Search size={16} className="absolute left-3 top-2.5 text-slate-400" />
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder="Buscar por norma, tipo o sector..."
-              className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-800 bg-slate-900 text-white placeholder:text-slate-500 outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full h-9 pl-9 pr-3 text-xs rounded-md border border-white/10 bg-[#14181F] text-white placeholder:text-slate-500 outline-none focus:border-[#F59E0B]"
             />
           </div>
 
@@ -258,10 +259,10 @@ export default function AuditorPortal(): React.ReactElement {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveFilter(tab.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap border ${
+                className={`px-3 py-1.5 rounded-md text-xs font-bold transition-colors cursor-pointer whitespace-nowrap border ${
                   activeFilter === tab.id
-                    ? 'bg-blue-600 text-white border-blue-500'
-                    : 'bg-slate-900 text-slate-400 border-slate-800 hover:bg-slate-800'
+                    ? 'bg-[#F59E0B] text-[#0B0D10] border-[#F59E0B]'
+                    : 'bg-[#14181F] text-slate-300 border-white/10 hover:border-[#F59E0B]/50'
                 }`}
               >
                 {tab.label}
@@ -275,14 +276,14 @@ export default function AuditorPortal(): React.ReactElement {
           {filteredDocs.map(doc => (
             <div
               key={doc.id}
-              className="p-5 rounded-2xl bg-slate-900 border border-slate-800 hover:border-slate-700 transition-all flex flex-col justify-between"
+              className="p-4 rounded-lg bg-[#14181F] border border-white/10 hover:border-[#F59E0B]/40 transition-colors flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30">
                     {doc.categoryLabel}
                   </span>
-                  <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-400">
+                  <span className="flex items-center gap-1 text-[11px] font-mono font-bold text-[#16A34A]">
                     <CheckCircle2 size={13} /> {doc.status}
                   </span>
                 </div>
@@ -295,9 +296,9 @@ export default function AuditorPortal(): React.ReactElement {
                 </p>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
+              <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between gap-2">
                 <div>
-                  <span className="text-[10px] font-bold text-blue-400 block">{doc.normative}</span>
+                  <span className="text-[10px] font-mono font-bold text-[#F59E0B] block">{doc.normative}</span>
                   <span className="text-[10px] text-slate-500 flex items-center gap-1 mt-0.5">
                     <Calendar size={11} /> Emisión: {doc.date}
                   </span>

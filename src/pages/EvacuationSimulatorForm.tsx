@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { Save, Users, Printer, Share2, Timer, Pencil, Building2, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { toast } from 'react-hot-toast';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
 import ShareModal from '../components/ShareModal';
 import { usePaywall } from '../hooks/usePaywall';
 import SignatureCanvas from '../components/SignatureCanvas';
@@ -230,7 +230,7 @@ export default function EvacuationSimulatorForm(): React.ReactElement | null {
 
   return (
     <AnimatedPage>
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-900 pt-4 pb-28 px-3 sm:px-6 lg:px-8 text-slate-900 dark:text-slate-100">
+      <div className="container max-w-5xl mx-auto px-4 sm:px-6 pb-20 text-[var(--color-text)]">
 
         {/* Estilo estricto de impresión */}
         <style type="text/css">
@@ -260,7 +260,7 @@ export default function EvacuationSimulatorForm(): React.ReactElement | null {
           `}
         </style>
 
-        <div className="max-w-[1000px] mx-auto space-y-4 screen-only">
+        <div className="space-y-5 screen-only">
 
           {/* Modal de Compartir / Exportar PDF */}
           <ShareModal
@@ -274,68 +274,56 @@ export default function EvacuationSimulatorForm(): React.ReactElement | null {
             fileName={`Evacuacion_${form?.sector || 'Nuevo'}.pdf`}
           />
 
-          {/* Header Principal Limpio */}
-          <PremiumHeader
+          <ModuleHeader
             title={isEdit ? 'Editar Simulación de Evacuación' : 'Simulador de Evacuación (Teórico)'}
-            subtitle="Cálculo de tiempos teóricos de escape basado en la Guía NFPA 101"
-            icon={<Timer size={32} color="#ffffff" />}
-            logoSrc="/logos/simulador-evacuacion.png"
+            subtitle="Cálculo de tiempos de escape · Guía NFPA 101 y Dec. 351/79 Anexo VII"
+            onBack={() => navigate('/evacuation-history')}
           />
 
-          {/* Botón Volver Chiquito Arriba */}
-          <div className="flex items-center justify-between">
-            <button
-              onClick={() => navigate('/evacuation-history')}
-              style={{ backgroundColor: '#475569', color: '#ffffff', border: 'none', padding: '6px 14px', borderRadius: '8px', fontWeight: '800', fontSize: '11px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-            >
-              <ArrowLeft size={14} /> Volver al Historial
-            </button>
-          </div>
-
           {/* Sección 1: Datos del Establecimiento */}
-          <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 shadow-sm space-y-3">
-            <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-700 pb-2">
-              <Building2 size={18} className="text-amber-600 dark:text-amber-400" />
-              <h2 className="m-0 text-sm font-black text-slate-900 dark:text-white uppercase tracking-wide">
+          <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-5 space-y-4">
+            <div className="flex items-center gap-2 border-b border-[var(--color-border)] pb-2.5">
+              <Building2 size={16} className="text-[#F59E0B]" />
+              <h2 className="m-0 text-xs font-bold text-[var(--color-text)] uppercase tracking-wider">
                 1. Datos del Establecimiento
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="block mb-1 text-[11px] font-extrabold uppercase text-slate-700 dark:text-slate-300">
+                <label className="block mb-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
                   Sector / Edificio *
                 </label>
                 <input
                   type="text"
                   value={form?.sector || ''}
                   onChange={(e) => setForm({ ...form, sector: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-semibold text-xs focus:outline-none focus:ring-1 focus:ring-amber-500 transition-all"
+                  className="w-full px-3 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-medium text-xs focus:outline-none focus:border-[#F59E0B] transition-colors"
                   placeholder="Ej: Planta Baja, Oficinas"
                 />
               </div>
 
               <div>
-                <label className="block mb-1 text-[11px] font-extrabold uppercase text-slate-700 dark:text-slate-300">
+                <label className="block mb-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
                   Fecha de Evaluación
                 </label>
                 <input
                   type="date"
                   value={form?.date || ''}
                   onChange={(e) => setForm({ ...form, date: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-semibold text-xs focus:outline-none focus:ring-1 focus:ring-amber-500 transition-all"
+                  className="w-full px-3 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono text-xs focus:outline-none focus:border-[#F59E0B] transition-colors"
                 />
               </div>
 
               <div>
-                <label className="block mb-1 text-[11px] font-extrabold uppercase text-slate-700 dark:text-slate-300">
+                <label className="block mb-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
                   Evaluador a Cargo *
                 </label>
                 <input
                   type="text"
                   value={form?.evaluator || ''}
                   onChange={(e) => setForm({ ...form, evaluator: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-semibold text-xs focus:outline-none focus:ring-1 focus:ring-amber-500 transition-all"
+                  className="w-full px-3 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-medium text-xs focus:outline-none focus:border-[#F59E0B] transition-colors"
                   placeholder="Nombre del evaluador"
                 />
               </div>
@@ -343,211 +331,225 @@ export default function EvacuationSimulatorForm(): React.ReactElement | null {
           </div>
 
           {/* Sección 2: Parámetros de Cálculo Teórico */}
-          <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 shadow-sm space-y-4">
-            <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-700 pb-2">
-              <Users size={18} className="text-blue-600 dark:text-blue-400" />
-              <h2 className="m-0 text-sm font-black text-slate-900 dark:text-white uppercase tracking-wide">
-                2. Parámetros de Cálculo (NFPA 101)
+          <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-5 space-y-4">
+            <div className="flex items-center gap-2 border-b border-[var(--color-border)] pb-2.5">
+              <Users size={16} className="text-[#F59E0B]" />
+              <h2 className="m-0 text-xs font-bold text-[var(--color-text)] uppercase tracking-wider">
+                2. Parámetros de Cálculo (NFPA 101 / Dec. 351/79)
               </h2>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
               <div>
-                <label className="block mb-1 text-[10px] font-extrabold uppercase text-slate-700 dark:text-slate-300">
+                <label className="block mb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
                   Población (N)
                 </label>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1.5">
                   <input
                     type="number"
                     min="1"
                     value={form?.peopleCount ?? 50}
                     onChange={(e) => setForm({ ...form, peopleCount: Number(e.target.value) })}
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-bold text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="w-full px-2.5 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono font-bold text-xs focus:outline-none focus:border-[#F59E0B]"
                   />
-                  <span className="text-[10px] font-bold text-slate-500 shrink-0">pers.</span>
+                  <span className="text-[10px] font-mono text-[var(--color-text-muted)] shrink-0">pers.</span>
                 </div>
               </div>
 
               <div>
-                <label className="block mb-1 text-[10px] font-extrabold uppercase text-slate-700 dark:text-slate-300">
+                <label className="block mb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
                   Ancho Salidas (A)
                 </label>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1.5">
                   <input
                     type="number"
                     step="0.1"
                     min="0.8"
                     value={form?.exitWidth ?? 1.2}
                     onChange={(e) => setForm({ ...form, exitWidth: Number(e.target.value) })}
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-bold text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="w-full px-2.5 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono font-bold text-xs focus:outline-none focus:border-[#F59E0B]"
                   />
-                  <span className="text-[10px] font-bold text-slate-500 shrink-0">m</span>
+                  <span className="text-[10px] font-mono text-[var(--color-text-muted)] shrink-0">m</span>
                 </div>
               </div>
 
               <div>
-                <label className="block mb-1 text-[10px] font-extrabold uppercase text-slate-700 dark:text-slate-300">
+                <label className="block mb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
                   Dist. Máx. (D)
                 </label>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1.5">
                   <input
                     type="number"
                     min="1"
                     value={form?.maxDistance ?? 30}
                     onChange={(e) => setForm({ ...form, maxDistance: Number(e.target.value) })}
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-bold text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="w-full px-2.5 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono font-bold text-xs focus:outline-none focus:border-[#F59E0B]"
                   />
-                  <span className="text-[10px] font-bold text-slate-500 shrink-0">m</span>
+                  <span className="text-[10px] font-mono text-[var(--color-text-muted)] shrink-0">m</span>
                 </div>
               </div>
 
               <div>
-                <label className="block mb-1 text-[10px] font-extrabold uppercase text-slate-700 dark:text-slate-300">
+                <label className="block mb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
                   Velocidad (V)
                 </label>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1.5">
                   <input
                     type="number"
                     step="0.1"
                     value={form?.walkingSpeed ?? 1.2}
                     onChange={(e) => setForm({ ...form, walkingSpeed: Number(e.target.value) })}
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-bold text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="w-full px-2.5 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono font-bold text-xs focus:outline-none focus:border-[#F59E0B]"
                   />
-                  <span className="text-[10px] font-bold text-slate-500 shrink-0">m/s</span>
+                  <span className="text-[10px] font-mono text-[var(--color-text-muted)] shrink-0">m/s</span>
                 </div>
               </div>
 
               <div>
-                <label className="block mb-1 text-[10px] font-extrabold uppercase text-slate-700 dark:text-slate-300">
+                <label className="block mb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
                   Pre-movimiento (NFPA)
                 </label>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1.5">
                   <input
                     type="number"
                     min="0"
                     value={form?.preMovementSec ?? 60}
                     onChange={(e) => setForm({ ...form, preMovementSec: Number(e.target.value) })}
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-bold text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="w-full px-2.5 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono font-bold text-xs focus:outline-none focus:border-[#F59E0B]"
                   />
-                  <span className="text-[10px] font-bold text-slate-500 shrink-0">seg</span>
+                  <span className="text-[10px] font-mono text-[var(--color-text-muted)] shrink-0">seg</span>
                 </div>
               </div>
 
               <div>
-                <label className="block mb-1 text-[10px] font-extrabold uppercase text-slate-700 dark:text-slate-300">
+                <label className="block mb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
                   Edificio (Dec. 351/79)
                 </label>
                 <select
                   value={form?.buildingType || 'nuevo'}
                   onChange={(e) => setForm({ ...form, buildingType: e.target.value })}
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-bold text-xs"
+                  className="w-full px-2.5 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-semibold text-xs focus:outline-none focus:border-[#F59E0B]"
                 >
                   <option value="nuevo">Nuevo (1.10 m / 2 UAS)</option>
                   <option value="existente">Existente (0.96 m / 2 UAS)</option>
                 </select>
               </div>
+
               <div>
-                <label className="block mb-1 text-[10px] font-extrabold uppercase text-slate-700 dark:text-slate-300">
+                <label className="block mb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
                   Flujo (k)
                 </label>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1.5">
                   <input
                     type="number"
                     step="0.1"
                     value={form?.specificFlow ?? 1.3}
                     onChange={(e) => setForm({ ...form, specificFlow: Number(e.target.value) })}
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-bold text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="w-full px-2.5 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono font-bold text-xs focus:outline-none focus:border-[#F59E0B]"
                   />
-                  <span className="text-[9px] font-bold text-slate-500 shrink-0">p/(m·s)</span>
+                  <span className="text-[9px] font-mono text-[var(--color-text-muted)] shrink-0">p/(m·s)</span>
                 </div>
+              </div>
+
+              <div className="flex items-end">
+                <label className="w-full flex items-center gap-2 px-3 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] cursor-pointer text-xs font-semibold text-[var(--color-text)]">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(form?.isBasement)}
+                    onChange={(e) => setForm({ ...form, isBasement: e.target.checked })}
+                    className="accent-[#F59E0B] w-4 h-4"
+                  />
+                  <span>Subsuelo (≤ 15 m)</span>
+                </label>
               </div>
             </div>
 
             {/* Panel Normativo UAS Dec. 351/79 Anexo VII + RSET */}
-            <div className="mt-4 mb-4 p-3.5 rounded-2xl border border-blue-500/30 bg-blue-500/5 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div className="p-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
               <div>
-                <div className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">Ancho Mínimo (UAS)</div>
-                <div className={`font-black text-sm mt-0.5 ${uasEval.cumpleAnchoSalida ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">Ancho Mínimo (UAS)</div>
+                <div className={`font-mono font-bold text-sm mt-1 ${uasEval.cumpleAnchoSalida ? 'text-[#16A34A]' : 'text-[#DC2626]'}`}>
                   {uasEval.uasRequeridas} UAS · ≥ {uasEval.anchoMinimoReglamentarioM} m {uasEval.cumpleAnchoSalida ? '✓' : '✗'}
                 </div>
               </div>
               <div>
-                <div className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">Recorrido Máximo</div>
-                <div className={`font-black text-sm mt-0.5 ${uasEval.cumpleDistanciaRecorrido ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">Recorrido Máximo</div>
+                <div className={`font-mono font-bold text-sm mt-1 ${uasEval.cumpleDistanciaRecorrido ? 'text-[#16A34A]' : 'text-[#DC2626]'}`}>
                   {form?.maxDistance} m / {uasEval.distanciaMaximaAdmisibleM} m {uasEval.cumpleDistanciaRecorrido ? '✓' : '✗'}
                 </div>
               </div>
               <div>
-                <div className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400">RSET Total (con pre-mov.)</div>
-                <div className="font-black text-sm mt-0.5 text-blue-600 dark:text-blue-400">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">RSET Total (con pre-mov.)</div>
+                <div className="font-mono font-bold text-sm mt-1 text-[#D97706]">
                   {uasEval.rsetTotalSeg} seg ({(uasEval.rsetTotalSeg / 60).toFixed(1)} min)
                 </div>
               </div>
             </div>
 
-            {/* Resultados Clasi-Claros del Cálculo */}
-            <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-4 rounded-xl flex flex-col sm:flex-row justify-between items-center gap-3">
-              <div className="flex-1 w-full space-y-1 text-xs">
-                <div className="flex justify-between border-b border-emerald-200 dark:border-emerald-800 pb-1">
-                  <span className="text-emerald-900 dark:text-emerald-300 font-semibold">Tiempo Desplazamiento (D / V):</span>
-                  <span className="font-extrabold text-emerald-950 dark:text-emerald-100">{results.travelTime} seg</span>
+            {/* Resultados del Cálculo */}
+            <div className="bg-[var(--color-background)] border border-[var(--color-border)] border-l-4 border-l-[#16A34A] p-4 rounded-lg flex flex-col sm:flex-row justify-between items-center gap-4">
+              <div className="flex-1 w-full space-y-1.5 text-xs">
+                <div className="flex justify-between border-b border-[var(--color-border)] pb-1.5">
+                  <span className="text-[var(--color-text-muted)] font-semibold">Tiempo Desplazamiento (D / V):</span>
+                  <span className="font-mono font-bold text-[var(--color-text)]">{results.travelTime} seg</span>
                 </div>
-                <div className="flex justify-between border-b border-emerald-200 dark:border-emerald-800 pb-1">
-                  <span className="text-emerald-900 dark:text-emerald-300 font-semibold">Tiempo Paso Salidas (N / (A · k)):</span>
-                  <span className="font-extrabold text-emerald-950 dark:text-emerald-100">{results.flowTime} seg</span>
+                <div className="flex justify-between">
+                  <span className="text-[var(--color-text-muted)] font-semibold">Tiempo Paso Salidas (N / (A · k)):</span>
+                  <span className="font-mono font-bold text-[var(--color-text)]">{results.flowTime} seg</span>
                 </div>
               </div>
 
-              <div className="text-center p-3 bg-emerald-600 rounded-xl min-w-[170px] w-full sm:w-auto shadow-sm">
-                <span className="text-[10px] font-black uppercase tracking-wider text-emerald-100 block">TIEMPO TOTAL ESTIMADO</span>
-                <div className="text-2xl font-black text-white my-0.5">{results.total} <span className="text-xs font-bold">seg</span></div>
-                <span className="text-[10px] text-emerald-100 font-bold block">(~{(Number(results.total) / 60).toFixed(1)} min)</span>
+              <div className={`text-center p-3 rounded-md min-w-[180px] w-full sm:w-auto border ${
+                Number(results.total) > 180
+                  ? 'bg-[#DC2626]/10 border-[#DC2626]/40 text-[#DC2626]'
+                  : 'bg-[#16A34A]/10 border-[#16A34A]/40 text-[#16A34A]'
+              }`}>
+                <span className="text-[10px] font-bold uppercase tracking-wider block">Tiempo Total Estimado</span>
+                <div className="font-mono text-2xl font-bold my-0.5">
+                  {results.total} <span className="text-xs font-semibold">seg</span>
+                </div>
+                <span className="font-mono text-[10px] font-semibold block">(~{(Number(results.total) / 60).toFixed(1)} min)</span>
               </div>
             </div>
 
             <div>
-              <label className="block mb-1 text-[11px] font-extrabold uppercase text-slate-700 dark:text-slate-300">
+              <label className="block mb-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
                 Conclusiones y Observaciones Técnicas
               </label>
               <textarea
                 value={form?.observations || ''}
                 onChange={(e) => setForm({ ...form, observations: e.target.value })}
                 rows={2}
-                className="w-full p-3 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-semibold text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="w-full p-3 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-xs focus:outline-none focus:border-[#F59E0B]"
                 placeholder="El tiempo de evacuación teórico es aceptable. Se recomienda realizar simulacro práctico para validar tiempos reales."
               />
             </div>
           </div>
 
           {/* Sección 3: Firmas y Autorizaciones */}
-          <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 shadow-sm space-y-4">
-            <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-700 pb-2">
-              <Pencil size={18} className="text-purple-600 dark:text-purple-400" />
-              <h2 className="m-0 text-sm font-black text-slate-900 dark:text-white uppercase tracking-wide">
+          <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-5 space-y-4">
+            <div className="flex items-center gap-2 border-b border-[var(--color-border)] pb-2.5">
+              <Pencil size={16} className="text-[#F59E0B]" />
+              <h2 className="m-0 text-xs font-bold text-[var(--color-text)] uppercase tracking-wider">
                 3. Firmas y Autorizaciones del Reporte
               </h2>
             </div>
 
-            <div className="p-4 bg-slate-900 dark:bg-slate-950 rounded-2xl border border-slate-700 shadow-lg space-y-3">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center font-black text-sm shadow-inner">
-                  ✍️
-                </div>
-                <div>
-                  <span className="text-amber-400 text-xs font-black uppercase tracking-wider block">
-                    Visibilidad de Bloques de Firma en el PDF
-                  </span>
-                  <span className="text-slate-400 text-[11px] font-medium block">
-                    Selecciona las firmas que deseas incluir en el documento imprimible
-                  </span>
-                </div>
+            <div className="p-4 bg-[var(--color-background)] rounded-lg border border-[var(--color-border)] space-y-3">
+              <div>
+                <span className="text-[var(--color-text)] text-xs font-bold uppercase tracking-wider block">
+                  Visibilidad de Bloques de Firma en el PDF
+                </span>
+                <span className="text-[var(--color-text-muted)] text-[11px] block mt-0.5">
+                  Seleccioná las firmas que deseás incluir en el documento imprimible
+                </span>
               </div>
 
-              <div className="flex gap-2.5 flex-wrap pt-1">
+              <div className="flex gap-2 flex-wrap">
                 {[
-                  { id: 'operator', label: 'Evaluador Técnico', color: '#2563eb', icon: '👤' },
-                  { id: 'professional', label: 'Profesional', color: '#9333ea', icon: '🛡️' },
-                  { id: 'supervisor', label: 'Responsable Sector', color: '#059669', icon: '📋' }
+                  { id: 'operator', label: 'Evaluador Técnico' },
+                  { id: 'professional', label: 'Profesional H&S' },
+                  { id: 'supervisor', label: 'Responsable Sector' }
                 ].map((sig) => {
                   const isChecked = !!showSignatures[sig.id as keyof typeof showSignatures];
                   return (
@@ -555,24 +557,13 @@ export default function EvacuationSimulatorForm(): React.ReactElement | null {
                       type="button"
                       key={sig.id}
                       onClick={() => setShowSignatures((s: any) => ({ ...s, [sig.id]: !isChecked }))}
-                      style={{
-                        backgroundColor: isChecked ? sig.color : '#1e293b',
-                        color: '#ffffff',
-                        border: isChecked ? 'none' : '1px solid #334155',
-                        boxShadow: isChecked ? `0 4px 14px ${sig.color}60` : 'none',
-                        transform: isChecked ? 'scale(1.02)' : 'scale(1)'
-                      }}
-                      className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl text-xs font-black cursor-pointer transition-all duration-200 hover:brightness-110 active:scale-95">
-                      <div style={{
-                        backgroundColor: isChecked ? 'rgba(255,255,255,0.25)' : '#0f172a',
-                        borderColor: isChecked ? 'transparent' : '#475569'
-                      }} className="w-5 h-5 rounded-md flex items-center justify-center border transition-all">
-                        {isChecked ? (
-                          <CheckCircle2 size={13} className="text-white" />
-                        ) : (
-                          <span className="text-[10px]">{sig.icon}</span>
-                        )}
-                      </div>
+                      className={`flex items-center gap-2 px-3.5 py-2 rounded-md text-xs font-bold border cursor-pointer transition-colors ${
+                        isChecked
+                          ? 'bg-[#16A34A]/10 text-[#16A34A] border-[#16A34A]/40'
+                          : 'bg-[var(--color-surface)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:text-[var(--color-text)]'
+                      }`}
+                    >
+                      <CheckCircle2 size={14} className={isChecked ? 'text-[#16A34A]' : 'opacity-40'} />
                       <span>{sig.label}</span>
                     </button>
                   );
@@ -583,8 +574,8 @@ export default function EvacuationSimulatorForm(): React.ReactElement | null {
             {/* Canvas de Dibujo de Firma */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {showSignatures.operator && (
-                <div className="bg-slate-50 dark:bg-slate-900/40 rounded-xl p-3 border border-slate-200 dark:border-slate-700 space-y-1">
-                  <div className="text-[11px] font-black text-slate-700 dark:text-slate-300 uppercase">
+                <div className="bg-[var(--color-background)] rounded-lg p-3 border border-[var(--color-border)] space-y-1">
+                  <div className="text-[11px] font-bold text-[var(--color-text-muted)] uppercase">
                     Firma Evaluador Técnico
                   </div>
                   <SignatureCanvas
@@ -596,8 +587,8 @@ export default function EvacuationSimulatorForm(): React.ReactElement | null {
               )}
 
               {showSignatures.professional && (
-                <div className="bg-slate-50 dark:bg-slate-900/40 rounded-xl p-3 border border-slate-200 dark:border-slate-700 space-y-1">
-                  <div className="text-[11px] font-black text-slate-700 dark:text-slate-300 uppercase">
+                <div className="bg-[var(--color-background)] rounded-lg p-3 border border-[var(--color-border)] space-y-1">
+                  <div className="text-[11px] font-bold text-[var(--color-text-muted)] uppercase">
                     Firma del Profesional
                   </div>
                   <SignatureCanvas
@@ -609,8 +600,8 @@ export default function EvacuationSimulatorForm(): React.ReactElement | null {
               )}
 
               {showSignatures.supervisor && (
-                <div className="bg-slate-50 dark:bg-slate-900/40 rounded-xl p-3 border border-slate-200 dark:border-slate-700 space-y-1">
-                  <div className="text-[11px] font-black text-slate-700 dark:text-slate-300 uppercase">
+                <div className="bg-[var(--color-background)] rounded-lg p-3 border border-[var(--color-border)] space-y-1">
+                  <div className="text-[11px] font-bold text-[var(--color-text-muted)] uppercase">
                     Firma Responsable Sector
                   </div>
                   <SignatureCanvas
@@ -623,30 +614,30 @@ export default function EvacuationSimulatorForm(): React.ReactElement | null {
             </div>
           </div>
 
-          {/* Botones de Acción Chiquitos Únicamente al Pie */}
-          <div className="flex items-center justify-end gap-2 pt-2 pb-6">
+          {/* Botones de Acción */}
+          <div className="flex items-center justify-end gap-2.5 pt-2 pb-6">
             <button
               type="button"
               onClick={() => requirePro(() => setShowShareModal(true))}
-              style={{ backgroundColor: '#7c3aed', color: '#ffffff', border: 'none', padding: '6px 12px', fontSize: '12px', fontWeight: '800', borderRadius: '8px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+              className="px-4 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
-              <Share2 size={13} /> Compartir
+              <Share2 size={14} /> Compartir
             </button>
 
             <button
               type="button"
               onClick={() => requirePro(() => window.print())}
-              style={{ backgroundColor: '#2563eb', color: '#ffffff', border: 'none', padding: '6px 12px', fontSize: '12px', fontWeight: '800', borderRadius: '8px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+              className="px-4 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
-              <Printer size={13} /> PDF
+              <Printer size={14} /> Imprimir PDF
             </button>
 
             <button
               type="button"
               onClick={() => requirePro(handleSave)}
-              style={{ backgroundColor: '#059669', color: '#ffffff', border: 'none', padding: '6px 16px', fontSize: '12px', fontWeight: '800', borderRadius: '8px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+              className="px-5 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
-              <CheckCircle2 size={14} /> Guardar Simulación
+              <CheckCircle2 size={15} /> Guardar Simulación
             </button>
           </div>
 
@@ -676,6 +667,7 @@ export default function EvacuationSimulatorForm(): React.ReactElement | null {
               calculatedTime: results.total,
               flowTime: results.flowTime,
               travelTime: results.travelTime,
+              uasEval,
               professionalSignature: form?.professionalSignature || professional?.signature,
               professionalName: form?.professionalName || professional?.name,
               professionalLicense: form?.professionalLicense || professional?.license,

@@ -6,6 +6,8 @@ import PdfBrandingFooter from './PdfBrandingFooter';
 import PdfSignatures from './PdfSignatures';
 import { evaluateWorkPermitCompliance } from '../utils/srtProtocols';
 import { formatPermitLocalDate, loadActiveLotoProcedures } from '../utils/workPermitHelpers';
+import { getSavedProfessionalData } from '../utils/jsPdfSignatureHelper';
+import { DEFAULT_PROFESSION } from '../data/professionOptions';
 
 export default function WorkPermitPdfGenerator({
   data,
@@ -18,33 +20,13 @@ export default function WorkPermitPdfGenerator({
 
   const compliance = evaluateWorkPermitCompliance(data);
 
-  // Resolver firma y datos profesionales desde data o localStorage
-  let actSignature: string | null = data?.professionalSignature || null;
-  let actStamp: string | null = data?.professionalStamp || null;
-  let actName: string | null = data?.professionalName || null;
-  let actLic: string | null = data?.professionalLicense || data?.license || null;
-
-  try {
-    const lsStamp = typeof window !== 'undefined' ? localStorage.getItem('signatureStampData') : null;
-    const legacySig = typeof window !== 'undefined' ? localStorage.getItem('capturedSignature') : null;
-    const lsPersonal = typeof window !== 'undefined' ? localStorage.getItem('personalData') : null;
-    if (!actSignature) {
-      if (lsStamp) {
-        const parsed = JSON.parse(lsStamp);
-        actSignature = parsed.signature || legacySig || null;
-        actStamp = actStamp || parsed.stamp || null;
-      } else if (legacySig) {
-        actSignature = legacySig;
-      }
-    }
-    if (lsPersonal) {
-      const pd = JSON.parse(lsPersonal);
-      actName = actName || pd.fullName || pd.name || null;
-      actLic = actLic || pd.matricula || pd.license || null;
-    }
-  } catch {
-    // ignore
-  }
+  // Resolver firma y datos profesionales desde data o perfil guardado
+  const savedPro = getSavedProfessionalData();
+  const actSignature: string | null = data?.professionalSignature || savedPro.signature;
+  const actStamp: string | null = data?.professionalStamp || savedPro.stamp;
+  const actName: string | null = data?.professionalName || savedPro.name || null;
+  const actLic: string | null = data?.professionalLicense || data?.license || savedPro.license || null;
+  const actProfession: string = (savedPro.profession || DEFAULT_PROFESSION).toUpperCase();
 
   const selectedTypeLabel =
     permitTypes.find((t) => t.id === data.tipoPermiso)?.label || 'Permiso de Trabajo Especial';
@@ -97,49 +79,57 @@ export default function WorkPermitPdfGenerator({
           `}
         </style>
 
-        {/* Banda superior tricolor */}
-        <div className="w-full h-1.5 bg-gradient-to-r from-slate-900 via-blue-600 to-emerald-600 rounded-t-lg mb-3" />
-
-        {/* Encabezado Oficial */}
+        {/* Encabezado Oficial Industrial Técnico (#0F172A + #F59E0B) */}
         <div
-          style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
-          className="flex justify-between items-start border-b-2 border-slate-900 pb-2.5 mb-3 gap-3"
+          style={{
+            breakInside: 'avoid',
+            pageBreakInside: 'avoid',
+            backgroundColor: '#0f172a',
+            color: '#ffffff',
+            borderBottom: '3px solid #f59e0b',
+            padding: '10px 14px',
+            marginBottom: '12px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '12px'
+          }}
         >
-          <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="bg-slate-900 text-white font-black text-[7pt] px-2 py-0.5 rounded uppercase tracking-wider">
-                SISTEMA INTEGRADO H&amp;S
-              </span>
-              <span className="bg-rose-700 text-white font-black text-[7pt] px-2 py-0.5 rounded uppercase">
-                DEC. 351/79 · DEC. 911/96 · RES. SRT 953/10
-              </span>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+            <div style={{ fontSize: '6.8pt', fontFamily: 'monospace', color: '#f59e0b', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+              SISTEMA INTEGRADO H&amp;S · DEC. 351/79 · DEC. 911/96 · RES. SRT 953/10
             </div>
-            <h1 className="m-0 text-[13pt] font-black text-slate-950 tracking-tight uppercase leading-tight">
-              PERMISO DE TRABAJO ESPECIAL <span className="text-blue-700">(PTAR)</span>
+            <h1 style={{ margin: 0, fontSize: '13pt', fontWeight: 900, color: '#ffffff', letterSpacing: '0.01em', textTransform: 'uppercase', lineHeight: 1.15 }}>
+              PERMISO DE TRABAJO ESPECIAL (PTAR)
             </h1>
-            <div className="text-[8pt] font-extrabold text-blue-800 uppercase tracking-wide">
+            <div style={{ fontSize: '7.5pt', fontWeight: 700, color: '#cbd5e1', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
               {selectedTypeLabel} · LIBERACIÓN Y CONTROL DE TAREAS CRÍTICAS
             </div>
           </div>
 
-          <div className="flex flex-col items-end gap-1.5 shrink-0">
-            <CompanyLogo style={{ maxHeight: '38px', maxWidth: '130px', objectFit: 'contain' }} />
-            <div className="flex items-center gap-2 bg-slate-50 border border-slate-300 px-2 py-1 rounded-lg text-right">
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px', flexShrink: 0 }}>
+            <CompanyLogo style={{ maxHeight: '34px', maxWidth: '120px', objectFit: 'contain' }} />
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', backgroundColor: '#1e293b', border: '1px solid #334155', padding: '3px 8px', borderRadius: '4px', textAlign: 'right' }}>
               <div>
-                <div className="text-[6.5pt] font-black text-slate-400 uppercase leading-none">N° PERMISO</div>
-                <div className="text-[8.5pt] font-black text-blue-800 leading-tight">#{data.numeroPermiso || 'S/N'}</div>
+                <div style={{ fontSize: '6pt', fontWeight: 800, color: '#94a3b8', textTransform: 'uppercase', lineHeight: 1 }}>N° PERMISO</div>
+                <div style={{ fontSize: '8.5pt', fontFamily: 'monospace', fontWeight: 900, color: '#f59e0b', lineHeight: 1.1 }}>#{data.numeroPermiso || 'S/N'}</div>
               </div>
-              <div className="h-5 w-px bg-slate-300" />
+              <div style={{ height: '18px', width: '1px', backgroundColor: '#475569' }} />
               <div>
-                <div className="text-[6.5pt] font-black text-slate-400 uppercase leading-none">DICTAMEN</div>
+                <div style={{ fontSize: '6pt', fontWeight: 800, color: '#94a3b8', textTransform: 'uppercase', lineHeight: 1 }}>DICTAMEN</div>
                 <div
-                  className={`text-[8pt] font-black uppercase leading-tight ${
-                    compliance.verdict === 'LIBERADO'
-                      ? 'text-emerald-700'
-                      : compliance.verdict === 'CONDICIONADO'
-                      ? 'text-amber-700'
-                      : 'text-rose-700'
-                  }`}
+                  style={{
+                    fontSize: '8pt',
+                    fontWeight: 900,
+                    textTransform: 'uppercase',
+                    lineHeight: 1.1,
+                    color:
+                      compliance.verdict === 'LIBERADO'
+                        ? '#4ade80'
+                        : compliance.verdict === 'CONDICIONADO'
+                        ? '#fbbf24'
+                        : '#f87171'
+                  }}
                 >
                   {compliance.verdict}
                 </div>
@@ -415,7 +405,7 @@ export default function WorkPermitPdfGenerator({
             box2={
               data.showSignatures?.professional !== false
                 ? {
-                    title: 'PROFESIONAL DE HIGIENE Y SEGURIDAD',
+                    title: actProfession,
                     subtitle: (actName || 'Profesional Emisor').toUpperCase(),
                     signatureUrl: actSignature || data.professionalSignature || data.firmas?.ehs?.sign || null,
                     stampUrl: data.professionalStamp || actStamp || null,

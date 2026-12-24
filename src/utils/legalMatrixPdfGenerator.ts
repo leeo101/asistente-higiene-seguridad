@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { LegalRequirement, CATEGORY_LABELS } from '../data/legalMatrixData';
+import { LegalRequirement } from '../data/legalMatrixData';
+import { evaluateDeadlineStatus } from './legalMatrixHelpers';
 import { drawJsPdfSignatures, getSavedProfessionalData } from './jsPdfSignatureHelper';
 
 export interface LegalReportData {
@@ -27,17 +28,23 @@ export function generateLegalCompliancePdf(data: LegalReportData) {
   const noConformes = applicableReqs.filter(r => r.status === 'no_conforme').length;
   const enProceso = applicableReqs.filter(r => r.status === 'en_proceso').length;
   const noAplica = data.requirements.filter(r => r.status === 'no_aplica').length;
+  const overdueCount = data.requirements.filter(
+    r => evaluateDeadlineStatus(r.deadlineDate, r.status).status === 'overdue'
+  ).length;
+  const displayDate = /^\d{4}-\d{2}-\d{2}$/.test(data.auditDate)
+    ? data.auditDate.split('-').reverse().join('/')
+    : data.auditDate;
 
   const compliancePercent = applicableReqs.length > 0
     ? Math.round((conformes / applicableReqs.length) * 100)
     : 100;
 
   // ─── PÁGINA 1: CARÁTULA Y RESUMEN EJECUTIVO ─────────────────────────────
-  // Encabezado institucional azul noche y dorado
-  doc.setFillColor(15, 23, 42); // Slate 900
+  // Encabezado Industrial Técnico (Slate #0F172A + Ámbar #F59E0B)
+  doc.setFillColor(15, 23, 42);
   doc.rect(0, 0, pageWidth, 28, 'F');
 
-  doc.setFillColor(59, 130, 246); // Blue 500
+  doc.setFillColor(245, 158, 11); // Amber #F59E0B
   doc.rect(0, 26, pageWidth, 2, 'F');
 
   doc.setTextColor(255, 255, 255);
@@ -48,7 +55,7 @@ export function generateLegalCompliancePdf(data: LegalReportData) {
   doc.setFont('helvetica', 'normal');
   doc.text('NORMA ISO 45001:2018 (CLÁUSULA 9.1.2) & LEY DE HIGIENE Y SEGURIDAD N° 19.587', 14, 17);
   doc.setFontSize(7.5);
-  doc.text(`Empresa: ${data.companyName} | CUIT: ${data.companyCuit} | Fecha: ${data.auditDate}`, 14, 23);
+  doc.text(`Empresa: ${data.companyName} | CUIT: ${data.companyCuit} | Fecha: ${displayDate}`, 14, 23);
 
   // Cuadro informativo de la Auditoría
   const startY = 34;
@@ -69,7 +76,7 @@ export function generateLegalCompliancePdf(data: LegalReportData) {
 
   doc.text(`Auditor Responsable: ${data.auditorName}`, 115, startY + 12);
   doc.text(`Matrícula Profesional: ${data.auditorLicense}`, 115, startY + 17);
-  doc.text(`Fecha del Relevamiento: ${data.auditDate}`, 115, startY + 22);
+  doc.text(`Fecha del Relevamiento: ${displayDate}`, 115, startY + 22);
 
   // Cuadro destacado de % de Cumplimiento
   const kpiY = startY + 28;
@@ -95,7 +102,7 @@ export function generateLegalCompliancePdf(data: LegalReportData) {
   doc.setFontSize(7.3);
   doc.setTextColor(51, 65, 85);
   const summaryLine = doc.splitTextToSize(
-    `Requisitos Aplicables: ${applicableReqs.length} | Conformes: ${conformes} | En Proceso: ${enProceso} | No Conformes: ${noConformes} | No Aplica: ${noAplica}`,
+    `Requisitos Aplicables: ${applicableReqs.length} | Conformes: ${conformes} | En Proceso: ${enProceso} | No Conformes: ${noConformes} | No Aplica: ${noAplica}${overdueCount > 0 ? ` | Plazos Vencidos: ${overdueCount}` : ''}`,
     pageWidth - 84
   );
   doc.text(summaryLine, 65, kpiY + 12.5);
@@ -125,10 +132,12 @@ export function generateLegalCompliancePdf(data: LegalReportData) {
 
     let evidenceOrAction = req.evidenceNotes || 'Sin evidencia cargada';
     if (req.status === 'no_conforme' || req.status === 'en_proceso') {
+      const dl = evaluateDeadlineStatus(req.deadlineDate, req.status);
+      const overdueTag = dl.status === 'overdue' ? ' [PLAZO VENCIDO]' : '';
       if (req.actionPlan) {
-        evidenceOrAction += `\n[PLAN]: ${req.actionPlan} (Plazo: ${req.deadlineDate || 'A definir'})`;
+        evidenceOrAction += `\n[PLAN]: ${req.actionPlan} (Plazo: ${req.deadlineDate || 'A definir'}${overdueTag})`;
       } else if (req.deadlineDate) {
-        evidenceOrAction += `\n[PLAZO]: ${req.deadlineDate}`;
+        evidenceOrAction += `\n[PLAZO]: ${req.deadlineDate}${overdueTag}`;
       }
     }
     if (req.responsiblePerson) {

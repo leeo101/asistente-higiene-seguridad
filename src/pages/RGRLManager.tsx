@@ -1,17 +1,19 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  ClipboardCheck, Plus, Search, FileText, Eye, Edit3, Trash2, CheckCircle2,
-  AlertTriangle, BarChart3, Share2, Download, Copy, Building2,
+  Plus, Search, FileText, Eye, Edit3, Trash2,
+  AlertTriangle, BarChart3, Share2, Download, Copy,
   Printer, X, ShieldCheck, ShieldAlert
 } from 'lucide-react';
 import ShareModal from '../components/ShareModal';
 import RGRLPdf from '../components/RGRLPdf';
 import { printElementAsDocument } from '../utils/pdfHelper';
 import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
+import TableActions from '../components/TableActions';
 import ConfirmModal from '../components/ConfirmModal';
 import AnimatedPage from '../components/AnimatedPage';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { downloadCSV } from '../services/exportCsv';
 import toast from 'react-hot-toast';
 import type { RGRLSurvey } from '../types/rgrl';
@@ -80,6 +82,7 @@ const INITIAL_RGRL_SAMPLE: RGRLSurvey = (() => {
 })();
 
 export default function RGRLManager(): React.ReactElement | null {
+  useDocumentTitle('Relevamiento General de Riesgos (RGRL)');
   const navigate = useNavigate();
   const { activeCompany } = useCompany();
   const { syncCollection, syncPulse } = useSync();
@@ -237,381 +240,309 @@ export default function RGRLManager(): React.ReactElement | null {
 
   return (
     <AnimatedPage>
-      <div
-        className="min-h-screen bg-slate-50 dark:bg-slate-900 pb-16"
-        style={{ paddingTop: '6.5rem' }}
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-          {/* Encabezado Principal */}
-          <PremiumHeader
-            title="Relevamiento General de Riesgos (RGRL)"
-            subtitle="Declaración Jurada Anual obligatoria ante ART · Res. S.R.T. N° 463/09, 529/09 y 74/10"
-            badge="Res. SRT 463/09 & 529/09"
-            icon={<ClipboardCheck size={36} color="#ffffff" />}
-            logoSrc="/logos/rgrl.png"
-            gradient="linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%)"
-            onBack={() => navigate('/')}
-          />
+      <div className="container max-w-7xl mx-auto px-4 sm:px-6 pb-20 space-y-6">
+        <ModuleHeader
+          title="Relevamiento General de Riesgos (RGRL)"
+          subtitle="Declaración Jurada Anual obligatoria ante ART · Res. S.R.T. N° 463/09, 529/09 y 74/10."
+          onBack={() => navigate('/')}
+          action={
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleExportCSV}
+                title="Exportar listado a CSV"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--color-surface)] text-[var(--color-text)] border border-[var(--color-border)] hover:border-[var(--color-text-muted)] transition-colors"
+              >
+                <Download size={14} className="text-[var(--color-text-muted)]" />
+                <span>CSV</span>
+              </button>
 
-          {/* Métricas */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs flex items-center gap-3">
-              <div className="p-3 bg-blue-50 dark:bg-blue-900/30 text-blue-600 rounded-lg">
-                <FileText size={24} />
-              </div>
-              <div>
-                <span className="text-xs text-slate-500 font-semibold block">DDJJ Registradas</span>
-                <span className="text-2xl font-black text-slate-900 dark:text-white">{stats.total}</span>
-              </div>
+              <button
+                type="button"
+                onClick={() => handleExportExcelArt()}
+                title="Exportar a Planilla Excel Oficial ART (.xlsx)"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--color-surface)] text-[var(--color-text)] border border-[var(--color-border)] hover:border-[#F59E0B] transition-colors"
+              >
+                <Download size={14} className="text-[#F59E0B]" />
+                <span>Excel ART</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigate('/rgrl/new')}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] transition-colors"
+              >
+                <Plus size={15} />
+                <span>Nuevo Relevamiento</span>
+              </button>
             </div>
+          }
+        />
 
-            <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs flex items-center gap-3">
-              <div className="p-3 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 rounded-lg">
-                <BarChart3 size={24} />
-              </div>
-              <div>
-                <span className="text-xs text-slate-500 font-semibold block">% Promedio Cumple</span>
-                <span className="text-2xl font-black text-emerald-600">{stats.promedio}%</span>
-              </div>
+        {/* Métricas KPI */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <button
+            type="button"
+            onClick={() => setFilterStatus('all')}
+            className={`text-left bg-[var(--color-surface)] p-4 rounded-lg border transition-colors flex items-center justify-between ${
+              filterStatus === 'all' ? 'border-[#F59E0B]' : 'border-[var(--color-border)] hover:border-[var(--color-text-muted)]'
+            }`}
+          >
+            <div>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] block">DDJJ Registradas</span>
+              <span className="text-2xl font-bold font-mono text-[var(--color-text)] mt-1 block">{stats.total}</span>
             </div>
-
-            <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs flex items-center gap-3">
-              <div className="p-3 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 rounded-lg">
-                <ShieldCheck size={24} />
-              </div>
-              <div>
-                <span className="text-xs text-slate-500 font-semibold block">Nivel Óptimo (≥ 90%)</span>
-                <span className="text-2xl font-black text-indigo-600">{stats.optimos}</span>
-              </div>
+            <div className="w-10 h-10 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text-muted)] flex items-center justify-center shrink-0">
+              <FileText size={20} />
             </div>
+          </button>
 
-            <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs flex items-center gap-3">
-              <div className="p-3 bg-amber-50 dark:bg-amber-900/30 text-amber-600 rounded-lg">
-                <AlertTriangle size={24} />
-              </div>
-              <div>
-                <span className="text-xs text-slate-500 font-semibold block">Con Plan de Adecuación</span>
-                <span className="text-2xl font-black text-amber-600">{stats.conDesvios}</span>
-              </div>
+          <div className="bg-[var(--color-surface)] p-4 rounded-lg border border-[var(--color-border)] flex items-center justify-between">
+            <div>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] block">Promedio Cumple</span>
+              <span className={`text-2xl font-bold font-mono mt-1 block ${
+                stats.promedio >= 90 ? 'text-[#16A34A]' : stats.promedio >= 75 ? 'text-[#D97706]' : 'text-[#DC2626]'
+              }`}>{stats.promedio}%</span>
+            </div>
+            <div className="w-10 h-10 rounded-lg bg-[#F59E0B]/10 border border-[#F59E0B]/25 text-[#F59E0B] flex items-center justify-center shrink-0">
+              <BarChart3 size={20} />
             </div>
           </div>
 
-          {/* Toolbar de Búsqueda y Botones estilo Aptitudes Médicas */}
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="relative flex-1 min-w-[220px] max-w-xs h-[38px]">
-                <Search
-                  size={16}
-                  className="text-slate-400 pointer-events-none z-10"
-                  style={{
-                    position: 'absolute',
-                    left: '0.75rem',
-                    top: 0,
-                    bottom: 0,
-                    marginTop: 'auto',
-                    marginBottom: 'auto',
-                    display: 'block'
-                  }}
-                />
-                <input
-                  type="text"
-                  placeholder="Buscar por Empresa, CUIT, ART..."
-                  value={searchTerm}
-                  onChange={e => setSearchTerm(e.target.value)}
-                  style={{ paddingLeft: '2.25rem', paddingRight: '0.75rem', marginBottom: 0 }}
-                  className="w-full h-[38px] text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-100 focus:outline-none focus:border-blue-500 shadow-sm"
-                />
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleExportCSV}
-                  title="Exportar listado a CSV"
-                  style={{
-                    backgroundColor: '#0284c7',
-                    color: '#ffffff',
-                    border: 'none',
-                    padding: '0 14px',
-                    height: '38px',
-                    fontSize: '12px',
-                    fontWeight: '700',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    minHeight: 'unset'
-                  }}
-                >
-                  <Download size={14} />
-                  <span>CSV</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleExportExcelArt()}
-                  title="Exportar a Planilla Excel Oficial ART (.xlsx)"
-                  style={{
-                    backgroundColor: '#0d9488',
-                    color: '#ffffff',
-                    border: 'none',
-                    padding: '0 14px',
-                    height: '38px',
-                    fontSize: '12px',
-                    fontWeight: '700',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    minHeight: 'unset'
-                  }}
-                >
-                  <Download size={14} />
-                  <span>Excel ART</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => navigate('/rgrl/new')}
-                  style={{
-                    backgroundColor: '#059669',
-                    color: '#ffffff',
-                    border: 'none',
-                    padding: '0 16px',
-                    height: '38px',
-                    fontSize: '12px',
-                    fontWeight: '700',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    minHeight: 'unset'
-                  }}
-                >
-                  <Plus size={16} />
-                  <span>Nuevo Relevamiento</span>
-                </button>
-              </div>
+          <button
+            type="button"
+            onClick={() => setFilterStatus(filterStatus === 'optimo' ? 'all' : 'optimo')}
+            className={`text-left bg-[var(--color-surface)] p-4 rounded-lg border transition-colors flex items-center justify-between ${
+              filterStatus === 'optimo' ? 'border-[#16A34A]' : 'border-[var(--color-border)] hover:border-[var(--color-text-muted)]'
+            }`}
+          >
+            <div>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] block">Óptimos (≥ 90%)</span>
+              <span className="text-2xl font-bold font-mono text-[#16A34A] mt-1 block">{stats.optimos}</span>
             </div>
-
-            {/* Pastillas de Filtro con Fondo Sólido */}
-            <div className="flex gap-2 flex-wrap">
-              <button
-                type="button"
-                onClick={() => setFilterStatus('all')}
-                style={{
-                  backgroundColor: filterStatus === 'all' ? '#0f172a' : '#f1f5f9',
-                  color: filterStatus === 'all' ? '#ffffff' : '#475569',
-                  border: 'none',
-                  padding: '5px 12px',
-                  borderRadius: '6px',
-                  fontSize: '11px',
-                  fontWeight: '700',
-                  cursor: 'pointer',
-                  minHeight: 'unset'
-                }}
-              >
-                Todos ({stats.total})
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setFilterStatus('optimo')}
-                style={{
-                  backgroundColor: filterStatus === 'optimo' ? '#059669' : '#f1f5f9',
-                  color: filterStatus === 'optimo' ? '#ffffff' : '#475569',
-                  border: 'none',
-                  padding: '5px 12px',
-                  borderRadius: '6px',
-                  fontSize: '11px',
-                  fontWeight: '700',
-                  cursor: 'pointer',
-                  minHeight: 'unset'
-                }}
-              >
-                Óptimos ≥ 90% ({stats.optimos})
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setFilterStatus('critico')}
-                style={{
-                  backgroundColor: filterStatus === 'critico' ? '#dc2626' : '#f1f5f9',
-                  color: filterStatus === 'critico' ? '#ffffff' : '#475569',
-                  border: 'none',
-                  padding: '5px 12px',
-                  borderRadius: '6px',
-                  fontSize: '11px',
-                  fontWeight: '700',
-                  cursor: 'pointer',
-                  minHeight: 'unset'
-                }}
-              >
-                Críticos &lt; 75% ({stats.criticos})
-              </button>
+            <div className="w-10 h-10 rounded-lg bg-[#16A34A]/10 border border-[#16A34A]/25 text-[#16A34A] flex items-center justify-center shrink-0">
+              <ShieldCheck size={20} />
             </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setFilterStatus(filterStatus === 'critico' ? 'all' : 'critico')}
+            className={`text-left bg-[var(--color-surface)] p-4 rounded-lg border transition-colors flex items-center justify-between ${
+              filterStatus === 'critico' ? 'border-[#DC2626]' : 'border-[var(--color-border)] hover:border-[var(--color-text-muted)]'
+            }`}
+          >
+            <div>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] block">Con Adecuación</span>
+              <span className={`text-2xl font-bold font-mono mt-1 block ${stats.conDesvios > 0 ? 'text-[#D97706]' : 'text-[var(--color-text)]'}`}>{stats.conDesvios}</span>
+            </div>
+            <div className="w-10 h-10 rounded-lg bg-[#D97706]/10 border border-[#D97706]/25 text-[#D97706] flex items-center justify-center shrink-0">
+              <AlertTriangle size={20} />
+            </div>
+          </button>
+        </div>
+
+        {/* Barra de Búsqueda y Filtros */}
+        <div className="bg-[var(--color-surface)] p-3.5 rounded-lg border border-[var(--color-border)] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div className="relative flex-1 sm:max-w-sm">
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Buscar por Empresa, CUIT, ART..."
+              value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+              className="w-full pl-9 pr-3 py-2 text-xs bg-[var(--color-background)] border border-[var(--color-border)] rounded-lg text-[var(--color-text)] placeholder-[var(--color-text-muted)] focus:outline-none focus:border-[#F59E0B] transition-colors"
+            />
           </div>
 
-          {/* Listado */}
-          {filteredSurveys.length === 0 ? (
-            <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-8 text-center">
-              <EmptyStateIllustrated
-                title="No se encontraron relevamientos RGRL"
-                description="Comience creando una nueva declaración jurada para presentar ante la aseguradora."
-                actionLabel="Nuevo Relevamiento RGRL"
-                onAction={() => navigate('/rgrl/new')}
-              />
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {filteredSurveys.map(s => {
-                const m = calculateRGRLMetrics(s.items);
-                const isOptimo = m.porcentajeCumplimiento >= 90;
-                const isCritico = m.porcentajeCumplimiento < 75;
-                const validity = evaluateRgrlAnnualValidity(s.fechaRelevamiento);
-                const needsCapa = m.noCumpleCount > 0 || validity.status === 'expired';
+          <div className="flex gap-1.5 flex-wrap">
+            {[
+              { id: 'all' as const, label: `Todos (${stats.total})` },
+              { id: 'optimo' as const, label: `Óptimos ≥ 90% (${stats.optimos})` },
+              { id: 'critico' as const, label: `Críticos < 75% (${stats.criticos})` },
+            ].map(tab => {
+              const active = filterStatus === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setFilterStatus(tab.id)}
+                  className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors border ${
+                    active
+                      ? 'bg-[#F59E0B] text-[#0B0D10] border-[#F59E0B] font-bold'
+                      : 'bg-[var(--color-background)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:text-[var(--color-text)]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
-                return (
-                  <div
-                    key={s.id}
-                    className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4 shadow-xs hover:border-blue-400 transition-all flex flex-col lg:flex-row lg:items-center justify-between gap-4"
-                  >
-                    <div className="space-y-1 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                          {s.razonSocial || 'Sin Razón Social'}
-                        </h3>
-                        <span className="text-xs font-mono font-bold text-slate-500 bg-slate-100 dark:bg-slate-700 px-2 py-0.5 rounded">
-                          CUIT: {s.cuit}
-                        </span>
-                        <span className="px-2 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-black uppercase">
-                          {s.anexo === 'anexo2_911' ? 'Construcción Dec. 911' : s.anexo === 'anexo3_617' ? 'Agro Dec. 617' : 'Industria Dec. 351'}
-                        </span>
-                        <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-[10px] font-bold">
-                          ART: {s.artNombre}
-                        </span>
-                        {validity.status === 'expired' && (
-                          <span className="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold uppercase">
-                            DDJJ Vencida
-                          </span>
-                        )}
-                        {validity.status === 'expiring' && (
-                          <span className="px-2 py-0.5 rounded bg-amber-500 text-white text-[10px] font-bold uppercase">
-                            Vence en {validity.daysRemaining}d
-                          </span>
-                        )}
-                      </div>
+        {/* Listado */}
+        {filteredSurveys.length === 0 ? (
+          <div className="bg-[var(--color-surface)] rounded-lg border border-[var(--color-border)] p-8 text-center">
+            <EmptyStateIllustrated
+              title="No se encontraron relevamientos RGRL"
+              description="Comience creando una nueva declaración jurada para presentar ante la aseguradora."
+              actionLabel="Nuevo Relevamiento RGRL"
+              onAction={() => navigate('/rgrl/new')}
+            />
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {filteredSurveys.map(s => {
+              const m = calculateRGRLMetrics(s.items);
+              const isOptimo = m.porcentajeCumplimiento >= 90;
+              const isCritico = m.porcentajeCumplimiento < 75;
+              const validity = evaluateRgrlAnnualValidity(s.fechaRelevamiento);
+              const needsCapa = m.noCumpleCount > 0 || validity.status === 'expired';
 
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
-                        <span>📍 {s.direccion}</span>
-                        <span>👥 {s.cantidadTrabajadores} trabajadores</span>
-                        <span>📅 Relevado: {formatRgrlLocalDate(s.fechaRelevamiento)}</span>
-                      </div>
-                    </div>
+              const leftBorderClass = isCritico || validity.status === 'expired'
+                ? 'border-l-[#DC2626]'
+                : !isOptimo || validity.status === 'expiring'
+                ? 'border-l-[#D97706]'
+                : 'border-l-[#16A34A]';
 
-                    {/* Porcentaje y Acciones */}
-                    <div className="flex items-center gap-4 py-2 lg:py-0 border-y lg:border-y-0 lg:border-x border-slate-100 dark:border-slate-700/60 px-0 lg:px-4">
-                      <div className="text-center">
-                        <span className="text-[10px] uppercase font-bold text-slate-500 block">Cumplimiento</span>
-                        <span className={`text-xl font-black ${
-                          isOptimo ? 'text-emerald-600' : isCritico ? 'text-red-600' : 'text-amber-600'
-                        }`}>
-                          {m.porcentajeCumplimiento}%
+              return (
+                <div
+                  key={s.id}
+                  className={`bg-[var(--color-surface)] rounded-lg border border-[var(--color-border)] border-l-4 ${leftBorderClass} p-4 hover:border-[var(--color-text-muted)] transition-colors flex flex-col lg:flex-row lg:items-center justify-between gap-4`}
+                >
+                  <div className="space-y-1.5 flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-sm font-bold text-[var(--color-text)]">
+                        {s.razonSocial || 'Sin Razón Social'}
+                      </h3>
+                      <span className="text-[11px] font-mono font-semibold text-[var(--color-text-muted)] bg-[var(--color-background)] border border-[var(--color-border)] px-2 py-0.5 rounded">
+                        CUIT: {s.cuit}
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] text-[10px] font-bold uppercase">
+                        {s.anexo === 'anexo2_911' ? 'Construcción Dec. 911' : s.anexo === 'anexo3_617' ? 'Agro Dec. 617' : 'Industria Dec. 351'}
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text-muted)] text-[10px] font-semibold">
+                        ART: {s.artNombre}
+                      </span>
+                      {validity.status === 'expired' && (
+                        <span className="px-2 py-0.5 rounded bg-[#DC2626] text-white text-[10px] font-bold uppercase">
+                          DDJJ Vencida
                         </span>
-                      </div>
-                      <div className="text-center">
-                        <span className="text-[10px] uppercase font-bold text-slate-500 block">Plan Adecuación</span>
-                        <span className="text-base font-black text-slate-900 dark:text-white">
-                          {m.noCumpleCount} ítems
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 self-end lg:self-center flex-wrap">
-                      {needsCapa && (
-                        <button
-                          type="button"
-                          onClick={() => handleCreateCapa(s)}
-                          title="Generar Acción Correctiva (CAPA) desde Plan de Regularización RGRL"
-                          className="px-2.5 py-2 rounded-lg bg-rose-500/15 hover:bg-rose-600 text-rose-600 dark:text-rose-400 hover:text-white border border-rose-500/30 font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer"
-                        >
-                          <ShieldAlert size={15} />
-                          <span>CAPA</span>
-                        </button>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => setSelectedSurvey(s)}
-                        title="Ver Planilla Oficial PDF"
-                        className="p-2 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-blue-50 hover:text-blue-600 transition-colors cursor-pointer"
-                      >
-                        <Eye size={17} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleExportExcelArt(s)}
-                        title="Descargar Planilla Oficial Excel SRT / ART (.xlsx)"
-                        className="p-2 rounded-lg bg-slate-100 dark:bg-slate-700 text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700 transition-colors cursor-pointer"
-                      >
-                        <Download size={17} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => navigate('/rgrl/new', { state: { editData: s } })}
-                        title="Editar RGRL"
-                        className="p-2 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-amber-50 hover:text-amber-600 transition-colors cursor-pointer"
-                      >
-                        <Edit3 size={17} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDuplicate(s)}
-                        title="Duplicar como Borrador"
-                        className="p-2 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-indigo-50 hover:text-indigo-600 transition-colors cursor-pointer"
-                      >
-                        <Copy size={17} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setShareItem({ title: `RGRL Res. SRT 463/09 - ${s.razonSocial}`, text: `Cumplimiento: ${m.porcentajeCumplimiento}%. ART: ${s.artNombre}. Desvíos: ${m.noCumpleCount}` })}
-                        title="Compartir"
-                        className="p-2 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-emerald-50 hover:text-emerald-600 transition-colors cursor-pointer"
-                      >
-                        <Share2 size={17} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDeleteConfirm({ isOpen: true, id: s.id })}
-                        title="Eliminar"
-                        className="p-2 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-red-50 hover:text-red-600 transition-colors cursor-pointer"
-                      >
-                        <Trash2 size={17} />
-                      </button>
+                      {validity.status === 'expiring' && (
+                        <span className="px-2 py-0.5 rounded bg-[#F59E0B] text-[#0B0D10] text-[10px] font-bold uppercase">
+                          Vence en {validity.daysRemaining}d
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--color-text-muted)]">
+                      <span>{s.direccion}</span>
+                      <span className="font-mono">{s.cantidadTrabajadores} trabajadores</span>
+                      <span className="font-mono">Relevado: {formatRgrlLocalDate(s.fechaRelevamiento)}</span>
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+
+                  {/* Porcentaje y Desvíos */}
+                  <div className="flex items-center gap-4 py-2 lg:py-0 border-y lg:border-y-0 lg:border-x border-[var(--color-border)] px-0 lg:px-4 shrink-0">
+                    <div className="text-center">
+                      <span className="text-[10px] uppercase font-semibold text-[var(--color-text-muted)] block">Cumplimiento</span>
+                      <span className={`text-lg font-bold font-mono ${
+                        isOptimo ? 'text-[#16A34A]' : isCritico ? 'text-[#DC2626]' : 'text-[#D97706]'
+                      }`}>
+                        {m.porcentajeCumplimiento}%
+                      </span>
+                    </div>
+                    <div className="text-center">
+                      <span className="text-[10px] uppercase font-semibold text-[var(--color-text-muted)] block">Adecuación</span>
+                      <span className="text-sm font-bold font-mono text-[var(--color-text)]">
+                        {m.noCumpleCount} ítems
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Acciones */}
+                  <div className="flex items-center gap-1.5 self-end lg:self-center shrink-0">
+                    {needsCapa && (
+                      <button
+                        type="button"
+                        onClick={() => handleCreateCapa(s)}
+                        title="Generar Acción Correctiva (CAPA) desde Plan de Regularización RGRL"
+                        className="px-2.5 py-1.5 rounded-md bg-[#DC2626]/10 hover:bg-[#DC2626]/20 text-[#DC2626] border border-[#DC2626]/30 font-bold text-xs inline-flex items-center gap-1 transition-colors"
+                      >
+                        <ShieldAlert size={13} />
+                        <span>CAPA</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setSelectedSurvey(s)}
+                      title="Ver Planilla Oficial PDF"
+                      className="px-2.5 py-1.5 rounded-md bg-[var(--color-background)] hover:border-[#F59E0B] text-[var(--color-text)] border border-[var(--color-border)] font-semibold text-xs inline-flex items-center gap-1.5 transition-colors"
+                    >
+                      <Eye size={14} className="text-[#F59E0B]" />
+                      <span>PDF</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleExportExcelArt(s)}
+                      title="Descargar Planilla Oficial Excel SRT / ART (.xlsx)"
+                      className="px-2.5 py-1.5 rounded-md bg-[var(--color-background)] hover:border-[var(--color-text-muted)] text-[var(--color-text)] border border-[var(--color-border)] font-semibold text-xs inline-flex items-center gap-1.5 transition-colors"
+                    >
+                      <Download size={14} className="text-[#16A34A]" />
+                      <span>Excel</span>
+                    </button>
+
+                    <TableActions
+                      actions={[
+                        {
+                          id: 'edit',
+                          label: 'Editar relevamiento',
+                          icon: <Edit3 size={14} />,
+                          onClick: () => navigate('/rgrl/new', { state: { editData: s } }),
+                        },
+                        {
+                          id: 'duplicate',
+                          label: 'Duplicar como borrador',
+                          icon: <Copy size={14} />,
+                          onClick: () => handleDuplicate(s),
+                        },
+                        {
+                          id: 'share',
+                          label: 'Compartir resumen',
+                          icon: <Share2 size={14} />,
+                          onClick: () => setShareItem({ title: `RGRL Res. SRT 463/09 - ${s.razonSocial}`, text: `Cumplimiento: ${m.porcentajeCumplimiento}%. ART: ${s.artNombre}. Desvíos: ${m.noCumpleCount}` }),
+                        },
+                        {
+                          id: 'delete',
+                          label: 'Eliminar relevamiento',
+                          icon: <Trash2 size={14} />,
+                          onClick: () => setDeleteConfirm({ isOpen: true, id: s.id }),
+                          danger: true,
+                        },
+                      ]}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
 
         {/* Modal Vista Previa PDF */}
         {selectedSurvey && (
-          <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4 overflow-y-auto">
-            <div className="bg-slate-100 dark:bg-slate-900 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl border border-slate-300 dark:border-slate-700">
-              <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-800 rounded-t-2xl">
-                <div>
-                  <h3 className="font-bold text-slate-900 dark:text-white text-base">
+          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+            <div className="bg-[#11151B] rounded-xl w-full max-w-[960px] h-[92vh] flex flex-col shadow-2xl border border-[#262C36] overflow-hidden">
+              <div className="px-4 sm:px-6 py-3.5 border-b border-[#262C36] flex items-center justify-between gap-3 bg-[#0B0D10]">
+                <div className="min-w-0">
+                  <h3 className="font-bold text-white text-sm truncate">
                     Planilla Oficial RGRL · Res. S.R.T. N° 463/09
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-[11px] text-slate-400 font-mono truncate">
                     {selectedSurvey.razonSocial} · ART: {selectedSurvey.artNombre}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={() =>
@@ -620,21 +551,21 @@ export default function RGRLManager(): React.ReactElement | null {
                         `RGRL_SRT463_${selectedSurvey.razonSocial || 'DDJJ'}`
                       )
                     }
-                    className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="px-3.5 py-2 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold flex items-center gap-1.5 transition-colors"
                   >
-                    <Printer size={15} /> Imprimir / Guardar PDF
+                    <Printer size={14} /> Imprimir / Guardar PDF
                   </button>
                   <button
                     type="button"
                     onClick={() => setSelectedSurvey(null)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors cursor-pointer"
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#262C36] transition-colors"
                   >
-                    <X size={20} />
+                    <X size={18} />
                   </button>
                 </div>
               </div>
 
-              <div className="p-6 overflow-y-auto flex-1 flex justify-center bg-slate-200/80 dark:bg-slate-950">
+              <div className="p-3 sm:p-6 overflow-y-auto flex-1 flex justify-center items-start bg-[#0B0D10]">
                 <RGRLPdf data={selectedSurvey} />
               </div>
             </div>

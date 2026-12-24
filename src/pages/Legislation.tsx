@@ -10,7 +10,7 @@ import { apiFetch } from '../services/apiClient';
 import { legislationData, countryList, regionalData, municipalData } from '../data/legislationData';
 import toast from 'react-hot-toast';
 import { auth } from '../firebase';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
 import ReportContentRenderer from '../components/reports/ReportContentRenderer';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useSync } from '../contexts/SyncContext';
@@ -213,354 +213,441 @@ export default function Legislation(): React.ReactElement | null {
     }
   };
 
+  const notesCount = useMemo(
+    () => docs.filter((d: any) => Boolean(notes[d.id]?.trim())).length,
+    [docs, notes]
+  );
+  const appModuleCount = useMemo(
+    () => docs.filter((d: any) => Boolean(NORM_APP_ROUTES[d.id])).length,
+    [docs]
+  );
+
   return (
-    <div className="container pb-[3rem]">
-            <PremiumHeader
-        title="Legislación"
-        subtitle="Biblioteca Legal y Normativa"
-        icon={<Gavel size={32} color="#ffffff" />}
-        logoSrc="/logos/legislacion.png"
-        color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)" />
-      
+    <div className="container max-w-7xl mx-auto px-4 sm:px-6 pb-20">
+      <ModuleHeader
+        breadcrumbs={[
+          { label: 'Inicio', to: '/' },
+          { label: 'Legislación' }
+        ]}
+        title="Legislación y Normativa H&S"
+        subtitle={`Biblioteca legal ${countryInfo.shortName || countryInfo.name} · Leyes, Decretos, Resoluciones SRT y enlaces directos a módulos`}
+        action={
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={handleExportCSV}
+              style={{ boxShadow: 'none', margin: 0 }}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[#F59E0B] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors"
+            >
+              <Download size={14} /> CSV
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/legal-matrix')}
+              style={{ boxShadow: 'none', margin: 0 }}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none text-xs font-bold cursor-pointer transition-colors whitespace-nowrap"
+            >
+              <Gavel size={14} /> Matriz Legal ISO 45001
+            </button>
+          </div>
+        }
+      />
 
-            <div className="flex justify-between items-center gap-[1rem] mb-[1.5rem] mt-[1.5rem] flex-wrap">
-                <div className="flex items-center gap-[0.5rem] bg-[var(--color-surface)] p-[0.5rem_1rem] rounded-[10px] border border-slate-200 dark:border-slate-700">
-                    <span className="text-[0.85rem] font-[700] text-[var(--color-text-muted)]">País:</span>
-                    <select
-            value={userCountry}
-            onChange={(e) => {
-              const nextCountry = e.target.value;
-              setUserCountry(nextCountry);
-              setSelectedFramework(nextCountry);
-              setSelectedLevel('all');
-              setSelectedRegion('');
-              setSelectedMunicipality('');
-            }} className="bg-transparent border-none p-0 text-[0.85rem] text-[var(--color-primary)] font-[700] cursor-pointer outline-none dark:bg-slate-800">
-                        {countryList.map((c) =>
-            <option key={c.code} value={c.code}>{c.flag} {c.name}</option>
-            )}
-                    </select>
-                </div>
-
-                <div className="flex items-center gap-2 flex-wrap">
-                    <button
-                      type="button"
-                      onClick={() => navigate('/legal-matrix')}
-                      className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white border-none text-xs font-extrabold cursor-pointer shadow-sm transition-colors"
-                    >
-                      <Gavel size={14} /> Matriz Legal ISO 45001
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleExportCSV}
-                      className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white border-none text-xs font-extrabold cursor-pointer shadow-sm transition-colors"
-                    >
-                      <Download size={14} /> Excel / CSV
-                    </button>
-                </div>
-            </div>
-
-            {/* Selectores de Nivel y Región */}
-            <div className="card p-[1.2rem] mb-[1.5rem]">
-                <div className="flex gap-[0.5rem] mb-[0.85rem] overflow-x-auto pb-[0.35rem]">
-                    {[
-          { id: 'all', label: 'Todo' },
-          { id: 'national', label: 'Nacional' },
-          { id: 'regional', label: countryInfo.regionsLabel },
-          { id: 'municipal', label: 'Municipal' }].
-          map((level) =>
+      {/* 4 Tarjetas KPI uniformes */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-2 mb-5">
+        {[
+          {
+            label: 'Catálogo Vigente',
+            value: docs.length,
+            sub: `${countryInfo.flag} ${countryInfo.shortName || countryInfo.name}`,
+            dot: '#64748b',
+            active: !onlyFavorites && !onlyWithNotes && !onlyWithAppModule,
+            onClick: () => { setOnlyFavorites(false); setOnlyWithNotes(false); setOnlyWithAppModule(false); }
+          },
+          {
+            label: 'Favoritas',
+            value: favorites.length,
+            sub: 'Marcadas para consulta',
+            dot: '#f59e0b',
+            active: onlyFavorites,
+            onClick: () => setOnlyFavorites((v) => !v)
+          },
+          {
+            label: 'Con Notas',
+            value: notesCount,
+            sub: 'Anotaciones en planta',
+            dot: '#16a34a',
+            active: onlyWithNotes,
+            onClick: () => setOnlyWithNotes((v) => !v)
+          },
+          {
+            label: 'Con Módulo en App',
+            value: appModuleCount,
+            sub: 'Acceso directo a herramienta',
+            dot: '#d97706',
+            active: onlyWithAppModule,
+            onClick: () => setOnlyWithAppModule((v) => !v)
+          }
+        ].map((kpi) => (
           <button
-            key={level.id}
-            onClick={() => {
-              setSelectedLevel(level.id);
-              if (level.id === 'national' || level.id === 'all') {
+            key={kpi.label}
+            type="button"
+            onClick={kpi.onClick}
+            style={{
+              boxShadow: 'none',
+              margin: 0,
+              borderColor: kpi.active ? '#F59E0B' : 'var(--color-border)'
+            }}
+            className="text-left p-4 rounded-lg border bg-[var(--color-surface)] hover:border-[#F59E0B] transition-colors cursor-pointer"
+          >
+            <div className="flex items-center gap-2 mb-1.5">
+              <span className="inline-block w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: kpi.dot }} />
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] truncate">
+                {kpi.label}
+              </span>
+            </div>
+            <div className="font-mono text-2xl font-bold text-[var(--color-text)]">{kpi.value}</div>
+            <div className="text-xs text-[var(--color-text-muted)] mt-1 truncate">{kpi.sub}</div>
+          </button>
+        ))}
+      </div>
+
+      {/* Panel de Filtros y País */}
+      <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-4 mb-4 space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {/* Niveles */}
+          <div className="flex gap-1.5 overflow-x-auto">
+            {[
+              { id: 'all', label: 'Todo' },
+              { id: 'national', label: 'Nacional' },
+              { id: 'regional', label: countryInfo.regionsLabel },
+              { id: 'municipal', label: 'Municipal' }
+            ].map((level) => {
+              const active = selectedLevel === level.id;
+              return (
+                <button
+                  key={level.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedLevel(level.id);
+                    if (level.id === 'national' || level.id === 'all') {
+                      setSelectedRegion('');
+                      setSelectedMunicipality('');
+                    }
+                  }}
+                  style={{
+                    boxShadow: 'none',
+                    margin: 0,
+                    backgroundColor: active ? '#F59E0B' : 'var(--color-background)',
+                    color: active ? '#0B0D10' : 'var(--color-text-muted)',
+                    borderColor: active ? '#F59E0B' : 'var(--color-border)'
+                  }}
+                  className="px-3.5 py-1.5 rounded-md border text-xs font-bold cursor-pointer whitespace-nowrap transition-colors"
+                >
+                  {level.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Selector de País */}
+          <div className="flex items-center gap-2 bg-[var(--color-background)] px-3 py-1.5 rounded-md border border-[var(--color-border)]">
+            <span className="font-mono text-[11px] font-bold uppercase text-[var(--color-text-muted)]">País:</span>
+            <select
+              value={userCountry}
+              onChange={(e) => {
+                const nextCountry = e.target.value;
+                setUserCountry(nextCountry);
+                setSelectedFramework(nextCountry);
+                setSelectedLevel('all');
                 setSelectedRegion('');
                 setSelectedMunicipality('');
-              }
-            }}
-            style={{
-              background: selectedLevel === level.id ? 'var(--color-primary)' : 'var(--color-background)',
-              color: selectedLevel === level.id ? '#ffffff' : 'var(--color-text-muted)',
-              boxShadow: selectedLevel === level.id ? '0 4px 10px rgba(59, 130, 246, 0.3)' : 'none'
-            }} className="p-[0.5rem_1rem] rounded-[50px] border-none text-[0.8rem] font-[700] cursor-pointer whitespace-nowrap transition-all">
-                            {level.label}
-                        </button>
-          )}
-                </div>
+              }}
+              style={{ marginBottom: 0 }}
+              className="bg-transparent border-none p-0 text-xs text-[var(--color-text)] font-bold cursor-pointer outline-none"
+            >
+              {countryList.map((c) => (
+                <option key={c.code} value={c.code}>{c.flag} {c.name}</option>
+              ))}
+            </select>
+          </div>
+        </div>
 
-                {/* Filtros rápidos: Favoritos, Con Notas, Con Módulo en App */}
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-700/70">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setOnlyFavorites((v) => !v)}
-                          className={`px-3 py-1 rounded-full text-xs font-bold border transition-all cursor-pointer flex items-center gap-1.5 ${
-                            onlyFavorites
-                              ? 'bg-amber-500 text-slate-950 border-amber-600'
-                              : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
-                          }`}
-                        >
-                          <Star size={12} fill={onlyFavorites ? 'currentColor' : 'none'} /> Favoritos ({favorites.length})
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setOnlyWithNotes((v) => !v)}
-                          className={`px-3 py-1 rounded-full text-xs font-bold border transition-all cursor-pointer flex items-center gap-1.5 ${
-                            onlyWithNotes
-                              ? 'bg-blue-600 text-white border-blue-700'
-                              : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
-                          }`}
-                        >
-                          <MessageSquare size={12} /> Con Notas
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setOnlyWithAppModule((v) => !v)}
-                          className={`px-3 py-1 rounded-full text-xs font-bold border transition-all cursor-pointer flex items-center gap-1.5 ${
-                            onlyWithAppModule
-                              ? 'bg-emerald-600 text-white border-emerald-700'
-                              : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
-                          }`}
-                        >
-                          <ArrowRight size={12} /> Con Módulo en App
-                        </button>
-                    </div>
-                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                      {sortedDocs.length} {sortedDocs.length === 1 ? 'normativa' : 'normativas'}
-                    </span>
-                </div>
+        {/* Filtros rápidos + Buscador */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-[var(--color-border)]">
+          <div className="relative flex-1 min-w-[240px]">
+            <Search
+              size={15}
+              className="text-[var(--color-text-muted)] pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+            />
+            <input
+              type="text"
+              placeholder="Buscar ley, decreto, provincia o palabra clave (sin tildes)..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              style={{ width: '100%', height: '38px', paddingLeft: '2.25rem', paddingRight: searchTerm ? '2.25rem' : '0.75rem', marginBottom: 0 }}
+              className="rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-xs font-medium outline-none focus:border-[#F59E0B] transition-colors"
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => setSearchTerm('')}
+                title="Limpiar búsqueda"
+                style={{ boxShadow: 'none', margin: 0 }}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded text-[var(--color-text-muted)] hover:text-[var(--color-text)] bg-transparent border-none cursor-pointer"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
 
-                {(selectedLevel === 'regional' || selectedLevel === 'municipal') &&
-        <div className="flex flex-col sm:flex-row gap-[1rem] mt-3">
-                        <div className="flex-[1]">
-                            <label className="text-[0.65rem] font-[900] text-[var(--color-text-muted)] uppercase mb-[0.3rem] block">
-                                Seleccionar {countryInfo.regionsLabel}
-                            </label>
-                            <select
-              value={selectedRegion}
-              onChange={(e) => {
-                setSelectedRegion(e.target.value);
-                setSelectedMunicipality('');
-              }} className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-semibold">
-                                <option value="">Todas las {countryInfo.regionsLabel}</option>
-                                {regions.map((r) =>
-              <option key={r} value={r}>{r}</option>
-              )}
-                            </select>
-                        </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {[
+              { active: onlyFavorites, toggle: () => setOnlyFavorites((v) => !v), icon: <Star size={12} fill={onlyFavorites ? 'currentColor' : 'none'} />, label: `Favoritos (${favorites.length})` },
+              { active: onlyWithNotes, toggle: () => setOnlyWithNotes((v) => !v), icon: <MessageSquare size={12} />, label: 'Con Notas' },
+              { active: onlyWithAppModule, toggle: () => setOnlyWithAppModule((v) => !v), icon: <ArrowRight size={12} />, label: 'Con Módulo' }
+            ].map((pill) => (
+              <button
+                key={pill.label}
+                type="button"
+                onClick={pill.toggle}
+                style={{
+                  boxShadow: 'none',
+                  margin: 0,
+                  height: '36px',
+                  backgroundColor: pill.active ? '#F59E0B' : 'var(--color-background)',
+                  color: pill.active ? '#0B0D10' : 'var(--color-text-muted)',
+                  borderColor: pill.active ? '#F59E0B' : 'var(--color-border)'
+                }}
+                className="px-3 rounded-md text-xs font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1.5"
+              >
+                {pill.icon} {pill.label}
+              </button>
+            ))}
+            <span className="font-mono text-[11px] font-bold text-[var(--color-text-muted)] pl-1">
+              {sortedDocs.length} {sortedDocs.length === 1 ? 'norma' : 'normas'}
+            </span>
+          </div>
+        </div>
 
-                        {selectedLevel === 'municipal' && selectedRegion && (municipalData as Record<string, any>)[userCountry]?.[selectedRegion] &&
-          <div className="flex-[1]">
-                                <label className="text-[0.65rem] font-[900] text-[var(--color-text-muted)] uppercase mb-[0.3rem] block">
-                                    Municipio
-                                </label>
-                                <select
-              value={selectedMunicipality}
-              onChange={(e) => setSelectedMunicipality(e.target.value)} className="w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-semibold">
-                                    <option value="">Todos los Municipios</option>
-                                    {((municipalData as Record<string, any>)[userCountry][selectedRegion] || []).map((m: string) =>
-              <option key={m} value={m}>{m}</option>
-              )}
-                                </select>
-                            </div>
-            }
-                    </div>
-        }
+        {(selectedLevel === 'regional' || selectedLevel === 'municipal') && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-[var(--color-border)]">
+            <div>
+              <label className="font-mono text-[10px] font-bold text-[var(--color-text-muted)] uppercase mb-1 block">
+                Seleccionar {countryInfo.regionsLabel}
+              </label>
+              <select
+                value={selectedRegion}
+                onChange={(e) => {
+                  setSelectedRegion(e.target.value);
+                  setSelectedMunicipality('');
+                }}
+                style={{ marginBottom: 0, height: '38px' }}
+                className="w-full px-3 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-xs font-semibold outline-none focus:border-[#F59E0B]"
+              >
+                <option value="">Todas las {countryInfo.regionsLabel}</option>
+                {regions.map((r) => (
+                  <option key={r} value={r}>{r}</option>
+                ))}
+              </select>
             </div>
 
-            <div className="relative mb-[2rem] h-[50px]">
-                <Search 
-                  size={20} 
-                  className="text-slate-400 pointer-events-none z-10" 
-                  style={{ 
-                    position: 'absolute', 
-                    left: '1.2rem', 
-                    top: 0, 
-                    bottom: 0, 
-                    marginTop: 'auto', 
-                    marginBottom: 'auto', 
-                    display: 'block' 
-                  }} 
-                />
-                <input
-                  type="text"
-                  placeholder="Buscar ley, decreto, provincia o palabra clave (sin necesidad de tildes)..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)} 
-                  style={{ width: '100%', height: '50px', paddingLeft: '3.5rem', paddingRight: searchTerm ? '2.75rem' : '1rem', boxSizing: 'border-box', outline: 'none' }}
-                  className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-sm font-medium focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all shadow-sm" 
-                />
-                {searchTerm && (
+            {selectedLevel === 'municipal' && selectedRegion && (municipalData as Record<string, any>)[userCountry]?.[selectedRegion] && (
+              <div>
+                <label className="font-mono text-[10px] font-bold text-[var(--color-text-muted)] uppercase mb-1 block">
+                  Municipio
+                </label>
+                <select
+                  value={selectedMunicipality}
+                  onChange={(e) => setSelectedMunicipality(e.target.value)}
+                  style={{ marginBottom: 0, height: '38px' }}
+                  className="w-full px-3 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-xs font-semibold outline-none focus:border-[#F59E0B]"
+                >
+                  <option value="">Todos los Municipios</option>
+                  {((municipalData as Record<string, any>)[userCountry][selectedRegion] || []).map((m: string) => (
+                    <option key={m} value={m}>{m}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Listado de Normativas */}
+      <div className="flex flex-col gap-3">
+        {sortedDocs.map((doc) => {
+          const isFav = favorites.includes(doc.id);
+          const hasNote = Boolean(notes[doc.id]);
+          const appRoute = NORM_APP_ROUTES[doc.id];
+          return (
+            <div
+              key={doc.id}
+              style={{ borderLeft: `3px solid ${isFav ? '#F59E0B' : 'var(--color-border)'}` }}
+              className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-4 transition-colors hover:border-[#F59E0B]"
+            >
+              <div className="flex justify-between items-start gap-3 mb-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap mb-1">
+                    <span className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[var(--color-background)] text-[var(--color-text-muted)] border border-[var(--color-border)]">
+                      {doc.category}
+                    </span>
+                    {doc.level && (
+                      <span className="font-mono text-[10px] font-semibold uppercase text-[var(--color-text-muted)]">
+                        {doc.level === 'national' ? 'Nacional' : doc.region || doc.level}
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="m-0 text-sm sm:text-base font-bold text-[var(--color-text)] flex items-center gap-2">
+                    <span>{doc.title}</span>
+                  </h3>
+                  <p className="m-0 mt-0.5 text-xs font-semibold text-[#F59E0B]">{doc.subtitle}</p>
+                </div>
+
+                <div className="flex gap-1.5 shrink-0">
                   <button
                     type="button"
-                    onClick={() => setSearchTerm('')}
-                    title="Limpiar búsqueda"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-white bg-transparent border-none cursor-pointer"
+                    onClick={() => toggleFavorite(doc.id)}
+                    title={isFav ? 'Quitar de favoritos' : 'Añadir a favoritos'}
+                    style={{
+                      boxShadow: 'none',
+                      margin: 0,
+                      backgroundColor: isFav ? 'rgba(245, 158, 11, 0.14)' : 'var(--color-background)',
+                      borderColor: isFav ? '#F59E0B' : 'var(--color-border)'
+                    }}
+                    className="p-2 rounded-md border cursor-pointer transition-colors"
                   >
-                    <X size={16} />
+                    <Star size={15} color={isFav ? '#F59E0B' : 'var(--color-text-muted)'} fill={isFav ? '#F59E0B' : 'none'} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setExpandedNote(expandedNote === doc.id ? null : doc.id)}
+                    title="Notas privadas"
+                    style={{
+                      boxShadow: 'none',
+                      margin: 0,
+                      backgroundColor: hasNote ? 'rgba(22, 163, 74, 0.12)' : 'var(--color-background)',
+                      borderColor: hasNote ? '#16A34A' : 'var(--color-border)'
+                    }}
+                    className="p-2 rounded-md border cursor-pointer transition-colors relative"
+                  >
+                    <MessageSquare size={15} color={hasNote ? '#16A34A' : 'var(--color-text-muted)'} />
+                    {hasNote && <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-[#16A34A] rounded-full" />}
+                  </button>
+                </div>
+              </div>
+
+              <p className="m-0 mb-3 text-xs text-[var(--color-text-muted)] leading-relaxed">
+                {doc.description}
+              </p>
+
+              {/* Notas Privadas */}
+              {expandedNote === doc.id && (
+                <div className="mb-3 p-3.5 bg-[var(--color-background)] rounded-md border border-[var(--color-border)] animate-fade-in">
+                  <div className="flex items-center gap-1.5 mb-2 font-mono text-[11px] font-bold uppercase text-[var(--color-text-muted)]">
+                    <MessageSquare size={13} className="text-[#F59E0B]" /> Anotaciones Privadas
+                  </div>
+                  <textarea
+                    value={notes[doc.id] || ''}
+                    onChange={(e) => handleNoteChange(doc.id, e.target.value)}
+                    placeholder="Observaciones, aplicación en planta, artículos clave..."
+                    className="w-full min-h-[75px] p-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] text-xs outline-none focus:border-[#F59E0B] resize-y"
+                  />
+                  <div className="font-mono text-[10px] text-[var(--color-text-muted)] mt-1 text-right">
+                    Guardado automático en tu cuenta
+                  </div>
+                </div>
+              )}
+
+              {/* Acciones */}
+              <div className="flex gap-2 flex-wrap">
+                <a
+                  href={doc.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] hover:border-[#F59E0B] text-[var(--color-text)] no-underline text-xs font-semibold transition-colors"
+                >
+                  <ExternalLink size={13} className="text-[#F59E0B]" /> Ver Texto Oficial
+                </a>
+                {appRoute && (
+                  <button
+                    type="button"
+                    onClick={() => navigate(appRoute.route)}
+                    style={{ boxShadow: 'none', margin: 0 }}
+                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none text-xs font-bold cursor-pointer transition-colors"
+                  >
+                    <span>{appRoute.label}</span>
+                    <ArrowRight size={13} />
                   </button>
                 )}
-            </div>
+                <button
+                  type="button"
+                  onClick={() => handleSimplify(doc.id, doc.title, doc.subtitle)}
+                  disabled={loadingDocs.has(doc.id)}
+                  style={{ boxShadow: 'none', margin: 0, cursor: loadingDocs.has(doc.id) ? 'wait' : 'pointer' }}
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] hover:border-[#F59E0B] text-[var(--color-text)] text-xs font-semibold transition-colors disabled:opacity-60"
+                >
+                  {loadingDocs.has(doc.id) ? <Loader2 size={13} className="animate-spin text-[#F59E0B]" /> : <Sparkles size={13} className="text-[#F59E0B]" />}
+                  {loadingDocs.has(doc.id) ? 'Resumiendo...' : 'Simplificar con IA'}
+                </button>
+              </div>
 
-            <div className="flex flex-col gap-4">
-                {sortedDocs.map((doc) => (
-                    <div key={doc.id} className="card p-[1.2rem]">
-                        <div className="flex justify-between items-start mb-[0.8rem]">
-                            <div>
-                                <span style={{
-                                    background: doc.category === 'Leyes' ? 'rgba(59, 130, 246, 0.1)' : 'rgba(16, 185, 129, 0.1)',
-                                    color: doc.category === 'Leyes' ? 'var(--color-primary)' : '#10b981'
-                                }} className="text-[0.7rem] font-[800] uppercase p-[0.2rem_0.6rem] rounded-[50px] mb-[0.5rem] inline-block">
-                                    {doc.category}
-                                </span>
-                                <div className="flex items-center gap-[0.8rem]">
-                                    <h3 className="m-[0] text-[1.1rem] font-[800]">{doc.title}</h3>
-                                    {favorites.includes(doc.id) && <Star size={16} fill="#facc15" color="#facc15" className="filter-[drop-shadow(0_0_8px_rgba(250,_204,_21,_0.4))]" />}
-                                </div>
-                                <p className="m-[0.2rem_0_0] text-[0.9rem] text-[var(--color-primary)] font-[600]">{doc.subtitle}</p>
-                            </div>
-                            <div className="flex gap-[0.5rem]">
-                                <button
-                onClick={() => toggleFavorite(doc.id)}
-                title={favorites.includes(doc.id) ? "Quitar de favoritos" : "Añadir a favoritos"}
-                style={{
-                  background: favorites.includes(doc.id) ? 'rgba(250, 204, 21, 0.1)' : 'var(--color-background)',
-                  border: `1px solid ${favorites.includes(doc.id) ? 'rgba(250, 204, 21, 0.3)' : 'transparent'}`
-
-
-                }} className="p-[0.6rem] rounded-[10px] cursor-pointer transition-[all_0.2s]">
-                
-                                    <Star size={20} color={favorites.includes(doc.id) ? "#facc15" : "var(--color-text-muted)"} fill={favorites.includes(doc.id) ? "#facc15" : "none"} />
-                                </button>
-                                <button
-                onClick={() => setExpandedNote(expandedNote === doc.id ? null : doc.id)}
-                title="Notas privadas"
-                style={{
-                  background: notes[doc.id] ? 'rgba(59, 130, 246, 0.1)' : 'var(--color-background)',
-                  border: `1px solid ${notes[doc.id] ? 'rgba(59, 130, 246, 0.3)' : 'transparent'}`
-
-
-
-                }} className="p-[0.6rem] rounded-[10px] cursor-pointer transition-[all_0.2s] relative">
-                
-                                    <MessageSquare size={20} color={notes[doc.id] ? "var(--color-primary)" : "var(--color-text-muted)"} />
-                                    {notes[doc.id] && <div style={{ top: -2, right: -2 }} className="absolute w-2.5 h-2.5 bg-[#ef4444] rounded-full" />}
-                                </button>
-                            </div>
-                        </div>
-
-                        <p className="m-[0_0_1.2rem_0] text-[0.85rem] text-[var(--color-text-muted)] leading-tight">
-                            {doc.description}
-                        </p>
-
-                        {/* Notas Section */}
-                        {expandedNote === doc.id &&
-          <div className="mb-[1.2rem] p-[1rem] bg-[var(--color-background)] rounded-[12px] border-[1px_solid_var(--color-border)] animation-[fadeIn_0.2s_ease-out]">
-
-
-
-
-
-
-            
-                                <div className="flex items-center gap-[0.5rem] mb-[0.8rem] text-[var(--color-text-muted)]">
-                                    <MessageSquare size={16} />
-                                    <span className="text-[0.8rem] font-[700]">Anotaciones Privadas</span>
-                                </div>
-                                <textarea
-              value={notes[doc.id] || ''}
-              onChange={(e) => handleNoteChange(doc.id, e.target.value)}
-              placeholder="Escribe aquí observaciones, aplicación en planta, modificaciones recientes..." className="w-[100%] min-h-[80px] p-[0.8rem] rounded-[8px] border-[1px_solid_var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] text-[0.9rem] resize-[vertical]" />
-
-
-
-
-
-
-
-
-
-
-
-            
-                                <div className="text-[0.7rem] text-[var(--color-text-muted)] mt-[0.5rem] text-right">
-                                    Se guarda automáticamente en tu dispositivo
-                                </div>
-                            </div>
-          }
-
-                        <div className="flex gap-2.5 flex-wrap">
-                            <a
-                              href={doc.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="flex-1 min-w-[130px] no-underline flex items-center justify-center gap-2 p-2.5 bg-[var(--color-primary)] text-white rounded-lg text-[0.82rem] font-bold"
-                            >
-                              <ExternalLink size={15} /> Ver Online
-                            </a>
-                            {NORM_APP_ROUTES[doc.id] && (
-                              <button
-                                type="button"
-                                onClick={() => navigate(NORM_APP_ROUTES[doc.id].route)}
-                                className="flex-1 min-w-[150px] flex items-center justify-center gap-1.5 p-2.5 bg-emerald-600 hover:bg-emerald-500 text-white border-none rounded-lg text-[0.82rem] font-bold cursor-pointer transition-colors"
-                              >
-                                <span>{NORM_APP_ROUTES[doc.id].label}</span>
-                                <ArrowRight size={15} />
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => handleSimplify(doc.id, doc.title, doc.subtitle)}
-                              disabled={loadingDocs.has(doc.id)}
-                              style={{ cursor: loadingDocs.has(doc.id) ? 'wait' : 'pointer' }}
-                              className="flex-1 min-w-[140px] flex items-center justify-center gap-2 p-2.5 bg-[linear-gradient(135deg,_#a855f7,_#ec4899)] text-white border-none rounded-lg text-[0.82rem] font-bold"
-                            >
-                              {loadingDocs.has(doc.id) ? <Loader2 size={15} className="animate-spin" /> : null}
-                              {loadingDocs.has(doc.id) ? 'RESUMIENDO...' : 'SIMPLIFICAR CON IA'}
-                            </button>
-                        </div>
-
-                        {summaries[doc.id] &&
-          <div className="mt-[1.2rem] p-[1rem] bg-[rgba(168,_85,_247,_0.06)] border border-purple-500/25 rounded-[12px]">
-                                <div className="flex items-center justify-between gap-2 mb-[0.6rem]">
-                                    <div className="flex items-center gap-[0.5rem] text-[#a855f7]">
-                                        <Info size={16} />
-                                        <span className="text-[0.75rem] font-[800] uppercase">Resumen Simplificado</span>
-                                    </div>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleCopySummary(doc.id, summaries[doc.id])}
-                                      className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-purple-600/15 hover:bg-purple-600/25 text-purple-600 dark:text-purple-300 border-none cursor-pointer transition-colors"
-                                    >
-                                      {copiedId === doc.id ? <Check size={13} /> : <Copy size={13} />}
-                                      {copiedId === doc.id ? 'Copiado' : 'Copiar'}
-                                    </button>
-                                </div>
-                                <div className="text-[0.85rem] text-[var(--color-text)] leading-relaxed">
-                                    <ReportContentRenderer content={summaries[doc.id]} />
-                                </div>
-                            </div>
-          }
+              {summaries[doc.id] && (
+                <div className="mt-3 p-3.5 bg-[var(--color-background)] border border-[var(--color-border)] border-l-4 border-l-[#F59E0B] rounded-md">
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase text-[#F59E0B]">
+                      <Info size={13} /> Resumen Técnico IA
                     </div>
-        ))}
-
-                {sortedDocs.length === 0 &&
-        <div className="text-center p-[3rem] opacity-[0.7]">
-                        <Search size={48} className="mb-[1rem] mx-auto" />
-                        <p className="font-semibold">No se encontraron normativas{searchTerm ? ` para "${searchTerm}"` : ' con los filtros seleccionados'}.</p>
-                    </div>
-        }
-            </div>
-
-            <div className="card mt-[2rem] bg-[linear-gradient(135deg,_rgba(139,_92,_246,_0.1),_rgba(236,_72,_153,_0.1))] border-[1px_dashed_rgba(139,_92,_246,_0.3)]">
-                <div className="flex gap-[1rem] items-center">
-                    <BookOpen size={24} color="#8b5cf6" />
-                    <div>
-                        <h4 className="m-[0] text-[0.9rem] font-[800]">Biblioteca Completa</h4>
-                        <p className="m-[0] text-[0.75rem] text-[var(--color-text-muted)]">Accede al portal oficial de InfoLeg para más normativas.</p>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleCopySummary(doc.id, summaries[doc.id])}
+                      style={{ boxShadow: 'none', margin: 0 }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[#F59E0B] text-[var(--color-text)] text-[11px] font-semibold cursor-pointer transition-colors"
+                    >
+                      {copiedId === doc.id ? <Check size={12} className="text-[#16A34A]" /> : <Copy size={12} />}
+                      {copiedId === doc.id ? 'Copiado' : 'Copiar'}
+                    </button>
+                  </div>
+                  <div className="text-xs text-[var(--color-text)] leading-relaxed">
+                    <ReportContentRenderer content={summaries[doc.id]} />
+                  </div>
                 </div>
+              )}
             </div>
-        </div>);
+          );
+        })}
+
+        {sortedDocs.length === 0 && (
+          <div className="text-center p-12 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg">
+            <Search size={38} className="mb-3 mx-auto text-[var(--color-text-muted)] opacity-40" />
+            <p className="font-semibold text-sm text-[var(--color-text-muted)] m-0">
+              No se encontraron normativas{searchTerm ? ` para "${searchTerm}"` : ' con los filtros seleccionados'}.
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* Pie informativo InfoLeg */}
+      <div className="mt-5 p-4 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg flex items-center justify-between flex-wrap gap-3">
+        <div className="flex gap-3 items-center">
+          <div className="p-2 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-[#F59E0B]">
+            <BookOpen size={18} />
+          </div>
+          <div>
+            <h4 className="m-0 text-xs font-bold text-[var(--color-text)] uppercase font-mono">Biblioteca Legal Oficial</h4>
+            <p className="m-0 text-xs text-[var(--color-text-muted)]">Consultá textos actualizados y decretos completos en InfoLeg / SRT.</p>
+          </div>
+        </div>
+        <a
+          href="https://www.argentina.gob.ar/normativa"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] hover:border-[#F59E0B] text-[var(--color-text)] no-underline text-xs font-semibold transition-colors"
+        >
+          <ExternalLink size={13} className="text-[#F59E0B]" /> Abrir InfoLeg
+        </a>
+      </div>
+    </div>
+  );
 
 }

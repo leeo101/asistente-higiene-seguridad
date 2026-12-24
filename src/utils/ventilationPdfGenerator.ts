@@ -13,21 +13,30 @@ export function generateVentilationProtocolPdf(
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
 
-  // Encabezado institucional azul petróleo / teal de ingeniería ambiental
-  doc.setFillColor(13, 148, 136); // Teal 600
-  doc.rect(0, 0, pageWidth, 26, 'F');
-  doc.setFillColor(15, 23, 42); // Barra inferior Navy
-  doc.rect(0, 24, pageWidth, 2, 'F');
+  const formatLocalDate = (iso?: string) => {
+    if (!iso) return '-';
+    const parts = String(iso).split('T')[0].split('-');
+    return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : iso;
+  };
+  const formattedDate = formatLocalDate(study.date);
+
+  // Encabezado Industrial Técnico (#0F172A + barra #F59E0B)
+  doc.setFillColor(15, 23, 42);
+  doc.rect(0, 0, pageWidth, 25, 'F');
+  doc.setFillColor(245, 158, 11);
+  doc.rect(0, 25, pageWidth, 1.5, 'F');
 
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(13);
+  doc.setFontSize(12.5);
   doc.text('PROTOCOLO Y MEMORIA TÉCNICA DE VENTILACIÓN INDUSTRIAL', 14, 10);
   doc.setFontSize(8);
+  doc.setTextColor(245, 158, 11);
+  doc.text('CÁLCULO DE CAUDALES DE AIRE Y RENOVACIONES — DECRETO 351/79 CAP. 11 Y ANEXO III', 14, 15.5);
   doc.setFont('helvetica', 'normal');
-  doc.text('CÁLCULO DE CAUDALES DE AIRE Y RENOVACIONES — DECRETO 351/79 CAP. 11 Y ANEXO III', 14, 16);
+  doc.setTextColor(203, 213, 225);
   doc.setFontSize(7.5);
-  doc.text(`Empresa: ${companyName} | CUIT: ${companyCuit} | Sector: ${study.sectorName} | Fecha: ${study.date}`, 14, 21.5);
+  doc.text(`Empresa: ${companyName} | CUIT: ${companyCuit} | Sector: ${study.sectorName} | Fecha: ${formattedDate}`, 14, 21);
 
   // Cuadro informativo del sector e instrumental
   const startY = 30;
@@ -134,7 +143,7 @@ export function generateVentilationProtocolPdf(
       body: pointRows,
       theme: 'grid',
       headStyles: {
-        fillColor: [13, 148, 136],
+        fillColor: [15, 23, 42],
         textColor: [255, 255, 255],
         fontSize: 7,
         fontStyle: 'bold'
@@ -159,7 +168,7 @@ export function generateVentilationProtocolPdf(
       body: checkRows,
       theme: 'grid',
       headStyles: {
-        fillColor: [51, 65, 85],
+        fillColor: [15, 23, 42],
         textColor: [255, 255, 255],
         fontSize: 6.8,
         fontStyle: 'bold'
@@ -236,16 +245,21 @@ export function generateVentilationProtocolPdf(
       : null
   });
 
-  // Pie de página legal
-  doc.setFontSize(6);
-  doc.setFont('helvetica', 'italic');
-  doc.setTextColor(100, 116, 139);
-  doc.text(
-    'Protocolo de Ventilación conforme a Dec. 351/79 Cap. 11 (Arts. 64 a 70) y Anexo III. Validez ante la SRT, ART y autoridades laborales.',
-    pageWidth / 2,
-    287,
-    { align: 'center' }
-  );
+  // Pie de página legal + numeración de páginas
+  const totalPages = doc.getNumberOfPages();
+  for (let p = 1; p <= totalPages; p++) {
+    doc.setPage(p);
+    doc.setFontSize(6.5);
+    doc.setFont('helvetica', 'italic');
+    doc.setTextColor(100, 116, 139);
+    doc.text(
+      'Protocolo de Ventilación conforme a Dec. 351/79 Cap. 11 (Arts. 64 a 70) y Anexo III. Validez ante SRT, ART y autoridades laborales.',
+      14,
+      288
+    );
+    doc.setFont('helvetica', 'bold');
+    doc.text(`Pág. ${p} / ${totalPages}`, pageWidth - 14, 288, { align: 'right' });
+  }
 
   const fileName = `Protocolo_Ventilacion_${study.sectorName.replace(/[^a-zA-Z0-9]/g, '_')}_${study.date}.pdf`;
 

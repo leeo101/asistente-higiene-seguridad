@@ -5,8 +5,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
 import { useCompany } from '../contexts/CompanyContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import { ArrowLeft, Save, AlertTriangle, MapPin, Camera, User, Mic, MicOff, Sparkles, Search } from 'lucide-react';
-import PremiumHeader from '../components/PremiumHeader';
+import { Save, AlertTriangle, MapPin, Camera, User, Mic, MicOff, Sparkles, X } from 'lucide-react';
+import ModuleHeader from '../components/ModuleHeader';
 import toast from 'react-hot-toast';
 import { apiFetch } from '../services/apiClient';
 import { usePaywall } from '../hooks/usePaywall';
@@ -187,80 +187,71 @@ export default function StopCardsForm(): React.ReactElement | null {
 
   return (
     <AnimatedPage>
-      <div className="container page-transition min-h-screen pb-16 pt-4">
-        <main className="max-w-[1000px] mx-auto">
-          <div className="no-print mb-6">
-            <PremiumHeader
-              title={editData ? 'Editar Tarjeta STOP' : 'Nueva Tarjeta STOP'}
-              subtitle="Reporte de condiciones o actos inseguros"
-              icon={<AlertTriangle size={32} color="#ffffff" />}
-              logoSrc="/logos/tarjetas-stop.png"
-              color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)"
-            />
-          </div>
-
-          <div className="flex items-center justify-end gap-3 mt-4 mb-6 flex-wrap">
-            {!editData && (
+      <div className="container max-w-4xl mx-auto px-4 sm:px-6 pb-20 space-y-5">
+        <ModuleHeader
+          title={editData ? 'Editar Tarjeta STOP' : 'Nueva Tarjeta STOP'}
+          subtitle="Observación preventiva de condiciones inseguras, actos subestándar o actos seguros"
+          onBack={() => navigate('/stop-cards')}
+          action={
+            !editData ? (
               <button
+                type="button"
                 onClick={handleVoiceDictation}
                 disabled={isListening || isProcessingAI}
-                style={{
-                  backgroundColor: isListening ? '#ef4444' : '#8b5cf6',
-                  color: '#ffffff',
-                  boxShadow: isListening ? '0 4px 12px rgba(239, 68, 68, 0.3)' : '0 4px 12px rgba(139, 92, 246, 0.3)'
-                }}
-                className="px-5 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 transition-all border-none cursor-pointer">
-                {isListening ? <MicOff size={16} className="animate-pulse" /> : <Mic size={16} />}
+                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-md text-xs font-bold border cursor-pointer transition-colors ${
+                  isListening
+                    ? 'bg-[#DC2626] text-white border-[#DC2626]'
+                    : 'bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] border-[var(--color-border)]'
+                }`}
+              >
+                {isListening ? <MicOff size={15} className="animate-pulse" /> : <Mic size={15} className="text-[#F59E0B]" />}
                 <span>{isListening ? 'Escuchando...' : 'Completar con Voz'}</span>
-                {!isListening && null}
               </button>
-            )}
+            ) : undefined
+          }
+        />
 
-            <button 
-              onClick={() => navigate('/stop-cards')}
-              style={{ backgroundColor: '#2563eb', color: '#ffffff' }}
-              className="px-5 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 shadow-md transition-all border-none cursor-pointer">
-              <Search size={16} /> Ver Historial
-            </button>
+        <div className={`p-5 sm:p-6 bg-[var(--color-surface)] border border-[var(--color-border)] border-t-4 border-t-[#F59E0B] rounded-lg space-y-5 ${isProcessingAI ? 'opacity-60 pointer-events-none' : ''}`}>
+          <div className="flex items-center gap-2 border-b border-[var(--color-border)] pb-3">
+            <AlertTriangle size={16} className="text-[#F59E0B]" />
+            <h2 className="m-0 text-xs font-bold uppercase tracking-wider text-[var(--color-text)]">
+              Datos del Hallazgo
+            </h2>
           </div>
 
-          {/* Tarjeta Limpia de Formulario sin fondo negro forzado */}
-          <div className={`p-8 md:p-10 bg-white dark:bg-slate-800 border-t-4 border-amber-500 rounded-3xl shadow-lg border border-slate-200 dark:border-slate-700 ${isProcessingAI ? "opacity-60 pointer-events-none" : "opacity-100"}`}>
-            <h2 className="text-xl m-0 mb-6 flex items-center gap-2 text-amber-600 dark:text-amber-400 font-extrabold">
-              <AlertTriangle size={24} /> Datos del Hallazgo
-            </h2>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-6">
-              <div className="form-group">
-                <label className="font-bold mb-2 block text-slate-700 dark:text-slate-200 text-sm">Fecha</label>
-                <input 
-                  type="date" 
-                  name="date" 
-                  value={formData.date} 
-                  onChange={handleChange} 
-                  className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-amber-500 transition-colors" 
-                />
-              </div>
-
-              <div className="form-group">
-                <label className="font-bold mb-2 block text-slate-700 dark:text-slate-200 text-sm">Hora</label>
-                <input 
-                  type="time" 
-                  name="time" 
-                  value={formData.time} 
-                  onChange={handleChange} 
-                  className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-amber-500 transition-colors" 
-                />
-              </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-1.5 block">Fecha</label>
+              <input
+                type="date"
+                name="date"
+                value={formData.date}
+                onChange={handleChange}
+                className="w-full px-3 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono text-xs outline-none focus:border-[#F59E0B] transition-colors"
+              />
             </div>
 
-            <div className="form-group mb-6">
-              <label className="font-bold mb-2 block text-slate-700 dark:text-slate-200 text-sm">Tipo de Observación</label>
-              <select 
-                name="type" 
-                value={formData.type} 
-                onChange={handleChange} 
-                className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-amber-500 transition-colors font-bold">
+            <div>
+              <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-1.5 block">Hora</label>
+              <input
+                type="time"
+                name="time"
+                value={formData.time}
+                onChange={handleChange}
+                className="w-full px-3 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono text-xs outline-none focus:border-[#F59E0B] transition-colors"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-1.5 block">Tipo de Observación</label>
+              <select
+                name="type"
+                value={formData.type}
+                onChange={handleChange}
+                className="w-full px-3 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-xs font-semibold outline-none focus:border-[#F59E0B] transition-colors"
+              >
                 <option value="Condición Insegura">Condición Insegura</option>
                 <option value="Acto Inseguro">Acto Inseguro</option>
                 <option value="Casi Accidente">Casi Accidente</option>
@@ -268,93 +259,118 @@ export default function StopCardsForm(): React.ReactElement | null {
               </select>
             </div>
 
-            <div className="form-group mb-6">
-              <label className="flex items-center gap-1.5 font-bold mb-2 text-slate-700 dark:text-slate-200 text-sm">
-                <MapPin size={18} className="text-amber-500" /> Ubicación / Sector
+            <div>
+              <label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-1.5">
+                <MapPin size={13} className="text-[#F59E0B]" /> Ubicación / Sector *
               </label>
-              <input 
-                type="text" 
-                name="location" 
-                value={formData.location} 
-                onChange={handleChange} 
-                placeholder="Ej. Taller principal, Línea 2..." 
-                className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-amber-500 transition-colors" 
+              <input
+                type="text"
+                name="location"
+                value={formData.location}
+                onChange={handleChange}
+                placeholder="Ej. Taller principal, Línea 2..."
+                className="w-full px-3 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-xs outline-none focus:border-[#F59E0B] transition-colors"
               />
-            </div>
-
-            <div className="form-group mb-6">
-              <div className="flex items-center justify-between mb-2">
-                <label className="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-200 text-sm">
-                  <AlertTriangle size={18} className="text-amber-500" /> Descripción del Hallazgo
-                </label>
-                <button
-                  type="button"
-                  onClick={handleAiAnalysis}
-                  disabled={isProcessingAI}
-                  className="px-3 py-1 rounded-lg text-xs font-bold flex items-center gap-1.5 bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-sm hover:opacity-90 transition-opacity border-none cursor-pointer">
-                  
-                  <span>{isProcessingAI ? 'Analizando...' : 'Clasificar con IA'}</span>
-                </button>
-              </div>
-              <textarea 
-                name="description" 
-                value={formData.description} 
-                onChange={handleChange} 
-                rows={3} 
-                placeholder="Describí exactamente qué viste..." 
-                className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-amber-500 transition-colors resize-y"
-              />
-            </div>
-
-            <div className="form-group mb-6">
-              <label className="font-bold mb-2 block text-slate-700 dark:text-slate-200 text-sm">Acción Inmediata Tomada (opcional)</label>
-              <textarea 
-                name="actionTaken" 
-                value={formData.actionTaken} 
-                onChange={handleChange} 
-                rows={2} 
-                placeholder="Ej. Se detuvo la tarea, se limpió el área..." 
-                className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-amber-500 transition-colors resize-y"
-              />
-            </div>
-
-            <div className="form-group mb-6">
-              <label className="flex items-center gap-1.5 font-bold mb-2 text-slate-700 dark:text-slate-200 text-sm">
-                <User size={18} className="text-amber-500" /> Reportado por
-              </label>
-              <input 
-                type="text" 
-                name="observer" 
-                value={formData.observer} 
-                onChange={handleChange} 
-                className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-amber-500 transition-colors" 
-              />
-            </div>
-
-            <div className="form-group mb-4">
-              <label className="flex items-center gap-1.5 font-bold mb-2 text-slate-700 dark:text-slate-200 text-sm">
-                <Camera size={18} className="text-amber-500" /> Evidencia Fotográfica (Opcional)
-              </label>
-              <div className="flex items-center gap-6 mt-2 bg-slate-50 dark:bg-slate-900/50 p-4 rounded-xl border border-slate-200 dark:border-slate-700">
-                <label className="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl cursor-pointer flex items-center gap-2 font-extrabold text-xs shadow-md transition-all">
-                  <Camera size={18} /> Capturar o Subir Foto
-                  <input type="file" accept="image/*" capture="environment" onChange={handlePhotoUpload} className="hidden" />
-                </label>
-                {formData.photoBase64 && (
-                  <img src={formData.photoBase64} alt="Evidencia" className="w-[80px] h-[80px] object-cover rounded-xl border-2 border-emerald-500 shadow-md" />
-                )}
-              </div>
             </div>
           </div>
-        </main>
 
-        <div className="no-print floating-action-bar">
-          <button
-            onClick={(e) => { e.preventDefault(); requirePro(handleSave); }}
-            style={{ backgroundColor: '#059669', color: '#ffffff' }}
-            className="btn-floating-action font-extrabold flex items-center gap-2 shadow-lg">
-            <Save size={18} /> {editData ? 'ACTUALIZAR TARJETA' : 'GUARDAR TARJETA'}
-          </button>
+          <div>
+            <div className="flex items-center justify-between mb-1.5 gap-2">
+              <label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+                <AlertTriangle size={13} className="text-[#F59E0B]" /> Descripción del Hallazgo *
+              </label>
+              <button
+                type="button"
+                onClick={handleAiAnalysis}
+                disabled={isProcessingAI}
+                className="px-2.5 py-1 rounded-md text-[11px] font-bold inline-flex items-center gap-1.5 bg-[var(--color-background)] hover:bg-[#F59E0B]/10 text-[#D97706] border border-[#F59E0B]/40 transition-colors cursor-pointer"
+              >
+                <Sparkles size={12} />
+                <span>{isProcessingAI ? 'Analizando...' : 'Clasificar con IA'}</span>
+              </button>
+            </div>
+            <textarea
+              name="description"
+              value={formData.description}
+              onChange={handleChange}
+              rows={3}
+              placeholder="Describí exactamente qué viste..."
+              className="w-full px-3 py-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-xs outline-none focus:border-[#F59E0B] transition-colors resize-y"
+            />
+          </div>
+
+          <div>
+            <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-1.5 block">
+              Acción Inmediata Tomada (opcional)
+            </label>
+            <textarea
+              name="actionTaken"
+              value={formData.actionTaken}
+              onChange={handleChange}
+              rows={2}
+              placeholder="Ej. Se detuvo la tarea, se limpió el área..."
+              className="w-full px-3 py-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-xs outline-none focus:border-[#F59E0B] transition-colors resize-y"
+            />
+          </div>
+
+          <div>
+            <label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-1.5">
+              <User size={13} className="text-[#F59E0B]" /> Reportado por
+            </label>
+            <input
+              type="text"
+              name="observer"
+              value={formData.observer}
+              onChange={handleChange}
+              className="w-full px-3 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-xs outline-none focus:border-[#F59E0B] transition-colors"
+            />
+          </div>
+
+          <div>
+            <label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-1.5">
+              <Camera size={13} className="text-[#F59E0B]" /> Evidencia Fotográfica (opcional)
+            </label>
+            <div className="flex items-center gap-4 bg-[var(--color-background)] p-4 rounded-md border border-[var(--color-border)]">
+              <label className="px-4 py-2 bg-[var(--color-surface)] hover:border-[#F59E0B] border border-[var(--color-border)] text-[var(--color-text)] rounded-md cursor-pointer inline-flex items-center gap-2 font-semibold text-xs transition-colors">
+                <Camera size={15} className="text-[#F59E0B]" /> Capturar o Subir Foto
+                <input type="file" accept="image/*" capture="environment" onChange={handlePhotoUpload} className="hidden" />
+              </label>
+              {formData.photoBase64 && (
+                <div className="relative">
+                  <img
+                    src={formData.photoBase64}
+                    alt="Evidencia"
+                    className="w-20 h-20 object-cover rounded-md border border-[var(--color-border)]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setFormData((prev: any) => ({ ...prev, photoBase64: null }))}
+                    className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-[#DC2626] text-white flex items-center justify-center border-none cursor-pointer"
+                    title="Quitar foto"
+                  >
+                    <X size={12} />
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-[var(--color-border)]">
+            <button
+              type="button"
+              onClick={() => navigate('/stop-cards')}
+              className="px-4 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={() => requirePro(handleSave)}
+              className="px-5 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold inline-flex items-center gap-2 cursor-pointer transition-colors"
+            >
+              <Save size={15} /> {editData ? 'Actualizar Tarjeta' : 'Guardar Tarjeta'}
+            </button>
+          </div>
         </div>
       </div>
     </AnimatedPage>

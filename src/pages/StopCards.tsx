@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  Calendar, AlertTriangle, CheckCircle2, XCircle, QrCode, FileText, 
-  Trash2, Plus, MapPin, Filter, ShieldCheck, Download, Edit3, ShieldAlert
+import {
+  Calendar, AlertTriangle, CheckCircle2, XCircle, QrCode, FileText,
+  Trash2, Plus, MapPin, ShieldCheck, Download, Edit3, ShieldAlert, Eye, Share2
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
@@ -15,8 +15,10 @@ import StopCardPdfGenerator from '../components/StopCardPdfGenerator';
 import { usePaywall } from '../hooks/usePaywall';
 import { DataTable } from '../components/DataTable';
 import AnimatedPage from '../components/AnimatedPage';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
+import TableActions from '../components/TableActions';
 import { downloadCSV } from '../services/exportCsv';
+import { printElementAsDocument } from '../utils/pdfHelper';
 import toast from 'react-hot-toast';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import {
@@ -59,6 +61,7 @@ export default function StopCards(): React.ReactElement | null {
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [qrTarget, setQrTarget] = useState<any>(null);
   const [shareCard, setShareCard] = useState<any>(null);
+  const [previewCard, setPreviewCard] = useState<any>(null);
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState<string>('');
 
@@ -116,21 +119,17 @@ export default function StopCards(): React.ReactElement | null {
   }, [companyCards]);
 
   const getTypeBadge = (type: string) => {
-    const cfg = typeConfig[type] || { label: type, color: '#2563eb', bg: '#eff6ff', border: '#bfdbfe' };
+    let badgeClass = 'bg-[var(--color-background)] text-[var(--color-text)] border-[var(--color-border)]';
+    if (type === 'Acto Seguro') {
+      badgeClass = 'bg-[#16A34A]/10 text-[#16A34A] border-[#16A34A]/30';
+    } else if (type === 'Condición Insegura') {
+      badgeClass = 'bg-[#D97706]/10 text-[#D97706] border-[#D97706]/30';
+    } else if (type === 'Acto Inseguro' || type === 'Casi Accidente') {
+      badgeClass = 'bg-[#DC2626]/10 text-[#DC2626] border-[#DC2626]/30';
+    }
     return (
-      <span style={{ 
-        backgroundColor: cfg.bg, 
-        color: cfg.color, 
-        border: `1px solid ${cfg.border}`, 
-        padding: '4px 10px', 
-        borderRadius: '6px', 
-        fontWeight: '900', 
-        fontSize: '11px', 
-        display: 'inline-flex', 
-        alignItems: 'center', 
-        gap: '4px' 
-      }}>
-        {type === 'Acto Seguro' ? <CheckCircle2 size={13} /> : type === 'Condición Insegura' ? <AlertTriangle size={13} /> : <XCircle size={13} />}
+      <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border font-mono text-[11px] font-bold whitespace-nowrap ${badgeClass}`}>
+        {type === 'Acto Seguro' ? <CheckCircle2 size={12} /> : type === 'Condición Insegura' ? <AlertTriangle size={12} /> : <XCircle size={12} />}
         {type}
       </span>
     );
@@ -142,9 +141,9 @@ export default function StopCards(): React.ReactElement | null {
       accessor: 'date',
       sortable: true,
       render: (item: any) => (
-        <span style={{ color: '#000000', fontWeight: '900', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-          <Calendar size={14} className="text-slate-500" />
-          {formatStopCardLocalDate(item.date)} {item.time ? `• ${item.time}` : ''}
+        <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[var(--color-text)] whitespace-nowrap">
+          <Calendar size={13} className="text-[#F59E0B] shrink-0" />
+          {formatStopCardLocalDate(item.date)} {item.time ? `· ${item.time}` : ''}
         </span>
       )
     },
@@ -158,7 +157,7 @@ export default function StopCards(): React.ReactElement | null {
       header: 'Descripción / Hallazgo',
       accessor: 'description',
       render: (item: any) => (
-        <span style={{ color: '#000000', fontWeight: '800', fontSize: '13px', display: 'block', maxWidth: '320px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+        <span className="block max-w-[320px] truncate text-xs font-semibold text-[var(--color-text)]" title={item.description || ''}>
           {item.description || 'Sin descripción'}
         </span>
       )
@@ -167,8 +166,8 @@ export default function StopCards(): React.ReactElement | null {
       header: 'Ubicación / Sector',
       accessor: 'location',
       render: (item: any) => (
-        <span style={{ color: '#1e293b', fontWeight: '750', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <MapPin size={13} className="text-slate-400" />
+        <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--color-text-muted)]">
+          <MapPin size={12} className="text-[#F59E0B] shrink-0" />
           {item.location || 'N/D'}
         </span>
       )
@@ -177,49 +176,57 @@ export default function StopCards(): React.ReactElement | null {
       header: 'Acciones',
       accessor: 'id',
       render: (item: any) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+        <div className="flex items-center gap-1.5 justify-end">
           {stopCardNeedsCapa(item) && (
             <button
+              type="button"
               onClick={() => handleCreateCapa(item)}
               title="Generar Acción Correctiva (CAPA) desde Tarjeta STOP"
-              style={{ backgroundColor: '#e11d48', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              <ShieldAlert size={12} /> CAPA
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#DC2626]/10 hover:bg-[#DC2626]/20 text-[#DC2626] border border-[#DC2626]/30 text-xs font-bold cursor-pointer transition-colors"
+            >
+              <ShieldAlert size={13} /> CAPA
             </button>
           )}
-          {/* Botón Editar estilo Aptitudes Médicas (Fondo Ámbar Sólido) */}
           <button
-            onClick={() => navigate('/stop-cards/new', { state: { editData: item } })}
-            title="Editar registro"
-            style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Edit3 size={12} /> Editar
+            type="button"
+            onClick={() => setPreviewCard(item)}
+            title="Ver / Imprimir PDF"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] border border-[var(--color-border)] text-xs font-semibold cursor-pointer transition-colors"
+          >
+            <Eye size={13} /> Ver PDF
           </button>
-
-          {/* Botón QR estilo Aptitudes Médicas (Fondo Azul Sólido) */}
-          <button
-            onClick={() => requirePro(() => {
-              const url = `${window.location.origin}/v/${currentUser?.uid}/stopcard/${item.id}?print=true`;
-              setQrTarget({ text: url, title: `Tarjeta — ${item.type}` });
-            })}
-            title="Ver Código QR"
-            style={{ backgroundColor: '#2563eb', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <QrCode size={12} /> QR
-          </button>
-
-          {/* Botón PDF / Compartir estilo Aptitudes Médicas (Fondo Esmeralda Sólido) */}
-          <button
-            onClick={() => requirePro(() => setShareCard(item))}
-            title="Exportar PDF o Compartir"
-            style={{ backgroundColor: '#10b981', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <FileText size={12} /> PDF
-          </button>
-
-          {/* Botón Eliminar estilo Aptitudes Médicas (Fondo Rojo Sólido) */}
-          <button
-            onClick={() => setDeleteTarget(item.id)}
-            title="Eliminar registro"
-            style={{ backgroundColor: '#dc2626', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Trash2 size={12} /> Eliminar
-          </button>
+          <TableActions
+            actions={[
+              {
+                id: 'edit',
+                label: 'Editar tarjeta',
+                icon: <Edit3 size={14} />,
+                onClick: () => navigate('/stop-cards/new', { state: { editData: item } })
+              },
+              {
+                id: 'qr',
+                label: 'Ver Código QR',
+                icon: <QrCode size={14} />,
+                onClick: () => requirePro(() => {
+                  const url = `${window.location.origin}/v/${currentUser?.uid}/stopcard/${item.id}?print=true`;
+                  setQrTarget({ text: url, title: `Tarjeta — ${item.type}` });
+                })
+              },
+              {
+                id: 'share',
+                label: 'Compartir / Exportar',
+                icon: <Share2 size={14} />,
+                onClick: () => requirePro(() => setShareCard(item))
+              },
+              {
+                id: 'delete',
+                label: 'Eliminar tarjeta',
+                icon: <Trash2 size={14} />,
+                danger: true,
+                onClick: () => setDeleteTarget(item.id)
+              }
+            ]}
+          />
         </div>
       )
     }
@@ -259,161 +266,206 @@ export default function StopCards(): React.ReactElement | null {
 
   return (
     <AnimatedPage>
-      <div className="container pb-[6rem] min-h-[100vh] flex flex-col pt-4">
+      <div className="container max-w-7xl mx-auto px-4 sm:px-6 pb-20 space-y-6">
         {deleteTarget && <DeleteConfirm onConfirm={confirmDelete} onCancel={() => setDeleteTarget(null)} />}
-        
-        <ShareModal 
-          open={!!shareCard} 
-          onClose={() => setShareCard(null)} 
-          title={`Tarjeta STOP - ${shareCard?.type || ''}`} 
-          text={shareCard ? `🚨 Tarjeta STOP\n🛑 Tipo: ${shareCard.type}\n📍 Ubicación: ${shareCard.location}\n📅 Fecha: ${formatStopCardLocalDate(shareCard.date)} ${shareCard.time || ''}\n\n📝 Hallazgo:\n${shareCard.description}` : ''} 
-          elementIdToPrint="stop-card-pdf-content" 
+
+        {/* Modal de Vista Previa PDF */}
+        {previewCard && (
+          <div className="fixed inset-0 bg-[#0B0D10]/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="bg-[#0B0D10] border border-slate-700 rounded-lg max-w-4xl w-full max-h-[92vh] overflow-y-auto p-4 shadow-2xl relative">
+              <div className="flex justify-between items-center pb-3 border-b border-slate-800 mb-4 no-print">
+                <div>
+                  <h3 className="text-sm font-bold text-white m-0">
+                    Tarjeta STOP — {previewCard.type}
+                  </h3>
+                  <span className="font-mono text-[11px] text-slate-400">
+                    {formatStopCardLocalDate(previewCard.date)} {previewCard.time ? `· ${previewCard.time} hs` : ''} · {previewCard.location || 'Sin ubicación'}
+                  </span>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      requirePro(() =>
+                        printElementAsDocument(
+                          'stop-modal-pdf',
+                          `Tarjeta_STOP_${previewCard.type || 'Registro'}`
+                        )
+                      )
+                    }
+                    className="px-3.5 py-2 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] rounded-md text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <FileText size={14} /> Imprimir / Guardar PDF
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewCard(null)}
+                    className="px-3.5 py-2 bg-[#161B22] hover:bg-[#1F2630] text-slate-200 border border-slate-700 rounded-md text-xs font-semibold cursor-pointer transition-colors"
+                  >
+                    Cerrar
+                  </button>
+                </div>
+              </div>
+              <div id="stop-modal-pdf" className="rounded-md overflow-hidden">
+                <StopCardPdfGenerator card={previewCard} />
+              </div>
+            </div>
+          </div>
+        )}
+
+        <ShareModal
+          open={!!shareCard}
+          onClose={() => setShareCard(null)}
+          title={`Tarjeta STOP - ${shareCard?.type || ''}`}
+          text={shareCard ? `🚨 Tarjeta STOP\n🛑 Tipo: ${shareCard.type}\n📍 Ubicación: ${shareCard.location}\n📅 Fecha: ${formatStopCardLocalDate(shareCard.date)} ${shareCard.time || ''}\n\n📝 Hallazgo:\n${shareCard.description}` : ''}
+          elementIdToPrint="stop-card-pdf-content"
         />
-        
+
         <div id="stop-card-pdf-container" style={{ zIndex: -9999 }} className="fixed left-0 top-0 opacity-0 pointer-events-none">
           {shareCard && <StopCardPdfGenerator card={shareCard} />}
         </div>
 
-        <PremiumHeader
+        <ModuleHeader
           title="Tarjetas STOP"
-          subtitle="Observaciones de seguridad, condición insegura y actos subestándar"
-          icon={<AlertTriangle size={36} color="#ffffff" />}
-          logoSrc="/logos/tarjetas-stop.png"
-          color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)"
+          subtitle="Observaciones preventivas de seguridad, condiciones inseguras y actos subestándar"
+          onBack={() => navigate('/')}
+          action={
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleExportCSV}
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors"
+              >
+                <Download size={15} /> Exportar CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/stop-cards/new')}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold cursor-pointer transition-colors"
+              >
+                <Plus size={15} /> Nueva Tarjeta STOP
+              </button>
+            </div>
+          }
         />
 
-        {/* Tarjetas de Resumen KPI Estilo Aptitudes Médicas */}
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mt-6">
-          <div 
+        {/* KPIs Industrial Técnico */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+          <button
+            type="button"
             onClick={() => setTypeFilter('all')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              typeFilter === 'all' 
-                ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-500 shadow-md' 
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-blue-400'
-            }`}>
-            <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Total Registros</span>
-              <ShieldCheck size={18} />
+            className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
+              typeFilter === 'all'
+                ? 'border-[#F59E0B] ring-1 ring-[#F59E0B]/30'
+                : 'border-[var(--color-border)] hover:border-[#F59E0B]/50'
+            }`}
+          >
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Total Registros</span>
+              <ShieldCheck size={15} className="text-[#F59E0B]" />
             </div>
-            <div className="text-2xl font-black text-slate-900 dark:text-white">{stats.total}</div>
-          </div>
+            <div className="font-mono text-2xl font-bold text-[var(--color-text)]">{stats.total}</div>
+          </button>
 
-          <div 
+          <button
+            type="button"
             onClick={() => setTypeFilter('Condición Insegura')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              typeFilter === 'Condición Insegura' 
-                ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 shadow-md' 
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-amber-400'
-            }`}>
-            <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Condición Insegura</span>
-              <AlertTriangle size={18} />
+            className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
+              typeFilter === 'Condición Insegura'
+                ? 'border-[#D97706] ring-1 ring-[#D97706]/30'
+                : 'border-[var(--color-border)] hover:border-[#D97706]/50'
+            }`}
+          >
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Cond. Insegura</span>
+              <AlertTriangle size={15} className="text-[#D97706]" />
             </div>
-            <div className="text-2xl font-black text-amber-600 dark:text-amber-400">{stats.condicionInsegura}</div>
-          </div>
+            <div className="font-mono text-2xl font-bold text-[#D97706]">{stats.condicionInsegura}</div>
+          </button>
 
-          <div 
+          <button
+            type="button"
             onClick={() => setTypeFilter('Acto Inseguro')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              typeFilter === 'Acto Inseguro' 
-                ? 'bg-red-50 dark:bg-red-950/40 border-red-500 shadow-md' 
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-red-400'
-            }`}>
-            <div className="flex items-center justify-between text-red-600 dark:text-red-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Acto Inseguro</span>
-              <XCircle size={18} />
+            className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
+              typeFilter === 'Acto Inseguro'
+                ? 'border-[#DC2626] ring-1 ring-[#DC2626]/30'
+                : 'border-[var(--color-border)] hover:border-[#DC2626]/50'
+            }`}
+          >
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Acto Inseguro</span>
+              <XCircle size={15} className="text-[#DC2626]" />
             </div>
-            <div className="text-2xl font-black text-red-600 dark:text-red-400">{stats.actoInseguro}</div>
-          </div>
+            <div className="font-mono text-2xl font-bold text-[#DC2626]">{stats.actoInseguro}</div>
+          </button>
 
-          <div 
+          <button
+            type="button"
             onClick={() => setTypeFilter('Casi Accidente')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              typeFilter === 'Casi Accidente' 
-                ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-500 shadow-md' 
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-rose-400'
-            }`}>
-            <div className="flex items-center justify-between text-rose-600 dark:text-rose-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Casi Accidente</span>
-              <AlertTriangle size={18} />
+            className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
+              typeFilter === 'Casi Accidente'
+                ? 'border-[#DC2626] ring-1 ring-[#DC2626]/30'
+                : 'border-[var(--color-border)] hover:border-[#DC2626]/50'
+            }`}
+          >
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Casi Accidente</span>
+              <AlertTriangle size={15} className="text-[#DC2626]" />
             </div>
-            <div className="text-2xl font-black text-rose-700 dark:text-rose-400">{stats.casiAccidente}</div>
-          </div>
+            <div className="font-mono text-2xl font-bold text-[#DC2626]">{stats.casiAccidente}</div>
+          </button>
 
-          <div 
+          <button
+            type="button"
             onClick={() => setTypeFilter('Acto Seguro')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              typeFilter === 'Acto Seguro' 
-                ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 shadow-md' 
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-emerald-400'
-            }`}>
-            <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Acto Seguro</span>
-              <CheckCircle2 size={18} />
+            className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
+              typeFilter === 'Acto Seguro'
+                ? 'border-[#16A34A] ring-1 ring-[#16A34A]/30'
+                : 'border-[var(--color-border)] hover:border-[#16A34A]/50'
+            }`}
+          >
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Acto Seguro</span>
+              <CheckCircle2 size={15} className="text-[#16A34A]" />
             </div>
-            <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{stats.actoSeguro}</div>
-          </div>
+            <div className="font-mono text-2xl font-bold text-[#16A34A]">{stats.actoSeguro}</div>
+          </button>
         </div>
 
-        {/* Toolbar de Acciones con Botones de Colores Vibrantes */}
-        <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-4 mt-6 mb-4">
-          <div className="flex items-center gap-2 overflow-x-auto pb-2 sm:pb-0">
-            {[
-              { id: 'all', label: 'Todos los registros', bg: '#2563eb', activeBg: '#1d4ed8' },
-              { id: 'Condición Insegura', label: 'Condición Insegura', bg: '#d97706', activeBg: '#b45309' },
-              { id: 'Acto Inseguro', label: 'Acto Inseguro', bg: '#dc2626', activeBg: '#991b1b' },
-              { id: 'Casi Accidente', label: 'Casi Accidente', bg: '#e11d48', activeBg: '#be123c' },
-              { id: 'Acto Seguro', label: 'Acto Seguro', bg: '#16a34a', activeBg: '#15803d' }
-            ].map((tab) => {
-              const isSelected = typeFilter === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setTypeFilter(tab.id)}
-                  style={{
-                    backgroundColor: isSelected ? tab.activeBg : tab.bg,
-                    color: '#ffffff',
-                    boxShadow: isSelected ? '0 4px 14px rgba(0,0,0,0.25)' : '0 2px 6px rgba(0,0,0,0.12)',
-                    transform: isSelected ? 'scale(1.04)' : 'none',
-                    border: 'none',
-                    padding: '8px 16px',
-                    borderRadius: '12px',
-                    fontWeight: 800,
-                    fontSize: '12px',
-                    cursor: 'pointer',
-                    whiteSpace: 'nowrap',
-                    transition: 'all 0.2s ease'
-                  }}>
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={handleExportCSV}
-              style={{ backgroundColor: '#4f46e5', color: '#ffffff', border: 'none' }}
-              className="px-4 py-2.5 rounded-xl font-extrabold text-xs flex items-center gap-2 shadow-md hover:bg-indigo-700 transition-colors cursor-pointer">
-              <Download size={16} /> Exportar Excel / CSV
-            </button>
-
-            <button
-              onClick={() => navigate('/stop-cards/new')}
-              style={{ backgroundColor: '#059669', color: '#ffffff', border: 'none' }}
-              className="px-5 py-2.5 rounded-xl font-extrabold text-xs flex items-center gap-2 shadow-md hover:bg-emerald-700 transition-colors cursor-pointer">
-              <Plus size={16} /> Nueva Tarjeta STOP
-            </button>
-          </div>
+        {/* Filtros */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          {[
+            { id: 'all', label: 'Todos los registros' },
+            { id: 'Condición Insegura', label: 'Condición Insegura' },
+            { id: 'Acto Inseguro', label: 'Acto Inseguro' },
+            { id: 'Casi Accidente', label: 'Casi Accidente' },
+            { id: 'Acto Seguro', label: 'Acto Seguro' }
+          ].map((tab) => {
+            const isSelected = typeFilter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setTypeFilter(tab.id)}
+                className={`px-3.5 py-2 rounded-md font-bold text-xs whitespace-nowrap cursor-pointer border transition-colors ${
+                  isSelected
+                    ? 'bg-[#F59E0B] text-[#0B0D10] border-[#F59E0B]'
+                    : 'bg-[var(--color-surface)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:text-[var(--color-text)]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
 
-        {/* Tabla de Registros Estilo Aptitudes Médicas */}
+        {/* Tabla de Registros */}
         <DataTable
           data={filteredCards}
           columns={columns}
           searchPlaceholder="Buscar por descripción, ubicación o tipo..."
           emptyMessage="No hay tarjetas STOP registradas en esta vista."
-          emptyIcon={<AlertTriangle size={48} className="text-amber-500" />}
+          emptyIcon={<AlertTriangle size={44} className="text-[#F59E0B]" />}
         />
 
         {qrTarget && <QRModal text={qrTarget.text} title={qrTarget.title} onClose={() => setQrTarget(null)} />}

@@ -31,7 +31,7 @@ import PdfBrandingFooter from '../components/PdfBrandingFooter';
 import CompanyLogo from '../components/CompanyLogo';
 import PdfSignatures from '../components/PdfSignatures';
 import SignatureCanvas from '../components/SignatureCanvas';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
 import { getErrorMessage } from '../utils/errorUtils';
 import { apiFetch } from '../services/apiClient';
 import { getCountryNormativa } from '../data/legislationData';
@@ -46,17 +46,17 @@ import LightingCalculatorWidget from '../components/LightingCalculatorWidget';
 import MeasurementTrendChart from '../components/MeasurementTrendChart';
 const inputStyle: React.CSSProperties = {
   width: '100%',
-  padding: '0.85rem 1.2rem',
-  borderRadius: '14px',
-  border: '1px solid var(--color-input-border)',
-  background: 'var(--color-input-bg)',
+  padding: '0.6rem 0.85rem',
+  borderRadius: '6px',
+  border: '1px solid var(--color-border)',
+  background: 'var(--color-background)',
   color: 'var(--color-text)',
-  fontSize: '0.95rem',
+  fontSize: '0.85rem',
   fontWeight: 500,
   outline: 'none',
   boxSizing: 'border-box' as any,
-  transition: 'all 0.3s ease',
-  boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.1)'
+  transition: 'border-color 0.2s ease',
+  boxShadow: 'none'
 };
 
 // Tipos de tareas visuales oficiales basados en Dec. 351/79 (Anexo IV) y Res. SRT 84/12
@@ -734,73 +734,122 @@ export default function LightingReport(): React.ReactElement | null {
       }
     ];
 
+    const handleStartNewStudy = () => {
+      setEditingId(null);
+      setEditingDate(null);
+      setFormData({
+        empresa: activeCompany?.name || '',
+        cuit: activeCompany?.cuit || '',
+        sector: '',
+        descripcionActividad: '',
+        tipoTarea: 'Oficinas, tareas administrativas, lectura y computación',
+        luxRequerido: 500,
+        conclusion: '',
+        operatorSignature: '',
+        supervisorSignature: '',
+        instrumento: {
+          marca: '',
+          modelo: '',
+          numeroSerie: '',
+          fechaCalibracion: ''
+        },
+        largoLocalM: '' as any,
+        anchoLocalM: '' as any,
+        alturaMontajeM: '' as any,
+        condicionMeteorologica: 'Despejado',
+        mediciones: [
+          {
+            id: Date.now().toString(),
+            codigoPunto: 'P1',
+            ubicacion: 'Puesto 1',
+            alturaPlanoTrabajoM: 0.8,
+            tipoIluminacion: 'Artificial',
+            luxMedido: 0 as any
+          }
+        ]
+      });
+      setIsFormVisible(true);
+    };
+
     return (
       <AnimatedPage>
-        <div className="container pb-[6rem] min-h-[100vh] flex flex-col pt-4">
+        <div className="container max-w-7xl mx-auto px-4 sm:px-6 pb-24 min-h-screen flex flex-col space-y-5">
           <div className="no-print">
-            <PremiumHeader
+            <ModuleHeader
+              breadcrumbs={[
+                { label: 'Inicio', to: '/' },
+                { label: 'Iluminación (Res. SRT 84/12)' }
+              ]}
               title="Estudios de Iluminación"
-              subtitle={`Gestión e historial de estudios de luxometría laboral — ${countryNorms.lighting}`}
-              icon={<Lightbulb size={36} color="#ffffff" />}
-              logoSrc="/logos/iluminacion.png"
-              color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)"
+              subtitle={`Gestión e historial de estudios de luxometría laboral · ${countryNorms.lighting}`}
+              action={
+                <button
+                  type="button"
+                  onClick={handleStartNewStudy}
+                  style={{ boxShadow: 'none', marginBottom: 0 }}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none rounded-md font-bold text-xs cursor-pointer transition-colors whitespace-nowrap"
+                >
+                  <Plus size={16} strokeWidth={2.5} /> Nuevo Estudio
+                </button>
+              }
             />
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
-            <div 
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div
               onClick={() => setStatusFilter('all')}
-              className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-                statusFilter === 'all' 
-                  ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-500 shadow-md' 
-                  : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-blue-400'
+              className={`p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
+                statusFilter === 'all'
+                  ? 'border-[#F59E0B]'
+                  : 'border-[var(--color-border)] hover:border-[#F59E0B]/60'
               }`}>
-              <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 mb-2">
-                <span className="text-xs font-bold uppercase tracking-wider">Total Evaluados</span>
-                <Lightbulb size={20} />
+              <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-wider">Total Evaluados</span>
+                <Lightbulb size={16} className="text-[#F59E0B]" />
               </div>
-              <div className="text-2xl font-black text-slate-900 dark:text-white">{metrics.total}</div>
-              <span className="text-[11px] text-slate-500">Estudios cargados</span>
+              <div className="font-mono text-2xl font-black text-[var(--color-text)]">{metrics.total}</div>
+              <span className="text-[11px] text-[var(--color-text-muted)]">Estudios cargados</span>
             </div>
 
-            <div 
+            <div
               onClick={() => setStatusFilter('cumple')}
-              className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-                statusFilter === 'cumple' 
-                  ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 shadow-md' 
-                  : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-emerald-400'
+              className={`p-4 rounded-lg border border-l-4 border-l-[#16A34A] transition-colors cursor-pointer bg-[var(--color-surface)] ${
+                statusFilter === 'cumple'
+                  ? 'border-[#16A34A]'
+                  : 'border-[var(--color-border)] hover:border-[#16A34A]/60'
               }`}>
-              <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 mb-2">
-                <span className="text-xs font-bold uppercase tracking-wider">Cumple Normativa</span>
-                <CheckCircle2 size={20} />
+              <div className="flex items-center justify-between text-[#16A34A] mb-1.5">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-wider">Cumple Normativa</span>
+                <CheckCircle2 size={16} />
               </div>
-              <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{metrics.cumple}</div>
-              <span className="text-[11px] text-slate-500">Luxometría conforme</span>
+              <div className="font-mono text-2xl font-black text-[#16A34A]">{metrics.cumple}</div>
+              <span className="text-[11px] text-[var(--color-text-muted)]">Luxometría conforme</span>
             </div>
 
-            <div 
+            <div
               onClick={() => setStatusFilter('noCumple')}
-              className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-                statusFilter === 'noCumple' 
-                  ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-500 shadow-md' 
-                  : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-rose-400'
+              className={`p-4 rounded-lg border border-l-4 border-l-[#DC2626] transition-colors cursor-pointer bg-[var(--color-surface)] ${
+                statusFilter === 'noCumple'
+                  ? 'border-[#DC2626]'
+                  : 'border-[var(--color-border)] hover:border-[#DC2626]/60'
               }`}>
-              <div className="flex items-center justify-between text-rose-600 dark:text-rose-400 mb-2">
-                <span className="text-xs font-bold uppercase tracking-wider">No Cumple (Deficiente)</span>
-                <XCircle size={20} />
+              <div className="flex items-center justify-between text-[#DC2626] mb-1.5">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-wider">No Cumple</span>
+                <XCircle size={16} />
               </div>
-              <div className="text-2xl font-black text-rose-600 dark:text-rose-400">{metrics.noCumple}</div>
-              <span className="text-[11px] text-slate-500">Requiere adecuación</span>
+              <div className="font-mono text-2xl font-black text-[#DC2626]">{metrics.noCumple}</div>
+              <span className="text-[11px] text-[var(--color-text-muted)]">Requiere adecuación</span>
             </div>
 
-            <div 
-              className="p-4 rounded-2xl border bg-amber-50/50 dark:bg-amber-950/20 border-amber-300 dark:border-amber-700/50">
-              <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-2">
-                <span className="text-xs font-bold uppercase tracking-wider">Promedio General</span>
-                <Sun size={20} />
+            <div className="p-4 rounded-lg border border-l-4 border-l-[#F59E0B] bg-[var(--color-surface)] border-[var(--color-border)]">
+              <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-1.5">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-wider">Promedio General</span>
+                <Sun size={16} />
               </div>
-              <div className="text-2xl font-black text-amber-600 dark:text-amber-400">{metrics.promedioGeneral} <span className="text-xs font-bold text-slate-600">Lux</span></div>
-              <span className="text-[11px] text-slate-500">Intensidad acumulada</span>
+              <div className="font-mono text-2xl font-black text-[var(--color-text)]">
+                {metrics.promedioGeneral} <span className="text-xs font-bold text-[var(--color-text-muted)]">Lux</span>
+              </div>
+              <span className="text-[11px] text-[var(--color-text-muted)]">Intensidad acumulada</span>
             </div>
           </div>
 
@@ -819,8 +868,8 @@ export default function LightingReport(): React.ReactElement | null {
             open={!!shareItem} 
             onClose={() => setShareItem(null)} 
             title={`Estudio de Iluminación - ${shareItem?.empresa || ''}`} 
-            text={shareItem ? `💡 Estudio de Iluminación\n🏢 Empresa: ${shareItem.empresa}\n📍 Sector: ${shareItem.sector}\n📅 Fecha: ${shareItem.fecha}\n💡 Promedio: ${shareItem.results?.promedioLux || 0} Lux` : ''} 
-            rawMessage={shareItem ? `💡 Estudio de Iluminación\n🏢 Empresa: ${shareItem.empresa}` : ''} 
+            text={shareItem ? `Estudio de Iluminación\nEmpresa: ${shareItem.empresa}\nSector: ${shareItem.sector}\nFecha: ${shareItem.fecha}\nPromedio: ${shareItem.results?.promedioLux || 0} Lux` : ''} 
+            rawMessage={shareItem ? `Estudio de Iluminación - ${shareItem.empresa}` : ''} 
             elementIdToPrint="lighting-history-share" 
             fileName={`Iluminacion_${shareItem?.empresa || 'Estudio'}.pdf`} 
           />
@@ -829,70 +878,37 @@ export default function LightingReport(): React.ReactElement | null {
             {shareItem && <LightingPdfGenerator data={shareItem} customId="lighting-history-share" />}
           </div>
 
-          <main className="w-full max-w-[1200px] mx-auto pb-8 mt-6">
-            <div className="flex items-center justify-between gap-4 mb-6 flex-wrap">
-              <h3 className="m-0 text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-                <Lightbulb className="text-amber-500" size={22} />
+          <main className="w-full pb-8 space-y-4">
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <h3 className="m-0 font-mono text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)] flex items-center gap-2">
+                <Lightbulb className="text-[#F59E0B]" size={16} />
                 Historial de Estudios de Luxometría
               </h3>
-              <div className="flex gap-3 items-center">
+              <div className="flex gap-2 items-center flex-wrap">
                 {companyHistory.length > 0 && (
                   <>
-                    <button 
-                      onClick={handleExportCSV} 
-                      style={{ background: 'linear-gradient(135deg, #10b981, #059669)', boxShadow: '0 4px 15px rgba(16, 185, 129, 0.3)' }} 
-                      className="flex items-center gap-1.5 border-none rounded-xl px-4 py-2.5 text-xs font-extrabold cursor-pointer text-white transition-transform hover:-translate-y-0.5">
-                      <Download size={14} /> EXCEL
-                    </button>
-                    <button 
+                    <button
                       type="button"
-                      onClick={() => setShowTrendChart(!showTrendChart)} 
-                      style={{ background: showTrendChart ? 'linear-gradient(135deg, #2563eb, #1d4ed8)' : 'linear-gradient(135deg, #475569, #334155)' }} 
-                      className="flex items-center gap-1.5 border-none rounded-xl px-4 py-2.5 text-xs font-extrabold cursor-pointer text-white transition-transform hover:-translate-y-0.5 shadow-sm">
-                      {showTrendChart ? '📋 Ver Tabla' : '📈 Ver Tendencias'}
+                      onClick={handleExportCSV}
+                      style={{ boxShadow: 'none', marginBottom: 0 }}
+                      className="inline-flex items-center gap-1.5 border border-[var(--color-border)] hover:border-[#F59E0B] bg-[var(--color-surface)] rounded-md px-3 py-2 text-xs font-bold cursor-pointer text-[var(--color-text)] transition-colors"
+                    >
+                      <Download size={14} /> Exportar CSV
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowTrendChart(!showTrendChart)}
+                      style={{ boxShadow: 'none', marginBottom: 0 }}
+                      className={`inline-flex items-center gap-1.5 border rounded-md px-3 py-2 text-xs font-bold cursor-pointer transition-colors ${
+                        showTrendChart
+                          ? 'bg-[#F59E0B] text-[#0B0D10] border-[#D97706]'
+                          : 'bg-[var(--color-surface)] text-[var(--color-text)] border-[var(--color-border)] hover:border-[#F59E0B]'
+                      }`}
+                    >
+                      {showTrendChart ? 'Ocultar Tendencias' : 'Ver Tendencias'}
                     </button>
                   </>
                 )}
-                <button 
-                  onClick={() => {
-                    setEditingId(null);
-                    setEditingDate(null);
-                    setFormData({
-                      empresa: activeCompany?.name || '',
-                      cuit: activeCompany?.cuit || '',
-                      sector: '',
-                      descripcionActividad: '',
-                      tipoTarea: 'Oficinas, tareas administrativas, lectura y computación',
-                      luxRequerido: 500,
-                      conclusion: '',
-                      operatorSignature: '',
-                      supervisorSignature: '',
-                      instrumento: {
-                        marca: '',
-                        modelo: '',
-                        numeroSerie: '',
-                        fechaCalibracion: ''
-                      },
-                      largoLocalM: '' as any,
-                      anchoLocalM: '' as any,
-                      alturaMontajeM: '' as any,
-                      condicionMeteorologica: 'Despejado',
-                      mediciones: [
-                        {
-                          id: Date.now().toString(),
-                          codigoPunto: 'P1',
-                          ubicacion: 'Puesto 1',
-                          alturaPlanoTrabajoM: 0.8,
-                          tipoIluminacion: 'Artificial',
-                          luxMedido: 0 as any
-                        }
-                      ]
-                    });
-                    setIsFormVisible(true);
-                  }} 
-                  className="flex items-center gap-2 px-5 py-2.5 w-auto m-0 bg-gradient-to-br from-amber-500 to-amber-600 text-white border-none rounded-xl font-extrabold shadow-lg shadow-amber-500/30 hover:-translate-y-0.5 transition-all cursor-pointer">
-                  <Plus size={18} /> NUEVO ESTUDIO
-                </button>
               </div>
             </div>
 
@@ -922,45 +938,48 @@ export default function LightingReport(): React.ReactElement | null {
         </div>
               {/* Modal Vista Previa A4 desde Historial */}
         {a4PreviewReport && (
-          <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-            <div className="bg-slate-100 dark:bg-slate-900 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl border border-slate-300 dark:border-slate-700">
-              <div className="p-3 sm:p-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-800 rounded-t-2xl">
+          <div className="fixed inset-0 z-[1050] bg-black/75 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+            <div className="bg-[#0B0D10] rounded-lg w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl border border-[#232830] overflow-hidden">
+              <div className="px-4 py-3 border-b border-[#232830] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#11151B]">
                 <div>
-                  <h3 className="font-bold text-slate-900 dark:text-white text-base">
+                  <h3 className="font-bold text-white text-sm m-0">
                     Protocolo Oficial Res. SRT 84/12 · Vista Previa A4
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="font-mono text-[11px] text-slate-400 m-0">
                     {a4PreviewReport.empresa || 'Estudio de Iluminación'} · Sector: {a4PreviewReport.sector || 'General'}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-700 rounded-lg p-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <div className="flex items-center gap-1 bg-[#1E242C] border border-[#2E3642] rounded-md p-0.5">
                     <button
                       type="button"
                       onClick={() => setPreviewZoom(z => Math.max(0.6, z - 0.1))}
-                      className="p-1 rounded hover:bg-white dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition-colors"
+                      style={{ boxShadow: 'none', marginBottom: 0 }}
+                      className="p-1 rounded hover:bg-[#2E3642] text-slate-200 bg-transparent border-none cursor-pointer transition-colors"
                       title="Reducir Zoom"
                     >
-                      <ZoomOut size={15} />
+                      <ZoomOut size={14} />
                     </button>
-                    <span className="text-[11px] font-bold px-1.5 min-w-[42px] text-center text-slate-700 dark:text-slate-200">
+                    <span className="font-mono text-[11px] font-bold px-1.5 min-w-[40px] text-center text-slate-200">
                       {Math.round(previewZoom * 100)}%
                     </span>
                     <button
                       type="button"
                       onClick={() => setPreviewZoom(z => Math.min(1.5, z + 0.1))}
-                      className="p-1 rounded hover:bg-white dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition-colors"
+                      style={{ boxShadow: 'none', marginBottom: 0 }}
+                      className="p-1 rounded hover:bg-[#2E3642] text-slate-200 bg-transparent border-none cursor-pointer transition-colors"
                       title="Aumentar Zoom"
                     >
-                      <ZoomIn size={15} />
+                      <ZoomIn size={14} />
                     </button>
                     <button
                       type="button"
                       onClick={() => setPreviewZoom(1)}
-                      className="p-1 rounded hover:bg-white dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition-colors"
+                      style={{ boxShadow: 'none', marginBottom: 0 }}
+                      className="p-1 rounded hover:bg-[#2E3642] text-slate-200 bg-transparent border-none cursor-pointer transition-colors"
                       title="Restablecer Zoom"
                     >
-                      <RotateCcw size={14} />
+                      <RotateCcw size={13} />
                     </button>
                   </div>
 
@@ -968,9 +987,10 @@ export default function LightingReport(): React.ReactElement | null {
                     type="button"
                     onClick={() => handleDownloadPreviewPdf(a4PreviewReport)}
                     disabled={isDownloadingPdf}
-                    className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 disabled:opacity-60 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                    style={{ boxShadow: 'none', marginBottom: 0 }}
+                    className="px-3 py-1.5 rounded-md bg-[#1E242C] hover:border-[#F59E0B] border border-[#2E3642] disabled:opacity-60 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
-                    <Download size={15} /> {isDownloadingPdf ? 'Generando...' : 'Descargar PDF'}
+                    <Download size={14} /> {isDownloadingPdf ? 'Generando...' : 'Descargar PDF'}
                   </button>
 
                   <button
@@ -978,21 +998,23 @@ export default function LightingReport(): React.ReactElement | null {
                     onClick={() => {
                       printElementAsDocument('lighting-preview-modal', `Protocolo_Iluminacion_${a4PreviewReport.empresa || 'Estudio'}`);
                     }}
-                    className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                    style={{ boxShadow: 'none', marginBottom: 0 }}
+                    className="px-3 py-1.5 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
-                    <Printer size={15} /> Imprimir / PDF
+                    <Printer size={14} /> Imprimir A4
                   </button>
                   <button
                     type="button"
                     onClick={() => setA4PreviewReport(null)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white transition-colors cursor-pointer"
+                    style={{ boxShadow: 'none', marginBottom: 0 }}
+                    className="p-1.5 rounded-md text-slate-400 hover:text-white bg-transparent border border-transparent hover:border-[#2E3642] transition-colors cursor-pointer"
                   >
-                    <X size={20} />
+                    <X size={18} />
                   </button>
                 </div>
               </div>
 
-              <div className="p-6 overflow-y-auto flex-1 flex justify-center bg-slate-200/80 dark:bg-slate-950">
+              <div className="p-4 sm:p-6 overflow-y-auto flex-1 flex justify-center bg-[#0B0D10]">
                 <div style={{ transform: `scale(${previewZoom})`, transformOrigin: 'top center', transition: 'transform 0.2s ease-out' }}>
                   <LightingPdfGenerator data={a4PreviewReport} customId="lighting-preview-modal" />
                 </div>
@@ -1020,24 +1042,39 @@ export default function LightingReport(): React.ReactElement | null {
   };
 
   return (
-    <div className="min-h-[100vh] bg-[var(--color-background)] pb-[2rem] pt-[6.5rem] lighting-report-container">
+    <div className="min-h-screen bg-[var(--color-background)] pb-24 lighting-report-container">
       <ShareModal 
         isOpen={showShare} 
         open={showShare} 
         onClose={() => setShowShare(false)} 
         title={`Estudio de Iluminación - ${formData.empresa || 'Protocolo'}`} 
-        text={`💡 Estudio de Iluminación\n🏢 Empresa: ${formData.empresa}\n📍 Sector: ${formData.sector}\n💡 Requerido: ${formData.luxRequerido} Lux | Promedio Medido: ${results?.promedioLux || 0} Lux\n\nGenerado con Asistente HYS`} 
-        rawMessage={`💡 Estudio de Iluminación\n🏢 Empresa: ${formData.empresa}\n📍 Sector: ${formData.sector}\n💡 Requerido: ${formData.luxRequerido} Lux | Promedio Medido: ${results?.promedioLux || 0} Lux\n\nGenerado con Asistente HYS`} 
+        text={`Estudio de Iluminación\nEmpresa: ${formData.empresa}\nSector: ${formData.sector}\nRequerido: ${formData.luxRequerido} Lux | Promedio Medido: ${results?.promedioLux || 0} Lux\n\nGenerado con Asistente HYS`} 
+        rawMessage={`Estudio de Iluminación\nEmpresa: ${formData.empresa}\nSector: ${formData.sector}\nRequerido: ${formData.luxRequerido} Lux | Promedio Medido: ${results?.promedioLux || 0} Lux\n\nGenerado con Asistente HYS`} 
         elementIdToPrint="lighting-form-print" 
         fileName={`Iluminacion_${formData.empresa || 'Estudio'}.pdf`} 
       />
 
-      <PremiumHeader onBack={isFormVisible ? () => {setIsFormVisible(false);} : undefined}
-        title={location.state?.editData ? 'Editar Protocolo de Iluminación' : 'Nuevo Estudio de Iluminación'}
-        subtitle={`Medición según ${countryNorms.lighting}`}
-        icon={<Lightbulb size={32} color="#ffffff" />}
-        logoSrc="/logos/iluminacion.png"
-        color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)" />
+      <div className="container max-w-[1060px] mx-auto px-4 sm:px-6 no-print">
+        <ModuleHeader
+          breadcrumbs={[
+            { label: 'Inicio', to: '/' },
+            { label: 'Iluminación', onClick: () => setIsFormVisible(false) },
+            { label: location.state?.editData ? 'Editar Protocolo' : 'Nuevo Estudio' }
+          ]}
+          title={location.state?.editData ? 'Editar Protocolo de Iluminación' : 'Nuevo Estudio de Iluminación'}
+          subtitle={`Medición de luxometría y uniformidad · ${countryNorms.lighting}`}
+          action={
+            <button
+              type="button"
+              onClick={() => setIsFormVisible(false)}
+              style={{ boxShadow: 'none', marginBottom: 0 }}
+              className="px-3.5 py-2 rounded-md bg-[var(--color-surface)] hover:border-[#F59E0B] text-[var(--color-text)] font-bold text-xs border border-[var(--color-border)] cursor-pointer transition-colors"
+            >
+              ← Volver al historial
+            </button>
+          }
+        />
+      </div>
 
             <ModuleActionBar
               actions={[

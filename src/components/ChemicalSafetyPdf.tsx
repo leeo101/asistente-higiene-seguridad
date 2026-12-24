@@ -5,6 +5,7 @@ import DualPdfHeader from './DualPdfHeader';
 import PdfSignatures from './PdfSignatures';
 import PdfBrandingFooter from './PdfBrandingFooter';
 import { evaluateChemicalAgentExposure } from '../utils/srtProtocols';
+import { formatChemicalLocalDate } from '../utils/chemicalSafetyHelpers';
 
 const GHS_CONFIG: Record<string, { icon: string; name: string; code: string }> = {
   explosive: { icon: '🧨', name: 'Explosivo', code: 'GHS01' },
@@ -21,14 +22,8 @@ const GHS_CONFIG: Record<string, { icon: string; name: string; code: string }> =
 };
 
 const formatDateSafe = (dateVal: any): string => {
-  if (!dateVal) return 'Sin especificar';
-  try {
-    const d = new Date(dateVal);
-    if (isNaN(d.getTime())) return String(dateVal);
-    return d.toLocaleDateString('es-AR');
-  } catch (e) {
-    return String(dateVal || 'Sin especificar');
-  }
+  const formatted = formatChemicalLocalDate(dateVal);
+  return formatted === '-' ? 'Sin especificar' : formatted;
 };
 
 interface ChemicalSafetyPdfProps {
@@ -69,13 +64,41 @@ export default function ChemicalSafetyPdf({ data, professional }: ChemicalSafety
 
   const showSignatures = data.showSignatures || { operator: true, supervisor: true, professional: true };
 
+  // Fallback de datos del profesional desde localStorage cuando se abre desde el historial
+  let resolvedProfName = professional?.name || data.profesionalNombre || '';
+  let resolvedProfLicense = professional?.license || data.profesionalMatricula || '';
+  let resolvedProfTitle = professional?.profession ? String(professional.profession).toUpperCase() : 'PROFESIONAL DE HIGIENE Y SEGURIDAD';
+  let resolvedProfSig = professional?.signature || data.professionalSignature || null;
+  let resolvedProfStamp = professional?.stamp || data.professionalStamp || null;
+
+  try {
+    const lsPersonal = localStorage.getItem('personalData');
+    if (lsPersonal) {
+      const pd = JSON.parse(lsPersonal);
+      if (!resolvedProfName && pd.name) resolvedProfName = pd.name;
+      if (!resolvedProfLicense && pd.license) resolvedProfLicense = pd.license;
+      if (pd.profession) resolvedProfTitle = String(pd.profession).toUpperCase();
+    }
+    if (!resolvedProfSig || !resolvedProfStamp) {
+      const lsStamp = localStorage.getItem('signatureStampData');
+      if (lsStamp) {
+        const st = JSON.parse(lsStamp);
+        if (!resolvedProfSig && st.signature) resolvedProfSig = st.signature;
+        if (!resolvedProfStamp && st.stamp) resolvedProfStamp = st.stamp;
+      }
+    }
+  } catch (e) {}
+
+  const reportDate = formatDateSafe(data.fechaMuestreo || data.sdsDate || data.fecha);
+
   return (
     <div className="w-full flex justify-center bg-white text-slate-900">
       <div
         id="pdf-content"
         className="pdf-container print-area w-full max-w-[210mm] min-h-0 h-auto p-[6mm_10mm] bg-white text-slate-900 box-border mx-auto font-sans text-[8.5pt]"
-        style={{ background: '#ffffff', color: '#0f172a' }}
+        style={{ background: '#ffffff', color: '#0f172a', borderTop: '8px solid #0F172A' }}
       >
+        <div className="h-1 w-full bg-[#F59E0B] -mt-[6mm] mb-3" />
         <style type="text/css">
           {`
             @page { size: A4 portrait; margin: 6mm 10mm; }
@@ -87,7 +110,7 @@ export default function ChemicalSafetyPdf({ data, professional }: ChemicalSafety
               padding: 4mm 6mm !important;
               width: 100% !important;
               max-width: none !important;
-              border-top: 8px solid ${statusColor} !important;
+              border-top: 8px solid #0F172A !important;
               border-radius: 0 !important;
               background: #ffffff !important;
               color: #0f172a !important;
@@ -101,25 +124,25 @@ export default function ChemicalSafetyPdf({ data, professional }: ChemicalSafety
           title="FICHA DE SEGURIDAD Y ESTUDIO HIGIÉNICO"
           subtitle="SGA / GHS (Res. SRT 801/15) · Contaminantes en Aire (Res. 295/03 Anexo IV)"
           normBadge={isSuperaCMP ? "Res. 295/03 (Supera CMP)" : "Protocolo Oficial SGA · Res. 801/15"}
-          normBadgeColor={isSuperaCMP ? "red" : isNivelAccion ? "amber" : "purple"}
-          normBadgeIcon={<FlaskConical size={13} className={isSuperaCMP ? "text-red-600" : "text-purple-600"} />}
+          normBadgeColor={isSuperaCMP ? "red" : isNivelAccion ? "amber" : "emerald"}
+          normBadgeIcon={<FlaskConical size={13} className={isSuperaCMP ? "text-red-600" : isNivelAccion ? "text-amber-600" : "text-emerald-600"} />}
           documentId={data.id ? String(data.id) : undefined}
           establishmentName={data.empresa || data.razonSocial}
           establishmentCuit={data.cuit}
           establishmentAddress={data.direccion}
-          consultantName={professional?.name}
-          consultantLicense={professional?.license}
-          date={formatDateSafe(data.fecha)}
+          consultantName={resolvedProfName || undefined}
+          consultantLicense={resolvedProfLicense || undefined}
+          date={reportDate !== 'Sin especificar' ? reportDate : undefined}
         />
 
         {/* Cuadro I: Datos del Establecimiento y Puesto */}
         <div className="border border-slate-300 rounded-md mb-2.5 overflow-hidden avoid-break">
-          <div className="bg-slate-100 border-b border-slate-300 px-3 py-1 flex justify-between items-center">
-            <span className="font-black text-[0.7rem] text-slate-800 uppercase tracking-wide">
+          <div className="bg-[#0F172A] border-b-2 border-[#F59E0B] px-3 py-1.5 flex justify-between items-center">
+            <span className="font-bold text-[0.68rem] text-white uppercase tracking-wider">
               I — DATOS DEL ESTABLECIMIENTO Y PUESTO DE TRABAJO (LEY 19.587)
             </span>
-            <span className="text-[0.62rem] font-bold text-slate-500">
-              Fecha: {formatDateSafe(data.fechaMuestreo || data.sdsDate || data.fecha || new Date())}
+            <span className="text-[0.62rem] font-mono font-bold text-[#F59E0B]">
+              Fecha: {reportDate}
             </span>
           </div>
           <div className="grid grid-cols-3 bg-slate-50 border-b border-slate-200 text-[0.72rem]">
@@ -155,7 +178,7 @@ export default function ChemicalSafetyPdf({ data, professional }: ChemicalSafety
                 <User size={10} /> RESPONSABLE TÉCNICO / MATRÍCULA
               </span>
               <div className="font-bold text-slate-800 mt-0.5">
-                {professional?.name || data.profesionalNombre || 'Especialista HyS'} {professional?.license || data.profesionalMatricula ? `(${professional?.license || data.profesionalMatricula})` : ''}
+                {resolvedProfName || 'Especialista HyS'} {resolvedProfLicense ? `(${resolvedProfLicense})` : ''}
               </div>
             </div>
           </div>
@@ -163,8 +186,8 @@ export default function ChemicalSafetyPdf({ data, professional }: ChemicalSafety
 
         {/* Cuadro II: Identificación de Sustancia, SGA / GHS & Diamante NFPA 704 */}
         <div className="border border-slate-300 rounded-md mb-2.5 overflow-hidden avoid-break">
-          <div className="bg-slate-100 border-b border-slate-300 px-3 py-1 flex justify-between items-center">
-            <span className="font-black text-[0.7rem] text-slate-800 uppercase tracking-wide">
+          <div className="bg-[#0F172A] border-b-2 border-[#F59E0B] px-3 py-1.5 flex justify-between items-center">
+            <span className="font-bold text-[0.68rem] text-white uppercase tracking-wider">
               II — IDENTIFICACIÓN DE LA SUSTANCIA & SISTEMA GLOBALMENTE ARMONIZADO (RES. SRT 801/15)
             </span>
             <span
@@ -249,8 +272,8 @@ export default function ChemicalSafetyPdf({ data, professional }: ChemicalSafety
 
         {/* Cuadro III: Límites Higiénicos Res. MTEySS 295/03 Anexo IV & Monitoreo */}
         <div className="border border-slate-300 rounded-md mb-2.5 overflow-hidden avoid-break">
-          <div className="bg-slate-100 border-b border-slate-300 px-3 py-1 flex justify-between items-center">
-            <span className="font-black text-[0.7rem] text-slate-800 uppercase tracking-wide">
+          <div className="bg-[#0F172A] border-b-2 border-[#F59E0B] px-3 py-1.5 flex justify-between items-center">
+            <span className="font-bold text-[0.68rem] text-white uppercase tracking-wider">
               III — LÍMITES HIGIÉNICOS Y MONITOREO AMBIENTAL (RES. MTEySS 295/03 ANEXO IV)
             </span>
             <span
@@ -320,8 +343,8 @@ export default function ChemicalSafetyPdf({ data, professional }: ChemicalSafety
         <div className="grid grid-cols-2 gap-2 mb-2.5 avoid-break">
           {/* EPP */}
           <div className="border border-slate-300 rounded-md overflow-hidden">
-            <div className="bg-slate-100 border-b border-slate-300 px-2.5 py-1">
-              <span className="font-black text-[0.68rem] text-slate-800 uppercase">
+            <div className="bg-[#0F172A] border-b-2 border-[#F59E0B] px-2.5 py-1.5">
+              <span className="font-bold text-[0.66rem] text-white uppercase tracking-wider">
                 IV — ELEMENTOS DE PROTECCIÓN PERSONAL
               </span>
             </div>
@@ -342,13 +365,18 @@ export default function ChemicalSafetyPdf({ data, professional }: ChemicalSafety
                 {data.ppe?.apron ? <CheckCircle2 size={12} className="text-emerald-600" /> : <XCircle size={12} className="text-slate-300" />}
                 <span className={data.ppe?.apron ? 'font-bold text-slate-800' : 'text-slate-400'}>Traje o delantal impermeable de protección química</span>
               </div>
+              {data.ppe?.especificaciones && (
+                <p className="m-0 pt-1 border-t border-slate-200 text-[0.65rem] text-slate-600">
+                  <strong>Especificaciones:</strong> {data.ppe.especificaciones}
+                </p>
+              )}
             </div>
           </div>
 
           {/* Primeros Auxilios */}
           <div className="border border-slate-300 rounded-md overflow-hidden">
-            <div className="bg-slate-100 border-b border-slate-300 px-2.5 py-1">
-              <span className="font-black text-[0.68rem] text-slate-800 uppercase">
+            <div className="bg-[#0F172A] border-b-2 border-[#F59E0B] px-2.5 py-1.5">
+              <span className="font-bold text-[0.66rem] text-white uppercase tracking-wider">
                 V — PRIMEROS AUXILIOS Y EMERGENCIA
               </span>
             </div>
@@ -356,17 +384,20 @@ export default function ChemicalSafetyPdf({ data, professional }: ChemicalSafety
               <p className="m-0"><strong>Inhalación:</strong> {data.firstAid?.inhalation || 'Trasladar al aire fresco. Si hay dificultad respiratoria, suministrar oxígeno.'}</p>
               <p className="m-0"><strong>Contacto dérmico:</strong> {data.firstAid?.skin || 'Lavar inmediatamente con agua y jabón durante al menos 15 minutos.'}</p>
               <p className="m-0"><strong>Contacto ocular:</strong> {data.firstAid?.eyes || 'Enjuagar con abundante agua manteniendo los párpados abiertos.'}</p>
+              {data.firstAid?.ingestion && (
+                <p className="m-0"><strong>Ingestión:</strong> {data.firstAid.ingestion}</p>
+              )}
             </div>
           </div>
         </div>
 
         {/* Cuadro V: Conclusiones y Dictamen Técnico */}
         <div className="border border-slate-300 rounded-md mb-3 overflow-hidden avoid-break">
-          <div className="bg-slate-100 border-b border-slate-300 px-3 py-1 flex justify-between items-center">
-            <span className="font-black text-[0.7rem] text-slate-800 uppercase tracking-wide">
+          <div className="bg-[#0F172A] border-b-2 border-[#F59E0B] px-3 py-1.5 flex justify-between items-center">
+            <span className="font-bold text-[0.68rem] text-white uppercase tracking-wider">
               VI — DICTAMEN TÉCNICO Y RECOMENDACIONES HIGIÉNICAS
             </span>
-            <span className="text-[0.6rem] font-bold text-slate-500">Validez del Muestreo</span>
+            <span className="text-[0.6rem] font-mono font-bold text-[#F59E0B]">Validez del Muestreo</span>
           </div>
           <div className="p-2 bg-slate-50/70 text-[0.75rem] text-slate-800 font-medium leading-relaxed whitespace-pre-wrap">
             {data.conclusiones || data.recomendaciones || exposureMetrics.recomendacionesTecnicas.join('\n')}
@@ -381,10 +412,10 @@ export default function ChemicalSafetyPdf({ data, professional }: ChemicalSafety
             data={{
               ...data,
               showSignatures,
-              professionalName: professional?.name || data.profesionalNombre || undefined,
-              professionalLicense: professional?.license || data.profesionalMatricula || undefined,
-              professionalSignature: professional?.signature || data.professionalSignature || undefined,
-              professionalStamp: professional?.stamp || data.professionalStamp || undefined,
+              professionalName: resolvedProfName || undefined,
+              professionalLicense: resolvedProfLicense || undefined,
+              professionalSignature: resolvedProfSig || undefined,
+              professionalStamp: resolvedProfStamp || undefined,
             }}
             box1={
               showSignatures.operator
@@ -399,12 +430,12 @@ export default function ChemicalSafetyPdf({ data, professional }: ChemicalSafety
             box2={
               showSignatures.professional
                 ? {
-                    title: 'PROFESIONAL DE HIGIENE Y SEGURIDAD',
-                    subtitle: (professional?.name || data.profesionalNombre || 'Especialista HyS').toUpperCase(),
-                    signatureUrl: professional?.signature || data.professionalSignature || null,
-                    stampUrl: professional?.stamp || data.professionalStamp || null,
+                    title: resolvedProfTitle,
+                    subtitle: (resolvedProfName || 'Especialista HyS').toUpperCase(),
+                    signatureUrl: resolvedProfSig || null,
+                    stampUrl: resolvedProfStamp || null,
                     isProfessional: true,
-                    license: professional?.license || data.profesionalMatricula || undefined,
+                    license: resolvedProfLicense || undefined,
                   }
                 : null
             }

@@ -1,13 +1,15 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Boxes, Plus, Search, Calendar, Download, Trash2,
   AlertTriangle, CheckCircle2, ShieldAlert,
   Edit2, Eye, FileSpreadsheet,
-  AlertOctagon, Check, Layers, Sliders, ShieldCheck,
-  Building, Wrench, Ban, Printer
+  Sliders, ShieldCheck,
+  Building, Printer, X
 } from 'lucide-react';
 import { useCompany } from '../contexts/CompanyContext';
 import { useSync } from '../contexts/SyncContext';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import {
   getRackLocalTodayIso,
@@ -19,7 +21,8 @@ import {
   buildExpiredRackCapaPayload,
   escapeCsvCell,
 } from '../utils/rackHelpers';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
+import TableActions from '../components/TableActions';
 import AnimatedPage from '../components/AnimatedPage';
 import ConfirmModal from '../components/ConfirmModal';
 import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
@@ -32,7 +35,6 @@ import {
   RackRiskLevel,
   RACK_TYPE_LABELS,
   RACK_RISK_INFO,
-  IRAM_38500_LIMITS,
   DEFAULT_RACKS,
   DEFAULT_RACK_INSPECTIONS
 } from '../data/rackInspectionData';
@@ -47,6 +49,8 @@ const STORAGE_RACKS_KEY = 'hys_rack_systems_data';
 const STORAGE_INSPECTIONS_KEY = 'hys_rack_inspections_data';
 
 export default function RackInspectionManager(): React.ReactElement | null {
+  useDocumentTitle('Inspección de Racks y Estanterías (IRAM 38500)');
+  const navigate = useNavigate();
   const { activeCompany } = useCompany();
   const { syncCollection, syncPulse } = useSync();
 
@@ -554,117 +558,143 @@ export default function RackInspectionManager(): React.ReactElement | null {
     [calcComponent, calcMeasuredMm, calcBeamLengthM]
   );
 
+  const inputCls =
+    'w-full px-3 py-2 bg-[var(--color-background)] border border-[var(--color-border)] rounded-lg text-xs text-[var(--color-text)] placeholder-[var(--color-text-muted)] focus:outline-none focus:border-[#F59E0B] transition-colors';
+
   return (
     <AnimatedPage>
-      <div className="max-w-7xl mx-auto space-y-6 pb-16">
-        {/* Encabezado Premium */}
-        <PremiumHeader
+      <div className="container max-w-7xl mx-auto px-4 sm:px-6 pb-20 space-y-6">
+        {/* Encabezado Industrial Técnico */}
+        <ModuleHeader
           title="Inspección de Racks y Estanterías Metálicas"
-          subtitle="Auditoría pericial y evaluación de deformaciones estructurales bajo Norma IRAM 38500 y UNE-EN 15635: clasificación de daños (Verde/Ámbar/Rojo), anclajes y cartelería oficial."
-          badge="IRAM 38500 / EN 15635"
-          icon={<Boxes className="w-7 h-7 text-amber-400" />}
-          logoSrc="/logos/racks.png"
-        >
-          <div className="flex flex-wrap gap-2">
-            <button
-              onClick={handleExportCSV}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition-all shadow-sm"
-            >
-              <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
-              Exportar CSV
-            </button>
-            <button
-              onClick={() => handleOpenCreateInspectionModal()}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-500 text-slate-950 shadow-lg shadow-amber-600/30 transition-all"
-            >
-              <Plus className="w-4 h-4" />
-              Nueva Inspección
-            </button>
-            <button
-              onClick={handleOpenCreateRackModal}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/30 transition-all"
-            >
-              <Plus className="w-4 h-4" />
-              Nuevo Rack
-            </button>
-          </div>
-        </PremiumHeader>
+          subtitle="Auditoría pericial y evaluación de deformaciones estructurales bajo Norma IRAM 38500 y UNE-EN 15635: clasificación Verde / Ámbar / Rojo, anclajes y cartelería oficial."
+          onBack={() => navigate('/')}
+          action={
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={handleExportCSV}
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--color-surface)] text-[var(--color-text)] border border-[var(--color-border)] hover:border-[var(--color-text-muted)] transition-colors"
+              >
+                <FileSpreadsheet className="w-4 h-4 text-[var(--color-text-muted)]" />
+                Exportar CSV
+              </button>
+              <button
+                onClick={handleOpenCreateRackModal}
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--color-surface)] text-[var(--color-text)] border border-[var(--color-border)] hover:border-[#F59E0B] transition-colors"
+              >
+                <Plus className="w-4 h-4 text-[#F59E0B]" />
+                Nuevo Rack
+              </button>
+              <button
+                onClick={() => handleOpenCreateInspectionModal()}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] transition-colors"
+              >
+                <Plus className="w-4 h-4" />
+                Nueva Inspección
+              </button>
+            </div>
+          }
+        />
 
         {/* Tarjetas KPI de Semáforo IRAM 38500 */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-slate-900/60 backdrop-blur-md p-4 rounded-2xl border border-slate-800 flex items-center justify-between">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <button
+            type="button"
+            onClick={() => setFilterStatus('all')}
+            className={`text-left bg-[var(--color-surface)] p-4 rounded-lg border transition-colors flex items-center justify-between ${
+              filterStatus === 'all' ? 'border-[#F59E0B]' : 'border-[var(--color-border)] hover:border-[var(--color-text-muted)]'
+            }`}
+          >
             <div>
-              <p className="text-xs font-medium text-slate-400">Total Estanterías</p>
-              <p className="text-2xl font-bold text-white mt-1">{totalRacks}</p>
-              <p className="text-[11px] text-slate-500 mt-0.5">Racks y naves inventariados</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Total Estanterías</p>
+              <p className="text-2xl font-bold font-mono text-[var(--color-text)] mt-1">{totalRacks}</p>
+              <p className="text-[11px] text-[var(--color-text-muted)] mt-0.5">Racks inventariados</p>
             </div>
-            <div className="w-12 h-12 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
-              <Boxes className="w-6 h-6" />
+            <div className="w-10 h-10 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)] flex items-center justify-center text-[var(--color-text-muted)] shrink-0">
+              <Boxes className="w-5 h-5" />
             </div>
-          </div>
+          </button>
 
-          <div className="bg-slate-900/60 backdrop-blur-md p-4 rounded-2xl border border-slate-800 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => setFilterStatus(filterStatus === 'conforme' ? 'all' : 'conforme')}
+            className={`text-left bg-[var(--color-surface)] p-4 rounded-lg border transition-colors flex items-center justify-between ${
+              filterStatus === 'conforme' ? 'border-[#16A34A]' : 'border-[var(--color-border)] hover:border-[var(--color-text-muted)]'
+            }`}
+          >
             <div>
-              <p className="text-xs font-medium text-slate-400">Semáforo Verde</p>
-              <p className="text-2xl font-bold text-emerald-400 mt-1">{greenRacks}</p>
-              <p className="text-[11px] text-emerald-500/80 mt-0.5">Operativos y Conformes</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Semáforo Verde</p>
+              <p className="text-2xl font-bold font-mono text-[#16A34A] mt-1">{greenRacks}</p>
+              <p className="text-[11px] text-[var(--color-text-muted)] mt-0.5">Operativos y conformes</p>
             </div>
-            <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-              <CheckCircle2 className="w-6 h-6" />
+            <div className="w-10 h-10 rounded-lg bg-[#16A34A]/10 border border-[#16A34A]/25 flex items-center justify-center text-[#16A34A] shrink-0">
+              <CheckCircle2 className="w-5 h-5" />
             </div>
-          </div>
+          </button>
 
-          <div className="bg-slate-900/60 backdrop-blur-md p-4 rounded-2xl border border-slate-800 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => setFilterStatus(filterStatus === 'riesgo_ambar' ? 'all' : 'riesgo_ambar')}
+            className={`text-left bg-[var(--color-surface)] p-4 rounded-lg border transition-colors flex items-center justify-between ${
+              filterStatus === 'riesgo_ambar' ? 'border-[#D97706]' : 'border-[var(--color-border)] hover:border-[var(--color-text-muted)]'
+            }`}
+          >
             <div>
-              <p className="text-xs font-medium text-slate-400">Semáforo Ámbar</p>
-              <p className="text-2xl font-bold text-amber-400 mt-1">{amberRacks}</p>
-              <p className="text-[11px] text-amber-500/80 mt-0.5">Reparación requerida &lt; 4 sem</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Semáforo Ámbar</p>
+              <p className="text-2xl font-bold font-mono text-[#D97706] mt-1">{amberRacks}</p>
+              <p className="text-[11px] text-[var(--color-text-muted)] mt-0.5">Reparar &lt; 4 semanas</p>
             </div>
-            <div className="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
-              <AlertTriangle className="w-6 h-6" />
+            <div className="w-10 h-10 rounded-lg bg-[#D97706]/10 border border-[#D97706]/25 flex items-center justify-center text-[#D97706] shrink-0">
+              <AlertTriangle className="w-5 h-5" />
             </div>
-          </div>
+          </button>
 
-          <div className="bg-slate-900/60 backdrop-blur-md p-4 rounded-2xl border border-slate-800 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => setFilterStatus(filterStatus === 'peligro_rojo' ? 'all' : 'peligro_rojo')}
+            className={`text-left bg-[var(--color-surface)] p-4 rounded-lg border transition-colors flex items-center justify-between ${
+              filterStatus === 'peligro_rojo' ? 'border-[#DC2626]' : 'border-[var(--color-border)] hover:border-[var(--color-text-muted)]'
+            }`}
+          >
             <div>
-              <p className="text-xs font-medium text-slate-400">Semáforo Rojo (Peligro)</p>
-              <p className="text-2xl font-bold text-rose-400 mt-1">{redRacks}</p>
-              <p className="text-[11px] text-rose-500/80 mt-0.5">Descarga Inmediata Obligatoria</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">Semáforo Rojo</p>
+              <p className={`text-2xl font-bold font-mono mt-1 ${redRacks > 0 ? 'text-[#DC2626]' : 'text-[var(--color-text)]'}`}>{redRacks}</p>
+              <p className="text-[11px] text-[var(--color-text-muted)] mt-0.5">Descarga inmediata</p>
             </div>
-            <div className="w-12 h-12 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400">
-              <ShieldAlert className="w-6 h-6" />
+            <div className="w-10 h-10 rounded-lg bg-[#DC2626]/10 border border-[#DC2626]/25 flex items-center justify-center text-[#DC2626] shrink-0">
+              <ShieldAlert className="w-5 h-5" />
             </div>
-          </div>
+          </button>
         </div>
 
         {/* Selector de Pestañas */}
-        <div className="flex border-b border-slate-800 gap-6 text-sm font-semibold">
+        <div className="flex border-b border-[var(--color-border)] gap-6 text-xs sm:text-sm font-semibold overflow-x-auto">
           <button
             onClick={() => setActiveTab('racks')}
-            className={`pb-3 transition-colors relative flex items-center gap-2 ${
-              activeTab === 'racks' ? 'text-amber-400 border-b-2 border-amber-500' : 'text-slate-400 hover:text-white'
+            className={`pb-3 transition-colors relative flex items-center gap-2 whitespace-nowrap ${
+              activeTab === 'racks' ? 'text-[#F59E0B] border-b-2 border-[#F59E0B]' : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
             }`}
           >
             <Boxes className="w-4 h-4" />
-            Inventario de Racks ({companyRacks.length})
+            Inventario de Racks (<span className="font-mono">{companyRacks.length}</span>)
           </button>
           <button
             onClick={() => setActiveTab('inspections')}
-            className={`pb-3 transition-colors relative flex items-center gap-2 ${
-              activeTab === 'inspections' ? 'text-amber-400 border-b-2 border-amber-500' : 'text-slate-400 hover:text-white'
+            className={`pb-3 transition-colors relative flex items-center gap-2 whitespace-nowrap ${
+              activeTab === 'inspections' ? 'text-[#F59E0B] border-b-2 border-[#F59E0B]' : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
             }`}
           >
             <ShieldCheck className="w-4 h-4" />
-            Protocolos de Inspección IRAM ({companyInspections.length})
+            Protocolos IRAM (<span className="font-mono">{companyInspections.length}</span>)
           </button>
           <button
             onClick={() => setActiveTab('criteria')}
-            className={`pb-3 transition-colors relative flex items-center gap-2 ${
-              activeTab === 'criteria' ? 'text-amber-400 border-b-2 border-amber-500' : 'text-slate-400 hover:text-white'
+            className={`pb-3 transition-colors relative flex items-center gap-2 whitespace-nowrap ${
+              activeTab === 'criteria' ? 'text-[#F59E0B] border-b-2 border-[#F59E0B]' : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
             }`}
           >
             <Sliders className="w-4 h-4" />
-            Calculadora de Deformaciones IRAM 38500
+            Calculadora IRAM 38500
           </button>
         </div>
 
@@ -672,31 +702,29 @@ export default function RackInspectionManager(): React.ReactElement | null {
         {activeTab === 'racks' && (
           <div className="space-y-4">
             {/* Filtros */}
-            <div className="bg-slate-900/40 p-4 rounded-2xl border border-slate-800/80 flex flex-col sm:flex-row gap-3 items-center justify-between">
+            <div className="bg-[var(--color-surface)] p-3.5 rounded-lg border border-[var(--color-border)] flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
               <div className="relative w-full sm:w-80">
-                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
+                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]" />
                 <input
                   type="text"
                   value={searchTerm}
                   onChange={e => setSearchTerm(e.target.value)}
                   placeholder="Buscar rack por código, pasillo o fabricante..."
-                  className="w-full pl-10 pr-4 py-2 bg-slate-800/80 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-400 focus:outline-none focus:border-amber-500"
+                  className="w-full pl-9 pr-3 py-2 bg-[var(--color-background)] border border-[var(--color-border)] rounded-lg text-xs text-[var(--color-text)] placeholder-[var(--color-text-muted)] focus:outline-none focus:border-[#F59E0B]"
                 />
               </div>
 
-              <div className="flex items-center gap-2 w-full sm:w-auto">
-                <select
-                  value={filterStatus}
-                  onChange={e => setFilterStatus(e.target.value)}
-                  aria-label="Filtrar por estado del semáforo"
-                  className="px-3 py-2 bg-slate-800/80 border border-slate-700 rounded-xl text-xs text-slate-300 focus:outline-none focus:border-amber-500"
-                >
-                  <option value="all">Todos los Semáforos</option>
-                  <option value="conforme">Verde (Conforme)</option>
-                  <option value="riesgo_ambar">Ámbar (Reparación)</option>
-                  <option value="peligro_rojo">Rojo (Descarga)</option>
-                </select>
-              </div>
+              <select
+                value={filterStatus}
+                onChange={e => setFilterStatus(e.target.value)}
+                aria-label="Filtrar por estado del semáforo"
+                className="px-3 py-2 bg-[var(--color-background)] border border-[var(--color-border)] rounded-lg text-xs text-[var(--color-text)] focus:outline-none focus:border-[#F59E0B]"
+              >
+                <option value="all">Todos los Semáforos</option>
+                <option value="conforme">Verde (Conforme)</option>
+                <option value="riesgo_ambar">Ámbar (Reparación)</option>
+                <option value="peligro_rojo">Rojo (Descarga)</option>
+              </select>
             </div>
 
             {filteredRacks.length === 0 ? (
@@ -707,7 +735,7 @@ export default function RackInspectionManager(): React.ReactElement | null {
                 onAction={handleOpenCreateRackModal}
               />
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {filteredRacks.map(rack => {
                   const isRed = rack.currentStatus === 'peligro_rojo';
                   const isAmber = rack.currentStatus === 'riesgo_ambar';
@@ -715,120 +743,129 @@ export default function RackInspectionManager(): React.ReactElement | null {
                   const isExpired = validity.status === 'expired';
                   const isExpiring = validity.status === 'expiring';
 
+                  const leftBorderClass = isRed || isExpired
+                    ? 'border-l-[#DC2626]'
+                    : isAmber || isExpiring
+                    ? 'border-l-[#D97706]'
+                    : 'border-l-[#16A34A]';
+
                   return (
                     <div
                       key={rack.id}
-                      className="bg-slate-900/70 border border-slate-800/90 hover:border-slate-700 rounded-2xl p-5 flex flex-col justify-between transition-all group"
+                      className={`bg-[var(--color-surface)] border border-[var(--color-border)] border-l-4 ${leftBorderClass} hover:border-[var(--color-text-muted)] rounded-lg p-4 flex flex-col justify-between transition-colors`}
                     >
                       <div>
                         {/* Header tarjeta */}
-                        <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
-                          <span className="font-mono text-sm font-black px-3 py-1 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/30">
+                        <div className="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
+                          <span className="font-mono text-xs font-bold px-2.5 py-1 rounded bg-[var(--color-background)] text-[var(--color-text)] border border-[var(--color-border)]">
                             {rack.rackCode}
                           </span>
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span
-                              className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider ${
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider border ${
                                 isRed
-                                  ? 'bg-rose-500/20 text-rose-400 border border-rose-500/40 animate-pulse'
+                                  ? 'bg-[#DC2626]/10 text-[#DC2626] border-[#DC2626]/30'
                                   : isAmber
-                                  ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
-                                  : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+                                  ? 'bg-[#D97706]/10 text-[#D97706] border-[#D97706]/30'
+                                  : 'bg-[#16A34A]/10 text-[#16A34A] border-[#16A34A]/30'
                               }`}
                             >
                               {isRed ? 'Semáforo Rojo' : isAmber ? 'Semáforo Ámbar' : 'Conforme'}
                             </span>
                             {isExpired && (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase bg-rose-600 text-white">
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded uppercase bg-[#DC2626] text-white">
                                 Insp. Vencida
                               </span>
                             )}
                             {isExpiring && (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase bg-amber-500 text-slate-950">
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded uppercase bg-[#F59E0B] text-[#0B0D10]">
                                 Vence en {validity.daysRemaining}d
                               </span>
                             )}
                           </div>
                         </div>
 
-                        <h3 className="font-bold text-white text-base mb-1">
+                        <h3 className="font-bold text-[var(--color-text)] text-sm mb-1">
                           {rack.warehouseSector}
                         </h3>
 
-                        <p className="text-xs text-slate-400 mb-3 flex items-center gap-1.5">
-                          <Building className="w-3.5 h-3.5 text-slate-500" />
-                          <span>{rack.rackTypeLabel} | {rack.manufacturer} ({rack.installationYear})</span>
+                        <p className="text-xs text-[var(--color-text-muted)] mb-3 flex items-center gap-1.5">
+                          <Building className="w-3.5 h-3.5 shrink-0" />
+                          <span className="truncate">{rack.rackTypeLabel} · {rack.manufacturer} ({rack.installationYear})</span>
                         </p>
 
                         {/* Ficha técnica de carga */}
-                        <div className="bg-slate-950/60 p-3 rounded-xl border border-slate-800/80 grid grid-cols-2 gap-2 text-xs mb-4">
+                        <div className="bg-[var(--color-background)] p-3 rounded-md border border-[var(--color-border)] grid grid-cols-2 gap-2 text-xs mb-3">
                           <div>
-                            <span className="text-[10px] text-slate-500 block">Carga Máx / Nivel</span>
-                            <span className="font-bold text-slate-200">
+                            <span className="text-[10px] text-[var(--color-text-muted)] block uppercase">Carga / Nivel</span>
+                            <span className="font-mono font-bold text-[var(--color-text)]">
                               {rack.maxLevelLoadKg.toLocaleString('es-AR')} Kg
                             </span>
                           </div>
                           <div>
-                            <span className="text-[10px] text-slate-500 block">Carga Máx / Vano</span>
-                            <span className="font-bold text-slate-200">
+                            <span className="text-[10px] text-[var(--color-text-muted)] block uppercase">Carga / Vano</span>
+                            <span className="font-mono font-bold text-[var(--color-text)]">
                               {rack.maxBayLoadKg.toLocaleString('es-AR')} Kg
                             </span>
                           </div>
                           <div>
-                            <span className="text-[10px] text-slate-500 block">Módulos (Vanos)</span>
-                            <span className="font-bold text-slate-200">{rack.totalBays} vanos</span>
+                            <span className="text-[10px] text-[var(--color-text-muted)] block uppercase">Vanos</span>
+                            <span className="font-mono font-bold text-[var(--color-text)]">{rack.totalBays}</span>
                           </div>
                           <div>
-                            <span className="text-[10px] text-slate-500 block">Niveles de Altura</span>
-                            <span className="font-bold text-slate-200">{rack.totalLevels} niveles</span>
+                            <span className="text-[10px] text-[var(--color-text-muted)] block uppercase">Niveles</span>
+                            <span className="font-mono font-bold text-[var(--color-text)]">{rack.totalLevels}</span>
                           </div>
                         </div>
 
-                        <div className="text-[11px] text-slate-400 flex items-center justify-between mb-4 px-1">
-                          <span>Última Insp: {rack.lastInspectionDate}</span>
-                          <span className={isExpired ? 'text-rose-400 font-semibold' : isExpiring ? 'text-amber-400 font-semibold' : ''}>
+                        <div className="text-[11px] font-mono text-[var(--color-text-muted)] flex items-center justify-between mb-3 px-0.5">
+                          <span>Últ: {rack.lastInspectionDate}</span>
+                          <span className={isExpired ? 'text-[#DC2626] font-semibold' : isExpiring ? 'text-[#D97706] font-semibold' : ''}>
                             Vence: {rack.nextInspectionDate}
                           </span>
                         </div>
                       </div>
 
                       {/* Acciones */}
-                      <div className="pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
-                        <button
-                          onClick={() => handleOpenCreateInspectionModal(rack)}
-                          className="flex-1 py-2 px-3 rounded-xl bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 border border-amber-500/30 text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
-                        >
-                          <ShieldCheck className="w-3.5 h-3.5" />
-                          Inspeccionar
-                        </button>
+                      <div className="pt-3 border-t border-[var(--color-border)] flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 flex-1">
+                          <button
+                            onClick={() => handleOpenCreateInspectionModal(rack)}
+                            className="flex-1 py-1.5 px-3 rounded-md bg-[var(--color-background)] hover:border-[#F59E0B] text-[var(--color-text)] border border-[var(--color-border)] text-xs font-semibold transition-colors flex items-center justify-center gap-1.5"
+                          >
+                            <ShieldCheck className="w-3.5 h-3.5 text-[#F59E0B]" />
+                            Inspeccionar
+                          </button>
 
-                        {isExpired && (
-                          <button
-                            onClick={() => handleCreateExpiredRackCapa(rack)}
-                            title="Generar CAPA por inspección anual vencida"
-                            className="py-2 px-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-600 text-rose-400 hover:text-white border border-rose-500/30 text-xs font-bold transition-all flex items-center gap-1"
-                          >
-                            <ShieldAlert className="w-3.5 h-3.5" />
-                            CAPA
-                          </button>
-                        )}
-
-                        <div className="flex items-center gap-1">
-                          <button
-                            onClick={() => handleEditRack(rack)}
-                            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-                            title="Editar Datos del Rack"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            onClick={() => setConfirmDeleteId({ type: 'rack', id: rack.id })}
-                            className="p-2 rounded-xl text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition-colors"
-                            title="Eliminar Rack"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          {isExpired && (
+                            <button
+                              onClick={() => handleCreateExpiredRackCapa(rack)}
+                              title="Generar CAPA por inspección anual vencida"
+                              className="py-1.5 px-2.5 rounded-md bg-[#DC2626]/10 hover:bg-[#DC2626]/20 text-[#DC2626] border border-[#DC2626]/30 text-[11px] font-bold transition-colors flex items-center gap-1 shrink-0"
+                            >
+                              <ShieldAlert className="w-3.5 h-3.5" />
+                              CAPA
+                            </button>
+                          )}
                         </div>
+
+                        <TableActions
+                          actions={[
+                            {
+                              id: 'edit',
+                              label: 'Editar datos del rack',
+                              icon: <Edit2 className="w-4 h-4" />,
+                              onClick: () => handleEditRack(rack),
+                            },
+                            {
+                              id: 'delete',
+                              label: 'Eliminar rack',
+                              icon: <Trash2 className="w-4 h-4" />,
+                              onClick: () => setConfirmDeleteId({ type: 'rack', id: rack.id }),
+                              danger: true,
+                            },
+                          ]}
+                        />
                       </div>
                     </div>
                   );
@@ -841,21 +878,21 @@ export default function RackInspectionManager(): React.ReactElement | null {
         {/* PESTAÑA 2: PROTOCOLOS DE INSPECCIÓN */}
         {activeTab === 'inspections' && (
           <div className="space-y-4">
-            <div className="bg-slate-900/40 p-4 rounded-2xl border border-slate-800/80 flex flex-col sm:flex-row gap-3 items-center justify-between">
+            <div className="bg-[var(--color-surface)] p-3.5 rounded-lg border border-[var(--color-border)] flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
               <div className="relative w-full sm:w-80">
-                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
+                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]" />
                 <input
                   type="text"
                   value={searchTerm}
                   onChange={e => setSearchTerm(e.target.value)}
                   placeholder="Buscar acta por rack o inspector..."
-                  className="w-full pl-10 pr-4 py-2 bg-slate-800/80 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-400 focus:outline-none focus:border-amber-500"
+                  className="w-full pl-9 pr-3 py-2 bg-[var(--color-background)] border border-[var(--color-border)] rounded-lg text-xs text-[var(--color-text)] placeholder-[var(--color-text-muted)] focus:outline-none focus:border-[#F59E0B]"
                 />
               </div>
 
               <button
                 onClick={() => handleOpenCreateInspectionModal()}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-500 text-slate-950 transition-all shadow-md"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs font-bold bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] transition-colors"
               >
                 <Plus className="w-4 h-4" />
                 Registrar Nueva Inspección
@@ -874,88 +911,99 @@ export default function RackInspectionManager(): React.ReactElement | null {
                 {filteredInspections.map(insp => {
                   const isRed = insp.overallResult === 'peligro_rojo_descarga_inmediata';
                   const isAmber = insp.overallResult === 'riesgo_ambar';
+                  const leftBorderClass = isRed
+                    ? 'border-l-[#DC2626]'
+                    : isAmber
+                    ? 'border-l-[#D97706]'
+                    : 'border-l-[#16A34A]';
 
                   return (
                     <div
                       key={insp.id}
-                      className="bg-slate-900/70 border border-slate-800/90 rounded-2xl p-4 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 hover:border-slate-700 transition-all"
+                      className={`bg-[var(--color-surface)] border border-[var(--color-border)] border-l-4 ${leftBorderClass} rounded-lg p-4 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 hover:border-[var(--color-text-muted)] transition-colors`}
                     >
-                      <div className="space-y-1 flex-1">
+                      <div className="space-y-1 flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                          <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-[var(--color-background)] text-[var(--color-text)] border border-[var(--color-border)]">
                             {insp.rackCode}
                           </span>
                           <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider border ${
                               isRed
-                                ? 'bg-rose-500/20 text-rose-400 border border-rose-500/40'
+                                ? 'bg-[#DC2626]/10 text-[#DC2626] border-[#DC2626]/30'
                                 : isAmber
-                                ? 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
-                                : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+                                ? 'bg-[#D97706]/10 text-[#D97706] border-[#D97706]/30'
+                                : 'bg-[#16A34A]/10 text-[#16A34A] border-[#16A34A]/30'
                             }`}
                           >
                             {isRed ? 'Peligro Rojo (Descarga)' : isAmber ? 'Riesgo Ámbar' : 'Conforme'}
                           </span>
-                          <span className="text-xs text-slate-400 flex items-center gap-1">
+                          <span className="text-xs font-mono text-[var(--color-text-muted)] flex items-center gap-1">
                             <Calendar className="w-3.5 h-3.5" /> {insp.inspectionDate}
                           </span>
                         </div>
 
-                        <h4 className="font-bold text-white text-sm">
+                        <h4 className="font-bold text-[var(--color-text)] text-sm">
                           {insp.warehouseSector}
                         </h4>
 
-                        <p className="text-xs text-slate-400 line-clamp-1">
-                          Inspector: <strong className="text-slate-300">{insp.inspectorName}</strong> ({insp.inspectorRegistration})
-                          {insp.damages.length > 0 && ` — ${insp.damages.length} daño(s) clasificado(s)`}
+                        <p className="text-xs text-[var(--color-text-muted)] line-clamp-1">
+                          Inspector: <strong className="text-[var(--color-text)]">{insp.inspectorName}</strong> ({insp.inspectorRegistration})
+                          {insp.damages.length > 0 && ` · ${insp.damages.length} daño(s) clasificado(s)`}
                         </p>
                       </div>
 
                       {/* Botones de acción del protocolo */}
-                      <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-800">
+                      <div className="flex flex-wrap items-center gap-1.5 w-full lg:w-auto pt-2 lg:pt-0 border-t lg:border-t-0 border-[var(--color-border)]">
                         {(isRed || isAmber) && (
                           <button
                             onClick={() => handleCreateInspectionCapa(insp)}
                             title="Generar Acción Correctiva (CAPA) por desvío estructural IRAM 38500"
-                            className="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-600 text-rose-400 hover:text-white border border-rose-500/30 text-xs font-bold transition-colors flex items-center gap-1"
+                            className="px-2.5 py-1.5 rounded-md bg-[#DC2626]/10 hover:bg-[#DC2626]/20 text-[#DC2626] border border-[#DC2626]/30 text-xs font-bold transition-colors flex items-center gap-1"
                           >
                             <ShieldAlert className="w-3.5 h-3.5" /> CAPA
                           </button>
                         )}
                         <button
-                          onClick={() => {
-                            setSelectedInspectionForDetail(insp);
-                            setShowInspectionDetailModal(true);
-                          }}
-                          className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-colors flex items-center gap-1"
-                        >
-                          <Eye className="w-3.5 h-3.5" /> Ver Detalle
-                        </button>
-                        <button
                           onClick={() => handleDownloadTechnicalReport(insp)}
-                          className="px-3 py-1.5 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/30 text-xs font-semibold transition-colors flex items-center gap-1"
+                          className="px-2.5 py-1.5 rounded-md bg-[var(--color-background)] hover:border-[#F59E0B] text-[var(--color-text)] border border-[var(--color-border)] text-xs font-semibold transition-colors flex items-center gap-1.5"
                         >
-                          <Download className="w-3.5 h-3.5" /> Informe PDF
+                          <Download className="w-3.5 h-3.5 text-[#F59E0B]" /> Informe PDF
                         </button>
                         <button
                           onClick={() => handleDownloadLockoutTag(insp)}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-1 ${
+                          className={`px-2.5 py-1.5 rounded-md text-xs font-bold transition-colors flex items-center gap-1.5 border ${
                             isRed
-                              ? 'bg-rose-600 text-white hover:bg-rose-500'
+                              ? 'bg-[#DC2626] text-white border-[#DC2626] hover:opacity-90'
                               : isAmber
-                              ? 'bg-amber-600 text-slate-950 hover:bg-amber-500'
-                              : 'bg-emerald-600/20 text-emerald-300 hover:bg-emerald-600/30 border border-emerald-500/30'
+                              ? 'bg-[#F59E0B] text-[#0B0D10] border-[#F59E0B] hover:bg-[#D97706]'
+                              : 'bg-[var(--color-background)] text-[var(--color-text)] border-[var(--color-border)] hover:border-[#16A34A]'
                           }`}
                           title="Descargar Cartel A4 para colgar en el rack"
                         >
                           <Printer className="w-3.5 h-3.5" /> Cartel A4
                         </button>
-                        <button
-                          onClick={() => setConfirmDeleteId({ type: 'inspection', id: insp.id })}
-                          className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-slate-800 transition-colors"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+
+                        <TableActions
+                          actions={[
+                            {
+                              id: 'detail',
+                              label: 'Ver detalle del acta',
+                              icon: <Eye className="w-4 h-4" />,
+                              onClick: () => {
+                                setSelectedInspectionForDetail(insp);
+                                setShowInspectionDetailModal(true);
+                              },
+                            },
+                            {
+                              id: 'delete',
+                              label: 'Eliminar protocolo',
+                              icon: <Trash2 className="w-4 h-4" />,
+                              onClick: () => setConfirmDeleteId({ type: 'inspection', id: insp.id }),
+                              danger: true,
+                            },
+                          ]}
+                        />
                       </div>
                     </div>
                   );
@@ -967,23 +1015,23 @@ export default function RackInspectionManager(): React.ReactElement | null {
 
         {/* PESTAÑA 3: CALCULADORA Y CRITERIOS TÉCNICOS IRAM 38500 */}
         {activeTab === 'criteria' && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             {/* Calculadora en vivo */}
-            <div className="lg:col-span-1 bg-slate-900/80 border border-slate-800 rounded-3xl p-6 space-y-5">
+            <div className="lg:col-span-1 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-5 space-y-5">
               <div className="flex items-center gap-2">
-                <Sliders className="w-5 h-5 text-amber-400" />
-                <h3 className="font-bold text-white text-base">Calculador de Tolerancias</h3>
+                <Sliders className="w-5 h-5 text-[#F59E0B]" />
+                <h3 className="font-bold text-[var(--color-text)] text-sm uppercase tracking-wide">Calculador de Tolerancias</h3>
               </div>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-[var(--color-text-muted)]">
                 Ingrese la deformación medida con regla de 1 metro para clasificar el semáforo normativo automáticamente.
               </p>
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Componente Estructural</label>
+                <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">Componente Estructural</label>
                 <select
                   value={calcComponent}
                   onChange={e => setCalcComponent(e.target.value as any)}
-                  className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-500"
+                  className={inputCls}
                 >
                   <option value="puntal_trans">Puntal: Plano del Bastidor (Transversal / Fondo)</option>
                   <option value="puntal_long">Puntal: Plano del Pasillo (Longitudinal / Frente)</option>
@@ -993,8 +1041,8 @@ export default function RackInspectionManager(): React.ReactElement | null {
 
               {calcComponent === 'larguero' && (
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">
-                    Luz del Larguero: <strong className="text-amber-400">{calcBeamLengthM} metros</strong>
+                  <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
+                    Luz del Larguero: <strong className="font-mono text-[#F59E0B]">{calcBeamLengthM} m</strong>
                   </label>
                   <input
                     type="range"
@@ -1003,19 +1051,19 @@ export default function RackInspectionManager(): React.ReactElement | null {
                     step="0.1"
                     value={calcBeamLengthM}
                     onChange={e => setCalcBeamLengthM(Number(e.target.value))}
-                    className="w-full accent-amber-500"
+                    className="w-full accent-[#F59E0B]"
                   />
-                  <div className="flex justify-between text-[10px] text-slate-500 mt-1">
+                  <div className="flex justify-between text-[10px] font-mono text-[var(--color-text-muted)] mt-1">
                     <span>1.5m</span>
-                    <span>2.7m (Típico 3 pallets)</span>
+                    <span>2.7m (3 pallets)</span>
                     <span>4.0m</span>
                   </div>
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">
-                  Flecha / Deformación Medida: <strong className="text-amber-400">{calcMeasuredMm} mm</strong>
+                <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
+                  Flecha / Deformación Medida: <strong className="font-mono text-[#F59E0B]">{calcMeasuredMm} mm</strong>
                 </label>
                 <input
                   type="range"
@@ -1024,9 +1072,9 @@ export default function RackInspectionManager(): React.ReactElement | null {
                   step="0.5"
                   value={calcMeasuredMm}
                   onChange={e => setCalcMeasuredMm(Number(e.target.value))}
-                  className="w-full accent-amber-500"
+                  className="w-full accent-[#F59E0B]"
                 />
-                <div className="flex justify-between text-[10px] text-slate-500 mt-1">
+                <div className="flex justify-between text-[10px] font-mono text-[var(--color-text-muted)] mt-1">
                   <span>0 mm</span>
                   <span>10 mm</span>
                   <span>25 mm</span>
@@ -1035,94 +1083,89 @@ export default function RackInspectionManager(): React.ReactElement | null {
 
               {/* Dictamen Resultante */}
               <div
-                className={`p-4 rounded-2xl border transition-all ${
+                className={`p-4 rounded-lg border ${
                   calcResult.level === 'rojo'
-                    ? 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+                    ? 'bg-[#DC2626]/10 border-[#DC2626]/30 text-[#DC2626]'
                     : calcResult.level === 'ambar'
-                    ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
-                    : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                    ? 'bg-[#D97706]/10 border-[#D97706]/30 text-[#D97706]'
+                    : 'bg-[#16A34A]/10 border-[#16A34A]/30 text-[#16A34A]'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1.5">
                   <span className="font-bold text-xs uppercase tracking-wider">{calcResult.label}</span>
-                  <span className="text-[11px] font-semibold">Tolerancia: {calcResult.tol} mm</span>
+                  <span className="text-[11px] font-mono font-bold">Tol: {calcResult.tol} mm</span>
                 </div>
-                <p className="text-xs leading-relaxed opacity-90">{calcResult.text}</p>
+                <p className="text-xs leading-relaxed text-[var(--color-text)]">{calcResult.text}</p>
               </div>
             </div>
 
             {/* Cuadro de Normas y Criterios Oficiales IRAM 38500 */}
-            <div className="lg:col-span-2 space-y-4">
-              <div className="bg-slate-900/60 border border-slate-800 rounded-3xl p-6 space-y-4">
-                <h3 className="font-bold text-white text-base flex items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-emerald-400" />
-                  Criterios de Tolerancia y Desplome IRAM 38500 / EN 15635
-                </h3>
+            <div className="lg:col-span-2 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-5 space-y-4">
+              <h3 className="font-bold text-[var(--color-text)] text-sm uppercase tracking-wide flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-[#16A34A]" />
+                Criterios de Tolerancia y Desplome IRAM 38500 / EN 15635
+              </h3>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                  <div className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-2">
-                    <h4 className="font-bold text-amber-400">Puntal en Plano del Bastidor (Fondo)</h4>
-                    <p className="text-slate-300">
-                      Con una regla de acero de 1.000 mm apoyada en el puntal, la flecha máxima admisible en el plano de la celosía es de <strong>3,0 mm</strong>.
-                    </p>
-                    <div className="text-[11px] text-slate-400 bg-slate-900 p-2 rounded-xl border border-slate-800">
-                      • <strong>&gt; 3,0 mm y &lt; 6,0 mm:</strong> Semáforo Ámbar.<br />
-                      • <strong>&gt; 6,0 mm:</strong> Semáforo Rojo (descarga inmediata).
-                    </div>
-                  </div>
-
-                  <div className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-2">
-                    <h4 className="font-bold text-amber-400">Puntal en Plano del Pasillo (Frente)</h4>
-                    <p className="text-slate-300">
-                      Con una regla de 1.000 mm en la cara frontal expuesta a las uñas del autoelevador, la flecha máxima admisible es de <strong>5,0 mm</strong>.
-                    </p>
-                    <div className="text-[11px] text-slate-400 bg-slate-900 p-2 rounded-xl border border-slate-800">
-                      • <strong>&gt; 5,0 mm y &lt; 10,0 mm:</strong> Semáforo Ámbar.<br />
-                      • <strong>&gt; 10,0 mm:</strong> Semáforo Rojo (descarga inmediata).
-                    </div>
-                  </div>
-
-                  <div className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-2">
-                    <h4 className="font-bold text-emerald-400">Largueros (Flecha Vertical)</h4>
-                    <p className="text-slate-300">
-                      Bajo carga máxima nominal, la flecha elástica no debe superar <strong>L / 200</strong>.
-                    </p>
-                    <div className="text-[11px] text-slate-400 bg-slate-900 p-2 rounded-xl border border-slate-800">
-                      Ejemplo: Para un vano estándar de 2.700 mm (2,7 m), la flecha vertical no debe exceder los <strong>13,5 mm</strong>.
-                    </div>
-                  </div>
-
-                  <div className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-2">
-                    <h4 className="font-bold text-indigo-400">Verticalidad y Desplome</h4>
-                    <p className="text-slate-300">
-                      El desaplomo de los bastidores no debe superar <strong>H / 200</strong> medido desde la solera hasta la coronación.
-                    </p>
-                    <div className="text-[11px] text-slate-400 bg-slate-900 p-2 rounded-xl border border-slate-800">
-                      Ejemplo: Para un rack de 8 metros de altura, la desviación máxima de la vertical es de <strong>40 mm</strong>.
-                    </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs">
+                <div className="p-3.5 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)] space-y-2">
+                  <h4 className="font-bold text-[#F59E0B]">Puntal en Plano del Bastidor (Fondo)</h4>
+                  <p className="text-[var(--color-text-muted)]">
+                    Con una regla de acero de 1.000 mm apoyada en el puntal, la flecha máxima admisible en el plano de la celosía es de <strong className="font-mono text-[var(--color-text)]">3,0 mm</strong>.
+                  </p>
+                  <div className="text-[11px] font-mono text-[var(--color-text-muted)] bg-[var(--color-surface)] p-2 rounded border border-[var(--color-border)]">
+                    • &gt; 3,0 mm y &lt; 6,0 mm: Semáforo Ámbar.<br />
+                    • &gt; 6,0 mm: Semáforo Rojo (descarga).
                   </div>
                 </div>
 
-                {/* Explicación de las 3 fases del semáforo */}
-                <div className="pt-2 border-t border-slate-800 space-y-3">
-                  <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-                    Significado Oficial de los Niveles de Daño
-                  </h4>
-
-                  <div className="space-y-2">
-                    <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs">
-                      <strong className="text-emerald-400 block mb-0.5">{RACK_RISK_INFO.verde.title}</strong>
-                      <span className="text-slate-300">{RACK_RISK_INFO.verde.actionDescription}</span>
-                    </div>
-                    <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs">
-                      <strong className="text-amber-400 block mb-0.5">{RACK_RISK_INFO.ambar.title}</strong>
-                      <span className="text-slate-300">{RACK_RISK_INFO.ambar.actionDescription}</span>
-                    </div>
-                    <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs">
-                      <strong className="text-rose-400 block mb-0.5">{RACK_RISK_INFO.rojo.title}</strong>
-                      <span className="text-slate-300">{RACK_RISK_INFO.rojo.actionDescription}</span>
-                    </div>
+                <div className="p-3.5 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)] space-y-2">
+                  <h4 className="font-bold text-[#F59E0B]">Puntal en Plano del Pasillo (Frente)</h4>
+                  <p className="text-[var(--color-text-muted)]">
+                    Con una regla de 1.000 mm en la cara frontal expuesta a las uñas del autoelevador, la flecha máxima admisible es de <strong className="font-mono text-[var(--color-text)]">5,0 mm</strong>.
+                  </p>
+                  <div className="text-[11px] font-mono text-[var(--color-text-muted)] bg-[var(--color-surface)] p-2 rounded border border-[var(--color-border)]">
+                    • &gt; 5,0 mm y &lt; 10,0 mm: Semáforo Ámbar.<br />
+                    • &gt; 10,0 mm: Semáforo Rojo (descarga).
                   </div>
+                </div>
+
+                <div className="p-3.5 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)] space-y-2">
+                  <h4 className="font-bold text-[#16A34A]">Largueros (Flecha Vertical)</h4>
+                  <p className="text-[var(--color-text-muted)]">
+                    Bajo carga máxima nominal, la flecha elástica no debe superar <strong className="font-mono text-[var(--color-text)]">L / 200</strong>.
+                  </p>
+                  <div className="text-[11px] font-mono text-[var(--color-text-muted)] bg-[var(--color-surface)] p-2 rounded border border-[var(--color-border)]">
+                    Ej: Vano de 2.700 mm → flecha máx. 13,5 mm.
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)] space-y-2">
+                  <h4 className="font-bold text-[var(--color-text)]">Verticalidad y Desplome</h4>
+                  <p className="text-[var(--color-text-muted)]">
+                    El desaplomo de los bastidores no debe superar <strong className="font-mono text-[var(--color-text)]">H / 200</strong> desde la solera hasta la coronación.
+                  </p>
+                  <div className="text-[11px] font-mono text-[var(--color-text-muted)] bg-[var(--color-surface)] p-2 rounded border border-[var(--color-border)]">
+                    Ej: Rack de 8 m de altura → desvío máx. 40 mm.
+                  </div>
+                </div>
+              </div>
+
+              {/* Explicación de las 3 fases del semáforo */}
+              <div className="pt-3 border-t border-[var(--color-border)] space-y-2.5">
+                <h4 className="text-[11px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider">
+                  Significado Oficial de los Niveles de Daño
+                </h4>
+                <div className="p-3 rounded-lg bg-[#16A34A]/10 border border-[#16A34A]/25 text-xs">
+                  <strong className="text-[#16A34A] block mb-0.5">{RACK_RISK_INFO.verde.title}</strong>
+                  <span className="text-[var(--color-text)]">{RACK_RISK_INFO.verde.actionDescription}</span>
+                </div>
+                <div className="p-3 rounded-lg bg-[#D97706]/10 border border-[#D97706]/25 text-xs">
+                  <strong className="text-[#D97706] block mb-0.5">{RACK_RISK_INFO.ambar.title}</strong>
+                  <span className="text-[var(--color-text)]">{RACK_RISK_INFO.ambar.actionDescription}</span>
+                </div>
+                <div className="p-3 rounded-lg bg-[#DC2626]/10 border border-[#DC2626]/25 text-xs">
+                  <strong className="text-[#DC2626] block mb-0.5">{RACK_RISK_INFO.rojo.title}</strong>
+                  <span className="text-[var(--color-text)]">{RACK_RISK_INFO.rojo.actionDescription}</span>
                 </div>
               </div>
             </div>
@@ -1131,48 +1174,48 @@ export default function RackInspectionManager(): React.ReactElement | null {
 
         {/* MODAL 1: NUEVO / EDITAR RACK */}
         {showRackModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto">
-            <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden my-auto">
-              <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm overflow-y-auto">
+            <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden my-auto">
+              <div className="px-6 py-4 border-b border-[var(--color-border)] flex items-center justify-between bg-[var(--color-background)]">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+                  <div className="w-9 h-9 rounded-lg bg-[#F59E0B]/10 border border-[#F59E0B]/30 flex items-center justify-center text-[#F59E0B]">
                     <Boxes className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-white text-base">
+                    <h3 className="font-bold text-[var(--color-text)] text-base">
                       {editingRack ? 'Editar Estantería / Rack' : 'Nueva Estantería Industrial'}
                     </h3>
-                    <p className="text-xs text-slate-400">Registro técnico para control IRAM 38500</p>
+                    <p className="text-xs text-[var(--color-text-muted)]">Registro técnico para control IRAM 38500</p>
                   </div>
                 </div>
                 <button
                   onClick={() => setShowRackModal(false)}
-                  className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800"
+                  className="p-2 rounded-lg text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface)] transition-colors"
                 >
-                  ✕
+                  <X className="w-5 h-5" />
                 </button>
               </div>
 
               <form onSubmit={handleSaveRack} className="flex-1 overflow-y-auto p-6 space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-medium text-slate-400 mb-1">Código Identificatorio *</label>
+                    <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">Código Identificatorio *</label>
                     <input
                       type="text"
                       required
                       value={rackForm.rackCode || ''}
                       onChange={e => setRackForm({ ...rackForm, rackCode: e.target.value })}
                       placeholder="Ej: RACK-A01"
-                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-500"
+                      className={`${inputCls} font-mono`}
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-slate-400 mb-1">Tipo de Estantería</label>
+                    <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">Tipo de Estantería</label>
                     <select
                       value={rackForm.rackType || 'selectivo'}
                       onChange={e => setRackForm({ ...rackForm, rackType: e.target.value as RackType })}
-                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-500"
+                      className={inputCls}
                     >
                       {Object.entries(RACK_TYPE_LABELS).map(([k, v]) => (
                         <option key={k} value={k}>
@@ -1184,93 +1227,93 @@ export default function RackInspectionManager(): React.ReactElement | null {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-400 mb-1">Sector y Pasillo de Almacén *</label>
+                  <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">Sector y Pasillo de Almacén *</label>
                   <input
                     type="text"
                     required
                     value={rackForm.warehouseSector || ''}
                     onChange={e => setRackForm({ ...rackForm, warehouseSector: e.target.value })}
                     placeholder="Ej: Nave Central - Pasillo 03 (Cabecera Logística)"
-                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-500"
+                    className={inputCls}
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-medium text-slate-400 mb-1">Fabricante del Sistema</label>
+                    <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">Fabricante del Sistema</label>
                     <input
                       type="text"
                       value={rackForm.manufacturer || ''}
                       onChange={e => setRackForm({ ...rackForm, manufacturer: e.target.value })}
                       placeholder="Ej: Mecalux / Sotic / AR Racking"
-                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-500"
+                      className={inputCls}
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-slate-400 mb-1">Año de Montaje</label>
+                    <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">Año de Montaje</label>
                     <input
                       type="number"
                       value={rackForm.installationYear || new Date().getFullYear()}
                       onChange={e => setRackForm({ ...rackForm, installationYear: Number(e.target.value) })}
-                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-500"
+                      className={`${inputCls} font-mono`}
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                   <div>
-                    <label className="block text-xs font-medium text-slate-400 mb-1">Cantidad Vanos</label>
+                    <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">Cantidad Vanos</label>
                     <input
                       type="number"
                       value={rackForm.totalBays || 6}
                       onChange={e => setRackForm({ ...rackForm, totalBays: Number(e.target.value) })}
-                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-500"
+                      className={`${inputCls} font-mono`}
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-slate-400 mb-1">Niveles Altura</label>
+                    <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">Niveles Altura</label>
                     <input
                       type="number"
                       value={rackForm.totalLevels || 4}
                       onChange={e => setRackForm({ ...rackForm, totalLevels: Number(e.target.value) })}
-                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-500"
+                      className={`${inputCls} font-mono`}
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-slate-400 mb-1">Carga Nivel (Kg)</label>
+                    <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">Carga Nivel (Kg)</label>
                     <input
                       type="number"
                       value={rackForm.maxLevelLoadKg || 2000}
                       onChange={e => setRackForm({ ...rackForm, maxLevelLoadKg: Number(e.target.value) })}
-                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-500"
+                      className={`${inputCls} font-mono`}
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-slate-400 mb-1">Carga Vano (Kg)</label>
+                    <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">Carga Vano (Kg)</label>
                     <input
                       type="number"
                       value={rackForm.maxBayLoadKg || 12000}
                       onChange={e => setRackForm({ ...rackForm, maxBayLoadKg: Number(e.target.value) })}
-                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-500"
+                      className={`${inputCls} font-mono`}
                     />
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-slate-800 flex justify-end gap-3">
+                <div className="pt-4 border-t border-[var(--color-border)] flex justify-end gap-2.5">
                   <button
                     type="button"
                     onClick={() => setShowRackModal(false)}
-                    className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold"
+                    className="px-4 py-2 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] text-xs font-semibold hover:border-[var(--color-text-muted)] transition-colors"
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-slate-950 text-xs font-bold shadow-md shadow-amber-600/30"
+                    className="px-5 py-2 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold transition-colors"
                   >
                     {editingRack ? 'Guardar Cambios' : 'Registrar Estantería'}
                   </button>
@@ -1282,23 +1325,23 @@ export default function RackInspectionManager(): React.ReactElement | null {
 
         {/* MODAL 2: NUEVA INSPECCIÓN IRAM 38500 */}
         {showInspectionModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto">
-            <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden my-auto">
-              <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm overflow-y-auto">
+            <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden my-auto">
+              <div className="px-6 py-4 border-b border-[var(--color-border)] flex items-center justify-between bg-[var(--color-background)] shrink-0">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+                  <div className="w-9 h-9 rounded-lg bg-[#F59E0B]/10 border border-[#F59E0B]/30 flex items-center justify-center text-[#F59E0B]">
                     <ShieldCheck className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-white text-base">Protocolo de Inspección IRAM 38500 / EN 15635</h3>
-                    <p className="text-xs text-slate-400">Relevamiento pericial y categorización de semáforo</p>
+                    <h3 className="font-bold text-[var(--color-text)] text-base">Protocolo de Inspección IRAM 38500 / EN 15635</h3>
+                    <p className="text-xs text-[var(--color-text-muted)]">Relevamiento pericial y categorización de semáforo</p>
                   </div>
                 </div>
                 <button
                   onClick={() => setShowInspectionModal(false)}
-                  className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800"
+                  className="p-2 rounded-lg text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface)] transition-colors"
                 >
-                  ✕
+                  <X className="w-5 h-5" />
                 </button>
               </div>
 
@@ -1306,7 +1349,7 @@ export default function RackInspectionManager(): React.ReactElement | null {
                 {/* Rack e Inspector */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-xs font-medium text-slate-400 mb-1">Estantería a Inspeccionar *</label>
+                    <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">Estantería a Inspeccionar *</label>
                     <select
                       value={inspectionForm.rackId || ''}
                       onChange={e => {
@@ -1320,7 +1363,7 @@ export default function RackInspectionManager(): React.ReactElement | null {
                           });
                         }
                       }}
-                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-500"
+                      className={inputCls}
                     >
                       {racks.map(r => (
                         <option key={r.id} value={r.id}>
@@ -1331,35 +1374,35 @@ export default function RackInspectionManager(): React.ReactElement | null {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-slate-400 mb-1">Fecha de Inspección</label>
+                    <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">Fecha de Inspección</label>
                     <input
                       type="date"
                       value={inspectionForm.inspectionDate || ''}
                       onChange={e => setInspectionForm({ ...inspectionForm, inspectionDate: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-500"
+                      className={`${inputCls} font-mono`}
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-slate-400 mb-1">Inspector / Profesional *</label>
+                    <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">Inspector / Profesional *</label>
                     <input
                       type="text"
                       required
                       value={inspectionForm.inspectorName || ''}
                       onChange={e => setInspectionForm({ ...inspectionForm, inspectorName: e.target.value })}
                       placeholder="Lic. / Ing. Especialista"
-                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-500"
+                      className={inputCls}
                     />
                   </div>
                 </div>
 
                 {/* 1. Checklist de 7 puntos */}
-                <div className="space-y-3 pt-3 border-t border-slate-800">
-                  <h4 className="text-xs font-bold text-amber-400 uppercase tracking-wider">
+                <div className="space-y-3 pt-3 border-t border-[var(--color-border)]">
+                  <h4 className="text-xs font-bold text-[#F59E0B] uppercase tracking-wider">
                     1. Verificación de Dispositivos y Condiciones Generales
                   </h4>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                     {[
                       { key: 'loadPlatesPresent', label: 'Placas de carga admisible visibles en cabeceras' },
                       { key: 'safetyPinsPresent', label: '100% de pasadores/clavijas de seguridad colocados' },
@@ -1371,7 +1414,7 @@ export default function RackInspectionManager(): React.ReactElement | null {
                     ].map(item => (
                       <label
                         key={item.key}
-                        className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-950/60 border border-slate-800 cursor-pointer hover:border-slate-700"
+                        className="flex items-center gap-2.5 p-2.5 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)] cursor-pointer hover:border-[#F59E0B] transition-colors"
                       >
                         <input
                           type="checkbox"
@@ -1385,48 +1428,48 @@ export default function RackInspectionManager(): React.ReactElement | null {
                               }
                             })
                           }
-                          className="rounded text-amber-500 focus:ring-0 bg-slate-800 border-slate-700"
+                          className="rounded accent-[#F59E0B]"
                         />
-                        <span className="text-slate-300">{item.label}</span>
+                        <span className="text-[var(--color-text)]">{item.label}</span>
                       </label>
                     ))}
                   </div>
                 </div>
 
                 {/* 2. Matriz de Daños y Clasificación de Semáforo */}
-                <div className="space-y-4 pt-3 border-t border-slate-800">
+                <div className="space-y-4 pt-3 border-t border-[var(--color-border)]">
                   <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-bold text-amber-400 uppercase tracking-wider">
+                    <h4 className="text-xs font-bold text-[#F59E0B] uppercase tracking-wider">
                       2. Registro de Deformaciones y Clasificación por Semáforo
                     </h4>
-                    <span className="text-xs text-slate-400">
-                      {inspectionForm.damages?.length || 0} daño(s) cargado(s)
+                    <span className="text-xs font-mono text-[var(--color-text-muted)]">
+                      {inspectionForm.damages?.length || 0} daño(s)
                     </span>
                   </div>
 
                   {/* Formulario para añadir daño */}
-                  <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-3">
+                  <div className="p-4 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)] space-y-3">
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                       <div>
-                        <label className="block text-slate-400 mb-1">Vano #</label>
+                        <label className="block text-[var(--color-text-muted)] mb-1">Vano #</label>
                         <input
                           type="number"
                           value={newDamage.bayNumber}
                           onChange={e => setNewDamage({ ...newDamage, bayNumber: Number(e.target.value) })}
-                          className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-white"
+                          className="w-full px-2.5 py-1.5 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-md font-mono text-[var(--color-text)]"
                         />
                       </div>
                       <div>
-                        <label className="block text-slate-400 mb-1">Nivel #</label>
+                        <label className="block text-[var(--color-text-muted)] mb-1">Nivel #</label>
                         <input
                           type="number"
                           value={newDamage.levelNumber}
                           onChange={e => setNewDamage({ ...newDamage, levelNumber: Number(e.target.value) })}
-                          className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-white"
+                          className="w-full px-2.5 py-1.5 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-md font-mono text-[var(--color-text)]"
                         />
                       </div>
                       <div>
-                        <label className="block text-slate-400 mb-1">Elemento</label>
+                        <label className="block text-[var(--color-text-muted)] mb-1">Elemento</label>
                         <select
                           value={newDamage.component}
                           onChange={e => {
@@ -1443,7 +1486,7 @@ export default function RackInspectionManager(): React.ReactElement | null {
                                 : 'Clavija de Seguridad';
                             setNewDamage({ ...newDamage, component: val, componentLabel: label });
                           }}
-                          className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-white"
+                          className="w-full px-2.5 py-1.5 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-md text-[var(--color-text)]"
                         >
                           <option value="puntal">Puntal</option>
                           <option value="larguero">Larguero</option>
@@ -1453,16 +1496,16 @@ export default function RackInspectionManager(): React.ReactElement | null {
                         </select>
                       </div>
                       <div>
-                        <label className="block text-slate-400 mb-1">Semáforo</label>
+                        <label className="block text-[var(--color-text-muted)] mb-1">Semáforo</label>
                         <select
                           value={newDamage.damageLevel}
                           onChange={e => setNewDamage({ ...newDamage, damageLevel: e.target.value as RackRiskLevel })}
-                          className={`w-full px-2.5 py-1.5 border rounded-lg font-bold ${
+                          className={`w-full px-2.5 py-1.5 border rounded-md font-bold ${
                             newDamage.damageLevel === 'rojo'
-                              ? 'bg-rose-950/60 border-rose-600 text-rose-300'
+                              ? 'bg-[#DC2626]/10 border-[#DC2626] text-[#DC2626]'
                               : newDamage.damageLevel === 'ambar'
-                              ? 'bg-amber-950/60 border-amber-600 text-amber-300'
-                              : 'bg-emerald-950/60 border-emerald-600 text-emerald-300'
+                              ? 'bg-[#D97706]/10 border-[#D97706] text-[#D97706]'
+                              : 'bg-[#16A34A]/10 border-[#16A34A] text-[#16A34A]'
                           }`}
                         >
                           <option value="verde">Verde (Vigilancia)</option>
@@ -1474,40 +1517,40 @@ export default function RackInspectionManager(): React.ReactElement | null {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                       <div>
-                        <label className="block text-slate-400 mb-1">Flecha / Deformación Medida (mm)</label>
+                        <label className="block text-[var(--color-text-muted)] mb-1">Flecha / Deformación Medida (mm)</label>
                         <input
                           type="number"
                           step="0.1"
                           value={newDamage.measuredDeformationMm}
                           onChange={e => setNewDamage({ ...newDamage, measuredDeformationMm: Number(e.target.value) })}
                           placeholder="Ej: 5.5"
-                          className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-white"
+                          className="w-full px-2.5 py-1.5 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-md font-mono text-[var(--color-text)]"
                         />
                       </div>
                       <div>
-                        <label className="block text-slate-400 mb-1">Descripción del Impacto / Daño</label>
+                        <label className="block text-[var(--color-text-muted)] mb-1">Descripción del Impacto / Daño</label>
                         <input
                           type="text"
                           value={newDamage.description}
                           onChange={e => setNewDamage({ ...newDamage, description: e.target.value })}
                           placeholder="Ej: Abolladura a 50cm de solera por impacto de uña"
-                          className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-white"
+                          className="w-full px-2.5 py-1.5 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-md text-[var(--color-text)]"
                         />
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between pt-1">
+                    <div className="flex items-center justify-between gap-2 pt-1">
                       <input
                         type="text"
                         value={newDamage.correctiveAction}
                         onChange={e => setNewDamage({ ...newDamage, correctiveAction: e.target.value })}
                         placeholder="Acción correctiva obligatoria..."
-                        className="flex-1 mr-3 px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-white text-xs"
+                        className="flex-1 px-2.5 py-1.5 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-md text-[var(--color-text)] text-xs"
                       />
                       <button
                         type="button"
                         onClick={handleAddDamageToInspection}
-                        className="px-4 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-slate-950 text-xs font-bold transition-all shrink-0"
+                        className="px-4 py-1.5 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold transition-colors shrink-0"
                       >
                         + Añadir Daño
                       </button>
@@ -1520,33 +1563,33 @@ export default function RackInspectionManager(): React.ReactElement | null {
                       {inspectionForm.damages.map(dmg => (
                         <div
                           key={dmg.id}
-                          className="p-3 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center justify-between text-xs gap-3"
+                          className="p-3 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)] flex items-center justify-between text-xs gap-3"
                         >
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 flex-wrap">
                             <span
-                              className={`text-[10px] font-bold px-2 py-0.5 rounded-md uppercase ${
+                              className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase border ${
                                 dmg.damageLevel === 'rojo'
-                                  ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
+                                  ? 'bg-[#DC2626]/10 text-[#DC2626] border-[#DC2626]/30'
                                   : dmg.damageLevel === 'ambar'
-                                  ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                                  : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                                  ? 'bg-[#D97706]/10 text-[#D97706] border-[#D97706]/30'
+                                  : 'bg-[#16A34A]/10 text-[#16A34A] border-[#16A34A]/30'
                               }`}
                             >
                               {dmg.damageLevel}
                             </span>
-                            <span className="font-bold text-white">
+                            <span className="font-bold text-[var(--color-text)]">
                               Vano {dmg.bayNumber} / Niv {dmg.levelNumber} — {dmg.componentLabel}
                             </span>
-                            <span className="text-slate-400 text-[11px]">
+                            <span className="text-[var(--color-text-muted)] text-[11px] font-mono">
                               ({dmg.measuredDeformationMm} mm): {dmg.description}
                             </span>
                           </div>
                           <button
                             type="button"
                             onClick={() => handleRemoveDamageFromInspection(dmg.id)}
-                            className="text-slate-500 hover:text-rose-400 p-1"
+                            className="text-[var(--color-text-muted)] hover:text-[#DC2626] p-1"
                           >
-                            ✕
+                            <X className="w-4 h-4" />
                           </button>
                         </div>
                       ))}
@@ -1555,18 +1598,18 @@ export default function RackInspectionManager(): React.ReactElement | null {
                 </div>
 
                 {/* 3. Dictamen Global y Conclusiones */}
-                <div className="space-y-3 pt-3 border-t border-slate-800">
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-bold text-amber-400 uppercase tracking-wider">
+                <div className="space-y-3 pt-3 border-t border-[var(--color-border)]">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <h4 className="text-xs font-bold text-[#F59E0B] uppercase tracking-wider">
                       3. Dictamen Pericial Global
                     </h4>
                     <span
-                      className={`text-xs font-bold px-3 py-1 rounded-xl ${
+                      className={`text-xs font-bold px-3 py-1 rounded ${
                         inspectionForm.overallResult === 'peligro_rojo_descarga_inmediata'
-                          ? 'bg-rose-600 text-white'
+                          ? 'bg-[#DC2626] text-white'
                           : inspectionForm.overallResult === 'riesgo_ambar'
-                          ? 'bg-amber-600 text-slate-950'
-                          : 'bg-emerald-600 text-white'
+                          ? 'bg-[#F59E0B] text-[#0B0D10]'
+                          : 'bg-[#16A34A] text-white'
                       }`}
                     >
                       {inspectionForm.overallResult === 'peligro_rojo_descarga_inmediata'
@@ -1578,71 +1621,71 @@ export default function RackInspectionManager(): React.ReactElement | null {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-slate-400 mb-1">Conclusiones del Inspector</label>
+                    <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">Conclusiones del Inspector</label>
                     <textarea
                       rows={2}
                       value={inspectionForm.conclusions || ''}
                       onChange={e => setInspectionForm({ ...inspectionForm, conclusions: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-500"
+                      className={inputCls}
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-slate-400 mb-1">Plan de Acción / Medidas Exigidas</label>
+                    <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">Plan de Acción / Medidas Exigidas</label>
                     <textarea
                       rows={2}
                       value={inspectionForm.actionPlan || ''}
                       onChange={e => setInspectionForm({ ...inspectionForm, actionPlan: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-500"
+                      className={inputCls}
                     />
                   </div>
                 </div>
 
-                {/* 4. Firmas de Responsabilidad Técnica (Digital o Convencional) */}
-                <div className="space-y-3 pt-3 border-t border-slate-800">
+                {/* 4. Firmas de Responsabilidad Técnica */}
+                <div className="space-y-3 pt-3 border-t border-[var(--color-border)]">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                    <h4 className="text-xs font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
-                      <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                    <h4 className="text-xs font-bold text-[var(--color-text)] uppercase tracking-wider flex items-center gap-1.5">
+                      <ShieldCheck className="w-4 h-4 text-[#16A34A]" />
                       4. Firmas y Responsables (Digital o Convencional)
                     </h4>
-                    <span className="text-[10px] text-slate-500">
-                      Opcional: Si no firma en pantalla, se imprimirán los recuadros para firma física
+                    <span className="text-[11px] text-[var(--color-text-muted)]">
+                      Opcional: si no firma en pantalla, se imprimirán recuadros físicos
                     </span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                      <label className="block text-xs font-medium text-slate-400 mb-1">Título / Rama Profesional</label>
+                      <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">Título / Rama Profesional</label>
                       <input
                         type="text"
                         value={inspectionForm.inspectorTitle || ''}
                         onChange={e => setInspectionForm({ ...inspectionForm, inspectorTitle: e.target.value })}
                         placeholder="Ej: Lic. en Higiene y Seguridad"
-                        className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-500"
+                        className={inputCls}
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-slate-400 mb-1">Nombre Inspector HyS</label>
+                      <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">Nombre Inspector HyS</label>
                       <input
                         type="text"
                         value={inspectionForm.inspectorName || ''}
                         onChange={e => setInspectionForm({ ...inspectionForm, inspectorName: e.target.value })}
-                        className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-500"
+                        className={inputCls}
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-slate-400 mb-1">Matrícula Profesional</label>
+                      <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">Matrícula Profesional</label>
                       <input
                         type="text"
                         value={inspectionForm.inspectorRegistration || ''}
                         onChange={e => setInspectionForm({ ...inspectionForm, inspectorRegistration: e.target.value })}
-                        className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-amber-500"
+                        className={`${inputCls} font-mono`}
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                    <div className="bg-slate-800/80 p-2.5 rounded-xl border border-slate-700">
+                    <div className="bg-[var(--color-background)] p-2.5 rounded-lg border border-[var(--color-border)]">
                       <SignatureCanvas
                         label="Firma Inspector Técnico HyS"
                         initialImage={inspectionForm.inspectorSignature}
@@ -1650,7 +1693,7 @@ export default function RackInspectionManager(): React.ReactElement | null {
                         height={110}
                       />
                     </div>
-                    <div className="bg-slate-800/80 p-2.5 rounded-xl border border-slate-700">
+                    <div className="bg-[var(--color-background)] p-2.5 rounded-lg border border-[var(--color-border)]">
                       <SignatureCanvas
                         label="Firma Responsable Almacén / Logística"
                         initialImage={inspectionForm.responsibleSignature}
@@ -1662,17 +1705,17 @@ export default function RackInspectionManager(): React.ReactElement | null {
                 </div>
 
                 {/* Footer Modal Actions */}
-                <div className="pt-4 border-t border-slate-800 flex justify-end gap-3">
+                <div className="pt-4 border-t border-[var(--color-border)] flex justify-end gap-2.5">
                   <button
                     type="button"
                     onClick={() => setShowInspectionModal(false)}
-                    className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold"
+                    className="px-4 py-2 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] text-xs font-semibold hover:border-[var(--color-text-muted)] transition-colors"
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-slate-950 text-xs font-bold shadow-md shadow-amber-600/30"
+                    className="px-5 py-2 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold transition-colors"
                   >
                     Guardar Protocolo IRAM 38500
                   </button>
@@ -1684,84 +1727,84 @@ export default function RackInspectionManager(): React.ReactElement | null {
 
         {/* MODAL 3: DETALLE DE INSPECCIÓN */}
         {showInspectionDetailModal && selectedInspectionForDetail && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto">
-            <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden my-auto">
-              <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm overflow-y-auto">
+            <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden my-auto">
+              <div className="px-6 py-4 border-b border-[var(--color-border)] flex items-center justify-between bg-[var(--color-background)]">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+                  <div className="w-9 h-9 rounded-lg bg-[#F59E0B]/10 border border-[#F59E0B]/30 flex items-center justify-center text-[#F59E0B]">
                     <Boxes className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-white text-base">
-                      Acta IRAM 38500: {selectedInspectionForDetail.rackCode}
+                    <h3 className="font-bold text-[var(--color-text)] text-base">
+                      Acta IRAM 38500: <span className="font-mono">{selectedInspectionForDetail.rackCode}</span>
                     </h3>
-                    <p className="text-xs text-slate-400">
-                      Fecha: {selectedInspectionForDetail.inspectionDate} | Inspector: {selectedInspectionForDetail.inspectorName}
+                    <p className="text-xs text-[var(--color-text-muted)] font-mono">
+                      {selectedInspectionForDetail.inspectionDate} · Inspector: {selectedInspectionForDetail.inspectorName}
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => handleDownloadTechnicalReport(selectedInspectionForDetail)}
-                    className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1"
+                    className="px-3 py-1.5 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold flex items-center gap-1 transition-colors"
                   >
                     <Download className="w-3.5 h-3.5" /> PDF
                   </button>
                   <button
                     onClick={() => setShowInspectionDetailModal(false)}
-                    className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800"
+                    className="p-2 rounded-lg text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface)] transition-colors"
                   >
-                    ✕
+                    <X className="w-5 h-5" />
                   </button>
                 </div>
               </div>
 
-              <div className="flex-1 overflow-y-auto p-6 space-y-5 text-xs text-slate-300">
+              <div className="flex-1 overflow-y-auto p-6 space-y-5 text-xs text-[var(--color-text)]">
                 <div>
-                  <h5 className="font-bold text-amber-400 uppercase tracking-wider mb-2">Conclusiones Periciales</h5>
-                  <p className="p-3 bg-slate-950/60 rounded-xl border border-slate-800 leading-relaxed">
+                  <h5 className="font-bold text-[#F59E0B] uppercase tracking-wider mb-1.5">Conclusiones Periciales</h5>
+                  <p className="p-3 bg-[var(--color-background)] rounded-lg border border-[var(--color-border)] leading-relaxed">
                     {selectedInspectionForDetail.conclusions}
                   </p>
                 </div>
 
                 {selectedInspectionForDetail.actionPlan && (
                   <div>
-                    <h5 className="font-bold text-amber-400 uppercase tracking-wider mb-2">Plan de Acción Exigido</h5>
-                    <p className="p-3 bg-slate-950/60 rounded-xl border border-slate-800 leading-relaxed whitespace-pre-line">
+                    <h5 className="font-bold text-[#F59E0B] uppercase tracking-wider mb-1.5">Plan de Acción Exigido</h5>
+                    <p className="p-3 bg-[var(--color-background)] rounded-lg border border-[var(--color-border)] leading-relaxed whitespace-pre-line">
                       {selectedInspectionForDetail.actionPlan}
                     </p>
                   </div>
                 )}
 
                 <div>
-                  <h5 className="font-bold text-amber-400 uppercase tracking-wider mb-2">
-                    Daños Estructurales Registrados ({selectedInspectionForDetail.damages.length})
+                  <h5 className="font-bold text-[#F59E0B] uppercase tracking-wider mb-2">
+                    Daños Estructurales Registrados (<span className="font-mono">{selectedInspectionForDetail.damages.length}</span>)
                   </h5>
                   {selectedInspectionForDetail.damages.length === 0 ? (
-                    <p className="text-emerald-400 italic">No se hallaron deformaciones mecánicas. Estantería conforme.</p>
+                    <p className="text-[#16A34A] italic">No se hallaron deformaciones mecánicas. Estantería conforme.</p>
                   ) : (
                     <div className="space-y-2">
                       {selectedInspectionForDetail.damages.map(d => (
-                        <div key={d.id} className="p-3 bg-slate-950/60 rounded-xl border border-slate-800 space-y-1">
-                          <div className="flex items-center justify-between font-bold text-white">
+                        <div key={d.id} className="p-3 bg-[var(--color-background)] rounded-lg border border-[var(--color-border)] space-y-1">
+                          <div className="flex items-center justify-between font-bold text-[var(--color-text)]">
                             <span>Vano {d.bayNumber} / Nivel {d.levelNumber} — {d.componentLabel}</span>
                             <span
-                              className={`text-[10px] px-2 py-0.5 rounded-md uppercase ${
+                              className={`text-[10px] px-2 py-0.5 rounded uppercase border ${
                                 d.damageLevel === 'rojo'
-                                  ? 'bg-rose-500/20 text-rose-400'
+                                  ? 'bg-[#DC2626]/10 text-[#DC2626] border-[#DC2626]/30'
                                   : d.damageLevel === 'ambar'
-                                  ? 'bg-amber-500/20 text-amber-400'
-                                  : 'bg-emerald-500/20 text-emerald-400'
+                                  ? 'bg-[#D97706]/10 text-[#D97706] border-[#D97706]/30'
+                                  : 'bg-[#16A34A]/10 text-[#16A34A] border-[#16A34A]/30'
                               }`}
                             >
                               Semáforo {d.damageLevel}
                             </span>
                           </div>
-                          <p className="text-slate-400">
-                            <strong>Deformación:</strong> {d.measuredDeformationMm} mm (Tolerancia: {d.allowableToleranceMm} mm)
+                          <p className="text-[var(--color-text-muted)] font-mono">
+                            Deformación: {d.measuredDeformationMm} mm (Tolerancia: {d.allowableToleranceMm} mm)
                           </p>
-                          <p className="text-slate-300"><strong>Observación:</strong> {d.description}</p>
-                          <p className="text-amber-400"><strong>Medida:</strong> {d.correctiveAction}</p>
+                          <p className="text-[var(--color-text)]"><strong>Observación:</strong> {d.description}</p>
+                          <p className="text-[#D97706]"><strong>Medida:</strong> {d.correctiveAction}</p>
                         </div>
                       ))}
                     </div>

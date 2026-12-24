@@ -21,7 +21,6 @@ import toast from 'react-hot-toast';
 import { usePaywall } from '../hooks/usePaywall';
 import AdBanner from '../components/AdBanner';
 import { SAFETY_ICONS } from '../data/mapIcons';
-import PremiumHeader from '../components/PremiumHeader';
 import RiskMapTemplateSelectorModal, { PlanElement } from '../components/RiskMapTemplateSelectorModal';
 import ErrorBoundary from '../components/ErrorBoundary';
 
@@ -1554,29 +1553,35 @@ export default function RiskMapGenerator(): React.ReactElement | null {
       <div className="no-print flex flex-col gap-3">
         {/* ─── Compact AutoCAD Studio Header + Metadata Ribbon ─── */}
         <div
-          className="rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3"
+          className="rounded-lg p-3.5 sm:p-4 flex flex-col gap-3"
           style={{
             background: 'var(--color-surface)',
             border: '1px solid var(--color-border)',
-            boxShadow: '0 4px 20px rgba(15, 23, 42, 0.05)',
           }}
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div
-                className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', boxShadow: '0 4px 12px rgba(16,185,129,0.3)' }}
+              <button
+                onClick={() => navigate('/risk-maps-history')}
+                title="Volver al historial de mapas"
+                className="p-2 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] hover:border-[#F59E0B] transition-colors cursor-pointer shrink-0"
               >
-                <MapIcon size={21} color="#ffffff" />
+                <ArrowLeft size={16} />
+              </button>
+              <div
+                className="w-9 h-9 rounded-md flex items-center justify-center shrink-0"
+                style={{ background: 'rgba(245, 158, 11, 0.12)', border: '1px solid rgba(245, 158, 11, 0.35)', color: '#F59E0B' }}
+              >
+                <MapIcon size={19} />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="text-base sm:text-lg font-black tracking-tight m-0 leading-tight" style={{ color: 'var(--color-text)' }}>
+                  <h1 className="text-base sm:text-lg font-bold tracking-tight m-0 leading-tight" style={{ color: 'var(--color-text)' }}>
                     {editData ? 'Editar Plano de Evacuación' : 'Estudio CAD · Planos de Evacuación y Riesgos'}
                   </h1>
                   <span
-                    className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full"
-                    style={{ background: 'rgba(16,185,129,0.12)', color: '#059669', border: '1px solid rgba(16,185,129,0.25)' }}
+                    className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded"
+                    style={{ background: 'rgba(245, 158, 11, 0.12)', color: '#D97706', border: '1px solid rgba(245, 158, 11, 0.3)' }}
                   >
                     IRAM 10005 / ISO 7010
                   </span>
@@ -1590,26 +1595,23 @@ export default function RiskMapGenerator(): React.ReactElement | null {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 onClick={() => setShowTemplateModal(true)}
-                style={{ background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)', color: '#ffffff', border: 'none' }}
-                className="px-3.5 py-2 rounded-xl font-extrabold text-xs shadow-sm flex items-center gap-1.5 cursor-pointer transition-transform hover:-translate-y-0.5"
+                className="px-3 py-2 rounded-md font-semibold text-xs flex items-center gap-1.5 cursor-pointer bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] hover:border-[#F59E0B] transition-colors"
               >
-                 Plantillas de Planos
+                <Layers size={14} className="text-[#F59E0B]" /> Plantillas
               </button>
 
               <button
                 onClick={() => document.getElementById('bg-upload')?.click()}
-                style={{ background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)', color: '#ffffff', border: 'none' }}
-                className="px-3.5 py-2 rounded-xl font-extrabold text-xs shadow-sm flex items-center gap-1.5 cursor-pointer transition-transform hover:-translate-y-0.5"
+                className="px-3 py-2 rounded-md font-semibold text-xs flex items-center gap-1.5 cursor-pointer bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] hover:border-[#F59E0B] transition-colors"
               >
-                <ImageIcon size={15} /> Subir Plano Base
+                <ImageIcon size={14} /> Subir Plano Base
               </button>
               <input type="file" id="bg-upload" accept="image/*" onChange={handleImageUpload} className="hidden" />
 
               {backgroundImage && (
                 <button
                   onClick={() => setBackgroundImage(null)}
-                  className="px-3 py-2 rounded-xl font-bold text-xs cursor-pointer"
-                  style={{ background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca' }}
+                  className="px-3 py-2 rounded-md font-semibold text-xs cursor-pointer border border-[#DC2626]/30 text-[#DC2626] bg-[#DC2626]/10"
                 >
                   ✕ Quitar Base
                 </button>
@@ -1617,8 +1619,7 @@ export default function RiskMapGenerator(): React.ReactElement | null {
 
               <button
                 onClick={clearCanvas}
-                className="px-3 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 cursor-pointer"
-                style={{ background: 'transparent', color: '#ef4444', border: '1px solid rgba(239,68,68,0.35)' }}
+                className="px-3 py-2 rounded-md font-semibold text-xs flex items-center gap-1.5 cursor-pointer bg-transparent text-[#DC2626] border border-[#DC2626]/35 hover:bg-[#DC2626]/10 transition-colors"
                 title="Limpiar todo el lienzo"
               >
                 <Trash2 size={14} /> Limpiar
@@ -1637,7 +1638,7 @@ export default function RiskMapGenerator(): React.ReactElement | null {
                 value={meta.empresa}
                 onChange={(e) => setMeta({ ...meta, empresa: e.target.value })}
                 placeholder="Empresa / Cliente * (Ej. Planta Industrial Sur)"
-                className="px-3 py-2 w-full rounded-xl text-xs font-semibold outline-none box-border"
+                className="px-3 py-2 w-full rounded-md text-xs font-medium outline-none box-border focus:border-[#F59E0B] transition-colors"
                 style={{
                   background: 'var(--color-background)',
                   color: 'var(--color-text)',
@@ -1651,7 +1652,7 @@ export default function RiskMapGenerator(): React.ReactElement | null {
                 value={meta.sector}
                 onChange={(e) => setMeta({ ...meta, sector: e.target.value })}
                 placeholder="Sector / Planta * (Ej. Planta Baja - Evacuación)"
-                className="px-3 py-2 w-full rounded-xl text-xs font-semibold outline-none box-border"
+                className="px-3 py-2 w-full rounded-md text-xs font-medium outline-none box-border focus:border-[#F59E0B] transition-colors"
                 style={{
                   background: 'var(--color-background)',
                   color: 'var(--color-text)',
@@ -1663,29 +1664,27 @@ export default function RiskMapGenerator(): React.ReactElement | null {
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 onClick={(e) => { e.preventDefault(); requirePro(() => handleSave()); }}
-                style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', color: '#fff', border: 'none' }}
-                className="px-3.5 py-2 rounded-xl font-extrabold text-xs flex items-center gap-1.5 cursor-pointer shadow-sm"
+                className="px-3.5 py-2 rounded-md font-bold text-xs flex items-center gap-1.5 cursor-pointer bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none transition-colors"
               >
                 <Save size={14} /> Guardar
               </button>
               <button
                 onClick={() => requirePro(() => window.print())}
-                style={{ background: 'linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)', color: '#fff', border: 'none' }}
-                className="px-3 py-2 rounded-xl font-extrabold text-xs flex items-center gap-1.5 cursor-pointer shadow-sm"
+                className="px-3 py-2 rounded-md font-semibold text-xs flex items-center gap-1.5 cursor-pointer bg-[#11151B] hover:bg-[#1E242E] text-white border border-[#2A313D] transition-colors"
               >
-                <Printer size={14} /> PDF
+                <Printer size={14} /> PDF A4
               </button>
               <button
                 onClick={handleExportPNG}
                 style={{ background: 'var(--color-background)', color: 'var(--color-text)', border: '1px solid var(--color-border)' }}
-                className="px-3 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-2 rounded-md font-semibold text-xs flex items-center gap-1.5 cursor-pointer hover:border-[#F59E0B] transition-colors"
               >
                 <Download size={14} /> PNG
               </button>
               <button
                 onClick={() => requirePro(() => setShowShareModal(true))}
                 style={{ background: 'var(--color-background)', color: 'var(--color-text)', border: '1px solid var(--color-border)' }}
-                className="px-3 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-2 rounded-md font-semibold text-xs flex items-center gap-1.5 cursor-pointer hover:border-[#F59E0B] transition-colors"
               >
                 <Share2 size={14} /> Compartir
               </button>
@@ -1698,7 +1697,7 @@ export default function RiskMapGenerator(): React.ReactElement | null {
 
           {/* ── LEFT SIDEBAR (CAD Tools & ISO 7010 Library — 300px, zero overflow) ── */}
           <div
-            className="flex-none w-full lg:w-[300px] lg:min-w-[300px] lg:max-w-[300px] rounded-2xl flex flex-col overflow-hidden"
+            className="flex-none w-full lg:w-[300px] lg:min-w-[300px] lg:max-w-[300px] rounded-lg flex flex-col overflow-hidden"
             style={{
               background: 'var(--color-surface)',
               border: '1px solid var(--color-border)',
@@ -1715,16 +1714,15 @@ export default function RiskMapGenerator(): React.ReactElement | null {
                     flex: 1,
                     padding: '7px 6px',
                     fontSize: '0.72rem',
-                    fontWeight: 800,
-                    borderRadius: 9,
+                    fontWeight: 700,
+                    borderRadius: 6,
                     border: 'none',
                     cursor: 'pointer',
                     transition: 'all 0.16s',
                     background: activeLeftTab === id
-                      ? 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)'
+                      ? '#F59E0B'
                       : 'transparent',
-                    color: activeLeftTab === id ? '#fff' : 'var(--color-text-muted)',
-                    boxShadow: activeLeftTab === id ? '0 2px 8px rgba(37,99,235,0.35)' : 'none',
+                    color: activeLeftTab === id ? '#0B0D10' : 'var(--color-text-muted)',
                   }}
                 >
                   {label}
@@ -2306,7 +2304,7 @@ export default function RiskMapGenerator(): React.ReactElement | null {
 
           {/* ── RIGHT PROPERTIES PANEL (250px — roomy & clean) ── */}
           <div
-            className="flex-none w-full lg:w-[250px] lg:min-w-[250px] lg:max-w-[250px] rounded-2xl overflow-y-auto flex flex-col"
+            className="flex-none w-full lg:w-[250px] lg:min-w-[250px] lg:max-w-[250px] rounded-lg overflow-y-auto flex flex-col"
             style={{
               background: 'var(--color-surface)',
               border: '1px solid var(--color-border)',

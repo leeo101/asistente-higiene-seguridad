@@ -23,6 +23,13 @@ const RESOLUTION_LABELS: Record<string, string> = {
   res_319_99: 'Res. SRT 319/99 (Obras Repetitivas y de Corta Duración)'
 };
 
+function formatDateAr(iso?: string): string {
+  if (!iso) return '—';
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso.trim());
+  if (!match) return iso;
+  return `${match[3]}/${match[2]}/${match[1]}`;
+}
+
 export default function ConstructionSafetyProgramPdf({
   data,
   customId = 'pdf-construction-program',
@@ -32,6 +39,7 @@ export default function ConstructionSafetyProgramPdf({
 
   const activeStages = (data.stages || []).filter(s => s.included);
   let responsiblePro = professionalName || data.hygieneService?.professionalName || 'Profesional H&S';
+  let proTitle = 'PROFESIONAL DE HIGIENE Y SEGURIDAD';
   let enrollment = data.hygieneService?.enrollmentNumber || 'A designar';
   let proSignature: string | null = data.professionalSignature || null;
   let proStamp: string | null = data.professionalStamp || null;
@@ -50,6 +58,7 @@ export default function ConstructionSafetyProgramPdf({
       }
       if (lsPersonal) {
         const pd = JSON.parse(lsPersonal);
+        if (pd.profession) proTitle = String(pd.profession).toUpperCase();
         if ((!data.hygieneService?.professionalName || responsiblePro === 'Profesional H&S') && (pd.name || pd.fullName)) {
           responsiblePro = pd.name || pd.fullName;
         }
@@ -177,16 +186,11 @@ export default function ConstructionSafetyProgramPdf({
         `}
       </style>
 
-      {/* Franja Superior Institucional */}
-      <div
-        style={{
-          height: '5px',
-          width: '100%',
-          background: 'linear-gradient(90deg, #d97706 0%, #b45309 50%, #059669 100%)',
-          borderRadius: '4px 4px 0 0',
-          marginBottom: '8px'
-        }}
-      />
+      {/* Franja Superior Institucional Industrial Técnico (#0F172A + #F59E0B) */}
+      <div style={{ width: '100%', marginBottom: '8px', borderRadius: '4px 4px 0 0', overflow: 'hidden' }}>
+        <div style={{ height: '5px', width: '100%', backgroundColor: '#0f172a' }} />
+        <div style={{ height: '2.5px', width: '100%', backgroundColor: '#f59e0b' }} />
+      </div>
 
       {/* ── Encabezado Institucional ── */}
       <div
@@ -402,7 +406,7 @@ export default function ConstructionSafetyProgramPdf({
                   Fecha de Inicio y Plazo Estimado
                 </div>
                 <div style={{ fontWeight: 800, color: '#0f172a' }}>
-                  {data.startDate || '—'} ({data.estimatedDurationMonths || 6} meses)
+                  {formatDateAr(data.startDate)} ({data.estimatedDurationMonths || 6} meses)
                 </div>
               </td>
             </tr>
@@ -908,7 +912,7 @@ export default function ConstructionSafetyProgramPdf({
             license: data.contractorCuit || undefined
           }}
           box2={{
-            title: 'PROFESIONAL DE HIGIENE Y SEGURIDAD',
+            title: proTitle,
             subtitle: (responsiblePro || 'Profesional').toUpperCase(),
             signatureUrl: proSignature,
             stampUrl: proStamp,

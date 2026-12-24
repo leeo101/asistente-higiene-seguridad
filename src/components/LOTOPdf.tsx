@@ -91,44 +91,48 @@ export default function LOTOPdf({ data }: { data: any }): React.ReactElement | n
           `}
         </style>
 
-        {/* Top Accent Line */}
-        <div className="w-full h-2 bg-gradient-to-r from-red-700 via-amber-600 to-red-900 rounded-t-lg mb-4"></div>
-
-        {/* Header Institucional Argentino & OSHA */}
-        <div className="flex justify-between items-start border-b-2 border-slate-800 pb-3 mb-4">
-          <div className="flex flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="bg-red-950 text-white font-black text-[9px] px-2 py-0.5 rounded uppercase tracking-wider">
-                DEC. 351/79 CAP. 14 Y 15
-              </span>
-              <span className="bg-amber-600 text-white font-black text-[9px] px-2 py-0.5 rounded uppercase tracking-wider">
-                OSHA 29 CFR 1910.147
-              </span>
-              <span className="bg-slate-800 text-white font-bold text-[9px] px-2 py-0.5 rounded uppercase">
-                LEY 19.587 DE HIGIENE Y SEGURIDAD
-              </span>
+        {/* Header Institucional Industrial Técnico */}
+        <div
+          className="rounded-md overflow-hidden mb-4 border border-slate-300"
+          style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
+        >
+          <div
+            style={{ backgroundColor: '#0f172a', borderBottom: '4px solid #f59e0b' }}
+            className="p-4 text-white flex justify-between items-center gap-4"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div
+                style={{ backgroundColor: '#1e293b', border: '1px solid #334155', color: '#f59e0b' }}
+                className="w-11 h-11 rounded-md flex items-center justify-center shrink-0"
+              >
+                <Lock size={22} />
+              </div>
+              <div className="min-w-0">
+                <span style={{ color: '#f59e0b' }} className="font-mono text-[9.5px] font-bold uppercase tracking-widest block">
+                  DEC. 351/79 CAP. 14 Y 15 · OSHA 29 CFR 1910.147 · LEY 19.587
+                </span>
+                <h1 className="m-0 text-base sm:text-lg font-black uppercase tracking-tight text-white leading-tight mt-0.5">
+                  Procedimiento LOTO (Bloqueo y Etiquetado)
+                </h1>
+                <div className="text-[10.5px] font-semibold text-slate-300 mt-0.5">
+                  Protocolo Obligatorio de Aislamiento Energético y Consignación en Planta
+                </div>
+              </div>
             </div>
-            <h1 className="m-0 text-xl sm:text-2xl font-black text-slate-900 uppercase tracking-tight flex items-center gap-2">
-              <Lock className="text-red-700 inline" size={24} /> PROCEDIMIENTO LOTO (BLOQUEO Y ETIQUETADO)
-            </h1>
-            <div className="text-[11px] font-black text-red-700 uppercase tracking-wide">
-              PROTOCOLO OBLIGATORIO DE AISLAMIENTO ENERGÉTICO Y CONSIGNACIÓN EN PLANTA
-            </div>
-          </div>
 
-          <div className="flex flex-col items-end gap-1.5">
-            <CompanyLogo style={{ maxHeight: '46px', maxWidth: '150px', objectFit: 'contain' }} />
-            <div className="text-right bg-slate-50 border border-slate-300 px-2.5 py-1 rounded-lg shadow-2xs">
-              <div className="text-[8px] font-black text-slate-500 uppercase tracking-widest">REGISTRO LOTO N°</div>
-              <div className="text-xs font-black text-red-700">#LOTO-{docId}</div>
+            <div className="flex flex-col items-end gap-1 shrink-0">
+              <div className="bg-white px-2 py-1 rounded border border-slate-200">
+                <CompanyLogo style={{ maxHeight: '34px', maxWidth: '120px', objectFit: 'contain' }} />
+              </div>
+              <span className="font-mono text-[10px] font-bold text-amber-400">REG: #LOTO-{docId}</span>
             </div>
           </div>
         </div>
 
         {/* Identificación Patronal & Empresa */}
-        <div className="border border-slate-300 rounded-lg overflow-hidden mb-4 bg-white page-break-inside-avoid">
-          <div className="bg-slate-800 text-white font-black text-[10px] px-3 py-1 uppercase tracking-wider">
-            1. IDENTIFICACIÓN DE LA EMPRESA Y ESTABLECIMIENTO
+        <div className="border border-slate-300 rounded-md overflow-hidden mb-4 bg-white" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+          <div style={{ backgroundColor: '#0f172a', borderLeft: '4px solid #f59e0b' }} className="text-white font-bold text-[10px] px-3 py-1.5 uppercase tracking-wider">
+            1. Identificación de la Empresa y Establecimiento
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 p-2.5 gap-2 text-[11px]">
             <div>
@@ -151,9 +155,9 @@ export default function LOTOPdf({ data }: { data: any }): React.ReactElement | n
         </div>
 
         {/* Info Grid del Equipo */}
-        <div className="border border-slate-800 rounded-lg overflow-hidden mb-4 bg-white page-break-inside-avoid">
-          <div className="bg-slate-900 text-white font-black text-[10px] px-3 py-1 uppercase tracking-wider">
-            2. ESPECIFICACIONES DEL EQUIPO A INTERVENIR
+        <div className="border border-slate-300 rounded-md overflow-hidden mb-4 bg-white" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+          <div style={{ backgroundColor: '#0f172a', borderLeft: '4px solid #f59e0b' }} className="text-white font-bold text-[10px] px-3 py-1.5 uppercase tracking-wider">
+            2. Especificaciones del Equipo a Intervenir
           </div>
           <div className="grid grid-cols-3 border-b border-slate-200">
             <div className="p-2.5 border-r border-slate-200 flex flex-col gap-0.5 bg-slate-50/50">
@@ -190,14 +194,14 @@ export default function LOTOPdf({ data }: { data: any }): React.ReactElement | n
         </div>
 
         {/* Energy Sources & Devices */}
-        <div className="mb-4 page-break-inside-avoid">
-          <div className="flex items-center gap-2 mb-1.5 pb-1 border-b border-slate-800">
-            <Zap className="text-amber-600" size={16} />
-            <h3 className="text-xs font-black text-slate-900 m-0 uppercase tracking-wider">
-              3. FUENTES DE ENERGÍA PELIGROSAS Y DISPOSITIVOS DE AISLAMIENTO
+        <div className="mb-4" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+          <div style={{ backgroundColor: '#0f172a', borderLeft: '4px solid #f59e0b' }} className="flex items-center gap-2 px-3 py-1.5 rounded-t-md text-white">
+            <Zap style={{ color: '#f59e0b' }} size={13} />
+            <h3 className="text-[10px] font-bold text-white m-0 uppercase tracking-wider">
+              3. Fuentes de Energía Peligrosas y Dispositivos de Aislamiento
             </h3>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 p-2.5 border border-t-0 border-slate-300 rounded-b-md bg-white">
             <div className="border border-slate-300 p-2.5 rounded-lg bg-slate-50/50">
               <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider block mb-1.5">
                 ENERGÍAS A CONSIGNAR
@@ -281,14 +285,14 @@ export default function LOTOPdf({ data }: { data: any }): React.ReactElement | n
 
         {/* Isolation Points List */}
         {data.isolationPointsList?.length > 0 && (
-          <div className="mb-4 page-break-inside-avoid">
-            <div className="flex items-center gap-2 mb-1.5 pb-1 border-b border-slate-800">
-              <ShieldCheck className="text-blue-700" size={16} />
-              <h3 className="text-xs font-black text-slate-900 m-0 uppercase tracking-wider">
-                4. PUNTOS ESPECÍFICOS DE AISLAMIENTO ENERGÉTICO
+          <div className="mb-4" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+            <div style={{ backgroundColor: '#0f172a', borderLeft: '4px solid #f59e0b' }} className="flex items-center gap-2 px-3 py-1.5 rounded-t-md text-white">
+              <ShieldCheck style={{ color: '#f59e0b' }} size={13} />
+              <h3 className="text-[10px] font-bold text-white m-0 uppercase tracking-wider">
+                4. Puntos Específicos de Aislamiento Energético
               </h3>
             </div>
-            <div className="border border-slate-300 rounded-lg overflow-hidden">
+            <div className="border border-t-0 border-slate-300 rounded-b-md overflow-hidden">
               <div className="grid grid-cols-[1.5fr_1fr_1.5fr_1.5fr_90px] bg-slate-100 p-2 border-b border-slate-300 font-black text-[10px] text-slate-700 uppercase tracking-wider">
                 <div>PUNTO / VÁLVULA / SECCIONADOR</div>
                 <div>ENERGÍA</div>
@@ -381,12 +385,12 @@ export default function LOTOPdf({ data }: { data: any }): React.ReactElement | n
 
         {/* Restoration Checklist */}
         {data.restorationChecklist && (
-          <div className="mb-4 border border-slate-300 rounded-lg p-3 bg-slate-50/40 page-break-inside-avoid">
-            <div className="flex items-center gap-2 mb-1.5 text-slate-800 border-b border-slate-200 pb-1">
-              <CheckCircle2 size={16} className="text-emerald-700" />
-              <span className="font-black text-xs uppercase">6. DESBLOQUEO Y RESTABLECIMIENTO SEGURO DE ENERGÍA</span>
+          <div className="mb-4 border border-slate-300 rounded-md overflow-hidden bg-white" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+            <div style={{ backgroundColor: '#0f172a', borderLeft: '4px solid #f59e0b' }} className="flex items-center gap-2 px-3 py-1.5 text-white">
+              <CheckCircle2 style={{ color: '#f59e0b' }} size={13} />
+              <span className="font-bold text-[10px] uppercase tracking-wider">6. Desbloqueo y Restablecimiento Seguro de Energía</span>
             </div>
-            <div className="grid grid-cols-2 gap-1.5 text-[10.5px] font-bold text-slate-800">
+            <div className="p-3 bg-slate-50/40 grid grid-cols-2 gap-1.5 text-[10.5px] font-bold text-slate-800">
               <div>[{data.restorationChecklist.guardsReinstalled ? '✓' : ' '}] Protecciones y guardas mecánicas reinstaladas</div>
               <div>[{data.restorationChecklist.toolsRemoved ? '✓' : ' '}] Herramientas y materiales auxiliares retirados</div>
               <div>[{data.restorationChecklist.personnelClear ? '✓' : ' '}] Todo el personal fuera de la zona de peligro</div>

@@ -684,819 +684,678 @@ export default function ProfessionalChat(): React.ReactElement {
   };
 
   return (
-    <div
-      className="min-h-screen pb-8 px-2 sm:px-5 text-[#e9edef]"
-      style={{
-        paddingTop: '7.2rem',
-        background: 'linear-gradient(180deg, #0b141a 0%, #111b21 100%)'
-      }}
-    >
-      <div className="max-w-[1440px] mx-auto">
-        {/* ── BANNER SUPERIOR ESTILO WHATSAPP BUSINESS PRO CON LOGO OFICIAL ── */}
-        <div
-          className="rounded-2xl p-3.5 sm:px-5 sm:py-3.5 mb-4 flex items-center justify-between gap-4 flex-wrap shadow-xl border"
-          style={{
-            background: 'linear-gradient(135deg, #008069 0%, #005c4b 55%, #111b21 100%)',
-            borderColor: 'rgba(0, 168, 132, 0.45)'
-          }}
-        >
-          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-            {/* Botón Flecha Atrás Inteligente: si hay un chat abierto vuelve a Contactos; si no, vuelve al Inicio */}
-            <button
-              onClick={handleBackStep}
-              className="px-3 py-2.5 rounded-xl bg-black/30 hover:bg-black/45 border border-white/20 text-white cursor-pointer transition-all shrink-0 flex items-center gap-1.5 font-bold text-xs"
-              title={
-                selectedColleague
-                  ? 'Volver a la lista de contactos de Mensajería'
-                  : 'Volver al Panel Principal'
-              }
-            >
-              <ArrowLeft size={18} />
-              <span className="hidden sm:inline">
-                {selectedColleague ? 'Atrás a Contactos' : 'Inicio'}
-              </span>
-            </button>
+    <div className="container max-w-[1440px] mx-auto px-3 sm:px-5 pb-8 min-h-screen text-[var(--color-text)]">
+      {/* ── CABECERA SUPERIOR INDUSTRIAL TÉCNICO ── */}
+      <div className="rounded-lg p-3.5 sm:px-4 sm:py-3 mb-4 flex items-center justify-between gap-3 flex-wrap bg-[var(--color-surface)] border border-[var(--color-border)]">
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            onClick={handleBackStep}
+            className="px-2.5 py-2 rounded-md bg-[var(--color-background)] hover:border-[#F59E0B] border border-[var(--color-border)] text-[var(--color-text)] cursor-pointer transition-colors shrink-0 inline-flex items-center gap-1.5 font-semibold text-xs"
+            title={
+              selectedColleague
+                ? 'Volver a la lista de contactos de Mensajería'
+                : 'Volver al Panel Principal'
+            }
+          >
+            <ArrowLeft size={16} />
+            <span className="hidden sm:inline">
+              {selectedColleague ? 'Contactos' : 'Inicio'}
+            </span>
+          </button>
 
-            {/* Logo Oficial de Asistente HYS Destacado */}
-            <div className="flex items-center gap-3 bg-[#111b21]/90 border border-[#00a884]/50 px-3 py-1.5 rounded-2xl shadow-lg shrink-0">
-              <img
-                src="/logo.png"
-                alt="Logo Asistente HYS"
-                className="w-9 h-9 sm:w-10 sm:h-10 object-contain drop-shadow-md"
-              />
-              <div className="hidden sm:flex flex-col leading-none">
-                <span className="text-[11px] font-black tracking-wider text-[#00a884] uppercase">
-                  ASISTENTE H&amp;S
-                </span>
-                <span className="text-[10px] font-bold text-[#8696a0]">
-                  Red Oficial Certificada
-                </span>
-              </div>
-            </div>
-
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-lg sm:text-2xl font-black text-white tracking-tight m-0">
-                  Mensajería PRO H&amp;S
-                </h1>
-                <span className="px-2.5 py-0.5 rounded-full bg-[#25D366] text-[#0b141a] text-[10px] font-black uppercase tracking-wider shadow-sm">
-                  {onlineCount} En Línea • {offlineCount} Desconectados
-                </span>
-              </div>
-              <p className="text-xs text-emerald-100/90 font-medium mt-0.5 m-0 truncate">
-                Comunicación instantánea entre colegas matriculados e intercambio directo de informes PDF
-              </p>
-            </div>
+          <div className="hidden sm:flex items-center gap-2 bg-[var(--color-background)] border border-[var(--color-border)] px-2.5 py-1.5 rounded-md shrink-0">
+            <img
+              src="/logo.png?v=4"
+              alt="Logo Asistente HYS"
+              className="w-7 h-7 object-contain"
+            />
           </div>
 
-          <div className="flex items-center gap-2">
-            {selectedColleague && (
-              <button
-                onClick={() => navigate('/')}
-                className="px-3 py-2 rounded-xl bg-black/25 hover:bg-black/40 border border-white/15 text-emerald-100 font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-all"
-                title="Salir al menú principal de Asistente HYS"
-              >
-                <Home size={14} />
-                <span className="hidden sm:inline">Salir al Inicio</span>
-              </button>
-            )}
-            <button
-              onClick={() => setShowAddModal(true)}
-              className="px-3.5 py-2 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-[#0b141a] font-black text-xs flex items-center gap-1.5 shadow-md border-none cursor-pointer transition-all"
-            >
-              <UserPlus size={15} />
-              <span>Nuevo Chat</span>
-            </button>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="text-base sm:text-lg font-bold text-[var(--color-text)] tracking-tight m-0">
+                Mensajería PRO H&amp;S
+              </h1>
+              <span className="px-2 py-0.5 rounded bg-[#16A34A]/10 text-[#16A34A] border border-[#16A34A]/30 text-[10px] font-mono font-bold uppercase tracking-wider">
+                {onlineCount} En Línea · {offlineCount} Offline
+              </span>
+            </div>
+            <p className="text-xs text-[var(--color-text-muted)] mt-0.5 m-0 truncate">
+              Comunicación entre colegas matriculados e intercambio directo de informes PDF
+            </p>
           </div>
         </div>
 
-        {/* ── CONTENEDOR PRINCIPAL ESTILO WHATSAPP WEB (2 PANELES) ── */}
+        <div className="flex items-center gap-2">
+          {selectedColleague && (
+            <button
+              onClick={() => navigate('/')}
+              className="px-3 py-2 rounded-md bg-[var(--color-background)] hover:border-[#F59E0B] border border-[var(--color-border)] text-[var(--color-text)] font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              title="Salir al menú principal de Asistente HYS"
+            >
+              <Home size={14} />
+              <span className="hidden sm:inline">Salir al Inicio</span>
+            </button>
+          )}
+          <button
+            onClick={() => setShowAddModal(true)}
+            className="px-3.5 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] font-bold text-xs inline-flex items-center gap-1.5 border-none cursor-pointer transition-colors"
+          >
+            <UserPlus size={14} />
+            <span>Nuevo Chat</span>
+          </button>
+        </div>
+      </div>
+
+      {/* ── CONTENEDOR PRINCIPAL (2 PANELES) ── */}
+      <div
+        className="w-full flex flex-col lg:flex-row rounded-lg overflow-hidden border border-[var(--color-border)] bg-[var(--color-surface)]"
+        style={{
+          height: 'calc(85vh - 95px)',
+          minHeight: '580px'
+        }}
+      >
+        {/* ================= PANEL IZQUIERDO: LISTA DE CHATS ================= */}
         <div
-          className="w-full flex flex-col lg:flex-row rounded-2xl overflow-hidden shadow-2xl border"
-          style={{
-            backgroundColor: '#111b21',
-            borderColor: '#222d34',
-            height: 'calc(85vh - 95px)',
-            minHeight: '590px'
-          }}
+          className={`${
+            mobileView === 'chat' && selectedColleague ? 'hidden lg:flex' : 'flex'
+          } w-full lg:w-[350px] xl:w-[385px] flex-col shrink-0 h-full bg-[var(--color-surface)] border-r border-[var(--color-border)]`}
         >
-          {/* ================= PANEL IZQUIERDO: LISTA DE CHATS ================= */}
-          <div
-            className={`${
-              mobileView === 'chat' && selectedColleague ? 'hidden lg:flex' : 'flex'
-            } w-full lg:w-[360px] xl:w-[400px] flex-col shrink-0 h-full`}
-            style={{
-              backgroundColor: '#111b21',
-              borderRight: '1px solid #222d34'
-            }}
-          >
-            {/* Cabecera del Panel Izquierdo (#202c33) con Logo */}
-            <div
-              className="px-4 py-3 flex items-center justify-between gap-2 shrink-0"
-              style={{
-                backgroundColor: '#202c33',
-                borderBottom: '1px solid #222d34'
-              }}
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="relative shrink-0">
-                  <div className="w-10 h-10 rounded-full bg-[#111b21] border border-[#00a884]/60 p-1 flex items-center justify-center shadow-inner">
-                    <img
-                      src="/logo.png"
-                      alt="HYS"
-                      className="w-full h-full object-contain"
-                    />
-                  </div>
-                  <span className="w-3 h-3 rounded-full bg-[#25D366] border-2 border-[#202c33] absolute bottom-0 right-0" />
-                </div>
-                <div className="min-w-0">
-                  <div className="font-bold text-sm text-[#e9edef] truncate">
-                    {currentUser?.displayName || 'Mi Perfil Profesional'}
-                  </div>
-                  <div className="text-[11px] text-[#00a884] font-semibold flex items-center gap-1">
-                    <span>● En línea • {onlineCount} activos ahora</span>
-                  </div>
-                </div>
-              </div>
-
-              <button
-                onClick={() => setShowAddModal(true)}
-                className="px-3 py-1.5 rounded-full bg-[#00a884] hover:bg-[#06cf9c] text-[#111b21] font-extrabold text-xs flex items-center gap-1.5 border-none cursor-pointer transition-all shadow-sm"
-                title="Iniciar nuevo chat por correo electrónico"
-              >
-                <UserPlus size={15} />
-                <span>+ Chat</span>
-              </button>
-            </div>
-
-            {/* Buscador y Filtros Estilo WhatsApp (Todos | En línea | Desconectados | No leídos) */}
-            <div
-              className="p-2.5 space-y-2 shrink-0"
-              style={{
-                backgroundColor: '#111b21',
-                borderBottom: '1px solid #222d34'
-              }}
-            >
-              <div className="relative flex items-center">
-                <Search size={15} className="absolute left-3.5 text-[#8696a0]" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={e => setSearchQuery(e.target.value)}
-                  placeholder="Buscar un chat, matrícula o correo..."
-                  style={{ backgroundColor: '#202c33', color: '#e9edef' }}
-                  className="w-full pl-10 pr-8 py-2 rounded-lg border-none text-xs font-medium placeholder-[#8696a0] outline-none focus:ring-1 focus:ring-[#00a884]"
-                />
-                {searchQuery && (
-                  <button
-                    onClick={() => setSearchQuery('')}
-                    className="absolute right-2.5 text-[#8696a0] hover:text-white border-none bg-transparent cursor-pointer p-0.5"
-                  >
-                    <X size={14} />
-                  </button>
-                )}
-              </div>
-
-              {/* Píldoras de Filtro: Todos, En línea, Desconectados y No leídos */}
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar px-0.5">
-                {[
-                  { id: 'all' as const, label: `Todos (${contacts.length})` },
-                  { id: 'online' as const, label: `🟢 En línea (${onlineCount})` },
-                  { id: 'offline' as const, label: `⚪ Desconectados (${offlineCount})` },
-                  { id: 'unread' as const, label: `No leídos (${unreadTotalCount})` }
-                ].map(tab => {
-                  const active = contactFilter === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setContactFilter(tab.id)}
-                      style={{
-                        backgroundColor: active ? '#00a88433' : '#202c33',
-                        color: active ? '#00a884' : '#8696a0',
-                        borderColor: active ? '#00a88466' : 'transparent'
-                      }}
-                      className="px-2.5 py-1 rounded-full text-[11px] font-bold border cursor-pointer transition-colors whitespace-nowrap shrink-0"
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Lista de Conversaciones con Estado En Línea / Desconectado Diferenciado */}
-            <div
-              className="flex-1 overflow-y-auto divide-y custom-scrollbar"
-              style={{
-                backgroundColor: '#111b21',
-                borderColor: '#222d34'
-              }}
-            >
-              {filteredContacts.length === 0 ? (
-                <div className="p-8 text-center text-xs text-[#8696a0] space-y-3">
-                  <p className="m-0">No se encontraron contactos en este filtro.</p>
-                  <button
-                    onClick={() => setContactFilter('all')}
-                    className="px-4 py-2 rounded-full bg-[#00a884] text-[#111b21] font-extrabold text-xs border-none cursor-pointer"
-                  >
-                    Ver todos los contactos
-                  </button>
-                </div>
-              ) : (
-                filteredContacts.map(c => {
-                  const isSelected = selectedColleague?.uid === c.uid;
-                  const isTyping = typingColleagueId === c.uid;
-                  return (
-                    <button
-                      key={c.uid}
-                      onClick={() => handleSelectContact(c)}
-                      style={{
-                        backgroundColor: isSelected ? '#2a3942' : 'transparent',
-                        borderLeft: isSelected ? '4px solid #00a884' : '4px solid transparent'
-                      }}
-                      className="w-full px-3.5 py-3 text-left transition-colors hover:bg-[#202c33] flex items-center gap-3 cursor-pointer border-t-0 border-r-0 border-b border-[#222d34]"
-                    >
-                      {/* Avatar con indicador En Línea (verde) o Desconectado (gris) */}
-                      <div className="relative shrink-0">
-                        <div
-                          className={`w-12 h-12 rounded-full bg-gradient-to-br ${
-                            c.isOnline
-                              ? c.avatarColor || 'from-[#00a884] to-[#008069]'
-                              : 'from-slate-600 to-slate-800 opacity-80'
-                          } flex items-center justify-center font-black text-white text-base shadow-md`}
-                        >
-                          {c.name
-                            .replace(/^(Ing\.|Lic\.|Téc\.)\s*/i, '')
-                            .charAt(0)}
-                        </div>
-                        <span
-                          className={`w-3.5 h-3.5 rounded-full border-2 border-[#111b21] absolute bottom-0 right-0 ${
-                            c.isOnline ? 'bg-[#25D366]' : 'bg-[#667781]'
-                          }`}
-                          title={c.isOnline ? 'En línea' : `Desconectado (${c.lastSeen || 'inactivo'})`}
-                        />
-                      </div>
-
-                      {/* Contenido del Contacto */}
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="font-bold text-[13.5px] text-[#e9edef] truncate">
-                            {c.name}
-                          </span>
-                          <span
-                            className={`text-[10.5px] shrink-0 font-semibold ${
-                              c.unreadCount && c.unreadCount > 0
-                                ? 'text-[#25D366] font-bold'
-                                : 'text-[#8696a0]'
-                            }`}
-                          >
-                            {c.lastTime || 'Hoy'}
-                          </span>
-                        </div>
-
-                        {/* Etiqueta explícita de Estado En Línea vs Desconectado */}
-                        <div className="flex items-center justify-between gap-1.5 mt-0.5">
-                          {c.isOnline ? (
-                            <span className="text-[10.5px] font-bold text-[#25D366] flex items-center gap-1 truncate">
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#25D366] inline-block" />
-                              <span>En línea • {c.profession}</span>
-                            </span>
-                          ) : (
-                            <span className="text-[10.5px] font-medium text-[#8696a0] flex items-center gap-1 truncate">
-                              <Clock size={10} className="shrink-0 text-[#8696a0]" />
-                              <span>Desconectado ({c.lastSeen || 'últ. vez ayer'})</span>
-                            </span>
-                          )}
-
-                          {c.license && (
-                            <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-[#202c33] text-[#8696a0] border border-[#2a3942] shrink-0">
-                              {c.license}
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="flex items-center justify-between gap-2 mt-1">
-                          {isTyping ? (
-                            <span className="text-xs font-bold text-[#25D366] animate-pulse truncate">
-                              escribiendo...
-                            </span>
-                          ) : (
-                            <p className="text-xs text-[#8696a0] truncate m-0 flex items-center gap-1">
-                              {c.isOnline ? (
-                                <CheckCheck size={14} className="text-[#53bdeb] shrink-0" />
-                              ) : (
-                                <Check size={13} className="text-[#8696a0] shrink-0" />
-                              )}
-                              <span className="truncate">{c.lastMsg || c.email}</span>
-                            </p>
-                          )}
-
-                          {c.unreadCount && c.unreadCount > 0 ? (
-                            <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-[#25D366] text-[#111b21] font-black text-[10px] flex items-center justify-center shrink-0">
-                              {c.unreadCount}
-                            </span>
-                          ) : null}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })
-              )}
-            </div>
-          </div>
-
-          {/* ================= PANEL DERECHO: VENTANA DE CONVERSACIÓN WHATSAPP ================= */}
-          <div
-            className={`${
-              mobileView === 'contacts' || !selectedColleague ? 'hidden lg:flex' : 'flex'
-            } flex-1 flex-col h-full relative`}
-            style={{ backgroundColor: '#0b141a' }}
-          >
-            {!selectedColleague ? (
-              /* Pantalla de Bienvenida Estilo WhatsApp Web cuando no hay un chat abierto (o al volver atrás en PC) */
-              <div
-                className="flex-1 flex flex-col items-center justify-center p-8 text-center select-none relative"
-                style={{
-                  backgroundColor: '#222e35',
-                  borderBottom: '6px solid #00a884'
-                }}
-              >
-                <div className="w-24 h-24 rounded-3xl bg-[#111b21] border-2 border-[#00a884]/50 p-3 flex items-center justify-center shadow-2xl mb-4">
+          {/* Cabecera del Panel Izquierdo */}
+          <div className="px-3.5 py-3 flex items-center justify-between gap-2 shrink-0 bg-[var(--color-background)] border-b border-[var(--color-border)]">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="relative shrink-0">
+                <div className="w-9 h-9 rounded-md bg-[var(--color-surface)] border border-[var(--color-border)] p-1 flex items-center justify-center">
                   <img
-                    src="/logo.png"
-                    alt="Logo Asistente HYS"
+                    src="/logo.png?v=4"
+                    alt="HYS"
                     className="w-full h-full object-contain"
                   />
                 </div>
-                <h2 className="text-2xl font-black text-[#e9edef] m-0">
-                  Mensajería PRO • Asistente HYS
-                </h2>
-                <p className="text-sm text-[#8696a0] max-w-md mt-2 mb-6 leading-relaxed">
-                  Seleccioná un colega de la lista izquierda para chatear en vivo o compartir informes técnicos en PDF (Programas de Seguridad, ATS, Carga de Fuego y Checklists).
-                </p>
-
-                <div className="flex flex-wrap items-center justify-center gap-3 mb-6">
-                  <div className="px-3.5 py-2 rounded-xl bg-[#111b21] border border-[#25D366]/40 text-xs font-bold text-[#25D366] flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#25D366] animate-pulse" />
-                    <span>{onlineCount} Colegas En Línea Ahora</span>
-                  </div>
-                  <div className="px-3.5 py-2 rounded-xl bg-[#111b21] border border-[#8696a0]/30 text-xs font-bold text-[#8696a0] flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#667781]" />
-                    <span>{offlineCount} Colegas Desconectados</span>
-                  </div>
+                <span className="w-2.5 h-2.5 rounded-full bg-[#16A34A] border-2 border-[var(--color-background)] absolute -bottom-0.5 -right-0.5" />
+              </div>
+              <div className="min-w-0">
+                <div className="font-bold text-xs sm:text-sm text-[var(--color-text)] truncate">
+                  {currentUser?.displayName || 'Mi Perfil Profesional'}
                 </div>
-
-                <div className="flex items-center gap-1.5 text-xs text-[#8696a0]">
-                  <Lock size={13} className="text-[#00a884]" />
-                  <span>Tus mensajes técnicos y documentos están protegidos en la Red H&amp;S</span>
+                <div className="text-[10px] font-mono text-[#16A34A] font-semibold">
+                  ● En línea · {onlineCount} activos
                 </div>
               </div>
-            ) : (
-              <>
-                {/* Cabecera del Chat Activo (#202c33) con Botón Flecha Atrás Visible en PC y Celular */}
-                <div
-                  className="px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 sm:gap-3 shrink-0 z-10"
-                  style={{
-                    backgroundColor: '#202c33',
-                    borderBottom: '1px solid #222d34'
-                  }}
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    {/* Flecha para volver atrás a la bandeja de Mensajería (visible tanto en PC como en Celular) */}
-                    <button
-                      onClick={() => {
-                        setSelectedColleague(null);
-                        setMobileView('contacts');
-                      }}
-                      style={{ backgroundColor: '#2a3942', color: '#e9edef' }}
-                      className="px-2.5 py-1.5 rounded-xl hover:bg-[#374248] border border-[#374248] cursor-pointer shrink-0 flex items-center gap-1 text-xs font-bold transition-colors"
-                      title="Volver atrás a la lista de contactos (sin salir de Mensajería)"
-                    >
-                      <ChevronLeft size={18} />
-                      <span className="hidden sm:inline">Atrás</span>
-                    </button>
+            </div>
 
+            <button
+              onClick={() => setShowAddModal(true)}
+              className="px-2.5 py-1.5 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] font-bold text-xs inline-flex items-center gap-1 border-none cursor-pointer transition-colors"
+              title="Iniciar nuevo chat por correo electrónico"
+            >
+              <UserPlus size={13} />
+              <span>Chat</span>
+            </button>
+          </div>
+
+          {/* Buscador y Filtros */}
+          <div className="p-2.5 space-y-2 shrink-0 bg-[var(--color-surface)] border-b border-[var(--color-border)]">
+            <div className="relative flex items-center">
+              <Search size={14} className="absolute left-3 text-[var(--color-text-muted)] pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                placeholder="Buscar colega, matrícula o correo..."
+                className="w-full pl-9 pr-8 py-2 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-xs font-medium text-[var(--color-text)] outline-none focus:border-[#F59E0B]"
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-2.5 text-[var(--color-text-muted)] hover:text-[var(--color-text)] border-none bg-transparent cursor-pointer p-0.5"
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+              {[
+                { id: 'all' as const, label: `Todos (${contacts.length})` },
+                { id: 'online' as const, label: `En línea (${onlineCount})` },
+                { id: 'offline' as const, label: `Offline (${offlineCount})` },
+                { id: 'unread' as const, label: `No leídos (${unreadTotalCount})` }
+              ].map(tab => {
+                const active = contactFilter === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setContactFilter(tab.id)}
+                    className={`px-2.5 py-1 rounded text-[11px] font-semibold border cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
+                      active
+                        ? 'bg-[#F59E0B] text-[#0B0D10] border-[#F59E0B] font-bold'
+                        : 'bg-[var(--color-background)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:text-[var(--color-text)]'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Lista de Conversaciones */}
+          <div className="flex-1 overflow-y-auto divide-y divide-[var(--color-border)] custom-scrollbar bg-[var(--color-surface)]">
+            {filteredContacts.length === 0 ? (
+              <div className="p-8 text-center text-xs text-[var(--color-text-muted)] space-y-3">
+                <p className="m-0">No se encontraron contactos en este filtro.</p>
+                <button
+                  onClick={() => setContactFilter('all')}
+                  className="px-3.5 py-1.5 rounded-md bg-[#F59E0B] text-[#0B0D10] font-bold text-xs border-none cursor-pointer"
+                >
+                  Ver todos los contactos
+                </button>
+              </div>
+            ) : (
+              filteredContacts.map(c => {
+                const isSelected = selectedColleague?.uid === c.uid;
+                const isTyping = typingColleagueId === c.uid;
+                return (
+                  <button
+                    key={c.uid}
+                    onClick={() => handleSelectContact(c)}
+                    style={{
+                      borderLeft: isSelected ? '3px solid #F59E0B' : '3px solid transparent'
+                    }}
+                    className={`w-full px-3.5 py-3 text-left transition-colors flex items-center gap-3 cursor-pointer border-t-0 border-r-0 border-b border-[var(--color-border)] ${
+                      isSelected
+                        ? 'bg-[var(--color-background)]'
+                        : 'bg-transparent hover:bg-[var(--color-background)]/60'
+                    }`}
+                  >
+                    {/* Avatar */}
                     <div className="relative shrink-0">
                       <div
-                        className={`w-10 h-10 rounded-full bg-gradient-to-br ${
-                          selectedColleague.isOnline
-                            ? selectedColleague.avatarColor || 'from-[#00a884] to-[#008069]'
-                            : 'from-slate-600 to-slate-800'
-                        } flex items-center justify-center font-black text-white text-sm shadow-md`}
+                        className={`w-10 h-10 rounded-md flex items-center justify-center font-mono font-bold text-sm border ${
+                          c.isOnline
+                            ? 'bg-[#F59E0B]/15 text-[#D97706] dark:text-[#F59E0B] border-[#F59E0B]/35'
+                            : 'bg-[var(--color-background)] text-[var(--color-text-muted)] border-[var(--color-border)]'
+                        }`}
                       >
-                        {selectedColleague.name
-                          .replace(/^(Ing\.|Lic\.|Téc\.)\s*/i, '')
-                          .charAt(0)}
+                        {c.name.replace(/^(Ing\.|Lic\.|Téc\.)\s*/i, '').charAt(0)}
                       </div>
                       <span
-                        className={`w-2.5 h-2.5 rounded-full border-2 border-[#202c33] absolute bottom-0 right-0 ${
-                          selectedColleague.isOnline ? 'bg-[#25D366]' : 'bg-[#667781]'
+                        className={`w-2.5 h-2.5 rounded-full border-2 border-[var(--color-surface)] absolute -bottom-0.5 -right-0.5 ${
+                          c.isOnline ? 'bg-[#16A34A]' : 'bg-slate-400'
                         }`}
+                        title={c.isOnline ? 'En línea' : `Desconectado (${c.lastSeen || 'inactivo'})`}
                       />
                     </div>
 
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <h3 className="font-bold text-sm text-[#e9edef] m-0 truncate">
-                          {selectedColleague.name}
-                        </h3>
-                        <ShieldCheck size={15} className="text-[#00a884] shrink-0" />
+                    {/* Contenido del Contacto */}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="font-bold text-xs sm:text-sm text-[var(--color-text)] truncate">
+                          {c.name}
+                        </span>
                         <span
-                          className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
-                            selectedColleague.isOnline
-                              ? 'bg-[#25D366]/20 text-[#25D366] border border-[#25D366]/40'
-                              : 'bg-slate-700/60 text-[#8696a0] border border-slate-600'
+                          className={`text-[10px] font-mono shrink-0 ${
+                            c.unreadCount && c.unreadCount > 0
+                              ? 'text-[#F59E0B] font-bold'
+                              : 'text-[var(--color-text-muted)]'
                           }`}
                         >
-                          {selectedColleague.isOnline ? '🟢 En línea' : '⚪ Desconectado'}
+                          {c.lastTime || 'Hoy'}
                         </span>
                       </div>
-                      <div className="text-[11px] text-[#8696a0] truncate mt-0.5">
-                        {typingColleagueId === selectedColleague.uid ? (
-                          <span className="text-[#25D366] font-bold">escribiendo mensaje...</span>
-                        ) : selectedColleague.isOnline ? (
-                          <span className="text-[#00a884] font-medium">
-                            Conectado ahora • {selectedColleague.profession} ({selectedColleague.email})
+
+                      <div className="flex items-center justify-between gap-1.5 mt-0.5">
+                        {c.isOnline ? (
+                          <span className="text-[10.5px] font-medium text-[#16A34A] flex items-center gap-1 truncate">
+                            <span className="w-1.5 h-1.5 rounded-full bg-[#16A34A] inline-block shrink-0" />
+                            <span className="truncate">{c.profession}</span>
                           </span>
                         ) : (
-                          <span className="text-[#8696a0]">
-                            {selectedColleague.lastSeen || 'últ. vez recientemente'} • {selectedColleague.email}
+                          <span className="text-[10.5px] text-[var(--color-text-muted)] flex items-center gap-1 truncate">
+                            <Clock size={10} className="shrink-0" />
+                            <span className="truncate">{c.lastSeen || 'Desconectado'}</span>
+                          </span>
+                        )}
+
+                        {c.license && (
+                          <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-[var(--color-background)] text-[var(--color-text-muted)] border border-[var(--color-border)] shrink-0">
+                            {c.license}
                           </span>
                         )}
                       </div>
+
+                      <div className="flex items-center justify-between gap-2 mt-1">
+                        {isTyping ? (
+                          <span className="text-xs font-semibold text-[#F59E0B] animate-pulse truncate">
+                            escribiendo...
+                          </span>
+                        ) : (
+                          <p className="text-xs text-[var(--color-text-muted)] truncate m-0 flex items-center gap-1">
+                            {c.isOnline ? (
+                              <CheckCheck size={13} className="text-[#F59E0B] shrink-0" />
+                            ) : (
+                              <Check size={12} className="text-[var(--color-text-muted)] shrink-0" />
+                            )}
+                            <span className="truncate">{c.lastMsg || c.email}</span>
+                          </p>
+                        )}
+
+                        {c.unreadCount && c.unreadCount > 0 ? (
+                          <span className="min-w-[18px] h-[18px] px-1 rounded bg-[#F59E0B] text-[#0B0D10] font-mono font-bold text-[10px] flex items-center justify-center shrink-0">
+                            {c.unreadCount}
+                          </span>
+                        ) : null}
+                      </div>
                     </div>
-                  </div>
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
 
-                  {/* Acciones del Chat Activo + Sello Logo HYS */}
-                  <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                    <button
-                      onClick={handleExportTranscript}
-                      style={{ backgroundColor: '#2a3942', color: '#e9edef' }}
-                      className="px-2.5 py-1.5 rounded-lg hover:opacity-90 font-semibold text-xs flex items-center gap-1.5 border border-[#374248] cursor-pointer transition-all"
-                      title="Descargar acta de conversación (.txt)"
-                    >
-                      <Download size={14} className="text-[#00a884]" />
-                      <span className="hidden md:inline">Acta</span>
-                    </button>
+        {/* ================= PANEL DERECHO: CONVERSACIÓN ================= */}
+        <div
+          className={`${
+            mobileView === 'contacts' || !selectedColleague ? 'hidden lg:flex' : 'flex'
+          } flex-1 flex-col h-full relative bg-[var(--color-background)]`}
+        >
+          {!selectedColleague ? (
+            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center select-none relative">
+              <div className="w-20 h-20 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] p-3 flex items-center justify-center mb-4">
+                <img
+                  src="/logo.png?v=4"
+                  alt="Logo Asistente HYS"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              <h2 className="text-xl font-bold text-[var(--color-text)] m-0">
+                Mensajería PRO · Asistente HYS
+              </h2>
+              <p className="text-xs sm:text-sm text-[var(--color-text-muted)] max-w-md mt-2 mb-5 leading-relaxed">
+                Seleccioná un colega de la lista izquierda para chatear en vivo o compartir informes técnicos en PDF (Programas de Seguridad, ATS, Carga de Fuego y Checklists).
+              </p>
 
-                    <button
-                      onClick={() => setConfirmClearChat(true)}
-                      style={{ backgroundColor: '#2a3942', color: '#e9edef' }}
-                      className="px-2.5 py-1.5 rounded-lg hover:opacity-90 font-semibold text-xs flex items-center gap-1 border border-[#374248] cursor-pointer transition-all"
-                      title="Vaciar historial de este chat"
-                    >
-                      <Trash2 size={14} className="text-rose-400" />
-                    </button>
-
-                    <button
-                      onClick={handleSendEmailDirectly}
-                      style={{ backgroundColor: '#2a3942', color: '#e9edef' }}
-                      className="px-3 py-1.5 rounded-lg hover:opacity-90 font-semibold text-xs flex items-center gap-1.5 border border-[#374248] cursor-pointer transition-all"
-                      title="Enviar correo electrónico directo"
-                    >
-                      <Mail size={14} className="text-[#53bdeb]" />
-                      <span className="hidden sm:inline">Email</span>
-                    </button>
-
-                    <button
-                      onClick={() => {
-                        loadUserDocuments();
-                        setShowDocModal(true);
-                      }}
-                      className="px-3.5 py-1.5 rounded-lg bg-[#00a884] hover:bg-[#06cf9c] text-[#111b21] font-extrabold text-xs flex items-center gap-1.5 shadow-md border-none cursor-pointer transition-all"
-                      title="Adjuntar informe técnico en PDF"
-                    >
-                      <Paperclip size={14} />
-                      <span className="hidden sm:inline">Adjuntar PDF</span>
-                    </button>
-
-                    {/* Sello con el Logo de la página en la esquina superior derecha del chat */}
-                    <div
-                      className="hidden sm:flex items-center gap-1.5 pl-2 border-l border-[#2a3942]"
-                      title="Asistente HYS Oficial"
-                    >
-                      <img
-                        src="/logo.png"
-                        alt="Logo HYS"
-                        className="w-7 h-7 object-contain opacity-90"
-                      />
-                    </div>
-                  </div>
+              <div className="flex flex-wrap items-center justify-center gap-2.5 mb-5 font-mono">
+                <div className="px-3 py-1.5 rounded-md bg-[var(--color-surface)] border border-[#16A34A]/30 text-xs font-semibold text-[#16A34A] flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-[#16A34A]" />
+                  <span>{onlineCount} En Línea</span>
                 </div>
+                <div className="px-3 py-1.5 rounded-md bg-[var(--color-surface)] border border-[var(--color-border)] text-xs font-semibold text-[var(--color-text-muted)] flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-slate-400" />
+                  <span>{offlineCount} Desconectados</span>
+                </div>
+              </div>
 
-                {/* Área de Mensajes con Fondo Texturizado Estilo WhatsApp Dark + Marca de Agua del Logo */}
-                <div
-                  className="flex-1 overflow-y-auto p-4 sm:px-8 sm:py-5 flex flex-col gap-2.5 custom-scrollbar relative"
-                  style={{
-                    backgroundColor: '#0b141a',
-                    backgroundImage: `radial-gradient(rgba(0, 168, 132, 0.07) 1px, transparent 1px), radial-gradient(rgba(255, 255, 255, 0.03) 1px, #0b141a 1px)`,
-                    backgroundSize: '28px 28px',
-                    backgroundPosition: '0 0, 14px 14px'
-                  }}
-                >
-                  {/* Marca de agua sutil con el Logo de la página en el centro del fondo del chat */}
-                  <div className="pointer-events-none select-none sticky top-1/3 flex flex-col items-center justify-center opacity-[0.06] my-auto">
-                    <img src="/logo.png" alt="" className="w-36 h-36 object-contain" />
+              <div className="flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]">
+                <Lock size={13} className="text-[#F59E0B]" />
+                <span>Mensajes técnicos y documentos verificados en la Red H&amp;S</span>
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* Cabecera del Chat Activo */}
+              <div className="px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 sm:gap-3 shrink-0 z-10 bg-[var(--color-surface)] border-b border-[var(--color-border)]">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <button
+                    onClick={() => {
+                      setSelectedColleague(null);
+                      setMobileView('contacts');
+                    }}
+                    className="px-2 py-1.5 rounded-md bg-[var(--color-background)] hover:border-[#F59E0B] border border-[var(--color-border)] text-[var(--color-text)] cursor-pointer shrink-0 inline-flex items-center gap-1 text-xs font-semibold transition-colors"
+                    title="Volver a la lista de contactos"
+                  >
+                    <ChevronLeft size={16} />
+                    <span className="hidden sm:inline">Atrás</span>
+                  </button>
+
+                  <div className="relative shrink-0">
+                    <div
+                      className={`w-9 h-9 rounded-md flex items-center justify-center font-mono font-bold text-sm border ${
+                        selectedColleague.isOnline
+                          ? 'bg-[#F59E0B]/15 text-[#D97706] dark:text-[#F59E0B] border-[#F59E0B]/35'
+                          : 'bg-[var(--color-background)] text-[var(--color-text-muted)] border-[var(--color-border)]'
+                      }`}
+                    >
+                      {selectedColleague.name.replace(/^(Ing\.|Lic\.|Téc\.)\s*/i, '').charAt(0)}
+                    </div>
+                    <span
+                      className={`w-2.5 h-2.5 rounded-full border-2 border-[var(--color-surface)] absolute -bottom-0.5 -right-0.5 ${
+                        selectedColleague.isOnline ? 'bg-[#16A34A]' : 'bg-slate-400'
+                      }`}
+                    />
                   </div>
 
-                  {/* Aviso Superior de Seguridad + Estado de Conexión del Colega */}
-                  <div className="self-center my-1 z-10 flex flex-col items-center gap-1.5">
-                    <div
-                      style={{
-                        backgroundColor: '#182229',
-                        color: '#ffd279',
-                        borderColor: 'rgba(255, 210, 121, 0.2)'
-                      }}
-                      className="px-3.5 py-1.5 rounded-lg text-[11px] font-medium text-center max-w-md shadow-sm border flex items-center justify-center gap-1.5"
-                    >
-                      <Lock size={12} className="shrink-0 text-[#ffd279]" />
-                      <span>
-                        Los mensajes e informes técnicos PDF compartidos en este chat están verificados por{' '}
-                        <strong>Asistente HYS</strong>.
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <h3 className="font-bold text-sm text-[var(--color-text)] m-0 truncate">
+                        {selectedColleague.name}
+                      </h3>
+                      <ShieldCheck size={14} className="text-[#F59E0B] shrink-0" />
+                      <span
+                        className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border ${
+                          selectedColleague.isOnline
+                            ? 'bg-[#16A34A]/10 text-[#16A34A] border-[#16A34A]/30'
+                            : 'bg-[var(--color-background)] text-[var(--color-text-muted)] border-[var(--color-border)]'
+                        }`}
+                      >
+                        {selectedColleague.isOnline ? 'EN LÍNEA' : 'OFFLINE'}
                       </span>
                     </div>
-
-                    {!selectedColleague.isOnline && (
-                      <div
-                        style={{
-                          backgroundColor: '#202c33',
-                          color: '#8696a0',
-                          borderColor: '#2a3942'
-                        }}
-                        className="px-3 py-1 rounded-full text-[10.5px] font-semibold border flex items-center gap-1.5"
-                      >
-                        <Clock size={11} />
+                    <div className="text-[11px] text-[var(--color-text-muted)] truncate mt-0.5">
+                      {typingColleagueId === selectedColleague.uid ? (
+                        <span className="text-[#F59E0B] font-semibold">escribiendo mensaje...</span>
+                      ) : (
                         <span>
-                          {selectedColleague.name} no está en línea ({selectedColleague.lastSeen}). Tus mensajes quedarán enviados para cuando se conecte.
+                          {selectedColleague.profession} · {selectedColleague.email}
                         </span>
-                      </div>
-                    )}
-                  </div>
-
-                  {activeMessages.length === 0 ? (
-                    <div
-                      style={{ backgroundColor: '#182229', borderColor: '#2a3942' }}
-                      className="m-auto z-10 text-center p-6 rounded-2xl border max-w-sm shadow-xl"
-                    >
-                      <img
-                        src="/logo.png"
-                        alt="Asistente HYS"
-                        className="w-14 h-14 object-contain mx-auto mb-2"
-                      />
-                      <h4 className="font-bold text-sm text-[#e9edef] m-0">
-                        Conversación con {selectedColleague.name}
-                      </h4>
-                      <p className="text-xs text-[#8696a0] mt-1 mb-0">
-                        {selectedColleague.isOnline
-                          ? 'El colega está en línea. Enviá un mensaje o compartí un informe PDF.'
-                          : `El colega está desconectado (${selectedColleague.lastSeen}). Podés dejarle mensajes o informes PDF.`}
-                      </p>
+                      )}
                     </div>
-                  ) : (
-                    activeMessages.map(m => {
-                      const isMe = m.senderUid === (currentUser?.uid || 'user_me');
-                      return (
-                        <div
-                          key={m.id}
-                          className={`z-10 flex flex-col max-w-[88%] sm:max-w-[68%] ${
-                            isMe ? 'self-end items-end' : 'self-start items-start'
-                          }`}
-                        >
-                          {/* Burbuja Estilo WhatsApp (#005c4b para enviados, #202c33 para recibidos) */}
-                          <div
-                            style={{
-                              backgroundColor: isMe ? '#005c4b' : '#202c33',
-                              color: '#e9edef',
-                              borderTopRightRadius: isMe ? '2px' : '12px',
-                              borderTopLeftRadius: isMe ? '12px' : '2px',
-                              borderBottomLeftRadius: '12px',
-                              borderBottomRightRadius: '12px'
-                            }}
-                            className="px-3.5 py-2 shadow-md text-xs sm:text-[13.5px] leading-relaxed relative min-w-[140px]"
-                          >
-                            {!isMe && (
-                              <div className="text-[11px] font-bold text-[#00a884] mb-0.5 flex items-center gap-1.5">
-                                <span>{m.senderName}</span>
-                                {m.senderRole && (
-                                  <span className="text-[10px] font-normal text-[#8696a0]">
-                                    • {m.senderRole}
-                                  </span>
-                                )}
-                              </div>
-                            )}
-
-                            <p className="m-0 whitespace-pre-wrap pr-12">{m.text}</p>
-
-                            {/* Tarjeta de Documento PDF Adjunto Estilo WhatsApp */}
-                            {m.attachment && (
-                              <div
-                                style={{
-                                  backgroundColor: isMe ? '#025144' : '#111b21',
-                                  borderColor: isMe ? 'rgba(255,255,255,0.12)' : '#2a3942'
-                                }}
-                                className="mt-2 mb-3 p-3 rounded-xl border flex flex-col gap-2.5 shadow-inner"
-                              >
-                                <div className="flex items-center gap-3">
-                                  <div className="w-10 h-10 rounded-lg bg-[#f15c6d]/20 border border-[#f15c6d]/40 text-[#f15c6d] flex flex-col items-center justify-center shrink-0 font-black text-[9px]">
-                                    <FileText size={16} />
-                                    <span>PDF</span>
-                                  </div>
-                                  <div className="flex-1 min-w-0">
-                                    <span className="text-[10px] px-2 py-0.5 rounded bg-[#00a884]/25 text-[#25D366] font-extrabold uppercase">
-                                      {m.attachment.typeLabel}
-                                    </span>
-                                    <h4 className="font-bold text-xs mt-1 text-[#e9edef] truncate m-0">
-                                      {m.attachment.title}
-                                    </h4>
-                                    <p className="text-[11px] text-[#8696a0] truncate m-0">
-                                      {m.attachment.subtitle}
-                                    </p>
-                                  </div>
-                                </div>
-
-                                <div className="flex items-center gap-2 pt-2 border-t border-white/10">
-                                  <a
-                                    href={safeHref(m.attachment.publicUrl)}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="flex-1 py-1.5 px-3 rounded-lg bg-[#00a884] hover:bg-[#06cf9c] text-[#111b21] text-xs font-extrabold flex items-center justify-center gap-1.5 no-underline shadow-xs"
-                                  >
-                                    <Eye size={13} /> Abrir Documento
-                                  </a>
-                                  <a
-                                    href={safeHref(m.attachment.publicUrl ? `${m.attachment.publicUrl}?print=true` : '')}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    style={{ backgroundColor: '#202c33', color: '#e9edef' }}
-                                    className="py-1.5 px-3 rounded-lg hover:opacity-90 text-xs font-bold flex items-center justify-center gap-1 no-underline border border-white/10"
-                                    title="Descargar / Imprimir PDF"
-                                  >
-                                    <Download size={13} /> PDF
-                                  </a>
-                                </div>
-                              </div>
-                            )}
-
-                            {/* Hora + Doble tilde azul (si está en línea/leído) o 1 tilde gris (si está desconectado) */}
-                            <div className="flex items-center justify-end gap-1 mt-0.5 text-[10px] text-[#8696a0] select-none">
-                              <span>
-                                {new Date(m.timestamp).toLocaleTimeString('es-AR', {
-                                  hour: '2-digit',
-                                  minute: '2-digit'
-                                })}
-                              </span>
-                              {isMe &&
-                                (m.read !== false && selectedColleague.isOnline ? (
-                                  <span title="Leído (En línea)" className="inline-flex">
-                                    <CheckCheck size={14} className="text-[#53bdeb]" />
-                                  </span>
-                                ) : (
-                                  <span title="Enviado (Destinatario desconectado)" className="inline-flex">
-                                    <Check size={13} className="text-[#8696a0]" />
-                                  </span>
-                                ))}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                  <div ref={messagesEndRef} />
+                  </div>
                 </div>
 
-                {/* Barra de Respuestas Rápidas H&S */}
-                <div
-                  className="px-3 py-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0"
-                  style={{
-                    backgroundColor: '#182229',
-                    borderTop: '1px solid #222d34'
-                  }}
-                >
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#00a884] shrink-0 px-1">
-                    Respuesta rápida:
-                  </span>
-                  {QUICK_REPLIES.map((qr, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => sendTextMessage(qr)}
-                      style={{
-                        backgroundColor: '#202c33',
-                        color: '#d1d7db',
-                        borderColor: '#2a3942'
-                      }}
-                      className="text-[11px] font-medium px-2.5 py-1 rounded-full border hover:border-[#00a884] hover:text-white whitespace-nowrap cursor-pointer transition-colors shrink-0"
-                    >
-                      {qr}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Barra Inferior de Escritura Estilo WhatsApp (#202c33) */}
-                <form
-                  onSubmit={handleSendMessage}
-                  className="px-3 py-2.5 flex items-center gap-2.5 shrink-0"
-                  style={{
-                    backgroundColor: '#202c33',
-                    borderTop: '1px solid #222d34'
-                  }}
-                >
+                {/* Acciones del Chat Activo */}
+                <div className="flex items-center gap-1.5 shrink-0">
                   <button
-                    type="button"
+                    onClick={handleExportTranscript}
+                    className="px-2.5 py-1.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] hover:border-[#F59E0B] text-[var(--color-text)] font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    title="Descargar acta de conversación (.txt)"
+                  >
+                    <Download size={13} />
+                    <span className="hidden md:inline">Acta</span>
+                  </button>
+
+                  <button
+                    onClick={handleSendEmailDirectly}
+                    className="px-2.5 py-1.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] hover:border-[#F59E0B] text-[var(--color-text)] font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    title="Enviar correo electrónico directo"
+                  >
+                    <Mail size={13} />
+                    <span className="hidden sm:inline">Email</span>
+                  </button>
+
+                  <button
+                    onClick={() => setConfirmClearChat(true)}
+                    className="p-1.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] hover:border-[#DC2626] text-[var(--color-text-muted)] hover:text-[#DC2626] cursor-pointer transition-colors"
+                    title="Vaciar historial de este chat"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+
+                  <button
                     onClick={() => {
                       loadUserDocuments();
                       setShowDocModal(true);
                     }}
-                    style={{ backgroundColor: '#2a3942', color: '#8696a0' }}
-                    className="p-2.5 rounded-full hover:text-[#e9edef] border-none cursor-pointer transition-colors shrink-0 flex items-center justify-center"
-                    title="Adjuntar informe PDF"
+                    className="px-3 py-1.5 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] font-bold text-xs inline-flex items-center gap-1.5 border-none cursor-pointer transition-colors"
+                    title="Adjuntar informe técnico en PDF"
                   >
-                    <Paperclip size={19} />
+                    <Paperclip size={13} />
+                    <span className="hidden sm:inline">Adjuntar PDF</span>
                   </button>
+                </div>
+              </div>
 
-                  <input
-                    type="text"
-                    value={inputText}
-                    onChange={e => setInputText(e.target.value)}
-                    placeholder={`Escribí un mensaje a ${selectedColleague.name}...`}
-                    style={{ backgroundColor: '#2a3942', color: '#e9edef' }}
-                    className="flex-1 px-4 py-2.5 rounded-xl border-none text-sm font-normal placeholder-[#8696a0] outline-none focus:ring-1 focus:ring-[#00a884]"
-                  />
+              {/* Área de Mensajes */}
+              <div className="flex-1 overflow-y-auto p-4 sm:px-6 sm:py-5 flex flex-col gap-2.5 custom-scrollbar relative bg-[var(--color-background)]">
+                {/* Aviso Superior */}
+                <div className="self-center my-1 z-10 flex flex-col items-center gap-1.5">
+                  <div className="px-3 py-1.5 rounded-md text-[11px] font-medium text-center max-w-md border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] flex items-center justify-center gap-1.5">
+                    <Lock size={12} className="shrink-0 text-[#F59E0B]" />
+                    <span>
+                      Mensajes e informes PDF verificados en <strong className="text-[var(--color-text)]">Asistente HYS</strong>.
+                    </span>
+                  </div>
 
+                  {!selectedColleague.isOnline && (
+                    <div className="px-3 py-1 rounded text-[10.5px] font-medium border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] flex items-center gap-1.5">
+                      <Clock size={11} />
+                      <span>
+                        {selectedColleague.name} está desconectado ({selectedColleague.lastSeen}). Tus mensajes quedarán guardados.
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {activeMessages.length === 0 ? (
+                  <div className="m-auto z-10 text-center p-6 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] max-w-sm">
+                    <img
+                      src="/logo.png?v=4"
+                      alt="Asistente HYS"
+                      className="w-12 h-12 object-contain mx-auto mb-2"
+                    />
+                    <h4 className="font-bold text-sm text-[var(--color-text)] m-0">
+                      Conversación con {selectedColleague.name}
+                    </h4>
+                    <p className="text-xs text-[var(--color-text-muted)] mt-1 mb-0">
+                      {selectedColleague.isOnline
+                        ? 'El colega está en línea. Enviá un mensaje o compartí un informe PDF.'
+                        : `El colega está desconectado (${selectedColleague.lastSeen}). Podés dejarle mensajes o informes PDF.`}
+                    </p>
+                  </div>
+                ) : (
+                  activeMessages.map(m => {
+                    const isMe = m.senderUid === (currentUser?.uid || 'user_me');
+                    return (
+                      <div
+                        key={m.id}
+                        className={`z-10 flex flex-col max-w-[88%] sm:max-w-[68%] ${
+                          isMe ? 'self-end items-end' : 'self-start items-start'
+                        }`}
+                      >
+                        <div
+                          className={`px-3.5 py-2.5 rounded-lg text-xs sm:text-[13px] leading-relaxed relative min-w-[140px] border ${
+                            isMe
+                              ? 'bg-[#11151B] text-slate-100 border-[#2A313D]'
+                              : 'bg-[var(--color-surface)] text-[var(--color-text)] border-[var(--color-border)]'
+                          }`}
+                        >
+                          {!isMe && (
+                            <div className="text-[11px] font-bold text-[#D97706] dark:text-[#F59E0B] mb-0.5 flex items-center gap-1.5">
+                              <span>{m.senderName}</span>
+                              {m.senderRole && (
+                                <span className="text-[10px] font-normal text-[var(--color-text-muted)]">
+                                  · {m.senderRole}
+                                </span>
+                              )}
+                            </div>
+                          )}
+
+                          <p className="m-0 whitespace-pre-wrap pr-10">{m.text}</p>
+
+                          {/* Tarjeta de Documento PDF Adjunto */}
+                          {m.attachment && (
+                            <div
+                              className={`mt-2 mb-2 p-3 rounded-md border flex flex-col gap-2 ${
+                                isMe
+                                  ? 'bg-[#0B0D10] border-[#232830]'
+                                  : 'bg-[var(--color-background)] border-[var(--color-border)]'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5">
+                                <div className="w-9 h-9 rounded-md bg-[#DC2626]/15 border border-[#DC2626]/30 text-[#DC2626] flex flex-col items-center justify-center shrink-0 font-mono font-bold text-[9px]">
+                                  <FileText size={14} />
+                                  <span>PDF</span>
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#F59E0B]/15 text-[#F59E0B] font-bold uppercase">
+                                    {m.attachment.typeLabel}
+                                  </span>
+                                  <h4 className={`font-bold text-xs mt-1 truncate m-0 ${isMe ? 'text-white' : 'text-[var(--color-text)]'}`}>
+                                    {m.attachment.title}
+                                  </h4>
+                                  <p className={`text-[11px] truncate m-0 ${isMe ? 'text-slate-400' : 'text-[var(--color-text-muted)]'}`}>
+                                    {m.attachment.subtitle}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className={`flex items-center gap-2 pt-2 border-t ${isMe ? 'border-[#232830]' : 'border-[var(--color-border)]'}`}>
+                                <a
+                                  href={safeHref(m.attachment.publicUrl)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="flex-1 py-1.5 px-3 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold flex items-center justify-center gap-1.5 no-underline transition-colors"
+                                >
+                                  <Eye size={13} /> Abrir Documento
+                                </a>
+                                <a
+                                  href={safeHref(m.attachment.publicUrl ? `${m.attachment.publicUrl}?print=true` : '')}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className={`py-1.5 px-3 rounded-md text-xs font-semibold flex items-center justify-center gap-1 no-underline border ${
+                                    isMe
+                                      ? 'bg-[#161B22] text-slate-200 border-[#2A313D]'
+                                      : 'bg-[var(--color-surface)] text-[var(--color-text)] border-[var(--color-border)]'
+                                  }`}
+                                  title="Descargar / Imprimir PDF"
+                                >
+                                  <Download size={13} /> PDF
+                                </a>
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Hora + Estado */}
+                          <div className={`flex items-center justify-end gap-1 mt-0.5 text-[10px] font-mono select-none ${isMe ? 'text-slate-400' : 'text-[var(--color-text-muted)]'}`}>
+                            <span>
+                              {new Date(m.timestamp).toLocaleTimeString('es-AR', {
+                                hour: '2-digit',
+                                minute: '2-digit'
+                              })}
+                            </span>
+                            {isMe &&
+                              (m.read !== false && selectedColleague.isOnline ? (
+                                <span title="Leído (En línea)" className="inline-flex">
+                                  <CheckCheck size={13} className="text-[#F59E0B]" />
+                                </span>
+                              ) : (
+                                <span title="Enviado (Destinatario desconectado)" className="inline-flex">
+                                  <Check size={12} className="text-slate-400" />
+                                </span>
+                              ))}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+                <div ref={messagesEndRef} />
+              </div>
+
+              {/* Barra de Respuestas Rápidas H&S */}
+              <div className="px-3 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0 bg-[var(--color-surface)] border-t border-[var(--color-border)]">
+                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#F59E0B] shrink-0 px-1">
+                  Rápidas:
+                </span>
+                {QUICK_REPLIES.map((qr, idx) => (
                   <button
-                    type="submit"
-                    disabled={!inputText.trim()}
-                    className="w-10 h-10 rounded-full bg-[#00a884] hover:bg-[#06cf9c] text-[#111b21] border-none cursor-pointer shadow-md disabled:opacity-40 transition-all hover:scale-105 active:scale-95 shrink-0 flex items-center justify-center"
-                    title="Enviar mensaje"
+                    key={idx}
+                    type="button"
+                    onClick={() => sendTextMessage(qr)}
+                    className="text-[11px] font-medium px-2.5 py-1 rounded bg-[var(--color-background)] text-[var(--color-text)] border border-[var(--color-border)] hover:border-[#F59E0B] whitespace-nowrap cursor-pointer transition-colors shrink-0"
                   >
-                    <Send size={18} />
+                    {qr}
                   </button>
-                </form>
-              </>
-            )}
-          </div>
+                ))}
+              </div>
+
+              {/* Barra Inferior de Escritura */}
+              <form
+                onSubmit={handleSendMessage}
+                className="px-3 py-2.5 flex items-center gap-2 shrink-0 bg-[var(--color-surface)] border-t border-[var(--color-border)]"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    loadUserDocuments();
+                    setShowDocModal(true);
+                  }}
+                  className="p-2.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:border-[#F59E0B] cursor-pointer transition-colors shrink-0 flex items-center justify-center"
+                  title="Adjuntar informe PDF"
+                >
+                  <Paperclip size={17} />
+                </button>
+
+                <input
+                  type="text"
+                  value={inputText}
+                  onChange={e => setInputText(e.target.value)}
+                  placeholder={`Escribí un mensaje a ${selectedColleague.name}...`}
+                  className="flex-1 px-3.5 py-2.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] text-xs sm:text-sm outline-none focus:border-[#F59E0B]"
+                />
+
+                <button
+                  type="submit"
+                  disabled={!inputText.trim()}
+                  className="px-3.5 py-2.5 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none cursor-pointer disabled:opacity-40 transition-colors shrink-0 flex items-center justify-center"
+                  title="Enviar mensaje"
+                >
+                  <Send size={16} />
+                </button>
+              </form>
+            </>
+          )}
         </div>
       </div>
 
-      {/* MODAL: Agregar Nuevo Contacto por Correo Registrado */}
+      {/* MODAL: Agregar Nuevo Contacto */}
       {showAddModal && (
-        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div
-            style={{ backgroundColor: '#202c33', borderColor: '#2a3942' }}
-            className="border rounded-3xl p-6 max-w-[460px] w-full shadow-2xl space-y-4 text-[#e9edef]"
-          >
-            <div className="flex items-center justify-between pb-3 border-b border-[#2a3942]">
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+          <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-5 max-w-[460px] w-full shadow-2xl space-y-4 text-[var(--color-text)]">
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--color-border)]">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-[#00a884]/20 text-[#00a884]">
-                  <UserPlus size={22} />
+                <div className="p-2 rounded-md bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30">
+                  <UserPlus size={18} />
                 </div>
                 <div>
-                  <h3 className="font-bold text-base text-[#e9edef] m-0">
+                  <h3 className="font-bold text-base text-[var(--color-text)] m-0">
                     Nuevo Chat Profesional
                   </h3>
-                  <p className="text-xs text-[#8696a0] m-0">
+                  <p className="text-xs text-[var(--color-text-muted)] m-0">
                     Ingresá el correo registrado del colega
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setShowAddModal(false)}
-                className="p-1.5 text-[#8696a0] hover:text-white rounded-lg border-none bg-transparent cursor-pointer"
+                className="p-1.5 text-[var(--color-text-muted)] hover:text-[var(--color-text)] rounded-md border-none bg-transparent cursor-pointer"
               >
-                <X size={20} />
+                <X size={18} />
               </button>
             </div>
 
-            <div className="p-3 rounded-xl bg-[#111b21] border border-[#00a884]/30 flex items-start gap-2.5 text-xs text-[#d1d7db]">
-              <AlertCircle size={18} className="shrink-0 mt-0.5 text-[#00a884]" />
+            <div className="p-3 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] flex items-start gap-2.5 text-xs text-[var(--color-text-muted)]">
+              <AlertCircle size={16} className="shrink-0 mt-0.5 text-[#F59E0B]" />
               <span>
-                Agregá cualquier colega, cliente o contratista por su correo electrónico. Si ya figura en tus{' '}
-                <strong>Legajos</strong> o <strong>Contratistas</strong>, sus datos se completan automáticamente.
+                Agregá cualquier colega, cliente o contratista por su correo. Si figura en tus{' '}
+                <strong className="text-[var(--color-text)]">Legajos</strong> o{' '}
+                <strong className="text-[var(--color-text)]">Contratistas</strong>, sus datos se completan automáticamente.
               </span>
             </div>
 
             <form onSubmit={handleAddContactSubmit} className="space-y-3">
               <div>
-                <label className="block text-xs font-bold text-[#d1d7db] uppercase mb-1">
+                <label className="block text-xs font-semibold text-[var(--color-text)] mb-1">
                   Correo Electrónico del Colega *
                 </label>
                 <div className="relative">
-                  <Mail size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8696a0]" />
+                  <Mail size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]" />
                   <input
                     required
                     type="email"
                     value={inputEmail}
                     onChange={e => setInputEmail(e.target.value)}
                     placeholder="ejemplo: ing.perez@empresa.com"
-                    style={{ backgroundColor: '#111b21', color: '#e9edef' }}
-                    className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-[#2a3942] text-sm font-medium placeholder-[#8696a0] focus:ring-2 focus:ring-[#00a884] outline-none"
+                    className="w-full pl-9 pr-3 py-2 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] text-xs focus:border-[#F59E0B] outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#d1d7db] uppercase mb-1">
+                <label className="block text-xs font-semibold text-[var(--color-text)] mb-1">
                   Nombre y Apellido (Opcional)
                 </label>
                 <input
@@ -1504,14 +1363,13 @@ export default function ProfessionalChat(): React.ReactElement {
                   value={inputName}
                   onChange={e => setInputName(e.target.value)}
                   placeholder="Ej: Ing. Laura Fernández"
-                  style={{ backgroundColor: '#111b21', color: '#e9edef' }}
-                  className="w-full px-3.5 py-2 rounded-xl border border-[#2a3942] text-sm font-medium placeholder-[#8696a0] focus:ring-2 focus:ring-[#00a884] outline-none"
+                  className="w-full px-3 py-2 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] text-xs focus:border-[#F59E0B] outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                  <label className="block text-xs font-bold text-[#d1d7db] uppercase mb-1">
+                  <label className="block text-xs font-semibold text-[var(--color-text)] mb-1">
                     Especialidad / Cargo
                   </label>
                   <input
@@ -1519,12 +1377,11 @@ export default function ProfessionalChat(): React.ReactElement {
                     value={inputProfession}
                     onChange={e => setInputProfession(e.target.value)}
                     placeholder="Ej: Lic. HyS / Médico Laboral"
-                    style={{ backgroundColor: '#111b21', color: '#e9edef' }}
-                    className="w-full px-3 py-2 rounded-xl border border-[#2a3942] text-xs font-medium placeholder-[#8696a0] focus:ring-2 focus:ring-[#00a884] outline-none"
+                    className="w-full px-3 py-2 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] text-xs focus:border-[#F59E0B] outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#d1d7db] uppercase mb-1">
+                  <label className="block text-xs font-semibold text-[var(--color-text)] mb-1">
                     Matrícula
                   </label>
                   <input
@@ -1532,26 +1389,24 @@ export default function ProfessionalChat(): React.ReactElement {
                     value={inputLicense}
                     onChange={e => setInputLicense(e.target.value)}
                     placeholder="Ej: MP-7410"
-                    style={{ backgroundColor: '#111b21', color: '#e9edef' }}
-                    className="w-full px-3 py-2 rounded-xl border border-[#2a3942] text-xs font-medium placeholder-[#8696a0] focus:ring-2 focus:ring-[#00a884] outline-none"
+                    className="w-full px-3 py-2 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] font-mono text-xs focus:border-[#F59E0B] outline-none"
                   />
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2.5 pt-2">
+              <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  style={{ backgroundColor: '#2a3942', color: '#d1d7db' }}
-                  className="px-4 py-2 rounded-xl font-bold text-xs border-none cursor-pointer"
+                  className="px-4 py-2 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] font-semibold text-xs cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#00a884] hover:bg-[#06cf9c] text-[#111b21] font-extrabold text-xs border-none cursor-pointer shadow-md flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] font-bold text-xs border-none cursor-pointer inline-flex items-center gap-1.5 transition-colors"
                 >
-                  <UserPlus size={15} /> Abrir Chat
+                  <UserPlus size={14} /> Abrir Chat
                 </button>
               </div>
             </form>
@@ -1561,40 +1416,36 @@ export default function ProfessionalChat(): React.ReactElement {
 
       {/* MODAL: Adjuntar Informe PDF */}
       {showDocModal && (
-        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div
-            style={{ backgroundColor: '#202c33', borderColor: '#2a3942' }}
-            className="border rounded-3xl p-6 max-w-[540px] w-full max-h-[85vh] flex flex-col shadow-2xl space-y-4 text-[#e9edef]"
-          >
-            <div className="flex items-center justify-between pb-3 border-b border-[#2a3942]">
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+          <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-5 max-w-[540px] w-full max-h-[85vh] flex flex-col shadow-2xl space-y-4 text-[var(--color-text)]">
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--color-border)]">
               <div className="flex items-center gap-2.5">
-                <FileText size={22} className="text-[#00a884]" />
+                <FileText size={19} className="text-[#F59E0B]" />
                 <div>
-                  <h3 className="font-bold text-base text-[#e9edef] m-0">
+                  <h3 className="font-bold text-base text-[var(--color-text)] m-0">
                     Compartir Informe PDF en el Chat
                   </h3>
-                  <p className="text-xs text-[#8696a0] m-0">
+                  <p className="text-xs text-[var(--color-text-muted)] m-0">
                     Seleccioná un documento generado en tu cuenta
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setShowDocModal(false)}
-                className="p-1.5 text-[#8696a0] hover:text-white rounded-lg border-none bg-transparent cursor-pointer"
+                className="p-1.5 text-[var(--color-text-muted)] hover:text-[var(--color-text)] rounded-md border-none bg-transparent cursor-pointer"
               >
-                <X size={20} />
+                <X size={18} />
               </button>
             </div>
 
             <div className="relative">
-              <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8696a0]" />
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]" />
               <input
                 type="text"
                 value={docSearchQuery}
                 onChange={e => setDocSearchQuery(e.target.value)}
                 placeholder="Buscar por título, empresa o tipo de informe..."
-                style={{ backgroundColor: '#111b21', color: '#e9edef' }}
-                className="w-full pl-10 pr-4 py-2 rounded-xl border border-[#2a3942] text-xs font-medium placeholder-[#8696a0] outline-none focus:ring-1 focus:ring-[#00a884]"
+                className="w-full pl-9 pr-4 py-2 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] text-xs outline-none focus:border-[#F59E0B]"
               />
             </div>
 
@@ -1612,7 +1463,7 @@ export default function ProfessionalChat(): React.ReactElement {
 
                 if (visibleDocs.length === 0) {
                   return (
-                    <div className="p-8 text-center text-xs text-[#8696a0]">
+                    <div className="p-8 text-center text-xs text-[var(--color-text-muted)]">
                       {userDocs.length === 0
                         ? 'No tenés informes guardados todavía. Creá un Informe Técnico, Programa de Seguridad, ATS, PTAR, Carga de Fuego o Checklist para enviarlo por acá.'
                         : 'No se encontraron informes que coincidan con tu búsqueda.'}
@@ -1624,27 +1475,26 @@ export default function ProfessionalChat(): React.ReactElement {
                   <button
                     key={`${doc.cat}-${doc.id}`}
                     onClick={() => handleAttachDocument(doc)}
-                    style={{ backgroundColor: '#111b21', borderColor: '#2a3942' }}
-                    className="p-3.5 rounded-2xl border hover:border-[#00a884] text-left transition-all flex items-center justify-between cursor-pointer group"
+                    className="p-3 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)] hover:border-[#F59E0B] text-left transition-colors flex items-center justify-between gap-3 cursor-pointer"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="p-2.5 rounded-xl bg-[#00a884]/20 text-[#00a884] shrink-0">
-                        <FileText size={20} />
+                      <div className="p-2 rounded-md bg-[#F59E0B]/15 text-[#F59E0B] shrink-0">
+                        <FileText size={17} />
                       </div>
                       <div className="min-w-0">
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#00a884]/20 text-[#25D366] font-extrabold uppercase">
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-muted)] font-bold uppercase">
                           {doc.typeLabel}
                         </span>
-                        <h4 className="font-bold text-xs text-[#e9edef] truncate mt-1 m-0">
+                        <h4 className="font-bold text-xs text-[var(--color-text)] truncate mt-1 m-0">
                           {doc.title}
                         </h4>
-                        <span className="text-[11px] text-[#8696a0] truncate block mt-0.5">
+                        <span className="text-[11px] text-[var(--color-text-muted)] truncate block mt-0.5">
                           {doc.subtitle}
                         </span>
                       </div>
                     </div>
-                    <span className="text-xs font-extrabold text-[#111b21] bg-[#00a884] px-3 py-1.5 rounded-xl group-hover:scale-105 transition-transform shrink-0">
-                      Enviar PDF →
+                    <span className="text-xs font-bold text-[#0B0D10] bg-[#F59E0B] px-3 py-1.5 rounded-md shrink-0">
+                      Enviar →
                     </span>
                   </button>
                 ));

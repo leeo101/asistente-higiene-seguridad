@@ -38,7 +38,7 @@ import {
 } from '../utils/workingAtHeightHelpers';
 import SignatureCanvas from '../components/SignatureCanvas';
 import PdfSignatures from '../components/PdfSignatures';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
 import AnimatedPage from '../components/AnimatedPage';
 import WorkerMedicalChecker from '../components/WorkerMedicalChecker';
 import {
@@ -82,9 +82,9 @@ const RESCUE_PRESETS = [
 ];
 
 const inputClass =
-  'w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none font-semibold text-sm text-slate-900 dark:text-white';
+  'w-full px-3 py-2 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] focus:border-[#F59E0B] outline-none font-medium text-xs text-[var(--color-text)] transition-colors';
 const labelClass =
-  'block text-xs font-extrabold mb-1.5 text-slate-700 dark:text-slate-300 uppercase tracking-wider';
+  'block text-[11px] font-bold mb-1.5 text-[var(--color-text-muted)] uppercase tracking-wider';
 
 export default function WorkingAtHeightForm(): React.ReactElement | null {
   const { requirePro } = usePaywall();
@@ -388,41 +388,12 @@ export default function WorkingAtHeightForm(): React.ReactElement | null {
 
   return (
     <AnimatedPage>
-      <div className="container pb-[6rem] min-h-[100vh] flex flex-col pt-4">
-        <PremiumHeader
-          title="Trabajo en Altura"
-          subtitle="Permiso de Trabajo Seguro en Altura (PTSA) • Res. S.R.T. N° 61/23 & Dec. 911/96"
-          icon={<HardHat size={36} color="#ffffff" />}
-          logoSrc="/logos/trabajo-en-altura.png"
-        />
-
-        {/* Tarjeta Principal Estilo Aptitudes Médicas */}
-        <div className="glass-card p-5 sm:p-8 mt-6 rounded-3xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl space-y-6">
-          {/* Header interno del formulario */}
-          <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-700 flex-wrap gap-3">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => navigate('/working-at-height')}
-                style={{ padding: 0, minHeight: 'unset' }}
-                className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer flex items-center justify-center shrink-0"
-                title="Volver al Historial"
-              >
-                <ArrowLeft size={20} />
-              </button>
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold shrink-0">
-                <FileText size={22} />
-              </div>
-              <div>
-                <h2 className="m-0 text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
-                  {isEdit ? 'Editar Permiso PTSA' : 'Nuevo Permiso de Trabajo en Altura (PTSA)'}
-                </h2>
-                <p className="m-0 text-xs text-slate-500 dark:text-slate-400 font-medium">
-                  Complete los datos del operario, cálculo DLC, anclaje 22 kN y verificación de arnés
-                </p>
-              </div>
-            </div>
-
+      <div className="container max-w-6xl mx-auto px-4 sm:px-6 pb-20 space-y-5">
+        <ModuleHeader
+          title={isEdit ? 'Editar Permiso PTSA' : 'Nuevo Permiso de Trabajo en Altura (PTSA)'}
+          subtitle="Cálculo DLC, anclaje 22 kN e inspección de arnés · Res. S.R.T. N° 61/23 y Dec. 911/96"
+          onBack={() => navigate('/working-at-height')}
+          action={
             <VoiceDictationButton
               enableAI
               label="Dictar datos (IA)"
@@ -454,34 +425,37 @@ export default function WorkingAtHeightForm(): React.ReactElement | null {
                 }))
               }
             />
-          </div>
+          }
+        />
 
-          {/* Banner de Auditoría Regulatoria en Vivo (Idéntico a Aptitudes Médicas) */}
+        {/* Tarjeta Principal Industrial Técnico */}
+        <div className="p-5 sm:p-6 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] space-y-6">
+          {/* Banner de Auditoría Regulatoria en Vivo */}
           {liveSafety.criticalBlockers.length > 0 ? (
-            <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/60 space-y-2">
+            <div className="p-4 rounded-lg bg-[#DC2626]/10 border border-[#DC2626]/30 space-y-2">
               <div className="flex items-center justify-between flex-wrap gap-2">
-                <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300 font-extrabold text-xs uppercase tracking-wider">
-                  <AlertOctagon size={16} /> Auditoría Regulatoria Res. S.R.T. N° 61/23 — Bloqueos Activos
+                <div className="flex items-center gap-2 text-[#DC2626] font-bold text-xs uppercase tracking-wider">
+                  <AlertOctagon size={15} /> Auditoría Regulatoria Res. S.R.T. N° 61/23 — Bloqueos Activos
                 </div>
-                <span className="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black uppercase">
+                <span className="px-2.5 py-0.5 rounded-md bg-[#DC2626] text-white font-mono text-[10px] font-bold uppercase">
                   STOP WORK
                 </span>
               </div>
-              <ul className="m-0 pl-4 space-y-1 text-xs text-amber-900 dark:text-amber-200 font-semibold list-disc">
+              <ul className="m-0 pl-4 space-y-1 text-xs text-[var(--color-text)] font-medium list-disc">
                 {liveSafety.criticalBlockers.map((blocker, idx) => (
                   <li key={idx}>{blocker}</li>
                 ))}
               </ul>
             </div>
           ) : (
-            <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-300 dark:border-emerald-700/50 flex items-center justify-between flex-wrap gap-2 text-xs text-emerald-800 dark:text-emerald-300 font-bold">
+            <div className="p-3.5 rounded-lg bg-[#16A34A]/10 border border-[#16A34A]/30 flex items-center justify-between flex-wrap gap-2 text-xs text-[var(--color-text)] font-semibold">
               <div className="flex items-center gap-2.5">
-                <CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <CheckCircle2 size={16} className="text-[#16A34A] shrink-0" />
                 <span>
-                  Habilitado conforme a Res. S.R.T. N° 61/23 y Dec. 911/96 — DLC segura ({workHeightNum}m disp. vs {liveClearance.requiredClearanceM}m req.), anclaje {anchorCapNum} kN y viento {windSpeedNum} km/h.
+                  Habilitado conforme a Res. S.R.T. N° 61/23 y Dec. 911/96 — DLC segura (<span className="font-mono">{workHeightNum}m</span> disp. vs <span className="font-mono">{liveClearance.requiredClearanceM}m</span> req.), anclaje <span className="font-mono">{anchorCapNum} kN</span> y viento <span className="font-mono">{windSpeedNum} km/h</span>.
                 </span>
               </div>
-              <span className="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black uppercase">
+              <span className="px-2.5 py-0.5 rounded-md bg-[#16A34A] text-white font-mono text-[10px] font-bold uppercase">
                 APTO OPERAR
               </span>
             </div>
@@ -626,22 +600,22 @@ export default function WorkingAtHeightForm(): React.ReactElement | null {
           </div>
 
           {/* Bloque 2: Calculadora de Distancia Libre de Caída (DLC) */}
-          <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 space-y-4">
+          <div className="p-5 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)] space-y-4">
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <span className="text-xs font-black text-slate-700 dark:text-slate-300 uppercase tracking-wider flex items-center gap-2">
-                <Ruler size={16} className="text-emerald-600" />
+              <span className="text-xs font-bold text-[var(--color-text)] uppercase tracking-wider flex items-center gap-2">
+                <Ruler size={15} className="text-[#F59E0B]" />
                 Memoria de Cálculo de Distancia Libre de Caída (DLC)
               </span>
               <span
-                className={`text-[11px] font-extrabold px-2.5 py-0.5 rounded-md ${
+                className={`font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-md border ${
                   liveClearance.isClearanceSafe
-                    ? 'text-emerald-700 bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300'
-                    : 'text-rose-700 bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300'
+                    ? 'text-[#16A34A] bg-[#16A34A]/10 border-[#16A34A]/30'
+                    : 'text-[#DC2626] bg-[#DC2626]/10 border-[#DC2626]/30'
                 }`}
               >
                 {liveClearance.isClearanceSafe
                   ? `✓ DLC Segura (+${clearanceDelta} m margen)`
-                  : `⛔ DLC Insuficiente (${clearanceDelta} m)`}
+                  : `✗ DLC Insuficiente (${clearanceDelta} m)`}
               </span>
             </div>
 
@@ -657,13 +631,12 @@ export default function WorkingAtHeightForm(): React.ReactElement | null {
                     key={f.val}
                     type="button"
                     onClick={() => setPermit({ ...permit, anchorFactor: f.val })}
-                    style={{ padding: '10px 12px', minHeight: 'unset' }}
-                    className={`rounded-xl border text-xs font-extrabold cursor-pointer transition-all ${
+                    className={`px-3 py-2.5 rounded-md border text-xs font-bold cursor-pointer transition-colors ${
                       active
                         ? f.val === 2
-                          ? 'bg-rose-600 text-white border-rose-600'
-                          : 'bg-blue-600 text-white border-blue-600'
-                        : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700'
+                          ? 'bg-[#DC2626] text-white border-[#DC2626]'
+                          : 'bg-[#F59E0B] text-[#0B0D10] border-[#F59E0B]'
+                        : 'bg-[var(--color-surface)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:text-[var(--color-text)]'
                     }`}
                   >
                     {active ? '✓ ' : ''}{f.label}
@@ -801,27 +774,27 @@ export default function WorkingAtHeightForm(): React.ReactElement | null {
             </div>
           </div>
 
-          {/* Bloque 4: Tarjetas Táctiles de Verificación (Estilo Habilitaciones Clínicas de Aptitudes Médicas) */}
-          <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 space-y-4">
+          {/* Bloque 4: Verificación Pre-Uso de Arnés y Condiciones Críticas */}
+          <div className="p-5 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)] space-y-4">
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <span className="block text-xs font-black text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-                Inspección Pre-Uso de Arnés (IRAM 3622-1) y Condiciones Críticas ({harnessOkCount}/6)
+              <span className="block text-xs font-bold text-[var(--color-text)] uppercase tracking-wider">
+                Inspección Pre-Uso de Arnés (IRAM 3622-1) y Condiciones Críticas (<span className="font-mono">{harnessOkCount}/6</span>)
               </span>
               <button
                 type="button"
                 onClick={handleMarkAllHarnessOk}
-                style={{ padding: '5px 10px', minHeight: 'unset' }}
-                className="rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold border-none cursor-pointer inline-flex items-center gap-1"
+                className="px-3 py-1.5 rounded-md bg-[#16A34A]/10 hover:bg-[#16A34A]/20 text-[#16A34A] border border-[#16A34A]/30 text-[11px] font-bold cursor-pointer inline-flex items-center gap-1 transition-colors"
               >
                 <Check size={12} /> Marcar Arnés 100% OK
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
               {HARNESS_CHECK_ITEMS.map((item) => {
                 const ok = Boolean((normalizedHarness as any)[item.key]);
                 return (
-                  <div
+                  <button
+                    type="button"
                     key={item.key}
                     onClick={() =>
                       setPermit((prev: any) => ({
@@ -829,178 +802,93 @@ export default function WorkingAtHeightForm(): React.ReactElement | null {
                         harnessCheck: { ...normalizedHarness, [item.key]: !ok },
                       }))
                     }
-                    style={{
-                      backgroundColor: ok ? '#dcfce7' : '#fff5f5',
-                      border: ok ? '2px solid #16a34a' : '1px solid #fca5a5',
-                      color: ok ? '#15803d' : '#991b1b',
-                      padding: '12px 14px',
-                      borderRadius: '12px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '10px',
-                      cursor: 'pointer',
-                      userSelect: 'none',
-                    }}
+                    className={`p-3 rounded-md border text-left flex items-center justify-between gap-2.5 cursor-pointer transition-colors ${
+                      ok
+                        ? 'bg-[#16A34A]/10 border-[#16A34A]/40 text-[var(--color-text)]'
+                        : 'bg-[#DC2626]/10 border-[#DC2626]/40 text-[var(--color-text)]'
+                    }`}
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <ShieldCheck size={18} style={{ color: ok ? '#16a34a' : '#dc2626', flexShrink: 0 }} />
-                      <span style={{ fontSize: '12px', fontWeight: '800' }}>{item.label}</span>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <ShieldCheck size={16} className={ok ? 'text-[#16A34A] shrink-0' : 'text-[#DC2626] shrink-0'} />
+                      <span className="text-xs font-semibold leading-snug">{item.label}</span>
                     </div>
-                    <div
-                      style={{
-                        width: '22px',
-                        height: '22px',
-                        borderRadius: '6px',
-                        backgroundColor: ok ? '#16a34a' : '#ef4444',
-                        color: '#ffffff',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: '13px',
-                        fontWeight: '900',
-                        flexShrink: 0,
-                      }}
-                    >
+                    <span className={`w-5 h-5 rounded flex items-center justify-center font-mono text-xs font-bold text-white shrink-0 ${ok ? 'bg-[#16A34A]' : 'bg-[#DC2626]'}`}>
                       {ok ? '✓' : '✕'}
-                    </div>
-                  </div>
+                    </span>
+                  </button>
                 );
               })}
 
               {/* Apto Médico Altura */}
-              <div
+              <button
+                type="button"
                 onClick={() => setPermit((prev: any) => ({ ...prev, medicalFitness: !(prev.medicalFitness !== false) }))}
-                style={{
-                  backgroundColor: permit.medicalFitness !== false ? '#dcfce7' : '#fff5f5',
-                  border: permit.medicalFitness !== false ? '2px solid #16a34a' : '1px solid #fca5a5',
-                  color: permit.medicalFitness !== false ? '#15803d' : '#991b1b',
-                  padding: '12px 14px',
-                  borderRadius: '12px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '10px',
-                  cursor: 'pointer',
-                  userSelect: 'none',
-                }}
+                className={`p-3 rounded-md border text-left flex items-center justify-between gap-2.5 cursor-pointer transition-colors ${
+                  permit.medicalFitness !== false
+                    ? 'bg-[#16A34A]/10 border-[#16A34A]/40 text-[var(--color-text)]'
+                    : 'bg-[#DC2626]/10 border-[#DC2626]/40 text-[var(--color-text)]'
+                }`}
               >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <HeartPulse size={18} style={{ color: permit.medicalFitness !== false ? '#16a34a' : '#dc2626', flexShrink: 0 }} />
-                  <span style={{ fontSize: '12px', fontWeight: '800' }}>Apto Médico Altura (Res. 37/10)</span>
+                <div className="flex items-center gap-2 min-w-0">
+                  <HeartPulse size={16} className={permit.medicalFitness !== false ? 'text-[#16A34A] shrink-0' : 'text-[#DC2626] shrink-0'} />
+                  <span className="text-xs font-semibold leading-snug">Apto Médico Altura (Res. 37/10)</span>
                 </div>
-                <div
-                  style={{
-                    width: '22px',
-                    height: '22px',
-                    borderRadius: '6px',
-                    backgroundColor: permit.medicalFitness !== false ? '#16a34a' : '#ef4444',
-                    color: '#ffffff',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '13px',
-                    fontWeight: '900',
-                    flexShrink: 0,
-                  }}
-                >
+                <span className={`w-5 h-5 rounded flex items-center justify-center font-mono text-xs font-bold text-white shrink-0 ${permit.medicalFitness !== false ? 'bg-[#16A34A]' : 'bg-[#DC2626]'}`}>
                   {permit.medicalFitness !== false ? '✓' : '✕'}
-                </div>
-              </div>
+                </span>
+              </button>
 
               {/* Sin Lluvia ni Tormenta */}
-              <div
+              <button
+                type="button"
                 onClick={() =>
                   setPermit({
                     ...permit,
                     weather: { ...permit.weather, hasRainOrThunderstorm: !permit.weather?.hasRainOrThunderstorm },
                   })
                 }
-                style={{
-                  backgroundColor: !permit.weather?.hasRainOrThunderstorm ? '#dcfce7' : '#fff5f5',
-                  border: !permit.weather?.hasRainOrThunderstorm ? '2px solid #16a34a' : '1px solid #fca5a5',
-                  color: !permit.weather?.hasRainOrThunderstorm ? '#15803d' : '#991b1b',
-                  padding: '12px 14px',
-                  borderRadius: '12px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '10px',
-                  cursor: 'pointer',
-                  userSelect: 'none',
-                }}
+                className={`p-3 rounded-md border text-left flex items-center justify-between gap-2.5 cursor-pointer transition-colors ${
+                  !permit.weather?.hasRainOrThunderstorm
+                    ? 'bg-[#16A34A]/10 border-[#16A34A]/40 text-[var(--color-text)]'
+                    : 'bg-[#DC2626]/10 border-[#DC2626]/40 text-[var(--color-text)]'
+                }`}
               >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <CloudRain size={18} style={{ color: !permit.weather?.hasRainOrThunderstorm ? '#16a34a' : '#dc2626', flexShrink: 0 }} />
-                  <span style={{ fontSize: '12px', fontWeight: '800' }}>
+                <div className="flex items-center gap-2 min-w-0">
+                  <CloudRain size={16} className={!permit.weather?.hasRainOrThunderstorm ? 'text-[#16A34A] shrink-0' : 'text-[#DC2626] shrink-0'} />
+                  <span className="text-xs font-semibold leading-snug">
                     {!permit.weather?.hasRainOrThunderstorm ? 'Sin Lluvia / Tormenta' : 'Tormenta Activa (STOP)'}
                   </span>
                 </div>
-                <div
-                  style={{
-                    width: '22px',
-                    height: '22px',
-                    borderRadius: '6px',
-                    backgroundColor: !permit.weather?.hasRainOrThunderstorm ? '#16a34a' : '#ef4444',
-                    color: '#ffffff',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '13px',
-                    fontWeight: '900',
-                    flexShrink: 0,
-                  }}
-                >
+                <span className={`w-5 h-5 rounded flex items-center justify-center font-mono text-xs font-bold text-white shrink-0 ${!permit.weather?.hasRainOrThunderstorm ? 'bg-[#16A34A]' : 'bg-[#DC2626]'}`}>
                   {!permit.weather?.hasRainOrThunderstorm ? '✓' : '✕'}
-                </div>
-              </div>
+                </span>
+              </button>
 
               {/* Superficie Seca / Firme */}
-              <div
+              <button
+                type="button"
                 onClick={() =>
                   setPermit({
                     ...permit,
                     weather: { ...permit.weather, isSurfaceSlippery: !permit.weather?.isSurfaceSlippery },
                   })
                 }
-                style={{
-                  backgroundColor: !permit.weather?.isSurfaceSlippery ? '#dcfce7' : '#fff5f5',
-                  border: !permit.weather?.isSurfaceSlippery ? '2px solid #16a34a' : '1px solid #fca5a5',
-                  color: !permit.weather?.isSurfaceSlippery ? '#15803d' : '#991b1b',
-                  padding: '12px 14px',
-                  borderRadius: '12px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '10px',
-                  cursor: 'pointer',
-                  userSelect: 'none',
-                }}
+                className={`p-3 rounded-md border text-left flex items-center justify-between gap-2.5 cursor-pointer transition-colors ${
+                  !permit.weather?.isSurfaceSlippery
+                    ? 'bg-[#16A34A]/10 border-[#16A34A]/40 text-[var(--color-text)]'
+                    : 'bg-[#DC2626]/10 border-[#DC2626]/40 text-[var(--color-text)]'
+                }`}
               >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Snowflake size={18} style={{ color: !permit.weather?.isSurfaceSlippery ? '#16a34a' : '#dc2626', flexShrink: 0 }} />
-                  <span style={{ fontSize: '12px', fontWeight: '800' }}>
+                <div className="flex items-center gap-2 min-w-0">
+                  <Snowflake size={16} className={!permit.weather?.isSurfaceSlippery ? 'text-[#16A34A] shrink-0' : 'text-[#DC2626] shrink-0'} />
+                  <span className="text-xs font-semibold leading-snug">
                     {!permit.weather?.isSurfaceSlippery ? 'Superficie Seca y Firme' : 'Superficie Resbaladiza'}
                   </span>
                 </div>
-                <div
-                  style={{
-                    width: '22px',
-                    height: '22px',
-                    borderRadius: '6px',
-                    backgroundColor: !permit.weather?.isSurfaceSlippery ? '#16a34a' : '#ef4444',
-                    color: '#ffffff',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '13px',
-                    fontWeight: '900',
-                    flexShrink: 0,
-                  }}
-                >
+                <span className={`w-5 h-5 rounded flex items-center justify-center font-mono text-xs font-bold text-white shrink-0 ${!permit.weather?.isSurfaceSlippery ? 'bg-[#16A34A]' : 'bg-[#DC2626]'}`}>
                   {!permit.weather?.isSurfaceSlippery ? '✓' : '✕'}
-                </div>
-              </div>
+                </span>
+              </button>
             </div>
           </div>
 
@@ -1196,91 +1084,35 @@ export default function WorkingAtHeightForm(): React.ReactElement | null {
             </div>
           </div>
 
-          {/* Botones de Acción Inferiores — Exacto a Aptitudes Médicas */}
-          <div className="flex flex-wrap items-center justify-end gap-3 pt-6 border-t border-slate-200 dark:border-slate-700">
+          {/* Botones de Acción Inferiores */}
+          <div className="flex flex-wrap items-center justify-end gap-2.5 pt-5 border-t border-[var(--color-border)]">
             <button
               type="button"
               onClick={() => navigate('/working-at-height')}
-              style={{
-                backgroundColor: '#dc2626',
-                color: '#ffffff',
-                border: 'none',
-                padding: '12px 22px',
-                minHeight: 'unset',
-                fontSize: '13px',
-                fontWeight: '900',
-                borderRadius: '12px',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                boxShadow: '0 4px 12px rgba(220, 38, 38, 0.3)',
-              }}
+              className="px-4 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
-              <ArrowLeft size={18} /> Cancelar / Volver
+              <ArrowLeft size={15} /> Cancelar
             </button>
             <button
               type="button"
               onClick={() => setPreviewModalOpen(true)}
-              style={{
-                backgroundColor: '#0284c7',
-                color: '#ffffff',
-                border: 'none',
-                padding: '12px 22px',
-                minHeight: 'unset',
-                fontSize: '13px',
-                fontWeight: '900',
-                borderRadius: '12px',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                boxShadow: '0 4px 12px rgba(2, 132, 199, 0.3)',
-              }}
+              className="px-4 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
-              <Printer size={18} /> Vista Previa / Imprimir A4
+              <Printer size={15} /> Vista Previa A4
             </button>
             <button
               type="button"
               onClick={() => setShowShareModal(true)}
-              style={{
-                backgroundColor: '#0d9488',
-                color: '#ffffff',
-                border: 'none',
-                padding: '12px 20px',
-                minHeight: 'unset',
-                fontSize: '13px',
-                fontWeight: '900',
-                borderRadius: '12px',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                boxShadow: '0 4px 12px rgba(13, 148, 136, 0.3)',
-              }}
+              className="px-4 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
-              <Share2 size={18} /> Compartir
+              <Share2 size={15} /> Compartir
             </button>
             <button
               type="button"
               onClick={() => requirePro(handleSave)}
-              style={{
-                backgroundColor: '#059669',
-                color: '#ffffff',
-                border: 'none',
-                padding: '12px 26px',
-                minHeight: 'unset',
-                fontSize: '13px',
-                fontWeight: '900',
-                borderRadius: '12px',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                boxShadow: '0 4px 14px rgba(5, 150, 105, 0.4)',
-              }}
+              className="px-5 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
-              <CheckCircle2 size={18} />
+              <CheckCircle2 size={15} />
               <span>{isEdit ? 'Actualizar Permiso PTSA' : 'Guardar Permiso PTSA'}</span>
             </button>
           </div>
@@ -1289,59 +1121,48 @@ export default function WorkingAtHeightForm(): React.ReactElement | null {
 
       {/* Modal de Previsualización A4 */}
       {previewModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in">
-          <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-slate-700/80 bg-slate-800/90 select-none gap-2">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-[#0B0D10]/85 backdrop-blur-sm">
+          <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-[#0B0D10] border border-slate-700 rounded-lg shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-800 bg-[#0B0D10] select-none gap-2">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="p-2 bg-emerald-500/20 text-emerald-400 rounded-xl shrink-0">
-                  <FileText size={20} />
+                <div className="p-2 bg-[#F59E0B]/15 text-[#F59E0B] rounded-md border border-[#F59E0B]/30 shrink-0">
+                  <FileText size={18} />
                 </div>
                 <div className="min-w-0">
-                  <h2 className="text-sm sm:text-lg font-bold text-white leading-tight truncate m-0">
-                    Vista Previa A4 • Permiso en Altura PTSA
+                  <h2 className="text-sm font-bold text-white leading-tight truncate m-0">
+                    Vista Previa A4 · Permiso en Altura PTSA
                   </h2>
-                  <p className="text-xs text-slate-400 truncate m-0">
-                    Res. SRT 61/23 • Cálculo DLC, inspección de arnés y firmas
+                  <p className="text-[11px] font-mono text-slate-400 truncate m-0">
+                    Res. SRT 61/23 · Cálculo DLC, inspección de arnés y firmas
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
                 <button
+                  type="button"
                   onClick={() =>
                     requirePro(() => printElementAsDocument('working-at-height-preview-modal', printDocTitle, false))
                   }
-                  style={{ padding: '8px 14px', minHeight: 'unset' }}
-                  className="flex items-center gap-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 rounded-xl shadow-lg transition-all cursor-pointer"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-[#0B0D10] bg-[#F59E0B] hover:bg-[#D97706] rounded-md transition-colors cursor-pointer"
                 >
-                  <Printer size={16} /> <span className="hidden sm:inline">Imprimir / PDF</span>
+                  <Printer size={15} /> <span className="hidden sm:inline">Imprimir / PDF</span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => setPreviewModalOpen(false)}
-                  style={{ padding: 0, minHeight: 'unset' }}
-                  className="w-9 h-9 flex items-center justify-center text-slate-300 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer"
+                  className="px-3 py-2 text-xs font-semibold text-slate-200 bg-[#161B22] hover:bg-[#1F2630] border border-slate-700 rounded-md transition-colors cursor-pointer"
                   title="Cerrar vista previa"
                 >
-                  <X size={20} />
+                  Cerrar
                 </button>
               </div>
             </div>
 
-            <div className="flex-1 overflow-auto p-3 sm:p-6 bg-slate-950/70">
-              <div className="w-fit min-w-[210mm] mx-auto bg-white rounded-lg shadow-2xl overflow-hidden border border-slate-300">
+            <div className="flex-1 overflow-auto p-3 sm:p-6 bg-[#11151C]">
+              <div className="w-fit min-w-[210mm] mx-auto bg-white rounded-md shadow-2xl overflow-hidden border border-slate-300">
                 <WorkingAtHeightPdf data={pdfPayload} customId="working-at-height-preview-modal" />
               </div>
-            </div>
-
-            <div className="px-4 sm:px-6 py-3 border-t border-slate-700/80 bg-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-              <span>Resolución SRT 61/23 &amp; Dec. 911/96 • Formato A4 Vertical</span>
-              <button
-                onClick={() => setPreviewModalOpen(false)}
-                style={{ padding: '6px 12px', minHeight: 'unset' }}
-                className="text-slate-300 hover:text-white hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
-              >
-                Cerrar
-              </button>
             </div>
           </div>
         </div>

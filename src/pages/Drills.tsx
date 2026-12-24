@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  Siren, Calendar, Timer, AlertTriangle, Trash2, Share2, 
-  Edit3, QrCode, Plus, CheckCircle2, Users, ShieldCheck, Download, Filter, Copy, ShieldAlert
+import {
+  Siren, Calendar, Timer, AlertTriangle, Trash2, Share2,
+  Edit3, QrCode, Plus, CheckCircle2, Users, ShieldCheck, Download, Copy, ShieldAlert, FileText
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
@@ -10,11 +10,14 @@ import { useCompany } from '../contexts/CompanyContext';
 import DrillPdfGenerator from '../components/DrillPdfGenerator';
 import ShareModal from '../components/ShareModal';
 import QRModal from '../components/QRModal';
+import ConfirmModal from '../components/ConfirmModal';
 import { usePaywall } from '../hooks/usePaywall';
 import { DataTable } from '../components/DataTable';
 import AnimatedPage from '../components/AnimatedPage';
 import { safeGetLocalStorage } from '../utils/storageHelper';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
+import TableActions from '../components/TableActions';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { downloadCSV } from '../services/exportCsv';
 import toast from 'react-hot-toast';
 import {
@@ -28,6 +31,7 @@ import {
 } from '../utils/drillHelpers';
 
 export default function DrillsHistory(): React.ReactElement | null {
+  useDocumentTitle('Actas de Simulacros de Evacuación');
   const { requirePro } = usePaywall();
   const navigate = useNavigate();
   const { currentUser } = useAuth();
@@ -102,38 +106,16 @@ export default function DrillsHistory(): React.ReactElement | null {
 
   const getHipotesisBadge = (hipotesis: string) => {
     const h = (hipotesis || '').toLowerCase();
-    let bg = '#fffbeb';
-    let color = '#d97706';
-    let border = '#fde68a';
-    let icon = '🚨';
-
-    if (h.includes('incendio')) {
-      icon = '🔥'; bg = '#fef2f2'; color = '#dc2626'; border = '#fecdd3';
-    } else if (h.includes('sismo') || h.includes('terremoto')) {
-      icon = '🌋'; bg = '#faf5ff'; color = '#9333ea'; border = '#e9d5ff';
-    } else if (h.includes('gas') || h.includes('fuga')) {
-      icon = '💨'; bg = '#f0f9ff'; color = '#0284c7'; border = '#bae6fd';
-    } else if (h.includes('bomba') || h.includes('amenaza')) {
-      icon = '💣'; bg = '#fff1f2'; color = '#e11d48'; border = '#fecdd3';
-    } else if (h.includes('derrame') || h.includes('quimico')) {
-      icon = '⚠️'; bg = '#fffbeb'; color = '#d97706'; border = '#fde68a';
+    let badgeClass = 'bg-[#D97706]/10 text-[#D97706] border-[#D97706]/30';
+    if (h.includes('incendio') || h.includes('bomba') || h.includes('amenaza')) {
+      badgeClass = 'bg-[#DC2626]/10 text-[#DC2626] border-[#DC2626]/30';
+    } else if (h.includes('gas') || h.includes('fuga') || h.includes('sismo') || h.includes('terremoto')) {
+      badgeClass = 'bg-[var(--color-background)] text-[var(--color-text)] border-[var(--color-border)]';
     }
 
     return (
-      <span style={{ 
-        backgroundColor: bg, 
-        color, 
-        border: `1px solid ${border}`, 
-        padding: '4px 10px', 
-        borderRadius: '6px', 
-        fontWeight: '900', 
-        fontSize: '11px', 
-        display: 'inline-flex', 
-        alignItems: 'center', 
-        gap: '4px' 
-      }}>
-        <span>{icon}</span>
-        <span style={{ textTransform: 'capitalize' }}>{hipotesis || 'General'}</span>
+      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-md border font-mono text-[11px] font-bold capitalize whitespace-nowrap ${badgeClass}`}>
+        {hipotesis || 'General'}
       </span>
     );
   };
@@ -141,9 +123,9 @@ export default function DrillsHistory(): React.ReactElement | null {
   const getTimeBadge = (tiempoStr: string) => {
     const parts = (tiempoStr || '00:00').split(':');
     const mins = parseInt(parts[0], 10) || 0;
-    if (mins < 3) return { label: 'Rápido', color: '#16a34a', bg: '#f0fdf4', border: '#bbf7d0' };
-    if (mins <= 5) return { label: 'Normal', color: '#d97706', bg: '#fffbeb', border: '#fde68a' };
-    return { label: 'Revisar', color: '#dc2626', bg: '#fef2f2', border: '#fecdd3' };
+    if (mins < 3) return { label: 'Rápido', cls: 'bg-[#16A34A]/10 text-[#16A34A] border-[#16A34A]/30' };
+    if (mins <= 5) return { label: 'Normal', cls: 'bg-[#D97706]/10 text-[#D97706] border-[#D97706]/30' };
+    return { label: 'Revisar', cls: 'bg-[#DC2626]/10 text-[#DC2626] border-[#DC2626]/30' };
   };
 
   const columns = [
@@ -152,8 +134,8 @@ export default function DrillsHistory(): React.ReactElement | null {
       accessor: 'fecha',
       sortable: true,
       render: (item: any) => (
-        <span style={{ color: '#000000', fontWeight: '900', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-          <Calendar size={14} className="text-amber-500" />
+        <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[var(--color-text)] whitespace-nowrap">
+          <Calendar size={13} className="text-[#F59E0B] shrink-0" />
           {formatDrillLocalDate(item.fecha)}
         </span>
       )
@@ -164,8 +146,10 @@ export default function DrillsHistory(): React.ReactElement | null {
       sortable: true,
       render: (item: any) => (
         <div>
-          <div style={{ color: '#000000', fontWeight: '900', fontSize: '14px', lineHeight: '1.2' }}>{item.empresa || 'Empresa N/D'}</div>
-          <div style={{ color: '#1e293b', fontWeight: '800', fontSize: '12px', marginTop: '2px' }}>Hora: {item.hora || '10:00 hs'} {item.sector ? `• ${item.sector}` : ''}</div>
+          <div className="font-bold text-sm text-[var(--color-text)] leading-tight">{item.empresa || 'Empresa N/D'}</div>
+          <div className="text-xs text-[var(--color-text-muted)] mt-0.5 font-mono">
+            {item.hora || '10:00'} hs {item.origen ? `· ${item.origen}` : item.sector ? `· ${item.sector}` : ''}
+          </div>
         </div>
       )
     },
@@ -179,8 +163,8 @@ export default function DrillsHistory(): React.ReactElement | null {
       header: 'Evacuados',
       accessor: 'evacuados',
       render: (item: any) => (
-        <span style={{ backgroundColor: '#f1f5f9', color: '#334155', border: '1px solid #cbd5e1', padding: '4px 10px', borderRadius: '6px', fontWeight: '800', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <Users size={14} className="text-blue-500" /> {item.evacuados || 0} pers.
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono text-xs font-semibold">
+          <Users size={13} className="text-[#F59E0B]" /> {item.evacuados || 0} pers.
         </span>
       )
     },
@@ -190,8 +174,8 @@ export default function DrillsHistory(): React.ReactElement | null {
       render: (item: any) => {
         const tb = getTimeBadge(item.tiempoVisual);
         return (
-          <span style={{ backgroundColor: tb.bg, color: tb.color, border: `1px solid ${tb.border}`, padding: '4px 10px', borderRadius: '6px', fontWeight: '900', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Timer size={14} /> {item.tiempoVisual || '00:00'} ({tb.label})
+          <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border font-mono text-xs font-bold whitespace-nowrap ${tb.cls}`}>
+            <Timer size={13} /> {item.tiempoVisual || '00:00'} ({tb.label})
           </span>
         );
       }
@@ -202,56 +186,63 @@ export default function DrillsHistory(): React.ReactElement | null {
       render: (item: any) => {
         const evalRes = evaluateDrillDeviations(item);
         return (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+          <div className="flex items-center gap-1.5 justify-end">
             {evalRes.hasDeviations && (
               <button
+                type="button"
                 onClick={() => handleCreateCapa(item)}
                 title="Generar Acción Correctiva (CAPA) por desvío en simulacro"
-                style={{ backgroundColor: '#e11d48', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                <ShieldAlert size={12} /> CAPA
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#DC2626]/10 hover:bg-[#DC2626]/20 text-[#DC2626] border border-[#DC2626]/30 text-xs font-bold cursor-pointer transition-colors"
+              >
+                <ShieldAlert size={13} /> CAPA
               </button>
             )}
-            {/* Botón Editar estilo Aptitudes Médicas (Fondo Ámbar Sólido) */}
             <button
-              onClick={() => navigate('/drills/new', { state: { editData: item } })}
-              title="Editar Simulacro"
-              style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              <Edit3 size={12} /> Editar
+              type="button"
+              onClick={() => setSelectedReport(item)}
+              title="Ver Acta de Simulacro PDF"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] border border-[var(--color-border)] text-xs font-semibold cursor-pointer transition-colors"
+            >
+              <FileText size={13} /> Ver Acta
             </button>
-
-            <button
-              onClick={() => navigate('/drills/new', { state: { duplicateData: item } })}
-              title="Duplicar Simulacro con fecha de hoy (sin firmas)"
-              style={{ backgroundColor: '#6366f1', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              <Copy size={12} /> Duplicar
-            </button>
-
-            {/* Botón QR estilo Aptitudes Médicas (Fondo Azul Sólido) */}
-            <button
-              onClick={() => requirePro(() => {
-                const url = `${window.location.origin}/v/${currentUser?.uid}/drill/${item.id}?print=true`;
-                setQrTarget({ text: url, title: `Simulacro — ${item.empresa}` });
-              })}
-              title="Ver Código QR"
-              style={{ backgroundColor: '#2563eb', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              <QrCode size={12} /> QR
-            </button>
-
-            {/* Botón Compartir / PDF estilo Aptitudes Médicas (Fondo Esmeralda Sólido) */}
-            <button
-              onClick={() => requirePro(() => setShareItem(item))}
-              title="Exportar PDF o Compartir"
-              style={{ backgroundColor: '#10b981', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              <Share2 size={12} /> PDF
-            </button>
-
-            {/* Botón Eliminar estilo Aptitudes Médicas (Fondo Rojo Sólido) */}
-            <button
-              onClick={() => setDeleteTarget(item.id)}
-              title="Eliminar Simulacro"
-              style={{ backgroundColor: '#dc2626', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              <Trash2 size={12} /> Eliminar
-            </button>
+            <TableActions
+              actions={[
+                {
+                  id: 'edit',
+                  label: 'Editar simulacro',
+                  icon: <Edit3 size={14} />,
+                  onClick: () => navigate('/drills/new', { state: { editData: item } })
+                },
+                {
+                  id: 'duplicate',
+                  label: 'Duplicar con fecha de hoy',
+                  icon: <Copy size={14} />,
+                  onClick: () => navigate('/drills/new', { state: { duplicateData: item } })
+                },
+                {
+                  id: 'qr',
+                  label: 'Ver Código QR',
+                  icon: <QrCode size={14} />,
+                  onClick: () => requirePro(() => {
+                    const url = `${window.location.origin}/v/${currentUser?.uid}/drill/${item.id}?print=true`;
+                    setQrTarget({ text: url, title: `Simulacro — ${item.empresa}` });
+                  })
+                },
+                {
+                  id: 'share',
+                  label: 'Compartir / Exportar PDF',
+                  icon: <Share2 size={14} />,
+                  onClick: () => requirePro(() => setShareItem(item))
+                },
+                {
+                  id: 'delete',
+                  label: 'Eliminar acta',
+                  icon: <Trash2 size={14} />,
+                  danger: true,
+                  onClick: () => setDeleteTarget(item.id)
+                }
+              ]}
+            />
           </div>
         );
       }
@@ -277,7 +268,7 @@ export default function DrillsHistory(): React.ReactElement | null {
       return;
     }
     const rows = filteredHistory.map(item => ({
-      'Fecha': item.fecha || '',
+      'Fecha': formatDrillLocalDate(item.fecha),
       'Hora': item.hora || '',
       'Empresa': item.empresa || '',
       'Hipótesis': item.hipotesis || '',
@@ -290,185 +281,154 @@ export default function DrillsHistory(): React.ReactElement | null {
 
   return (
     <AnimatedPage>
-      <div className="container pb-[6rem] min-h-[100vh] flex flex-col pt-4">
-        
-        {deleteTarget && (
-          <div className="fixed inset-0 bg-black/60 z-[1000] flex items-center justify-center backdrop-blur-sm p-4 animate-fade-in">
-            <div className="bg-white dark:bg-slate-800 rounded-3xl max-w-sm w-full text-center p-6 shadow-2xl border border-slate-200 dark:border-slate-700">
-              <div className="w-16 h-16 bg-rose-100 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                <Trash2 size={36} />
-              </div>
-              <h3 className="text-xl font-black text-slate-900 dark:text-slate-100 mb-2">¿Eliminar acta de simulacro?</h3>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">Esta acción eliminará el registro permanentemente del sistema.</p>
-              <div className="flex gap-3">
-                <button 
-                  onClick={() => setDeleteTarget(null)} 
-                  className="flex-1 py-3 px-4 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-extrabold border-none cursor-pointer hover:bg-slate-200 transition-colors">
-                  Cancelar
-                </button>
-                <button 
-                  onClick={confirmDelete} 
-                  className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-rose-500 to-red-600 text-white font-extrabold border-none cursor-pointer shadow-lg shadow-rose-500/30 hover:scale-105 transition-all">
-                  Eliminar
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+      <div className="container max-w-7xl mx-auto px-4 sm:px-6 pb-20 space-y-6">
 
-        <ShareModal 
-          isOpen={!!shareItem} 
-          open={!!shareItem} 
-          onClose={() => setShareItem(null)} 
-          title={`Simulacro - ${shareItem?.empresa || ''}`} 
-          text={shareItem ? `🔔 Acta de Simulacro\n🏢 Empresa: ${shareItem.empresa}\n📅 Fecha: ${shareItem.fecha}\n⏱️ Tiempo: ${shareItem.tiempoVisual}` : ''} 
-          rawMessage={shareItem ? `🔔 Acta de Simulacro\n🏢 Empresa: ${shareItem.empresa}\n📅 Fecha: ${shareItem.fecha}\n⏱️ Tiempo: ${shareItem.tiempoVisual}` : ''} 
-          elementIdToPrint="pdf-content-drills" 
-          fileName={`Simulacro_${shareItem?.empresa || 'acta'}.pdf`} 
+        <ConfirmModal
+          isOpen={Boolean(deleteTarget)}
+          onClose={() => setDeleteTarget(null)}
+          onConfirm={confirmDelete}
+          title="¿Eliminar acta de simulacro?"
+          message="Esta acción eliminará el registro permanentemente del sistema."
+          iconEmoji="🗑️"
+        />
+
+        <ShareModal
+          isOpen={!!shareItem}
+          open={!!shareItem}
+          onClose={() => setShareItem(null)}
+          title={`Simulacro - ${shareItem?.empresa || ''}`}
+          text={shareItem ? `🔔 Acta de Simulacro\n🏢 Empresa: ${shareItem.empresa}\n📅 Fecha: ${formatDrillLocalDate(shareItem.fecha)}\n⏱️ Tiempo: ${shareItem.tiempoVisual}` : ''}
+          rawMessage={shareItem ? `🔔 Acta de Simulacro\n🏢 Empresa: ${shareItem.empresa}\n📅 Fecha: ${formatDrillLocalDate(shareItem.fecha)}\n⏱️ Tiempo: ${shareItem.tiempoVisual}` : ''}
+          elementIdToPrint="pdf-content-drills"
+          fileName={`Simulacro_${shareItem?.empresa || 'acta'}.pdf`}
         />
 
         <div id="pdf-content-drills" className="absolute left-0 opacity-0 top-[-9999px] pointer-events-none">
           {shareItem && <DrillPdfGenerator report={shareItem} isHeadless={true} />}
         </div>
 
-        <PremiumHeader
+        <ModuleHeader
           title="Actas de Simulacros"
-          subtitle="Gestión y registros de prácticas de evacuación (Cumplimiento Ley 19.587 / Res. 343/11)"
-          icon={<Siren size={36} color="#ffffff" />}
-          logoSrc="/logos/simulacros.png"
-          color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)" 
+          subtitle="Gestión y registro de prácticas de evacuación · Ley 19.587 / Res. 343/11"
+          onBack={() => navigate('/')}
+          action={
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleExportCSV}
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors"
+              >
+                <Download size={15} /> Exportar CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/drills/new')}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold cursor-pointer transition-colors"
+              >
+                <Plus size={15} /> Nuevo Simulacro
+              </button>
+            </div>
+          }
         />
 
-        {/* Tarjetas resumen KPI Estilo Aptitudes Médicas */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
-          <div 
+        {/* KPIs Industrial Técnico */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <button
+            type="button"
             onClick={() => setHipotesisFilter('all')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              hipotesisFilter === 'all' 
-                ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-500 shadow-md' 
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-blue-400'
-            }`}>
-            <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Simulacros Totales</span>
-              <Siren size={18} />
+            className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
+              hipotesisFilter === 'all'
+                ? 'border-[#F59E0B] ring-1 ring-[#F59E0B]/30'
+                : 'border-[var(--color-border)] hover:border-[#F59E0B]/50'
+            }`}
+          >
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Simulacros Totales</span>
+              <Siren size={15} className="text-[#F59E0B]" />
             </div>
-            <div className="text-2xl font-black text-slate-900 dark:text-white">{stats.totalDrills}</div>
-          </div>
+            <div className="font-mono text-2xl font-bold text-[var(--color-text)]">{stats.totalDrills}</div>
+          </button>
 
-          <div 
+          <button
+            type="button"
             onClick={() => setHipotesisFilter('Incendio')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              hipotesisFilter === 'Incendio' 
-                ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 shadow-md' 
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-amber-400'
-            }`}>
-            <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Tiempo Promedio</span>
-              <Timer size={18} />
+            className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
+              hipotesisFilter === 'Incendio'
+                ? 'border-[#F59E0B] ring-1 ring-[#F59E0B]/30'
+                : 'border-[var(--color-border)] hover:border-[#F59E0B]/50'
+            }`}
+          >
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Tiempo Promedio</span>
+              <Timer size={15} className="text-[#D97706]" />
             </div>
-            <div className="text-2xl font-black text-amber-600 dark:text-amber-400">{stats.avgMinsFormatted} <span className="text-xs font-normal">min</span></div>
-          </div>
-
-          <div 
-            onClick={() => setHipotesisFilter('Gas')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              hipotesisFilter === 'Gas' 
-                ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 shadow-md' 
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-emerald-400'
-            }`}>
-            <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Evacuados Totales</span>
-              <Users size={18} />
+            <div className="font-mono text-2xl font-bold text-[var(--color-text)]">
+              {stats.avgMinsFormatted} <span className="text-xs font-semibold text-[var(--color-text-muted)]">min</span>
             </div>
-            <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{stats.totalEvacuated}</div>
-          </div>
+          </button>
 
-          <div 
+          <button
+            type="button"
             onClick={() => setHipotesisFilter('all')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              hipotesisFilter === 'all' 
-                ? 'bg-indigo-50 dark:bg-indigo-950/40 border-indigo-500 shadow-md' 
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-indigo-400'
-            }`}>
-            <div className="flex items-center justify-between text-indigo-600 dark:text-indigo-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Conformidad Legal</span>
-              <ShieldCheck size={18} />
+            className="text-left p-4 rounded-lg border border-[var(--color-border)] hover:border-[#F59E0B]/50 transition-colors cursor-pointer bg-[var(--color-surface)]"
+          >
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Evacuados Totales</span>
+              <Users size={15} className="text-[#16A34A]" />
             </div>
-            <div className="text-2xl font-black text-indigo-600 dark:text-indigo-400">
-              {stats.legalCompliance.percent}% <span className="text-xs font-normal">{stats.legalCompliance.label}</span>
+            <div className="font-mono text-2xl font-bold text-[var(--color-text)]">{stats.totalEvacuated}</div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setHipotesisFilter('all')}
+            className="text-left p-4 rounded-lg border border-[var(--color-border)] hover:border-[#F59E0B]/50 transition-colors cursor-pointer bg-[var(--color-surface)]"
+          >
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Conformidad Legal</span>
+              <ShieldCheck size={15} className={stats.legalCompliance.percent >= 100 ? 'text-[#16A34A]' : 'text-[#D97706]'} />
             </div>
-          </div>
+            <div className="font-mono text-2xl font-bold text-[var(--color-text)]">
+              {stats.legalCompliance.percent}%{' '}
+              <span className="text-xs font-semibold text-[var(--color-text-muted)]">{stats.legalCompliance.label}</span>
+            </div>
+          </button>
         </div>
 
-        {/* Toolbar de Acciones con Botones de Colores Vibrantes */}
-        <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-4 mt-6 mb-4">
-          <div className="flex items-center gap-2 overflow-x-auto pb-2 sm:pb-0">
-            {[
-              { id: 'all', label: 'Todos los simulacros', bg: '#2563eb', activeBg: '#1d4ed8' },
-              { id: 'Incendio', label: '🔥 Incendio', bg: '#dc2626', activeBg: '#991b1b' },
-              { id: 'Gas', label: '💨 Gas / Fuga', bg: '#0284c7', activeBg: '#0369a1' },
-              { id: 'Sismo', label: '🌋 Sismo / Terremoto', bg: '#9333ea', activeBg: '#7e22ce' },
-              { id: 'Bomba', label: '💣 Amenaza de Bomba', bg: '#e11d48', activeBg: '#be123c' }
-            ].map((tab) => {
-              const isSelected = hipotesisFilter === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setHipotesisFilter(tab.id)}
-                  style={{
-                    backgroundColor: isSelected ? tab.activeBg : tab.bg,
-                    color: '#ffffff',
-                    boxShadow: isSelected ? '0 4px 14px rgba(0,0,0,0.25)' : '0 2px 6px rgba(0,0,0,0.12)',
-                    transform: isSelected ? 'scale(1.04)' : 'none',
-                    border: 'none',
-                    padding: '8px 16px',
-                    borderRadius: '12px',
-                    fontWeight: 800,
-                    fontSize: '12px',
-                    cursor: 'pointer',
-                    whiteSpace: 'nowrap',
-                    transition: 'all 0.2s ease'
-                  }}>
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleExportCSV}
-              style={{ backgroundColor: '#4f46e5', color: '#ffffff', border: 'none' }}
-              className="px-4 py-2.5 rounded-xl font-extrabold text-xs flex items-center gap-2 shadow-md hover:bg-indigo-700 transition-colors cursor-pointer">
-              <Download size={16} /> Exportar Excel / CSV
-            </button>
-
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                try {
-                  navigate('/drills/new');
-                } catch (err) {
-                  window.location.href = '/drills/new';
-                }
-              }}
-              style={{ backgroundColor: '#059669', color: '#ffffff', border: 'none' }}
-              className="px-5 py-2.5 rounded-xl font-extrabold text-xs flex items-center gap-2 shadow-md hover:bg-emerald-700 transition-colors cursor-pointer">
-              <Plus size={16} /> Nuevo Simulacro
-            </button>
-          </div>
+        {/* Filtros por Hipótesis */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          {[
+            { id: 'all', label: 'Todos los simulacros' },
+            { id: 'Incendio', label: 'Incendio' },
+            { id: 'Gas', label: 'Gas / Fuga' },
+            { id: 'Sismo', label: 'Sismo / Terremoto' },
+            { id: 'Bomba', label: 'Amenaza de Bomba' }
+          ].map((tab) => {
+            const isSelected = hipotesisFilter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setHipotesisFilter(tab.id)}
+                className={`px-3.5 py-2 rounded-md font-bold text-xs whitespace-nowrap cursor-pointer border transition-colors ${
+                  isSelected
+                    ? 'bg-[#F59E0B] text-[#0B0D10] border-[#F59E0B]'
+                    : 'bg-[var(--color-surface)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:text-[var(--color-text)]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
 
-        {/* Data Table Estilo Aptitudes Médicas */}
+        {/* Tabla de Actas */}
         <DataTable
           data={filteredHistory}
           columns={columns}
           searchPlaceholder="Buscar por empresa, fecha o hipótesis..."
-          emptyMessage="No hay actas de simulacro registradas. Haz clic en 'Nuevo Simulacro' para comenzar."
-          emptyIcon={<Siren size={48} className="text-amber-500 animate-bounce" />}
+          emptyMessage="No hay actas de simulacro registradas. Hacé clic en 'Nuevo Simulacro' para comenzar."
+          emptyIcon={<Siren size={44} className="text-[#F59E0B]" />}
         />
 
         {qrTarget && <QRModal text={qrTarget.text} title={qrTarget.title} onClose={() => setQrTarget(null)} />}

@@ -1,13 +1,15 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
-  Siren, Shield, Plus, Search, Calendar, AlertTriangle,
+  Siren, Plus, Calendar, AlertTriangle,
   FileText, CheckCircle2, Users, Map, Edit3, Trash2,
-  Eye, Share2, Download, Clock, Activity, AlertCircle, X, ClipboardList
+  Eye, Share2, Download, Clock, X, ClipboardList
 } from 'lucide-react';
-import { useAuth } from '../contexts/AuthContext';
 import { useSync } from '../contexts/SyncContext';
 import { useCompany } from '../contexts/CompanyContext';
-import PremiumHeader from '../components/PremiumHeader';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import ModuleHeader from '../components/ModuleHeader';
+import TableActions from '../components/TableActions';
 import { DataTable } from '../components/DataTable';
 import AnimatedPage from '../components/AnimatedPage';
 import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
@@ -27,12 +29,12 @@ import {
 } from '../utils/emergencyPlanHelpers';
 
 export default function EmergencyPlan(): React.ReactElement | null {
-  const { currentUser } = useAuth();
+  useDocumentTitle('Planes de Emergencia y Evacuación');
+  const navigate = useNavigate();
   const { syncCollection, syncPulse } = useSync();
   const { activeCompany } = useCompany();
   const [plans, setPlans] = useState<any[]>([]);
   const [showForm, setShowForm] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [selectedPlan, setSelectedPlan] = useState<any>(null);
   const [shareItem, setShareItem] = useState<any>(null);
@@ -163,6 +165,18 @@ export default function EmergencyPlan(): React.ReactElement | null {
     [plans, activeCompany]
   );
 
+  const filteredPlans = useMemo(() => {
+    return companyPlans.filter((p) => {
+      if (filterStatus === 'active') return p.status === 'active';
+      if (filterStatus === 'review') return p.status === 'review';
+      if (filterStatus === 'upcoming') {
+        const st = evaluateDrillSchedule(p.nextDrill).status;
+        return st === 'upcoming' || st === 'overdue';
+      }
+      return true;
+    });
+  }, [companyPlans, filterStatus]);
+
   const handleExportCSV = () => {
     const rows = filteredPlans.map((item) => {
       const ev = calculateTogawaEvacuationSeconds(item.peopleCount, item.exitWidth, item.maxDistance);
@@ -180,28 +194,8 @@ export default function EmergencyPlan(): React.ReactElement | null {
       };
     });
     downloadCSV(rows, `Planes_Emergencia_${getLocalTodayIso()}.csv`);
-    toast.success('📊 Planes de Emergencia exportados');
+    toast.success('Planes de Emergencia exportados');
   };
-
-  const filteredPlans = useMemo(() => {
-    return companyPlans.filter((p) => {
-      const title = String(p.title || '').toLowerCase();
-      const facility = String(p.facility || '').toLowerCase();
-      const leader = String(p.brigadeLeader || '').toLowerCase();
-      const term = String(searchTerm || '').toLowerCase();
-
-      const matchesSearch = title.includes(term) || facility.includes(term) || leader.includes(term);
-      if (!matchesSearch) return false;
-
-      if (filterStatus === 'active') return p.status === 'active';
-      if (filterStatus === 'review') return p.status === 'review';
-      if (filterStatus === 'upcoming') {
-        const st = evaluateDrillSchedule(p.nextDrill).status;
-        return st === 'upcoming' || st === 'overdue';
-      }
-      return true;
-    });
-  }, [companyPlans, searchTerm, filterStatus]);
 
   const stats = useMemo(() => {
     const total = companyPlans.length;
@@ -226,11 +220,11 @@ export default function EmergencyPlan(): React.ReactElement | null {
       sortable: true,
       render: (item: any) => (
         <div>
-          <div style={{ color: '#000000', fontWeight: '900', fontSize: '14px', lineHeight: '1.2' }}>
+          <div className="font-bold text-xs sm:text-sm text-[var(--color-text)] leading-tight">
             {item.title}
           </div>
-          <div style={{ color: '#1e293b', fontWeight: '800', fontSize: '12px', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <Map size={12} className="text-amber-500" /> {item.facility}
+          <div className="text-[11px] text-[var(--color-text-muted)] mt-0.5 inline-flex items-center gap-1">
+            <Map size={11} className="text-[#F59E0B]" /> {item.facility}
           </div>
         </div>
       )
@@ -240,8 +234,8 @@ export default function EmergencyPlan(): React.ReactElement | null {
       accessor: 'lastUpdate',
       sortable: true,
       render: (item: any) => (
-        <span style={{ color: '#000000', fontWeight: '800', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <Calendar size={13} className="text-blue-500" />
+        <span className="inline-flex items-center gap-1 font-mono text-xs text-[var(--color-text)] whitespace-nowrap">
+          <Calendar size={12} className="text-[var(--color-text-muted)]" />
           {formatEmergencyLocalDate(item.lastUpdate)}
         </span>
       )
@@ -250,8 +244,8 @@ export default function EmergencyPlan(): React.ReactElement | null {
       header: 'Líder de Brigada',
       accessor: 'brigadeLeader',
       render: (item: any) => (
-        <span style={{ color: '#1e293b', fontWeight: '800', fontSize: '13px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <Users size={13} className="text-purple-500" />
+        <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--color-text)]">
+          <Users size={12} className="text-[#F59E0B]" />
           {item.brigadeLeader || 'No asignado'}
         </span>
       )
@@ -262,18 +256,26 @@ export default function EmergencyPlan(): React.ReactElement | null {
       render: (item: any) => {
         const drill = evaluateDrillSchedule(item.nextDrill);
         return (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', alignItems: 'flex-start' }}>
-            <span style={{ color: drill.status === 'overdue' ? '#dc2626' : item.nextDrill ? '#9333ea' : '#64748b', fontWeight: '900', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              <Clock size={13} />
+          <div className="flex flex-col gap-1 items-start">
+            <span
+              className={`inline-flex items-center gap-1 font-mono text-xs font-semibold ${
+                drill.status === 'overdue'
+                  ? 'text-[#DC2626]'
+                  : item.nextDrill
+                  ? 'text-[var(--color-text)]'
+                  : 'text-[var(--color-text-muted)]'
+              }`}
+            >
+              <Clock size={12} />
               {item.nextDrill ? formatEmergencyLocalDate(item.nextDrill) : 'Sin fecha'}
             </span>
             {drill.status === 'overdue' && (
-              <span style={{ backgroundColor: '#fee2e2', color: '#b91c1c', padding: '1px 6px', borderRadius: '999px', fontSize: '10px', fontWeight: 800 }}>
+              <span className="px-2 py-0.5 rounded bg-[#DC2626]/10 text-[#DC2626] border border-[#DC2626]/30 text-[10px] font-bold">
                 Simulacro {drill.label}
               </span>
             )}
             {drill.status === 'upcoming' && (
-              <span style={{ backgroundColor: '#f3e8ff', color: '#7e22ce', padding: '1px 6px', borderRadius: '999px', fontSize: '10px', fontWeight: 800 }}>
+              <span className="px-2 py-0.5 rounded bg-[#F59E0B]/15 text-[#D97706] dark:text-[#F59E0B] border border-[#F59E0B]/30 text-[10px] font-bold">
                 Próximo ({drill.label})
               </span>
             )}
@@ -287,19 +289,14 @@ export default function EmergencyPlan(): React.ReactElement | null {
       render: (item: any) => {
         const isActive = item.status === 'active';
         return (
-          <span style={{
-            backgroundColor: isActive ? '#f0fdf4' : '#fffbeb',
-            color: isActive ? '#15803d' : '#b45309',
-            border: `1px solid ${isActive ? '#bbf7d0' : '#fde68a'}`,
-            padding: '4px 10px',
-            borderRadius: '6px',
-            fontWeight: '900',
-            fontSize: '12px',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '4px'
-          }}>
-            {isActive ? <CheckCircle2 size={13} /> : <AlertTriangle size={13} />}
+          <span
+            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${
+              isActive
+                ? 'bg-[#16A34A]/10 text-[#16A34A] border-[#16A34A]/30'
+                : 'bg-[#D97706]/10 text-[#D97706] border-[#D97706]/30'
+            }`}
+          >
+            {isActive ? <CheckCircle2 size={11} /> : <AlertTriangle size={11} />}
             {isActive ? 'Vigente' : 'En Revisión'}
           </span>
         );
@@ -311,56 +308,46 @@ export default function EmergencyPlan(): React.ReactElement | null {
       render: (item: any) => {
         const needsCapa = item.status === 'review' || evaluateDrillSchedule(item.nextDrill).status === 'overdue';
         return (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-          {needsCapa && (
+          <div className="flex items-center gap-1.5">
+            {needsCapa && (
+              <button
+                onClick={() => handleCreateCapa(item)}
+                title="Generar Acción Correctiva (CAPA) por simulacro vencido o plan en revisión"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-bold bg-[#DC2626]/10 hover:bg-[#DC2626]/20 text-[#DC2626] border border-[#DC2626]/30 cursor-pointer transition-colors"
+              >
+                <ClipboardList size={12} /> CAPA
+              </button>
+            )}
+
             <button
-              onClick={() => handleCreateCapa(item)}
-              title="Generar Acción Correctiva (CAPA) por simulacro vencido o plan en revisión"
-              style={{ backgroundColor: '#b91c1c', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              <ClipboardList size={12} /> CAPA
+              onClick={() => setSelectedPlan(item)}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] hover:border-[#F59E0B] cursor-pointer transition-colors"
+            >
+              <Eye size={13} /> Ver
             </button>
-          )}
-          {/* Botón Editar (Ámbar Sólido) */}
-          <button
-            onClick={() => {
-              setFormData({
-                meetingPoint: '',
-                peopleCount: '50',
-                exitWidth: '1.2',
-                maxDistance: '30',
-                ...item
-              });
-              setShowForm(true);
-            }}
-            title="Editar Plan de Emergencia"
-            style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Edit3 size={12} /> Editar
-          </button>
 
-          {/* Botón Ver (Azul Sólido) */}
-          <button
-            onClick={() => setSelectedPlan(item)}
-            title="Ver Detalle de Plan"
-            style={{ backgroundColor: '#2563eb', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Eye size={12} /> Ver
-          </button>
-
-          {/* Botón PDF / Compartir (Esmeralda Sólido) */}
-          <button
-            onClick={() => setShareItem(item)}
-            title="Exportar PDF o Compartir"
-            style={{ backgroundColor: '#10b981', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Share2 size={12} /> PDF
-          </button>
-
-          {/* Botón Eliminar (Rojo Sólido) */}
-          <button
-            onClick={() => setConfirmModal({ isOpen: true, payload: item.id })}
-            title="Eliminar Plan"
-            style={{ backgroundColor: '#dc2626', color: '#ffffff', border: 'none', padding: '4px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Trash2 size={12} /> Eliminar
-          </button>
-        </div>
+            <TableActions
+              actions={[
+                {
+                  id: 'edit',
+                  label: 'Editar plan',
+                  icon: <Edit3 size={14} />,
+                  onClick: () => {
+                    setFormData({
+                      meetingPoint: '',
+                      peopleCount: '50',
+                      exitWidth: '1.2',
+                      maxDistance: '30',
+                      ...item
+                    });
+                    setShowForm(true);
+                  }
+                },
+                { id: 'pdf', label: 'Exportar / Compartir PDF', icon: <Share2 size={14} />, onClick: () => setShareItem(item) },
+                { id: 'delete', label: 'Eliminar plan', icon: <Trash2 size={14} />, onClick: () => setConfirmModal({ isOpen: true, payload: item.id }), danger: true },
+              ]}
+            />
+          </div>
         );
       }
     }
@@ -368,8 +355,7 @@ export default function EmergencyPlan(): React.ReactElement | null {
 
   return (
     <AnimatedPage>
-      <div className="container pb-[6rem] min-h-[100vh] flex flex-col pt-4">
-        
+      <div className="container max-w-7xl mx-auto px-4 sm:px-6 pb-20 min-h-screen flex flex-col">
         <ShareModal
           isOpen={!!shareItem}
           open={!!shareItem}
@@ -385,286 +371,287 @@ export default function EmergencyPlan(): React.ReactElement | null {
           {shareItem && <EvacuationPdfGenerator data={shareItem} />}
         </div>
 
-        <PremiumHeader
+        <ModuleHeader
           title="Planes de Emergencia y Evacuación"
-          subtitle="Gestión de roles, brigadas de respuesta y cronograma de simulacros • Ley 19.587 / Res. 343/11"
-          icon={<Siren size={36} color="#ffffff" />}
-          logoSrc="/logos/plan-emergencias.png"
-          color="linear-gradient(135deg, #ef4444 0%, #dc2626 50%, #991b1b 100%)"
+          subtitle="Roles de brigada, cálculo Togawa NFPA 101 y cronograma de simulacros · Ley 19.587 / Dec. 351/79"
+          breadcrumbs={[
+            { label: 'Inicio', to: '/' },
+            { label: 'Plan de Emergencia' },
+          ]}
+          onBack={() => navigate('/')}
+          action={
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={handleExportCSV}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-semibold bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] hover:border-[#F59E0B] transition-colors cursor-pointer"
+              >
+                <Download size={14} /> Exportar CSV
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  resetForm();
+                  setShowForm(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-bold bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none transition-colors cursor-pointer"
+              >
+                <Plus size={15} /> Nuevo Plan
+              </button>
+            </div>
+          }
         />
 
-        {/* Tarjetas resumen KPI Estilo Aptitudes Médicas */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
-          <div
+        {/* KPIs */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+          <button
+            type="button"
             onClick={() => setFilterStatus('all')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              filterStatus === 'all'
-                ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-blue-400'
-            }`}>
-            <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Total Planes</span>
-              <FileText size={18} />
+            className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
+              filterStatus === 'all' ? 'border-[#F59E0B] ring-1 ring-[#F59E0B]/30' : 'border-[var(--color-border)] hover:border-[#F59E0B]/50'
+            }`}
+          >
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Total Planes</span>
+              <FileText size={16} className="text-[#F59E0B]" />
             </div>
-            <div className="text-2xl font-black text-slate-900 dark:text-white">{stats.total}</div>
-          </div>
+            <div className="text-2xl font-bold font-mono text-[var(--color-text)]">{stats.total}</div>
+          </button>
 
-          <div
+          <button
+            type="button"
             onClick={() => setFilterStatus('active')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              filterStatus === 'active'
-                ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-emerald-400'
-            }`}>
-            <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Planes Vigentes</span>
-              <CheckCircle2 size={18} />
+            className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
+              filterStatus === 'active' ? 'border-[#16A34A] ring-1 ring-[#16A34A]/30' : 'border-[var(--color-border)] hover:border-[#16A34A]/50'
+            }`}
+          >
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Vigentes</span>
+              <CheckCircle2 size={16} className="text-[#16A34A]" />
             </div>
-            <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{stats.active}</div>
-          </div>
+            <div className="text-2xl font-bold font-mono text-[#16A34A]">{stats.active}</div>
+          </button>
 
-          <div
+          <button
+            type="button"
             onClick={() => setFilterStatus('review')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              filterStatus === 'review'
-                ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-amber-400'
-            }`}>
-            <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">En Revisión</span>
-              <AlertTriangle size={18} />
+            className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
+              filterStatus === 'review' ? 'border-[#D97706] ring-1 ring-[#D97706]/30' : 'border-[var(--color-border)] hover:border-[#D97706]/50'
+            }`}
+          >
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">En Revisión</span>
+              <AlertTriangle size={16} className="text-[#D97706]" />
             </div>
-            <div className="text-2xl font-black text-amber-600 dark:text-amber-400">{stats.review}</div>
-          </div>
+            <div className="text-2xl font-bold font-mono text-[#D97706]">{stats.review}</div>
+          </button>
 
-          <div
+          <button
+            type="button"
             onClick={() => setFilterStatus('upcoming')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              filterStatus === 'upcoming'
-                ? 'bg-purple-50 dark:bg-purple-950/40 border-purple-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-purple-400'
-            }`}>
-            <div className="flex items-center justify-between text-purple-600 dark:text-purple-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Próximos Simulacros</span>
-              <Clock size={18} />
+            className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
+              filterStatus === 'upcoming' ? 'border-[#DC2626] ring-1 ring-[#DC2626]/30' : 'border-[var(--color-border)] hover:border-[#DC2626]/50'
+            }`}
+          >
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Próximos Simulacros</span>
+              <Clock size={16} className="text-[#DC2626]" />
             </div>
-            <div className="text-2xl font-black text-purple-600 dark:text-purple-400">{stats.upcomingDrills}</div>
-          </div>
+            <div className="text-2xl font-bold font-mono text-[#DC2626]">{stats.upcomingDrills}</div>
+          </button>
         </div>
 
-        {/* Toolbar de Acciones con Botones de Colores Vibrantes */}
-        <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-4 mt-6 mb-4">
-          <div className="flex items-center gap-2 overflow-x-auto pb-2 sm:pb-0">
-            {[
-              { id: 'all', label: 'Todos los Planes', bg: '#2563eb', activeBg: '#1d4ed8' },
-              { id: 'active', label: '✅ Vigentes', bg: '#059669', activeBg: '#047857' },
-              { id: 'review', label: '⏳ En Revisión', bg: '#d97706', activeBg: '#b45309' },
-              { id: 'upcoming', label: '🚨 Próximos Simulacros', bg: '#9333ea', activeBg: '#7e22ce' }
-            ].map((tab) => {
-              const isSelected = filterStatus === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setFilterStatus(tab.id)}
-                  style={{
-                    backgroundColor: isSelected ? tab.activeBg : tab.bg,
-                    color: '#ffffff',
-                    boxShadow: isSelected ? '0 4px 14px rgba(0,0,0,0.25)' : '0 2px 6px rgba(0,0,0,0.12)',
-                    transform: isSelected ? 'scale(1.04)' : 'none',
-                    border: 'none',
-                    padding: '8px 16px',
-                    borderRadius: '12px',
-                    fontWeight: 800,
-                    fontSize: '12px',
-                    cursor: 'pointer',
-                    whiteSpace: 'nowrap',
-                    transition: 'all 0.2s ease'
-                  }}>
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleExportCSV}
-              style={{ backgroundColor: '#4f46e5', color: '#ffffff', border: 'none' }}
-              className="px-4 py-2.5 rounded-xl font-extrabold text-xs flex items-center gap-2 shadow-md hover:bg-indigo-700 transition-colors cursor-pointer">
-              <Download size={16} /> Exportar Excel / CSV
-            </button>
-
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                resetForm();
-                setShowForm(true);
-              }}
-              style={{ backgroundColor: '#059669', color: '#ffffff', border: 'none' }}
-              className="px-5 py-2.5 rounded-xl font-extrabold text-xs flex items-center gap-2 shadow-md hover:bg-emerald-700 transition-colors cursor-pointer">
-              <Plus size={16} /> Nuevo Plan
-            </button>
-          </div>
+        {/* Filtros */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-2 mb-4 text-xs">
+          {[
+            { id: 'all', label: `Todos (${stats.total})` },
+            { id: 'active', label: `Vigentes (${stats.active})` },
+            { id: 'review', label: `En Revisión (${stats.review})` },
+            { id: 'upcoming', label: `Próximos Simulacros (${stats.upcomingDrills})` }
+          ].map((tab) => {
+            const isSelected = filterStatus === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setFilterStatus(tab.id)}
+                className={`px-3 py-1.5 rounded-md font-semibold cursor-pointer border transition-colors whitespace-nowrap ${
+                  isSelected
+                    ? 'bg-[#F59E0B] text-[#0B0D10] border-[#F59E0B] font-bold'
+                    : 'bg-[var(--color-surface)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:text-[var(--color-text)]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
 
         {/* Modal Formulario de Alta / Edición */}
         {showForm && (
-          <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700 max-h-[90vh] overflow-y-auto">
-              <div className="flex justify-between items-center pb-4 border-b border-slate-200 dark:border-slate-700 mb-4">
-                <h3 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-                  <Map className="text-red-500" /> {formData.id ? 'Editar Plan de Emergencia' : 'Nuevo Plan de Emergencia'}
+          <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="bg-[var(--color-surface)] rounded-lg max-w-2xl w-full p-5 shadow-2xl border border-[var(--color-border)] max-h-[90vh] overflow-y-auto">
+              <div className="flex justify-between items-center pb-3 border-b border-[var(--color-border)] mb-4">
+                <h3 className="text-base font-bold text-[var(--color-text)] flex items-center gap-2 m-0">
+                  <Siren size={18} className="text-[#F59E0B]" /> {formData.id ? 'Editar Plan de Emergencia' : 'Nuevo Plan de Emergencia'}
                 </h3>
-                <button 
-                  onClick={() => setShowForm(false)} 
-                  className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-xl cursor-pointer">
-                  <X size={20} />
+                <button
+                  onClick={() => setShowForm(false)}
+                  className="p-1.5 text-[var(--color-text-muted)] hover:text-[var(--color-text)] bg-transparent border-none cursor-pointer"
+                >
+                  <X size={18} />
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Título del Plan</label>
+                  <label className="block font-semibold text-[var(--color-text)] mb-1">Título del Plan *</label>
                   <input
                     type="text"
                     value={formData.title}
                     onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                     placeholder="Ej: Plan de Evacuación Sede Central"
-                    className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-semibold focus:ring-2 focus:ring-red-500 outline-none"
+                    className="w-full p-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] focus:border-[#F59E0B] outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Instalación / Sector</label>
+                  <label className="block font-semibold text-[var(--color-text)] mb-1">Instalación / Sector *</label>
                   <input
                     type="text"
                     value={formData.facility}
                     onChange={(e) => setFormData({ ...formData, facility: e.target.value })}
                     placeholder="Ej: Planta Industrial N° 1"
-                    className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-semibold focus:ring-2 focus:ring-red-500 outline-none"
+                    className="w-full p-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] focus:border-[#F59E0B] outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Líder de Brigada</label>
+                  <label className="block font-semibold text-[var(--color-text)] mb-1">Líder de Brigada</label>
                   <input
                     type="text"
                     value={formData.brigadeLeader}
                     onChange={(e) => setFormData({ ...formData, brigadeLeader: e.target.value })}
                     placeholder="Ej: Ing. Carlos Mendoza"
-                    className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-semibold focus:ring-2 focus:ring-red-500 outline-none"
+                    className="w-full p-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] focus:border-[#F59E0B] outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Estado</label>
+                  <label className="block font-semibold text-[var(--color-text)] mb-1">Estado</label>
                   <select
                     value={formData.status}
                     onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                    className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-bold focus:ring-2 focus:ring-red-500 outline-none">
+                    className="w-full p-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] focus:border-[#F59E0B] outline-none"
+                  >
                     <option value="active">Vigente</option>
                     <option value="review">En Revisión</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Fecha de Última Revisión</label>
+                  <label className="block font-semibold text-[var(--color-text)] mb-1">Última Revisión</label>
                   <input
                     type="date"
                     value={formData.lastUpdate}
                     onChange={(e) => setFormData({ ...formData, lastUpdate: e.target.value })}
-                    className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-semibold focus:ring-2 focus:ring-red-500 outline-none"
+                    className="w-full p-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono focus:border-[#F59E0B] outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Próximo Simulacro</label>
+                  <label className="block font-semibold text-[var(--color-text)] mb-1">Próximo Simulacro</label>
                   <input
                     type="date"
                     value={formData.nextDrill}
                     onChange={(e) => setFormData({ ...formData, nextDrill: e.target.value })}
-                    className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-semibold focus:ring-2 focus:ring-red-500 outline-none"
+                    className="w-full p-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono focus:border-[#F59E0B] outline-none"
                   />
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Punto de Encuentro Seguro</label>
+                  <label className="block font-semibold text-[var(--color-text)] mb-1">Punto de Encuentro Seguro</label>
                   <input
                     type="text"
                     value={formData.meetingPoint || ''}
                     onChange={(e) => setFormData({ ...formData, meetingPoint: e.target.value })}
                     placeholder="Ej: Playón Norte frente a Portón 1"
-                    className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-semibold focus:ring-2 focus:ring-red-500 outline-none"
+                    className="w-full p-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] focus:border-[#F59E0B] outline-none"
                   />
                 </div>
 
-                <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)]">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Dotación (personas)</label>
+                    <label className="block text-[11px] font-semibold text-[var(--color-text-muted)] mb-1">Dotación (personas)</label>
                     <input
                       type="number"
                       min="1"
                       value={formData.peopleCount}
                       onChange={(e) => setFormData({ ...formData, peopleCount: e.target.value })}
-                      className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-bold outline-none"
+                      className="w-full p-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] font-mono focus:border-[#F59E0B] outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Ancho Salida (m)</label>
+                    <label className="block text-[11px] font-semibold text-[var(--color-text-muted)] mb-1">Ancho Salida (m)</label>
                     <input
                       type="number"
                       step="0.1"
                       min="0.6"
                       value={formData.exitWidth}
                       onChange={(e) => setFormData({ ...formData, exitWidth: e.target.value })}
-                      className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-bold outline-none"
+                      className="w-full p-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] font-mono focus:border-[#F59E0B] outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Distancia Máx. (m)</label>
+                    <label className="block text-[11px] font-semibold text-[var(--color-text-muted)] mb-1">Distancia Máx. (m)</label>
                     <input
                       type="number"
                       min="1"
                       value={formData.maxDistance}
                       onChange={(e) => setFormData({ ...formData, maxDistance: e.target.value })}
-                      className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-bold outline-none"
+                      className="w-full p-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] font-mono focus:border-[#F59E0B] outline-none"
                     />
                   </div>
-                  <div className="sm:col-span-3 flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-700 text-xs">
-                    <span className="font-bold text-slate-600 dark:text-slate-300">Tiempo Estimado de Evacuación (Togawa):</span>
-                    <span className={`font-black px-2.5 py-0.5 rounded-full ${formEvacuation.exceedsLimit ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'}`}>
-                      {formEvacuation.formatted} {formEvacuation.exceedsLimit ? '⚠️ > 3 min' : '✓ Apto'}
+                  <div className="sm:col-span-3 flex items-center justify-between pt-2 border-t border-[var(--color-border)] text-xs">
+                    <span className="font-semibold text-[var(--color-text-muted)]">Tiempo Estimado de Evacuación (Togawa):</span>
+                    <span
+                      className={`font-mono font-bold px-2.5 py-0.5 rounded border ${
+                        formEvacuation.exceedsLimit
+                          ? 'bg-[#DC2626]/10 text-[#DC2626] border-[#DC2626]/30'
+                          : 'bg-[#16A34A]/10 text-[#16A34A] border-[#16A34A]/30'
+                      }`}
+                    >
+                      {formEvacuation.formatted} {formEvacuation.exceedsLimit ? '· > 3 min' : '· Apto'}
                     </span>
                   </div>
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Contactos de Emergencia (Bomberos, Ambulancia, etc.)</label>
+                  <label className="block font-semibold text-[var(--color-text)] mb-1">Contactos de Emergencia</label>
                   <textarea
                     value={formData.emergencyContacts}
                     onChange={(e) => setFormData({ ...formData, emergencyContacts: e.target.value })}
                     rows={2}
                     placeholder="Bomberos: 100 | Ambulancia: 107 | Defensa Civil: 103"
-                    className="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm font-semibold focus:ring-2 focus:ring-red-500 outline-none"
+                    className="w-full p-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] focus:border-[#F59E0B] outline-none"
                   />
                 </div>
               </div>
 
-              <div className="flex gap-3 mt-6 pt-4 border-t border-slate-200 dark:border-slate-700">
+              <div className="flex gap-2.5 mt-5 pt-4 border-t border-[var(--color-border)]">
                 <button
                   type="button"
                   onClick={() => setShowForm(false)}
-                  className="flex-1 py-3 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 rounded-xl font-extrabold text-xs transition-colors cursor-pointer">
+                  className="flex-1 py-2.5 bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] rounded-md font-semibold text-xs cursor-pointer"
+                >
                   Cancelar
                 </button>
                 <button
                   type="button"
                   onClick={handleSave}
-                  style={{ backgroundColor: '#059669', color: '#ffffff' }}
-                  className="flex-1 py-3 rounded-xl font-extrabold text-xs transition-colors shadow-md cursor-pointer hover:bg-emerald-700">
+                  className="flex-1 py-2.5 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] rounded-md font-bold text-xs border-none cursor-pointer transition-colors"
+                >
                   Guardar Plan
                 </button>
               </div>
@@ -674,56 +661,56 @@ export default function EmergencyPlan(): React.ReactElement | null {
 
         {/* Modal Visualización de Detalle */}
         {selectedPlan && (
-          <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700">
-              <div className="flex justify-between items-start pb-4 border-b border-slate-200 dark:border-slate-700 mb-4">
+          <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="bg-[var(--color-surface)] rounded-lg max-w-xl w-full p-5 shadow-2xl border border-[var(--color-border)]">
+              <div className="flex justify-between items-start pb-3 border-b border-[var(--color-border)] mb-4">
                 <div>
-                  <span className="text-xs font-black uppercase text-red-500 tracking-wider">Plan de Emergencias</span>
-                  <h3 className="text-xl font-black text-slate-900 dark:text-white m-0">{selectedPlan.title}</h3>
+                  <span className="text-[10px] font-mono font-bold uppercase text-[#F59E0B] tracking-wider">Plan de Emergencias</span>
+                  <h3 className="text-base font-bold text-[var(--color-text)] m-0 mt-0.5">{selectedPlan.title}</h3>
                 </div>
-                <button onClick={() => setSelectedPlan(null)} className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-xl cursor-pointer">
-                  <X size={20} />
+                <button onClick={() => setSelectedPlan(null)} className="p-1.5 text-[var(--color-text-muted)] hover:text-[var(--color-text)] bg-transparent border-none cursor-pointer">
+                  <X size={18} />
                 </button>
               </div>
 
-              <div className="space-y-3 text-sm">
-                <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl">
-                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase block">Instalación / Sector</span>
-                  <span className="font-black text-slate-900 dark:text-white">{selectedPlan.facility}</span>
+              <div className="space-y-3 text-xs">
+                <div className="p-3 bg-[var(--color-background)] border border-[var(--color-border)] rounded-md">
+                  <span className="text-[10px] font-bold text-[var(--color-text-muted)] uppercase block">Instalación / Sector</span>
+                  <span className="font-bold text-[var(--color-text)] text-sm">{selectedPlan.facility}</span>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl">
-                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase block">Líder de Brigada</span>
-                    <span className="font-black text-slate-900 dark:text-white">{selectedPlan.brigadeLeader || 'No asignado'}</span>
+                  <div className="p-3 bg-[var(--color-background)] border border-[var(--color-border)] rounded-md">
+                    <span className="text-[10px] font-bold text-[var(--color-text-muted)] uppercase block">Líder de Brigada</span>
+                    <span className="font-bold text-[var(--color-text)]">{selectedPlan.brigadeLeader || 'No asignado'}</span>
                   </div>
-                  <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl">
-                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase block">Estado</span>
-                    <span className={`font-black ${selectedPlan.status === 'active' ? 'text-emerald-600' : 'text-amber-600'}`}>
-                      {selectedPlan.status === 'active' ? '✅ Vigente' : '⏳ En Revisión'}
+                  <div className="p-3 bg-[var(--color-background)] border border-[var(--color-border)] rounded-md">
+                    <span className="text-[10px] font-bold text-[var(--color-text-muted)] uppercase block">Estado</span>
+                    <span className={`font-bold ${selectedPlan.status === 'active' ? 'text-[#16A34A]' : 'text-[#D97706]'}`}>
+                      {selectedPlan.status === 'active' ? 'Vigente' : 'En Revisión'}
                     </span>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl">
-                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase block">Última Revisión</span>
-                    <span className="font-black text-slate-900 dark:text-white">{formatEmergencyLocalDate(selectedPlan.lastUpdate)}</span>
+                  <div className="p-3 bg-[var(--color-background)] border border-[var(--color-border)] rounded-md">
+                    <span className="text-[10px] font-bold text-[var(--color-text-muted)] uppercase block">Última Revisión</span>
+                    <span className="font-mono font-bold text-[var(--color-text)]">{formatEmergencyLocalDate(selectedPlan.lastUpdate)}</span>
                   </div>
-                  <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl">
-                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase block">Próximo Simulacro</span>
-                    <span className="font-black text-purple-600">{selectedPlan.nextDrill ? formatEmergencyLocalDate(selectedPlan.nextDrill) : 'Sin fecha'}</span>
+                  <div className="p-3 bg-[var(--color-background)] border border-[var(--color-border)] rounded-md">
+                    <span className="text-[10px] font-bold text-[var(--color-text-muted)] uppercase block">Próximo Simulacro</span>
+                    <span className="font-mono font-bold text-[#F59E0B]">{selectedPlan.nextDrill ? formatEmergencyLocalDate(selectedPlan.nextDrill) : 'Sin fecha'}</span>
                   </div>
                 </div>
                 {(() => {
                   const ev = calculateTogawaEvacuationSeconds(selectedPlan.peopleCount, selectedPlan.exitWidth, selectedPlan.maxDistance);
                   return (
                     <div className="grid grid-cols-2 gap-3">
-                      <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl">
-                        <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase block">Punto de Encuentro</span>
-                        <span className="font-black text-slate-900 dark:text-white">{selectedPlan.meetingPoint || 'No especificado'}</span>
+                      <div className="p-3 bg-[var(--color-background)] border border-[var(--color-border)] rounded-md">
+                        <span className="text-[10px] font-bold text-[var(--color-text-muted)] uppercase block">Punto de Encuentro</span>
+                        <span className="font-bold text-[var(--color-text)]">{selectedPlan.meetingPoint || 'No especificado'}</span>
                       </div>
-                      <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl">
-                        <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase block">Evacuación Est. (Togawa)</span>
-                        <span className={`font-black ${ev.exceedsLimit ? 'text-rose-600' : 'text-emerald-600'}`}>
+                      <div className="p-3 bg-[var(--color-background)] border border-[var(--color-border)] rounded-md">
+                        <span className="text-[10px] font-bold text-[var(--color-text-muted)] uppercase block">Evacuación Est. (Togawa)</span>
+                        <span className={`font-mono font-bold ${ev.exceedsLimit ? 'text-[#DC2626]' : 'text-[#16A34A]'}`}>
                           {ev.formatted} ({selectedPlan.peopleCount || 50} pers.)
                         </span>
                       </div>
@@ -731,17 +718,18 @@ export default function EmergencyPlan(): React.ReactElement | null {
                   );
                 })()}
                 {selectedPlan.emergencyContacts && (
-                  <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 rounded-xl">
-                    <span className="text-xs font-bold text-red-600 dark:text-red-400 uppercase block">Contactos de Emergencia</span>
-                    <span className="font-bold text-red-900 dark:text-red-200">{selectedPlan.emergencyContacts}</span>
+                  <div className="p-3 bg-[#DC2626]/10 border border-[#DC2626]/30 rounded-md">
+                    <span className="text-[10px] font-bold text-[#DC2626] uppercase block">Contactos de Emergencia</span>
+                    <span className="font-mono font-bold text-[var(--color-text)]">{selectedPlan.emergencyContacts}</span>
                   </div>
                 )}
               </div>
 
-              <div className="flex gap-3 mt-6 pt-4 border-t border-slate-200 dark:border-slate-700">
+              <div className="flex gap-2.5 mt-5 pt-4 border-t border-[var(--color-border)]">
                 <button
                   onClick={() => setSelectedPlan(null)}
-                  className="flex-1 py-3 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 rounded-xl font-extrabold text-xs transition-colors cursor-pointer">
+                  className="flex-1 py-2.5 bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] rounded-md font-semibold text-xs cursor-pointer"
+                >
                   Cerrar
                 </button>
                 <button
@@ -750,16 +738,16 @@ export default function EmergencyPlan(): React.ReactElement | null {
                     setSelectedPlan(null);
                     setShareItem(planToShare);
                   }}
-                  style={{ backgroundColor: '#10b981', color: '#ffffff' }}
-                  className="flex-1 py-3 rounded-xl font-extrabold text-xs transition-colors shadow-md cursor-pointer hover:bg-emerald-700 flex items-center justify-center gap-2">
-                  <Share2 size={16} /> Exportar PDF
+                  className="flex-1 py-2.5 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] rounded-md font-bold text-xs border-none cursor-pointer inline-flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <Share2 size={14} /> Exportar PDF
                 </button>
               </div>
             </div>
           </div>
         )}
 
-        {/* Data Table Estilo Aptitudes Médicas */}
+        {/* Data Table */}
         {filteredPlans.length === 0 ? (
           <EmptyStateIllustrated
             title="Sin Planes de Emergencia"
@@ -771,6 +759,7 @@ export default function EmergencyPlan(): React.ReactElement | null {
             data={filteredPlans}
             columns={columns}
             searchPlaceholder="Buscar por título, instalación, líder de brigada..."
+            searchFields={['title', 'facility', 'brigadeLeader']}
           />
         )}
 

@@ -341,34 +341,34 @@ export default function RARForm(): React.ReactElement | null {
         onBack={() => navigate('/rar')}
         title={isEdit ? 'Editar Nómina RAR' : 'Nueva Nómina de Expuestos (RAR)'}
         subtitle="Resolución S.R.T. N° 37/10 y Res. S.R.T. N° 81/19 · Exámenes Médicos en Salud"
-        icon={<Stethoscope size={22} className="text-emerald-600" />}
+        icon={<Stethoscope size={22} className="text-[#F59E0B]" />}
       />
 
       <div className="max-w-5xl mx-auto px-4 pt-4 flex flex-wrap items-center justify-between gap-2">
-        <div className="text-xs text-slate-500 font-mono">ID: {survey.id}</div>
+        <div className="text-xs text-[var(--color-text-muted)] font-mono">ID: {survey.id}</div>
         <div className="flex items-center gap-2 flex-wrap">
           <button
             type="button"
             onClick={() => setShowPreview(!showPreview)}
-            className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 hover:bg-slate-50 cursor-pointer"
+            className="px-3 py-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] hover:border-[#F59E0B] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
           >
-            <Eye size={15} />
+            <Eye size={14} />
             <span>{showPreview ? 'Ocultar PDF' : 'Vista Previa PDF'}</span>
           </button>
           <button
             type="button"
             onClick={handlePrintPdf}
-            className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer"
+            className="px-3 py-1.5 rounded-md bg-[#11151B] hover:bg-[#1E242E] text-white border border-[#2A313D] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
           >
-            <Printer size={15} />
+            <Printer size={14} />
             <span>Imprimir PDF</span>
           </button>
           <button
             type="button"
             onClick={handleSave}
-            className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer"
+            className="px-3.5 py-1.5 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold inline-flex items-center gap-1.5 border-none cursor-pointer transition-colors"
           >
-            <Save size={15} />
+            <Save size={14} />
             <span>Guardar Nómina</span>
           </button>
         </div>
@@ -376,79 +376,80 @@ export default function RARForm(): React.ReactElement | null {
 
       <div className="max-w-5xl mx-auto px-4 py-6 space-y-6">
         {/* Banner Informativo Normativo */}
-        <div className="bg-gradient-to-r from-emerald-900 to-teal-900 text-white rounded-xl p-4 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="bg-[var(--color-surface)] border border-[var(--color-border)] border-l-[3px] border-l-[#F59E0B] rounded-lg p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-emerald-400/20 text-emerald-300 rounded-lg border border-emerald-400/30">
-              <Stethoscope size={28} />
+            <div className="p-2.5 bg-[#F59E0B]/15 text-[#F59E0B] rounded-md border border-[#F59E0B]/30 shrink-0">
+              <Stethoscope size={22} />
             </div>
             <div>
-              <h2 className="text-base font-bold text-white flex items-center gap-2">
+              <h2 className="text-sm sm:text-base font-bold text-[var(--color-text)] flex items-center gap-2 flex-wrap m-0">
                 Nómina de Expuestos Res. SRT 37/10 y Res. SRT 81/19
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-400 text-slate-950 font-black tracking-wide">
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#F59E0B]/15 text-[#D97706] dark:text-[#F59E0B] border border-[#F59E0B]/30 font-bold tracking-wide">
                   EXÁMENES PERIÓDICOS ART
                 </span>
               </h2>
-              <p className="text-xs text-emerald-100 max-w-2xl">
-                Relevamiento oficial de trabajadores y agentes de riesgo (Dec. 658/96) para la coordinación y realización de los Exámenes Médicos Periódicos ante la A.R.T.
+              <p className="text-xs text-[var(--color-text-muted)] max-w-2xl m-0 mt-0.5">
+                Relevamiento oficial de trabajadores y agentes de riesgo (Dec. 658/96) para la coordinación de Exámenes Médicos Periódicos ante la A.R.T.
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={handleLoadTypicalCrew}
-            className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+            className="px-3 py-1.5 rounded-md bg-[var(--color-background)] hover:border-[#F59E0B] border border-[var(--color-border)] text-[var(--color-text)] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
           >
-            
             Cargar Cuadrilla Tipo
           </button>
         </div>
 
         {/* Resumen en Vivo y Validación de Cumplimiento */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="p-3.5 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/20 flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-emerald-600 text-white flex flex-col items-center justify-center font-black">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+          <div className="p-3.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] flex items-center gap-3">
+            <div className="w-12 h-12 rounded-md bg-[#F59E0B]/15 text-[#D97706] dark:text-[#F59E0B] border border-[#F59E0B]/30 flex flex-col items-center justify-center font-mono font-bold shrink-0">
               <span className="text-base leading-none">{stats.porcentajeExpuestos}%</span>
-              <span className="text-[7.5px] uppercase tracking-wider opacity-90 mt-0.5">Expuestos</span>
+              <span className="text-[7.5px] uppercase tracking-wider mt-0.5">Exp.</span>
             </div>
             <div>
-              <div className="text-xs font-black uppercase text-slate-900 dark:text-slate-100">
+              <div className="text-xs font-bold uppercase text-[var(--color-text)] font-mono">
                 {stats.trabajadoresExpuestos} de {stats.totalTrabajadores} trabajadores
               </div>
-              <div className="text-[11px] text-slate-600 dark:text-slate-300">
-                {stats.trabajadoresNoExpuestos} operarios sin agentes declarados
+              <div className="text-[11px] text-[var(--color-text-muted)]">
+                {stats.trabajadoresNoExpuestos} sin agentes declarados
               </div>
             </div>
           </div>
 
-          <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xs flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 flex items-center justify-center font-black">
+          <div className="p-3.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] flex items-center gap-3">
+            <div className="w-12 h-12 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-[#F59E0B] flex items-center justify-center shrink-0">
               <FileSpreadsheet size={20} />
             </div>
             <div>
-              <div className="text-xs font-black uppercase text-slate-900 dark:text-slate-100">
+              <div className="text-xs font-bold uppercase text-[var(--color-text)] font-mono">
                 {evaluation.examenesMedicosConsolidados.length} Estudios Requeridos
               </div>
-              <div className="text-[11px] text-slate-500">
-                Para coordinar en conjunto con la ART
+              <div className="text-[11px] text-[var(--color-text-muted)]">
+                Para coordinar con la ART
               </div>
             </div>
           </div>
 
-          <div className={`p-3.5 rounded-xl border shadow-xs flex items-center gap-3 ${
+          <div className={`p-3.5 rounded-lg border flex items-center gap-3 ${
             evaluation.requiereRegistroCancerigenos
-              ? 'border-rose-300 bg-rose-50/80 dark:bg-rose-950/30 text-rose-950 dark:text-rose-100'
-              : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100'
+              ? 'border-[#DC2626]/40 bg-[#DC2626]/10 text-[var(--color-text)]'
+              : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)]'
           }`}>
-            <div className={`w-11 h-11 rounded-xl flex items-center justify-center font-black ${
-              evaluation.requiereRegistroCancerigenos ? 'bg-rose-600 text-white' : 'bg-slate-100 text-slate-500'
+            <div className={`w-12 h-12 rounded-md flex items-center justify-center shrink-0 ${
+              evaluation.requiereRegistroCancerigenos
+                ? 'bg-[#DC2626] text-white'
+                : 'bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text-muted)]'
             }`}>
               <AlertTriangle size={20} />
             </div>
             <div>
-              <div className="text-xs font-black uppercase">
+              <div className="text-xs font-bold uppercase">
                 {evaluation.requiereRegistroCancerigenos ? 'Registro SVRC Activo' : 'Sin Cancerígenos'}
               </div>
-              <div className="text-[11px] opacity-80">
+              <div className="text-[11px] text-[var(--color-text-muted)]">
                 {evaluation.requiereRegistroCancerigenos
                   ? `${stats.trabajadoresConCancerigenos} operario(s) c/ Res. SRT 81/19`
                   : 'No se detectaron agentes cancerígenos'}
@@ -595,9 +596,9 @@ export default function RARForm(): React.ReactElement | null {
             <button
               type="button"
               onClick={addWorker}
-              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold inline-flex items-center gap-1.5 border-none transition-colors cursor-pointer"
             >
-              <Plus size={15} />
+              <Plus size={14} />
               Agregar Trabajador
             </button>
           </div>
@@ -740,12 +741,12 @@ export default function RARForm(): React.ReactElement | null {
                             key={ag.codigo}
                             type="button"
                             onClick={() => toggleAgentForWorker(w.id, ag.codigo)}
-                            className={`px-2 py-1 rounded-lg text-[10.5px] font-semibold flex items-center gap-1 transition-all cursor-pointer ${
+                            className={`px-2 py-1 rounded text-[10.5px] font-semibold flex items-center gap-1 transition-colors cursor-pointer border ${
                               isActive
                                 ? ag.esCancerigeno
-                                  ? 'bg-rose-600 text-white shadow-xs'
-                                  : 'bg-emerald-600 text-white shadow-xs'
-                                : 'bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
+                                  ? 'bg-[#DC2626] text-white border-[#DC2626]'
+                                  : 'bg-[#F59E0B] text-[#0B0D10] border-[#F59E0B] font-bold'
+                                : 'bg-[var(--color-background)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:border-[#F59E0B]/60'
                             }`}
                             title={`${ag.nombre} (${ag.criterioExposicion})`}
                           >
@@ -784,9 +785,9 @@ export default function RARForm(): React.ReactElement | null {
               <button
                 type="button"
                 onClick={handleGenerateConclusion}
-                className="px-3 py-1.5 rounded-lg bg-emerald-100 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-200 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-3 py-1.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] hover:border-[#F59E0B] text-[var(--color-text)] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
               >
-                <Wand2 size={14} /> Redactar Conclusiones Automáticas
+                <Wand2 size={14} className="text-[#F59E0B]" /> Redactar Conclusiones Automáticas
               </button>
             </div>
             <textarea

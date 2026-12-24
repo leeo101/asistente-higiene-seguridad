@@ -38,7 +38,7 @@ export function generateHydroDriverCredentialPdf(
 
   doc.setFillColor(15, 23, 42);
   doc.rect(0, 0, 85.6, 12.5, 'F');
-  doc.setFillColor(14, 165, 233);
+  doc.setFillColor(245, 158, 11);
   doc.rect(0, 11.5, 85.6, 1.2, 'F');
 
   doc.setTextColor(255, 255, 255);
@@ -174,15 +174,15 @@ export function generateOperationsControlReportPdf(params: {
   const sgcRevision = sgcHeader?.sgcRevision || '00';
   const sgcValidityDate = sgcHeader?.sgcValidityDate || today;
 
-  // Encabezado
+  // Encabezado Industrial Técnico (Slate #0F172A + acento Ámbar #F59E0B)
   doc.setFillColor(15, 23, 42);
   doc.rect(0, 0, 297, 25, 'F');
-  doc.setFillColor(14, 165, 233);
+  doc.setFillColor(245, 158, 11);
   doc.rect(0, 24, 297, 1.5, 'F');
 
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(12.5);
+  doc.setFontSize(12);
   doc.text('TABLERO DE CONTROL TÉCNICO: HIDROGRÚAS, TANQUES, IZAJE Y CALIBRACIONES', 14, 9.5);
   doc.setFontSize(8);
   doc.setFont('helvetica', 'normal');
@@ -192,19 +192,64 @@ export function generateOperationsControlReportPdf(params: {
     15.5
   );
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(125, 211, 252);
+  doc.setTextColor(251, 191, 36);
   doc.text(
     `SGC — Código de Registro: ${sgcCode}  |  Procedimiento: ${sgcProcedure}  |  Revisión: Rev. ${sgcRevision}  |  Vigencia: ${sgcValidityDate}`,
     14,
     21
   );
 
-  let y = 31;
+  // Resumen Ejecutivo de Semáforo (Total / Vigentes / Por Vencer / Vencidos)
+  const allStatuses = [
+    ...tanksAndHydros.map((t) => computeExpiryStatus([t.expiryDate], 30, t.operationalState === 'fuera_de_servicio').status),
+    ...cisterns.map((c) => computeCisternStatus(c).status),
+    ...drivers.map((d) => computeExpiryStatus([d.hydroExpiryDate], 30, !!d.suspended).status),
+    ...instruments.map((ins) => computeExpiryStatus([ins.expiryDate], 30, !!ins.outOfService).status),
+    ...riggingGear.map((r) => computeExpiryStatus([r.expiryDate], 30, r.condition === 'baja_descarte').status)
+  ];
+  const countValid = allStatuses.filter((s) => s === 'vigente').length;
+  const countWarn = allStatuses.filter((s) => s === 'por_vencer').length;
+  const countExp = allStatuses.filter((s) => s === 'vencido').length;
+
+  doc.setFillColor(248, 250, 252);
+  doc.setDrawColor(203, 213, 225);
+  doc.roundedRect(14, 28, 269, 9, 1.5, 1.5, 'FD');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.8);
+  doc.setTextColor(15, 23, 42);
+  doc.text(`RESUMEN DE CUMPLIMIENTO:  TOTAL REGISTROS: ${allStatuses.length}`, 18, 33.8);
+  doc.setTextColor(21, 128, 61);
+  doc.text(`VIGENTES (>30d): ${countValid}`, 115, 33.8);
+  doc.setTextColor(180, 83, 9);
+  doc.text(`POR VENCER (<=30d): ${countWarn}`, 175, 33.8);
+  doc.setTextColor(185, 28, 28);
+  doc.text(`VENCIDOS / BLOQUEO: ${countExp}`, 232, 33.8);
+
+  const statusCellHook = (data: any) => {
+    if (data.section === 'body' && data.column.index === data.table.columns.length - 1) {
+      const txt = String(data.cell.raw || '').toUpperCase();
+      if (txt.includes('VENCIDO')) {
+        data.cell.styles.textColor = [185, 28, 28];
+        data.cell.styles.fillColor = [254, 242, 242];
+        data.cell.styles.fontStyle = 'bold';
+      } else if (txt.includes('POR VENCER')) {
+        data.cell.styles.textColor = [180, 83, 9];
+        data.cell.styles.fillColor = [255, 251, 235];
+        data.cell.styles.fontStyle = 'bold';
+      } else if (txt.includes('VIGENTE')) {
+        data.cell.styles.textColor = [21, 128, 61];
+        data.cell.styles.fillColor = [240, 253, 244];
+        data.cell.styles.fontStyle = 'bold';
+      }
+    }
+  };
+
+  let y = 42;
 
   // 1. Hidrogrúas
   doc.setTextColor(15, 23, 42);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
+  doc.setFontSize(9.5);
   doc.text('1. HIDROGRÚAS — CONTROL DE CERTIFICACIONES', 14, y);
 
   autoTable(doc, {
@@ -225,14 +270,16 @@ export function generateOperationsControlReportPdf(params: {
       ];
     }),
     styles: { fontSize: 7.2, cellPadding: 1.8 },
-    headStyles: { fillColor: [30, 58, 138], textColor: 255, fontStyle: 'bold' }
+    alternateRowStyles: { fillColor: [248, 250, 252] },
+    headStyles: { fillColor: [15, 23, 42], textColor: 255, fontStyle: 'bold' },
+    didParseCell: statusCellHook
   });
 
   y = (doc as any).lastAutoTable.finalY + 7;
 
   // 2. Certificación de Cisternas - Control de Pernos - Equipos de Cargas Peligrosas
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
+  doc.setFontSize(9.5);
   doc.text('2. CERTIFICACIÓN DE CISTERNAS — CONTROL DE PERNOS — EQUIPOS DE CARGAS PELIGROSAS', 14, y);
 
   autoTable(doc, {
@@ -254,7 +301,9 @@ export function generateOperationsControlReportPdf(params: {
       ];
     }),
     styles: { fontSize: 7.0, cellPadding: 1.8 },
-    headStyles: { fillColor: [15, 118, 110], textColor: 255, fontStyle: 'bold' }
+    alternateRowStyles: { fillColor: [248, 250, 252] },
+    headStyles: { fillColor: [15, 23, 42], textColor: 255, fontStyle: 'bold' },
+    didParseCell: statusCellHook
   });
 
   // Página 2: Operadores + Equipos Calibrados + Izaje
@@ -262,7 +311,7 @@ export function generateOperationsControlReportPdf(params: {
   y = 16;
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
+  doc.setFontSize(9.5);
   doc.text('3. OPERADORES DE HIDROGRÚAS', 14, y);
 
   autoTable(doc, {
@@ -282,13 +331,15 @@ export function generateOperationsControlReportPdf(params: {
       ];
     }),
     styles: { fontSize: 7.2, cellPadding: 1.8 },
-    headStyles: { fillColor: [180, 83, 9], textColor: 255, fontStyle: 'bold' }
+    alternateRowStyles: { fillColor: [248, 250, 252] },
+    headStyles: { fillColor: [15, 23, 42], textColor: 255, fontStyle: 'bold' },
+    didParseCell: statusCellHook
   });
 
   y = (doc as any).lastAutoTable.finalY + 8;
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
+  doc.setFontSize(9.5);
   doc.text('4. CONTROL DE EQUIPOS CALIBRADOS', 14, y);
 
   autoTable(doc, {
@@ -308,13 +359,15 @@ export function generateOperationsControlReportPdf(params: {
       ];
     }),
     styles: { fontSize: 7.2, cellPadding: 1.8 },
-    headStyles: { fillColor: [88, 28, 135], textColor: 255, fontStyle: 'bold' }
+    alternateRowStyles: { fillColor: [248, 250, 252] },
+    headStyles: { fillColor: [15, 23, 42], textColor: 255, fontStyle: 'bold' },
+    didParseCell: statusCellHook
   });
 
   if (riggingGear.length > 0) {
     y = (doc as any).lastAutoTable.finalY + 8;
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(10);
+    doc.setFontSize(9.5);
     doc.text('5. ELEMENTOS DE IZAJE (ESLINGAS, GRILLETES, FAJAS, SOGAS)', 14, y);
 
     autoTable(doc, {
@@ -337,7 +390,9 @@ export function generateOperationsControlReportPdf(params: {
         ];
       }),
       styles: { fontSize: 7.0, cellPadding: 1.8 },
-      headStyles: { fillColor: [51, 65, 85], textColor: 255, fontStyle: 'bold' }
+      alternateRowStyles: { fillColor: [248, 250, 252] },
+      headStyles: { fillColor: [15, 23, 42], textColor: 255, fontStyle: 'bold' },
+      didParseCell: statusCellHook
     });
   }
 
@@ -353,6 +408,19 @@ export function generateOperationsControlReportPdf(params: {
       isProfessional: true
     }
   });
+
+  // Pie de página corporativo y paginación en todas las hojas
+  const totalPages = doc.getNumberOfPages();
+  for (let p = 1; p <= totalPages; p++) {
+    doc.setPage(p);
+    doc.setDrawColor(203, 213, 225);
+    doc.line(14, 201, 283, 201);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(6.5);
+    doc.setTextColor(100, 116, 139);
+    doc.text(`${companyName} · ${sgcCode} Rev.${sgcRevision} · Emitido con Asistente HYS (${today})`, 14, 205);
+    doc.text(`Página ${p} de ${totalPages}`, 283, 205, { align: 'right' });
+  }
 
   doc.save(`Tablero_Control_Hidrogruas_Tanques_Izaje_${new Date().toISOString().slice(0, 10)}.pdf`);
 }

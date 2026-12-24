@@ -500,15 +500,15 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
 
           {/* Alertas de Instrumental */}
           {evalMetrics.calibracionLaboratorioVencida && (
-            <div className="mt-4 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs font-bold flex items-center gap-2">
-              <AlertTriangle size={16} className="shrink-0" />
+            <div className="mt-4 p-3 rounded-lg bg-[#DC2626]/10 border border-[#DC2626]/30 text-[#DC2626] text-xs font-semibold flex items-center gap-2">
+              <AlertTriangle size={15} className="shrink-0" />
               <span>Certificado de calibración de laboratorio con más de 24 meses. Se requiere calibración periódica con patrones trazables a INTI/SAC.</span>
             </div>
           )}
 
           {evalMetrics.derivaCalibracionInSituExcedida && (
-            <div className="mt-2 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-bold flex items-center gap-2">
-              <AlertTriangle size={16} className="shrink-0" />
+            <div className="mt-2 p-3 rounded-lg bg-[#D97706]/10 border border-[#D97706]/30 text-[#D97706] text-xs font-semibold flex items-center gap-2">
+              <AlertTriangle size={15} className="shrink-0" />
               <span>La deriva entre la verificación inicial y final supera 0.5 dB. La medición puede ser objetada según Res. SRT 85/12.</span>
             </div>
           )}
@@ -602,57 +602,73 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
           </div>
 
           {evalMetrics.ruidoFondoInvalido && (
-            <div className="mt-4 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs font-bold flex items-center gap-2">
-              <AlertTriangle size={16} className="shrink-0" />
+            <div className="mt-4 p-3 rounded-lg bg-[#DC2626]/10 border border-[#DC2626]/30 text-[#DC2626] text-xs font-semibold flex items-center gap-2">
+              <AlertTriangle size={15} className="shrink-0" />
               <span>Diferencia entre ruido total y ruido de fondo menor a 3 dB. Medición NO VÁLIDA según Resolución S.R.T. N° 85/12.</span>
             </div>
           )}
 
           {/* Tarjeta de Resultados Normativos Res. 85/12 */}
-          <div className="mt-6 p-5 rounded-2xl border bg-slate-900/60 shadow-lg" style={{
-            borderColor: evalMetrics.limiteExcedido ? '#ef4444' : evalMetrics.nivelAccionAlcanzado ? '#f59e0b' : '#10b981'
-          }}>
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-700/60 pb-4 mb-4">
+          <div
+            className="mt-6 p-5 rounded-lg border-2 bg-[var(--color-surface)]"
+            style={{
+              borderColor: evalMetrics.limiteExcedido ? '#DC2626' : evalMetrics.nivelAccionAlcanzado ? '#D97706' : '#16A34A'
+            }}
+          >
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-[var(--color-border)] pb-4 mb-4">
               <div>
-                <span className="text-xs text-slate-400 font-extrabold uppercase tracking-wider block">Nivel Continuo Equivalente</span>
-                <div className="flex items-baseline gap-2">
-                  <span style={{
-                    color: evalMetrics.limiteExcedido ? '#ef4444' : evalMetrics.nivelAccionAlcanzado ? '#f59e0b' : '#10b981'
-                  }} className="text-3xl font-black">
-                    {evalMetrics.nivelCorregidoLaeq} <span className="text-base font-bold">dB(A)</span>
+                <span className="text-[11px] text-[var(--color-text-muted)] font-bold uppercase tracking-wider block">
+                  Nivel Continuo Equivalente (NSCE / LAeq)
+                </span>
+                <div className="flex items-baseline gap-2 mt-0.5">
+                  <span
+                    style={{
+                      color: evalMetrics.limiteExcedido ? '#DC2626' : evalMetrics.nivelAccionAlcanzado ? '#D97706' : '#16A34A'
+                    }}
+                    className="font-mono text-3xl font-bold"
+                  >
+                    {evalMetrics.nivelCorregidoLaeq} <span className="text-base font-semibold">dB(A)</span>
                   </span>
                   {evalMetrics.correccionFondoDb > 0 && (
-                    <span className="text-xs text-slate-400 italic">(Corregido por fondo -{evalMetrics.correccionFondoDb} dB)</span>
+                    <span className="text-xs text-[var(--color-text-muted)] font-mono">
+                      (Corr. fondo -{evalMetrics.correccionFondoDb} dB)
+                    </span>
                   )}
                 </div>
               </div>
 
-              <div className="text-white px-3.5 py-1.5 rounded-full font-black text-xs uppercase shadow-md flex items-center gap-1.5" style={{
-                background: evalMetrics.limiteExcedido ? '#ef4444' : evalMetrics.nivelAccionAlcanzado ? '#f59e0b' : '#10b981'
-              }}>
+              <div
+                className="text-white px-3.5 py-1.5 rounded-md font-mono font-bold text-xs uppercase flex items-center gap-1.5"
+                style={{
+                  background: evalMetrics.limiteExcedido ? '#DC2626' : evalMetrics.nivelAccionAlcanzado ? '#D97706' : '#16A34A'
+                }}
+              >
                 {evalMetrics.limiteExcedido ? <AlertTriangle size={14} /> : <ShieldCheck size={14} />}
                 {evalMetrics.dictamenGeneral}
               </div>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-              <div className="bg-slate-800/80 p-2.5 rounded-xl border border-slate-700/60">
-                <span className="text-[11px] text-slate-400 block font-semibold">Nivel Diario LEX,8h</span>
-                <span className="text-lg font-black text-white">{evalMetrics.lex8h} dB(A)</span>
+              <div className="bg-[var(--color-background)] p-3 rounded-md border border-[var(--color-border)]">
+                <span className="text-[11px] text-[var(--color-text-muted)] block font-semibold">Nivel Diario LEX,8h</span>
+                <span className="font-mono text-lg font-bold text-[var(--color-text)]">{evalMetrics.lex8h} dB(A)</span>
               </div>
-              <div className="bg-slate-800/80 p-2.5 rounded-xl border border-slate-700/60">
-                <span className="text-[11px] text-slate-400 block font-semibold">Dosis Diaria Calculada</span>
-                <span style={{ color: evalMetrics.dosisDiariaPercent > 100 ? '#ef4444' : '#10b981' }} className="text-lg font-black">
+              <div className="bg-[var(--color-background)] p-3 rounded-md border border-[var(--color-border)]">
+                <span className="text-[11px] text-[var(--color-text-muted)] block font-semibold">Dosis Diaria Calculada</span>
+                <span
+                  style={{ color: evalMetrics.dosisDiariaPercent > 100 ? '#DC2626' : '#16A34A' }}
+                  className="font-mono text-lg font-bold"
+                >
                   {evalMetrics.dosisDiariaPercent}%
                 </span>
               </div>
-              <div className="bg-slate-800/80 p-2.5 rounded-xl border border-slate-700/60">
-                <span className="text-[11px] text-slate-400 block font-semibold">Tiempo Máx. Permitido</span>
-                <span className="text-lg font-black text-amber-400">{evalMetrics.tiempoPermitidoHoras} hs</span>
+              <div className="bg-[var(--color-background)] p-3 rounded-md border border-[var(--color-border)]">
+                <span className="text-[11px] text-[var(--color-text-muted)] block font-semibold">Tiempo Máx. Permitido</span>
+                <span className="font-mono text-lg font-bold text-[#D97706]">{evalMetrics.tiempoPermitidoHoras} hs</span>
               </div>
-              <div className="bg-slate-800/80 p-2.5 rounded-xl border border-slate-700/60">
-                <span className="text-[11px] text-slate-400 block font-semibold">Límite Legal (8h)</span>
-                <span className="text-lg font-black text-slate-300">85 dB(A)</span>
+              <div className="bg-[var(--color-background)] p-3 rounded-md border border-[var(--color-border)]">
+                <span className="text-[11px] text-[var(--color-text-muted)] block font-semibold">Límite Legal (8h)</span>
+                <span className="font-mono text-lg font-bold text-[var(--color-text)]">85 dB(A)</span>
               </div>
             </div>
           </div>
@@ -711,18 +727,20 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
             </div>
           </div>
 
-          <div className="mt-4 p-4 rounded-xl bg-slate-900/40 border border-slate-700 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+          <div className="mt-4 p-4 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
             <div>
-              <span className="text-xs text-slate-400 font-bold block">Nivel Sonoro Estimado al Oído del Trabajador:</span>
-              <span className="text-xl font-black text-emerald-400">
-                {measurement.hearingProtection?.nivelEfectivoAtenuado || 70} dB(A)
-              </span>
-              <span className="text-xs text-slate-400 ml-2 font-medium">(Fórmula desclasificada: LAeq - (NRR - 7) × 0.70)</span>
+              <span className="text-xs text-[var(--color-text-muted)] font-semibold block">Nivel Sonoro Estimado al Oído del Trabajador:</span>
+              <div className="flex items-baseline gap-2 flex-wrap mt-0.5">
+                <span className={`font-mono text-xl font-bold ${measurement.hearingProtection?.atenuacionAdecuada ? 'text-[#16A34A]' : 'text-[#DC2626]'}`}>
+                  {measurement.hearingProtection?.nivelEfectivoAtenuado ?? 70} dB(A)
+                </span>
+                <span className="text-xs text-[var(--color-text-muted)] font-mono">(LAeq - (NRR - 7) × 0.70)</span>
+              </div>
             </div>
-            <div className={`px-3 py-1 rounded-full text-xs font-black ${
+            <div className={`px-3 py-1 rounded-md font-mono text-xs font-bold border ${
               measurement.hearingProtection?.atenuacionAdecuada
-                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                : 'bg-red-500/20 text-red-400 border border-red-500/30'
+                ? 'bg-[#16A34A]/10 text-[#16A34A] border-[#16A34A]/30'
+                : 'bg-[#DC2626]/10 text-[#DC2626] border-[#DC2626]/30'
             }`}>
               {measurement.hearingProtection?.atenuacionAdecuada ? 'ATENUACIÓN ADECUADA (≤ 80 dBA)' : 'ATENUACIÓN INSUFICIENTE'}
             </div>
@@ -742,11 +760,11 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
           </div>
 
           {evalMetrics.recomendacionesAutomaticas.length > 0 && (
-            <div className="mt-4 p-4 rounded-xl bg-slate-900/50 border border-slate-700/60">
-              <span className="text-xs font-extrabold text-amber-400 uppercase tracking-wider block mb-2">
+            <div className="mt-4 p-4 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)] border-l-4 border-l-[#F59E0B]">
+              <span className="text-xs font-bold text-[#D97706] uppercase tracking-wider block mb-2">
                 Medidas Preventivas Exigidas por Resolución S.R.T. N° 85/12:
               </span>
-              <ul className="list-disc pl-5 space-y-1 text-xs text-slate-300 font-medium">
+              <ul className="list-disc pl-5 space-y-1 text-xs text-[var(--color-text)] font-medium">
                 {evalMetrics.recomendacionesAutomaticas.map((rec, i) => (
                   <li key={i}>{rec}</li>
                 ))}
@@ -768,26 +786,21 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
 
         {/* SECCIÓN 6: FIRMAS Y VALIDACIÓN */}
         <ModuleFormSection title="6. Firmas y Validación Oficial" icon={<CheckCircle2 />}>
-          <div className="p-4 bg-slate-900 dark:bg-slate-950 rounded-2xl border border-slate-700 shadow-lg space-y-3 mb-6 no-print">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center font-black text-sm shadow-inner">
-                ✍️
-              </div>
-              <div>
-                <span className="text-amber-400 text-xs font-black uppercase tracking-wider block">
-                  Visibilidad de Firmas en el Protocolo Oficial
-                </span>
-                <span className="text-slate-400 text-[11px] font-medium block">
-                  Selecciona las firmas reglamentarias a incluir en el Anexo I
-                </span>
-              </div>
+          <div className="p-4 bg-[var(--color-background)] rounded-lg border border-[var(--color-border)] space-y-3 mb-6 no-print">
+            <div>
+              <span className="text-[var(--color-text)] text-xs font-bold uppercase tracking-wider block">
+                Visibilidad de Firmas en el Protocolo Oficial
+              </span>
+              <span className="text-[var(--color-text-muted)] text-[11px] block mt-0.5">
+                Seleccioná las firmas reglamentarias a incluir en el Anexo I
+              </span>
             </div>
 
-            <div className="flex gap-2.5 flex-wrap pt-1">
+            <div className="flex gap-2 flex-wrap pt-1">
               {[
-                { id: 'operator', label: 'Trabajador Evaluado', color: '#2563eb', icon: '👤' },
-                { id: 'professional', label: 'Profesional', color: '#9333ea', icon: '🛡️' },
-                { id: 'supervisor', label: 'Responsable de la Empresa', color: '#059669', icon: '📋' }
+                { id: 'operator', label: 'Trabajador Evaluado' },
+                { id: 'professional', label: 'Profesional H&S' },
+                { id: 'supervisor', label: 'Responsable de la Empresa' }
               ].map((sig) => {
                 const isChecked = !!showSignatures[sig.id as keyof typeof showSignatures];
                 return (
@@ -795,13 +808,12 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
                     type="button"
                     key={sig.id}
                     onClick={() => setShowSignatures((s: any) => ({ ...s, [sig.id]: !isChecked }))}
-                    style={{
-                      backgroundColor: isChecked ? sig.color : '#1e293b',
-                      color: '#ffffff',
-                      border: isChecked ? 'none' : '1px solid #334155'
-                    }}
-                    className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-black cursor-pointer transition-all">
-                    <CheckCircle2 size={13} className={isChecked ? 'text-white' : 'text-slate-600'} />
+                    className={`flex items-center gap-2 px-3.5 py-2 rounded-md text-xs font-bold cursor-pointer border transition-colors ${
+                      isChecked
+                        ? 'bg-[#16A34A]/10 text-[#16A34A] border-[#16A34A]/40'
+                        : 'bg-[var(--color-surface)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:text-[var(--color-text)]'
+                    }`}>
+                    <CheckCircle2 size={14} className={isChecked ? 'text-[#16A34A]' : 'text-[var(--color-text-muted)] opacity-50'} />
                     <span>{sig.label}</span>
                   </button>
                 );
@@ -809,9 +821,9 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
             </div>
           </div>
 
-          <div className="no-print grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="no-print grid grid-cols-1 md:grid-cols-3 gap-4">
             {showSignatures.operator && (
-              <div className="p-5 bg-slate-900/30 border border-slate-700/60 rounded-2xl">
+              <div className="p-4 bg-[var(--color-background)] border border-[var(--color-border)] rounded-lg">
                 <SignatureCanvas
                   onSave={(sig) => setMeasurement((prev: any) => ({ ...prev, operatorSignature: sig || '' }))}
                   initialImage={measurement.operatorSignature}
@@ -821,7 +833,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
             )}
 
             {showSignatures.professional && (
-              <div className="p-5 bg-slate-900/30 border border-slate-700/60 rounded-2xl">
+              <div className="p-4 bg-[var(--color-background)] border border-[var(--color-border)] rounded-lg">
                 <SignatureCanvas
                   onSave={(sig) => setMeasurement((prev: any) => ({ ...prev, professionalSignature: sig || '' }))}
                   initialImage={measurement.professionalSignature || professional.signature}
@@ -831,7 +843,7 @@ export default function NoiseAssessmentForm(): React.ReactElement | null {
             )}
 
             {showSignatures.supervisor && (
-              <div className="p-5 bg-slate-900/30 border border-slate-700/60 rounded-2xl">
+              <div className="p-4 bg-[var(--color-background)] border border-[var(--color-border)] rounded-lg">
                 <SignatureCanvas
                   onSave={(sig) => setMeasurement((prev: any) => ({ ...prev, supervisorSignature: sig || '', signature: sig || '' }))}
                   initialImage={measurement.supervisorSignature || measurement.signature}

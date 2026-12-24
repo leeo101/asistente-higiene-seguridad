@@ -1,24 +1,26 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Stethoscope, Plus, Search, FileText, Eye, Edit3, Trash2, CheckCircle2,
-  Users, BarChart3, Share2, Download, Copy, Building2,
-  Printer, X, ShieldAlert, ShieldCheck, ClipboardList
+  Stethoscope, Plus, Search, FileText, Eye, Edit3, Trash2,
+  Users, BarChart3, Download, Copy,
+  Printer, X, ShieldAlert, ClipboardList
 } from 'lucide-react';
 import ShareModal from '../components/ShareModal';
 import RARPdf from '../components/RARPdf';
 import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
+import TableActions from '../components/TableActions';
 import ConfirmModal from '../components/ConfirmModal';
 import AnimatedPage from '../components/AnimatedPage';
 import { downloadCSV } from '../services/exportCsv';
 import { printElementAsDocument } from '../utils/pdfHelper';
 import toast from 'react-hot-toast';
 import type { RARSurvey } from '../types/rar';
-import { calculateRARStats, getAgentByCode } from '../utils/rarCatalog';
+import { calculateRARStats } from '../utils/rarCatalog';
 import { exportRARToOfficialExcel } from '../services/artExcelExporter';
 import { useCompany } from '../contexts/CompanyContext';
 import { useSync } from '../contexts/SyncContext';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { getLocalTodayIso } from '../utils/dateHelper';
 import { safeGetLocalStorage, safeJsonParse } from '../utils/storageHelper';
 import {
@@ -106,6 +108,7 @@ const INITIAL_RAR_SAMPLE: RARSurvey = {
 };
 
 export default function RARManager(): React.ReactElement | null {
+  useDocumentTitle('Nómina de Expuestos (RAR) — Res. SRT 37/10');
   const navigate = useNavigate();
   const { activeCompany } = useCompany();
   const { syncCollection, syncPulse } = useSync();
@@ -115,6 +118,10 @@ export default function RARManager(): React.ReactElement | null {
   const [selectedSurvey, setSelectedSurvey] = useState<RARSurvey | null>(null);
   const [directPrintSurvey, setDirectPrintSurvey] = useState<RARSurvey | null>(null);
   const [shareItem, setShareItem] = useState<any>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<{ isOpen: boolean; id: string | null }>({
+    isOpen: false,
+    id: null
+  });
 
   const handleDirectPrint = (s: RARSurvey) => {
     setDirectPrintSurvey(s);
@@ -128,10 +135,6 @@ export default function RARManager(): React.ReactElement | null {
       });
     }, 140);
   };
-  const [deleteConfirm, setDeleteConfirm] = useState<{ isOpen: boolean; id: string | null }>({
-    isOpen: false,
-    id: null
-  });
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -197,7 +200,6 @@ export default function RARManager(): React.ReactElement | null {
     [surveys, activeCompany]
   );
 
-  // Exportar en formato de subida masiva a portales de ART
   const handleExportCSV = () => {
     if (companySurveys.length === 0) {
       toast.error('No hay nóminas para exportar');
@@ -238,7 +240,7 @@ export default function RARManager(): React.ReactElement | null {
     const tId = toast.loading('Generando planilla oficial Excel RAR (Res. 37/10)...');
     try {
       await exportRARToOfficialExcel(target);
-      toast.success('Planilla oficial Excel (.xlsx) descargada ✨', { id: tId });
+      toast.success('Planilla oficial Excel (.xlsx) descargada', { id: tId });
     } catch (err: any) {
       console.error(err);
       toast.error('Error al generar el archivo Excel', { id: tId });
@@ -281,501 +283,275 @@ export default function RARManager(): React.ReactElement | null {
 
   return (
     <AnimatedPage>
-      <div className="container pb-[6rem] min-h-[100vh] flex flex-col pt-4">
-        {/* Encabezado Principal */}
-        <PremiumHeader
+      <div className="container max-w-7xl mx-auto px-4 sm:px-6 pb-20 min-h-screen flex flex-col">
+        <ModuleHeader
           title="Nómina de Expuestos (RAR)"
-          subtitle="Relevamiento de Agentes de Riesgo · Res. S.R.T. N° 37/10 y Dec. 658/96"
-          icon={<Stethoscope size={36} color="#ffffff" />}
-          logoSrc="/logos/nomina-rar.png"
-          gradient="linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%)"
+          subtitle="Relevamiento de Agentes de Riesgo · Res. S.R.T. N° 37/10, Res. 81/19 y Dec. 658/96"
+          breadcrumbs={[
+            { label: 'Inicio', to: '/' },
+            { label: 'Nómina RAR' },
+          ]}
           onBack={() => navigate('/')}
-        />
-
-        {/* 4 Tarjetas KPI interactivas estilo Aptitudes Médicas */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
-          <div
-            onClick={() => setFilterStatus('all')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              filterStatus === 'all'
-                ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-blue-400'
-            }`}
-          >
-            <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Nóminas Creadas</span>
-              <FileText size={20} />
-            </div>
-            <div className="text-2xl font-black text-slate-900 dark:text-white">{totalStats.totalNominas}</div>
-            <span className="text-[11px] text-slate-500">Relevamientos cargados</span>
-          </div>
-
-          <div
-            className="p-4 rounded-2xl border bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80"
-          >
-            <div className="flex items-center justify-between text-indigo-600 dark:text-indigo-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Total Empleados</span>
-              <Users size={20} />
-            </div>
-            <div className="text-2xl font-black text-indigo-600 dark:text-indigo-400">{totalStats.totalTrabajadores}</div>
-            <span className="text-[11px] text-slate-500">Personal en nóminas</span>
-          </div>
-
-          <div
-            onClick={() => setFilterStatus('con_expuestos')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              filterStatus === 'con_expuestos'
-                ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-amber-400'
-            }`}
-          >
-            <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Expuestos a Riesgos</span>
-              <ShieldAlert size={20} />
-            </div>
-            <div className="text-2xl font-black text-amber-600 dark:text-amber-400">{totalStats.totalExpuestos}</div>
-            <span className="text-[11px] text-slate-500">Agentes declarados</span>
-          </div>
-
-          <div
-            className="p-4 rounded-2xl border bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80"
-          >
-            <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Tasa de Exposición</span>
-              <BarChart3 size={20} />
-            </div>
-            <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{totalStats.porcentajeExpuestos}%</div>
-            <span className="text-[11px] text-slate-500">Proporción general</span>
-          </div>
-        </div>
-
-        {/* Toolbar de Búsqueda y Botones estilo Aptitudes Médicas */}
-        <div className="mt-8 space-y-4">
-          <div className="flex flex-row items-center justify-between gap-3">
-            <div className="relative flex-1 max-w-xs h-[38px]">
-              <Search
-                size={16}
-                className="text-slate-400 pointer-events-none z-10"
-                style={{
-                  position: 'absolute',
-                  left: '0.75rem',
-                  top: 0,
-                  bottom: 0,
-                  marginTop: 'auto',
-                  marginBottom: 'auto',
-                  display: 'block'
-                }}
-              />
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={e => setSearchTerm(e.target.value)}
-                placeholder="Buscar por Empresa, CUIT o DNI..."
-                style={{ paddingLeft: '2.25rem', paddingRight: '0.75rem', height: '38px', width: '100%', boxSizing: 'border-box', outline: 'none' }}
-                className="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-semibold text-slate-900 dark:text-white shadow-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all"
-              />
-            </div>
-
-            <div className="flex items-center gap-2">
-              {/* Botón Exportar CSV ART */}
+          action={
+            <div className="flex items-center gap-2 flex-wrap">
               <button
                 type="button"
                 onClick={handleExportCSV}
-                title="Exportar nómina de trabajadores en formato CSV para la ART"
-                style={{
-                  backgroundColor: '#0284c7',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '6px 14px',
-                  fontSize: '12px',
-                  fontWeight: '800',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  whiteSpace: 'nowrap',
-                  height: '34px',
-                  boxShadow: '0 2px 6px rgba(2, 132, 199, 0.3)',
-                  minHeight: 'unset'
-                }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-semibold bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] hover:border-[#F59E0B] transition-colors cursor-pointer"
               >
-                <Download size={14} />
-                <span>Exportar CSV</span>
+                <Download size={14} /> CSV ART
               </button>
-
-              {/* Botón Excel Oficial RAR */}
               <button
                 type="button"
                 onClick={() => handleExportOfficialExcel()}
-                title="Exportar archivo Excel reglamentario de la SRT (.xlsx)"
-                style={{
-                  backgroundColor: '#0d9488',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '6px 14px',
-                  fontSize: '12px',
-                  fontWeight: '800',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  whiteSpace: 'nowrap',
-                  height: '34px',
-                  boxShadow: '0 2px 6px rgba(13, 148, 136, 0.3)',
-                  minHeight: 'unset'
-                }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-semibold bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] hover:border-[#F59E0B] transition-colors cursor-pointer"
               >
-                <FileText size={14} />
-                <span>Excel Oficial</span>
+                <FileText size={14} /> Excel Oficial
               </button>
-
-              {/* Botón Nueva Nómina RAR */}
               <button
                 type="button"
                 onClick={() => navigate('/rar/new')}
-                style={{
-                  backgroundColor: '#059669',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '6px 14px',
-                  fontSize: '12px',
-                  fontWeight: '800',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  whiteSpace: 'nowrap',
-                  height: '34px',
-                  boxShadow: '0 2px 6px rgba(5, 150, 105, 0.3)',
-                  minHeight: 'unset'
-                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-bold bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none transition-colors cursor-pointer"
               >
-                <Plus size={14} />
-                <span>Nueva Nómina RAR</span>
+                <Plus size={15} /> Nueva Nómina RAR
               </button>
             </div>
-          </div>
+          }
+        />
 
-          {/* Filter Pills estilo Aptitudes Médicas */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
-            <button
-              onClick={() => setFilterStatus('all')}
-              style={{
-                backgroundColor: filterStatus === 'all' ? '#2563eb' : '#ffffff',
-                color: filterStatus === 'all' ? '#ffffff' : '#334155',
-                border: filterStatus === 'all' ? '1px solid #2563eb' : '1px solid #cbd5e1',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontWeight: '800',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              Todas ({surveys.length})
-            </button>
-            <button
-              onClick={() => setFilterStatus('con_expuestos')}
-              style={{
-                backgroundColor: filterStatus === 'con_expuestos' ? '#d97706' : '#ffffff',
-                color: filterStatus === 'con_expuestos' ? '#ffffff' : '#334155',
-                border: filterStatus === 'con_expuestos' ? '1px solid #d97706' : '1px solid #cbd5e1',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontWeight: '800',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              Con Expuestos
-            </button>
-            <button
-              onClick={() => setFilterStatus('sin_expuestos')}
-              style={{
-                backgroundColor: filterStatus === 'sin_expuestos' ? '#059669' : '#ffffff',
-                color: filterStatus === 'sin_expuestos' ? '#ffffff' : '#334155',
-                border: filterStatus === 'sin_expuestos' ? '1px solid #059669' : '1px solid #cbd5e1',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontWeight: '800',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              Sin Expuestos
-            </button>
-          </div>
-
-          {/* Listado de Nóminas */}
-          {filteredSurveys.length === 0 ? (
-            <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-8 text-center shadow-sm">
-              <EmptyStateIllustrated
-                title="No se encontraron nóminas RAR"
-                description="Comience creando una nueva declaración de trabajadores expuestos para la ART."
-                actionLabel="Nueva Nómina RAR"
-                onAction={() => navigate('/rar/new')}
-              />
+        {/* KPIs */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+          <button
+            type="button"
+            onClick={() => setFilterStatus('all')}
+            className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
+              filterStatus === 'all'
+                ? 'border-[#F59E0B] ring-1 ring-[#F59E0B]/30'
+                : 'border-[var(--color-border)] hover:border-[#F59E0B]/50'
+            }`}
+          >
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Nóminas Creadas</span>
+              <FileText size={16} className="text-[#F59E0B]" />
             </div>
-          ) : (
-            <div className="space-y-4">
-              {filteredSurveys.map(s => {
-                const stats = calculateRARStats(s.trabajadores || []);
-                const validity = evaluateRarValidity(s.fechaVigenciaHasta);
-                const critical = hasRarCriticalFindings(s);
+            <div className="text-2xl font-bold font-mono text-[var(--color-text)]">{totalStats.totalNominas}</div>
+            <span className="text-[11px] text-[var(--color-text-muted)]">Relevamientos cargados</span>
+          </button>
 
-                return (
-                  <div
-                    key={s.id}
-                    className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-5 shadow-sm hover:border-emerald-500 transition-all flex flex-col lg:flex-row lg:items-center justify-between gap-4"
-                  >
-                    <div className="space-y-1.5 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-base font-extrabold text-slate-900 dark:text-white m-0">
-                          {s.razonSocial || 'Sin Razón Social'}
-                        </h3>
-                        <span className="text-xs font-mono font-bold text-slate-600 bg-slate-100 dark:bg-slate-700 px-2.5 py-0.5 rounded-md">
-                          CUIT: {s.cuit}
-                        </span>
-                        <span className="px-2.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase">
-                          ART: {s.artNombre}
-                        </span>
-                        <span className="px-2.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-[10px] font-mono">
-                          Póliza: {s.nroPoliza || 'S/N'}
-                        </span>
-                        {validity.status === 'expired' && (
-                          <span className="px-2.5 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-black uppercase">
-                            ⏰ RAR {validity.label}
-                          </span>
-                        )}
-                        {validity.status === 'expiring' && (
-                          <span className="px-2.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-black uppercase">
-                            ⏰ RAR {validity.label}
-                          </span>
-                        )}
-                        {stats.trabajadoresConCancerigenos > 0 && (
-                          <span className="px-2.5 py-0.5 rounded-md bg-rose-100 text-rose-800 text-[10px] font-black uppercase">
-                            ☣️ {stats.trabajadoresConCancerigenos} c/ Cancerígenos (Res. 81/19)
-                          </span>
-                        )}
-                      </div>
+          <div className="p-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)]">
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Total Empleados</span>
+              <Users size={16} className="text-[var(--color-text-muted)]" />
+            </div>
+            <div className="text-2xl font-bold font-mono text-[var(--color-text)]">{totalStats.totalTrabajadores}</div>
+            <span className="text-[11px] text-[var(--color-text-muted)]">Personal en nóminas</span>
+          </div>
 
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300 pt-1">
-                        <span>📍 {s.direccion}</span>
-                        <span>👥 <strong>{stats.totalTrabajadores}</strong> trabajadores relevados</span>
-                        <span>📅 Relevado: {formatRarLocalDate(s.fechaRelevamiento)}</span>
-                        {s.fechaVigenciaHasta && <span>📆 Vigencia: {formatRarLocalDate(s.fechaVigenciaHasta)}</span>}
-                      </div>
-                    </div>
+          <button
+            type="button"
+            onClick={() => setFilterStatus('con_expuestos')}
+            className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
+              filterStatus === 'con_expuestos'
+                ? 'border-[#D97706] ring-1 ring-[#D97706]/30'
+                : 'border-[var(--color-border)] hover:border-[#D97706]/50'
+            }`}
+          >
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Expuestos a Riesgos</span>
+              <ShieldAlert size={16} className="text-[#D97706]" />
+            </div>
+            <div className="text-2xl font-bold font-mono text-[#D97706]">{totalStats.totalExpuestos}</div>
+            <span className="text-[11px] text-[var(--color-text-muted)]">Agentes declarados</span>
+          </button>
 
-                    {/* Métricas rápidas */}
-                    <div className="flex items-center gap-5 py-2 lg:py-0 border-y lg:border-y-0 lg:border-x border-slate-100 dark:border-slate-700/60 px-0 lg:px-5">
-                      <div className="text-center">
-                        <span className="text-[10px] uppercase font-bold text-slate-400 block">Expuestos</span>
-                        <span className="text-base font-black text-amber-600">
-                          {stats.trabajadoresExpuestos} ({stats.porcentajeExpuestos}%)
-                        </span>
-                      </div>
-                      <div className="text-center">
-                        <span className="text-[10px] uppercase font-bold text-slate-400 block">Sin Riesgo</span>
-                        <span className="text-base font-black text-slate-800 dark:text-white">
-                          {stats.trabajadoresNoExpuestos}
-                        </span>
-                      </div>
-                    </div>
+          <div className="p-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)]">
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Tasa de Exposición</span>
+              <BarChart3 size={16} className="text-[#16A34A]" />
+            </div>
+            <div className="text-2xl font-bold font-mono text-[#16A34A]">{totalStats.porcentajeExpuestos}%</div>
+            <span className="text-[11px] text-[var(--color-text-muted)]">Proporción general</span>
+          </div>
+        </div>
 
-                    {/* Acciones con Botones Sólidos estilo Aptitudes Médicas */}
-                    <div className="flex items-center gap-2 self-end lg:self-center flex-wrap">
-                      {critical.shouldTriggerCapa && (
-                        <button
-                          type="button"
-                          onClick={() => handleCreateCapa(s)}
-                          title="Generar Acción Correctiva (CAPA) por cancerígenos Res. 81/19 o falta de EPP"
-                          style={{
-                            backgroundColor: '#b91c1c',
-                            color: '#ffffff',
-                            border: 'none',
-                            padding: '5px 12px',
-                            fontSize: '11px',
-                            fontWeight: '800',
-                            borderRadius: '6px',
-                            cursor: 'pointer',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            minHeight: 'unset',
-                            boxShadow: '0 2px 4px rgba(185, 28, 28, 0.25)'
-                          }}
-                        >
-                          <ClipboardList size={12} /> CAPA
-                        </button>
+        {/* Search & Filter Pills */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div className="relative flex-1 max-w-sm">
+            <Search size={15} className="text-[var(--color-text-muted)] pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+              placeholder="Buscar por Empresa, CUIT, ART o CUIL..."
+              className="w-full h-9 pl-9 pr-3 rounded-md text-xs font-medium bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] focus:outline-none focus:border-[#F59E0B] transition-colors"
+            />
+          </div>
+
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 text-xs">
+            {[
+              { id: 'all', label: `Todas (${companySurveys.length})` },
+              { id: 'con_expuestos', label: 'Con Expuestos' },
+              { id: 'sin_expuestos', label: 'Sin Expuestos' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setFilterStatus(tab.id as any)}
+                className={`px-3 py-1.5 rounded-md font-semibold cursor-pointer border transition-colors whitespace-nowrap ${
+                  filterStatus === tab.id
+                    ? 'bg-[#F59E0B] text-[#0B0D10] border-[#F59E0B]'
+                    : 'bg-[var(--color-surface)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:text-[var(--color-text)]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Listado de Nóminas */}
+        {filteredSurveys.length === 0 ? (
+          <div className="bg-[var(--color-surface)] rounded-lg border border-[var(--color-border)] p-8 text-center">
+            <EmptyStateIllustrated
+              title="No se encontraron nóminas RAR"
+              description="Comience creando una nueva declaración de trabajadores expuestos para la ART."
+              actionLabel="Nueva Nómina RAR"
+              onAction={() => navigate('/rar/new')}
+              icon={<Stethoscope />}
+            />
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {filteredSurveys.map(s => {
+              const stats = calculateRARStats(s.trabajadores || []);
+              const validity = evaluateRarValidity(s.fechaVigenciaHasta);
+              const critical = hasRarCriticalFindings(s);
+
+              const borderAccent =
+                validity.status === 'expired' || stats.trabajadoresConCancerigenos > 0
+                  ? '#DC2626'
+                  : validity.status === 'expiring'
+                  ? '#D97706'
+                  : '#F59E0B';
+
+              return (
+                <div
+                  key={s.id}
+                  className="bg-[var(--color-surface)] rounded-lg border border-[var(--color-border)] p-4 hover:border-[var(--color-text-muted)]/40 transition-colors flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                  style={{ borderLeft: `3px solid ${borderAccent}` }}
+                >
+                  <div className="space-y-1.5 flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-sm sm:text-base font-bold text-[var(--color-text)] m-0">
+                        {s.razonSocial || 'Sin Razón Social'}
+                      </h3>
+                      <span className="text-[11px] font-mono font-semibold text-[var(--color-text-muted)] bg-[var(--color-background)] border border-[var(--color-border)] px-2 py-0.5 rounded">
+                        CUIT: {s.cuit}
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-[#16A34A]/10 text-[#16A34A] border border-[#16A34A]/30 text-[10px] font-bold uppercase">
+                        ART: {s.artNombre}
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text-muted)] text-[10px] font-mono">
+                        Póliza: {s.nroPoliza || 'S/N'}
+                      </span>
+                      {validity.status === 'expired' && (
+                        <span className="px-2 py-0.5 rounded bg-[#DC2626] text-white text-[10px] font-bold uppercase">
+                          RAR {validity.label}
+                        </span>
                       )}
-                      {/* Botón Ver PDF */}
-                      <button
-                        type="button"
-                        onClick={() => setSelectedSurvey(s)}
-                        title="Ver Planilla Oficial PDF"
-                        style={{
-                          backgroundColor: '#059669',
-                          color: '#ffffff',
-                          border: 'none',
-                          padding: '5px 12px',
-                          fontSize: '11px',
-                          fontWeight: '800',
-                          borderRadius: '6px',
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          minHeight: 'unset',
-                          boxShadow: '0 2px 4px rgba(5, 150, 105, 0.2)'
-                        }}
-                      >
-                        <Eye size={12} /> Ver PDF
-                      </button>
+                      {validity.status === 'expiring' && (
+                        <span className="px-2 py-0.5 rounded bg-[#D97706]/15 text-[#D97706] border border-[#D97706]/30 text-[10px] font-bold uppercase">
+                          RAR {validity.label}
+                        </span>
+                      )}
+                      {stats.trabajadoresConCancerigenos > 0 && (
+                        <span className="px-2 py-0.5 rounded bg-[#DC2626]/10 text-[#DC2626] border border-[#DC2626]/30 text-[10px] font-bold uppercase">
+                          ☣️ {stats.trabajadoresConCancerigenos} Cancerígenos (Res. 81/19)
+                        </span>
+                      )}
+                    </div>
 
-                      {/* Botón Imprimir PDF Vertical A4 */}
-                      <button
-                        type="button"
-                        onClick={() => handleDirectPrint(s)}
-                        title="Imprimir / Guardar Nómina RAR en PDF (A4 Vertical)"
-                        style={{
-                          backgroundColor: '#0284c7',
-                          color: '#ffffff',
-                          border: 'none',
-                          padding: '5px 12px',
-                          fontSize: '11px',
-                          fontWeight: '800',
-                          borderRadius: '6px',
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          minHeight: 'unset',
-                          boxShadow: '0 2px 4px rgba(2, 132, 199, 0.2)'
-                        }}
-                      >
-                        <Printer size={12} /> Imprimir PDF
-                      </button>
-
-                      {/* Botón Excel Oficial */}
-                      <button
-                        type="button"
-                        onClick={() => handleExportOfficialExcel(s)}
-                        title="Descargar Planilla Oficial Excel RAR (.xlsx)"
-                        style={{
-                          backgroundColor: '#0d9488',
-                          color: '#ffffff',
-                          border: 'none',
-                          padding: '5px 12px',
-                          fontSize: '11px',
-                          fontWeight: '800',
-                          borderRadius: '6px',
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          minHeight: 'unset',
-                          boxShadow: '0 2px 4px rgba(13, 148, 136, 0.2)'
-                        }}
-                      >
-                        <Download size={12} /> Excel
-                      </button>
-
-                      {/* Botón Editar */}
-                      <button
-                        type="button"
-                        onClick={() => navigate('/rar/new', { state: { editData: s } })}
-                        title="Editar Nómina"
-                        style={{
-                          backgroundColor: '#d97706',
-                          color: '#ffffff',
-                          border: 'none',
-                          padding: '5px 12px',
-                          fontSize: '11px',
-                          fontWeight: '800',
-                          borderRadius: '6px',
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          minHeight: 'unset',
-                          boxShadow: '0 2px 4px rgba(217, 119, 6, 0.2)'
-                        }}
-                      >
-                        <Edit3 size={12} /> Editar
-                      </button>
-
-                      {/* Botón Duplicar */}
-                      <button
-                        type="button"
-                        onClick={() => handleDuplicate(s)}
-                        title="Duplicar como Borrador"
-                        style={{
-                          backgroundColor: '#4f46e5',
-                          color: '#ffffff',
-                          border: 'none',
-                          padding: '5px 12px',
-                          fontSize: '11px',
-                          fontWeight: '800',
-                          borderRadius: '6px',
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          minHeight: 'unset',
-                          boxShadow: '0 2px 4px rgba(79, 70, 229, 0.2)'
-                        }}
-                      >
-                        <Copy size={12} /> Duplicar
-                      </button>
-
-                      {/* Botón Eliminar */}
-                      <button
-                        type="button"
-                        onClick={() => setDeleteConfirm({ isOpen: true, id: s.id })}
-                        title="Eliminar"
-                        style={{
-                          backgroundColor: '#dc2626',
-                          color: '#ffffff',
-                          border: 'none',
-                          padding: '5px 12px',
-                          fontSize: '11px',
-                          fontWeight: '800',
-                          borderRadius: '6px',
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          minHeight: 'unset',
-                          boxShadow: '0 2px 4px rgba(220, 38, 38, 0.2)'
-                        }}
-                      >
-                        <Trash2 size={12} /> Eliminar
-                      </button>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--color-text-muted)]">
+                      <span>{s.direccion || 'Sin dirección'}</span>
+                      <span className="font-mono"><strong className="text-[var(--color-text)]">{stats.totalTrabajadores}</strong> trabajadores</span>
+                      <span className="font-mono">Relevado: {formatRarLocalDate(s.fechaRelevamiento)}</span>
+                      {s.fechaVigenciaHasta && <span className="font-mono">Vigencia: {formatRarLocalDate(s.fechaVigenciaHasta)}</span>}
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+
+                  {/* Métricas rápidas */}
+                  <div className="flex items-center gap-5 py-2 lg:py-0 border-y lg:border-y-0 lg:border-x border-[var(--color-border)] px-0 lg:px-5 shrink-0">
+                    <div className="text-center">
+                      <span className="text-[10px] uppercase font-bold text-[var(--color-text-muted)] block">Expuestos</span>
+                      <span className="text-sm font-bold font-mono text-[#D97706]">
+                        {stats.trabajadoresExpuestos} ({stats.porcentajeExpuestos}%)
+                      </span>
+                    </div>
+                    <div className="text-center">
+                      <span className="text-[10px] uppercase font-bold text-[var(--color-text-muted)] block">Sin Riesgo</span>
+                      <span className="text-sm font-bold font-mono text-[var(--color-text)]">
+                        {stats.trabajadoresNoExpuestos}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Acciones */}
+                  <div className="flex items-center gap-2 self-end lg:self-center shrink-0">
+                    {critical.shouldTriggerCapa && (
+                      <button
+                        type="button"
+                        onClick={() => handleCreateCapa(s)}
+                        title="Generar Acción Correctiva (CAPA) por cancerígenos Res. 81/19 o falta de EPP"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-bold bg-[#DC2626]/10 hover:bg-[#DC2626]/20 text-[#DC2626] border border-[#DC2626]/30 cursor-pointer transition-colors"
+                      >
+                        <ClipboardList size={13} /> CAPA
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setSelectedSurvey(s)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] hover:border-[#F59E0B] transition-colors cursor-pointer"
+                    >
+                      <Eye size={14} /> Ver PDF
+                    </button>
+
+                    <TableActions
+                      actions={[
+                        { id: 'print', label: 'Imprimir PDF A4', icon: <Printer size={14} />, onClick: () => handleDirectPrint(s) },
+                        { id: 'excel', label: 'Descargar Excel Oficial', icon: <Download size={14} />, onClick: () => handleExportOfficialExcel(s) },
+                        { id: 'edit', label: 'Editar nómina', icon: <Edit3 size={14} />, onClick: () => navigate('/rar/new', { state: { editData: s } }) },
+                        { id: 'duplicate', label: 'Duplicar como borrador', icon: <Copy size={14} />, onClick: () => handleDuplicate(s) },
+                        { id: 'delete', label: 'Eliminar nómina', icon: <Trash2 size={14} />, onClick: () => setDeleteConfirm({ isOpen: true, id: s.id }), danger: true },
+                      ]}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
 
         {/* Modal Vista Previa PDF */}
         {selectedSurvey && (
-          <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4 overflow-y-auto backdrop-blur-sm">
-            <div className="bg-slate-100 dark:bg-slate-900 rounded-3xl w-full max-w-5xl max-h-[92vh] flex flex-col shadow-2xl border border-slate-300 dark:border-slate-700">
-              <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-800 rounded-t-3xl">
+          <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 overflow-y-auto backdrop-blur-sm">
+            <div className="bg-[var(--color-surface)] rounded-lg w-full max-w-5xl max-h-[92vh] flex flex-col shadow-2xl border border-[var(--color-border)] overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-[#232830] flex items-center justify-between bg-[#0B0D10]">
                 <div>
-                  <h3 className="font-extrabold text-slate-900 dark:text-white text-base m-0">
+                  <h3 className="font-bold text-white text-sm sm:text-base m-0">
                     Nómina Oficial RAR · Res. S.R.T. N° 37/10
                   </h3>
-                  <p className="text-xs text-slate-500 m-0 mt-0.5">
+                  <p className="text-xs font-mono text-slate-400 m-0 mt-0.5">
                     {selectedSurvey.razonSocial} · ART: {selectedSurvey.artNombre}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleExportOfficialExcel(selectedSurvey)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-[#161B22] hover:bg-[#1E242E] text-slate-200 border border-[#2A313D] cursor-pointer transition-colors"
+                  >
+                    <Download size={14} /> Excel
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
@@ -787,35 +563,23 @@ export default function RARManager(): React.ReactElement | null {
                         toast.error('No se pudo abrir la ventana de impresión PDF');
                       });
                     }}
-                    style={{
-                      backgroundColor: '#0284c7',
-                      color: '#ffffff',
-                      border: 'none',
-                      padding: '7px 14px',
-                      fontSize: '12px',
-                      fontWeight: '800',
-                      borderRadius: '8px',
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      minHeight: 'unset'
-                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-bold bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none cursor-pointer transition-colors"
                   >
-                    <Printer size={15} /> Imprimir PDF
+                    <Printer size={14} /> Imprimir PDF
                   </button>
                   <button
                     type="button"
                     onClick={() => setSelectedSurvey(null)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                    aria-label="Cerrar vista previa"
+                    className="p-1.5 rounded-md text-slate-400 hover:text-white bg-transparent border-none cursor-pointer"
                   >
-                    <X size={20} />
+                    <X size={18} />
                   </button>
                 </div>
               </div>
 
-              <div className="flex-1 overflow-y-auto p-4 bg-slate-200/50 dark:bg-slate-950 flex justify-center rar-pdf-container">
-                <div className="bg-white text-slate-900 p-6 shadow-md rounded max-w-4xl w-full my-auto">
+              <div className="flex-1 overflow-y-auto p-4 bg-[#11151B] flex justify-center rar-pdf-container">
+                <div className="bg-white text-slate-900 p-4 shadow-xl rounded max-w-4xl w-full my-auto">
                   <RARPdf data={selectedSurvey} customId="rar-preview-print" />
                 </div>
               </div>
@@ -823,14 +587,12 @@ export default function RARManager(): React.ReactElement | null {
           </div>
         )}
 
-        {/* Contenedor offscreen para impresión directa en A4 vertical */}
         {directPrintSurvey && (
           <div className="ats-pdf-offscreen" aria-hidden="true">
             <RARPdf data={directPrintSurvey} customId="rar-direct-print" />
           </div>
         )}
 
-        {/* Modal de confirmación para eliminar */}
         <ConfirmModal
           isOpen={deleteConfirm.isOpen}
           title="Eliminar Nómina RAR"
@@ -842,7 +604,6 @@ export default function RARManager(): React.ReactElement | null {
           onClose={() => setDeleteConfirm({ isOpen: false, id: null })}
         />
 
-        {/* Modal Compartir */}
         {shareItem && (
           <ShareModal
             isOpen={!!shareItem}

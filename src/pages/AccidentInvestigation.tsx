@@ -2,7 +2,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import ConfirmModal from '../components/ConfirmModal';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, Plus, Download, Search, AlertTriangle, FileText, ChevronRight, X, User, Briefcase, Activity, Calendar, FileQuestion, Users, FileSignature, CheckCircle2, Shield, Save, Building2, TreeDeciduous, ShieldAlert, Zap, Box, Wind, Droplets, ArrowUpCircle, Truck, Pencil, Share2, Trash2, QrCode, Camera, MapPin, Sparkles, UserPlus, ListPlus, ChevronLeft, Printer, Mic, MicOff, XCircle, Eye } from 'lucide-react';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
+import TableActions, { TableActionItem } from '../components/TableActions';
 import AnimatedPage from '../components/AnimatedPage';
 import { usePaywall } from '../hooks/usePaywall';
 import ShareModal from '../components/ShareModal';
@@ -77,12 +78,7 @@ function AdjuntosSection({
   adjuntos,
   onAdd,
   onRemove,
-  accentColor = '#2563eb'
-
-
-
-
-
+  accentColor = '#F59E0B'
 }: {adjuntos: string[];onAdd: (base64: string) => void;onRemove: (index: number) => void;accentColor?: string;}) {
   const fileRef = React.useRef<HTMLInputElement>(null);
 
@@ -102,8 +98,8 @@ function AdjuntosSection({
   };
 
   return (
-    <div className="mt-[1.25rem]">
-      <p className="text-[0.875rem] font-[600] text-[#334155] mb-[0.5rem]">
+    <div className="mt-4">
+      <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-2">
         Registro Fotográfico / Evidencia
       </p>
       <input
@@ -113,60 +109,30 @@ function AdjuntosSection({
         multiple
         onChange={handleFiles} className="hidden" />
 
-      
-      <button type="button" onClick={() => fileRef.current?.click()}
-      style={{
-
-
-
-
-        background: accentColor + '14',
-        color: accentColor,
-        border: `1px solid ${accentColor}44`
-
-
-
-
-      }} className="inline-flex items-center gap-[0.5rem] p-[0.5rem_1rem] rounded-[0.75rem] cursor-pointer font-[600] text-[0.85rem]">
-        
-        <Camera size={16} /> Adjuntar Foto
+      <button
+        type="button"
+        onClick={() => fileRef.current?.click()}
+        style={{ boxShadow: 'none', margin: 0 }}
+        className="inline-flex items-center gap-2 px-3.5 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] hover:border-[#F59E0B] text-[var(--color-text)] cursor-pointer font-semibold text-xs transition-colors"
+      >
+        <Camera size={15} style={{ color: accentColor }} /> Adjuntar Foto
       </button>
       {adjuntos.length > 0 &&
-      <div className="flex flex-wrap gap-[0.75rem] mt-[0.75rem]">
+      <div className="flex flex-wrap gap-3 mt-3">
           {adjuntos.map((src, idx) =>
-        <div key={idx} className="relative w-[96px] h-[96px]">
+        <div key={idx} className="relative w-[92px] h-[92px]">
               <img
-            src={src}
-            alt={`adjunto-${idx}`} className="w-[96px] h-[96px] object-cover rounded-[0.75rem] border border-slate-200" />
-
-
-
-
-
-
-
-          
+                src={src}
+                alt={`adjunto-${idx}`}
+                className="w-[92px] h-[92px] object-cover rounded-md border border-[var(--color-border)]"
+              />
               <button
-            type="button"
-            onClick={() => onRemove(idx)}
-            style={{
-
-              top: -6,
-              right: -6
-
-
-
-
-
-
-
-
-
-
-
-            }} className="absolute w-[22px] h-[22px] rounded-full bg-[#ef4444] text-[#fff] border-none cursor-pointer flex items-center justify-center p-0">
-            
-                <X size={13} />
+                type="button"
+                onClick={() => onRemove(idx)}
+                style={{ top: -6, right: -6, boxShadow: 'none', margin: 0 }}
+                className="absolute w-[22px] h-[22px] rounded-full bg-[#DC2626] text-white border-none cursor-pointer flex items-center justify-center p-0"
+              >
+                <X size={12} />
               </button>
             </div>
         )}
@@ -438,49 +404,55 @@ export default function AccidentInvestigation(): React.ReactElement | null {
       )}
 
       {previewAccident && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in no-print">
-          <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-700/80 bg-slate-800/90 select-none">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-amber-500/20 text-amber-400 rounded-xl">
-                  <FileText size={20} />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/75 animate-fade-in no-print">
+          <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-[#0B0D10] border border-[#232830] rounded-lg shadow-2xl overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 border-b border-[#232830] bg-[#11151B] select-none">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="p-2 bg-[#1A2029] border border-[#232830] text-[#F59E0B] rounded-md shrink-0">
+                  <FileText size={18} />
                 </div>
-                <div>
-                  <h2 className="text-base sm:text-lg font-bold text-white leading-tight">
+                <div className="min-w-0">
+                  <h2 className="text-sm sm:text-base font-bold text-[#F3F4F6] leading-tight m-0 truncate">
                     Vista Previa de Impresión A4
                   </h2>
-                  <p className="text-xs text-slate-400">
-                    Investigación de Accidente • {previewAccident.victimaNombre || 'Siniestro'} (Res. SRT 475/06)
+                  <p className="font-mono text-[11px] text-[#9CA3AF] m-0 truncate">
+                    Investigación de Accidente · {previewAccident.victimaNombre || 'Siniestro'} (Res. SRT 475/06)
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => handleDirectPrintAccident(previewAccident)}
-                  className="flex items-center gap-2 px-4 py-2 text-xs font-bold text-slate-950 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 rounded-xl shadow-lg shadow-amber-500/20 transition-all cursor-pointer"
-                >
-                  <Printer size={16} /> Imprimir / PDF
-                </button>
-                <button
+                  type="button"
                   onClick={() => handleDownloadPreviewPdf(previewAccident)}
                   disabled={isDownloadingPdf}
-                  className="flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 rounded-xl shadow-lg shadow-emerald-600/20 transition-all cursor-pointer"
+                  style={{ boxShadow: 'none', margin: 0 }}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#F3F4F6] bg-[#1A2029] hover:bg-[#232830] border border-[#2D3440] disabled:opacity-60 rounded-md transition-colors cursor-pointer"
                 >
-                  <Download size={16} /> {isDownloadingPdf ? 'Generando...' : 'Descargar PDF'}
+                  <Download size={14} /> {isDownloadingPdf ? 'Generando...' : 'Descargar PDF'}
                 </button>
                 <button
+                  type="button"
+                  onClick={() => handleDirectPrintAccident(previewAccident)}
+                  style={{ boxShadow: 'none', margin: 0 }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#0B0D10] bg-[#F59E0B] hover:bg-[#D97706] border-none rounded-md transition-colors cursor-pointer"
+                >
+                  <Printer size={14} /> Imprimir / PDF
+                </button>
+                <button
+                  type="button"
                   onClick={() => setPreviewAccident(null)}
-                  className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer"
+                  style={{ boxShadow: 'none', margin: 0 }}
+                  className="p-2 text-[#9CA3AF] hover:text-[#F3F4F6] hover:bg-[#1A2029] rounded-md transition-colors cursor-pointer"
                   title="Cerrar vista previa"
                 >
-                  <X size={20} />
+                  <X size={18} />
                 </button>
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 sm:p-8 bg-slate-950/70 flex justify-center">
-              <div className="w-full max-w-[210mm] bg-white rounded-lg shadow-2xl overflow-hidden border border-slate-300">
+            <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-[#0B0D10] flex justify-center">
+              <div className="w-full max-w-[210mm] bg-white rounded shadow-2xl overflow-hidden border border-[#232830]">
                 <AccidentPdfGenerator
                   report={previewAccident}
                   isHeadless={true}
@@ -489,11 +461,13 @@ export default function AccidentInvestigation(): React.ReactElement | null {
               </div>
             </div>
 
-            <div className="px-6 py-3 border-t border-slate-700/80 bg-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-              <span>Formato A4 vertical • Dictamen reglamentario Ley 19.587 / Res. SRT 475/06 y Res. SRT 503/14</span>
+            <div className="px-5 py-2.5 border-t border-[#232830] bg-[#11151B] flex items-center justify-between text-xs text-[#9CA3AF]">
+              <span className="font-mono text-[11px]">Formato A4 vertical · Ley 19.587 · Res. SRT 475/06 · Res. SRT 503/14</span>
               <button
+                type="button"
                 onClick={() => setPreviewAccident(null)}
-                className="px-3 py-1.5 text-slate-300 hover:text-white hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
+                style={{ boxShadow: 'none', margin: 0 }}
+                className="px-3 py-1.5 text-[#D1D5DB] hover:text-white hover:bg-[#1A2029] rounded-md transition-colors cursor-pointer"
               >
                 Cerrar
               </button>
@@ -888,7 +862,7 @@ export default function AccidentInvestigation(): React.ReactElement | null {
         accessor: 'date',
         sortable: true,
         render: (item: any) => (
-          <span className="text-slate-900 dark:text-white font-black text-[13px] block">
+          <span className="font-mono text-[var(--color-text)] font-bold text-xs block whitespace-nowrap">
             {formatDisplayDate(item.fecha || item.date)}
           </span>
         )
@@ -899,9 +873,9 @@ export default function AccidentInvestigation(): React.ReactElement | null {
         sortable: true,
         render: (item: any) => (
           <div>
-            <div className="text-slate-900 dark:text-white font-black text-[14px] leading-tight">{item.victimaNombre || 'Sin nombre'}</div>
-            <div className="text-slate-600 dark:text-slate-400 font-bold text-[12px] mt-0.5">
-              {item.empresa ? `${item.empresa}` : ''} {item.victimaDni ? `• DNI: ${item.victimaDni}` : ''}
+            <div className="text-[var(--color-text)] font-bold text-sm leading-tight">{item.victimaNombre || 'Sin nombre'}</div>
+            <div className="text-[var(--color-text-muted)] text-xs mt-0.5">
+              {item.empresa ? `${item.empresa}` : ''}{item.victimaDni ? ` · DNI ${item.victimaDni}` : ''}
             </div>
           </div>
         )
@@ -912,10 +886,10 @@ export default function AccidentInvestigation(): React.ReactElement | null {
         sortable: true,
         render: (item: any) => (
           <div>
-            <span className="text-slate-900 dark:text-slate-100 font-extrabold text-[12px] block">
-              📍 {item.ubicacion || '—'}
+            <span className="text-[var(--color-text)] font-semibold text-xs block">
+              {item.ubicacion || '—'}
             </span>
-            <span className="text-slate-600 dark:text-slate-400 font-semibold text-[11px]">
+            <span className="text-[var(--color-text-muted)] text-[11px]">
               {item.lesion || 'Sin especificar'}
             </span>
           </div>
@@ -929,27 +903,36 @@ export default function AccidentInvestigation(): React.ReactElement | null {
           const g = item.gravedad;
           if (g === 'Leve') {
             return (
-              <span style={{ backgroundColor: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe', padding: '4px 10px', borderRadius: '6px', fontWeight: '900', fontSize: '11px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                <CheckCircle2 size={13} /> Leve (Sin Baja)
+              <span
+                style={{ backgroundColor: 'rgba(22,163,74,0.12)', color: '#16A34A', border: '1px solid rgba(22,163,74,0.3)' }}
+                className="font-mono px-2 py-0.5 rounded text-[11px] font-bold inline-flex items-center gap-1 uppercase whitespace-nowrap"
+              >
+                <CheckCircle2 size={12} /> Leve
               </span>
             );
           }
           if (g === 'Moderado') {
             return (
-              <span style={{ backgroundColor: '#fffbeb', color: '#d97706', border: '1px solid #fde68a', padding: '4px 10px', borderRadius: '6px', fontWeight: '900', fontSize: '11px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                <AlertTriangle size={13} /> Moderado (Con Baja)
+              <span
+                style={{ backgroundColor: 'rgba(217,119,6,0.12)', color: '#D97706', border: '1px solid rgba(217,119,6,0.35)' }}
+                className="font-mono px-2 py-0.5 rounded text-[11px] font-bold inline-flex items-center gap-1 uppercase whitespace-nowrap"
+              >
+                <AlertTriangle size={12} /> Moderado
               </span>
             );
           }
           if (g === 'Grave' || g === 'Mortal') {
             return (
-              <span style={{ backgroundColor: '#fef2f2', color: '#dc2626', border: '1px solid #fecdd3', padding: '4px 10px', borderRadius: '6px', fontWeight: '900', fontSize: '11px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                <XCircle size={13} /> {g.toUpperCase()}
+              <span
+                style={{ backgroundColor: 'rgba(220,38,38,0.12)', color: '#DC2626', border: '1px solid rgba(220,38,38,0.35)' }}
+                className="font-mono px-2 py-0.5 rounded text-[11px] font-bold inline-flex items-center gap-1 uppercase whitespace-nowrap"
+              >
+                <XCircle size={12} /> {g}
               </span>
             );
           }
           return (
-            <span style={{ backgroundColor: '#f8fafc', color: '#475569', border: '1px solid #e2e8f0', padding: '4px 10px', borderRadius: '6px', fontWeight: '800', fontSize: '11px' }}>
+            <span className="font-mono px-2 py-0.5 rounded text-[11px] font-bold bg-[var(--color-background)] text-[var(--color-text-muted)] border border-[var(--color-border)]">
               {g || '—'}
             </span>
           );
@@ -958,24 +941,25 @@ export default function AccidentInvestigation(): React.ReactElement | null {
       {
         header: 'Acciones',
         accessor: 'id',
-        render: (item: any) => (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-            <button 
-              onClick={() => setPreviewAccident(item)} 
-              title="Vista previa A4"
-              style={{ backgroundColor: '#0284c7', color: '#ffffff', border: 'none', padding: '5px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(2, 132, 199, 0.2)' }}>
-              <Eye size={12} /> Previa
-            </button>
-
-            <button 
-              onClick={() => handleDirectPrintAccident(item)} 
-              title="Imprimir PDF directo"
-              style={{ backgroundColor: '#059669', color: '#ffffff', border: 'none', padding: '5px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(5, 150, 105, 0.2)' }}>
-              <Printer size={12} /> PDF
-            </button>
-            
-            <button 
-              onClick={() => {
+        render: (item: any) => {
+          const actions: TableActionItem[] = [
+            {
+              id: 'preview',
+              label: 'Vista Previa A4 / PDF',
+              icon: <Eye size={14} />,
+              onClick: () => setPreviewAccident(item)
+            },
+            {
+              id: 'print',
+              label: 'Imprimir PDF Directo',
+              icon: <Printer size={14} />,
+              onClick: () => handleDirectPrintAccident(item)
+            },
+            {
+              id: 'edit',
+              label: 'Editar Investigación',
+              icon: <Pencil size={14} />,
+              onClick: () => {
                 setFormData({
                   ...item,
                   operatorSignature: item.operatorSignature || '',
@@ -986,158 +970,133 @@ export default function AccidentInvestigation(): React.ReactElement | null {
                 setIsEdit(true);
                 setCurrentStep(0);
                 setIsFormVisible(true);
-              }} 
-              title="Editar"
-              style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '5px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(217, 119, 6, 0.2)' }}>
-              <Pencil size={12} /> Editar
-            </button>
-
-            <button 
-              onClick={() => handleCreateCapaFromRow(item)} 
-              title="Generar Acción CAPA"
-              style={{ backgroundColor: '#ea580c', color: '#ffffff', border: 'none', padding: '5px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(234, 88, 12, 0.2)' }}>
-              <ShieldAlert size={12} /> CAPA
-            </button>
-
-            <button 
-              onClick={() => requirePro(() => {
+              }
+            },
+            {
+              id: 'capa',
+              label: 'Generar Acción CAPA',
+              icon: <ShieldAlert size={14} />,
+              onClick: () => handleCreateCapaFromRow(item),
+              highlight: true
+            },
+            {
+              id: 'qr',
+              label: 'Código QR',
+              icon: <QrCode size={14} />,
+              onClick: () => requirePro(() => {
                 const url = `${window.location.origin}/v/${currentUser?.uid}/accident/${item.id}?print=true`;
                 setQrTarget({ text: url, title: `Accidente — ${item.victimaNombre}` });
-              })} 
-              title="Código QR"
-              style={{ backgroundColor: '#2563eb', color: '#ffffff', border: 'none', padding: '5px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(37, 99, 235, 0.2)' }}>
-              <QrCode size={12} /> QR
-            </button>
-
-            <button 
-              onClick={() => requirePro(() => setShareItem(item))} 
-              title="Compartir"
-              style={{ backgroundColor: '#10b981', color: '#ffffff', border: 'none', padding: '5px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(16, 185, 129, 0.2)' }}>
-              <Share2 size={12} />
-            </button>
-
-            <button 
-              onClick={() => setDeleteTarget(item.id)} 
-              title="Eliminar"
-              style={{ backgroundColor: '#dc2626', color: '#ffffff', border: 'none', padding: '5px 10px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(220, 38, 38, 0.2)' }}>
-              <Trash2 size={12} />
-            </button>
-          </div>
-        )
+              })
+            },
+            {
+              id: 'share',
+              label: 'Compartir',
+              icon: <Share2 size={14} />,
+              onClick: () => requirePro(() => setShareItem(item))
+            },
+            {
+              id: 'delete',
+              label: 'Eliminar Registro',
+              icon: <Trash2 size={14} />,
+              onClick: () => setDeleteTarget(item.id),
+              danger: true
+            }
+          ];
+          return <TableActions actions={actions} />;
+        }
       }
     ];
 
+    const handleStartNew = () => {
+      setIsEdit(false);
+      setCurrentStep(0);
+      setFormData((prev: any) => ({
+        ...prev,
+        id: undefined,
+        companyId: activeCompany?.id || undefined,
+        fecha: getLocalTodayIso(),
+        empresa: activeCompany?.name || prev.empresa || '',
+        cuitEmpresa: activeCompany?.cuit || prev.cuitEmpresa || '',
+        ubicacion: activeCompany?.address || prev.ubicacion || '',
+      }));
+      setIsFormVisible(true);
+    };
+
     return (
       <AnimatedPage>
-        <div className="container pb-[6rem] min-h-[100vh] flex flex-col pt-4">
+        <div className="container max-w-7xl mx-auto px-4 sm:px-6 pb-24 flex flex-col">
           <div className="no-print">
-            <PremiumHeader
-              title="Investigaciones de Accidentes"
-              subtitle="Gestión de siniestros laborales y análisis de causa raíz — Res. SRT 7/2026 y Dec. 549/2025"
-              icon={<AlertTriangle size={36} color="#ffffff" />}
-              logoSrc="/logos/investigacion.png"
+            <ModuleHeader
+              breadcrumbs={[
+                { label: 'Inicio', to: '/' },
+                { label: 'Investigación de Accidentes' }
+              ]}
+              title="Investigación de Accidentes"
+              subtitle="Ley 24.557 · Res. SRT 475/06 · Res. SRT 503/14 · Metodología Árbol de Causas e Ishikawa"
+              action={
+                <div className="flex items-center gap-2 flex-wrap">
+                  {companyHistory.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleExportCSV}
+                      style={{ boxShadow: 'none', margin: 0 }}
+                      className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[#F59E0B] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors"
+                    >
+                      <Download size={14} /> CSV
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleStartNew}
+                    style={{ boxShadow: 'none', margin: 0 }}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none rounded-md font-bold text-xs cursor-pointer transition-colors whitespace-nowrap"
+                  >
+                    <Plus size={15} strokeWidth={2.5} /> Nueva Investigación
+                  </button>
+                </div>
+              }
             />
           </div>
 
-          {/* Top Summary Cards (KPIs) idénticos a Aptitudes Médicas */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
-            <div 
-              onClick={() => setStatusFilter('all')}
-              className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-                statusFilter === 'all' 
-                  ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-500 shadow-md' 
-                  : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-blue-400'
-              }`}>
-              <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 mb-2">
-                <span className="text-xs font-bold uppercase tracking-wider">Total Registrados</span>
-                <AlertTriangle size={20} />
-              </div>
-              <div className="text-2xl font-black text-slate-900 dark:text-white">{metrics.total}</div>
-              <span className="text-[11px] text-slate-500">Investigaciones cargadas</span>
-            </div>
-
-            <div 
-              onClick={() => setStatusFilter('Leve')}
-              className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-                statusFilter === 'Leve' 
-                  ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 shadow-md' 
-                  : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-emerald-400'
-              }`}>
-              <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 mb-2">
-                <span className="text-xs font-bold uppercase tracking-wider">Siniestros Leves</span>
-                <CheckCircle2 size={20} />
-              </div>
-              <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{metrics.leve}</div>
-              <span className="text-[11px] text-slate-500">Sin baja laboral</span>
-            </div>
-
-            <div 
-              onClick={() => setStatusFilter('Moderado')}
-              className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-                statusFilter === 'Moderado' 
-                  ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 shadow-md' 
-                  : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-amber-400'
-              }`}>
-              <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-2">
-                <span className="text-xs font-bold uppercase tracking-wider">Con Baja (Moderados)</span>
-                <AlertTriangle size={20} />
-              </div>
-              <div className="text-2xl font-black text-amber-600 dark:text-amber-400">{metrics.moderado}</div>
-              <span className="text-[11px] text-slate-500">Con días de baja (ILT)</span>
-            </div>
-
-            <div 
-              onClick={() => setStatusFilter('GraveMortal')}
-              className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-                statusFilter === 'GraveMortal'
-                  ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-500 shadow-md' 
-                  : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-rose-400'
-              }`}>
-              <div className="flex items-center justify-between text-rose-600 dark:text-rose-400 mb-2">
-                <span className="text-xs font-bold uppercase tracking-wider">Graves / Mortales</span>
-                <XCircle size={20} />
-              </div>
-              <div className="text-2xl font-black text-rose-600 dark:text-rose-400">{metrics.graveMortal}</div>
-              <span className="text-[11px] text-slate-500">Internación / Severos</span>
-            </div>
+          {/* 4 Tarjetas KPI uniformes Industrial Técnico */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-2">
+            {[
+              { id: 'all' as const, label: 'Total Registrados', value: metrics.total, sub: 'Investigaciones cargadas', dot: '#64748b', color: undefined },
+              { id: 'Leve' as const, label: 'Siniestros Leves', value: metrics.leve, sub: 'Sin baja laboral (ILT)', dot: '#16a34a', color: metrics.leve > 0 ? '#16a34a' : undefined },
+              { id: 'Moderado' as const, label: 'Con Baja (Moderados)', value: metrics.moderado, sub: 'Con días de baja médica', dot: '#d97706', color: metrics.moderado > 0 ? '#d97706' : undefined },
+              { id: 'GraveMortal' as const, label: 'Graves / Mortales', value: metrics.graveMortal, sub: 'Denuncia ART / SRT 48 hs', dot: '#dc2626', color: metrics.graveMortal > 0 ? '#dc2626' : undefined }
+            ].map((kpi) => {
+              const active = statusFilter === kpi.id;
+              return (
+                <button
+                  key={kpi.id}
+                  type="button"
+                  onClick={() => setStatusFilter(kpi.id)}
+                  style={{
+                    boxShadow: 'none',
+                    margin: 0,
+                    borderColor: active ? '#F59E0B' : 'var(--color-border)'
+                  }}
+                  className="text-left p-4 rounded-lg border bg-[var(--color-surface)] hover:border-[#F59E0B] transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center gap-2 mb-1.5">
+                    <span className="inline-block w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: kpi.dot }} />
+                    <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] truncate">
+                      {kpi.label}
+                    </span>
+                  </div>
+                  <div className="font-mono text-2xl font-bold text-[var(--color-text)]" style={kpi.color ? { color: kpi.color } : undefined}>
+                    {kpi.value}
+                  </div>
+                  <div className="text-xs text-[var(--color-text-muted)] mt-1 truncate">{kpi.sub}</div>
+                </button>
+              );
+            })}
           </div>
 
           {deleteTarget && <DeleteConfirm onConfirm={confirmDelete} onCancel={() => setDeleteTarget(null)} />}
 
-          <main className="w-full max-w-[1200px] mx-auto pb-8 mt-6">
-            <div className="flex items-center justify-between gap-4 mb-6 flex-wrap">
-              <h3 className="m-0 text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-                <FileText className="text-blue-500" size={22} />
-                Historial de Siniestros e Investigaciones
-              </h3>
-              <div className="flex gap-3 items-center">
-                {companyHistory.length > 0 && (
-                  <button onClick={handleExportCSV} style={{ background: 'linear-gradient(135deg, #10b981, #059669)', boxShadow: '0 4px 15px rgba(16, 185, 129, 0.3)' }} className="flex items-center gap-1.5 border-none rounded-xl px-4 py-2.5 text-xs font-extrabold cursor-pointer text-white transition-transform hover:-translate-y-0.5">
-                    <Download size={14} /> EXCEL
-                  </button>
-                )}
-                <button
-                  onClick={() => {
-                    setIsEdit(false);
-                    setCurrentStep(0);
-                    setFormData((prev: any) => ({
-                      ...prev,
-                      id: undefined,
-                      companyId: activeCompany?.id || undefined,
-                      fecha: getLocalTodayIso(),
-                      empresa: activeCompany?.name || prev.empresa || '',
-                      cuitEmpresa: activeCompany?.cuit || prev.cuitEmpresa || '',
-                      ubicacion: activeCompany?.address || prev.ubicacion || '',
-                    }));
-                    setIsFormVisible(true);
-                  }}
-                  className="flex items-center gap-2 px-5 py-2.5 w-auto m-0 bg-gradient-to-br from-blue-600 to-blue-700 text-white border-none rounded-xl font-extrabold shadow-lg shadow-blue-500/30 hover:-translate-y-0.5 transition-all cursor-pointer"
-                >
-                  <Plus size={18} /> NUEVA INVESTIGACIÓN
-                </button>
-              </div>
-            </div>
-
+          <main className="w-full pb-8 mt-5">
             <DataTable
               data={filteredHistory}
               columns={columns}
@@ -1145,6 +1104,8 @@ export default function AccidentInvestigation(): React.ReactElement | null {
               searchFields={['victimaNombre', 'victimaDni', 'empresa', 'ubicacion', 'gravedad', 'lesion']}
               emptyMessage="No hay investigaciones registradas."
               emptyIcon={<FileText size={48} />}
+              onEmptyAction={handleStartNew}
+              emptyActionLabel="Nueva Investigación"
             />
           </main>
           {renderCommonModals()}
@@ -1168,35 +1129,49 @@ export default function AccidentInvestigation(): React.ReactElement | null {
       onBack={isFormVisible ? () => {setIsFormVisible(false);} : undefined} />
       
 
-            <main className="w-full max-w-[1000px] mx-auto px-6 pb-8 pt-0">
+            <main className="w-full max-w-[1000px] mx-auto px-4 sm:px-6 pb-8 pt-0">
                 {/* Actualización Normativa */}
-                <div className="mb-10 mt-2 p-5 rounded-2xl bg-[#e0f2fe] border border-cyan-300 shadow-sm flex gap-4 items-start">
-                    
+                <div className="mb-6 mt-2 p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] border-l-4 border-l-[#F59E0B] flex gap-3 items-start">
                     <div className="flex-1">
-                        <h4 className="m-0 mb-1.5 text-black text-[1rem] font-extrabold">
-                            Metodología Avalada: Res. SRT 7/2026 y Dec. 549/2025
+                        <h4 className="m-0 mb-1 text-[var(--color-text)] text-xs font-mono font-bold uppercase tracking-wider">
+                            Marco Normativo · Ley 24.557 · Res. SRT 475/06 · Res. SRT 503/14 · Res. SRT 7/2026
                         </h4>
-                        <p className="m-0 text-slate-900 text-[0.9rem] font-medium leading-relaxed">
-                            El presente análisis de causas y recolección testimonial se estructura para conformar prueba sólida frente a Comisiones Médicas, cumpliendo exigencias del Nuevo Protocolo de Valoración del Daño Corporal y nuevo baremo vigente.
+                        <p className="m-0 text-[var(--color-text-muted)] text-xs leading-relaxed">
+                            El análisis causal (Árbol de Causas + Ishikawa) y la recolección testimonial conforman respaldo técnico frente a Comisiones Médicas, ART y SRT.
                         </p>
                     </div>
                 </div>
 
                 {/* Stepper */}
-                <div className="flex justify-between mb-10 relative">
-                    <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-slate-200 dark:bg-slate-700 z-0 -translate-y-1/2" />
+                <div className="flex justify-between mb-6 relative">
+                    <div className="absolute top-4 left-0 right-0 h-0.5 bg-[var(--color-border)] z-0" />
                     {SECTIONS.map((section, index) =>
-          <div key={index} className="flex flex-col items-center z-10 gap-2 cursor-pointer" onClick={() => setCurrentStep(index)}>
-                            <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm transition-all duration-300 border-2 ${currentStep > index ? 'bg-emerald-500 border-emerald-500 text-white' : currentStep === index ? 'bg-blue-600 border-blue-600 text-white scale-125 shadow-lg shadow-blue-500/50' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400'}`}>
-                                {currentStep > index ? <CheckCircle2 size={16} /> : index + 1}
+          <div key={index} className="flex flex-col items-center z-10 gap-1.5 cursor-pointer" onClick={() => setCurrentStep(index)}>
+                            <div
+                              className="w-8 h-8 rounded-md font-mono flex items-center justify-center font-bold text-xs transition-colors border"
+                              style={{
+                                backgroundColor: currentStep > index ? '#16A34A' : currentStep === index ? '#F59E0B' : 'var(--color-surface)',
+                                borderColor: currentStep > index ? '#16A34A' : currentStep === index ? '#F59E0B' : 'var(--color-border)',
+                                color: currentStep > index ? '#ffffff' : currentStep === index ? '#0B0D10' : 'var(--color-text-muted)'
+                              }}
+                            >
+                                {currentStep > index ? <CheckCircle2 size={15} /> : index + 1}
                             </div>
-                            <span className={`text-xs text-center max-w-[80px] hidden sm:inline ${currentStep === index ? 'font-extrabold text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 px-2 py-1 rounded shadow-sm' : 'font-medium text-slate-500 dark:text-slate-400'}`}>{section}</span>
+                            <span
+                              className="text-[11px] text-center max-w-[84px] hidden sm:inline leading-tight"
+                              style={{
+                                fontWeight: currentStep === index ? 700 : 500,
+                                color: currentStep === index ? '#F59E0B' : 'var(--color-text-muted)'
+                              }}
+                            >
+                              {section}
+                            </span>
                         </div>
           )}
                 </div>
 
                 {currentStep !== 5 && (
-                <div className="flex-1 p-4 md:p-10 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl shadow-xl">
+                <div className="flex-1 p-4 md:p-7 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg">
                     <ModuleFormSection title={SECTIONS[currentStep] || ''} icon={<FileText />}>
                         <div className="mb-4" />
 
@@ -1239,10 +1214,10 @@ export default function AccidentInvestigation(): React.ReactElement | null {
                           );
                         })()}
 
-                        {/* ⚡ Plantillas Rápidas de Accidentes Frecuentes */}
-                        <div className="bg-blue-50/70 dark:bg-blue-950/30 p-4 rounded-2xl border border-blue-200 dark:border-blue-900/50">
-                          <p className="m-0 mb-2 text-xs font-black text-blue-800 dark:text-blue-300 uppercase tracking-wider flex items-center gap-1.5">
-                            ⚡ Carga Rápida de Siniestros Frecuentes (Presets de Prueba / Auditoría):
+                        {/* Plantillas Rápidas de Accidentes Frecuentes */}
+                        <div className="bg-[var(--color-background)] p-4 rounded-lg border border-[var(--color-border)]">
+                          <p className="m-0 mb-2.5 font-mono text-[11px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider">
+                            Carga Rápida de Siniestros Frecuentes (Plantillas Base):
                           </p>
                           <div className="flex flex-wrap gap-2">
                             {ACCIDENT_PRESETS.map((preset) => (
@@ -1256,7 +1231,8 @@ export default function AccidentInvestigation(): React.ReactElement | null {
                                   }));
                                   toast.success(`Cargada plantilla: ${preset.label}`);
                                 }}
-                                className="px-3 py-1.5 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-blue-200 dark:border-blue-900/60 rounded-xl text-xs font-bold hover:bg-blue-100 hover:text-blue-800 transition-all cursor-pointer shadow-sm"
+                                style={{ boxShadow: 'none', margin: 0 }}
+                                className="px-3 py-1.5 bg-[var(--color-surface)] text-[var(--color-text)] border border-[var(--color-border)] hover:border-[#F59E0B] rounded-md text-xs font-semibold transition-colors cursor-pointer"
                               >
                                 + {preset.label}
                               </button>
@@ -1363,49 +1339,49 @@ export default function AccidentInvestigation(): React.ReactElement | null {
                           </div>
                         </div>
 
-                        {/* 📊 Calculador de Índices de Siniestralidad SRT (Res. 503/14) */}
-                        <div className="bg-emerald-50/60 dark:bg-emerald-950/20 p-5 rounded-2xl border border-emerald-200 dark:border-emerald-900/40 space-y-4">
-                          <div className="flex items-center justify-between">
-                            <h4 className="m-0 text-xs font-black text-emerald-900 dark:text-emerald-300 uppercase tracking-wider flex items-center gap-2">
-                              📊 Calculador de Índices de Siniestralidad SRT (Res. 503/14)
+                        {/* Calculador de Índices de Siniestralidad SRT (Res. 503/14) */}
+                        <div className="bg-[var(--color-background)] p-4 rounded-lg border border-[var(--color-border)] space-y-4">
+                          <div className="flex items-center justify-between flex-wrap gap-2">
+                            <h4 className="m-0 font-mono text-[11px] font-bold text-[var(--color-text)] uppercase tracking-wider">
+                              Calculador de Índices de Siniestralidad SRT (Res. 503/14)
                             </h4>
-                            <span className="text-[10px] font-extrabold bg-emerald-200 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-100 px-2 py-0.5 rounded-full">
+                            <span className="font-mono text-[10px] font-bold bg-[var(--color-surface)] text-[#F59E0B] border border-[var(--color-border)] px-2 py-0.5 rounded uppercase">
                               Estadística Anual
                             </span>
                           </div>
 
-                          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-xs">
+                          <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
                             <div>
-                              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Horas Hombre (HHT)</label>
+                              <label className="block font-mono text-[11px] font-bold text-[var(--color-text-muted)] uppercase mb-1">Horas Hombre (HHT)</label>
                               <input
                                 type="number"
                                 value={formData.hhtTotal || '100000'}
                                 onChange={(e) => handleInputChange('hhtTotal', e.target.value)}
-                                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-semibold"
+                                className="w-full px-3 py-2 rounded-md font-mono border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] font-semibold outline-none focus:border-[#F59E0B]"
                               />
                             </div>
 
                             <div>
-                              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Días ILT (Baja)</label>
+                              <label className="block font-mono text-[11px] font-bold text-[var(--color-text-muted)] uppercase mb-1">Días ILT (Baja)</label>
                               <input
                                 type="number"
                                 value={formData.diasIltEstimados || '0'}
                                 onChange={(e) => handleInputChange('diasIltEstimados', e.target.value)}
-                                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-semibold"
+                                className="w-full px-3 py-2 rounded-md font-mono border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] font-semibold outline-none focus:border-[#F59E0B]"
                               />
                             </div>
 
                             <div>
-                              <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Dotación Expuesta</label>
+                              <label className="block font-mono text-[11px] font-bold text-[var(--color-text-muted)] uppercase mb-1">Dotación Expuesta</label>
                               <input
                                 type="number"
                                 value={formData.dotacionExpuesta || '25'}
                                 onChange={(e) => handleInputChange('dotacionExpuesta', e.target.value)}
-                                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-semibold"
+                                className="w-full px-3 py-2 rounded-md font-mono border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] font-semibold outline-none focus:border-[#F59E0B]"
                               />
                             </div>
 
-                            <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-emerald-200 dark:border-emerald-800 flex flex-col justify-center text-xs">
+                            <div className="bg-[var(--color-surface)] p-3 rounded-md border border-[var(--color-border)] flex flex-col justify-center text-xs">
                               {(() => {
                                 const hht = parseFloat(formData.hhtTotal) || 100000;
                                 const ilt = parseFloat(formData.diasIltEstimados) || 0;
@@ -1413,18 +1389,18 @@ export default function AccidentInvestigation(): React.ReactElement | null {
                                 const accCount = (formData.gravedad === 'Leve' && ilt === 0) ? 0 : 1;
                                 const rates = calculateSiniestralityRates(accCount, ilt, hht, dot);
                                 return (
-                                  <div className="space-y-1">
+                                  <div className="space-y-1 font-mono">
                                     <div className="flex justify-between">
-                                      <span className="text-slate-500 font-bold">IF (Frecuencia):</span>
-                                      <span className="font-black text-emerald-600 dark:text-emerald-400">{rates.indiceFrecuencia}</span>
+                                      <span className="text-[var(--color-text-muted)] font-semibold">IF (Frecuencia):</span>
+                                      <span className="font-bold text-[var(--color-text)]">{rates.indiceFrecuencia}</span>
                                     </div>
                                     <div className="flex justify-between">
-                                      <span className="text-slate-500 font-bold">IG (Gravedad):</span>
-                                      <span className="font-black text-blue-600 dark:text-blue-400">{rates.indiceGravedad}</span>
+                                      <span className="text-[var(--color-text-muted)] font-semibold">IG (Gravedad):</span>
+                                      <span className="font-bold text-[var(--color-text)]">{rates.indiceGravedad}</span>
                                     </div>
                                     <div className="flex justify-between">
-                                      <span className="text-slate-500 font-bold">II (Incidencia):</span>
-                                      <span className="font-black text-purple-600 dark:text-purple-400">{rates.indiceIncidencia} ‰</span>
+                                      <span className="text-[var(--color-text-muted)] font-semibold">II (Incidencia):</span>
+                                      <span className="font-bold text-[#F59E0B]">{rates.indiceIncidencia} ‰</span>
                                     </div>
                                   </div>
                                 );
@@ -1572,16 +1548,13 @@ export default function AccidentInvestigation(): React.ReactElement | null {
                           </div>
                         </div>
 
-                        {/* 🗺️ Factores Ambientales y del Entorno de Trabajo */}
-                        <div className="p-5 rounded-2xl bg-slate-100 dark:bg-slate-900/80 border border-slate-300 dark:border-slate-700 space-y-4 shadow-sm">
-                          <div className="flex items-center gap-2">
-                            <span className="text-base">🗺️</span>
-                            <h4 style={{ color: '#0f172a' }} className="m-0 text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
-                              Factores Contribuyentes del Entorno (Checklist de Seguridad)
-                            </h4>
-                          </div>
+                        {/* Factores Ambientales y del Entorno de Trabajo */}
+                        <div className="p-4 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)] space-y-3">
+                          <h4 className="m-0 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--color-text)]">
+                            Factores Contribuyentes del Entorno (Checklist de Seguridad)
+                          </h4>
 
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                             {[
                               { id: 'iluminacionDeficiente', emoji: '💡', label: 'Iluminación insuficiente o encandilamiento' },
                               { id: 'ordenLimpiezaDeficiente', emoji: '🧹', label: 'Orden y limpieza deficiente (Housekeeping)' },
@@ -1606,36 +1579,28 @@ export default function AccidentInvestigation(): React.ReactElement | null {
                                     }));
                                   }}
                                   style={{
-                                    backgroundColor: isChecked ? '#fef3c7' : '#ffffff',
-                                    borderColor: isChecked ? '#f59e0b' : '#cbd5e1',
-                                    color: '#0f172a'
+                                    backgroundColor: isChecked ? 'rgba(245, 158, 11, 0.12)' : 'var(--color-surface)',
+                                    borderColor: isChecked ? '#F59E0B' : 'var(--color-border)',
+                                    color: 'var(--color-text)',
+                                    boxShadow: 'none',
+                                    margin: 0
                                   }}
-                                  className={`flex items-center gap-3 p-3.5 rounded-2xl border-2 transition-all cursor-pointer text-left shadow-sm ${
-                                    isChecked
-                                      ? 'ring-2 ring-amber-400/50 shadow-md scale-[1.01]'
-                                      : 'hover:border-slate-400'
-                                  }`}
+                                  className="flex items-center gap-3 p-3 rounded-md border transition-colors cursor-pointer text-left"
                                 >
-                                  {/* Custom Checkbox Box */}
                                   <div
                                     style={{
-                                      backgroundColor: isChecked ? '#f59e0b' : '#f1f5f9',
-                                      borderColor: isChecked ? '#d97706' : '#94a3b8',
-                                      color: isChecked ? '#ffffff' : '#475569'
+                                      backgroundColor: isChecked ? '#F59E0B' : 'var(--color-background)',
+                                      borderColor: isChecked ? '#D97706' : 'var(--color-border)',
+                                      color: isChecked ? '#0B0D10' : 'var(--color-text-muted)'
                                     }}
-                                    className="w-7 h-7 rounded-xl border flex items-center justify-center font-black text-sm shrink-0 transition-transform"
+                                    className="w-6 h-6 rounded border flex items-center justify-center font-bold text-xs shrink-0"
                                   >
                                     {isChecked ? '✓' : item.emoji}
                                   </div>
 
-                                  <div className="flex flex-col">
-                                    <span
-                                      style={{ color: '#0f172a' }}
-                                      className="font-extrabold text-xs text-slate-900 leading-snug break-words"
-                                    >
-                                      {item.label}
-                                    </span>
-                                  </div>
+                                  <span className="font-semibold text-xs leading-snug break-words">
+                                    {item.label}
+                                  </span>
                                 </button>
                               );
                             })}
@@ -1646,16 +1611,18 @@ export default function AccidentInvestigation(): React.ReactElement | null {
                           adjuntos={formData.fotos || []}
                           onAdd={(b64) => setFormData((prev: any) => ({ ...prev, fotos: [...(prev.fotos || []), b64] }))}
                           onRemove={(idx) => setFormData((prev: any) => ({ ...prev, fotos: (prev.fotos || []).filter((_: any, i: number) => i !== idx) }))}
-                          accentColor="#3b82f6"
+                          accentColor="#F59E0B"
                         />
-            
 
-                            <div className="flex justify-between items-center mt-4 pb-4 border-b border-slate-200 dark:border-slate-700">
-                                <h3 className="text-lg m-0 text-blue-600 dark:text-blue-400 font-bold">Testigos del Hecho</h3>
-                                <button className="flex items-center gap-2 px-4 py-2 border rounded-xl text-sm font-bold transition-colors cursor-pointer shadow-sm hover:opacity-80" 
-                                        style={{ backgroundColor: '#eff6ff', color: '#2563eb', borderColor: '#bfdbfe' }}
-                                        onClick={() => addArrayItem('testigos', { nombre: '', declaracion: '' })}>
-                                    <UserPlus size={16} /> Añadir Testigo
+                            <div className="flex justify-between items-center mt-4 pb-3 border-b border-[var(--color-border)]">
+                                <h3 className="text-sm m-0 font-mono uppercase tracking-wider text-[var(--color-text)] font-bold">Testigos del Hecho</h3>
+                                <button
+                                  type="button"
+                                  style={{ boxShadow: 'none', margin: 0 }}
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[var(--color-border)] bg-[var(--color-background)] hover:border-[#F59E0B] text-[var(--color-text)] rounded-md text-xs font-semibold transition-colors cursor-pointer"
+                                  onClick={() => addArrayItem('testigos', { nombre: '', declaracion: '' })}
+                                >
+                                    <UserPlus size={14} className="text-[#F59E0B]" /> Añadir Testigo
                                 </button>
                             </div>
 
@@ -1721,21 +1688,21 @@ export default function AccidentInvestigation(): React.ReactElement | null {
                             }));
                           }}
                         />
-                        {/* 🌳 Visual Diagram: Árbol de Causas (SRT Official Method) */}
-                        <div className="mt-6 p-6 rounded-2xl bg-slate-900 text-white border border-slate-700 shadow-lg">
+                        {/* Diagrama de Árbol de Causas (Metodología SRT) */}
+                        <div className="mt-4 p-5 rounded-lg bg-[#0B0D10] text-[#F3F4F6] border border-[#232830]">
                           <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-                            <div className="flex items-center gap-2 text-emerald-400 font-extrabold text-sm uppercase tracking-wider">
-                              <TreeDeciduous size={20} /> Diagrama de Árbol de Causas (Metodología SRT)
+                            <div className="flex items-center gap-2 text-[#F59E0B] font-mono font-bold text-xs uppercase tracking-wider">
+                              <TreeDeciduous size={16} /> Diagrama de Árbol de Causas (Metodología SRT)
                             </div>
-                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 uppercase">
-                              EN TIEMPO REAL
+                            <span className="font-mono px-2 py-0.5 rounded text-[10px] font-bold bg-[#1A2029] text-[#F59E0B] border border-[#2D3440] uppercase">
+                              Tiempo Real
                             </span>
                           </div>
 
-                          <div className="flex flex-col items-center gap-3">
+                          <div className="flex flex-col items-center gap-2.5">
                             {/* Accident Node */}
-                            <div className="w-full max-w-md p-3.5 rounded-xl bg-red-600/20 border border-red-500/50 text-red-200 text-center font-extrabold text-xs shadow-md">
-                              <span className="block text-[10px] uppercase font-black text-red-400 mb-1">💥 1. HECHO PRINCIPAL / EFECTO</span>
+                            <div className="w-full max-w-md p-3 rounded-md bg-red-950/40 border border-red-500/50 text-[#F3F4F6] text-center font-semibold text-xs">
+                              <span className="block font-mono text-[10px] uppercase font-bold text-[#DC2626] mb-1">1. Hecho Principal / Efecto</span>
                               {formData.problemaCentral || 'Descripción del Accidente'}
                             </div>
 
@@ -1745,14 +1712,17 @@ export default function AccidentInvestigation(): React.ReactElement | null {
                               const isLast = idx === cleanPorques.length - 1;
                               return (
                                 <React.Fragment key={idx}>
-                                  <div className="text-slate-500 font-black text-xs">↓ por qué ↓</div>
-                                  <div className={`w-full max-w-md p-3.5 rounded-xl border text-center font-bold text-xs shadow-md ${
-                                    isLast 
-                                      ? 'bg-blue-600/20 border-blue-500/50 text-blue-200' 
-                                      : 'bg-amber-600/20 border-amber-500/50 text-amber-200'
-                                  }`}>
-                                    <span className={`block text-[10px] uppercase font-black mb-1 ${isLast ? 'text-blue-400' : 'text-amber-400'}`}>
-                                      {isLast ? '🛠️ CAUSA RAÍZ DE GESTIÓN (SISTÉMICA)' : `🔻 CAUSA INMEDIATA N° ${idx + 1}`}
+                                  <div className="font-mono text-[#9CA3AF] font-bold text-[11px]">↓ por qué ↓</div>
+                                  <div
+                                    className="w-full max-w-md p-3 rounded-md border text-center font-semibold text-xs"
+                                    style={{
+                                      backgroundColor: isLast ? 'rgba(245, 158, 11, 0.14)' : '#11151B',
+                                      borderColor: isLast ? '#F59E0B' : '#232830',
+                                      color: '#F3F4F6'
+                                    }}
+                                  >
+                                    <span className="block font-mono text-[10px] uppercase font-bold mb-1" style={{ color: isLast ? '#F59E0B' : '#9CA3AF' }}>
+                                      {isLast ? 'Causa Raíz Sistémica' : `Causa Intermedia N° ${idx + 1}`}
                                     </span>
                                     {pq}
                                   </div>
@@ -1815,10 +1785,19 @@ export default function AccidentInvestigation(): React.ReactElement | null {
             )}
 
                             <div className="flex flex-col sm:flex-row gap-3 mt-2">
-                                <button type="button" className="btn-outline hover-lift p-[0.8rem] text-[0.85rem] flex-1 justify-center rounded-[12px]" onClick={() => addArrayItem('medidas', { accion: '', jerarquia: 'ingenieria', responsable: '', fechaLimite: '' })}>
-                                    <Plus size={16} /> Añadir otra Medida
+                                <button
+                                  type="button"
+                                  style={{ boxShadow: 'none', margin: 0 }}
+                                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold flex-1 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] hover:border-[#F59E0B] text-[var(--color-text)] cursor-pointer transition-colors"
+                                  onClick={() => addArrayItem('medidas', { accion: '', jerarquia: 'ingenieria', responsable: '', fechaLimite: '' })}
+                                >
+                                    <Plus size={15} /> Añadir otra Medida
                                 </button>
-                                <button type="button" style={{ background: 'linear-gradient(135deg, #059669, #10b981)', color: '#fff', border: 'none', fontWeight: 800, cursor: 'pointer', padding: '0.8rem 1.2rem', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', boxShadow: '0 4px 12px rgba(16,185,129,0.3)' }} onClick={() => {
+                                <button
+                                  type="button"
+                                  style={{ boxShadow: 'none', margin: 0 }}
+                                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-bold rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none cursor-pointer transition-colors"
+                                  onClick={() => {
                                     const validMedidas = (formData.medidas || []).filter((m: any) => m.accion && m.accion.trim());
                                     if (validMedidas.length === 0) {
                                         toast.error('Ingrese al menos una medida correctiva con descripción.');
@@ -1840,9 +1819,9 @@ export default function AccidentInvestigation(): React.ReactElement | null {
                                         status: 'open'
                                     }));
                                     localStorage.setItem('ehs_capa_db', JSON.stringify([...newCapas, ...existingCapas]));
-                                    toast.success(`🚀 ${newCapas.length} acción(es) exportada(s) con éxito al Módulo CAPA`);
+                                    toast.success(`${newCapas.length} acción(es) exportada(s) al Módulo CAPA`);
                                 }}>
-                                     Exportar Acciones al Módulo CAPA
+                                    <ShieldAlert size={15} /> Exportar Acciones al Módulo CAPA
                                 </button>
                             </div>
                         </div>
@@ -1852,24 +1831,28 @@ export default function AccidentInvestigation(): React.ReactElement | null {
                 )}
 
                 {/* Navegación Inferior Responsive */}
-                <div className="flex justify-center mt-8 gap-4 pb-8">
+                <div className="flex justify-center mt-6 gap-3 pb-6">
                     {currentStep > 0 && currentStep < 5 &&
                     <button
-            className="px-5 py-2.5 border-none rounded-xl font-bold text-sm flex items-center gap-2 cursor-pointer transition-all shadow-sm"
-            onClick={handlePrev}
-            style={{ backgroundColor: '#94a3b8', color: '#ffffff' }}>
-            
-                        <ChevronLeft size={16} /> Atrás
+                      type="button"
+                      className="px-4 py-2.5 border border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[#F59E0B] text-[var(--color-text)] rounded-md font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                      onClick={handlePrev}
+                      style={{ boxShadow: 'none', margin: 0 }}
+                    >
+                        <ChevronLeft size={15} /> Atrás
                     </button>
                     }
 
                     {currentStep < SECTIONS.length - 1 &&
-          <button className="px-5 py-2.5 border-none rounded-xl font-bold text-sm flex items-center gap-2 cursor-pointer transition-all shadow-md hover:-translate-y-0.5" 
-                  style={{ backgroundColor: '#3b82f6', color: '#ffffff' }}
-                  onClick={handleNext}>
-                            Siguiente <ChevronRight size={16} />
-                        </button>
-          }
+                    <button
+                      type="button"
+                      className="px-5 py-2.5 border-none rounded-md font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10]"
+                      style={{ boxShadow: 'none', margin: 0 }}
+                      onClick={handleNext}
+                    >
+                        Siguiente <ChevronRight size={15} />
+                    </button>
+                    }
                 </div>
 
                 {/* Firmas y Autorizaciones */}
@@ -1995,34 +1978,41 @@ export default function AccidentInvestigation(): React.ReactElement | null {
             </main>
 
             {currentStep === 5 && (
-            <div className="flex flex-row justify-center gap-2 mt-4 w-full px-2">
+            <div className="flex flex-wrap justify-center gap-2.5 mt-4 pb-10 w-full px-4">
                 <button
                     type="button"
-                    className="px-4 py-2 text-white border-none rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition-all shadow-md hover:shadow-lg cursor-pointer"
-                    style={{ backgroundColor: '#10b981' }}
-                    onClick={() => requirePro(handleSave)}>
-                    <Save size={16} /> <span className="hidden sm:inline">GUARDAR</span>
+                    style={{ boxShadow: 'none', margin: 0 }}
+                    className="px-4 py-2.5 bg-[var(--color-surface)] hover:border-[#F59E0B] text-[var(--color-text)] border border-[var(--color-border)] rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    onClick={handlePrev}>
+                    <ChevronLeft size={15} /> Atrás
                 </button>
                 <button
                     type="button"
-                    className="px-4 py-2 text-white border-none rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition-all shadow-md hover:shadow-lg cursor-pointer"
-                    style={{ backgroundColor: '#475569' }}
+                    style={{ boxShadow: 'none', margin: 0 }}
+                    className="px-4 py-2.5 bg-[var(--color-surface)] hover:border-[#F59E0B] text-[var(--color-text)] border border-[var(--color-border)] rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                     onClick={() => setPreviewAccident(formData)}>
-                    <Eye size={16} /> <span className="hidden sm:inline">PREVISUALIZAR</span>
+                    <Eye size={15} /> Previsualizar A4
                 </button>
                 <button
                     type="button"
-                    className="px-4 py-2 text-white border-none rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition-all shadow-md hover:shadow-lg cursor-pointer"
-                    style={{ backgroundColor: '#6366f1' }}
+                    style={{ boxShadow: 'none', margin: 0 }}
+                    className="px-4 py-2.5 bg-[var(--color-surface)] hover:border-[#F59E0B] text-[var(--color-text)] border border-[var(--color-border)] rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                     onClick={() => requirePro(() => setShareItem(formData))}>
-                    <Share2 size={16} /> <span className="hidden sm:inline">COMPARTIR</span>
+                    <Share2 size={15} /> Compartir
                 </button>
                 <button
                     type="button"
-                    className="px-4 py-2 text-white border-none rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition-all shadow-md hover:shadow-lg cursor-pointer"
-                    style={{ backgroundColor: '#0ea5e9' }}
+                    style={{ boxShadow: 'none', margin: 0 }}
+                    className="px-4 py-2.5 bg-[var(--color-surface)] hover:border-[#F59E0B] text-[var(--color-text)] border border-[var(--color-border)] rounded-md text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                     onClick={() => requirePro(() => handleDirectPrintAccident(formData))}>
-                    <Printer size={16} /> <span className="hidden sm:inline">IMPRIMIR PDF</span>
+                    <Printer size={15} /> Imprimir PDF
+                </button>
+                <button
+                    type="button"
+                    style={{ boxShadow: 'none', margin: 0 }}
+                    className="px-5 py-2.5 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none rounded-md text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    onClick={() => requirePro(handleSave)}>
+                    <Save size={15} /> Guardar Investigación
                 </button>
             </div>
             )}

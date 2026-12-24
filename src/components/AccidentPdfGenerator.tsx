@@ -9,12 +9,34 @@ import ReportContentRenderer from './reports/ReportContentRenderer';
 export default function AccidentPdfGenerator({ report, onBack, isHeadless = false, customId }: { report: any; onBack?: any; isHeadless?: boolean; customId?: string; }): React.ReactElement | null {
 
   const getSeverityStyle = (sev: any) => {
-    if (sev === 'Leve') return { color: '#1d4ed8', bg: '#eff6ff', border: '#bfdbfe', borderTop: '#3b82f6', label: 'LEVE — Sin Baja' };
-    if (sev === 'Moderado') return { color: '#b45309', bg: '#fffbeb', border: '#fde68a', borderTop: '#f59e0b', label: 'MODERADO — Con Baja' };
-    if (sev === 'Grave') return { color: '#c2410c', bg: '#fff7ed', border: '#fed7aa', borderTop: '#f97316', label: 'GRAVE — Denuncia ART / SRT' };
-    if (sev === 'Mortal') return { color: '#991b1b', bg: '#fef2f2', border: '#fca5a5', borderTop: '#dc2626', label: 'MORTAL — Denuncia ART / SRT' };
-    return { color: '#475569', bg: '#f8fafc', border: '#e2e8f0', borderTop: '#64748b', label: sev || 'Siniestro Laboral' };
+    if (sev === 'Leve') return { color: '#166534', bg: '#f0fdf4', border: '#86efac', borderTop: '#16a34a', label: 'LEVE — Sin Baja' };
+    if (sev === 'Moderado') return { color: '#92400e', bg: '#fffbeb', border: '#fde68a', borderTop: '#d97706', label: 'MODERADO — Con Baja' };
+    if (sev === 'Grave') return { color: '#991b1b', bg: '#fef2f2', border: '#fca5a5', borderTop: '#dc2626', label: 'GRAVE — Denuncia ART / SRT' };
+    if (sev === 'Mortal') return { color: '#7f1d1d', bg: '#fee2e2', border: '#f87171', borderTop: '#991b1b', label: 'MORTAL — Denuncia ART / SRT' };
+    return { color: '#334155', bg: '#f8fafc', border: '#cbd5e1', borderTop: '#475569', label: sev || 'Siniestro Laboral' };
   };
+
+  const tipoLabel =
+    report?.tipoAccidente === 'in_itinere'
+      ? 'Accidente In Itinere (Trayecto)'
+      : report?.tipoAccidente === 'incidente_sin_lesion'
+        ? 'Incidente sin Lesión / Cuasi-accidente'
+        : 'Accidente de Trabajo (En Ocasión)';
+
+  const ishikawaEntries = report?.ishikawa
+    ? [
+        { key: 'manpower', label: 'Mano de Obra', items: report.ishikawa.manpower || [] },
+        { key: 'methodology', label: 'Método / Procedimiento', items: report.ishikawa.methodology || [] },
+        { key: 'machinery', label: 'Maquinaria / Equipos', items: report.ishikawa.machinery || [] },
+        { key: 'materials', label: 'Materiales', items: report.ishikawa.materials || [] },
+        { key: 'measurement', label: 'Medición / Control', items: report.ishikawa.measurement || [] },
+        { key: 'environment', label: 'Medio Ambiente', items: report.ishikawa.environment || [] }
+      ].filter((g) => Array.isArray(g.items) && g.items.length > 0)
+    : [];
+
+  const cleanPorques = (report?.porques || []).filter((p: any) => typeof p === 'string' && p.trim());
+  const systemicRootCause = (report?.causaRaizFinal && String(report.causaRaizFinal).trim())
+    || (cleanPorques.length > 0 ? cleanPorques[cleanPorques.length - 1] : '');
 
   const sev = getSeverityStyle(report?.gravedad);
 
@@ -57,15 +79,25 @@ export default function AccidentPdfGenerator({ report, onBack, isHeadless = fals
   return (
     <div className={`w-full ${isHeadless ? 'block p-0 m-0' : 'container flex flex-col pb-4'}`}>
       {!isHeadless && (
-        <div className="no-print flex items-center justify-between mb-4 flex-wrap gap-4">
+        <div className="no-print flex items-center justify-between mb-4 flex-wrap gap-3">
           <div className="flex items-center gap-3">
-            <button onClick={onBack} className="p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer rounded-full text-slate-800 dark:text-white hover:bg-slate-100">
-              <ArrowLeft size={20} />
+            <button
+              type="button"
+              onClick={onBack}
+              style={{ boxShadow: 'none', margin: 0 }}
+              className="p-2 bg-[var(--color-surface)] border border-[var(--color-border)] cursor-pointer rounded-md text-[var(--color-text)] hover:border-[#F59E0B] transition-colors"
+            >
+              <ArrowLeft size={18} />
             </button>
-            <h1 className="m-0 text-xl font-black text-slate-900 dark:text-white">Informe de Investigación de Accidente</h1>
+            <h1 className="m-0 text-lg font-bold text-[var(--color-text)]">Informe de Investigación de Accidente</h1>
           </div>
-          <button onClick={() => window.print()} className="btn-primary m-0 flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-xl shadow">
-            <Printer size={18} /> Imprimir / PDF
+          <button
+            type="button"
+            onClick={() => window.print()}
+            style={{ boxShadow: 'none', margin: 0 }}
+            className="inline-flex items-center gap-2 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none font-bold text-xs py-2.5 px-4 rounded-md cursor-pointer transition-colors"
+          >
+            <Printer size={15} /> Imprimir / PDF
           </button>
         </div>
       )}
@@ -73,7 +105,7 @@ export default function AccidentPdfGenerator({ report, onBack, isHeadless = fals
       <div className={isHeadless ? 'block p-0 m-0' : 'flex justify-center'}>
         <div
           id={customId || "pdf-content"}
-          className="pdf-container print-area w-full max-w-[210mm] bg-white text-slate-900 p-[6mm_8mm] shadow-xl rounded-xl border border-slate-200 box-border text-[8pt] font-sans"
+          className="pdf-container print-area w-full max-w-[210mm] bg-white text-slate-900 p-[6mm_8mm] shadow-xl rounded-md border border-slate-200 box-border text-[8pt] font-sans"
           style={{
             margin: '0 auto',
             boxSizing: 'border-box'
@@ -83,6 +115,7 @@ export default function AccidentPdfGenerator({ report, onBack, isHeadless = fals
             @page { size: A4 portrait; margin: 5mm; }
             body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; font-family: Helvetica, Arial, sans-serif; background: white !important; color: #0f172a !important; margin: 0 !important; padding: 0 !important; }
             .no-print, nav, header, aside, .sidebar, .module-form-toolbar, .module-action-bar, .module-wizard-footer { display: none !important; }
+            .avoid-break { break-inside: avoid !important; page-break-inside: avoid !important; }
             #pdf-content, .print-area {
               display: block !important;
               position: absolute !important;
@@ -100,166 +133,189 @@ export default function AccidentPdfGenerator({ report, onBack, isHeadless = fals
             }
           `}</style>
 
-          {/* Header Alto Contraste en Blanco/Slate con Borde Azul */}
-          <div className="bg-slate-50 border-2 border-slate-300 border-t-4 border-t-blue-600 rounded-xl p-3 mb-2.5 flex justify-between items-center flex-row gap-3">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 bg-blue-100 border border-blue-300 rounded-xl flex items-center justify-center shrink-0">
-                <AlertTriangle size={20} className="text-amber-600" />
+          {/* Encabezado Institucional Industrial Técnico */}
+          <div
+            className="avoid-break rounded-md overflow-hidden mb-2.5 border border-slate-300"
+            style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
+          >
+            <div
+              style={{ backgroundColor: '#0f172a', borderBottom: '3px solid #f59e0b' }}
+              className="p-3 flex justify-between items-center flex-row gap-3 text-white"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div
+                  style={{ backgroundColor: '#1e293b', border: '1px solid #334155', color: '#f59e0b' }}
+                  className="w-9 h-9 rounded-md flex items-center justify-center shrink-0"
+                >
+                  <AlertTriangle size={18} />
+                </div>
+                <div className="min-w-0">
+                  <span style={{ color: '#f59e0b' }} className="text-[0.55rem] font-mono font-bold uppercase tracking-widest block">
+                    SISTEMA DE GESTIÓN DE HIGIENE Y SEGURIDAD — LEY N° 19.587
+                  </span>
+                  <h1 className="m-0 text-xs font-black uppercase tracking-tight leading-tight text-white">
+                    INFORME DE INVESTIGACIÓN DE ACCIDENTES E INCIDENTES LABORALES
+                  </h1>
+                  <span className="text-[0.56rem] text-slate-300 font-semibold block mt-0.5">
+                    Ley N° 24.557 (L.R.T.) · Res. S.R.T. 475/06 · Res. S.R.T. 905/15 · Res. S.R.T. 503/14 · Árbol de Causas
+                  </span>
+                </div>
               </div>
-              <div>
-                <span className="text-[0.55rem] font-black text-blue-700 uppercase tracking-widest block">
-                  SISTEMA DE GESTIÓN DE HIGIENE Y SEGURIDAD EN EL TRABAJO — LEY N° 19.587
-                </span>
-                <h1 style={{ color: '#0f172a' }} className="m-0 text-xs font-black uppercase tracking-tight leading-none">
-                  INFORME DE INVESTIGACIÓN DE ACCIDENTES E INCIDENTES LABORALES
-                </h1>
-                <span className="text-[0.58rem] text-slate-600 font-bold block mt-0.5">
-                  Ley N° 24.557 (L.R.T.) · Res. S.R.T. N° 905/15 · Res. S.R.T. N° 503/14 · Método del Árbol de Causas
-                </span>
-              </div>
-            </div>
 
-            <div className="flex flex-col items-end gap-1 shrink-0">
-              <CompanyLogo style={{ maxHeight: '30px', maxWidth: '95px', objectFit: 'contain' }} />
-              <span className="px-2 py-0.5 rounded-md text-[0.56rem] font-black uppercase text-white shadow-sm" style={{ backgroundColor: sev.borderTop }}>
-                ⚠ {sev.label}
-              </span>
-              <span className="text-[0.54rem] font-mono text-slate-500 font-bold">Ref: INV-{report?.id?.toString().slice(-6) || '000000'}</span>
+              <div className="flex flex-col items-end gap-1 shrink-0">
+                <div className="bg-white rounded px-1.5 py-0.5">
+                  <CompanyLogo style={{ maxHeight: '26px', maxWidth: '90px', objectFit: 'contain' }} />
+                </div>
+                <span className="px-2 py-0.5 rounded text-[0.55rem] font-mono font-bold uppercase text-white" style={{ backgroundColor: sev.borderTop }}>
+                  {sev.label}
+                </span>
+                <span className="text-[0.54rem] font-mono text-slate-300 font-bold">REF: INV-{report?.id?.toString().slice(-6) || '000000'}</span>
+              </div>
             </div>
           </div>
 
           {/* 1 - Datos del Siniestro y Registro ART */}
-          <div className="border border-slate-300 rounded-lg mb-2 overflow-hidden">
-            <div className="bg-slate-100 border-b border-slate-300 border-l-4 border-l-blue-600 px-2.5 py-1 flex justify-between items-center">
+          <div className="avoid-break border border-slate-300 rounded-md mb-2 overflow-hidden" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+            <div
+              style={{ backgroundColor: '#0f172a', borderLeft: '4px solid #f59e0b' }}
+              className="px-2.5 py-1 flex justify-between items-center text-white"
+            >
               <div className="flex items-center gap-1.5">
-                <TriangleAlert size={12} className="text-amber-600" />
-                <span style={{ color: '#0f172a' }} className="font-black text-[0.68rem] uppercase tracking-wider">
+                <TriangleAlert size={11} style={{ color: '#f59e0b' }} />
+                <span className="font-bold text-[0.65rem] uppercase tracking-wider">
                   1 — DATOS DEL SINIESTRO Y REGISTRO FORMAL A.R.T. / S.R.T.
                 </span>
               </div>
               {report?.artNombre && (
-                <span className="px-2 py-0.5 rounded text-[0.55rem] font-black bg-blue-100 text-blue-900 border border-blue-300 uppercase">
-                  🏥 {report.artNombre}
+                <span className="px-2 py-0.5 rounded text-[0.54rem] font-mono font-bold bg-slate-800 text-amber-400 border border-slate-700 uppercase">
+                  ART: {report.artNombre}
                 </span>
               )}
             </div>
 
             <div className="grid grid-cols-4 bg-slate-50 border-b border-slate-200 divide-x divide-slate-200">
               <div className="p-1.5 col-span-2">
-                <span className="text-[0.54rem] font-black text-slate-500 uppercase block">EMPRESA / RAZÓN SOCIAL</span>
-                <div style={{ color: '#0f172a' }} className="font-extrabold text-[0.8rem] mt-0.5">
+                <span className="text-[0.52rem] font-mono font-bold text-slate-500 uppercase block">EMPRESA / RAZÓN SOCIAL</span>
+                <div style={{ color: '#0f172a' }} className="font-extrabold text-[0.78rem] mt-0.5">
                   {report?.empresa || '-'} {report?.cuitEmpresa ? `(CUIT: ${report.cuitEmpresa})` : ''}
                 </div>
               </div>
               <div className="p-1.5 col-span-1">
-                <span className="text-[0.54rem] font-black text-slate-500 uppercase block">FECHA DEL HECHO</span>
-                <div style={{ color: '#0f172a' }} className="font-bold text-[0.78rem] mt-0.5">
+                <span className="text-[0.52rem] font-mono font-bold text-slate-500 uppercase block">FECHA DEL HECHO</span>
+                <div style={{ color: '#0f172a' }} className="font-mono font-bold text-[0.76rem] mt-0.5">
                   {report?.fecha ? new Date(report.fecha + 'T12:00:00Z').toLocaleDateString('es-AR') : '-'}
                 </div>
               </div>
               <div className="p-1.5 col-span-1">
-                <span className="text-[0.54rem] font-black text-slate-500 uppercase block">HORA APROX.</span>
-                <div style={{ color: '#0f172a' }} className="font-bold text-[0.78rem] mt-0.5">{report?.hora || 'N/E'} hs</div>
+                <span className="text-[0.52rem] font-mono font-bold text-slate-500 uppercase block">HORA APROX.</span>
+                <div style={{ color: '#0f172a' }} className="font-mono font-bold text-[0.76rem] mt-0.5">{report?.hora || 'N/E'} hs</div>
               </div>
             </div>
 
-            <div className="grid grid-cols-3 bg-white border-b border-slate-200 divide-x divide-slate-200">
+            <div className="grid grid-cols-4 bg-white border-b border-slate-200 divide-x divide-slate-200">
               <div className="p-1.5">
-                <span className="text-[0.54rem] font-black text-slate-500 uppercase block">UBICACIÓN / SECTOR</span>
-                <div style={{ color: '#0f172a' }} className="font-bold text-[0.78rem] mt-0.5">{report?.ubicacion || '-'}</div>
+                <span className="text-[0.52rem] font-mono font-bold text-slate-500 uppercase block">TIPO DE EVENTO (LEY 24.557)</span>
+                <div style={{ color: '#0f172a' }} className="font-bold text-[0.74rem] mt-0.5">{tipoLabel}</div>
               </div>
               <div className="p-1.5">
-                <span className="text-[0.54rem] font-black text-slate-500 uppercase block">N° SINIESTRO / DENUNCIA ART</span>
-                <div style={{ color: '#0f172a' }} className="font-extrabold text-[0.78rem] mt-0.5">{report?.numeroSiniestro || 'Sin denuncia asentada'}</div>
+                <span className="text-[0.52rem] font-mono font-bold text-slate-500 uppercase block">UBICACIÓN / SECTOR</span>
+                <div style={{ color: '#0f172a' }} className="font-bold text-[0.74rem] mt-0.5">{report?.ubicacion || '-'}</div>
               </div>
               <div className="p-1.5">
-                <span className="text-[0.54rem] font-black text-slate-500 uppercase block">SANATORIO / CENTRO ASISTENCIAL</span>
-                <div style={{ color: '#0f172a' }} className="font-bold text-[0.78rem] mt-0.5">{report?.centroMedico || 'Atención ambulatoria'}</div>
+                <span className="text-[0.52rem] font-mono font-bold text-slate-500 uppercase block">N° SINIESTRO / DENUNCIA ART</span>
+                <div style={{ color: '#0f172a' }} className="font-mono font-bold text-[0.74rem] mt-0.5">{report?.numeroSiniestro || 'Sin denuncia asentada'}</div>
+              </div>
+              <div className="p-1.5">
+                <span className="text-[0.52rem] font-mono font-bold text-slate-500 uppercase block">CENTRO ASISTENCIAL</span>
+                <div style={{ color: '#0f172a' }} className="font-bold text-[0.74rem] mt-0.5">{report?.centroMedico || 'Atención ambulatoria'}</div>
               </div>
             </div>
 
             {/* Panel de Indicadores Oficiales de Siniestralidad Res. SRT 503/14 */}
-            <div className="px-2.5 py-1 bg-emerald-50 text-emerald-950 flex flex-wrap justify-between items-center text-[0.62rem] font-bold border-t border-emerald-300">
-              <span style={{ color: '#065f46' }}>📊 ÍNDICES DE SINIESTRALIDAD (RES. S.R.T. N° 503/2014):</span>
-              <div className="flex gap-4" style={{ color: '#065f46' }}>
-                <span>IF (Frecuencia): <strong>{siniestrality.indiceFrecuencia}</strong></span>
-                <span>IG (Gravedad): <strong>{siniestrality.indiceGravedad}</strong></span>
-                <span>II (Incidencia): <strong>{siniestrality.indiceIncidencia} ‰</strong></span>
-                <span>HHT Período: <strong>{siniestrality.hhtTotal.toLocaleString('es-AR')} hs</strong></span>
+            <div className="px-2.5 py-1.5 bg-slate-100 text-slate-900 flex flex-wrap justify-between items-center text-[0.61rem] font-bold border-t border-slate-300">
+              <span className="font-mono uppercase text-slate-700">ÍNDICES DE SINIESTRALIDAD (RES. S.R.T. N° 503/14):</span>
+              <div className="flex gap-4 font-mono text-slate-900">
+                <span>IF: <strong>{siniestrality.indiceFrecuencia}</strong></span>
+                <span>IG: <strong>{siniestrality.indiceGravedad}</strong></span>
+                <span>II: <strong>{siniestrality.indiceIncidencia} ‰</strong></span>
+                <span>HHT: <strong>{siniestrality.hhtTotal.toLocaleString('es-AR')} hs</strong></span>
               </div>
             </div>
           </div>
 
           {/* 2 - Datos del Accidentado y Clasificación OIT / SRT */}
-          <div className="border border-slate-300 rounded-lg mb-2 overflow-hidden">
-            <div className="bg-slate-100 border-b border-slate-300 border-l-4 border-l-red-600 px-2.5 py-1 flex justify-between items-center">
+          <div className="avoid-break border border-slate-300 rounded-md mb-2 overflow-hidden" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+            <div
+              style={{ backgroundColor: '#0f172a', borderLeft: '4px solid #f59e0b' }}
+              className="px-2.5 py-1 flex justify-between items-center text-white"
+            >
               <div className="flex items-center gap-1.5">
-                <User size={12} className="text-red-600" />
-                <span style={{ color: '#0f172a' }} className="font-black text-[0.68rem] uppercase tracking-wider">
+                <User size={11} style={{ color: '#f59e0b' }} />
+                <span className="font-bold text-[0.65rem] uppercase tracking-wider">
                   2 — DATOS DEL TRABAJADOR Y CLASIFICACIÓN OFICIAL (O.I.T. / S.R.T.)
                 </span>
               </div>
               {report?.diasIltEstimados && (
-                <span className="px-2 py-0.5 rounded text-[0.55rem] font-black bg-red-100 text-red-900 border border-red-300 uppercase">
-                  ILT: {report.diasIltEstimados} días de baja médica
+                <span className="px-2 py-0.5 rounded text-[0.54rem] font-mono font-bold bg-red-700 text-white uppercase">
+                  ILT: {report.diasIltEstimados} días de baja
                 </span>
               )}
             </div>
 
             <div className="grid grid-cols-4 bg-slate-50 border-b border-slate-200 divide-x divide-slate-200">
               <div className="p-1.5 col-span-2">
-                <span className="text-[0.54rem] font-black text-slate-500 uppercase block">TRABAJADOR AFECTADO</span>
-                <div style={{ color: '#0f172a' }} className="font-extrabold text-[0.8rem] mt-0.5">{report?.victimaNombre || '-'}</div>
+                <span className="text-[0.52rem] font-mono font-bold text-slate-500 uppercase block">TRABAJADOR AFECTADO</span>
+                <div style={{ color: '#0f172a' }} className="font-extrabold text-[0.78rem] mt-0.5">{report?.victimaNombre || '-'}</div>
               </div>
               <div className="p-1.5 col-span-1">
-                <span className="text-[0.54rem] font-black text-slate-500 uppercase block">DNI / C.U.I.L.</span>
-                <div style={{ color: '#0f172a' }} className="font-bold text-[0.78rem] mt-0.5">{report?.victimaDni || '-'}</div>
+                <span className="text-[0.52rem] font-mono font-bold text-slate-500 uppercase block">DNI / C.U.I.L.</span>
+                <div style={{ color: '#0f172a' }} className="font-mono font-bold text-[0.76rem] mt-0.5">{report?.victimaDni || '-'}</div>
               </div>
               <div className="p-1.5 col-span-1">
-                <span className="text-[0.54rem] font-black text-slate-500 uppercase block">ANTIGÜEDAD EN PUESTO</span>
-                <div style={{ color: '#0f172a' }} className="font-bold text-[0.78rem] mt-0.5">{report?.victimaAntiguedad || '-'}</div>
+                <span className="text-[0.52rem] font-mono font-bold text-slate-500 uppercase block">ANTIGÜEDAD EN PUESTO</span>
+                <div style={{ color: '#0f172a' }} className="font-bold text-[0.76rem] mt-0.5">{report?.victimaAntiguedad || '-'}</div>
               </div>
             </div>
 
             <div className="grid grid-cols-3 bg-white border-b border-slate-200 divide-x divide-slate-200">
               <div className="p-1.5">
-                <span className="text-[0.54rem] font-black text-slate-500 uppercase block">PUESTO / OCUPACIÓN</span>
-                <div style={{ color: '#0f172a' }} className="font-bold text-[0.78rem] mt-0.5">{report?.victimaPuesto || '-'}</div>
+                <span className="text-[0.52rem] font-mono font-bold text-slate-500 uppercase block">PUESTO / OCUPACIÓN</span>
+                <div style={{ color: '#0f172a' }} className="font-bold text-[0.76rem] mt-0.5">{report?.victimaPuesto || '-'}</div>
               </div>
               <div className="p-1.5">
-                <span className="text-[0.54rem] font-black text-slate-500 uppercase block">APTO MÉDICO OCUPACIONAL (RES. 37/10)</span>
-                <div style={{ color: report?.aptoMedicoVigente !== false ? '#15803d' : '#b91c1c' }} className="font-extrabold text-[0.75rem] mt-0.5">
+                <span className="text-[0.52rem] font-mono font-bold text-slate-500 uppercase block">APTO MÉDICO OCUPACIONAL (RES. 37/10)</span>
+                <div style={{ color: report?.aptoMedicoVigente !== false ? '#16a34a' : '#dc2626' }} className="font-extrabold text-[0.74rem] mt-0.5">
                   {report?.aptoMedicoVigente !== false ? '✓ Apto Médico Vigente' : '✕ No Acreditado / A Verificar'}
                 </div>
               </div>
               <div className="p-1.5">
-                <span className="text-[0.54rem] font-black text-slate-500 uppercase block">CAPACITACIÓN EN EL PUESTO</span>
-                <div style={{ color: report?.capacitadoEnRiesgo !== false ? '#15803d' : '#b91c1c' }} className="font-extrabold text-[0.75rem] mt-0.5">
+                <span className="text-[0.52rem] font-mono font-bold text-slate-500 uppercase block">CAPACITACIÓN EN EL PUESTO</span>
+                <div style={{ color: report?.capacitadoEnRiesgo !== false ? '#16a34a' : '#dc2626' }} className="font-extrabold text-[0.74rem] mt-0.5">
                   {report?.capacitadoEnRiesgo !== false ? '✓ Capacitación Acreditada' : '✕ Pendiente / No Registrada'}
                 </div>
               </div>
             </div>
 
             {/* Clasificación Codificada OIT/SRT */}
-            <div className="grid grid-cols-2 bg-slate-50 border-b border-slate-200 divide-x divide-slate-200 text-[0.62rem] p-1.5">
+            <div className="grid grid-cols-2 bg-slate-50 border-b border-slate-200 divide-x divide-slate-200 text-[0.64rem] p-1.5">
               <div>
-                <span className="text-[0.54rem] font-black text-slate-500 uppercase block">FORMA DEL ACCIDENTE (S.R.T. / O.I.T.)</span>
-                <span style={{ color: '#1e3a8a' }} className="font-extrabold block mt-0.5">{report?.formaAccidente || report?.mecanismoAccidente || 'No especificada'}</span>
+                <span className="text-[0.52rem] font-mono font-bold text-slate-500 uppercase block">FORMA DEL ACCIDENTE (S.R.T. / O.I.T.)</span>
+                <span style={{ color: '#0f172a' }} className="font-extrabold block mt-0.5">{report?.formaAccidente || report?.mecanismoAccidente || 'No especificada'}</span>
               </div>
-              <div>
-                <span className="text-[0.54rem] font-black text-slate-500 uppercase block">AGENTE MATERIAL CAUSANTE (S.R.T. / O.I.T.)</span>
-                <span style={{ color: '#1e3a8a' }} className="font-extrabold block mt-0.5">{report?.agenteMaterial || 'Herramientas / Maquinarias / Superficie'}</span>
+              <div className="pl-2">
+                <span className="text-[0.52rem] font-mono font-bold text-slate-500 uppercase block">AGENTE MATERIAL CAUSANTE (S.R.T. / O.I.T.)</span>
+                <span style={{ color: '#0f172a' }} className="font-extrabold block mt-0.5">{report?.agenteMaterial || 'Herramientas / Maquinarias / Superficie'}</span>
               </div>
             </div>
 
             <div className="grid grid-cols-2 bg-red-50/60 p-1.5 gap-2 border-t border-red-200">
               <div>
-                <span className="text-[0.54rem] font-black text-red-800 uppercase block">DIAGNÓSTICO CLÍNICO / NATURALEZA DE LA LESIÓN</span>
-                <div style={{ color: '#7f1d1d' }} className="font-extrabold text-[0.78rem] mt-0.5">{report?.lesion || 'No especificada'}</div>
+                <span className="text-[0.52rem] font-mono font-bold text-red-800 uppercase block">DIAGNÓSTICO CLÍNICO / NATURALEZA DE LA LESIÓN</span>
+                <div style={{ color: '#7f1d1d' }} className="font-extrabold text-[0.76rem] mt-0.5">{report?.lesion || 'No especificada'}</div>
               </div>
               <div>
-                <span className="text-[0.54rem] font-black text-red-800 uppercase block">UBICACIÓN / PARTE ANATÓMICA AFECTADA</span>
-                <div style={{ color: '#7f1d1d' }} className="font-extrabold text-[0.78rem] mt-0.5">
+                <span className="text-[0.52rem] font-mono font-bold text-red-800 uppercase block">UBICACIÓN / PARTE ANATÓMICA AFECTADA</span>
+                <div style={{ color: '#7f1d1d' }} className="font-extrabold text-[0.76rem] mt-0.5">
                   {report?.parteCuerpoEspecifica || report?.parteCuerpo || 'No especificada'}
                 </div>
               </div>
@@ -267,87 +323,108 @@ export default function AccidentPdfGenerator({ report, onBack, isHeadless = fals
           </div>
 
           {/* 3 - Descripción del Hecho y Factores Ambientales */}
-          <div className="border border-slate-300 rounded-lg mb-2 overflow-hidden">
-            <div className="bg-slate-100 border-b border-slate-300 border-l-4 border-l-emerald-600 px-2.5 py-1 flex items-center gap-1.5">
-              <FileText size={12} className="text-emerald-700" />
-              <span style={{ color: '#0f172a' }} className="font-black text-[0.68rem] uppercase tracking-wider">
+          <div className="avoid-break border border-slate-300 rounded-md mb-2 overflow-hidden" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+            <div
+              style={{ backgroundColor: '#0f172a', borderLeft: '4px solid #f59e0b' }}
+              className="px-2.5 py-1 flex items-center gap-1.5 text-white"
+            >
+              <FileText size={11} style={{ color: '#f59e0b' }} />
+              <span className="font-bold text-[0.65rem] uppercase tracking-wider">
                 3 — DESCRIPCIÓN DETALLADA Y FACTORES DEL ENTORNO
               </span>
             </div>
 
-            <div className="p-2.5 bg-slate-50 border-t border-slate-200 text-[0.78rem] leading-relaxed text-slate-900">
+            <div className="p-2.5 bg-slate-50 border-t border-slate-200 text-[0.76rem] leading-relaxed text-slate-900">
               <ReportContentRenderer content={report?.descripcionHecho || 'Sin descripción detallada.'} />
             </div>
 
             {/* Checklist Entorno */}
             {report?.condicionesAmbientales && Object.values(report.condicionesAmbientales).some(Boolean) && (
               <div className="p-1.5 bg-white border-t border-slate-200">
-                <div style={{ color: '#0f172a' }} className="text-[0.54rem] font-black uppercase mb-0.5">
-                  MAPA DE FACTORES DEL ENTORNO DETECTADOS:
+                <div style={{ color: '#0f172a' }} className="text-[0.52rem] font-mono font-bold uppercase mb-1">
+                  FACTORES CONTRIBUYENTES DEL ENTORNO DETECTADOS:
                 </div>
                 <div className="flex flex-wrap gap-1">
-                  {report.condicionesAmbientales.iluminacionDeficiente && <span style={{ color: '#0f172a' }} className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300 text-[0.58rem] font-black">💡 Iluminación insuficiente</span>}
-                  {report.condicionesAmbientales.ordenLimpiezaDeficiente && <span style={{ color: '#0f172a' }} className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300 text-[0.58rem] font-black">🧹 Orden y limpieza deficiente</span>}
-                  {report.condicionesAmbientales.pisoResbaladizo && <span style={{ color: '#0f172a' }} className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300 text-[0.58rem] font-black">💧 Piso resbaladizo</span>}
-                  {report.condicionesAmbientales.ruidoElevado && <span style={{ color: '#0f172a' }} className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300 text-[0.58rem] font-black">🎧 Ruido ambiente elevado</span>}
-                  {report.condicionesAmbientales.eppAusenteOInadecuado && <span style={{ color: '#7f1d1d' }} className="px-1.5 py-0.5 rounded bg-red-100 border border-red-300 text-[0.58rem] font-black">🛡️ EPP ausente o no usado</span>}
-                  {report.condicionesAmbientales.ventilacionInsuficiente && <span style={{ color: '#0f172a' }} className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300 text-[0.58rem] font-black">💨 Ventilación insuficiente</span>}
-                  {report.condicionesAmbientales.faltaGuardaProteccion && <span style={{ color: '#7f1d1d' }} className="px-1.5 py-0.5 rounded bg-red-100 border border-red-300 text-[0.58rem] font-black">⚙️ Ausencia guardas / LOTO</span>}
+                  {report.condicionesAmbientales.iluminacionDeficiente && <span style={{ color: '#0f172a' }} className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300 text-[0.58rem] font-bold">Iluminación insuficiente</span>}
+                  {report.condicionesAmbientales.ordenLimpiezaDeficiente && <span style={{ color: '#0f172a' }} className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300 text-[0.58rem] font-bold">Orden y limpieza deficiente</span>}
+                  {report.condicionesAmbientales.pisoResbaladizo && <span style={{ color: '#0f172a' }} className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300 text-[0.58rem] font-bold">Piso resbaladizo</span>}
+                  {report.condicionesAmbientales.ruidoElevado && <span style={{ color: '#0f172a' }} className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300 text-[0.58rem] font-bold">Ruido ambiente elevado</span>}
+                  {report.condicionesAmbientales.eppAusenteOInadecuado && <span style={{ color: '#991b1b' }} className="px-1.5 py-0.5 rounded bg-red-50 border border-red-300 text-[0.58rem] font-bold">EPP ausente o no utilizado</span>}
+                  {report.condicionesAmbientales.ventilacionInsuficiente && <span style={{ color: '#0f172a' }} className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300 text-[0.58rem] font-bold">Ventilación insuficiente</span>}
+                  {report.condicionesAmbientales.faltaGuardaProteccion && <span style={{ color: '#991b1b' }} className="px-1.5 py-0.5 rounded bg-red-50 border border-red-300 text-[0.58rem] font-bold">Ausencia de guardas / LOTO</span>}
                 </div>
               </div>
             )}
 
             {report?.testigos?.some((t: any) => t.nombre) && (
-              <div className="p-1.5 bg-white border-t border-slate-200 space-y-0.5">
-                <div className="text-[0.54rem] font-black text-slate-500 uppercase mb-0.5">TESTIGOS INTERVINIENTES:</div>
+              <div className="p-1.5 bg-white border-t border-slate-200 space-y-1">
+                <div className="text-[0.52rem] font-mono font-bold text-slate-500 uppercase">TESTIGOS INTERVINIENTES:</div>
                 {report.testigos.filter((t: any) => t.nombre).map((t: any, idx: number) => (
-                  <div key={idx} className="flex gap-2 text-[0.7rem] p-1 bg-slate-50 rounded border-l-2 border-slate-400">
+                  <div key={idx} className="flex gap-2 text-[0.7rem] p-1 bg-slate-50 rounded border-l-2 border-amber-500">
                     <span style={{ color: '#0f172a' }} className="font-extrabold min-w-[95px]">{t.nombre}:</span>
-                    <span className="text-slate-700 italic">"{t.declaracion}"</span>
+                    <span className="text-slate-700 italic">&ldquo;{t.declaracion}&rdquo;</span>
                   </div>
                 ))}
               </div>
             )}
           </div>
 
-          {/* 4 - Análisis Causal "5 Porqués" & Árbol de Causas */}
-          <div className="border border-slate-300 rounded-lg mb-2 overflow-hidden">
-            <div className="bg-slate-100 border-b border-slate-300 border-l-4 border-l-purple-600 px-2.5 py-1 flex items-center gap-1.5">
-              <Search size={12} className="text-purple-700" />
-              <span style={{ color: '#0f172a' }} className="font-black text-[0.68rem] uppercase tracking-wider">
+          {/* 4 - Análisis Causal "5 Porqués", Árbol de Causas e Ishikawa */}
+          <div className="avoid-break border border-slate-300 rounded-md mb-2 overflow-hidden" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+            <div
+              style={{ backgroundColor: '#0f172a', borderLeft: '4px solid #f59e0b' }}
+              className="px-2.5 py-1 flex items-center gap-1.5 text-white"
+            >
+              <Search size={11} style={{ color: '#f59e0b' }} />
+              <span className="font-bold text-[0.65rem] uppercase tracking-wider">
                 4 — ANÁLISIS CAUSAL — ÁRBOL DE CAUSAS (METODOLOGÍA SRT)
               </span>
             </div>
 
-            <div className="p-1.5 bg-purple-50 border-b border-purple-200">
-              <span className="text-[0.54rem] font-black text-purple-900 uppercase block">EFECTO PRINCIPAL / ACCIDENTE</span>
-              <div style={{ color: '#3b0764' }} className="font-extrabold text-[0.78rem] mt-0.5">{report?.problemaCentral || 'No definido'}</div>
+            <div className="p-1.5 bg-slate-100 border-b border-slate-200">
+              <span className="text-[0.52rem] font-mono font-bold text-slate-600 uppercase block">EFECTO PRINCIPAL / ACCIDENTE</span>
+              <div style={{ color: '#0f172a' }} className="font-extrabold text-[0.76rem] mt-0.5">{report?.problemaCentral || 'No definido'}</div>
             </div>
 
             <div className="p-2 bg-white space-y-1">
-              {report?.porques?.filter((p: any) => p).map((pq: string, idx: number) => (
+              {cleanPorques.map((pq: string, idx: number) => (
                 <div key={idx} style={{ paddingLeft: `${idx * 6}px` }} className="flex items-start gap-1.5">
                   <div
                     style={{
-                      backgroundColor: idx === report.porques.filter((p: any) => p).length - 1 ? '#7c3aed' : '#f1f5f9',
-                      color: idx === report.porques.filter((p: any) => p).length - 1 ? '#ffffff' : '#475569'
+                      backgroundColor: idx === cleanPorques.length - 1 ? '#0f172a' : '#f1f5f9',
+                      color: idx === cleanPorques.length - 1 ? '#f59e0b' : '#475569',
+                      borderColor: idx === cleanPorques.length - 1 ? '#f59e0b' : '#cbd5e1'
                     }}
-                    className="w-3.5 h-3.5 rounded-full border border-purple-300 flex items-center justify-center font-black text-[0.54rem] shrink-0 mt-0.5"
+                    className="w-4 h-4 rounded font-mono border flex items-center justify-center font-bold text-[0.54rem] shrink-0 mt-0.5"
                   >
                     {idx + 1}
                   </div>
                   <div>
-                    <span className="text-[0.52rem] font-black text-slate-400 uppercase block">Nivel {idx + 1} de Causalidad</span>
+                    <span className="text-[0.51rem] font-mono font-bold text-slate-400 uppercase block">Nivel {idx + 1} de Causalidad</span>
                     <div style={{ color: '#0f172a' }} className="font-bold text-[0.72rem] leading-snug">{pq}</div>
                   </div>
                 </div>
               ))}
 
-              {report?.porques?.filter((p: any) => p).length > 0 && (
-                <div className="mt-1 p-1 bg-purple-50 border border-dashed border-purple-300 rounded-md">
-                  <span className="text-[0.54rem] font-black text-purple-900 uppercase block">✓ CAUSA RAÍZ SISTÉMICA IDENTIFICADA</span>
-                  <div style={{ color: '#3b0764' }} className="font-extrabold text-[0.75rem] mt-0.5">
-                    {[...report.porques].filter((p: any) => p).reverse()[0]}
+              {ishikawaEntries.length > 0 && (
+                <div className="mt-1.5 pt-1.5 border-t border-slate-200">
+                  <span className="text-[0.52rem] font-mono font-bold text-slate-500 uppercase block mb-1">FACTORES CONTRIBUYENTES (DIAGRAMA ISHIKAWA 6M):</span>
+                  <div className="grid grid-cols-2 gap-1">
+                    {ishikawaEntries.map((g) => (
+                      <div key={g.key} className="p-1 bg-slate-50 border border-slate-200 rounded text-[0.65rem]">
+                        <strong className="text-slate-800">{g.label}:</strong>{' '}
+                        <span className="text-slate-600">{g.items.join(' · ')}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {systemicRootCause && (
+                <div className="mt-1.5 p-1.5 bg-amber-50 border border-amber-300 border-l-4 border-l-amber-500 rounded-sm">
+                  <span className="text-[0.52rem] font-mono font-bold text-amber-900 uppercase block">✓ CAUSA RAÍZ SISTÉMICA IDENTIFICADA</span>
+                  <div style={{ color: '#0f172a' }} className="font-extrabold text-[0.74rem] mt-0.5">
+                    {systemicRootCause}
                   </div>
                 </div>
               )}
@@ -355,21 +432,24 @@ export default function AccidentPdfGenerator({ report, onBack, isHeadless = fals
           </div>
 
           {/* 5 - Plan de Acción Correctiva */}
-          <div className="border border-slate-300 rounded-lg mb-2 overflow-hidden">
-            <div className="bg-slate-100 border-b border-slate-300 border-l-4 border-l-amber-600 px-2.5 py-1 flex items-center gap-1.5">
-              <CheckCircle size={12} className="text-amber-700" />
-              <span style={{ color: '#0f172a' }} className="font-black text-[0.68rem] uppercase tracking-wider">
+          <div className="avoid-break border border-slate-300 rounded-md mb-2 overflow-hidden" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+            <div
+              style={{ backgroundColor: '#0f172a', borderLeft: '4px solid #f59e0b' }}
+              className="px-2.5 py-1 flex items-center gap-1.5 text-white"
+            >
+              <CheckCircle size={11} style={{ color: '#f59e0b' }} />
+              <span className="font-bold text-[0.65rem] uppercase tracking-wider">
                 5 — PLAN DE ACCIÓN CORRECTIVA Y PREVENTIVA (CAPA)
               </span>
             </div>
 
             <table className="w-full border-collapse text-[7.5pt]">
               <thead>
-                <tr className="bg-amber-50/70 border-b border-amber-200">
-                  <th className="p-1 text-left font-extrabold text-amber-950 w-5/12 uppercase text-[0.55rem]">Acción Correctiva / Preventiva</th>
-                  <th className="p-1 text-center font-extrabold text-amber-950 w-3/12 uppercase text-[0.55rem]">Jerarquía de Control (SRT)</th>
-                  <th className="p-1 text-left font-extrabold text-amber-950 w-2/12 uppercase text-[0.55rem]">Responsable</th>
-                  <th className="p-1 text-center font-extrabold text-amber-950 w-2/12 uppercase text-[0.55rem]">Fecha Límite</th>
+                <tr className="bg-slate-100 border-b border-slate-300">
+                  <th className="p-1.5 text-left font-mono font-bold text-slate-700 w-5/12 uppercase text-[0.54rem]">Acción Correctiva / Preventiva</th>
+                  <th className="p-1.5 text-center font-mono font-bold text-slate-700 w-3/12 uppercase text-[0.54rem]">Jerarquía de Control (SRT)</th>
+                  <th className="p-1.5 text-left font-mono font-bold text-slate-700 w-2/12 uppercase text-[0.54rem]">Responsable</th>
+                  <th className="p-1.5 text-center font-mono font-bold text-slate-700 w-2/12 uppercase text-[0.54rem]">Fecha Límite</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
@@ -381,24 +461,17 @@ export default function AccidentPdfGenerator({ report, onBack, isHeadless = fals
                       m.jerarquia === 'ingenieria' ? '3. Ing. / Barrera' :
                       m.jerarquia === 'administrativo' ? '4. Procedimiento / Adm.' :
                       m.jerarquia === 'epp' ? '5. EPP Certificado' : '3. Barrera / Ing.';
-                    
-                    const jerarquiaBg = 
-                      m.jerarquia === 'eliminacion' ? 'bg-purple-100 text-purple-900 border-purple-300' :
-                      m.jerarquia === 'sustitucion' ? 'bg-indigo-100 text-indigo-900 border-indigo-300' :
-                      m.jerarquia === 'ingenieria' ? 'bg-blue-100 text-blue-900 border-blue-300' :
-                      m.jerarquia === 'administrativo' ? 'bg-amber-100 text-amber-900 border-amber-300' :
-                      'bg-emerald-100 text-emerald-900 border-emerald-300';
 
                     return (
                       <tr key={idx} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50'}>
-                        <td style={{ color: '#0f172a' }} className="p-1 font-bold">{m.accion}</td>
-                        <td className="p-1 text-center">
-                          <span className={`inline-block px-1.5 py-0.5 rounded text-[0.54rem] font-black border ${jerarquiaBg}`}>
+                        <td style={{ color: '#0f172a' }} className="p-1.5 font-bold">{m.accion}</td>
+                        <td className="p-1.5 text-center">
+                          <span className="inline-block px-1.5 py-0.5 rounded font-mono text-[0.54rem] font-bold bg-slate-100 text-slate-800 border border-slate-300">
                             {jerarquiaLabel}
                           </span>
                         </td>
-                        <td className="p-1 font-semibold text-slate-700">{m.responsable || '-'}</td>
-                        <td className="p-1 text-center font-semibold text-slate-700">
+                        <td className="p-1.5 font-semibold text-slate-700">{m.responsable || '-'}</td>
+                        <td className="p-1.5 text-center font-mono font-semibold text-slate-700">
                           {m.fechaLimite ? new Date(m.fechaLimite + 'T12:00:00Z').toLocaleDateString('es-AR') : '-'}
                         </td>
                       </tr>
@@ -415,25 +488,32 @@ export default function AccidentPdfGenerator({ report, onBack, isHeadless = fals
 
           {/* 6 - Registro Fotográfico (Si existe) */}
           {report?.fotos && report.fotos.length > 0 && (
-            <div className="border border-slate-300 rounded-lg mb-2 overflow-hidden">
-              <div className="bg-slate-100 border-b border-slate-300 border-l-4 border-l-cyan-600 px-2.5 py-1 flex items-center gap-1.5">
-                <FileText size={12} className="text-cyan-700" />
-                <span style={{ color: '#0f172a' }} className="font-black text-[0.68rem] uppercase tracking-wider">
-                  6 — REGISTRO FOTOGRÁFICO / EVIDENCIA DEL SINIESTRO
+            <div className="avoid-break border border-slate-300 rounded-md mb-2 overflow-hidden" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+              <div
+                style={{ backgroundColor: '#0f172a', borderLeft: '4px solid #f59e0b' }}
+                className="px-2.5 py-1 flex items-center gap-1.5 text-white"
+              >
+                <FileText size={11} style={{ color: '#f59e0b' }} />
+                <span className="font-bold text-[0.65rem] uppercase tracking-wider">
+                  6 — REGISTRO FOTOGRÁFICO / EVIDENCIA DEL SINIESTRO ({report.fotos.length})
                 </span>
               </div>
               <div className="p-1.5 grid grid-cols-3 gap-1.5 bg-slate-50">
                 {report.fotos.map((foto: string, idx: number) => (
-                  <div key={idx} className="border border-slate-200 rounded-lg overflow-hidden bg-white p-0.5 flex items-center justify-center">
+                  <div key={idx} className="border border-slate-200 rounded overflow-hidden bg-white p-1 flex flex-col items-center justify-center">
                     <img src={foto} alt={`Evidencia ${idx + 1}`} className="w-full h-auto max-h-[85px] object-contain block rounded" />
+                    <span className="font-mono text-[0.5rem] text-slate-500 mt-0.5">FIG. {idx + 1}</span>
                   </div>
                 ))}
               </div>
             </div>
           )}
 
-          {/* Contenedor Unificado de Firmas y Footer (Garantiza 2 Páginas Máximo) */}
+          {/* Contenedor Unificado de Firmas y Footer */}
           <div className="pdf-signatures-wrapper avoid-break break-inside-avoid w-full block mt-2 border-t border-slate-300 pt-2 text-center" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+            <p className="text-[0.56rem] text-slate-500 m-0 mb-2 text-left leading-snug">
+              <strong>Declaración Técnico-Legal:</strong> El presente informe de investigación se emite en carácter de documento técnico preventivo conforme Ley 19.587, Ley 24.557, Res. SRT 475/06, Res. SRT 905/15 y Res. SRT 503/14, con el objeto exclusivo de identificar causas raíz y evitar la recurrencia del evento.
+            </p>
             <PdfSignatures
               data={report}
               box1={report.showSignatures?.operator ? {

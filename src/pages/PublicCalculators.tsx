@@ -369,7 +369,7 @@ export default function PublicCalculators(): React.ReactElement {
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
         {/* Hero SEO Header */}
         <header className="text-center space-y-3 max-w-3xl mx-auto">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/25 text-blue-600 dark:text-blue-400 text-xs font-extrabold uppercase tracking-wider">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-[#F59E0B]/10 border border-[#F59E0B]/30 text-[#F59E0B] text-xs font-mono font-bold uppercase tracking-wider">
             <Calculator size={14} />
             <span>{meta.badge} · Herramienta Gratuita</span>
           </div>
@@ -1499,23 +1499,23 @@ export default function PublicCalculators(): React.ReactElement {
                 key={mod.to}
                 type="button"
                 onClick={() => navigate(mod.to)}
-                className="p-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-extrabold text-xs sm:text-sm text-center transition-all cursor-pointer"
+                className="p-3 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] hover:border-[#F59E0B] text-[var(--color-text)] font-bold text-xs sm:text-sm text-center transition-colors cursor-pointer"
               >
                 {mod.label} →
               </button>
             ))}
           </div>
         </section>
-        <section className="rounded-3xl bg-gradient-to-r from-blue-600 to-indigo-700 text-white p-6 sm:p-8 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <section className="rounded-lg bg-[#0B0D10] border border-[#F59E0B]/40 text-white p-6 sm:p-7 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-blue-100">
-              <ShieldCheck size={15} />
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-[#F59E0B]">
+              <ShieldCheck size={14} />
               <span>Listo para presentar ante ART o Ministerio de Trabajo</span>
             </div>
             <h2 className="text-xl sm:text-2xl font-black m-0">
               ¿Necesitás el Protocolo Oficial en PDF con tu logo, matrícula y QR?
             </h2>
-            <p className="text-sm text-blue-100 m-0">
+            <p className="text-sm text-slate-300 m-0">
               Creá tu cuenta gratis en Asistente HYS para guardar historiales por cliente, emitir protocolos SRT completos, firmar por QR desde el celular y exportar el Dossier ZIP.
             </p>
           </div>
@@ -1523,18 +1523,18 @@ export default function PublicCalculators(): React.ReactElement {
           <button
             type="button"
             onClick={handleGoToFullModule}
-            className="shrink-0 inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-white text-blue-700 font-black text-sm shadow-lg hover:scale-[1.02] active:scale-95 transition-transform cursor-pointer border-none"
+            className="shrink-0 inline-flex items-center gap-2 px-5 py-3 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] font-black text-xs uppercase tracking-wider transition-colors cursor-pointer border-none"
           >
-            <FileDown size={18} />
+            <FileDown size={16} />
             <span>{currentUser ? 'Abrir módulo completo' : 'Generar PDF Oficial Gratis'}</span>
-            <ArrowRight size={16} />
+            <ArrowRight size={15} />
           </button>
         </section>
 
         {/* Bloque SEO Técnico / Normativa */}
-        <section className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-3xl p-6 space-y-3">
-          <div className="flex items-center gap-2 text-sm font-extrabold text-[var(--color-text)]">
-            <BookOpen size={17} className="text-blue-500" />
+        <section className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-5 space-y-2.5">
+          <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-[var(--color-text)]">
+            <BookOpen size={15} className="text-[#F59E0B]" />
             <span>Referencia Normativa Argentina (SRT / Ley 19.587)</span>
           </div>
           <p className="text-xs sm:text-sm text-[var(--color-text-muted)] leading-relaxed m-0">

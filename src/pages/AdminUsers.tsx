@@ -24,6 +24,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { usePaywall } from '../hooks/usePaywall';
 import { apiFetch } from '../services/apiClient';
 import toast from 'react-hot-toast';
+import ModuleHeader from '../components/ModuleHeader';
 
 interface AdminUser {
   uid: string;
@@ -180,134 +181,105 @@ export default function AdminUsers(): React.ReactElement {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--color-background)] text-[var(--color-text)] p-3 sm:p-6 pb-24 pt-16 sm:pt-20">
-      <div className="max-w-7xl mx-auto">
-        
-        {/* Encabezado */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => navigate('/')}
-              className="p-2 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-all"
-              title="Volver"
-            >
-              <ArrowLeft size={20} />
-            </button>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="p-1.5 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/30">
-                  <Crown size={18} />
-                </span>
-                <h1 className="text-xl sm:text-2xl font-black tracking-tight text-[var(--color-text)] m-0">
-                  Panel de Suscriptores & Actividad
-                </h1>
-              </div>
-              <p className="text-xs sm:text-sm text-[var(--color-text-muted)] mt-0.5">
-                Control exclusivo de usuarios registrados, estado PRO y accesos en vivo
-              </p>
-            </div>
-          </div>
-
+    <div className="container max-w-7xl mx-auto px-4 sm:px-6 pb-20 space-y-6">
+      <ModuleHeader
+        title="Panel de Suscriptores & Actividad"
+        subtitle="Control exclusivo de usuarios registrados, estado PRO y accesos en vivo"
+        onBack={() => navigate('/')}
+        action={
           <button
             onClick={() => fetchUsers(true)}
             disabled={loading || refreshing}
-            className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] hover:bg-[var(--color-surface-hover)] text-sm font-bold cursor-pointer transition-all disabled:opacity-50 self-start sm:self-auto"
+            className="flex items-center justify-center gap-2 px-4 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-black uppercase tracking-wider cursor-pointer border-none transition-colors disabled:opacity-50"
           >
-            <RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} />
-            <span>{refreshing ? 'Actualizando...' : 'Refrescar Datos'}</span>
+            <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
+            <span>{refreshing ? 'Actualizando...' : 'Refrescar'}</span>
           </button>
-        </div>
+        }
+      />
 
-        {/* Métricas / KPI Cards (Responsive grid) */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
-          <div className="p-3.5 sm:p-4 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] shadow-sm">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">Registrados</span>
-              <span className="p-1.5 rounded-lg bg-blue-500/10 text-blue-400">
-                <Users size={16} />
-              </span>
+      <div>
+        {/* Métricas / KPI Cards */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+          <div className="p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)]">
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">Registrados</span>
+              <Users size={16} className="text-[var(--color-text-muted)]" />
             </div>
-            <div className="text-2xl sm:text-3xl font-black">{stats.total}</div>
-            <div className="text-[11px] text-[var(--color-text-muted)] mt-1">Cuentas en Firebase Auth</div>
+            <div className="text-2xl font-mono font-black text-[var(--color-text)]">{stats.total}</div>
+            <div className="text-[11px] text-[var(--color-text-muted)] mt-0.5">Cuentas en Firebase Auth</div>
           </div>
 
-          <div className="p-3.5 sm:p-4 rounded-2xl bg-[var(--color-surface)] border border-emerald-500/30 shadow-sm relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-16 h-16 bg-emerald-500/10 rounded-full blur-xl pointer-events-none" />
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">Usuarios PRO</span>
-              <span className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400">
-                <Crown size={16} />
-              </span>
+          <div className="p-4 rounded-lg bg-[var(--color-surface)] border border-[#16A34A]/30">
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#16A34A]">Usuarios PRO</span>
+              <Crown size={16} className="text-[#16A34A]" />
             </div>
-            <div className="text-2xl sm:text-3xl font-black text-emerald-400">{stats.proCount}</div>
-            <div className="text-[11px] text-[var(--color-text-muted)] mt-1">
-              {stats.total > 0 ? `${Math.round((stats.proCount / stats.total) * 100)}% de conversión` : 'Activos'}
+            <div className="text-2xl font-mono font-black text-[#16A34A]">{stats.proCount}</div>
+            <div className="text-[11px] font-mono text-[var(--color-text-muted)] mt-0.5">
+              {stats.total > 0 ? `${Math.round((stats.proCount / stats.total) * 100)}% conversión` : 'Activos'}
             </div>
           </div>
 
-          <div className="p-3.5 sm:p-4 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] shadow-sm">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">Gratuitos</span>
-              <span className="p-1.5 rounded-lg bg-gray-500/10 text-[var(--color-text-muted)]">
-                <Users size={16} />
-              </span>
+          <div className="p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)]">
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">Gratuitos</span>
+              <Users size={16} className="text-[var(--color-text-muted)]" />
             </div>
-            <div className="text-2xl sm:text-3xl font-black">{stats.freeCount}</div>
-            <div className="text-[11px] text-[var(--color-text-muted)] mt-1">Objetivos para ofertas</div>
+            <div className="text-2xl font-mono font-black text-[var(--color-text)]">{stats.freeCount}</div>
+            <div className="text-[11px] text-[var(--color-text-muted)] mt-0.5">Objetivos para ofertas</div>
           </div>
 
-          <div className="p-3.5 sm:p-4 rounded-2xl bg-[var(--color-surface)] border border-purple-500/30 shadow-sm">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-purple-400">Activos 7 Días</span>
-              <span className="p-1.5 rounded-lg bg-purple-500/10 text-purple-400">
-                <TrendingUp size={16} />
-              </span>
+          <div className="p-4 rounded-lg bg-[var(--color-surface)] border border-[#F59E0B]/30">
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#F59E0B]">Activos 7 Días</span>
+              <TrendingUp size={16} className="text-[#F59E0B]" />
             </div>
-            <div className="text-2xl sm:text-3xl font-black text-purple-400">{stats.activeThisWeek}</div>
-            <div className="text-[11px] text-[var(--color-text-muted)] mt-1">Ingresaron esta semana</div>
+            <div className="text-2xl font-mono font-black text-[#F59E0B]">{stats.activeThisWeek}</div>
+            <div className="text-[11px] text-[var(--color-text-muted)] mt-0.5">Ingresaron esta semana</div>
           </div>
         </div>
 
         {/* Barra de Filtros y Búsqueda */}
         <div className="flex flex-col sm:flex-row gap-3 mb-5 items-stretch sm:items-center justify-between">
           <div className="relative flex-1 max-w-md">
-            <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]" />
+            <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]" />
             <input
               type="text"
               placeholder="Buscar por correo o nombre..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] text-sm text-[var(--color-text)] placeholder-[var(--color-text-muted)] focus:outline-none focus:border-blue-500 transition-all"
+              className="w-full h-10 pl-10 pr-4 rounded-md bg-[var(--color-surface)] border border-[var(--color-border)] text-sm text-[var(--color-text)] placeholder-[var(--color-text-muted)] focus:outline-none focus:border-[#F59E0B] transition-colors"
             />
           </div>
 
-          <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] self-start sm:self-auto">
+          <div className="flex items-center gap-1 p-1 rounded-md bg-[var(--color-surface)] border border-[var(--color-border)] self-start sm:self-auto">
             <button
               onClick={() => setFilter('all')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+              className={`px-3 py-1.5 rounded text-xs font-bold cursor-pointer border-none transition-colors ${
                 filter === 'all'
-                  ? 'bg-blue-600 text-white shadow-sm'
-                  : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+                  ? 'bg-[#F59E0B] text-[#0B0D10]'
+                  : 'bg-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
               }`}
             >
               Todos ({users.length})
             </button>
             <button
               onClick={() => setFilter('pro')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+              className={`px-3 py-1.5 rounded text-xs font-bold cursor-pointer border-none transition-colors ${
                 filter === 'pro'
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+                  ? 'bg-[#16A34A] text-white'
+                  : 'bg-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
               }`}
             >
               PRO ({stats.proCount})
             </button>
             <button
               onClick={() => setFilter('free')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-all ${
+              className={`px-3 py-1.5 rounded text-xs font-bold cursor-pointer border-none transition-colors ${
                 filter === 'free'
-                  ? 'bg-gray-600 text-white shadow-sm'
-                  : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+                  ? 'bg-[#0B0D10] text-white'
+                  : 'bg-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
               }`}
             >
               Gratis ({stats.freeCount})
@@ -315,16 +287,16 @@ export default function AdminUsers(): React.ReactElement {
           </div>
         </div>
 
-        {/* Vista Móvil: Tarjetas compactas / Vista Desktop: Tabla completa */}
+        {/* Vista Móvil / Desktop */}
         {loading ? (
-          <div className="p-12 text-center rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)]">
-            <RefreshCw size={32} className="animate-spin mx-auto text-blue-500 mb-3" />
-            <div className="font-bold">Cargando base de datos de usuarios...</div>
+          <div className="p-12 text-center rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)]">
+            <RefreshCw size={28} className="animate-spin mx-auto text-[#F59E0B] mb-3" />
+            <div className="font-bold text-sm">Cargando base de datos de usuarios...</div>
           </div>
         ) : filteredUsers.length === 0 ? (
-          <div className="p-12 text-center rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)]">
-            <Users size={36} className="mx-auto text-[var(--color-text-muted)] opacity-50 mb-3" />
-            <div className="font-bold">No se encontraron usuarios</div>
+          <div className="p-12 text-center rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)]">
+            <Users size={32} className="mx-auto text-[var(--color-text-muted)] opacity-50 mb-3" />
+            <div className="font-bold text-sm">No se encontraron usuarios</div>
             <div className="text-xs text-[var(--color-text-muted)] mt-1">Probá con otro término de búsqueda.</div>
           </div>
         ) : (
@@ -336,53 +308,50 @@ export default function AdminUsers(): React.ReactElement {
                 return (
                   <div
                     key={u.uid}
-                    className={`p-4 rounded-2xl bg-[var(--color-surface)] border transition-all ${
-                      u.isPro
-                        ? 'border-emerald-500/40 bg-gradient-to-br from-[var(--color-surface)] to-emerald-500/5'
-                        : 'border-[var(--color-border)]'
+                    className={`p-4 rounded-lg bg-[var(--color-surface)] border transition-colors ${
+                      u.isPro ? 'border-[#16A34A]/40' : 'border-[var(--color-border)]'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2 mb-2.5">
                       <div className="min-w-0">
-                        <div className="font-extrabold text-sm truncate">{u.displayName}</div>
-                        <div className="text-xs text-[var(--color-text-muted)] truncate flex items-center gap-1 mt-0.5">
+                        <div className="font-bold text-sm truncate">{u.displayName}</div>
+                        <div className="text-xs font-mono text-[var(--color-text-muted)] truncate flex items-center gap-1 mt-0.5">
                           <Mail size={12} />
                           <span>{u.email}</span>
                         </div>
                       </div>
                       <span
-                        className={`text-[10px] px-2.5 py-1 rounded-full font-black uppercase tracking-wider flex-shrink-0 flex items-center gap-1 ${
+                        className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold uppercase tracking-wider shrink-0 flex items-center gap-1 border ${
                           u.isPro
-                            ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                            : 'bg-gray-500/10 text-[var(--color-text-muted)] border border-gray-500/20'
+                            ? 'bg-[#16A34A]/15 text-[#16A34A] border-[#16A34A]/30'
+                            : 'bg-[var(--color-background)] text-[var(--color-text-muted)] border-[var(--color-border)]'
                         }`}
                       >
-                        {u.isPro ? <Crown size={12} /> : null}
-                        {u.isAdminUser ? 'Admin' : u.isPro ? 'PRO' : 'Gratuito'}
+                        {u.isPro ? <Crown size={11} /> : null}
+                        {u.isAdminUser ? 'Admin' : u.isPro ? 'PRO' : 'Gratis'}
                       </span>
                     </div>
 
-                    {/* Datos de suscripción y tiempo */}
-                    <div className="bg-[rgba(255,255,255,0.02)] p-2.5 rounded-xl border border-[var(--color-border)] text-xs flex flex-col gap-1.5 mb-3">
+                    <div className="bg-[var(--color-background)] p-2.5 rounded-md border border-[var(--color-border)] text-xs flex flex-col gap-1.5 mb-3">
                       <div className="flex justify-between items-center">
                         <span className="text-[var(--color-text-muted)]">Días Restantes:</span>
-                        <span className="font-bold">
+                        <span className="font-mono font-bold">
                           {u.isPro ? (
                             u.daysRemaining >= 3000 ? (
-                              <span className="text-purple-400 font-extrabold">Vitalicio / Ilimitado</span>
+                              <span className="text-[#F59E0B]">Vitalicio</span>
                             ) : (
-                              <span className={u.daysRemaining <= 5 ? 'text-amber-400 font-extrabold' : 'text-emerald-400 font-extrabold'}>
+                              <span className={u.daysRemaining <= 5 ? 'text-[#D97706]' : 'text-[#16A34A]'}>
                                 {u.daysRemaining} días
                               </span>
                             )
                           ) : (
-                            <span className="text-[var(--color-text-muted)]">Sin plan activo</span>
+                            <span className="text-[var(--color-text-muted)]">Sin plan</span>
                           )}
                         </span>
                       </div>
 
                       {u.isPro && u.expiryDate && u.daysRemaining < 3000 && (
-                        <div className="flex justify-between items-center text-[11px]">
+                        <div className="flex justify-between items-center text-[11px] font-mono">
                           <span className="text-[var(--color-text-muted)]">Vencimiento:</span>
                           <span>{new Date(u.expiryDate).toLocaleDateString('es-AR')}</span>
                         </div>
@@ -390,38 +359,37 @@ export default function AdminUsers(): React.ReactElement {
 
                       <div className="flex justify-between items-center text-[11px]">
                         <span className="text-[var(--color-text-muted)]">Último ingreso:</span>
-                        <span className="font-medium text-blue-400" title={formatDate(u.lastSignIn)}>
+                        <span className="font-mono text-[#F59E0B]" title={formatDate(u.lastSignIn)}>
                           {formatRelative(u.lastSignIn)}
                         </span>
                       </div>
                     </div>
 
-                    {/* Acciones para el admin */}
                     {!u.isAdminUser && (
-                      <div className="flex items-center gap-2 pt-1 border-t border-[var(--color-border)]">
+                      <div className="flex items-center gap-2 pt-2 border-t border-[var(--color-border)]">
                         {u.isPro ? (
                           <button
                             onClick={() => handleRevokePro(u.uid, u.email)}
                             disabled={isLoadingThis}
-                            className="flex-1 py-1.5 px-3 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 text-xs font-bold flex items-center justify-center gap-1.5 transition-all"
+                            className="flex-1 py-1.5 px-3 rounded-md bg-[#DC2626]/10 hover:bg-[#DC2626]/20 text-[#DC2626] border border-[#DC2626]/30 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                           >
-                            <UserX size={14} />
+                            <UserX size={13} />
                             <span>Quitar PRO</span>
                           </button>
                         ) : (
                           <button
                             onClick={() => handleGrantPro(u.uid, u.email, 30)}
                             disabled={isLoadingThis}
-                            className="flex-1 py-1.5 px-3 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-bold flex items-center justify-center gap-1.5 transition-all"
+                            className="flex-1 py-1.5 px-3 rounded-md bg-[#16A34A]/10 hover:bg-[#16A34A]/20 text-[#16A34A] border border-[#16A34A]/30 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                           >
-                            <Zap size={14} />
+                            <Zap size={13} />
                             <span>Dar 30 Días PRO</span>
                           </button>
                         )}
                         <button
                           onClick={() => handleGrantPro(u.uid, u.email, 365)}
                           disabled={isLoadingThis}
-                          className="py-1.5 px-3 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 border border-blue-500/30 text-xs font-bold transition-all"
+                          className="py-1.5 px-3 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none text-xs font-black cursor-pointer"
                           title="Dar 1 Año Completo"
                         >
                           +1 Año
@@ -434,7 +402,7 @@ export default function AdminUsers(): React.ReactElement {
             </div>
 
             {/* TABLA COMPLETA PARA DESKTOP Y TABLET (hidden sm:block) */}
-            <div className="hidden sm:block rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] shadow-xl overflow-hidden">
+            <div className="hidden sm:block rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm border-collapse">
                   <thead>

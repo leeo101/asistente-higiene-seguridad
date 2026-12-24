@@ -7,6 +7,8 @@ import type { RARSurvey } from '../types/rar';
 import { calculateRARStats, getAgentByCode, getRecommendedMedicalExams } from '../utils/rarCatalog';
 import { evaluateRarProtocolSafety } from '../utils/srtProtocols';
 import { formatRarLocalDate } from '../utils/rarHelpers';
+import { getSavedProfessionalData } from '../utils/jsPdfSignatureHelper';
+import { DEFAULT_PROFESSION } from '../data/professionOptions';
 
 interface Props {
   data: RARSurvey;
@@ -20,30 +22,12 @@ export default function RARPdf({ data, customId = 'pdf-content' }: Props): React
   const evaluation = evaluateRarProtocolSafety(data);
 
   // Firmas
-  let actSignature: string | null = null;
-  let actStamp: string | null = null;
-  let actName: string | null = data.profesionalNombre || null;
-  let actLic: string | null = data.profesionalMatricula || null;
-
-  try {
-    const lsStamp = localStorage.getItem('signatureStampData');
-    const legacySig = localStorage.getItem('capturedSignature');
-    const lsPersonal = localStorage.getItem('personalData');
-    if (lsStamp) {
-      const parsed = JSON.parse(lsStamp);
-      actSignature = parsed.signature;
-      actStamp = parsed.stamp;
-    } else if (legacySig) {
-      actSignature = legacySig;
-    }
-    if (lsPersonal) {
-      const pd = JSON.parse(lsPersonal);
-      actName = actName || pd.name;
-      actLic = actLic || pd.license;
-    }
-  } catch (e) {
-    console.error('Error loading signature for RAR PDF:', e);
-  }
+  const savedPro = getSavedProfessionalData();
+  const actSignature: string | null = savedPro.signature;
+  const actStamp: string | null = savedPro.stamp;
+  const actName: string | null = data.profesionalNombre || savedPro.name || null;
+  const actLic: string | null = data.profesionalMatricula || savedPro.license || null;
+  const actProfession: string = (savedPro.profession || DEFAULT_PROFESSION).toUpperCase();
 
   return (
     <div className="w-full flex justify-center">
@@ -60,31 +44,44 @@ export default function RARPdf({ data, customId = 'pdf-content' }: Props): React
           `}
         </style>
 
-        {/* Encabezado Oficial Institucional SRT */}
-        <div className="flex justify-between items-center border-b-2 border-slate-900 pb-2.5 mb-3">
+        {/* Encabezado Oficial Institucional SRT (#0F172A + #F59E0B) */}
+        <div
+          style={{
+            backgroundColor: '#0f172a',
+            color: '#ffffff',
+            borderBottom: '3px solid #f59e0b',
+            padding: '10px 14px',
+            marginBottom: '10px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center'
+          }}
+        >
           <div>
-            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 text-[7.5pt] font-black tracking-wider uppercase mb-1">
-              <Stethoscope size={12} className="text-emerald-700" /> Declaración Jurada Anual · Res. S.R.T. N° 37/10 · Ley 24.557
+            <div style={{ fontSize: '7pt', fontFamily: 'monospace', color: '#f59e0b', fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+              DECLARACIÓN JURADA ANUAL · RES. S.R.T. N° 37/10 · LEY 24.557
             </div>
-            <h1 className="m-0 text-[1.25rem] font-black tracking-tight text-slate-900 leading-tight">
+            <h1 style={{ margin: '2px 0 0 0', fontSize: '13pt', fontWeight: 900, color: '#ffffff', letterSpacing: '0.01em', lineHeight: 1.15 }}>
               RELEVAMIENTO DE AGENTES DE RIESGO (R.A.R.)
             </h1>
-            <p className="m-0 text-[8pt] text-slate-600 font-bold uppercase tracking-wide">
-              Nómina de Trabajadores Expuestos a Exámenes Médicos Periódicos (Decretos 658/96 y 49/14 · Res. S.R.T. N° 81/19)
+            <p style={{ margin: '2px 0 0 0', fontSize: '7.5pt', color: '#cbd5e1', fontWeight: 600 }}>
+              Nómina de Trabajadores Expuestos a Exámenes Médicos Periódicos (Dec. 658/96 · Dec. 49/14 · Res. S.R.T. 81/19)
             </p>
           </div>
-          <div className="text-right flex flex-col items-end">
-            <CompanyLogo style={{ maxHeight: '38px', maxWidth: '120px', objectFit: 'contain' }} />
-            <span className="text-[7pt] font-mono font-bold text-slate-500 mt-1">ID: {data.id?.slice(0, 14)}</span>
+          <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+            <CompanyLogo style={{ maxHeight: '34px', maxWidth: '115px', objectFit: 'contain' }} />
+            <span style={{ fontSize: '6.5pt', fontFamily: 'monospace', fontWeight: 700, color: '#94a3b8', marginTop: '2px' }}>
+              ID: {data.id?.slice(0, 14)}
+            </span>
           </div>
         </div>
 
         {/* Métricas Rápidas y Alerta de Cancerígenos */}
-        <div className="p-2.5 rounded-lg border border-slate-300 bg-slate-50 mb-3 flex items-center justify-between">
+        <div className="p-2.5 rounded border border-slate-300 bg-slate-50 mb-3 flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <div className="p-2 rounded-lg bg-emerald-600 text-white font-black text-center min-w-[68px]">
+            <div className="p-2 rounded bg-slate-900 text-amber-400 font-mono font-black text-center min-w-[68px]">
               <span className="text-[1.2rem] leading-none block">{stats.totalTrabajadores}</span>
-              <span className="text-[7pt] font-semibold uppercase tracking-wider block opacity-90">Personal</span>
+              <span className="text-[6.5pt] font-semibold uppercase tracking-wider block text-slate-300">Personal</span>
             </div>
             <div>
               <div className="text-[9pt] font-black uppercase tracking-wide text-slate-900">
@@ -275,7 +272,7 @@ export default function RARPdf({ data, customId = 'pdf-content' }: Props): React
         )}
 
         {/* Declaración Jurada y Firmas Bipartitas Estandarizadas */}
-        <div className="mt-3 pt-2.5 border-t-2 border-slate-300 text-[8pt]">
+        <div className="mt-3 pt-2.5 border-t-2 border-slate-300 text-[8pt]" style={{ breakInside: 'avoid' }}>
           <p className="text-[6.5pt] text-slate-500 text-center italic mb-1.5">
             El presente formulario tiene carácter de Declaración Jurada ante la A.R.T. y la Superintendencia de Riesgos del Trabajo (Res. S.R.T. N° 37/10 y Dec. 658/96). Los datos suministrados son fidedignos y reflejan las condiciones efectivas de exposición en los puestos de trabajo.
           </p>
@@ -293,7 +290,7 @@ export default function RARPdf({ data, customId = 'pdf-content' }: Props): React
               isProfessional: false
             }}
             box2={{
-              title: 'TÉCNICO UNIVERSITARIO EN HIGIENE Y SEGURIDAD LABORAL',
+              title: actProfession,
               subtitle: (actName || data.profesionalNombre || 'Profesional').toUpperCase(),
               signatureUrl: actSignature,
               stampUrl: actStamp,

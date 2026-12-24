@@ -1,17 +1,20 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Plus, Trash2, Edit3, Printer, Share2, Timer, Clock, Building2, Users, ShieldAlert, Download } from 'lucide-react';
+import { Search, Plus, Trash2, Edit3, Printer, Share2, Timer, Clock, Building2, Users, ShieldAlert, Download, Eye, FileText } from 'lucide-react';
 import { toast } from 'react-hot-toast';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
+import TableActions from '../components/TableActions';
 import ConfirmModal from '../components/ConfirmModal';
 import ShareModal from '../components/ShareModal';
 import EvacuationPdfGenerator from '../components/EvacuationPdfGenerator';
 import { DataTable } from '../components/DataTable';
 import AnimatedPage from '../components/AnimatedPage';
 import { usePaywall } from '../hooks/usePaywall';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useCompany } from '../contexts/CompanyContext';
 import { useSync } from '../contexts/SyncContext';
 import { safeGetLocalStorage } from '../utils/storageHelper';
+import { printElementAsDocument } from '../utils/pdfHelper';
 import { downloadCSV } from '../services/exportCsv';
 import {
   getEvacuationLocalTodayIso,
@@ -24,6 +27,7 @@ import {
 const formatDateSafe = (dateVal: any): string => formatEvacuationLocalDate(dateVal);
 
 export default function EvacuationSimulatorHistory(): React.ReactElement | null {
+  useDocumentTitle('Simulador de Evacuación (NFPA 101 / Dec. 351/79)');
   const navigate = useNavigate();
   const { requirePro } = usePaywall();
   const { activeCompany } = useCompany();
@@ -32,6 +36,7 @@ export default function EvacuationSimulatorHistory(): React.ReactElement | null 
   const [simulations, setSimulations] = useState<any[]>([]);
   const [confirmModal, setConfirmModal] = useState({ isOpen: false, payload: null as any });
   const [shareItem, setShareItem] = useState<any | null>(null);
+  const [previewItem, setPreviewItem] = useState<any | null>(null);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -125,13 +130,12 @@ export default function EvacuationSimulatorHistory(): React.ReactElement | null 
     toast.success('Simulaciones de evacuación exportadas en CSV');
   };
 
-  // DataTable Columns definition matching Aptitudes Médicas & Extintores
   const columns = [
     {
       header: 'Fecha',
       accessor: 'date',
       render: (item: any) => (
-        <span style={{ color: '#000000', fontWeight: '900', fontSize: '13px', display: 'block' }}>
+        <span className="font-mono text-xs font-semibold text-[var(--color-text)] whitespace-nowrap">
           {formatDateSafe(item.date)}
         </span>
       )
@@ -141,10 +145,10 @@ export default function EvacuationSimulatorHistory(): React.ReactElement | null 
       accessor: 'sector',
       render: (item: any) => (
         <div>
-          <div style={{ color: '#000000', fontWeight: '900', fontSize: '14px', lineHeight: '1.2' }}>
+          <div className="font-bold text-sm text-[var(--color-text)] leading-tight">
             {item.sector || 'Sector General'}
           </div>
-          <div style={{ color: '#64748b', fontWeight: '700', fontSize: '11px', marginTop: '2px' }}>
+          <div className="text-xs text-[var(--color-text-muted)] mt-0.5">
             Evaluador: {item.evaluator || 'No asignado'}
           </div>
         </div>
@@ -154,8 +158,8 @@ export default function EvacuationSimulatorHistory(): React.ReactElement | null 
       header: 'Parámetros',
       accessor: 'peopleCount',
       render: (item: any) => (
-        <span style={{ color: '#1e293b', fontWeight: '800', fontSize: '12px' }}>
-          👥 {item.peopleCount || 0} pers. • 🚪 {item.exitWidth || 0}m salida
+        <span className="font-mono text-xs font-semibold text-[var(--color-text)]">
+          {item.peopleCount || 0} pers. · {item.exitWidth || 0} m salida · {item.maxDistance || 0} m
         </span>
       )
     },
@@ -164,15 +168,22 @@ export default function EvacuationSimulatorHistory(): React.ReactElement | null 
       accessor: 'calculatedTime',
       render: (item: any) => {
         const ev = evaluateEvacuationSimulation(item);
-        const bg = ev.isCompliant ? '#ecfdf5' : (!ev.cumpleAnchoSalida || !ev.cumpleDistanciaRecorrido) ? '#fef2f2' : '#fffbeb';
-        const color = ev.isCompliant ? '#059669' : (!ev.cumpleAnchoSalida || !ev.cumpleDistanciaRecorrido) ? '#dc2626' : '#d97706';
-        const border = ev.isCompliant ? '#a7f3d0' : (!ev.cumpleAnchoSalida || !ev.cumpleDistanciaRecorrido) ? '#fecdd3' : '#fde68a';
+        const badgeClass = ev.isCompliant
+          ? 'bg-[#16A34A]/10 text-[#16A34A] border-[#16A34A]/30'
+          : (!ev.cumpleAnchoSalida || !ev.cumpleDistanciaRecorrido)
+          ? 'bg-[#DC2626]/10 text-[#DC2626] border-[#DC2626]/30'
+          : 'bg-[#D97706]/10 text-[#D97706] border-[#D97706]/30';
+        const statusColor = ev.isCompliant
+          ? 'text-[#16A34A]'
+          : (!ev.cumpleAnchoSalida || !ev.cumpleDistanciaRecorrido)
+          ? 'text-[#DC2626]'
+          : 'text-[#D97706]';
         return (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', alignItems: 'flex-start' }}>
-            <span style={{ backgroundColor: bg, color, border: `1px solid ${border}`, padding: '4px 10px', borderRadius: '6px', fontWeight: '900', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-              <Timer size={14} /> {item.calculatedTime || 0}s · RSET {ev.rsetTotalSeg}s
+          <div className="flex flex-col gap-1 items-start">
+            <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border font-mono text-xs font-bold whitespace-nowrap ${badgeClass}`}>
+              <Timer size={13} /> {item.calculatedTime || 0}s · RSET {ev.rsetTotalSeg}s
             </span>
-            <span style={{ fontSize: '10px', fontWeight: 800, color }}>
+            <span className={`font-mono text-[10px] font-bold uppercase ${statusColor}`}>
               {ev.isCompliant ? '✓ Conforme Dec. 351/79' : '⚠ No Conforme Dec. 351/79'}
             </span>
           </div>
@@ -185,47 +196,48 @@ export default function EvacuationSimulatorHistory(): React.ReactElement | null 
       render: (item: any) => {
         const ev = evaluateEvacuationSimulation(item);
         return (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', overflowX: 'auto', whiteSpace: 'nowrap', minWidth: 0 }}>
+          <div className="flex items-center gap-1.5 justify-end">
             {ev.needsCapa && (
               <button
+                type="button"
                 onClick={() => handleCreateCapa(item)}
-                style={{ backgroundColor: '#e11d48', color: '#ffffff', border: 'none', padding: '4px 9px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '3px', flexShrink: 0 }}
-                title="Generar Acción Correctiva (CAPA) por desvío Dec. 351/79">
-                <ShieldAlert size={12} /> CAPA
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#DC2626]/10 hover:bg-[#DC2626]/20 text-[#DC2626] border border-[#DC2626]/30 text-xs font-bold cursor-pointer transition-colors"
+                title="Generar Acción Correctiva (CAPA) por desvío Dec. 351/79"
+              >
+                <ShieldAlert size={13} /> CAPA
               </button>
             )}
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0' }}>
-              <button
-                onClick={() => handleEdit(item)}
-                style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '4px 9px', fontSize: '11px', fontWeight: '800', borderRadius: '6px 0 0 6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '3px', flexShrink: 0 }}
-                title="Editar Simulación">
-                <Edit3 size={12} /> Editar
-              </button>
-              <span style={{ width: '1px', background: 'rgba(255,255,255,0.3)', alignSelf: 'stretch', display: 'inline-block' }} />
-
-              <button
-                onClick={() => handlePrint(item)}
-                style={{ backgroundColor: '#2563eb', color: '#ffffff', border: 'none', padding: '4px 9px', fontSize: '11px', fontWeight: '800', borderRadius: '0', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '3px', flexShrink: 0 }}
-                title="Imprimir PDF">
-                <Printer size={12} /> PDF
-              </button>
-              <span style={{ width: '1px', background: 'rgba(255,255,255,0.3)', alignSelf: 'stretch', display: 'inline-block' }} />
-
-              <button
-                onClick={() => handleShare(item)}
-                style={{ backgroundColor: '#7c3aed', color: '#ffffff', border: 'none', padding: '4px 9px', fontSize: '11px', fontWeight: '800', borderRadius: '0', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '3px', flexShrink: 0 }}
-                title="Compartir Ficha">
-                <Share2 size={12} /> Compartir
-              </button>
-              <span style={{ width: '1px', background: 'rgba(255,255,255,0.3)', alignSelf: 'stretch', display: 'inline-block' }} />
-
-              <button
-                onClick={() => handleDelete(item.id)}
-                style={{ backgroundColor: '#dc2626', color: '#ffffff', border: 'none', padding: '4px 9px', fontSize: '11px', fontWeight: '800', borderRadius: '0 6px 6px 0', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '3px', flexShrink: 0 }}
-                title="Eliminar Simulación">
-                <Trash2 size={12} /> Eliminar
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setPreviewItem(item)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] border border-[var(--color-border)] text-xs font-semibold cursor-pointer transition-colors"
+              title="Ver / Imprimir PDF"
+            >
+              <Eye size={13} /> Ver PDF
+            </button>
+            <TableActions
+              actions={[
+                {
+                  id: 'edit',
+                  label: 'Editar simulación',
+                  icon: <Edit3 size={14} />,
+                  onClick: () => handleEdit(item)
+                },
+                {
+                  id: 'share',
+                  label: 'Compartir / Exportar',
+                  icon: <Share2 size={14} />,
+                  onClick: () => handleShare(item)
+                },
+                {
+                  id: 'delete',
+                  label: 'Eliminar simulación',
+                  icon: <Trash2 size={14} />,
+                  danger: true,
+                  onClick: () => handleDelete(item.id)
+                }
+              ]}
+            />
           </div>
         );
       }
@@ -234,7 +246,51 @@ export default function EvacuationSimulatorHistory(): React.ReactElement | null 
 
   return (
     <AnimatedPage>
-      <div className="container pb-[6rem] min-h-[100vh] flex flex-col pt-4">
+      <div className="container max-w-7xl mx-auto px-4 sm:px-6 pb-20 space-y-6">
+        {/* Modal de Vista Previa PDF */}
+        {previewItem && (
+          <div className="fixed inset-0 bg-[#0B0D10]/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="bg-[#0B0D10] border border-slate-700 rounded-lg max-w-4xl w-full max-h-[92vh] overflow-y-auto p-4 shadow-2xl relative">
+              <div className="flex justify-between items-center pb-3 border-b border-slate-800 mb-4 no-print">
+                <div>
+                  <h3 className="text-sm font-bold text-white m-0">
+                    Simulación de Evacuación — {previewItem.sector || 'Sector General'}
+                  </h3>
+                  <span className="font-mono text-[11px] text-slate-400">
+                    {formatDateSafe(previewItem.date)} · {previewItem.peopleCount || 0} pers. · {previewItem.calculatedTime || 0}s
+                  </span>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      requirePro(() =>
+                        printElementAsDocument(
+                          'evac-modal-pdf',
+                          `Evacuacion_${previewItem.sector || 'Reporte'}`
+                        )
+                      )
+                    }
+                    className="px-3.5 py-2 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] rounded-md text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <FileText size={14} /> Imprimir / Guardar PDF
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewItem(null)}
+                    className="px-3.5 py-2 bg-[#161B22] hover:bg-[#1F2630] text-slate-200 border border-slate-700 rounded-md text-xs font-semibold cursor-pointer transition-colors"
+                  >
+                    Cerrar
+                  </button>
+                </div>
+              </div>
+              <div id="evac-modal-pdf" className="rounded-md overflow-hidden">
+                <EvacuationPdfGenerator data={previewItem} />
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Modal de Compartir / Exportar PDF */}
         <ShareModal
           isOpen={!!shareItem}
@@ -268,137 +324,90 @@ export default function EvacuationSimulatorHistory(): React.ReactElement | null 
           {shareItem && <EvacuationPdfGenerator data={shareItem} />}
         </div>
 
-        <PremiumHeader
+        <ModuleHeader
           title="Simulador de Evacuación"
-          subtitle="Gestión de simulaciones teóricas de tiempos de escape (NFPA 101)"
-          icon={<Timer size={36} color="#ffffff" />}
-          logoSrc="/logos/simulador-evacuacion.png"
-        />
-
-        {/* Tarjetas KPI Superiores (Idénticas a Aptitudes Médicas) */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
-          <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/80 shadow-sm">
-            <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Simulaciones</span>
-              <Timer size={20} />
-            </div>
-            <div className="text-2xl font-black text-slate-900 dark:text-white">{metrics.total}</div>
-            <span className="text-[11px] text-slate-500">Evaluaciones guardadas</span>
-          </div>
-
-          <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/80 shadow-sm">
-            <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Tiempo Promedio</span>
-              <Clock size={20} />
-            </div>
-            <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{metrics.avgTime}s</div>
-            <span className="text-[11px] text-slate-500">Segundos de escape</span>
-          </div>
-
-          <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/80 shadow-sm">
-            <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Población Total</span>
-              <Users size={20} />
-            </div>
-            <div className="text-2xl font-black text-blue-600 dark:text-blue-400">{metrics.totalPeople}</div>
-            <span className="text-[11px] text-slate-500">Personas amparadas</span>
-          </div>
-
-          <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/80 shadow-sm">
-            <div className="flex items-center justify-between text-purple-600 dark:text-purple-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Sectores Evaluados</span>
-              <Building2 size={20} />
-            </div>
-            <div className="text-2xl font-black text-purple-600 dark:text-purple-400">{metrics.sectorsCount}</div>
-            <span className="text-[11px] text-slate-500">Edificios / Plantas</span>
-          </div>
-        </div>
-
-        {/* Sección de Tabla de Historial con Barra de Búsqueda y Botón Nuevo */}
-        <div className="mt-8 space-y-4">
-          <div className="flex flex-row items-center justify-between gap-3">
-            <div className="relative flex-1 max-w-xs h-[38px]">
-              <Search
-                size={16}
-                className="text-slate-400 pointer-events-none z-10"
-                style={{
-                  position: 'absolute',
-                  left: '0.75rem',
-                  top: 0,
-                  bottom: 0,
-                  marginTop: 'auto',
-                  marginBottom: 'auto',
-                  display: 'block'
-                }}
-              />
-              <input
-                type="text"
-                placeholder="Buscar por sector o evaluador..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                style={{ paddingLeft: '2.25rem', paddingRight: '0.75rem', height: '38px', width: '100%', boxSizing: 'border-box', outline: 'none' }}
-                className="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-semibold text-slate-900 dark:text-white shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all"
-              />
-            </div>
-
+          subtitle="Cálculo teórico de tiempos de escape (NFPA 101 · Fórmula Togawa · Dec. 351/79 Anexo VII)"
+          onBack={() => navigate('/')}
+          action={
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleExportCSV}
-                style={{
-                  backgroundColor: '#0284c7',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '6px 12px',
-                  fontSize: '12px',
-                  fontWeight: '800',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  whiteSpace: 'nowrap',
-                  height: '34px',
-                  boxShadow: '0 2px 6px rgba(2, 132, 199, 0.25)'
-                }}
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors"
               >
-                <Download size={14} />
-                <span>CSV</span>
+                <Download size={15} /> Exportar CSV
               </button>
-
               <button
+                type="button"
                 onClick={() => navigate('/evacuation-form')}
-                style={{
-                  backgroundColor: '#059669',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '6px 14px',
-                  fontSize: '12px',
-                  fontWeight: '800',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  whiteSpace: 'nowrap',
-                  height: '34px',
-                  boxShadow: '0 2px 6px rgba(5, 150, 105, 0.3)'
-                }}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold cursor-pointer transition-colors"
               >
-                <Plus size={14} />
-                <span>Nueva Simulación</span>
+                <Plus size={15} /> Nueva Simulación
               </button>
             </div>
+          }
+        />
+
+        {/* KPIs Industrial Técnico */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div className="p-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)]">
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Simulaciones</span>
+              <Timer size={15} className="text-[#F59E0B]" />
+            </div>
+            <div className="font-mono text-2xl font-bold text-[var(--color-text)]">{metrics.total}</div>
+            <span className="text-[11px] text-[var(--color-text-muted)]">Evaluaciones guardadas</span>
           </div>
 
-          {/* DataTable Component */}
-          <div className="glass-card p-4 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
-            <DataTable
-              data={filteredSimulations}
-              columns={columns}
-              emptyMessage="No se encontraron simulaciones registradas."
+          <div className="p-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)]">
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Tiempo Promedio</span>
+              <Clock size={15} className="text-[#16A34A]" />
+            </div>
+            <div className="font-mono text-2xl font-bold text-[var(--color-text)]">{metrics.avgTime}s</div>
+            <span className="text-[11px] text-[var(--color-text-muted)]">Segundos de escape</span>
+          </div>
+
+          <div className="p-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)]">
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Población Total</span>
+              <Users size={15} className="text-[#D97706]" />
+            </div>
+            <div className="font-mono text-2xl font-bold text-[var(--color-text)]">{metrics.totalPeople}</div>
+            <span className="text-[11px] text-[var(--color-text-muted)]">Personas amparadas</span>
+          </div>
+
+          <div className="p-4 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)]">
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Sectores Evaluados</span>
+              <Building2 size={15} className="text-[#F59E0B]" />
+            </div>
+            <div className="font-mono text-2xl font-bold text-[var(--color-text)]">{metrics.sectorsCount}</div>
+            <span className="text-[11px] text-[var(--color-text-muted)]">Edificios / Plantas</span>
+          </div>
+        </div>
+
+        {/* Buscador y Tabla */}
+        <div className="space-y-3">
+          <div className="relative max-w-sm">
+            <Search
+              size={15}
+              className="text-[var(--color-text-muted)] pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+            />
+            <input
+              type="text"
+              placeholder="Buscar por sector o evaluador..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-9 pr-3 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-xs font-medium text-[var(--color-text)] focus:outline-none focus:border-[#F59E0B] transition-colors"
             />
           </div>
+
+          <DataTable
+            data={filteredSimulations}
+            columns={columns}
+            emptyMessage="No se encontraron simulaciones registradas."
+          />
         </div>
       </div>
 

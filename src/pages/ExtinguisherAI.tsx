@@ -396,6 +396,7 @@ export default function ExtinguisherAI() {
       sealStatus: analysisResult.sealStatus || 'intacto',
       pinStatus: analysisResult.pinStatus || 'presente',
       hoseStatus: analysisResult.hoseStatus || 'bueno',
+      cylinderStatus: analysisResult.cylinderStatus || 'optimo',
       confidence: analysisResult.confidence || 0.95,
       capacity: formCapacity || analysisResult.capacity || '5 kg',
       lastCheck: analysisResult.lastCheck || new Date().toISOString().split('T')[0],
@@ -470,7 +471,7 @@ export default function ExtinguisherAI() {
 
   return (
     <AnimatedPage>
-      <div className="max-w-7xl mx-auto pb-24 md:pb-16 px-4 sm:px-6 lg:px-8">
+      <div className="container max-w-7xl mx-auto pb-24 md:pb-16 px-4 sm:px-6 lg:px-8">
         {/* Modales de Confirmación y Compartir */}
         <ConfirmModal
           isOpen={!!deleteTarget}
@@ -492,19 +493,19 @@ export default function ExtinguisherAI() {
 
         {/* Modal de Vista Previa A4 — Acta Oficial Extintor IA */}
         {previewItem && (
-          <div className="fixed inset-0 z-[1050] flex items-center justify-center p-2 sm:p-4 bg-black/70">
-            <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
-              <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-700/80 bg-slate-800/90">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-rose-500/20 text-rose-400 rounded-xl">
-                    <FileText size={20} />
+          <div className="fixed inset-0 z-[1050] flex items-center justify-center p-2 sm:p-4 bg-black/75">
+            <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-[#0B0D10] border border-[#232830] rounded-lg shadow-2xl overflow-hidden">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 border-b border-[#232830] bg-[#11151B]">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="p-2 bg-[#1A2029] border border-[#232830] text-[#F59E0B] rounded-md shrink-0">
+                    <FileText size={18} />
                   </div>
-                  <div>
-                    <h2 className="text-sm sm:text-base font-bold text-white leading-tight m-0">
-                      Vista Previa A4 • Acta de Inspección de Extintor por IA
+                  <div className="min-w-0">
+                    <h2 className="text-sm sm:text-base font-bold text-[#F3F4F6] leading-tight m-0 truncate">
+                      Vista Previa A4 · Acta de Inspección de Extintor
                     </h2>
-                    <p className="text-xs text-slate-400 m-0">
-                      {formatType(previewItem.type)} {previewItem.extinguisherNumber ? `· ${previewItem.extinguisherNumber}` : ''} • IRAM 3517-2
+                    <p className="font-mono text-[11px] text-[#9CA3AF] m-0 truncate">
+                      {formatType(previewItem.type)} {previewItem.extinguisherNumber ? `· ${previewItem.extinguisherNumber}` : ''} · IRAM 3517-2 · NFPA 10
                     </p>
                   </div>
                 </div>
@@ -513,29 +514,32 @@ export default function ExtinguisherAI() {
                     type="button"
                     onClick={() => handleDownloadPreviewPdf(previewItem)}
                     disabled={isDownloadingPdf}
-                    className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-sky-600 hover:bg-sky-500 disabled:opacity-60 rounded-xl transition-colors cursor-pointer"
+                    style={{ boxShadow: 'none', margin: 0 }}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#F3F4F6] bg-[#1A2029] hover:bg-[#232830] border border-[#2D3440] disabled:opacity-60 rounded-md transition-colors cursor-pointer"
                   >
-                    <Download size={15} /> {isDownloadingPdf ? 'Generando...' : 'Descargar PDF'}
+                    <Download size={14} /> {isDownloadingPdf ? 'Generando...' : 'Descargar PDF'}
                   </button>
                   <button
                     type="button"
                     onClick={() => printElementAsDocument('pdf-preview-ext-ai', `Acta_Extintor_IA_${previewItem.extinguisherNumber || 'Extintor'}`)}
-                    className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-slate-950 bg-emerald-400 hover:bg-emerald-500 rounded-xl transition-colors cursor-pointer"
+                    style={{ boxShadow: 'none', margin: 0 }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#0B0D10] bg-[#F59E0B] hover:bg-[#D97706] border-none rounded-md transition-colors cursor-pointer"
                   >
-                    <Printer size={15} /> Imprimir A4
+                    <Printer size={14} /> Imprimir A4
                   </button>
                   <button
                     type="button"
                     onClick={() => setPreviewItem(null)}
-                    className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer"
+                    style={{ boxShadow: 'none', margin: 0 }}
+                    className="p-2 text-[#9CA3AF] hover:text-[#F3F4F6] hover:bg-[#1A2029] rounded-md transition-colors cursor-pointer"
                     title="Cerrar vista previa"
                   >
-                    <X size={20} />
+                    <X size={18} />
                   </button>
                 </div>
               </div>
-              <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-slate-950/70 flex justify-center">
-                <div className="w-full max-w-[210mm] bg-white rounded-lg shadow-2xl overflow-hidden border border-slate-300">
+              <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-[#0B0D10] flex justify-center">
+                <div className="w-full max-w-[210mm] bg-white rounded shadow-2xl overflow-hidden border border-[#232830]">
                   <ExtinguisherAIPdfGenerator item={previewItem} id="pdf-preview-ext-ai" />
                 </div>
               </div>
@@ -586,144 +590,186 @@ Generado con Asistente HYS`
           )}
 
         {/* Modal de Detalle Completo de la Inspección */}
-        {selectedInspection && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70">
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 shadow-2xl space-y-6">
-              <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
-                <div className="flex items-center gap-3">
-                  <div className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400">
-                    <Flame size={24} />
+        {selectedInspection && (() => {
+          const detailEval = evaluateExtinguisherAiAptitude(selectedInspection);
+          const confPct = selectedInspection.confidence
+            ? Math.round(selectedInspection.confidence <= 1 ? selectedInspection.confidence * 100 : selectedInspection.confidence)
+            : 95;
+          return (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75">
+              <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl space-y-5">
+                <div className="flex items-center justify-between pb-3.5 border-b border-[var(--color-border)]">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="p-2 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[#F59E0B] shrink-0">
+                      <Flame size={20} />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="text-base font-bold text-[var(--color-text)] m-0 truncate">
+                        Extintor {formatType(selectedInspection.type)} {selectedInspection.extinguisherNumber ? `· ${selectedInspection.extinguisherNumber}` : ''}
+                      </h3>
+                      <p className="font-mono text-[11px] text-[var(--color-text-muted)] m-0">
+                        Fecha: {new Date(selectedInspection.date || selectedInspection.savedAt).toLocaleDateString('es-AR')} · {selectedInspection.location || 'Sector Operativo'}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <h3 className="text-lg font-black text-slate-900 dark:text-white m-0">
-                      Extintor {formatType(selectedInspection.type)}
-                    </h3>
-                    <p className="text-xs text-slate-500 m-0">
-                      Fecha: {new Date(selectedInspection.date || selectedInspection.savedAt).toLocaleDateString('es-AR')}
-                    </p>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedInspection(null)}
+                    style={{ boxShadow: 'none', margin: 0 }}
+                    className="p-2 text-[var(--color-text-muted)] hover:text-[var(--color-text)] rounded-md hover:bg-[var(--color-background)] transition-colors cursor-pointer"
+                  >
+                    <X size={18} />
+                  </button>
                 </div>
-                <button
-                  onClick={() => setSelectedInspection(null)}
-                  className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                >
-                  <X size={20} />
-                </button>
-              </div>
 
-              {/* Contenido del Detalle */}
-              <div className="space-y-4">
-                {selectedInspection.image && (
-                  <div className="relative rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 max-h-[280px] flex items-center justify-center">
-                    <img
-                      src={selectedInspection.image}
-                      alt="Extintor"
-                      className="max-h-[280px] w-auto object-contain mx-auto"
-                    />
-                    <div className="absolute top-3 right-3">
-                      <span
-                        className={`px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider text-white shadow ${
-                          selectedInspection.status === 'vigente' || selectedInspection.expirationStatus === 'vigente'
-                            ? 'bg-emerald-600'
-                            : 'bg-rose-600'
-                        }`}
+                {/* Contenido del Detalle */}
+                <div className="space-y-4">
+                  {selectedInspection.image && (
+                    <div className="relative rounded-md overflow-hidden bg-[#0B0D10] border border-[var(--color-border)] max-h-[260px] flex items-center justify-center">
+                      <img
+                        src={selectedInspection.image}
+                        alt="Extintor"
+                        className="max-h-[260px] w-auto object-contain mx-auto"
+                      />
+                      <div className="absolute top-3 right-3">
+                        <span
+                          className="font-mono px-2.5 py-1 rounded text-[11px] font-bold uppercase tracking-wider text-white"
+                          style={{ backgroundColor: detailEval.isOperational ? '#16A34A' : '#DC2626' }}
+                        >
+                          {detailEval.isOperational ? `APTO · ${detailEval.compliancePct}%` : `NO APTO · ${detailEval.riskLevel}`}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Manómetro y Capacidad */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="p-3.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)]">
+                      <div className="font-mono text-[11px] text-[var(--color-text-muted)] font-bold uppercase mb-1 flex items-center gap-1.5">
+                        <Gauge size={13} className="text-[#F59E0B]" /> Manómetro (Presión)
+                      </div>
+                      <div
+                        className="text-sm font-bold"
+                        style={{
+                          color: selectedInspection.manometerStatus === 'zona_verde'
+                            ? '#16A34A'
+                            : selectedInspection.manometerStatus === 'no_aplica'
+                              ? 'var(--color-text)'
+                              : '#DC2626'
+                        }}
                       >
-                        {selectedInspection.status === 'vigente' || selectedInspection.expirationStatus === 'vigente'
-                          ? 'VIGENTE'
-                          : 'REVISIÓN'}
-                      </span>
+                        {selectedInspection.manometerStatus === 'zona_verde'
+                          ? 'Zona Verde (Presión Correcta)'
+                          : selectedInspection.manometerStatus === 'no_aplica'
+                            ? 'Sin Manómetro (CO2 Alta Presión)'
+                            : 'Despresurizado / Requiere Carga'}
+                      </div>
+                      {selectedInspection.manometerMessage && (
+                        <p className="text-xs text-[var(--color-text-muted)] mt-1 mb-0">{selectedInspection.manometerMessage}</p>
+                      )}
                     </div>
-                  </div>
-                )}
 
-                {/* Manómetro y Estado */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-                    <div className="text-xs text-slate-500 font-bold uppercase mb-1 flex items-center gap-1.5">
-                      <Gauge size={14} className="text-blue-500" /> Manómetro (Presión)
+                    <div className="p-3.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)]">
+                      <div className="font-mono text-[11px] text-[var(--color-text-muted)] font-bold uppercase mb-1 flex items-center gap-1.5">
+                        <Package size={13} className="text-[#F59E0B]" /> Capacidad &amp; Clases
+                      </div>
+                      <div className="text-sm font-bold text-[var(--color-text)]">
+                        {selectedInspection.capacity || '5 kg'} — {EXTINTOR_INFO[selectedInspection.type]?.fires || 'Clase A, B, C'}
+                      </div>
+                      <p className="font-mono text-[11px] text-[var(--color-text-muted)] mt-1 mb-0">
+                        Confianza IA: {confPct}% · Vto: {formatExtDateAr(selectedInspection.nextCheck)}
+                      </p>
                     </div>
-                    <div className="text-sm font-black text-slate-800 dark:text-white">
-                      {selectedInspection.manometerStatus === 'zona_verde'
-                        ? '🟢 Zona Verde (Presión Correcta)'
-                        : selectedInspection.manometerStatus === 'no_aplica'
-                        ? '🔵 Sin Manómetro (CO2 Alta Presión)'
-                        : '🔴 Despresurizado / Requiere Carga'}
-                    </div>
-                    {selectedInspection.manometerMessage && (
-                      <p className="text-xs text-slate-500 mt-1 mb-0">{selectedInspection.manometerMessage}</p>
-                    )}
                   </div>
 
-                  <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-                    <div className="text-xs text-slate-500 font-bold uppercase mb-1 flex items-center gap-1.5">
-                      <Package size={14} className="text-blue-500" /> Capacidad & Clases
-                    </div>
-                    <div className="text-sm font-black text-slate-800 dark:text-white">
-                      {selectedInspection.capacity || '5 kg'} — {EXTINTOR_INFO[selectedInspection.type]?.fires || 'Clase A, B, C'}
-                    </div>
-                    <p className="text-xs text-slate-500 mt-1 mb-0">
-                      Confianza IA: {Math.round((selectedInspection.confidence || 0.95) * 100)}%
-                    </p>
+                  {/* Checklist rápido IRAM 3517-2 */}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                    {[
+                      { label: 'Precinto', ok: !selectedInspection.sealStatus || selectedInspection.sealStatus === 'intacto', val: selectedInspection.sealStatus || 'intacto' },
+                      { label: 'Pasador', ok: !selectedInspection.pinStatus || selectedInspection.pinStatus === 'presente', val: selectedInspection.pinStatus || 'presente' },
+                      { label: 'Manguera', ok: !selectedInspection.hoseStatus || selectedInspection.hoseStatus === 'bueno', val: selectedInspection.hoseStatus || 'bueno' },
+                      { label: 'Chapa Baliza', ok: !selectedInspection.signageStatus || selectedInspection.signageStatus === 'conforme', val: selectedInspection.signageStatus || 'conforme' },
+                      { label: 'Acceso / Altura', ok: !selectedInspection.accessStatus || selectedInspection.accessStatus === 'libre', val: selectedInspection.accessStatus || 'libre' },
+                      { label: 'Vto. PH', ok: true, val: formatExtDateAr(selectedInspection.hydraulicTestExpiry || selectedInspection.phDate) }
+                    ].map((row) => (
+                      <div key={row.label} className="p-2.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] flex items-center justify-between gap-2">
+                        <span className="text-[var(--color-text-muted)] font-medium">{row.label}</span>
+                        <span className="font-mono text-[11px] font-bold uppercase" style={{ color: row.ok ? '#16A34A' : '#DC2626' }}>
+                          {row.val}
+                        </span>
+                      </div>
+                    ))}
                   </div>
+
+                  {/* Recomendaciones */}
+                  {selectedInspection.recommendations?.length > 0 && (
+                    <div className="p-3.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] border-l-4 border-l-[#F59E0B]">
+                      <div className="font-mono text-[11px] text-[#F59E0B] font-bold uppercase mb-1.5">
+                        Recomendaciones Preventivas (IRAM 3517-2)
+                      </div>
+                      <ul className="text-xs text-[var(--color-text)] space-y-1 pl-4 m-0">
+                        {selectedInspection.recommendations.map((rec: string, i: number) => (
+                          <li key={i}>{rec}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {/* Firma */}
+                  {selectedInspection.signature && (
+                    <div className="p-3.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-center">
+                      <div className="font-mono text-[11px] text-[var(--color-text-muted)] font-bold uppercase mb-2">Firma del Responsable</div>
+                      <img
+                        src={selectedInspection.signature}
+                        alt="Firma"
+                        className="h-16 mx-auto object-contain border-b border-[var(--color-border)] pb-1"
+                      />
+                      <div className="text-xs font-bold text-[var(--color-text)] mt-1">
+                        {selectedInspection.inspectorName || 'Inspector Técnico'}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
-                {/* Recomendaciones */}
-                {selectedInspection.recommendations?.length > 0 && (
-                  <div className="p-4 rounded-xl bg-blue-50/50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/50">
-                    <div className="text-xs text-blue-700 dark:text-blue-400 font-bold uppercase mb-2">
-                      Recomendaciones Preventivas
-                    </div>
-                    <ul className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 pl-4 m-0">
-                      {selectedInspection.recommendations.map((rec: string, i: number) => (
-                        <li key={i}>{rec}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                {/* Firma */}
-                {selectedInspection.signature && (
-                  <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-center">
-                    <div className="text-xs text-slate-500 font-bold uppercase mb-2">Firma del Inspector</div>
-                    <img
-                      src={selectedInspection.signature}
-                      alt="Firma"
-                      className="h-16 mx-auto object-contain border-b border-slate-300 dark:border-slate-600 pb-1"
-                    />
-                    <div className="text-xs font-bold text-slate-800 dark:text-white mt-1">
-                      {selectedInspection.inspectorName || 'Inspector Técnico'}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Botones del Modal */}
-              <div className="grid grid-cols-2 sm:flex sm:justify-end gap-2 pt-4 border-t border-slate-100 dark:border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const item = selectedInspection;
-                    setSelectedInspection(null);
-                    setShareItem(item);
-                  }}
-                  style={{ margin: 0, padding: '0 14px', height: '40px', fontSize: '0.78rem' }}
-                  className="rounded-xl font-extrabold bg-[#059669] text-white flex items-center justify-center gap-2 hover:bg-emerald-600 transition-colors cursor-pointer"
-                >
-                  <Share2 size={14} className="shrink-0" />
-                  <span>Compartir / PDF</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedInspection(null)}
-                  style={{ margin: 0, padding: '0 14px', height: '40px', fontSize: '0.78rem' }}
-                  className="rounded-xl font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300 transition-colors cursor-pointer flex items-center justify-center"
-                >
-                  Cerrar
-                </button>
+                {/* Botones del Modal */}
+                <div className="flex flex-wrap justify-end gap-2 pt-3.5 border-t border-[var(--color-border)]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const item = selectedInspection;
+                      setSelectedInspection(null);
+                      setPreviewItem(item);
+                    }}
+                    style={{ margin: 0, boxShadow: 'none' }}
+                    className="px-3.5 py-2 rounded-md text-xs font-bold bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <FileText size={14} /> Vista Previa A4 / PDF
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const item = selectedInspection;
+                      setSelectedInspection(null);
+                      setShareItem(item);
+                    }}
+                    style={{ margin: 0, boxShadow: 'none' }}
+                    className="px-3.5 py-2 rounded-md text-xs font-semibold bg-[var(--color-background)] hover:bg-[var(--color-border)] text-[var(--color-text)] border border-[var(--color-border)] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <Share2 size={14} /> Compartir
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedInspection(null)}
+                    style={{ margin: 0, boxShadow: 'none' }}
+                    className="px-3.5 py-2 rounded-md text-xs font-semibold bg-[var(--color-background)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] border border-[var(--color-border)] transition-colors cursor-pointer"
+                  >
+                    Cerrar
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* Encabezado Premium Sobrio y Profesional */}
         <ModuleHeader
@@ -748,7 +794,7 @@ Generado con Asistente HYS`
 
         {/* MODO CÁMARA / NUEVA INSPECCIÓN */}
         {isCameraVisible ? (
-          <div className="mt-6 space-y-6 animate-fade-in">
+          <div className="mt-4 space-y-5 animate-fade-in">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <button
                 type="button"
@@ -757,14 +803,14 @@ Generado con Asistente HYS`
                   setCapturedImage(null);
                   setAnalysisResult(null);
                 }}
-                style={{ margin: 0, padding: '0 14px', height: '40px', fontSize: '0.78rem' }}
-                className="flex items-center justify-center gap-2 font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer shadow-sm"
+                style={{ margin: 0, padding: '0 14px', height: '38px', fontSize: '0.78rem', boxShadow: 'none' }}
+                className="inline-flex items-center justify-center gap-2 font-semibold text-[var(--color-text)] bg-[var(--color-surface)] border border-[var(--color-border)] rounded-md hover:border-[#F59E0B] transition-colors cursor-pointer"
               >
-                <ArrowLeft size={16} className="shrink-0" />
+                <ArrowLeft size={15} className="shrink-0" />
                 <span>Volver al Historial</span>
               </button>
-              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                Nueva Inspección Asistida por IA
+              <span className="font-mono text-[11px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider">
+                Nueva Inspección Asistida por IA · IRAM 3517-2
               </span>
             </div>
 
@@ -793,6 +839,7 @@ Generado con Asistente HYS`
                     sealStatus: res.sealStatus,
                     pinStatus: res.pinStatus,
                     hoseStatus: res.hoseStatus,
+                    cylinderStatus: 'optimo',
                     confidence: (res.confidenceScore || 95) / 100,
                     recommendations: res.recommendations
                   });
@@ -800,18 +847,18 @@ Generado con Asistente HYS`
               />
             ) : (
               /* Panel de Revisión Técnica y Firma antes de Guardar */
-              <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 p-4 sm:p-8 shadow-xl space-y-6">
-                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-700">
+              <div className="bg-[var(--color-surface)] rounded-lg border border-[var(--color-border)] p-4 sm:p-6 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--color-border)]">
                   <div className="flex items-center gap-3">
-                    <div className="p-3 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 rounded-2xl shrink-0">
-                      <CheckCircle2 size={24} />
+                    <div className="p-2.5 bg-[var(--color-background)] border border-[var(--color-border)] text-[#16A34A] rounded-md shrink-0">
+                      <CheckCircle2 size={20} />
                     </div>
                     <div>
-                      <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white m-0">
+                      <h3 className="text-base font-bold text-[var(--color-text)] m-0">
                         Diagnóstico IA Completado — Ficha Técnica IRAM 3517-2
                       </h3>
-                      <p className="text-xs text-slate-500 m-0">
-                        Revisá o completá los datos técnicos del extintor antes de guardar el acta oficial.
+                      <p className="text-xs text-[var(--color-text-muted)] m-0">
+                        Revisá o ajustá los parámetros técnicos del extintor antes de emitir el acta oficial.
                       </p>
                     </div>
                   </div>
@@ -821,10 +868,10 @@ Generado con Asistente HYS`
                       setAnalysisResult(null);
                       setCapturedImage(null);
                     }}
-                    style={{ margin: 0, padding: '0 14px', height: '38px', fontSize: '0.78rem' }}
-                    className="flex items-center justify-center gap-1.5 font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-700 rounded-xl hover:bg-slate-200 transition-colors cursor-pointer"
+                    style={{ margin: 0, padding: '0 14px', height: '36px', fontSize: '0.76rem', boxShadow: 'none' }}
+                    className="inline-flex items-center justify-center gap-1.5 font-semibold text-[var(--color-text)] bg-[var(--color-background)] border border-[var(--color-border)] rounded-md hover:border-[#F59E0B] transition-colors cursor-pointer"
                   >
-                    <RefreshCw size={14} className="shrink-0" />
+                    <RefreshCw size={13} className="shrink-0" />
                     <span>Reintentar Foto</span>
                   </button>
                 </div>
@@ -833,17 +880,16 @@ Generado con Asistente HYS`
                   {/* Columna Izquierda: Foto + Datos de Identificación */}
                   <div className="space-y-4">
                     {capturedImage && (
-                      <div className="relative rounded-2xl overflow-hidden bg-slate-950 border border-slate-200 dark:border-slate-700 flex items-center justify-center min-h-[240px]">
+                      <div className="relative rounded-md overflow-hidden bg-[#0B0D10] border border-[var(--color-border)] flex items-center justify-center min-h-[220px]">
                         <img
                           src={capturedImage}
                           alt="Captura"
-                          className="max-h-[240px] w-auto object-contain mx-auto"
+                          className="max-h-[220px] w-auto object-contain mx-auto"
                         />
                         <div className="absolute top-3 right-3">
                           <span
-                            className={`px-3 py-1 rounded-full text-xs font-black uppercase text-white shadow ${
-                              analysisResult.status === 'vigente' ? 'bg-emerald-600' : 'bg-rose-600'
-                            }`}
+                            className="font-mono px-2.5 py-1 rounded text-[11px] font-bold uppercase text-white"
+                            style={{ backgroundColor: analysisResult.status === 'vigente' ? '#16A34A' : '#DC2626' }}
                           >
                             {analysisResult.status === 'vigente' ? 'VIGENTE' : 'REVISIÓN'}
                           </span>
@@ -853,7 +899,7 @@ Generado con Asistente HYS`
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label style={{ margin: '0 0 4px 0', fontSize: '0.72rem', fontWeight: 800 }} className="text-slate-600 dark:text-slate-300 uppercase block">
+                        <label style={{ margin: '0 0 4px 0' }} className="font-mono text-[11px] font-bold text-[var(--color-text-muted)] uppercase block">
                           Empresa / Establecimiento
                         </label>
                         <input
@@ -862,12 +908,12 @@ Generado con Asistente HYS`
                           onChange={(e) => setFormCompany(e.target.value)}
                           placeholder="Ej: Planta Principal"
                           style={{ margin: 0, padding: '0.45rem 0.75rem', height: '38px', fontSize: '0.82rem' }}
-                          className="w-full rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-semibold"
+                          className="w-full rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] font-semibold outline-none focus:border-[#F59E0B]"
                         />
                       </div>
 
                       <div>
-                        <label style={{ margin: '0 0 4px 0', fontSize: '0.72rem', fontWeight: 800 }} className="text-slate-600 dark:text-slate-300 uppercase block">
+                        <label style={{ margin: '0 0 4px 0' }} className="font-mono text-[11px] font-bold text-[var(--color-text-muted)] uppercase block">
                           Sector / Ubicación Física
                         </label>
                         <input
@@ -876,12 +922,12 @@ Generado con Asistente HYS`
                           onChange={(e) => setFormLocation(e.target.value)}
                           placeholder="Ej: Nave 1 / Tablero General"
                           style={{ margin: 0, padding: '0.45rem 0.75rem', height: '38px', fontSize: '0.82rem' }}
-                          className="w-full rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-semibold"
+                          className="w-full rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] font-semibold outline-none focus:border-[#F59E0B]"
                         />
                       </div>
 
                       <div>
-                        <label style={{ margin: '0 0 4px 0', fontSize: '0.72rem', fontWeight: 800 }} className="text-slate-600 dark:text-slate-300 uppercase block">
+                        <label style={{ margin: '0 0 4px 0' }} className="font-mono text-[11px] font-bold text-[var(--color-text-muted)] uppercase block">
                           N° Extintor / Marbete
                         </label>
                         <input
@@ -890,19 +936,19 @@ Generado con Asistente HYS`
                           onChange={(e) => setFormExtinguisherNumber(e.target.value)}
                           placeholder="Ej: EXT-001"
                           style={{ margin: 0, padding: '0.45rem 0.75rem', height: '38px', fontSize: '0.82rem' }}
-                          className="w-full rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-semibold"
+                          className="w-full rounded-md font-mono bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] font-bold outline-none focus:border-[#F59E0B]"
                         />
                       </div>
 
                       <div>
-                        <label style={{ margin: '0 0 4px 0', fontSize: '0.72rem', fontWeight: 800 }} className="text-slate-600 dark:text-slate-300 uppercase block">
+                        <label style={{ margin: '0 0 4px 0' }} className="font-mono text-[11px] font-bold text-[var(--color-text-muted)] uppercase block">
                           Capacidad Nominal
                         </label>
                         <select
                           value={formCapacity}
                           onChange={(e) => setFormCapacity(e.target.value)}
                           style={{ margin: 0, padding: '0.45rem 0.75rem', height: '38px', fontSize: '0.82rem' }}
-                          className="w-full rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-semibold"
+                          className="w-full rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] font-semibold outline-none focus:border-[#F59E0B]"
                         >
                           <option value="1 kg">1 kg</option>
                           <option value="2.5 kg">2.5 kg</option>
@@ -915,6 +961,32 @@ Generado con Asistente HYS`
                           <option value="10 Lts">10 Litros (Agua/Espuma)</option>
                         </select>
                       </div>
+
+                      <div>
+                        <label style={{ margin: '0 0 4px 0' }} className="font-mono text-[11px] font-bold text-[var(--color-text-muted)] uppercase block">
+                          Vto. Recarga Anual
+                        </label>
+                        <input
+                          type="date"
+                          value={formNextCheck}
+                          onChange={(e) => setFormNextCheck(e.target.value)}
+                          style={{ margin: 0, padding: '0.45rem 0.75rem', height: '38px', fontSize: '0.82rem' }}
+                          className="w-full rounded-md font-mono bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] font-semibold outline-none focus:border-[#F59E0B]"
+                        />
+                      </div>
+
+                      <div>
+                        <label style={{ margin: '0 0 4px 0' }} className="font-mono text-[11px] font-bold text-[var(--color-text-muted)] uppercase block">
+                          Vto. Prueba Hidráulica (PH)
+                        </label>
+                        <input
+                          type="date"
+                          value={formPhDate}
+                          onChange={(e) => setFormPhDate(e.target.value)}
+                          style={{ margin: 0, padding: '0.45rem 0.75rem', height: '38px', fontSize: '0.82rem' }}
+                          className="w-full rounded-md font-mono bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] font-semibold outline-none focus:border-[#F59E0B]"
+                        />
+                      </div>
                     </div>
                   </div>
 
@@ -922,14 +994,14 @@ Generado con Asistente HYS`
                   <div className="space-y-3">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label style={{ margin: '0 0 4px 0', fontSize: '0.72rem', fontWeight: 800 }} className="text-slate-600 dark:text-slate-300 uppercase block">
+                        <label style={{ margin: '0 0 4px 0' }} className="font-mono text-[11px] font-bold text-[var(--color-text-muted)] uppercase block">
                           Tipo de Agente Extintor
                         </label>
                         <select
                           value={analysisResult.type || 'ABC'}
                           onChange={(e) => setAnalysisResult({ ...analysisResult, type: e.target.value })}
                           style={{ margin: 0, padding: '0.45rem 0.75rem', height: '38px', fontSize: '0.82rem' }}
-                          className="w-full rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-bold"
+                          className="w-full rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] font-semibold outline-none focus:border-[#F59E0B]"
                         >
                           <option value="ABC">Polvo Químico ABC</option>
                           <option value="CO2">Dióxido de Carbono (CO2)</option>
@@ -940,7 +1012,7 @@ Generado con Asistente HYS`
                       </div>
 
                       <div>
-                        <label style={{ margin: '0 0 4px 0', fontSize: '0.72rem', fontWeight: 800 }} className="text-slate-600 dark:text-slate-300 uppercase block">
+                        <label style={{ margin: '0 0 4px 0' }} className="font-mono text-[11px] font-bold text-[var(--color-text-muted)] uppercase block">
                           Estado Vigencia Marbete
                         </label>
                         <select
@@ -953,16 +1025,16 @@ Generado con Asistente HYS`
                             })
                           }
                           style={{ margin: 0, padding: '0.45rem 0.75rem', height: '38px', fontSize: '0.82rem' }}
-                          className="w-full rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-bold"
+                          className="w-full rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] font-semibold outline-none focus:border-[#F59E0B]"
                         >
                           <option value="vigente">✓ Carga Vigente</option>
-                          <option value="por_vencer">⚠️ Próximo a Vencer</option>
+                          <option value="por_vencer">⚠ Próximo a Vencer</option>
                           <option value="vencido">✕ Vencido (Recargar)</option>
                         </select>
                       </div>
 
                       <div>
-                        <label style={{ margin: '0 0 4px 0', fontSize: '0.72rem', fontWeight: 800 }} className="text-slate-600 dark:text-slate-300 uppercase block">
+                        <label style={{ margin: '0 0 4px 0' }} className="font-mono text-[11px] font-bold text-[var(--color-text-muted)] uppercase block">
                           Lectura Manómetro
                         </label>
                         <select
@@ -982,62 +1054,111 @@ Generado con Asistente HYS`
                             })
                           }
                           style={{ margin: 0, padding: '0.45rem 0.75rem', height: '38px', fontSize: '0.82rem' }}
-                          className="w-full rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-bold"
+                          className="w-full rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] font-semibold outline-none focus:border-[#F59E0B]"
                         >
-                          <option value="zona_verde">🟢 Zona Verde (1.2-1.4 MPa)</option>
-                          <option value="descargado">🔴 Descargado / Baja Presión</option>
-                          <option value="sobrepresionado">🟠 Sobrepresionado</option>
-                          <option value="no_aplica">🔵 No Aplica (CO2)</option>
+                          <option value="zona_verde">Zona Verde (1.2–1.4 MPa)</option>
+                          <option value="descargado">Descargado / Baja Presión</option>
+                          <option value="sobrepresionado">Sobrepresionado</option>
+                          <option value="no_aplica">No Aplica (CO2)</option>
                         </select>
                       </div>
 
                       <div>
-                        <label style={{ margin: '0 0 4px 0', fontSize: '0.72rem', fontWeight: 800 }} className="text-slate-600 dark:text-slate-300 uppercase block">
-                          Vto. Recarga Anual
+                        <label style={{ margin: '0 0 4px 0' }} className="font-mono text-[11px] font-bold text-[var(--color-text-muted)] uppercase block">
+                          Precinto de Seguridad
                         </label>
-                        <input
-                          type="date"
-                          value={formNextCheck}
-                          onChange={(e) => setFormNextCheck(e.target.value)}
+                        <select
+                          value={analysisResult.sealStatus || 'intacto'}
+                          onChange={(e) => setAnalysisResult({ ...analysisResult, sealStatus: e.target.value })}
                           style={{ margin: 0, padding: '0.45rem 0.75rem', height: '38px', fontSize: '0.82rem' }}
-                          className="w-full rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-semibold"
-                        />
+                          className="w-full rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] font-semibold outline-none focus:border-[#F59E0B]"
+                        >
+                          <option value="intacto">✓ Precinto Intacto</option>
+                          <option value="dañado">⚠ Precinto Dañado</option>
+                          <option value="ausente">✕ Precinto Ausente</option>
+                        </select>
                       </div>
 
                       <div>
-                        <label style={{ margin: '0 0 4px 0', fontSize: '0.72rem', fontWeight: 800 }} className="text-slate-600 dark:text-slate-300 uppercase block">
+                        <label style={{ margin: '0 0 4px 0' }} className="font-mono text-[11px] font-bold text-[var(--color-text-muted)] uppercase block">
+                          Pasador Metálico
+                        </label>
+                        <select
+                          value={analysisResult.pinStatus || 'presente'}
+                          onChange={(e) => setAnalysisResult({ ...analysisResult, pinStatus: e.target.value })}
+                          style={{ margin: 0, padding: '0.45rem 0.75rem', height: '38px', fontSize: '0.82rem' }}
+                          className="w-full rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] font-semibold outline-none focus:border-[#F59E0B]"
+                        >
+                          <option value="presente">✓ Pasador Colocado</option>
+                          <option value="ausente">✕ Pasador Ausente</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label style={{ margin: '0 0 4px 0' }} className="font-mono text-[11px] font-bold text-[var(--color-text-muted)] uppercase block">
+                          Manguera / Tobera
+                        </label>
+                        <select
+                          value={analysisResult.hoseStatus || 'bueno'}
+                          onChange={(e) => setAnalysisResult({ ...analysisResult, hoseStatus: e.target.value })}
+                          style={{ margin: 0, padding: '0.45rem 0.75rem', height: '38px', fontSize: '0.82rem' }}
+                          className="w-full rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] font-semibold outline-none focus:border-[#F59E0B]"
+                        >
+                          <option value="bueno">✓ Íntegra y Despejada</option>
+                          <option value="grietas">⚠ Con Fisuras / Resequedad</option>
+                          <option value="obstruido">✕ Tobera Obstruida</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label style={{ margin: '0 0 4px 0' }} className="font-mono text-[11px] font-bold text-[var(--color-text-muted)] uppercase block">
+                          Cilindro y Pintura
+                        </label>
+                        <select
+                          value={analysisResult.cylinderStatus || 'optimo'}
+                          onChange={(e) => setAnalysisResult({ ...analysisResult, cylinderStatus: e.target.value })}
+                          style={{ margin: 0, padding: '0.45rem 0.75rem', height: '38px', fontSize: '0.82rem' }}
+                          className="w-full rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] font-semibold outline-none focus:border-[#F59E0B]"
+                        >
+                          <option value="optimo">✓ Cilindro Óptimo</option>
+                          <option value="abollado_oxido">✕ Con Corrosión / Abolladura</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label style={{ margin: '0 0 4px 0' }} className="font-mono text-[11px] font-bold text-[var(--color-text-muted)] uppercase block">
                           Chapa Baliza IRAM 10005
                         </label>
                         <select
                           value={formSignageStatus}
                           onChange={(e) => setFormSignageStatus(e.target.value as any)}
                           style={{ margin: 0, padding: '0.45rem 0.75rem', height: '38px', fontSize: '0.82rem' }}
-                          className="w-full rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-semibold"
+                          className="w-full rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] font-semibold outline-none focus:border-[#F59E0B]"
                         >
                           <option value="conforme">✓ Chapa Baliza Conforme</option>
                           <option value="faltante">✕ Sin Chapa Baliza</option>
-                          <option value="deteriorada">⚠️ Señalización Deteriorada</option>
+                          <option value="deteriorada">⚠ Señalización Deteriorada</option>
                         </select>
                       </div>
 
-                      <div>
-                        <label style={{ margin: '0 0 4px 0', fontSize: '0.72rem', fontWeight: 800 }} className="text-slate-600 dark:text-slate-300 uppercase block">
-                          Acceso y Altura (1.20-1.50m)
+                      <div className="sm:col-span-2">
+                        <label style={{ margin: '0 0 4px 0' }} className="font-mono text-[11px] font-bold text-[var(--color-text-muted)] uppercase block">
+                          Acceso y Altura Reglamentaria (1.20–1.50 m)
                         </label>
                         <select
                           value={formAccessStatus}
                           onChange={(e) => setFormAccessStatus(e.target.value as any)}
                           style={{ margin: 0, padding: '0.45rem 0.75rem', height: '38px', fontSize: '0.82rem' }}
-                          className="w-full rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-semibold"
+                          className="w-full rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] font-semibold outline-none focus:border-[#F59E0B]"
                         >
-                          <option value="libre">✓ Acceso Libre y Altura OK</option>
-                          <option value="obstruido">✕ Acceso Obstruido / Fuera Altura</option>
+                          <option value="libre">✓ Acceso Libre y Altura Reglamentaria OK</option>
+                          <option value="obstruido">✕ Acceso Obstruido / Fuera de Altura</option>
                         </select>
                       </div>
                     </div>
 
                     <div>
-                      <label style={{ margin: '0 0 4px 0', fontSize: '0.72rem', fontWeight: 800 }} className="text-slate-600 dark:text-slate-300 uppercase block">
+                      <label style={{ margin: '0 0 4px 0' }} className="font-mono text-[11px] font-bold text-[var(--color-text-muted)] uppercase block">
                         Observaciones Técnicas del Profesional
                       </label>
                       <input
@@ -1046,13 +1167,13 @@ Generado con Asistente HYS`
                         onChange={(e) => setFormNotes(e.target.value)}
                         placeholder="Observaciones adicionales (estado soporte, manguera, precinto...)"
                         style={{ margin: 0, padding: '0.45rem 0.75rem', height: '38px', fontSize: '0.82rem' }}
-                        className="w-full rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white font-medium"
+                        className="w-full rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] font-medium outline-none focus:border-[#F59E0B]"
                       />
                     </div>
 
-                    {/* Firma Digital del Responsable de Sector (Opcional, la firma del Profesional sale automática del perfil) */}
-                    <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 space-y-2">
-                      <div className="text-xs text-slate-500 font-bold uppercase">
+                    {/* Firma Digital del Responsable de Sector */}
+                    <div className="p-3.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] space-y-2">
+                      <div className="font-mono text-[11px] text-[var(--color-text-muted)] font-bold uppercase">
                         Firma Conformidad Responsable del Sector (Opcional)
                       </div>
                       <input
@@ -1061,14 +1182,14 @@ Generado con Asistente HYS`
                         value={inspectorName}
                         onChange={(e) => setInspectorName(e.target.value)}
                         style={{ margin: 0, padding: '0.45rem 0.75rem', height: '36px', fontSize: '0.8rem' }}
-                        className="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                        className="w-full bg-[var(--color-surface)] border border-[var(--color-border)] rounded-md text-[var(--color-text)] outline-none focus:border-[#F59E0B]"
                       />
                       <SignatureCanvas onSave={(sig) => setSignature(sig)} />
                     </div>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 sm:flex sm:justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
+                <div className="flex flex-wrap justify-end gap-2.5 pt-4 border-t border-[var(--color-border)]">
                   <button
                     type="button"
                     onClick={() => {
@@ -1076,19 +1197,19 @@ Generado con Asistente HYS`
                       setAnalysisResult(null);
                       setCapturedImage(null);
                     }}
-                    style={{ margin: 0, padding: '0 18px', height: '42px', fontSize: '0.8rem' }}
-                    className="rounded-xl font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 transition-colors cursor-pointer flex items-center justify-center"
+                    style={{ margin: 0, padding: '0 16px', height: '40px', fontSize: '0.8rem', boxShadow: 'none' }}
+                    className="rounded-md font-semibold text-[var(--color-text-muted)] bg-[var(--color-background)] border border-[var(--color-border)] hover:text-[var(--color-text)] transition-colors cursor-pointer inline-flex items-center justify-center"
                   >
                     Cancelar
                   </button>
                   <button
                     type="button"
                     onClick={handleSaveInspection}
-                    style={{ margin: 0, padding: '0 20px', height: '42px', fontSize: '0.82rem' }}
-                    className="rounded-xl font-extrabold bg-[#059669] hover:bg-emerald-600 text-white flex items-center justify-center gap-2 shadow-lg transition-all cursor-pointer"
+                    style={{ margin: 0, padding: '0 20px', height: '40px', fontSize: '0.8rem', boxShadow: 'none' }}
+                    className="rounded-md font-bold bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
                   >
-                    <CheckCircle2 size={16} className="shrink-0" />
-                    <span>GUARDAR ACTA</span>
+                    <CheckCircle2 size={15} className="shrink-0" />
+                    <span>Guardar Acta</span>
                   </button>
                 </div>
               </div>

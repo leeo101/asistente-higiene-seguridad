@@ -16,7 +16,7 @@ import PhotoAttachments from '../components/PhotoAttachments';
 import CompanyLogo from '../components/CompanyLogo';
 import SignatureCanvas from '../components/SignatureCanvas';
 import PdfSignatures from '../components/PdfSignatures';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
 import { DataTable } from '../components/DataTable';
 import { ModuleActionBar } from '../components/module/ModuleActionBar';
 
@@ -66,6 +66,14 @@ function DeleteConfirm({ onConfirm, onCancel }: any) {
   );
 }
 
+const TEMPLATE_STRUCTURES: Record<string, string> = {
+  general: `<h3>1. Objeto y Alcance</h3><p>El presente informe documenta el relevamiento de condiciones de Higiene y Seguridad realizado en el establecimiento, evaluando condiciones edilicias, instalaciones, puestos de trabajo y cumplimiento normativo vigente (Ley N° 19.587 y Decreto 351/79).</p><h3>2. Hallazgos y Observaciones Técnicas</h3><ul><li><strong>Condiciones generales / Orden y limpieza:</strong> </li><li><strong>Instalaciones eléctricas y tableros:</strong> </li><li><strong>Protección contra incendios y salidas de emergencia:</strong> </li><li><strong>Uso de EPP y señalización:</strong> </li></ul><h3>3. Medidas Correctivas y Plazos</h3><p>Indicar acciones prioritarias, responsable de ejecución y fecha compromiso de cierre.</p><h3>4. Conclusión Profesional</h3><p>Se deja constancia del relevamiento efectuado y se recomienda seguimiento de las adecuaciones indicadas.</p>`,
+  accident: `<h3>1. Descripción Cronológica del Evento</h3><p>Describir qué tarea se realizaba, cómo ocurrió el incidente/accidente, testigos presentes y condiciones del entorno.</p><h3>2. Consecuencias y Atención Médica</h3><p>Detalle de lesiones, derivación a ART / centro asistencial y días de baja estimados.</p><h3>3. Análisis de Causas (Inmediatas y Básicas)</h3><ul><li><strong>Actos / Condiciones inseguras (causas inmediatas):</strong> </li><li><strong>Factores personales / del trabajo (causas raíz):</strong> </li></ul><h3>4. Plan de Acciones Correctivas y Preventivas (CAPA)</h3><p>Medidas de ingeniería, administrativas y de capacitación para evitar la recurrencia, con responsables y plazos.</p>`,
+  training: `<h3>1. Objetivos de la Capacitación</h3><p>Brindar al personal los conocimientos teóricos y prácticos sobre prevención de riesgos laborales conforme Ley 19.587 (Dec. 351/79 Cap. 21) y Res. SRT 905/15.</p><h3>2. Contenidos Desarrollados</h3><ul><li>Marco normativo y responsabilidades.</li><li>Identificación de peligros y evaluación de riesgos en el puesto.</li><li>Procedimientos seguros de trabajo y uso correcto de EPP.</li><li>Actuación ante emergencias y evacuación.</li></ul><h3>3. Metodología y Evaluación</h3><p>Exposición teórico-práctica con instancia de consultas y verificación de comprensión del personal asistente.</p>`,
+  rgrl: `<h3>1. Alcance del Relevamiento General de Riesgos Laborales (Res. SRT 463/09)</h3><p>Relevamiento integral de agentes de riesgo, infraestructura, máquinas, herramientas, protección contra incendios, instalaciones eléctricas y servicios de Medicina e Higiene y Seguridad.</p><h3>2. Desvíos Detectados por Capítulo (Dec. 351/79)</h3><ul><li><strong>Cap. 5/6/7 (Infraestructura y provisión de agua):</strong> </li><li><strong>Cap. 12/13/14 (Iluminación, ruido, instalaciones eléctricas):</strong> </li><li><strong>Cap. 18 (Protección contra incendios):</strong> </li></ul><h3>3. Cronograma de Regularización</h3><p>Detalle de plazos acordados con el empleador para subsanar las no conformidades registradas.</p>`,
+  epp: `<h3>1. Constancia de Entrega de Elementos de Protección Personal (Res. SRT 299/11)</h3><p>Se deja constancia de la entrega gratuita de los Elementos de Protección Personal certificados (Sello IRAM / homologación vigente) detallados en el presente registro, adecuados a los riesgos del puesto de trabajo.</p><h3>2. Instrucciones de Uso, Mantenimiento y Reposición</h3><ul><li>Uso obligatorio durante toda la jornada en las áreas señalizadas.</li><li>Inspección visual previa a cada uso y conservación en lugar limpio y seco.</li><li>Solicitud inmediata de recambio ante deterioro, rotura o vencimiento.</li></ul>`
+};
+
 export default function Reports(): React.ReactElement | null {
   const { requirePro } = usePaywall();
   const navigate = useNavigate();
@@ -87,12 +95,18 @@ export default function Reports(): React.ReactElement | null {
   const [projectData, setProjectData] = useState<{
     id?: number | string;
     companyId?: string;
+    reportCode?: string;
+    cuit?: string;
+    verdict?: 'conforme' | 'observaciones' | 'critico';
     title: string;
     company: string;
     location: string;
     date: string;
     responsable: string;
   }>({
+    reportCode: `INF-${new Date().getFullYear()}-${String(Date.now()).slice(-3)}`,
+    cuit: '',
+    verdict: 'conforme',
     title: '',
     company: '',
     location: '',
@@ -170,6 +184,9 @@ export default function Reports(): React.ReactElement | null {
       setProjectData({
         id: data.id,
         companyId: data.companyId,
+        reportCode: data.reportCode || `INF-${new Date().getFullYear()}-${String(data.id || Date.now()).slice(-3)}`,
+        cuit: data.cuit || activeCompany?.cuit || '',
+        verdict: data.verdict || 'conforme',
         title: data.title || '',
         company: data.company || '',
         location: data.location || '',
@@ -495,20 +512,55 @@ export default function Reports(): React.ReactElement | null {
   // ==========================================
   // VISTA 1: DASHBOARD E HISTORIAL DE INFORMES
   // ==========================================
+  const handleStartNewReport = () => {
+    setProjectData({
+      companyId: activeCompany?.id,
+      reportCode: `INF-${new Date().getFullYear()}-${String(reportsHistory.length + 1).padStart(3, '0')}`,
+      cuit: activeCompany?.cuit || '',
+      verdict: 'conforme',
+      title: '',
+      company: activeCompany?.name || '',
+      location: activeCompany?.address || '',
+      date: getLocalTodayIso(),
+      responsable: professional?.name || ''
+    });
+    setContent('');
+    setPhotos([]);
+    setTemplate('general');
+    setPersonnel([{ id: Date.now(), name: '', dni: '' }]);
+    setShowSignatures({ operator: true, supervisor: true, professional: true });
+    setOperatorSignature('');
+    setSignature('');
+    setSupervisorSignature('');
+    setExtraFields({});
+    setIsFormVisible(true);
+  };
+
   if (!isFormVisible) {
     return (
-      <div className="container min-h-[100vh] bg-[var(--color-background)] pb-[7rem] pt-[5.5rem]">
+      <div className="container max-w-7xl mx-auto px-4 sm:px-6 min-h-screen bg-[var(--color-background)] pb-24 space-y-5">
         {/* Contenedor offscreen para impresión vectorizada */}
         <div className="absolute left-[0] opacity-[0.01] top-[-9999px] pointer-events-none">
           {printData && <ProfessionalReportPdfGenerator currentReport={printData} customId="pdf-direct-print" />}
         </div>
 
-        <PremiumHeader
+        <ModuleHeader
+          breadcrumbs={[
+            { label: 'Inicio', to: '/' },
+            { label: 'Informes Técnicos' }
+          ]}
           title="Módulo de Informes Técnicos"
-          subtitle="Redacción profesional con formato tipo Word, impresión garantizada y archivo digital."
-          icon={<FileText size={32} color="#ffffff" />}
-          logoSrc="/logos/informes.png"
-          color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)"
+          subtitle="Redacción profesional con editor enriquecido, exportación A4 vectorizada y archivo digital."
+          action={
+            <button
+              type="button"
+              onClick={handleStartNewReport}
+              style={{ boxShadow: 'none', marginBottom: 0 }}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none rounded-md font-bold text-xs cursor-pointer transition-colors whitespace-nowrap"
+            >
+              <Plus size={16} strokeWidth={2.5} /> Nuevo Informe
+            </button>
+          }
         />
 
         {deleteTarget && <DeleteConfirm onConfirm={confirmDelete} onCancel={() => setDeleteTarget(null)} />}
@@ -530,8 +582,8 @@ export default function Reports(): React.ReactElement | null {
           open={!!shareItem}
           onClose={() => setShareItem(null)}
           title={`Informe - ${shareItem?.data?.title || ''}`}
-          text={shareItem ? `📄 Informe Profesional de Higiene y Seguridad\n📌 Título: ${shareItem.data.title || 'Sin título'}\n🏢 Empresa: ${shareItem.data.company || '-'}\n📅 Fecha: ${formatDisplayDate(shareItem.data.date || shareItem.data.createdAt)}` : ''}
-          rawMessage={shareItem ? `📄 Informe Profesional de Higiene y Seguridad\n📌 Título: ${shareItem.data.title || 'Sin título'}\n🏢 Empresa: ${shareItem.data.company || '-'}\n📅 Fecha: ${formatDisplayDate(shareItem.data.date || shareItem.data.createdAt)}` : ''}
+          text={shareItem ? `Informe Profesional de Higiene y Seguridad\nTítulo: ${shareItem.data.title || 'Sin título'}\nEmpresa: ${shareItem.data.company || '-'}\nFecha: ${formatDisplayDate(shareItem.data.date || shareItem.data.createdAt)}` : ''}
+          rawMessage={shareItem ? `Informe Profesional de Higiene y Seguridad\nTítulo: ${shareItem.data.title || 'Sin título'}\nEmpresa: ${shareItem.data.company || '-'}\nFecha: ${formatDisplayDate(shareItem.data.date || shareItem.data.createdAt)}` : ''}
           elementIdToPrint="pdf-content"
           isLandscape={false}
           fileName={`Informe_${shareItem?.data?.title || 'Profesional'}.pdf`}
@@ -541,57 +593,49 @@ export default function Reports(): React.ReactElement | null {
           {shareItem?.type === 'report' && <ProfessionalReportPdfGenerator currentReport={shareItem.data} />}
         </div>
 
-        <main className="p-0 max-w-[1100px] mx-auto w-full px-4">
+        <main className="p-0 w-full space-y-4">
           
           {/* TARJETAS DE MÉTRICAS EJECUTIVAS */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-6">
-            <div className="p-4 rounded-2xl bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
-              <div className="flex items-center justify-between text-slate-900 dark:text-slate-200 mb-2">
-                <span className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-slate-100">Total Informes</span>
-                <div className="p-1.5 rounded-lg bg-amber-500 text-black font-bold shadow-xs">
-                  <FileCheck size={18} />
-                </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div className="p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] border-l-4 border-l-[#F59E0B] flex flex-col justify-between">
+              <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-wider">Total Informes</span>
+                <FileCheck size={16} className="text-[#F59E0B]" />
               </div>
-              <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">{metrics.total}</div>
-              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 mt-1">Registrados en el sistema</span>
+              <div className="font-mono text-2xl font-black text-[var(--color-text)]">{metrics.total}</div>
+              <span className="text-[11px] text-[var(--color-text-muted)] mt-0.5">Registrados en el sistema</span>
             </div>
 
-            <div className="p-4 rounded-2xl bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
-              <div className="flex items-center justify-between text-slate-900 dark:text-slate-200 mb-2">
-                <span className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-slate-100">Este Mes</span>
-                <div className="p-1.5 rounded-lg bg-blue-600 text-white font-bold shadow-xs">
-                  <Calendar size={18} />
-                </div>
+            <div className="p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] flex flex-col justify-between">
+              <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-wider">Este Mes</span>
+                <Calendar size={16} className="text-[var(--color-text-muted)]" />
               </div>
-              <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">{metrics.thisMonth}</div>
-              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 mt-1 capitalize">Generados en {new Date().toLocaleDateString('es-AR', { month: 'long' })}</span>
+              <div className="font-mono text-2xl font-black text-[var(--color-text)]">{metrics.thisMonth}</div>
+              <span className="text-[11px] text-[var(--color-text-muted)] mt-0.5 capitalize">Generados en {new Date().toLocaleDateString('es-AR', { month: 'long' })}</span>
             </div>
 
-            <div className="p-4 rounded-2xl bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
-              <div className="flex items-center justify-between text-slate-900 dark:text-slate-200 mb-2">
-                <span className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-slate-100">Empresas</span>
-                <div className="p-1.5 rounded-lg bg-emerald-600 text-white font-bold shadow-xs">
-                  <Building2 size={18} />
-                </div>
+            <div className="p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] flex flex-col justify-between">
+              <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-wider">Empresas</span>
+                <Building2 size={16} className="text-[#16A34A]" />
               </div>
-              <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">{metrics.companies}</div>
-              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 mt-1">Clientes auditados</span>
+              <div className="font-mono text-2xl font-black text-[var(--color-text)]">{metrics.companies}</div>
+              <span className="text-[11px] text-[var(--color-text-muted)] mt-0.5">Clientes auditados</span>
             </div>
 
-            <div className="p-4 rounded-2xl bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
-              <div className="flex items-center justify-between text-slate-900 dark:text-slate-200 mb-2">
-                <span className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-slate-100">Más Frecuente</span>
-                <div className="p-1.5 rounded-lg bg-purple-600 text-white font-bold shadow-xs">
-                  <Award size={18} />
-                </div>
+            <div className="p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] flex flex-col justify-between">
+              <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-wider">Más Frecuente</span>
+                <Award size={16} className="text-[#F59E0B]" />
               </div>
-              <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white truncate">{metrics.topTemplate}</div>
-              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 mt-1">Tipo de informe principal</span>
+              <div className="text-lg sm:text-xl font-black text-[var(--color-text)] truncate">{metrics.topTemplate}</div>
+              <span className="text-[11px] text-[var(--color-text-muted)] mt-0.5">Tipo de informe principal</span>
             </div>
           </div>
 
           {/* BARRA DE ACCIÓN PRINCIPAL */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mb-6 p-4 rounded-2xl bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 shadow-sm">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3.5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)]">
             {/* Píldoras de Filtro por tipo de informe */}
             <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0 scrollbar-none">
               {[
@@ -604,16 +648,13 @@ export default function Reports(): React.ReactElement | null {
               ].map(tab => (
                 <button
                   key={tab.id}
+                  type="button"
                   onClick={() => setFilterTemplate(tab.id)}
-                  style={{
-                    backgroundColor: filterTemplate === tab.id ? '#f59e0b' : '#e2e8f0',
-                    color: '#0f172a',
-                    minHeight: 'unset'
-                  }}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all whitespace-nowrap cursor-pointer ${
+                  style={{ boxShadow: 'none', marginBottom: 0, minHeight: 'unset' }}
+                  className={`px-3 py-1.5 rounded-md text-xs font-bold transition-colors whitespace-nowrap cursor-pointer border ${
                     filterTemplate === tab.id
-                      ? 'shadow-md shadow-amber-500/25 border-2 border-amber-600'
-                      : 'hover:bg-slate-300 border border-slate-300'
+                      ? 'bg-[#F59E0B] text-[#0B0D10] border-[#D97706]'
+                      : 'bg-[var(--color-background)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:border-[#F59E0B] hover:text-[var(--color-text)]'
                   }`}
                 >
                   {tab.label}
@@ -621,56 +662,22 @@ export default function Reports(): React.ReactElement | null {
               ))}
             </div>
 
-            {/* Botones de acción */}
-            <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+            {/* Botón exportar */}
+            <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
               <button
+                type="button"
                 onClick={handleExportCSV}
-                style={{
-                  backgroundColor: '#059669',
-                  color: '#ffffff',
-                  minHeight: 'unset'
-                }}
-                className="flex items-center justify-center gap-2 px-4 py-2.5 hover:opacity-90 font-black border border-emerald-700 rounded-xl text-xs transition-all shadow-md cursor-pointer active:scale-95"
+                style={{ boxShadow: 'none', marginBottom: 0, minHeight: 'unset' }}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-[var(--color-background)] hover:border-[#F59E0B] text-[var(--color-text)] font-bold border border-[var(--color-border)] rounded-md text-xs transition-colors cursor-pointer"
                 title="Descargar listado en formato Excel / CSV"
               >
-                <FileSpreadsheet size={16} color="#ffffff" className="stroke-[2.5]" /> EXCEL
-              </button>
-
-              <button
-                onClick={() => {
-                  setProjectData({
-                    companyId: activeCompany?.id,
-                    title: '',
-                    company: activeCompany?.name || '',
-                    location: activeCompany?.address || '',
-                    date: getLocalTodayIso(),
-                    responsable: professional?.name || ''
-                  });
-                  setContent('');
-                  setPhotos([]);
-                  setTemplate('general');
-                  setPersonnel([{ id: Date.now(), name: '', dni: '' }]);
-                  setShowSignatures({ operator: true, supervisor: true, professional: true });
-                  setOperatorSignature('');
-                  setSignature('');
-                  setSupervisorSignature('');
-                  setExtraFields({});
-                  setIsFormVisible(true);
-                }}
-                style={{
-                  backgroundColor: '#f59e0b',
-                  color: '#000000',
-                  minHeight: 'unset'
-                }}
-                className="flex items-center justify-center gap-2 px-5 py-2.5 hover:opacity-90 rounded-xl text-xs sm:text-sm font-black shadow-lg shadow-amber-500/25 transition-all cursor-pointer hover:scale-[1.02] active:scale-[0.98] border-2 border-amber-600"
-              >
-                <Plus size={18} color="#000000" className="stroke-[3]" /> NUEVO INFORME
+                <FileSpreadsheet size={15} className="text-[#16A34A]" /> Exportar Excel
               </button>
             </div>
           </div>
 
           {/* TABLA DE HISTORIAL CON DATATABLE */}
-          <div className="bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 rounded-2xl p-4 sm:p-6 shadow-xl backdrop-blur-md">
+          <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-3 sm:p-4">
             <DataTable
               data={filteredHistory}
               searchPlaceholder="Buscar por título, empresa o responsable..."
@@ -853,7 +860,7 @@ export default function Reports(): React.ReactElement | null {
   // ==========================================
   return (
     <ReportErrorBoundary>
-      <div className="min-h-[100vh] bg-[var(--color-background)] pb-[6rem] pt-[5.5rem]">
+      <div className="min-h-screen bg-[var(--color-background)] pb-24">
         {/* Contenedor offscreen para impresión */}
         <div className="absolute left-[0] opacity-[0.01] top-[-9999px] pointer-events-none">
           {shareItem?.type === 'report' && <ProfessionalReportPdfGenerator currentReport={shareItem.data} />}
@@ -883,22 +890,35 @@ export default function Reports(): React.ReactElement | null {
           fileName={`Informe_${shareItem?.data?.title || 'Profesional'}.pdf`}
         />
 
-        <PremiumHeader
-          onBack={() => setIsFormVisible(false)}
-          title={projectData.id ? 'Editando Informe Técnico' : 'Nuevo Informe Técnico'}
-          subtitle="Redacción profesional con editor enriquecido, espaciado de renglones y firmas digitales."
-          icon={<FileText size={32} color="#ffffff" />}
-          logoSrc="/logos/informes.png"
-          color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)"
-        />
+        <div className="container max-w-[1100px] mx-auto px-4 sm:px-6 no-print">
+          <ModuleHeader
+            breadcrumbs={[
+              { label: 'Inicio', to: '/' },
+              { label: 'Informes Técnicos', onClick: () => setIsFormVisible(false) },
+              { label: projectData.id ? 'Editar Informe' : 'Nuevo Informe' }
+            ]}
+            title={projectData.id ? 'Editando Informe Técnico' : 'Nuevo Informe Técnico'}
+            subtitle="Redacción profesional con editor enriquecido, espaciado de renglones y firmas digitales."
+            action={
+              <button
+                type="button"
+                onClick={() => setIsFormVisible(false)}
+                style={{ boxShadow: 'none', marginBottom: 0 }}
+                className="px-3.5 py-2 rounded-md bg-[var(--color-surface)] hover:border-[#F59E0B] text-[var(--color-text)] font-bold text-xs border border-[var(--color-border)] cursor-pointer transition-colors"
+              >
+                ← Volver al listado
+              </button>
+            }
+          />
+        </div>
 
         <main className="p-4 sm:p-6 max-w-[1100px] mx-auto">
-          {/* SELECTOR DE PLANTILLAS CON DISEÑO MEJORADO */}
-          <div className="mb-8">
-            <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">
+          {/* SELECTOR DE PLANTILLAS INDUSTRIAL TÉCNICO */}
+          <div className="mb-6">
+            <label className="block font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] mb-2.5">
               Tipo de Documento / Plantilla Base
             </label>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
               {templates.map((t) => {
                 const isSelected = template === t.id;
                 return (
@@ -910,20 +930,20 @@ export default function Reports(): React.ReactElement | null {
                         setPersonnel([{ id: Date.now(), name: '', dni: '' }]);
                       }
                     }}
-                    className={`p-4 rounded-2xl cursor-pointer transition-all duration-200 flex flex-col items-center text-center border ${
+                    className={`p-3.5 rounded-lg cursor-pointer transition-colors flex flex-col items-center text-center border ${
                       isSelected
-                        ? 'bg-amber-500/10 border-amber-500 shadow-md shadow-amber-500/15 scale-[1.02]'
-                        : 'bg-white dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-xs'
+                        ? 'bg-amber-500/10 border-[#F59E0B]'
+                        : 'bg-[var(--color-surface)] border-[var(--color-border)] hover:border-[#F59E0B]/60'
                     }`}
                   >
                     <div
-                      className={`p-3 rounded-2xl mb-2 transition-colors ${
-                        isSelected ? 'bg-amber-500 text-slate-950 font-bold shadow-xs' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                      className={`p-2.5 rounded-md mb-2 transition-colors ${
+                        isSelected ? 'bg-[#F59E0B] text-[#0B0D10]' : 'bg-[var(--color-background)] text-[var(--color-text-muted)]'
                       }`}
                     >
                       {t.icon}
                     </div>
-                    <div className={`text-xs font-bold ${isSelected ? 'text-amber-600 dark:text-amber-400' : 'text-slate-800 dark:text-slate-200'}`}>
+                    <div className={`text-xs font-bold ${isSelected ? 'text-[var(--color-text)]' : 'text-[var(--color-text-muted)]'}`}>
                       {t.label}
                     </div>
                   </div>
@@ -933,27 +953,40 @@ export default function Reports(): React.ReactElement | null {
           </div>
 
           {/* DATOS GENERALES */}
-          <div className="mb-8 p-4 sm:p-6 rounded-2xl bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 shadow-xl backdrop-blur-md">
-            <h3 className="text-amber-600 dark:text-amber-400 font-black text-base uppercase tracking-wider flex items-center gap-2 mb-6">
-              <FileText size={20} /> Datos Generales del Informe
+          <div className="mb-6 p-4 sm:p-5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)]">
+            <h3 className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--color-text)] flex items-center gap-2 mb-4 pb-2.5 border-b border-[var(--color-border)]">
+              <FileText size={16} className="text-[#F59E0B]" /> 01 · Datos Generales e Identificación del Informe
             </h3>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
               <div className="md:col-span-2">
-                <label className="block mb-2 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                  Título del Informe
+                <label className="block mb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+                  Título del Informe *
                 </label>
                 <input
                   type="text"
                   value={projectData.title}
                   onChange={(e) => setProjectData({ ...projectData, title: e.target.value })}
                   placeholder="Ej: Relevamiento de Condiciones de Seguridad e Higiene"
-                  className="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 text-sm focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors outline-none shadow-xs"
+                  className="w-full h-10 px-3 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-xs font-medium focus:border-[#F59E0B] transition-colors outline-none"
                 />
               </div>
 
               <div>
-                <label className="block mb-2 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                <label className="block mb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+                  Código / N° de Informe
+                </label>
+                <input
+                  type="text"
+                  value={projectData.reportCode || ''}
+                  onChange={(e) => setProjectData({ ...projectData, reportCode: e.target.value.toUpperCase() })}
+                  placeholder="Ej: INF-2026-001"
+                  className="w-full h-10 px-3 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono font-bold text-xs focus:border-[#F59E0B] transition-colors outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block mb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
                   Empresa / Cliente
                 </label>
                 <input
@@ -961,12 +994,25 @@ export default function Reports(): React.ReactElement | null {
                   value={projectData.company}
                   onChange={(e) => setProjectData({ ...projectData, company: e.target.value })}
                   placeholder="Nombre de la empresa o cliente"
-                  className="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 text-sm focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors outline-none shadow-xs"
+                  className="w-full h-10 px-3 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-xs font-medium focus:border-[#F59E0B] transition-colors outline-none"
                 />
               </div>
 
               <div>
-                <label className="block mb-2 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                <label className="block mb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+                  CUIT / Identificación Fiscal
+                </label>
+                <input
+                  type="text"
+                  value={projectData.cuit || ''}
+                  onChange={(e) => setProjectData({ ...projectData, cuit: e.target.value })}
+                  placeholder="Ej: 30-71234567-8"
+                  className="w-full h-10 px-3 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono text-xs font-medium focus:border-[#F59E0B] transition-colors outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block mb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
                   Ubicación / Planta / Sector
                 </label>
                 <input
@@ -974,24 +1020,24 @@ export default function Reports(): React.ReactElement | null {
                   value={projectData.location}
                   onChange={(e) => setProjectData({ ...projectData, location: e.target.value })}
                   placeholder="Ej: Sede Central / Depósito Logístico"
-                  className="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 text-sm focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors outline-none shadow-xs"
+                  className="w-full h-10 px-3 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-xs font-medium focus:border-[#F59E0B] transition-colors outline-none"
                 />
               </div>
 
               <div>
-                <label className="block mb-2 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                <label className="block mb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
                   Fecha del Relevamiento
                 </label>
                 <input
                   type="date"
                   value={projectData.date}
                   onChange={(e) => setProjectData({ ...projectData, date: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 text-sm focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors outline-none shadow-xs"
+                  className="w-full h-10 px-3 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono text-xs font-medium focus:border-[#F59E0B] transition-colors outline-none"
                 />
               </div>
 
               <div>
-                <label className="block mb-2 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                <label className="block mb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
                   Profesional Actuante
                 </label>
                 <input
@@ -999,8 +1045,23 @@ export default function Reports(): React.ReactElement | null {
                   value={projectData.responsable}
                   onChange={(e) => setProjectData({ ...projectData, responsable: e.target.value })}
                   placeholder="Nombre y apellido del profesional"
-                  className="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 text-sm focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-colors outline-none shadow-xs"
+                  className="w-full h-10 px-3 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-xs font-medium focus:border-[#F59E0B] transition-colors outline-none"
                 />
+              </div>
+
+              <div>
+                <label className="block mb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+                  Dictamen / Estado General
+                </label>
+                <select
+                  value={projectData.verdict || 'conforme'}
+                  onChange={(e) => setProjectData({ ...projectData, verdict: e.target.value as any })}
+                  className="w-full h-10 px-3 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-xs font-bold focus:border-[#F59E0B] transition-colors outline-none"
+                >
+                  <option value="conforme">Conforme / Condiciones Adecuadas</option>
+                  <option value="observaciones">Con Observaciones / Mejoras Pendientes</option>
+                  <option value="critico">Crítico / Riesgo Inminente</option>
+                </select>
               </div>
             </div>
           </div>
@@ -1209,20 +1270,35 @@ export default function Reports(): React.ReactElement | null {
           <div className="mb-8">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
               <div>
-                <label className="block text-sm font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                  Desarrollo del Informe (Editor Tipo Word)
+                <label className="block font-mono text-xs font-bold uppercase tracking-wider text-[var(--color-text)]">
+                  02 · Desarrollo del Informe (Editor Enriquecido)
                 </label>
-                <p className="text-xs text-slate-600 dark:text-slate-400">
-                  Utilice la barra para formatear letras, colores, insertar tablas, avisos y dejar renglones.
+                <p className="text-xs text-[var(--color-text-muted)] m-0 mt-0.5">
+                  Podés insertar una estructura base profesional según la plantilla elegida o redactar libremente.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={handleOpenPreview}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-sky-800 dark:text-slate-300 bg-sky-50 hover:bg-sky-100 dark:bg-slate-800 dark:hover:bg-slate-700 border border-sky-300 dark:border-slate-700 rounded-xl transition-colors cursor-pointer w-fit shadow-xs"
-              >
-                <Eye size={14} className="text-sky-600 dark:text-amber-400 stroke-[2.2]" /> Vista Previa A4
-              </button>
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const tplHtml = TEMPLATE_STRUCTURES[template] || TEMPLATE_STRUCTURES.general;
+                    setContent((prev) => (prev && prev.trim() ? `${prev}<p><br></p>${tplHtml}` : tplHtml));
+                    toast.success('Estructura profesional insertada en el editor');
+                  }}
+                  style={{ boxShadow: 'none', marginBottom: 0 }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#0B0D10] bg-[#F59E0B] hover:bg-[#D97706] border-none rounded-md transition-colors cursor-pointer"
+                >
+                  <FileCheck size={14} /> Insertar Estructura Base
+                </button>
+                <button
+                  type="button"
+                  onClick={handleOpenPreview}
+                  style={{ boxShadow: 'none', marginBottom: 0 }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[var(--color-text)] bg-[var(--color-surface)] hover:border-[#F59E0B] border border-[var(--color-border)] rounded-md transition-colors cursor-pointer"
+                >
+                  <Eye size={14} className="text-[#F59E0B]" /> Vista Previa A4
+                </button>
+              </div>
             </div>
 
             {/* EDITOR ENRIQUECIDO */}

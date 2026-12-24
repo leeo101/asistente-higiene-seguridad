@@ -1,10 +1,10 @@
 import React from 'react';
-import { Weight, ShieldCheck, CheckCircle2, Wind, Calendar, MapPin, UserCheck } from 'lucide-react';
+import { Weight, ShieldCheck, CheckCircle2, Wind, Calendar, MapPin, UserCheck, AlertTriangle } from 'lucide-react';
 import { Crane } from '@phosphor-icons/react';
 import CompanyLogo from './CompanyLogo';
 import PdfSignatures from './PdfSignatures';
 import PdfBrandingFooter from './PdfBrandingFooter';
-import { formatLiftingDateAr } from '../utils/liftingHelpers';
+import { formatLiftingDateAr, evaluateLiftingPlanSafety } from '../utils/liftingHelpers';
 
 export default function LiftingPdfGenerator({
   data,
@@ -15,24 +15,35 @@ export default function LiftingPdfGenerator({
 }): React.ReactElement | null {
   if (!data) return null;
 
-  const loadWeight = parseFloat(data.loadWeight) || 0;
-  const capacity = parseFloat(data.equipmentCapacity) || 1;
-  const loadPercentage = (loadWeight / capacity) * 100;
-  const isCritical = loadPercentage >= 75;
+  const safety = evaluateLiftingPlanSafety(data);
+  const loadPercentage = safety.loadPercentage;
+  const isCritical = safety.isCritical;
+  const isOverload = safety.isOverload;
+  const isWindUnsafe = safety.isWindUnsafe;
 
   const formattedDate = formatLiftingDateAr(data.date);
+  const refCode = data.id ? String(data.id).slice(-8).toUpperCase() : 'PLAN-001';
+
+  const statusBadge = isOverload
+    ? { label: 'SOBRECARGA — PROHIBIDO IZAR', bg: '#991b1b', text: '#ffffff' }
+    : isWindUnsafe
+      ? { label: 'VIENTO > 32 KM/H — SUSPENDER', bg: '#dc2626', text: '#ffffff' }
+      : isCritical
+        ? { label: 'IZAJE CRÍTICO (≥ 75%)', bg: '#dc2626', text: '#ffffff' }
+        : { label: 'IZAJE ESTÁNDAR', bg: '#16a34a', text: '#ffffff' };
 
   return (
     <div className="w-full flex justify-center bg-slate-100 p-4 print:p-0 print:bg-transparent">
       <div
         id={customId}
-        className="pdf-container print-area w-full max-w-[210mm] min-h-[297mm] p-[15mm_18mm] bg-white text-slate-900 shadow-xl rounded-xl border border-slate-200 box-sizing-border-box m-0-auto font-sans print:shadow-none print:border-none print:m-0 print:p-0"
+        className="pdf-container print-area w-full max-w-[210mm] min-h-[297mm] p-[11mm_13mm] bg-white text-slate-900 shadow-xl rounded-md border border-slate-200 box-border mx-auto font-sans print:shadow-none print:border-none print:m-0 print:p-0"
       >
         <style type="text/css" media="print">
           {`
-            @page { size: A4 portrait; margin: 12mm 15mm; }
+            @page { size: A4 portrait; margin: 10mm 12mm; }
             body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
             .no-print { display: none !important; }
+            .avoid-break { break-inside: avoid !important; page-break-inside: avoid !important; }
             .print-area {
               box-shadow: none !important;
               margin: 0 !important;
@@ -44,177 +55,260 @@ export default function LiftingPdfGenerator({
           `}
         </style>
 
-        {/* ═══ HEADER EJECUTIVO (Azul Marino / Slate Corporativo - Sin dorado) ═══ */}
-        <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 p-6 rounded-2xl mb-6 text-white shadow-md flex justify-between items-center relative overflow-hidden border-b-4 border-blue-600">
-          <div className="flex items-center gap-4 z-10">
-            <div className="w-12 h-12 bg-white/10 backdrop-blur-md rounded-xl p-2.5 flex items-center justify-center border border-white/20 shadow-inner">
-              <Crane size={32} color="#38bdf8" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="text-[10px] font-black tracking-widest text-blue-400 uppercase bg-blue-950/80 px-2.5 py-0.5 rounded-full border border-blue-800/60">
-                  ASME B30.5 / OSHA 1926.1400
-                </span>
-                <span className={`text-[10px] font-black tracking-widest uppercase px-2.5 py-0.5 rounded-full ${isCritical ? 'bg-red-500/20 text-red-300 border border-red-500/40' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'}`}>
-                  {isCritical ? '🔴 IZAJE CRÍTICO' : '🟢 IZAJE ESTÁNDAR'}
-                </span>
+        {/* ENCABEZADO INSTITUCIONAL INDUSTRIAL TÉCNICO */}
+        <div
+          className="avoid-break rounded-md overflow-hidden mb-4 border border-slate-300"
+          style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
+        >
+          <div
+            style={{ backgroundColor: '#0f172a', borderBottom: '4px solid #f59e0b' }}
+            className="p-4 text-white flex justify-between items-center gap-4"
+          >
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div
+                style={{ backgroundColor: '#1e293b', border: '1px solid #334155', color: '#f59e0b' }}
+                className="w-11 h-11 rounded-md flex items-center justify-center shrink-0"
+              >
+                <Crane size={26} />
               </div>
-              <h1 className="m-0 text-xl font-black uppercase tracking-tight text-white leading-none">
-                Plan de Izaje Seguro
-              </h1>
-              <p className="m-0 mt-1 text-xs text-slate-300 font-medium">
-                Permiso de Trabajo Crítico y Hoja de Maniobra de Carga
-              </p>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 mb-1 flex-wrap">
+                  <span style={{ color: '#f59e0b' }} className="font-mono text-[9.5px] font-bold tracking-widest uppercase">
+                    ASME B30.5 · OSHA 1926.1400 · DEC. 911/96
+                  </span>
+                  <span
+                    style={{ backgroundColor: statusBadge.bg, color: statusBadge.text }}
+                    className="font-mono text-[9px] font-bold tracking-wider uppercase px-2 py-0.5 rounded"
+                  >
+                    {statusBadge.label}
+                  </span>
+                </div>
+                <h1 className="m-0 text-base font-black uppercase tracking-tight text-white leading-tight">
+                  Plan de Izaje Seguro y Hoja de Maniobra
+                </h1>
+                <p className="m-0 mt-0.5 text-[11px] text-slate-300 font-medium">
+                  {data.companyName ? `${data.companyName} · ` : ''}Permiso de Trabajo Crítico de Elevación de Cargas
+                </p>
+              </div>
             </div>
-          </div>
 
-          <div className="flex flex-col items-end gap-1.5 z-10">
-            <div className="bg-white p-2 rounded-xl shadow-sm border border-slate-200">
-              <CompanyLogo style={{ maxHeight: '40px', maxWidth: '130px', objectFit: 'contain' }} />
+            <div className="flex flex-col items-end gap-1 shrink-0">
+              <div className="bg-white px-2 py-1 rounded border border-slate-200">
+                <CompanyLogo style={{ maxHeight: '34px', maxWidth: '115px', objectFit: 'contain' }} />
+              </div>
+              <span className="font-mono text-[9px] font-bold text-slate-300 uppercase">REF: {refCode}</span>
             </div>
-            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">Doc. Controlado</span>
           </div>
         </div>
 
-        {/* ═══ DATOS PRINCIPALES Y UBICACIÓN ═══ */}
-        <div className={`p-4 rounded-xl border mb-6 flex flex-wrap justify-between items-center gap-4 ${isCritical ? 'bg-red-50/70 border-red-200' : 'bg-slate-50 border-slate-200'}`}>
+        {/* ALERTA CRÍTICA SI HAY SOBRECARGA O VIENTO EXCESIVO */}
+        {(isOverload || isWindUnsafe) && (
+          <div
+            className="avoid-break mb-4 p-3 rounded-md bg-red-50 border border-red-300 border-l-4 border-l-red-600 flex items-start gap-2.5"
+            style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
+          >
+            <AlertTriangle size={16} className="text-red-600 shrink-0 mt-0.5" />
+            <div className="text-xs text-red-900">
+              <strong className="uppercase font-mono block text-[10px]">Dictamen de Bloqueo Operativo:</strong>
+              {isOverload && <span>La carga solicitada ({loadPercentage.toFixed(1)}%) supera el 100% de la capacidad bruta del equipo. </span>}
+              {isWindUnsafe && <span>La velocidad del viento ({data.windSpeed} km/h) supera el límite seguro de 32 km/h (ASME B30.5). </span>}
+              <strong>Maniobra suspendida hasta adecuar condiciones.</strong>
+            </div>
+          </div>
+        )}
+
+        {/* RESUMEN DE MANIOBRA Y CAPACIDAD */}
+        <div
+          className="avoid-break p-3.5 rounded-md border mb-4 flex flex-wrap justify-between items-center gap-4"
+          style={{
+            backgroundColor: isOverload || isCritical ? '#fef2f2' : '#f8fafc',
+            borderColor: isOverload || isCritical ? '#fca5a5' : '#cbd5e1',
+            borderLeft: `4px solid ${isOverload || isCritical ? '#dc2626' : '#16a34a'}`,
+            breakInside: 'avoid',
+            pageBreakInside: 'avoid'
+          }}
+        >
           <div className="space-y-1">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 uppercase tracking-wider">
-              <MapPin size={14} className="text-blue-600" />
+            <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+              <MapPin size={12} style={{ color: '#d97706' }} />
               <span>Ubicación / Sector de Maniobra</span>
             </div>
-            <h2 className="text-lg font-black text-slate-900 m-0">{data.location || 'Planta General'}</h2>
-            <div className="text-xs font-bold text-slate-700 flex items-center gap-2">
+            <h2 className="text-base font-black text-slate-900 m-0">{data.location || 'Planta General'}</h2>
+            <div className="text-xs font-semibold text-slate-700 flex flex-wrap items-center gap-x-3 gap-y-0.5">
               <span>Equipo: <strong className="text-slate-900">{data.equipment || 'Grúa Móvil'}</strong></span>
-              {data.maxRadius && <span>• Radio Máx: <strong className="text-slate-900">{data.maxRadius} m</strong></span>}
+              {data.maxRadius && <span>Radio Máx: <strong className="font-mono text-slate-900">{data.maxRadius} m</strong></span>}
+              {data.boomLength && <span>Pluma: <strong className="font-mono text-slate-900">{data.boomLength} m</strong></span>}
             </div>
+            {data.loadDescription && (
+              <div className="text-[11px] text-slate-600">
+                Carga a izar: <strong className="text-slate-900">{data.loadDescription}</strong>
+              </div>
+            )}
           </div>
 
           <div className="text-right">
-            <div className="text-[11px] font-bold text-slate-500 uppercase">Capacidad Utilizada</div>
-            <div className={`text-2xl font-black ${isCritical ? 'text-red-600' : 'text-emerald-600'}`}>
+            <div className="font-mono text-[10px] font-bold text-slate-500 uppercase">Capacidad Utilizada</div>
+            <div className="font-mono text-2xl font-black" style={{ color: isOverload || isCritical ? '#dc2626' : '#16a34a' }}>
               {loadPercentage ? loadPercentage.toFixed(1) : '0.0'}%
             </div>
-            <div className={`text-[10px] font-bold uppercase ${isCritical ? 'text-red-700' : 'text-emerald-700'}`}>
-              {isCritical ? '⚠️ Requiere Supervisión Senior' : '✓ Dentro de margen seguro'}
+            <div className="font-mono text-[9.5px] font-bold uppercase" style={{ color: isOverload || isCritical ? '#991b1b' : '#166534' }}>
+              {isOverload ? 'SOBRECARGA CRÍTICA' : isCritical ? 'Requiere Supervisión Senior' : 'Dentro de margen seguro'}
             </div>
           </div>
         </div>
 
-        {/* ═══ METADATOS TÉCNICOS EN GRILLA ═══ */}
-        <div className="grid grid-cols-4 gap-3 mb-6">
-          <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1 flex items-center gap-1">
-              <Calendar size={12} className="text-blue-600" /> Fecha / Hora
+        {/* METADATOS TÉCNICOS EN GRILLA */}
+        <div className="avoid-break grid grid-cols-4 gap-2.5 mb-4" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+          <div className="p-2.5 bg-slate-50 rounded-md border border-slate-200">
+            <span className="font-mono text-[9.5px] font-bold text-slate-500 uppercase tracking-wider mb-1 flex items-center gap-1">
+              <Calendar size={11} style={{ color: '#d97706' }} /> Fecha / Hora
             </span>
-            <span className="text-xs font-extrabold text-slate-900 block">
-              {formattedDate} {data.time && `• ${data.time} hs`}
+            <span className="font-mono text-xs font-bold text-slate-900 block">
+              {formattedDate}{data.time ? ` · ${data.time} hs` : ''}
             </span>
           </div>
 
-          <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1 flex items-center gap-1">
-              <Wind size={12} className="text-blue-600" /> Viento Máximo
+          <div className="p-2.5 bg-slate-50 rounded-md border border-slate-200">
+            <span className="font-mono text-[9.5px] font-bold text-slate-500 uppercase tracking-wider mb-1 flex items-center gap-1">
+              <Wind size={11} style={{ color: isWindUnsafe ? '#dc2626' : '#d97706' }} /> Viento Máximo
             </span>
-            <span className="text-xs font-extrabold text-slate-900 block">
+            <span className="font-mono text-xs font-bold block" style={{ color: isWindUnsafe ? '#dc2626' : '#0f172a' }}>
               {data.windSpeed ? `${data.windSpeed} km/h` : 'No especificado'}
             </span>
           </div>
 
-          <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1 flex items-center gap-1">
-              <UserCheck size={12} className="text-blue-600" /> Operador Grúa
+          <div className="p-2.5 bg-slate-50 rounded-md border border-slate-200">
+            <span className="font-mono text-[9.5px] font-bold text-slate-500 uppercase tracking-wider mb-1 flex items-center gap-1">
+              <UserCheck size={11} style={{ color: '#d97706' }} /> Operador Grúa
             </span>
-            <span className="text-xs font-extrabold text-slate-900 block truncate" title={data.personnel?.operator}>
+            <span className="text-xs font-bold text-slate-900 block truncate" title={data.personnel?.operator}>
               {data.personnel?.operator || '—'}
             </span>
           </div>
 
-          <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1 flex items-center gap-1">
-              <ShieldCheck size={12} className="text-blue-600" /> Rigger / Señalero
+          <div className="p-2.5 bg-slate-50 rounded-md border border-slate-200">
+            <span className="font-mono text-[9.5px] font-bold text-slate-500 uppercase tracking-wider mb-1 flex items-center gap-1">
+              <ShieldCheck size={11} style={{ color: '#d97706' }} /> Rigger / Supervisor
             </span>
-            <span className="text-xs font-extrabold text-slate-900 block truncate" title={data.personnel?.rigger}>
-              {data.personnel?.rigger || '—'}
+            <span className="text-xs font-bold text-slate-900 block truncate" title={`${data.personnel?.rigger || ''} / ${data.personnel?.supervisor || ''}`}>
+              {data.personnel?.rigger || '—'}{data.personnel?.supervisor ? ` · ${data.personnel.supervisor}` : ''}
             </span>
           </div>
         </div>
 
-        {/* ═══ CÁLCULO DE CARGA Y RIGGING ═══ */}
-        <div className="border border-slate-200 rounded-xl overflow-hidden mb-6 shadow-sm">
-          <div className="bg-slate-100 border-b border-slate-200 text-slate-900 px-4 py-2.5 flex items-center justify-between">
-            <h3 className="m-0 text-xs font-black uppercase tracking-wider flex items-center gap-2 text-slate-900">
-              <Weight size={16} className="text-blue-600" /> Evaluación de Carga y Capacidad
+        {/* I. CÁLCULO DE CARGA Y RIGGING */}
+        <div className="avoid-break border border-slate-300 rounded-md overflow-hidden mb-4" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+          <div
+            style={{ backgroundColor: '#0f172a', borderLeft: '4px solid #f59e0b' }}
+            className="text-white px-3.5 py-2 flex items-center justify-between"
+          >
+            <h3 className="m-0 text-[11px] font-bold uppercase tracking-wider flex items-center gap-2 text-white">
+              <Weight size={13} style={{ color: '#f59e0b' }} /> I. Evaluación de Carga y Capacidad Bruta
             </h3>
-            <span className="text-[10px] text-slate-500 font-bold">ASME B30.5</span>
+            <span className="font-mono text-[9.5px] text-amber-400 font-bold">ASME B30.5</span>
           </div>
           <table className="w-full text-xs border-collapse">
             <tbody>
-              <tr className="border-b border-slate-200 bg-slate-50/50">
-                <td className="p-3 font-semibold text-slate-700 w-2/3">Peso Total a Izar (Pieza + Aparejos + Ganchos)</td>
-                <td className="p-3 font-black text-slate-900 text-right">{data.loadWeight ? `${parseFloat(data.loadWeight).toLocaleString('es-AR')} kg` : '0 kg'}</td>
+              <tr className="border-b border-slate-200 bg-slate-50">
+                <td className="p-2.5 font-semibold text-slate-700 w-2/3">Peso Total a Izar (Pieza + Aparejos + Bloque/Gancho)</td>
+                <td className="p-2.5 font-mono font-bold text-slate-900 text-right">
+                  {data.loadWeight ? `${parseFloat(data.loadWeight).toLocaleString('es-AR')} kg` : '0 kg'}
+                </td>
               </tr>
               <tr className="border-b border-slate-200 bg-white">
-                <td className="p-3 font-semibold text-slate-700">Capacidad Bruta de la Grúa (al radio especificado)</td>
-                <td className="p-3 font-black text-slate-900 text-right">{data.equipmentCapacity ? `${parseFloat(data.equipmentCapacity).toLocaleString('es-AR')} kg` : '0 kg'}</td>
+                <td className="p-2.5 font-semibold text-slate-700">Capacidad Bruta de Tabla de Carga (al radio especificado)</td>
+                <td className="p-2.5 font-mono font-bold text-slate-900 text-right">
+                  {data.equipmentCapacity ? `${parseFloat(data.equipmentCapacity).toLocaleString('es-AR')} kg` : '0 kg'}
+                </td>
               </tr>
-              <tr className={isCritical ? 'bg-red-100 text-red-950' : 'bg-emerald-100 text-emerald-950'}>
-                <td className="p-3 font-black">Porcentaje de Capacidad Solicitada (%)</td>
-                <td className="p-3 font-black text-right text-sm">
-                  {loadPercentage ? loadPercentage.toFixed(1) : 0}% ({isCritical ? 'CRÍTICO' : 'DENTRO DE NORMA'})
+              <tr style={{ backgroundColor: isOverload || isCritical ? '#fef2f2' : '#f0fdf4' }}>
+                <td className="p-2.5 font-bold text-slate-900">Porcentaje de Capacidad Solicitada (%)</td>
+                <td
+                  className="p-2.5 font-mono font-black text-right text-sm"
+                  style={{ color: isOverload || isCritical ? '#dc2626' : '#16a34a' }}
+                >
+                  {loadPercentage ? loadPercentage.toFixed(1) : '0.0'}% ({isOverload ? 'SOBRECARGA' : isCritical ? 'CRÍTICO' : 'CONFORME'})
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
 
-        {/* ═══ APAREJOS Y ACCESORIOS SELECCIONADOS ═══ */}
+        {/* II. APAREJOS Y ACCESORIOS SELECCIONADOS */}
         {data.riggingElements && (
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 mb-6">
-            <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider block mb-2">
-              Accesorios de Izaje Inspeccionados:
-            </span>
-            <div className="flex flex-wrap gap-2 text-xs font-bold">
-              <span className={`px-2.5 py-1 rounded-lg border ${data.riggingElements.slings ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-slate-100 text-slate-400 border-slate-200'}`}>
-                {data.riggingElements.slings ? '✓' : '✕'} Eslingas (Sintéticas / Acero)
-              </span>
-              <span className={`px-2.5 py-1 rounded-lg border ${data.riggingElements.shackles ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-slate-100 text-slate-400 border-slate-200'}`}>
-                {data.riggingElements.shackles ? '✓' : '✕'} Grilletes Certificados
-              </span>
-              <span className={`px-2.5 py-1 rounded-lg border ${data.riggingElements.spreaderBar ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-slate-100 text-slate-400 border-slate-200'}`}>
-                {data.riggingElements.spreaderBar ? '✓' : '✕'} Percha / Balancín
-              </span>
-              <span className={`px-2.5 py-1 rounded-lg border ${data.riggingElements.hooks ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-slate-100 text-slate-400 border-slate-200'}`}>
-                {data.riggingElements.hooks ? '✓' : '✕'} Ganchos con Traba de Seguridad
-              </span>
+          <div className="avoid-break border border-slate-300 rounded-md overflow-hidden mb-4" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+            <div
+              style={{ backgroundColor: '#0f172a', borderLeft: '4px solid #f59e0b' }}
+              className="text-white px-3.5 py-1.5 flex items-center justify-between"
+            >
+              <span className="text-[11px] font-bold uppercase tracking-wider">II. Accesorios de Izaje Inspeccionados (Rigging)</span>
+              <span className="font-mono text-[9.5px] text-amber-400 font-bold">ASME B30.9 / B30.26</span>
+            </div>
+            <div className="p-3 bg-slate-50 flex flex-wrap gap-2 text-xs font-bold">
+              {[
+                { key: 'slings', label: 'Eslingas (Sintéticas / Acero)' },
+                { key: 'shackles', label: 'Grilletes Certificados' },
+                { key: 'spreaderBar', label: 'Percha / Balancín' },
+                { key: 'hooks', label: 'Ganchos con Traba de Seguridad' }
+              ].map((el) => {
+                const ok = Boolean(data.riggingElements[el.key]);
+                return (
+                  <span
+                    key={el.key}
+                    className="font-mono px-2.5 py-1 rounded border text-[11px]"
+                    style={{
+                      backgroundColor: ok ? '#f0fdf4' : '#ffffff',
+                      color: ok ? '#166534' : '#64748b',
+                      borderColor: ok ? '#86efac' : '#cbd5e1'
+                    }}
+                  >
+                    {ok ? '✓' : '—'} {el.label}
+                  </span>
+                );
+              })}
             </div>
           </div>
         )}
 
-        {/* ═══ CHECKLIST DE SEGURIDAD ═══ */}
-        <div className="border border-slate-200 rounded-xl overflow-hidden mb-6 shadow-sm">
-          <div className="bg-slate-100 border-b border-slate-200 text-slate-900 px-4 py-2.5 flex items-center justify-between">
-            <h3 className="m-0 text-xs font-black uppercase tracking-wider flex items-center gap-2 text-slate-900">
-              <CheckCircle2 size={16} className="text-emerald-600" /> Verificación Pre-Maniobra (Checklist)
+        {/* III. CHECKLIST DE SEGURIDAD */}
+        <div className="avoid-break border border-slate-300 rounded-md overflow-hidden mb-4" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+          <div
+            style={{ backgroundColor: '#0f172a', borderLeft: '4px solid #f59e0b' }}
+            className="text-white px-3.5 py-2 flex items-center justify-between"
+          >
+            <h3 className="m-0 text-[11px] font-bold uppercase tracking-wider flex items-center gap-2 text-white">
+              <CheckCircle2 size={13} style={{ color: '#f59e0b' }} /> III. Verificación Pre-Maniobra (Checklist Obligatorio)
             </h3>
-            <span className="text-[10px] text-slate-500 font-bold">OSHA 1926.1400</span>
+            <span className="font-mono text-[9.5px] text-amber-400 font-bold">
+              {5 - safety.missingChecks.length}/5 CONFORMES · OSHA 1926.1400
+            </span>
           </div>
           <div className="divide-y divide-slate-200 bg-white">
             {[
               { key: 'groundStable', label: 'Terreno firme, nivelado y estabilizadores extendidos al 100% con platos de apoyo.' },
               { key: 'areaIsolated', label: 'Zona de radio de giro delimitada, vallada y señalizada (prohibido tránsito de personas).' },
               { key: 'weatherGood', label: 'Condiciones meteorológicas favorables (viento < 32 km/h, sin tormenta ni visibilidad nula).' },
-              { key: 'powerLinesClear', label: 'Distancia de seguridad mantenida a líneas eléctricas de media/alta tensión.' },
+              { key: 'powerLinesClear', label: 'Distancia de seguridad mantenida a líneas eléctricas aéreas de media/alta tensión.' },
               { key: 'elementsInspected', label: 'Accesorios de izaje inspeccionados con código de color vigente y rotulación visible.' }
             ].map((item, idx) => {
               const isChecked = data.checklist?.[item.key];
               return (
-                <div key={idx} className="p-2.5 px-4 flex items-center gap-3 text-xs">
-                  <div className={`w-5 h-5 rounded-md flex items-center justify-center font-bold shrink-0 text-xs ${isChecked ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-400 border border-slate-300'}`}>
-                    {isChecked ? '✓' : '✕'}
+                <div key={idx} className="p-2 px-3.5 flex items-center justify-between gap-3 text-xs">
+                  <div className="flex items-center gap-2.5">
+                    <span className="font-mono text-[10px] font-bold text-slate-400">0{idx + 1}</span>
+                    <span className={isChecked ? 'font-semibold text-slate-800' : 'font-medium text-slate-500'}>
+                      {item.label}
+                    </span>
                   </div>
-                  <span className={isChecked ? 'font-bold text-slate-800' : 'font-medium text-slate-500'}>
-                    {item.label}
+                  <span
+                    className="font-mono text-[10px] font-bold px-2 py-0.5 rounded shrink-0 uppercase"
+                    style={{
+                      backgroundColor: isChecked ? '#dcfce7' : '#fee2e2',
+                      color: isChecked ? '#166534' : '#991b1b',
+                      border: `1px solid ${isChecked ? '#86efac' : '#fca5a5'}`
+                    }}
+                  >
+                    {isChecked ? '✓ CUMPLE' : '✕ PENDIENTE'}
                   </span>
                 </div>
               );
@@ -222,42 +316,46 @@ export default function LiftingPdfGenerator({
           </div>
         </div>
 
-        {/* ═══ OBSERVACIONES Y MEDIDAS PREVENTIVAS ═══ */}
-        <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-6">
-          <span className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider block mb-1">
-            Observaciones y Medidas de Seguridad Complementarias:
+        {/* IV. OBSERVACIONES Y MEDIDAS PREVENTIVAS */}
+        <div className="avoid-break bg-slate-50 border border-slate-300 border-l-4 border-l-amber-500 rounded-md p-3 mb-4" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+          <span className="font-mono text-[10px] font-bold text-slate-600 uppercase tracking-wider block mb-1">
+            IV. Observaciones y Medidas de Seguridad Complementarias
           </span>
-          <p className="m-0 text-xs font-medium text-slate-700 leading-relaxed">
-            {data.observations || 'Sin observaciones adicionales. Maniobra sujeta al cumplimiento estricto del presente plan de izaje.'}
+          <p className="m-0 text-xs font-medium text-slate-800 leading-relaxed">
+            {data.observations || 'Sin observaciones adicionales. Maniobra sujeta al cumplimiento estricto del presente plan de izaje y señales manuales normalizadas ASME B30.5.'}
           </p>
         </div>
 
-        {/* ═══ FIRMAS DIGITALES ═══ */}
-        <PdfSignatures
-          data={data}
-          box1={data.showSignatures?.operator !== false ? {
-            title: 'OPERADOR DEL EQUIPO',
-            subtitle: (data.personnel?.operator || 'Firma del Operador').toUpperCase(),
-            signatureUrl: data.operatorSignature || data.signatures?.operator || null,
-            isProfessional: false
-          } : null}
-          box2={data.showSignatures?.professional !== false ? {
-            title: 'PROFESIONAL H&S',
-            subtitle: (data.professionalName || 'Profesional').toUpperCase(),
-            signatureUrl: data.professionalSignature || null,
-            stampUrl: data.professionalStamp || null,
-            isProfessional: true,
-            license: data.professionalLicense || null
-          } : null}
-          box3={data.showSignatures?.supervisor !== false ? {
-            title: 'SUPERVISOR DE IZAJE',
-            subtitle: (data.personnel?.supervisor || 'Firma del Supervisor').toUpperCase(),
-            signatureUrl: data.supervisorSignature || data.signatures?.supervisor || null,
-            isProfessional: false
-          } : null}
-        />
-
-        <PdfBrandingFooter />
+        {/* FIRMAS DIGITALES Y DECLARACIÓN */}
+        <div className="avoid-break" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+          <p className="text-[9.5px] text-slate-500 m-0 mb-2 leading-snug">
+            <strong>Autorización de Maniobra:</strong> Los firmantes verifican la aptitud del equipo, accesorios de izaje, condiciones climáticas y despeje de interferencias conforme ASME B30.5, OSHA 1926.1400 y Dec. 911/96.
+          </p>
+          <PdfSignatures
+            data={data}
+            box1={data.showSignatures?.operator !== false ? {
+              title: 'OPERADOR DEL EQUIPO',
+              subtitle: (data.personnel?.operator || 'Firma del Operador').toUpperCase(),
+              signatureUrl: data.operatorSignature || data.signatures?.operator || null,
+              isProfessional: false
+            } : null}
+            box2={data.showSignatures?.professional !== false ? {
+              title: 'PROFESIONAL H&S',
+              subtitle: (data.professionalName || 'Profesional').toUpperCase(),
+              signatureUrl: data.professionalSignature || null,
+              stampUrl: data.professionalStamp || null,
+              isProfessional: true,
+              license: data.professionalLicense || null
+            } : null}
+            box3={data.showSignatures?.supervisor !== false ? {
+              title: 'SUPERVISOR DE IZAJE',
+              subtitle: (data.personnel?.supervisor || 'Firma del Supervisor').toUpperCase(),
+              signatureUrl: data.supervisorSignature || data.signatures?.supervisor || null,
+              isProfessional: false
+            } : null}
+          />
+          <PdfBrandingFooter />
+        </div>
       </div>
     </div>
   );

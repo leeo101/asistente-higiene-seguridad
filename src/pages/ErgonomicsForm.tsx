@@ -973,7 +973,7 @@ export default function ErgonomicsForm(): React.ReactElement | null {
                 </label>
                 <button
                   type="button"
-                  className="px-3 py-1.5 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-lg font-bold text-xs flex items-center gap-1.5 shadow hover:opacity-90"
+                  className="px-3 py-1.5 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] rounded-md font-black text-xs flex items-center gap-1.5 border-none cursor-pointer transition-colors"
                   onClick={handleGenerateConclusion}
                   disabled={isGeneratingConclusion}
                 >

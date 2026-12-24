@@ -11,7 +11,6 @@ import toast from 'react-hot-toast';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { uploadImageToStorage } from '../services/storageService';
 import { safeSetLocalStorage, safeJsonParse } from '../utils/storageHelper';
-import PremiumHeader from '../components/PremiumHeader';
 import { getErrorMessage } from '../utils/errorUtils';
 import { captureFromNativeCamera, isMobileDevice } from '../utils/nativeCamera';
 import { compressImage } from '../utils/imageCompressor';
@@ -485,37 +484,26 @@ export default function AIGeneralCamera(): React.ReactElement | null {
 
   return (
     <div className="container pb-24 md:pb-8 pt-4 md:pt-8 relative min-h-[100vh] flex flex-col gap-3 sm:gap-4 bg-[var(--color-bg)]">
-      {/* Header Moderno con Botón Volver Destacado */}
-      <div 
+      {/* Header Industrial Técnico */}
+      <div
         style={{ zIndex: 100 }}
-        className="grid grid-cols-[auto_1fr_auto] items-center p-2.5 sm:p-3 px-3 sm:px-4 bg-slate-900/90 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl gap-2"
+        className="grid grid-cols-[auto_1fr_auto] items-center p-2.5 sm:p-3 px-3 sm:px-4 bg-[#0B0D10] rounded-lg border border-white/10 shadow-xl gap-2"
       >
-        <button 
+        <button
           type="button"
-          onClick={() => navigate(-1)} 
-          style={{
-            margin: 0,
-            padding: '0 12px',
-            height: '38px',
-            fontSize: '0.75rem',
-            background: 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)',
-            border: '1px solid rgba(255,255,255,0.2)',
-            color: '#ffffff',
-            boxShadow: '0 4px 15px rgba(0,0,0,0.4)',
-            cursor: 'pointer'
-          }}
-          className="flex items-center justify-center gap-1.5 rounded-xl font-black transition-all hover:scale-105 active:scale-95 shrink-0"
+          onClick={() => navigate(-1)}
+          className="flex items-center justify-center gap-1.5 h-9 px-3 rounded-md bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-black cursor-pointer transition-colors shrink-0"
           title="Volver"
         >
-          <ArrowLeft size={15} className="text-emerald-400 shrink-0" />
+          <ArrowLeft size={14} className="text-[#F59E0B] shrink-0" />
           <span>VOLVER</span>
         </button>
         <div className="flex flex-col items-center text-center min-w-0">
           <h1 className="m-0 text-sm sm:text-base font-black text-white flex items-center gap-1.5 truncate">
-            <Search size={17} className="text-emerald-400 shrink-0" /> Riesgos Generales
+            <Search size={16} className="text-[#F59E0B] shrink-0" /> Riesgos Generales
           </h1>
-          <span className="text-[0.6rem] sm:text-[0.65rem] font-black text-emerald-400 uppercase tracking-widest flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping shrink-0" /> Análisis IA EHS
+          <span className="text-[0.6rem] sm:text-[0.65rem] font-mono font-bold text-[#F59E0B] uppercase tracking-widest flex items-center gap-1">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#16A34A] animate-pulse shrink-0" /> Análisis IA EHS
           </span>
         </div>
         <div className="w-[78px] sm:w-[88px] shrink-0" />

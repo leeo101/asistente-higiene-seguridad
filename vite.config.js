@@ -28,7 +28,6 @@ export default defineConfig({
           'assets/index-*.{js,css}',
           'assets/vendor-*.js',
           'assets/firebase-*.js',
-          'assets/icons-*.js',
           'favicon*.{ico,png}',
           'logo*.png',
           'pwa-*.png',
@@ -105,8 +104,7 @@ export default defineConfig({
           firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore'],
           pdf: ['jspdf', 'jspdf-autotable', 'html2canvas', 'html2pdf.js'],
           charts: ['recharts'],
-          excel: ['exceljs'],
-          icons: ['@phosphor-icons/react', 'lucide-react']
+          excel: ['exceljs']
         }
       }
     }

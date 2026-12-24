@@ -227,25 +227,25 @@ export const ExtinguisherManometerAnalyzer: React.FC<ExtinguisherManometerAnalyz
   };
 
   return (
-    <div className={`bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-7 shadow-2xl space-y-6 ${className}`}>
+    <div className={`bg-[#11151B] border border-[#232830] rounded-lg p-4 sm:p-6 space-y-5 ${className}`}>
       <canvas ref={canvasRef} className="hidden" />
       <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
 
       {/* Header */}
-      <div className="flex items-center justify-between pb-4 border-b border-slate-800">
-        <div className="flex items-center gap-3">
-          <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-2xl text-rose-400">
-            <Gauge size={24} />
+      <div className="flex items-center justify-between pb-3.5 border-b border-[#232830] gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="p-2.5 bg-[#1A2029] border border-[#232830] rounded-md text-[#F59E0B] shrink-0">
+            <Gauge size={20} />
           </div>
-          <div>
-            <h3 className="text-lg font-black text-white m-0 tracking-wide flex items-center gap-2">
-              Escáner IA de Manómetros & Extintores
-              <span className="text-[10px] uppercase font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30 px-2 py-0.5 rounded-md">
-                Visión Inteligente
+          <div className="min-w-0">
+            <h3 className="text-base font-bold text-[#F3F4F6] m-0 flex items-center gap-2 flex-wrap">
+              Escáner IA de Manómetros &amp; Extintores
+              <span className="font-mono text-[10px] uppercase font-bold bg-[#1A2029] text-[#F59E0B] border border-[#2D3440] px-2 py-0.5 rounded">
+                IRAM 3517-2
               </span>
             </h3>
-            <p className="text-xs text-slate-400 m-0">
-              Análisis visual automático de aguja de manómetro, precinto y vencimiento de marbete.
+            <p className="text-xs text-[#9CA3AF] m-0 mt-0.5">
+              Lectura automática de aguja de manómetro, precinto, pasador y vigencia de marbete.
             </p>
           </div>
         </div>
@@ -254,8 +254,8 @@ export const ExtinguisherManometerAnalyzer: React.FC<ExtinguisherManometerAnalyz
           <button
             type="button"
             onClick={onCancel}
-            style={{ margin: 0, padding: '6px 12px', fontSize: '0.75rem' }}
-            className="font-bold text-slate-300 hover:text-white bg-slate-800 rounded-xl border border-slate-700 transition-colors shrink-0 cursor-pointer"
+            style={{ margin: 0, padding: '6px 12px', fontSize: '0.75rem', boxShadow: 'none' }}
+            className="font-semibold text-[#D1D5DB] hover:text-white bg-[#1A2029] rounded-md border border-[#2D3440] transition-colors shrink-0 cursor-pointer"
           >
             Cancelar
           </button>
@@ -264,23 +264,23 @@ export const ExtinguisherManometerAnalyzer: React.FC<ExtinguisherManometerAnalyz
 
       {/* Visor de Cámara / Fotografía Capturada */}
       {!capturedImage ? (
-        <div className="relative rounded-3xl overflow-hidden bg-slate-950 border-2 border-slate-800 aspect-[4/3] max-h-[420px] flex items-center justify-center shadow-inner">
+        <div className="relative rounded-lg overflow-hidden bg-[#0B0D10] border border-[#232830] aspect-[4/3] max-h-[420px] flex items-center justify-center">
           <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
 
           {/* Guía de Encuadre Visual Overlay */}
-          <div className="absolute inset-0 border-2 border-dashed border-rose-500/60 m-3 sm:m-8 mb-16 sm:mb-20 rounded-2xl pointer-events-none flex flex-col items-center justify-between p-2.5 sm:p-4">
-            <div className="bg-slate-950/85 backdrop-blur-md px-2.5 sm:px-3 py-1 rounded-full border border-rose-500/40 text-[10px] sm:text-[11px] font-black text-rose-300 flex items-center gap-1.5 shadow-lg text-center">
-              <Gauge size={14} className="shrink-0" /> Enfocar Manómetro y Marbete
+          <div className="absolute inset-0 border border-dashed border-[#F59E0B]/70 m-3 sm:m-8 mb-16 sm:mb-20 rounded-md pointer-events-none flex flex-col items-center justify-between p-2.5 sm:p-4">
+            <div className="bg-[#0B0D10]/90 px-3 py-1 rounded border border-[#F59E0B]/50 font-mono text-[10px] sm:text-[11px] font-bold text-[#F59E0B] flex items-center gap-1.5 text-center uppercase tracking-wider">
+              <Gauge size={13} className="shrink-0" /> Enfocar Manómetro y Marbete
             </div>
 
             {/* Marcadores de Esquina */}
             <div className="w-full flex justify-between">
-              <div className="w-6 h-6 border-t-4 border-l-4 border-rose-500 rounded-tl-lg" />
-              <div className="w-6 h-6 border-t-4 border-r-4 border-rose-500 rounded-tr-lg" />
+              <div className="w-5 h-5 border-t-2 border-l-2 border-[#F59E0B]" />
+              <div className="w-5 h-5 border-t-2 border-r-2 border-[#F59E0B]" />
             </div>
             <div className="w-full flex justify-between">
-              <div className="w-6 h-6 border-b-4 border-l-4 border-rose-500 rounded-bl-lg" />
-              <div className="w-6 h-6 border-b-4 border-r-4 border-rose-500 rounded-br-lg" />
+              <div className="w-5 h-5 border-b-2 border-l-2 border-[#F59E0B]" />
+              <div className="w-5 h-5 border-b-2 border-r-2 border-[#F59E0B]" />
             </div>
           </div>
 
@@ -290,11 +290,11 @@ export const ExtinguisherManometerAnalyzer: React.FC<ExtinguisherManometerAnalyz
               <button
                 type="button"
                 onClick={handleNativeCapture}
-                style={{ margin: 0, padding: '0 12px', height: '40px', fontSize: '0.75rem' }}
-                className="bg-rose-600 hover:bg-rose-500 text-white rounded-2xl border border-rose-400 shadow-xl transition-all flex items-center justify-center gap-1.5 font-extrabold cursor-pointer active:scale-95 whitespace-nowrap w-full max-w-[130px]"
+                style={{ margin: 0, padding: '0 12px', height: '38px', fontSize: '0.75rem', boxShadow: 'none' }}
+                className="bg-[#1A2029]/95 hover:bg-[#232830] text-[#F3F4F6] rounded-md border border-[#2D3440] transition-colors flex items-center justify-center gap-1.5 font-semibold cursor-pointer whitespace-nowrap w-full max-w-[130px]"
                 title="Abrir cámara del teléfono en alta resolución"
               >
-                <Camera size={15} className="shrink-0" />
+                <Camera size={14} className="text-[#F59E0B] shrink-0" />
                 <span>Cámara HD</span>
               </button>
             </div>
@@ -302,8 +302,8 @@ export const ExtinguisherManometerAnalyzer: React.FC<ExtinguisherManometerAnalyz
             <button
               type="button"
               onClick={handleCapture}
-              style={{ margin: 0, padding: 0, width: '56px', height: '56px', borderRadius: '9999px' }}
-              className="bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white rounded-full border-4 border-white/30 shadow-2xl transition-transform active:scale-95 flex items-center justify-center cursor-pointer shrink-0"
+              style={{ margin: 0, padding: 0, width: '54px', height: '54px', borderRadius: '9999px', boxShadow: 'none' }}
+              className="bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] rounded-full border-4 border-[#0B0D10]/70 transition-colors flex items-center justify-center cursor-pointer shrink-0"
               title="Capturar desde visor web"
             >
               <Camera size={20} />
@@ -313,10 +313,10 @@ export const ExtinguisherManometerAnalyzer: React.FC<ExtinguisherManometerAnalyz
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                style={{ margin: 0, padding: '0 12px', height: '40px', fontSize: '0.75rem' }}
-                className="bg-slate-900/90 hover:bg-slate-800 text-white rounded-2xl border border-slate-600 shadow-xl transition-all flex items-center justify-center gap-1.5 font-extrabold whitespace-nowrap cursor-pointer active:scale-95 w-full max-w-[130px]"
+                style={{ margin: 0, padding: '0 12px', height: '38px', fontSize: '0.75rem', boxShadow: 'none' }}
+                className="bg-[#1A2029]/95 hover:bg-[#232830] text-[#F3F4F6] rounded-md border border-[#2D3440] transition-colors flex items-center justify-center gap-1.5 font-semibold whitespace-nowrap cursor-pointer w-full max-w-[130px]"
               >
-                <Upload size={15} className="text-emerald-400 shrink-0" />
+                <Upload size={14} className="text-[#F59E0B] shrink-0" />
                 <span>Subir Foto</span>
               </button>
             </div>
@@ -324,73 +324,95 @@ export const ExtinguisherManometerAnalyzer: React.FC<ExtinguisherManometerAnalyz
         </div>
       ) : (
         /* Vista de Imagen Capturada y Diagnóstico */
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="relative rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 aspect-[4/3] max-h-[320px]">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="relative rounded-md overflow-hidden bg-[#0B0D10] border border-[#232830] aspect-[4/3] max-h-[320px]">
             <img src={capturedImage} alt="Captura extintor" className="w-full h-full object-cover" />
             <button
               type="button"
               onClick={handleRetake}
-              style={{ margin: 0, padding: '6px 12px', fontSize: '0.75rem' }}
-              className="absolute top-3 right-3 bg-slate-900/85 text-white rounded-xl border border-slate-700 font-bold flex items-center gap-1.5 hover:bg-slate-800 transition-colors cursor-pointer"
+              style={{ margin: 0, padding: '6px 12px', fontSize: '0.75rem', boxShadow: 'none' }}
+              className="absolute top-3 right-3 bg-[#0B0D10]/90 text-[#F3F4F6] rounded-md border border-[#2D3440] font-semibold flex items-center gap-1.5 hover:bg-[#1A2029] transition-colors cursor-pointer"
             >
-              <RotateCcw size={14} /> Repetir Foto
+              <RotateCcw size={13} /> Repetir Foto
             </button>
           </div>
 
           {/* Diagnóstico de Manómetro e Inspección Visual */}
           <div className="space-y-4">
             {isAnalyzing ? (
-              <div className="h-full flex flex-col items-center justify-center p-8 bg-slate-950/60 rounded-2xl border border-slate-800 space-y-3">
-                <Loader2 className="animate-spin text-rose-400" size={32} />
-                <div className="text-sm font-bold text-slate-200 text-center">
+              <div className="h-full flex flex-col items-center justify-center p-8 bg-[#0B0D10] rounded-md border border-[#232830] space-y-3">
+                <Loader2 className="animate-spin text-[#F59E0B]" size={28} />
+                <div className="text-sm font-semibold text-[#F3F4F6] text-center">
                   Verificando aguja del manómetro e integridad física...
                 </div>
               </div>
             ) : analysisResult && (
-              <div className="space-y-3 bg-slate-950/80 p-5 rounded-2xl border border-slate-800 shadow-lg text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-extrabold text-sm text-white flex items-center gap-2">
-                    <Flame className="text-rose-500" size={18} />
+              <div className="space-y-3 bg-[#0B0D10] p-4 rounded-md border border-[#232830] text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-sm text-[#F3F4F6] flex items-center gap-2">
+                    <Flame className="text-[#F59E0B]" size={16} />
                     Extintor {analysisResult.type}
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full font-black text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                    Confianza: {analysisResult.confidenceScore}%
+                  <span className="font-mono px-2 py-0.5 rounded font-bold text-[11px] bg-[#1A2029] text-[#F59E0B] border border-[#2D3440]">
+                    IA {analysisResult.confidenceScore}%
                   </span>
                 </div>
 
                 {/* Badge Manómetro */}
-                <div className={`p-3 rounded-xl border font-bold flex items-center gap-2.5 ${
-                  analysisResult.manometerStatus === 'zona_verde'
-                    ? 'bg-emerald-950/40 border-emerald-500/60 text-emerald-200'
-                    : 'bg-rose-950/50 border-rose-500/70 text-rose-200'
-                }`}>
-                  <Gauge size={20} className={analysisResult.manometerStatus === 'zona_verde' ? 'text-emerald-400' : 'text-rose-400'} />
+                <div
+                  className="p-3 rounded-md border font-semibold flex items-center gap-2.5"
+                  style={{
+                    backgroundColor: analysisResult.manometerStatus === 'zona_verde' || analysisResult.manometerStatus === 'no_aplica'
+                      ? 'rgba(22, 163, 74, 0.12)'
+                      : 'rgba(220, 38, 38, 0.14)',
+                    borderColor: analysisResult.manometerStatus === 'zona_verde' || analysisResult.manometerStatus === 'no_aplica'
+                      ? 'rgba(22, 163, 74, 0.4)'
+                      : 'rgba(220, 38, 38, 0.45)',
+                    color: '#F3F4F6'
+                  }}
+                >
+                  <Gauge
+                    size={18}
+                    style={{
+                      color: analysisResult.manometerStatus === 'zona_verde' || analysisResult.manometerStatus === 'no_aplica'
+                        ? '#16A34A'
+                        : '#DC2626'
+                    }}
+                  />
                   <div>
-                    <div className="font-black text-sm">{analysisResult.manometerMessage}</div>
-                    <div className="text-[11px] opacity-80 font-normal">Estado de Presión de Impulsión</div>
+                    <div className="font-bold text-xs sm:text-sm">{analysisResult.manometerMessage}</div>
+                    <div className="font-mono text-[10px] text-[#9CA3AF] uppercase">Estado de Presión de Impulsión</div>
                   </div>
                 </div>
 
-                {/* Checklist Inspección Visual */}
+                {/* Checklist Inspección Visual (dinámico según resultado IA) */}
                 <div className="grid grid-cols-2 gap-2 text-[11px] pt-1">
-                  <div className="p-2 bg-slate-900 rounded-lg border border-slate-800 flex items-center justify-between">
-                    <span className="text-slate-400">Precinto:</span>
-                    <span className="font-bold text-emerald-400">✓ Intacto</span>
+                  <div className="p-2 bg-[#11151B] rounded border border-[#232830] flex items-center justify-between">
+                    <span className="text-[#9CA3AF]">Precinto:</span>
+                    <span className="font-mono font-bold" style={{ color: analysisResult.sealStatus === 'intacto' ? '#16A34A' : '#DC2626' }}>
+                      {analysisResult.sealStatus === 'intacto' ? '✓ Intacto' : analysisResult.sealStatus === 'dañado' ? '✕ Dañado' : '✕ Ausente'}
+                    </span>
                   </div>
 
-                  <div className="p-2 bg-slate-900 rounded-lg border border-slate-800 flex items-center justify-between">
-                    <span className="text-slate-400">Pasador:</span>
-                    <span className="font-bold text-emerald-400">✓ Presente</span>
+                  <div className="p-2 bg-[#11151B] rounded border border-[#232830] flex items-center justify-between">
+                    <span className="text-[#9CA3AF]">Pasador:</span>
+                    <span className="font-mono font-bold" style={{ color: analysisResult.pinStatus === 'presente' ? '#16A34A' : '#DC2626' }}>
+                      {analysisResult.pinStatus === 'presente' ? '✓ Presente' : '✕ Ausente'}
+                    </span>
                   </div>
 
-                  <div className="p-2 bg-slate-900 rounded-lg border border-slate-800 flex items-center justify-between">
-                    <span className="text-slate-400">Manguera:</span>
-                    <span className="font-bold text-emerald-400">✓ Sin grietas</span>
+                  <div className="p-2 bg-[#11151B] rounded border border-[#232830] flex items-center justify-between">
+                    <span className="text-[#9CA3AF]">Manguera:</span>
+                    <span className="font-mono font-bold" style={{ color: analysisResult.hoseStatus === 'bueno' ? '#16A34A' : '#DC2626' }}>
+                      {analysisResult.hoseStatus === 'bueno' ? '✓ Íntegra' : analysisResult.hoseStatus === 'grietas' ? '✕ Fisuras' : '✕ Obstruida'}
+                    </span>
                   </div>
 
-                  <div className="p-2 bg-slate-900 rounded-lg border border-slate-800 flex items-center justify-between">
-                    <span className="text-slate-400">Marbete:</span>
-                    <span className="font-bold text-emerald-400">✓ Vigente</span>
+                  <div className="p-2 bg-[#11151B] rounded border border-[#232830] flex items-center justify-between">
+                    <span className="text-[#9CA3AF]">Marbete:</span>
+                    <span className="font-mono font-bold" style={{ color: analysisResult.expirationStatus === 'vigente' ? '#16A34A' : '#DC2626' }}>
+                      {analysisResult.expirationStatus === 'vigente' ? '✓ Vigente' : '✕ Vencido'}
+                    </span>
                   </div>
                 </div>
               </div>

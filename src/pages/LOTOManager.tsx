@@ -16,7 +16,8 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import ShareModal from '../components/ShareModal';
 import LOTOPdf from '../components/LOTOPdf';
 import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
+import TableActions, { TableActionItem } from '../components/TableActions';
 import ConfirmModal from '../components/ConfirmModal';
 import AnimatedPage from '../components/AnimatedPage';
 import { usePaywall } from '../hooks/usePaywall';
@@ -243,38 +244,51 @@ export default function LOTOManager(): React.ReactElement | null {
   if (selectedProcedure) {
     return (
       <AnimatedPage>
-        <div className="container pb-20 min-h-screen pt-4">
-          <div className="no-print flex items-center justify-between gap-3 flex-wrap mb-6">
+        <div className="container max-w-7xl mx-auto px-4 sm:px-6 pb-20">
+          <div className="no-print flex items-center justify-between gap-3 flex-wrap mb-5">
             <div className="flex items-center gap-3 min-w-0">
               <button
+                type="button"
                 onClick={() => setSelectedProcedure(null)}
-                className="p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-slate-700 dark:text-slate-200 hover:bg-slate-50 cursor-pointer shrink-0"
+                style={{ boxShadow: 'none', margin: 0 }}
+                className="p-2 bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[#F59E0B] rounded-md text-[var(--color-text)] cursor-pointer shrink-0 transition-colors"
               >
-                <ArrowLeft size={20} />
+                <ArrowLeft size={18} />
               </button>
-              <h1 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white truncate">
-                Procedimiento LOTO — {selectedProcedure.equipmentName}
-              </h1>
+              <div className="min-w-0">
+                <h1 className="m-0 text-base sm:text-lg font-bold text-[var(--color-text)] truncate">
+                  Procedimiento LOTO — {selectedProcedure.equipmentName}
+                </h1>
+                <p className="m-0 font-mono text-[11px] text-[var(--color-text-muted)]">
+                  Dec. 351/79 Cap. 14 y 15 · OSHA 29 CFR 1910.147
+                </p>
+              </div>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
               <button
+                type="button"
                 onClick={() => handleDownloadDetailPdf(selectedProcedure)}
                 disabled={isDownloadingPdf}
-                style={{ backgroundColor: '#0284c7', color: '#ffffff', border: 'none', padding: '8px 14px', borderRadius: '10px', fontWeight: '800', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+                style={{ boxShadow: 'none', margin: 0 }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[#F59E0B] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors disabled:opacity-60"
               >
-                <Download size={16} /> {isDownloadingPdf ? 'Generando...' : 'Descargar PDF'}
+                <Download size={14} /> {isDownloadingPdf ? 'Generando...' : 'Descargar PDF'}
               </button>
               <button
-                onClick={() => printElementAsDocument('pdf-content', `LOTO_${selectedProcedure.equipmentName || 'Equipo'}`, false)}
-                style={{ backgroundColor: '#7c3aed', color: '#ffffff', border: 'none', padding: '8px 14px', borderRadius: '10px', fontWeight: '800', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
-              >
-                <Printer size={16} /> Imprimir PDF
-              </button>
-              <button
+                type="button"
                 onClick={() => setShareItem(selectedProcedure)}
-                style={{ backgroundColor: '#059669', color: '#ffffff', border: 'none', padding: '8px 14px', borderRadius: '10px', fontWeight: '800', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+                style={{ boxShadow: 'none', margin: 0 }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[#F59E0B] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors"
               >
-                <Share2 size={16} /> Compartir PDF
+                <Share2 size={14} /> Compartir
+              </button>
+              <button
+                type="button"
+                onClick={() => printElementAsDocument('pdf-content', `LOTO_${selectedProcedure.equipmentName || 'Equipo'}`, false)}
+                style={{ boxShadow: 'none', margin: 0 }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none text-xs font-bold cursor-pointer transition-colors"
+              >
+                <Printer size={14} /> Imprimir A4
               </button>
             </div>
           </div>
@@ -296,204 +310,164 @@ export default function LOTOManager(): React.ReactElement | null {
 
   return (
     <AnimatedPage>
-      <div className="container pb-[6rem] min-h-[100vh] flex flex-col pt-4">
-        {/* Header idéntico a Aptitudes Médicas */}
-        <PremiumHeader
-          title="Procedimientos LOTO (Lockout/Tagout)"
-          subtitle="Control de energías peligrosas y consignación de equipos según Decreto 351/79 (Cap. 14 y 15) y OSHA 29 CFR 1910.147"
-          icon={<Lock size={36} color="#ffffff" />}
-          logoSrc="/logos/loto.png"
+      <div className="container max-w-7xl mx-auto px-4 sm:px-6 pb-24 flex flex-col">
+        <ModuleHeader
+          breadcrumbs={[
+            { label: 'Inicio', to: '/' },
+            { label: 'Procedimientos LOTO' }
+          ]}
+          title="Procedimientos LOTO (Lockout / Tagout)"
+          subtitle="Control de energías peligrosas y consignación de equipos · Dec. 351/79 (Cap. 14 y 15) · OSHA 29 CFR 1910.147"
+          action={
+            <div className="flex items-center gap-2 flex-wrap">
+              {companyProcedures.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleExportOfficialCsv}
+                  style={{ boxShadow: 'none', margin: 0 }}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[#F59E0B] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors"
+                  title="Exportar base LOTO completa a CSV compatible con Excel"
+                >
+                  <Download size={14} /> CSV
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => requirePro(() => navigate('/loto/new'))}
+                style={{ boxShadow: 'none', margin: 0 }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none rounded-md font-bold text-xs cursor-pointer transition-colors whitespace-nowrap"
+              >
+                <Plus size={15} strokeWidth={2.5} /> Nuevo Procedimiento
+              </button>
+            </div>
+          }
         />
 
-        {/* Top Summary Cards (KPIs) clicables */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
-          <div
-            onClick={() => { setActiveTab('procedures'); setFilterStatus('all'); }}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              activeTab === 'procedures' && filterStatus === 'all'
-                ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-blue-400'
-            }`}
-          >
-            <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Total Procedimientos</span>
-              <FileText size={20} />
-            </div>
-            <div className="text-2xl font-black text-slate-900 dark:text-white">{stats.total}</div>
-            <span className="text-[11px] text-slate-500">Documentados OSHA</span>
-          </div>
-
-          <div
-            onClick={() => setActiveTab('active')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              activeTab === 'active'
-                ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-emerald-400'
-            }`}
-          >
-            <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">LOTO Activos</span>
-              <Lock size={20} />
-            </div>
-            <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{stats.active}</div>
-            <span className="text-[11px] text-slate-500">Bloqueados en planta</span>
-          </div>
-
-          <div
-            onClick={() => { setActiveTab('procedures'); setFilterStatus('pending'); }}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              activeTab === 'procedures' && filterStatus === 'pending'
-                ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-amber-400'
-            }`}
-          >
-            <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Pendientes</span>
-              <Clock size={20} />
-            </div>
-            <div className="text-2xl font-black text-amber-600 dark:text-amber-400">{stats.pending}</div>
-            <span className="text-[11px] text-slate-500">En preparación</span>
-          </div>
-
-          <div
-            onClick={() => { setActiveTab('procedures'); setFilterStatus('completed'); }}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
-              activeTab === 'procedures' && filterStatus === 'completed'
-                ? 'bg-purple-50 dark:bg-purple-950/40 border-purple-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-purple-400'
-            }`}
-          >
-            <div className="flex items-center justify-between text-purple-600 dark:text-purple-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Completados</span>
-              <CheckCircle2 size={20} />
-            </div>
-            <div className="text-2xl font-black text-purple-600 dark:text-purple-400">{stats.completed}</div>
-            <span className="text-[11px] text-slate-500">Energía liberada</span>
-          </div>
+        {/* 4 Tarjetas KPI uniformes Industrial Técnico */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-2">
+          {[
+            {
+              label: 'Total Procedimientos',
+              value: stats.total,
+              sub: 'Documentados OSHA',
+              dot: '#64748b',
+              color: undefined,
+              active: activeTab === 'procedures' && filterStatus === 'all',
+              onClick: () => { setActiveTab('procedures'); setFilterStatus('all'); }
+            },
+            {
+              label: 'LOTO Activos',
+              value: stats.active,
+              sub: 'Bloqueados en planta',
+              dot: '#16a34a',
+              color: stats.active > 0 ? '#16a34a' : undefined,
+              active: activeTab === 'active',
+              onClick: () => setActiveTab('active')
+            },
+            {
+              label: 'Pendientes',
+              value: stats.pending,
+              sub: 'En preparación',
+              dot: '#d97706',
+              color: stats.pending > 0 ? '#d97706' : undefined,
+              active: activeTab === 'procedures' && filterStatus === 'pending',
+              onClick: () => { setActiveTab('procedures'); setFilterStatus('pending'); }
+            },
+            {
+              label: 'Completados',
+              value: stats.completed,
+              sub: 'Energía liberada',
+              dot: '#64748b',
+              color: undefined,
+              active: activeTab === 'procedures' && filterStatus === 'completed',
+              onClick: () => { setActiveTab('procedures'); setFilterStatus('completed'); }
+            }
+          ].map((kpi) => (
+            <button
+              key={kpi.label}
+              type="button"
+              onClick={kpi.onClick}
+              style={{
+                boxShadow: 'none',
+                margin: 0,
+                borderColor: kpi.active ? '#F59E0B' : 'var(--color-border)'
+              }}
+              className="text-left p-4 rounded-lg border bg-[var(--color-surface)] hover:border-[#F59E0B] transition-colors cursor-pointer"
+            >
+              <div className="flex items-center gap-2 mb-1.5">
+                <span className="inline-block w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: kpi.dot }} />
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] truncate">
+                  {kpi.label}
+                </span>
+              </div>
+              <div className="font-mono text-2xl font-bold text-[var(--color-text)]" style={kpi.color ? { color: kpi.color } : undefined}>
+                {kpi.value}
+              </div>
+              <div className="text-xs text-[var(--color-text-muted)] mt-1 truncate">{kpi.sub}</div>
+            </button>
+          ))}
         </div>
 
-        {/* Toolbar & Search Bar Section */}
-        <div className="mt-8 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            {/* Input de Búsqueda */}
-            <div className="relative flex-1 min-w-[240px] h-[38px]">
+        {/* Toolbar & Filter Tabs */}
+        <div className="mt-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="relative flex-1 min-w-[220px] max-w-md">
               <Search
-                size={16}
-                className="text-slate-400 pointer-events-none z-10"
-                style={{
-                  position: 'absolute',
-                  left: '0.75rem',
-                  top: 0,
-                  bottom: 0,
-                  marginTop: 'auto',
-                  marginBottom: 'auto',
-                  display: 'block'
-                }}
+                size={15}
+                className="text-[var(--color-text-muted)] pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
               />
               <input
                 type="text"
-                placeholder="Buscar por equipo, ubicación, depto..."
+                placeholder="Buscar por equipo, tag, ubicación o depto..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                style={{ paddingLeft: '2.25rem', paddingRight: '0.75rem', height: '38px', width: '100%', boxSizing: 'border-box', outline: 'none' }}
-                className="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-semibold text-slate-900 dark:text-white shadow-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all"
+                style={{ paddingLeft: '2.25rem', paddingRight: '0.75rem', height: '38px', marginBottom: 0 }}
+                className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] text-xs font-medium outline-none focus:border-[#F59E0B] transition-colors"
               />
             </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                onClick={handleExportOfficialCsv}
-                style={{
-                  backgroundColor: 'transparent',
-                  color: '#3b82f6',
-                  border: '1px solid #3b82f6',
-                  padding: '6px 14px',
-                  fontSize: '12px',
-                  fontWeight: '800',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  whiteSpace: 'nowrap',
-                  height: '34px'
-                }}
-                className="hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors"
-                title="Exportar base LOTO completa a CSV compatible con Excel"
-              >
-                <Download size={14} />
-                <span>Exportar CSV</span>
-              </button>
-
-              {/* Botón Nuevo Procedimiento SUPER COMPACTO INLINE idéntico a Aptitudes Médicas */}
-              <button
-                onClick={() => requirePro(() => navigate('/loto/new'))}
-                style={{
-                  backgroundColor: '#059669',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '6px 14px',
-                  fontSize: '12px',
-                  fontWeight: '800',
-                  borderRadius: '8px',
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  whiteSpace: 'nowrap',
-                  height: '34px',
-                  boxShadow: '0 2px 6px rgba(5, 150, 105, 0.3)'
-                }}
-              >
-                <Plus size={14} />
-                <span>Nuevo Procedimiento</span>
-              </button>
+            <div className="flex items-center gap-1.5 overflow-x-auto">
+              {[
+                { id: 'procedures' as const, label: `Procedimientos (${companyProcedures.length})` },
+                { id: 'active' as const, label: `LOTO Activos (${companyActiveLOTOs.length})` },
+                { id: 'energy' as const, label: 'Tipos de Energía' }
+              ].map((tab) => {
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    style={{
+                      boxShadow: 'none',
+                      margin: 0,
+                      height: '36px',
+                      backgroundColor: active ? '#F59E0B' : 'var(--color-surface)',
+                      color: active ? '#0B0D10' : 'var(--color-text-muted)',
+                      borderColor: active ? '#F59E0B' : 'var(--color-border)'
+                    }}
+                    className="px-3 rounded-md border text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors"
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
             </div>
-          </div>
-
-          {/* Filter Tabs adaptados a modo oscuro */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
-            <button
-              onClick={() => setActiveTab('procedures')}
-              className={`px-3 py-1.5 rounded-lg font-extrabold cursor-pointer border transition-colors ${
-                activeTab === 'procedures'
-                  ? 'bg-blue-600 text-white border-blue-600'
-                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700'
-              }`}
-            >
-              Procedimientos ({companyProcedures.length})
-            </button>
-            <button
-              onClick={() => setActiveTab('active')}
-              className={`px-3 py-1.5 rounded-lg font-extrabold cursor-pointer border transition-colors ${
-                activeTab === 'active'
-                  ? 'bg-emerald-600 text-white border-emerald-600'
-                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700'
-              }`}
-            >
-              LOTO Activos ({companyActiveLOTOs.length})
-            </button>
-            <button
-              onClick={() => setActiveTab('energy')}
-              className={`px-3 py-1.5 rounded-lg font-extrabold cursor-pointer border transition-colors ${
-                activeTab === 'energy'
-                  ? 'bg-purple-600 text-white border-purple-600'
-                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700'
-              }`}
-            >
-              Tipos de Energía
-            </button>
           </div>
 
           {/* Tab Content */}
           {activeTab === 'procedures' && (
             <div className="flex flex-col gap-3">
               {filteredProcedures.length === 0 ? (
-                <EmptyStateIllustrated
-                  title="Sin Procedimientos LOTO"
-                  description="Creá procedimientos de Lockout/Tagout según OSHA 1910.147 para control de energías peligrosas."
-                  icon={<Lock />}
-                />
+                <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-8">
+                  <EmptyStateIllustrated
+                    title="Sin Procedimientos LOTO"
+                    description="Creá procedimientos de Lockout/Tagout según Dec. 351/79 y OSHA 1910.147 para control de energías peligrosas."
+                    icon={<Lock />}
+                    actionLabel="Nuevo Procedimiento"
+                    onAction={() => requirePro(() => navigate('/loto/new'))}
+                  />
+                </div>
               ) : (
                 filteredProcedures.map((procedure) => (
                   <ProcedureCardItem
@@ -527,44 +501,46 @@ export default function LOTOManager(): React.ReactElement | null {
           )}
         </div>
 
-        {/* Modal QR de Validación idéntico a Aptitudes Médicas */}
+        {/* Modal QR de Validación */}
         {qrModal && (
-          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-            <div className="bg-white dark:bg-slate-900 rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl relative border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 p-4">
+            <div className="bg-[var(--color-surface)] rounded-lg p-6 max-w-sm w-full text-center shadow-2xl relative border border-[var(--color-border)] space-y-4">
               <button
+                type="button"
                 onClick={() => setQrModal(null)}
-                className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 bg-transparent border-none cursor-pointer"
+                style={{ boxShadow: 'none', margin: 0 }}
+                className="absolute top-3.5 right-3.5 text-[var(--color-text-muted)] hover:text-[var(--color-text)] bg-transparent border-none cursor-pointer"
               >
-                <XCircle size={24} />
+                <XCircle size={20} />
               </button>
 
-              <div className="w-14 h-14 rounded-2xl bg-purple-100 dark:bg-purple-500/20 text-purple-600 dark:text-purple-400 flex items-center justify-center mx-auto">
-                <QrCode size={28} />
+              <div className="w-11 h-11 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-[#F59E0B] flex items-center justify-center mx-auto">
+                <QrCode size={22} />
               </div>
 
               <div>
-                <h3 className="text-lg font-extrabold text-slate-900 dark:text-white m-0">Procedimiento LOTO Verificado</h3>
-                <p className="text-slate-500 dark:text-slate-400 text-xs font-medium mt-1">
+                <h3 className="text-base font-bold text-[var(--color-text)] m-0">Procedimiento LOTO Verificado</h3>
+                <p className="text-[var(--color-text-muted)] text-xs mt-1">
                   {qrModal.equipmentName || 'Equipo'} ({qrModal.location || 'Ubicación General'})
                 </p>
               </div>
 
-              <div className="bg-white p-4 rounded-2xl inline-block border border-slate-200 shadow-sm">
-                <QRCodeSVG value={`${window.location.origin}/v/${currentUser?.uid || 'pub'}/loto/${qrModal.id}`} size={180} />
+              <div className="bg-white p-3.5 rounded-md inline-block border border-slate-200">
+                <QRCodeSVG value={`${window.location.origin}/v/${currentUser?.uid || 'pub'}/loto/${qrModal.id}`} size={175} />
               </div>
 
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-[var(--color-text-muted)] m-0">
                 Escaneá este código QR para auditar la tarjeta de bloqueo y etiqueta LOTO OSHA 1910.147 en tiempo real.
               </p>
 
-              <div className="flex gap-2">
-                <button
-                  onClick={() => setQrModal(null)}
-                  style={{ backgroundColor: '#059669', color: '#ffffff', border: 'none', padding: '10px 16px', borderRadius: '10px', fontWeight: '800', fontSize: '12px', cursor: 'pointer', flex: 1 }}
-                >
-                  Cerrar
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setQrModal(null)}
+                style={{ boxShadow: 'none', margin: 0 }}
+                className="w-full py-2.5 px-4 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none font-bold text-xs cursor-pointer transition-colors"
+              >
+                Cerrar
+              </button>
             </div>
           </div>
         )}
@@ -598,97 +574,67 @@ export default function LOTOManager(): React.ReactElement | null {
   );
 }
 
-// Tarjeta de Procedimiento LOTO con Botones Sólidos de Colores idénticos a Aptitudes Médicas
+// Tarjeta de Procedimiento LOTO Industrial Técnico
 function ProcedureCardItem({ procedure, statusConfig, onStart, onComplete, onView, onEdit, onQR, onShare, onCapa, onDelete }: any) {
+  const isActive = procedure.status === 'active';
+  const actions: TableActionItem[] = [
+    ...(isActive
+      ? [{ id: 'complete', label: 'Liberar Energía (Finalizar)', icon: <CheckCircle2 size={14} />, onClick: onComplete, highlight: true }]
+      : [{ id: 'start', label: 'Activar Bloqueo LOTO', icon: <Lock size={14} />, onClick: onStart }]),
+    { id: 'edit', label: 'Editar Procedimiento', icon: <Edit3 size={14} />, onClick: onEdit },
+    { id: 'qr', label: 'Código QR de Tarjeta', icon: <QrCode size={14} />, onClick: onQR },
+    { id: 'share', label: 'Compartir PDF', icon: <Share2 size={14} />, onClick: onShare },
+    { id: 'capa', label: 'Generar Acción CAPA', icon: <ShieldAlert size={14} />, onClick: onCapa },
+    { id: 'delete', label: 'Eliminar Procedimiento', icon: <Trash2 size={14} />, onClick: onDelete, danger: true }
+  ];
+
   return (
     <div
-      className="card p-[1.25rem] flex flex-col md:flex-row md:items-center justify-between gap-[1rem] transition-all bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm"
-      style={{ borderLeft: `4px solid ${statusConfig.color}` }}
+      className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 transition-colors bg-[var(--color-surface)] rounded-lg border border-[var(--color-border)] hover:border-[#F59E0B]"
+      style={{ borderLeft: `3px solid ${statusConfig.color}` }}
     >
-      {/* Icon & Details */}
-      <div className="flex items-center gap-[1rem] flex-1 min-w-0">
-        <div style={{ background: `${statusConfig.color}15`, border: `2px solid ${statusConfig.color}` }} className="w-[56px] h-[56px] rounded-2xl flex items-center justify-center flex-shrink-0">
-          <Lock size={24} color={statusConfig.color} />
+      <div className="flex items-center gap-3 flex-1 min-w-0">
+        <div className="w-10 h-10 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] flex items-center justify-center shrink-0">
+          <Lock size={18} color={statusConfig.color} />
         </div>
 
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-[0.5rem] mb-[0.35rem] flex-wrap">
-            <h3 className="m-0 text-[1.1rem] font-[800] text-slate-900 dark:text-white truncate">{procedure.equipmentName || 'Equipo Sin Nombre'}</h3>
-            <span style={{ background: statusConfig.bg, color: statusConfig.color }} className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider">
+          <div className="flex items-center gap-2 mb-1 flex-wrap">
+            <h3 className="m-0 text-sm font-bold text-[var(--color-text)] truncate">
+              {procedure.equipmentName || 'Equipo Sin Nombre'}
+              {procedure.equipmentTag ? ` · ${procedure.equipmentTag}` : ''}
+            </h3>
+            <span
+              style={{ backgroundColor: `${statusConfig.color}18`, color: statusConfig.color, border: `1px solid ${statusConfig.color}40` }}
+              className="font-mono px-2 py-0.5 rounded text-[10px] font-bold uppercase"
+            >
               {statusConfig.label}
             </span>
           </div>
-          <div className="flex flex-wrap gap-[0.75rem] text-xs text-slate-500 font-medium">
+          <div className="flex flex-wrap gap-3 text-xs text-[var(--color-text-muted)]">
             <span className="flex items-center gap-1">
-              <Settings size={14} />
-              Ubicación: {procedure.location || 'Sin ubicación'}
+              <Settings size={12} /> {procedure.location || 'Sin ubicación'}
             </span>
-            <span className="flex items-center gap-1">
-              <Zap size={14} />
-              {procedure.energyTypes?.length || 0} Energía(s)
+            <span className="font-mono flex items-center gap-1">
+              <Zap size={12} className="text-[#F59E0B]" /> {procedure.energyTypes?.length || 0} energía(s)
             </span>
-            <span className="flex items-center gap-1">
-              <Calendar size={14} />
-              {new Date(procedure.createdAt || Date.now()).toLocaleDateString('es-AR')}
+            <span className="font-mono flex items-center gap-1">
+              <Calendar size={12} /> {new Date(procedure.createdAt || Date.now()).toLocaleDateString('es-AR')}
             </span>
           </div>
         </div>
       </div>
 
-      {/* Botones Sólidos y Coloridos idénticos a Aptitudes Médicas */}
-      <div className="flex items-center gap-[6px] flex-wrap">
-        {/* Botón Editar con fondo Ámbar/Amarillo sólido */}
+      <div className="flex items-center gap-2 shrink-0 justify-end">
         <button
-          onClick={onEdit}
-          title="Editar Procedimiento"
-          style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '5px 12px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(217, 119, 6, 0.2)' }}
-        >
-          <Edit3 size={12} /> Editar
-        </button>
-
-        {/* Botón Ver con fondo Azul sólido */}
-        <button
+          type="button"
           onClick={onView}
-          title="Ver Ficha LOTO y Generar PDF"
-          style={{ backgroundColor: '#2563eb', color: '#ffffff', border: 'none', padding: '5px 12px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(37, 99, 235, 0.2)' }}
+          style={{ boxShadow: 'none', margin: 0 }}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] hover:border-[#F59E0B] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors"
         >
-          <Eye size={12} /> Ver
+          <Eye size={13} className="text-[#F59E0B]" /> Ver / PDF
         </button>
-
-        {/* Botón QR con fondo Púrpura sólido */}
-        <button
-          onClick={onQR}
-          title="Ver Credencial QR de Validación"
-          style={{ backgroundColor: '#4f46e5', color: '#ffffff', border: 'none', padding: '5px 12px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(79, 70, 229, 0.2)' }}
-        >
-          <QrCode size={12} /> QR
-        </button>
-
-        {/* Botón Compartir / PDF con fondo Verde sólido */}
-        <button
-          onClick={onShare}
-          title="Compartir Informe PDF"
-          style={{ backgroundColor: '#059669', color: '#ffffff', border: 'none', padding: '5px 12px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(5, 150, 105, 0.2)' }}
-        >
-          <Share2 size={12} /> Compartir
-        </button>
-
-        <button
-          onClick={onCapa}
-          title="Generar Acción CAPA"
-          style={{ backgroundColor: '#ea580c', color: '#ffffff', border: 'none', padding: '5px 12px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(234, 88, 12, 0.2)' }}
-        >
-          <ShieldAlert size={12} /> CAPA
-        </button>
-
-        {/* Botón Eliminar con fondo Rojo sólido */}
-        <button
-          onClick={onDelete}
-          title="Eliminar Registro"
-          style={{ backgroundColor: '#dc2626', color: '#ffffff', border: 'none', padding: '5px 12px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(220, 38, 38, 0.2)' }}
-        >
-          <Trash2 size={12} /> Eliminar
-        </button>
+        <TableActions actions={actions} />
       </div>
     </div>
   );
@@ -697,70 +643,76 @@ function ProcedureCardItem({ procedure, statusConfig, onStart, onComplete, onVie
 function ActiveLOTOList({ activeLOTOs, onComplete, onView }: any) {
   if (activeLOTOs.length === 0) {
     return (
-      <EmptyStateIllustrated
-        title="Sin LOTOs Activos"
-        description="Todos los procedimientos están completados o no hay ninguno iniciado actualmente."
-        icon={<CheckCircle2 />}
-      />
+      <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-8">
+        <EmptyStateIllustrated
+          title="Sin LOTOs Activos"
+          description="Todos los procedimientos están completados o no hay equipos bloqueados actualmente."
+          icon={<CheckCircle2 />}
+        />
+      </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
       {activeLOTOs.map((loto: any) => (
-        <div key={loto.id} className="bg-white dark:bg-slate-800 border-2 border-green-500 rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-sm hover:shadow-md relative overflow-hidden">
-          <div className="flex items-center justify-between gap-2">
-            <div className="w-10 h-10 bg-gradient-to-br from-green-600 to-emerald-600 rounded-xl flex items-center justify-center text-white shrink-0 animate-pulse">
-              <Lock size={20} strokeWidth={2.5} />
+        <div
+          key={loto.id}
+          style={{ borderLeft: '3px solid #16A34A' }}
+          className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-4 flex flex-col justify-between gap-3"
+        >
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-2.5">
+              <div className="w-8 h-8 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] flex items-center justify-center text-[#16A34A] shrink-0">
+                <Lock size={15} />
+              </div>
+              <span
+                style={{ backgroundColor: 'rgba(22,163,74,0.12)', color: '#16A34A', border: '1px solid rgba(22,163,74,0.3)' }}
+                className="font-mono px-2 py-0.5 rounded text-[10px] font-bold uppercase shrink-0"
+              >
+                LOTO ACTIVO
+              </span>
             </div>
-            <span className="px-2.5 py-0.5 rounded-full text-[0.65rem] font-extrabold uppercase shrink-0 bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-300">
-              LOTO ACTIVO
-            </span>
-          </div>
 
-          <div className="flex-1 min-w-0">
-            <h3 className="m-0 text-base font-black leading-snug whitespace-nowrap overflow-hidden text-ellipsis mb-2 text-black dark:text-white">
+            <h3 className="m-0 text-sm font-bold text-[var(--color-text)] truncate mb-1.5">
               {loto.equipmentName}
             </h3>
-            <div className="flex flex-col gap-1 text-xs font-bold text-slate-500">
+            <div className="flex flex-col gap-1 text-xs text-[var(--color-text-muted)]">
               <span className="flex items-center gap-1.5">
-                <Settings size={13} />
-                {loto.location || 'Planta'}
+                <Settings size={12} /> {loto.location || 'Planta'}
               </span>
-              <span className="flex items-center gap-1.5">
-                <Calendar size={13} />
-                Iniciado: {new Date(loto.startedAt || Date.now()).toLocaleString('es-AR')}
+              <span className="font-mono text-[11px] flex items-center gap-1.5">
+                <Calendar size={12} /> {new Date(loto.startedAt || Date.now()).toLocaleString('es-AR')}
               </span>
             </div>
-            <div className="flex gap-1.5 mt-3 flex-wrap">
+            <div className="flex gap-1.5 mt-2.5 flex-wrap">
               {loto.energyTypes?.map((et: string) => {
                 const energyType = ENERGY_TYPES.find((e) => e.id === et);
                 return (
-                  <span key={et} className="px-2 py-0.5 rounded-full text-[0.65rem] font-extrabold flex items-center gap-0.5" style={{ background: `${energyType?.color}15`, color: energyType?.color }}>
-                    <span>{energyType?.icon}</span>
-                    {energyType?.name}
+                  <span key={et} className="font-mono px-2 py-0.5 rounded text-[10px] font-semibold bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)]">
+                    {energyType?.icon} {energyType?.name}
                   </span>
                 );
               })}
             </div>
           </div>
 
-          <div className="flex gap-2 justify-end items-center pt-3 border-t border-slate-100 dark:border-slate-700/50">
+          <div className="flex gap-2 justify-end items-center pt-3 border-t border-[var(--color-border)]">
             <button
+              type="button"
               onClick={() => onView(loto)}
-              style={{ backgroundColor: '#2563eb', color: '#ffffff', border: 'none' }}
-              className="p-2 rounded-[8px] cursor-pointer shadow-sm hover:-translate-y-0.5 transition-transform flex items-center justify-center"
-              title="Ver Detalles"
+              style={{ boxShadow: 'none', margin: 0 }}
+              className="px-3 py-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] hover:border-[#F59E0B] text-[var(--color-text)] text-xs font-semibold cursor-pointer inline-flex items-center gap-1 transition-colors"
             >
-              <Eye size={15} />
+              <Eye size={13} /> Ver
             </button>
             <button
+              type="button"
               onClick={() => onComplete(loto.id)}
-              style={{ backgroundColor: '#059669', color: '#ffffff', border: 'none' }}
-              className="p-2 rounded-[8px] cursor-pointer shadow-sm hover:-translate-y-0.5 transition-transform flex items-center justify-center"
-              title="Completar LOTO"
+              style={{ boxShadow: 'none', margin: 0 }}
+              className="px-3 py-1.5 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none text-xs font-bold cursor-pointer inline-flex items-center gap-1 transition-colors"
             >
-              <CheckCircle2 size={15} />
+              <CheckCircle2 size={13} /> Liberar
             </button>
           </div>
         </div>
@@ -773,36 +725,31 @@ function EnergyTypesPanel({ stats, ENERGY_TYPES }: any) {
   const maxCount = Math.max(...(Object.values(stats.energyTypes || { default: 1 }) as any[]), 1);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl p-6 shadow-sm">
-        <h3 className="m-0 mb-6 text-base font-black text-slate-800 dark:text-slate-100">
-          Energía por Tipo (OSHA 1910.147)
+    <div className="flex flex-col gap-4">
+      <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-5">
+        <h3 className="m-0 mb-4 font-mono text-xs font-bold uppercase tracking-wider text-[var(--color-text)]">
+          Distribución de Energías Peligrosas Consignadas (OSHA 1910.147)
         </h3>
         {Object.entries(stats.energyTypes || {}).length === 0 ? (
-          <p className="text-slate-500 dark:text-slate-400 text-center py-8">
-            No hay datos registrados
+          <p className="text-[var(--color-text-muted)] text-xs text-center py-8 m-0">
+            No hay procedimientos con energías registradas aún.
           </p>
         ) : (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
             {Object.entries(stats.energyTypes).map(([typeId, count]) => {
               const energyType = ENERGY_TYPES.find((e: any) => e.id === typeId);
               const percentage = ((count as any) / maxCount) * 100;
 
               return (
-                <div key={typeId} className="p-4 rounded-xl border" style={{ background: `${energyType?.color}10`, borderColor: `${energyType?.color}30` }}>
-                  <div className="flex items-center gap-2 mb-3">
-                    <span className="text-3xl">{energyType?.icon}</span>
-                    <div>
-                      <div className="text-xs font-bold uppercase" style={{ color: energyType?.color }}>
-                        {energyType?.name}
-                      </div>
-                      <div className="text-3xl font-black text-slate-800 dark:text-slate-100 mt-1">
-                        {count as any}
-                      </div>
-                    </div>
+                <div key={typeId} className="p-3.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)]">
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span className="font-mono text-[11px] font-bold uppercase text-[var(--color-text-muted)]">
+                      {energyType?.icon} {energyType?.name}
+                    </span>
+                    <span className="font-mono text-lg font-bold text-[var(--color-text)]">{count as any}</span>
                   </div>
-                  <div className="h-1.5 rounded-full overflow-hidden" style={{ background: `${energyType?.color}30` }}>
-                    <div className="h-full rounded-full transition-all duration-300" style={{ width: `${percentage}%`, background: energyType?.color }} />
+                  <div className="h-1.5 rounded-full overflow-hidden bg-[var(--color-surface)] border border-[var(--color-border)]">
+                    <div className="h-full rounded-full transition-all duration-300" style={{ width: `${percentage}%`, backgroundColor: '#F59E0B' }} />
                   </div>
                 </div>
               );
@@ -811,15 +758,15 @@ function EnergyTypesPanel({ stats, ENERGY_TYPES }: any) {
         )}
       </div>
 
-      <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl p-6 shadow-sm">
-        <h3 className="m-0 mb-4 text-base font-extrabold text-slate-900 dark:text-white">
-          Tipos de Energía Normados (OSHA 1910.147)
+      <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-5">
+        <h3 className="m-0 mb-3 font-mono text-xs font-bold uppercase tracking-wider text-[var(--color-text)]">
+          Catálogo de Energías Normadas (OSHA 29 CFR 1910.147)
         </h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
           {ENERGY_TYPES.map((type: any) => (
-            <div key={type.id} style={{ background: `${type.color}10`, borderColor: `${type.color}30` }} className="p-3 rounded-xl border flex items-center gap-2">
-              <span className="text-2xl">{type.icon}</span>
-              <span className="text-xs font-bold text-slate-800 dark:text-slate-200">{type.name}</span>
+            <div key={type.id} className="p-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] flex items-center gap-2">
+              <span className="text-base">{type.icon}</span>
+              <span className="text-xs font-semibold text-[var(--color-text)]">{type.name}</span>
             </div>
           ))}
         </div>

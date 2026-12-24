@@ -1,16 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
-  HardHat, ArrowLeft, Save, Building,
+  Save, Building,
   ShieldCheck, AlertTriangle, FileText, CheckCircle2, ChevronRight,
-  Eye, Printer, X, ZoomIn, ZoomOut, RotateCcw, Plus, Trash2, Wrench, GraduationCap, Camera, PenTool
+  Eye, Printer, X, ZoomIn, ZoomOut, RotateCcw, Plus, Wrench, GraduationCap, PenTool
 } from 'lucide-react';
 import { useCompany } from '../contexts/CompanyContext';
 import { useSync } from '../contexts/SyncContext';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { getLocalTodayIso } from '../utils/dateHelper';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import { getMinWeeklyHoursRes231 } from '../utils/constructionProgramHelpers';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
 import AnimatedPage from '../components/AnimatedPage';
 import PhotoAttachments from '../components/PhotoAttachments';
 import SignatureCanvas from '../components/SignatureCanvas';
@@ -36,6 +37,7 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
   const { syncCollection } = useSync();
   const editData = (location.state as any)?.editData as ConstructionProgramData | undefined;
   const isEdit = Boolean(editData?.id);
+  useDocumentTitle(isEdit ? 'Editar Programa de Seguridad de Obra' : 'Nuevo Programa de Seguridad de Obra');
 
   const [step, setStep] = useState<number>(1);
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
@@ -296,52 +298,47 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
     createdAt: new Date().toISOString()
   };
 
+  const minRequiredHours = getMinWeeklyHoursRes231(estimatedWorkers);
+  const inputCls =
+    'w-full text-xs px-3 py-2 bg-[var(--color-background)] border border-[var(--color-border)] rounded-lg text-[var(--color-text)] placeholder-[var(--color-text-muted)] focus:outline-none focus:border-[#F59E0B] transition-colors';
+
   return (
     <AnimatedPage>
-      <div
-        className="container pb-24 min-h-screen flex flex-col"
-        style={{ paddingTop: '7rem' }}
-      >
-        <PremiumHeader
-          title="Confección de Programa de Seguridad de Obra"
-          subtitle="Generador reglamentario para presentación formal ante la ART bajo Decreto 911/96 y Resoluciones SRT 51/97, 35/98, 319/99, 550/11 y 503/14"
-          badge="Dec. 911/96 & Res. SRT"
-          icon={<HardHat size={36} color="#ffffff" />}
-          logoSrc="/logos/programa-seguridad-obra.png"
-          gradient="linear-gradient(135deg, #d97706 0%, #b45309 50%, #78350f 100%)"
+      <div className="container max-w-5xl mx-auto px-4 sm:px-6 pb-20 space-y-6">
+        <ModuleHeader
+          title={isEdit ? 'Editar Programa de Seguridad de Obra' : 'Confección de Programa de Seguridad de Obra'}
+          subtitle="Generador reglamentario para presentación ante ART bajo Dec. 911/96 y Res. SRT 51/97, 35/98, 319/99, 550/11 y 503/14."
           onBack={() => navigate('/construction-safety-program')}
-        />
-
-        <div className="max-w-4xl w-full mx-auto mt-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <button
-              type="button"
-              onClick={() => navigate('/construction-safety-program')}
-              className="flex items-center gap-2 text-slate-600 dark:text-slate-300 hover:text-amber-500 text-xs font-bold px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
-            >
-              <ArrowLeft size={15} /> Volver al listado de programas
-            </button>
-
-            <div className="flex items-center gap-2">
+          action={
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setPreviewModalOpen(true)}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold rounded-lg shadow-sm transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[#F59E0B] text-[var(--color-text)] text-xs font-semibold rounded-lg transition-colors"
               >
-                <Eye size={15} /> Vista Previa A4 en Vivo
+                <Eye size={14} className="text-[#F59E0B]" /> Previa A4
               </button>
               <button
                 type="button"
                 onClick={() => printElementAsDocument('pdf-construction-program-form', `Programa_Seguridad_${contractorName || 'Obra'}`)}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg shadow-sm transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[var(--color-text-muted)] text-[var(--color-text)] text-xs font-semibold rounded-lg transition-colors"
               >
-                <Printer size={15} /> Imprimir / PDF
+                <Printer size={14} className="text-[var(--color-text-muted)]" /> Imprimir / PDF
+              </button>
+              <button
+                type="button"
+                onClick={handleSave}
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold rounded-lg transition-colors"
+              >
+                <Save size={14} /> Guardar
               </button>
             </div>
-          </div>
+          }
+        />
 
+        <div className="w-full space-y-6">
           {/* Indicador de Pasos Interactivo */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-6 bg-white dark:bg-slate-800/90 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-[var(--color-surface)] p-2 rounded-lg border border-[var(--color-border)]">
             {[
               { num: 1, label: 'Datos de Obra', sub: 'Comitente y ART' },
               { num: 2, label: 'Aviso y Causales', sub: `${activeReasonsCount} seleccionadas` },
@@ -355,31 +352,30 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                   key={s.num}
                   type="button"
                   onClick={() => setStep(s.num)}
-                  style={{ padding: '0.6rem 0.75rem' }}
-                  className={`flex items-center gap-2.5 rounded-xl text-left transition-all cursor-pointer border ${
+                  className={`flex items-center gap-2.5 p-2.5 rounded-md text-left transition-colors border ${
                     isActive
-                      ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-white border-amber-400 shadow-md shadow-amber-500/20'
+                      ? 'bg-[#F59E0B]/10 border-[#F59E0B] text-[var(--color-text)]'
                       : isDone
-                      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
-                      : 'bg-slate-50 dark:bg-slate-900/50 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700/70 hover:border-amber-500/40'
+                      ? 'bg-[#16A34A]/10 border-[#16A34A]/30 text-[var(--color-text)]'
+                      : 'bg-[var(--color-background)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-[var(--color-text-muted)]'
                   }`}
                 >
                   <span
-                    className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-black shrink-0 ${
+                    className={`w-6 h-6 rounded font-mono flex items-center justify-center text-xs font-bold shrink-0 ${
                       isActive
-                        ? 'bg-white text-amber-600'
+                        ? 'bg-[#F59E0B] text-[#0B0D10]'
                         : isDone
-                        ? 'bg-emerald-500 text-white'
-                        : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
+                        ? 'bg-[#16A34A] text-white'
+                        : 'bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-muted)]'
                     }`}
                   >
                     {isDone ? '✓' : s.num}
                   </span>
                   <div className="min-w-0">
-                    <div className={`text-xs font-extrabold truncate ${isActive ? 'text-white' : 'text-slate-800 dark:text-slate-100'}`}>
+                    <div className="text-xs font-bold truncate text-[var(--color-text)]">
                       {s.label}
                     </div>
-                    <div className={`text-[10px] truncate ${isActive ? 'text-amber-100' : 'text-slate-500 dark:text-slate-400'}`}>
+                    <div className="text-[10px] truncate text-[var(--color-text-muted)]">
                       {s.sub}
                     </div>
                   </div>
@@ -390,20 +386,20 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
 
           {/* ==================== STEP 1: DATOS DE LA OBRA ==================== */}
           {step === 1 && (
-            <div className="bg-white dark:bg-slate-800 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-700 shadow-sm space-y-5">
-              <div className="border-b border-slate-200 dark:border-slate-700 pb-3">
-                <h2 className="text-base font-extrabold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                  <Building className="text-amber-500" size={20} />
+            <div className="bg-[var(--color-surface)] rounded-lg p-5 sm:p-6 border border-[var(--color-border)] space-y-5">
+              <div className="border-b border-[var(--color-border)] pb-3">
+                <h2 className="text-sm font-bold text-[var(--color-text)] flex items-center gap-2 uppercase tracking-wide">
+                  <Building className="text-[#F59E0B]" size={18} />
                   1. Encuadre Normativo, Sujetos Intervinientes y Datos de la Obra
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
                   Definí el tipo de programa según resolución SRT y completá los datos del contratista, comitente y ubicación.
                 </p>
               </div>
 
               {/* Selector de Encuadre SRT */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-2">
+                <label className="block text-xs font-semibold text-[var(--color-text-muted)] mb-2">
                   Encuadre Reglamentario del Programa (SRT) *
                 </label>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
@@ -429,19 +425,19 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                       <div
                         key={opt.id}
                         onClick={() => setResolutionType(opt.id as any)}
-                        className={`p-3 rounded-xl border-2 cursor-pointer transition-all ${
+                        className={`p-3 rounded-lg border cursor-pointer transition-colors ${
                           active
-                            ? 'border-amber-500 bg-amber-500/10 dark:bg-amber-500/15 shadow-sm'
-                            : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40 hover:border-amber-500/40'
+                            ? 'border-[#F59E0B] bg-[#F59E0B]/10'
+                            : 'border-[var(--color-border)] bg-[var(--color-background)] hover:border-[var(--color-text-muted)]'
                         }`}
                       >
                         <div className="flex items-center justify-between mb-1">
-                          <span className="text-xs font-extrabold text-slate-900 dark:text-white">{opt.title}</span>
-                          <span className={`w-4 h-4 rounded-full border flex items-center justify-center text-[10px] ${active ? 'bg-amber-500 border-amber-500 text-white font-bold' : 'border-slate-400'}`}>
+                          <span className="text-xs font-bold text-[var(--color-text)]">{opt.title}</span>
+                          <span className={`w-4 h-4 rounded-full border flex items-center justify-center text-[10px] ${active ? 'bg-[#F59E0B] border-[#F59E0B] text-[#0B0D10] font-bold' : 'border-[var(--color-border)]'}`}>
                             {active ? '✓' : ''}
                           </span>
                         </div>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 m-0 leading-snug">{opt.desc}</p>
+                        <p className="text-[11px] text-[var(--color-text-muted)] m-0 leading-snug">{opt.desc}</p>
                       </div>
                     );
                   })}
@@ -450,7 +446,7 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
                     Empresa Constructora / Contratista *
                   </label>
                   <input
@@ -458,13 +454,13 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                     value={contractorName}
                     onChange={e => setContractorName(e.target.value)}
                     placeholder="Razón Social del Constructor"
-                    className="w-full text-xs px-3 py-2.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-100"
+                    className={inputCls}
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
                     CUIT del Contratista
                   </label>
                   <input
@@ -472,12 +468,12 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                     value={contractorCuit}
                     onChange={e => setContractorCuit(e.target.value)}
                     placeholder="30-XXXXXXXX-X"
-                    className="w-full text-xs px-3 py-2.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-100"
+                    className={`${inputCls} font-mono`}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
                     Aseguradora de Riesgos del Trabajo (ART)
                   </label>
                   <input
@@ -485,12 +481,12 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                     value={artName}
                     onChange={e => setArtName(e.target.value)}
                     placeholder="Ej. Prevención ART, Provincia ART, Asociart..."
-                    className="w-full text-xs px-3 py-2.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-100"
+                    className={inputCls}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
                     N° de Aviso de Obra ART (Opcional)
                   </label>
                   <input
@@ -498,12 +494,12 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                     value={avisoObraNumber}
                     onChange={e => setAvisoObraNumber(e.target.value)}
                     placeholder="Ej. AO-2026-004891"
-                    className="w-full text-xs px-3 py-2.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-100"
+                    className={`${inputCls} font-mono`}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
                     Comitente / Propietario de la Obra *
                   </label>
                   <input
@@ -511,13 +507,13 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                     value={comitenteName}
                     onChange={e => setComitenteName(e.target.value)}
                     placeholder="Persona física o jurídica contratante"
-                    className="w-full text-xs px-3 py-2.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-100"
+                    className={inputCls}
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
                     CUIT del Comitente
                   </label>
                   <input
@@ -525,12 +521,12 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                     value={comitenteCuit}
                     onChange={e => setComitenteCuit(e.target.value)}
                     placeholder="30-XXXXXXXX-X"
-                    className="w-full text-xs px-3 py-2.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-100"
+                    className={`${inputCls} font-mono`}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
                     Director de Obra / Representante Técnico
                   </label>
                   <input
@@ -538,18 +534,18 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                     value={directorObraName}
                     onChange={e => setDirectorObraName(e.target.value)}
                     placeholder="Arq. / Ing. Director de Obra"
-                    className="w-full text-xs px-3 py-2.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-100"
+                    className={inputCls}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
                     Tipología Constructiva
                   </label>
                   <select
                     value={workType}
                     onChange={e => setWorkType(e.target.value as any)}
-                    className="w-full text-xs px-3 py-2.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-100"
+                    className={inputCls}
                   >
                     <option value="edificacion">Edificación Civil / Vivienda / Comercial</option>
                     <option value="infraestructura">Obra Vial / Infraestructura / Redes</option>
@@ -561,7 +557,7 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
                     Dirección Exacta y Ubicación de la Obra *
                   </label>
                   <input
@@ -569,13 +565,13 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                     value={siteAddress}
                     onChange={e => setSiteAddress(e.target.value)}
                     placeholder="Calle, Número, Lote, Parque Industrial o Kilómetro de Ruta"
-                    className="w-full text-xs px-3 py-2.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-100"
+                    className={inputCls}
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
                     Localidad / Partido
                   </label>
                   <input
@@ -583,24 +579,24 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                     value={city}
                     onChange={e => setCity(e.target.value)}
                     placeholder="Ej. Tigre, La Plata, Rosario, Córdoba"
-                    className="w-full text-xs px-3 py-2.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-100"
+                    className={inputCls}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
                     Provincia / Jurisdicción
                   </label>
                   <input
                     type="text"
                     value={province}
                     onChange={e => setProvince(e.target.value)}
-                    className="w-full text-xs px-3 py-2.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-100"
+                    className={inputCls}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
                     Superficie Cubierta / Intervenida Estimada (m²)
                   </label>
                   <input
@@ -613,54 +609,54 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                         setReasons(prev => ({ ...prev, largeSurface: true }));
                       }
                     }}
-                    className="w-full text-xs px-3 py-2.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-100"
+                    className={`${inputCls} font-mono`}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
                     Personal Estimado en Pico de Obra (Operarios)
                   </label>
                   <input
                     type="number"
                     value={estimatedWorkers}
                     onChange={e => setEstimatedWorkers(Number(e.target.value))}
-                    className="w-full text-xs px-3 py-2.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-100"
+                    className={`${inputCls} font-mono`}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
                     Fecha Probable de Inicio de Obra
                   </label>
                   <input
                     type="date"
                     value={startDate}
                     onChange={e => setStartDate(e.target.value)}
-                    className="w-full text-xs px-3 py-2.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-100"
+                    className={`${inputCls} font-mono`}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
                     Plazo de Ejecución Estimado (Meses)
                   </label>
                   <input
                     type="number"
                     value={estimatedDurationMonths}
                     onChange={e => setEstimatedDurationMonths(Number(e.target.value))}
-                    className="w-full text-xs px-3 py-2.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-100"
+                    className={`${inputCls} font-mono`}
                   />
                 </div>
               </div>
 
-              <div className="flex justify-end pt-4 border-t border-slate-200 dark:border-slate-700">
+              <div className="flex justify-end pt-4 border-t border-[var(--color-border)]">
                 <button
                   type="button"
                   onClick={() => setStep(2)}
-                  className="flex items-center gap-1.5 px-5 py-2.5 bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold rounded-xl shadow-md shadow-amber-600/20 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-5 py-2 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold rounded-lg transition-colors"
                 >
-                  Siguiente: Aviso y Causales <ChevronRight size={16} />
+                  Siguiente: Aviso y Causales <ChevronRight size={15} />
                 </button>
               </div>
             </div>
@@ -668,110 +664,94 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
 
           {/* ==================== STEP 2: CAUSALES DE AVISO DE OBRA ==================== */}
           {step === 2 && (
-            <div className="bg-white dark:bg-slate-800 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-700 shadow-sm space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-700 pb-4">
+            <div className="bg-[var(--color-surface)] rounded-lg p-5 sm:p-6 border border-[var(--color-border)] space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--color-border)] pb-4">
                 <div>
-                  <h2 className="text-base font-extrabold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                    <AlertTriangle className="text-amber-500" size={20} />
+                  <h2 className="text-sm font-bold text-[var(--color-text)] flex items-center gap-2 uppercase tracking-wide">
+                    <AlertTriangle className="text-[#F59E0B]" size={18} />
                     2. Causales de Aviso de Obra y Exigibilidad (Res. SRT 51/97, 550/11 & 503/14)
                   </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
                     Hacé clic sobre cada condición presente en la obra para incluir su exigencia legal y técnica en el Programa:
                   </p>
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
-                    {activeReasonsCount} de {CAUSALES_CATALOG.length} activas
+                  <span className="font-mono text-xs font-bold px-2.5 py-1 rounded bg-[#F59E0B]/10 text-[#D97706] border border-[#F59E0B]/30">
+                    {activeReasonsCount} / {CAUSALES_CATALOG.length}
                   </span>
                   <button
                     type="button"
                     onClick={() => selectAllReasons(true)}
-                    style={{ padding: '0.35rem 0.65rem', fontSize: '0.7rem' }}
-                    className="rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-amber-500 hover:text-white font-bold transition-colors cursor-pointer"
+                    className="px-2.5 py-1 text-[11px] rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] hover:border-[#F59E0B] font-semibold transition-colors"
                   >
                     Marcar todas
                   </button>
                   <button
                     type="button"
                     onClick={() => selectAllReasons(false)}
-                    style={{ padding: '0.35rem 0.65rem', fontSize: '0.7rem' }}
-                    className="rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-rose-500 hover:text-white font-bold transition-colors cursor-pointer"
+                    className="px-2.5 py-1 text-[11px] rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[#DC2626] hover:border-[#DC2626] font-semibold transition-colors"
                   >
                     Limpiar
                   </button>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-3.5">
+              <div className="grid grid-cols-1 gap-3">
                 {CAUSALES_CATALOG.map(item => {
                   const isSelected = Boolean((reasons as any)[item.id]);
                   return (
                     <div
                       key={item.id}
                       onClick={() => setReasons(prev => ({ ...prev, [item.id]: !(prev as any)[item.id] }))}
-                      className={`group relative rounded-2xl p-4 cursor-pointer transition-all duration-200 select-none ${
+                      className={`rounded-lg p-3.5 cursor-pointer transition-colors select-none border ${
                         isSelected
-                          ? 'border-2 border-amber-500 bg-gradient-to-r from-amber-500/15 via-amber-500/10 to-emerald-500/10 dark:from-amber-500/20 dark:via-slate-800 dark:to-emerald-950/30 shadow-lg shadow-amber-500/10 scale-[1.005]'
-                          : 'border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40 hover:border-amber-500/50 hover:bg-slate-100/80 dark:hover:bg-slate-800/70'
+                          ? 'border-[#F59E0B] bg-[#F59E0B]/5 border-l-4 border-l-[#F59E0B]'
+                          : 'border-[var(--color-border)] bg-[var(--color-background)] hover:border-[var(--color-text-muted)]'
                       }`}
                     >
-                      <div className="flex items-start gap-3.5">
-                        {/* Icono Checkbox Visual de Alto Contraste */}
+                      <div className="flex items-start gap-3">
                         <div
-                          className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 mt-0.5 transition-all ${
+                          className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 mt-0.5 transition-colors ${
                             isSelected
-                              ? 'bg-gradient-to-br from-amber-500 to-emerald-500 text-white shadow-md shadow-amber-500/30 scale-105'
-                              : 'bg-slate-200 dark:bg-slate-700 text-slate-400 group-hover:border group-hover:border-amber-400'
+                              ? 'bg-[#F59E0B] text-[#0B0D10]'
+                              : 'bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-muted)]'
                           }`}
                         >
-                          <CheckCircle2 size={18} strokeWidth={isSelected ? 2.8 : 1.8} />
+                          <CheckCircle2 size={15} />
                         </div>
 
                         <div className="flex-1 min-w-0">
                           <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
-                            <span
-                              className={`text-xs sm:text-sm font-extrabold transition-colors ${
-                                isSelected
-                                  ? 'text-amber-600 dark:text-amber-300'
-                                  : 'text-slate-800 dark:text-slate-200'
-                              }`}
-                            >
+                            <span className="text-xs sm:text-sm font-bold text-[var(--color-text)]">
                               {item.label}
                             </span>
 
                             <div className="flex items-center gap-1.5">
-                              <span
-                                className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-md border ${
-                                  isSelected
-                                    ? 'bg-amber-500/20 text-amber-700 dark:text-amber-200 border-amber-500/40'
-                                    : 'bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-400 border-transparent'
-                                }`}
-                              >
+                              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[var(--color-surface)] text-[var(--color-text-muted)] border border-[var(--color-border)]">
                                 {item.norm}
                               </span>
                               <span
-                                className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${
+                                className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${
                                   isSelected
-                                    ? 'bg-emerald-500 text-white shadow-xs'
-                                    : 'bg-slate-200 dark:bg-slate-700/80 text-slate-500 dark:text-slate-400'
+                                    ? 'bg-[#16A34A]/15 text-[#16A34A] border border-[#16A34A]/30'
+                                    : 'bg-[var(--color-surface)] text-[var(--color-text-muted)] border border-[var(--color-border)]'
                                 }`}
                               >
-                                {isSelected ? '✓ Incluida' : 'No aplica'}
+                                {isSelected ? 'Incluida' : 'No aplica'}
                               </span>
                             </div>
                           </div>
 
-                          <p className="text-xs text-slate-600 dark:text-slate-300 m-0 leading-relaxed">
+                          <p className="text-xs text-[var(--color-text-muted)] m-0 leading-relaxed">
                             {item.desc}
                           </p>
 
-                          {/* Bloque desplegable con la exigencia técnica cuando está activa */}
                           {isSelected && (
-                            <div className="mt-2.5 p-2.5 rounded-xl bg-emerald-500/10 dark:bg-emerald-950/40 border border-emerald-500/30 text-[11px] text-emerald-900 dark:text-emerald-200 flex items-start gap-2">
-                              <ShieldCheck size={15} className="text-emerald-500 shrink-0 mt-0.5" />
+                            <div className="mt-2.5 p-2.5 rounded-md bg-[#16A34A]/10 border border-[#16A34A]/30 text-[11px] text-[var(--color-text)] flex items-start gap-2">
+                              <ShieldCheck size={14} className="text-[#16A34A] shrink-0 mt-0.5" />
                               <div>
-                                <strong className="font-extrabold uppercase tracking-wide text-[10px] text-emerald-600 dark:text-emerald-400 block">
+                                <strong className="font-bold uppercase tracking-wide text-[10px] text-[#16A34A] block">
                                   Medida Reglamentaria Incorporada al PDF:
                                 </strong>
                                 <span>{item.requirement}</span>
@@ -785,20 +765,20 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                 })}
               </div>
 
-              <div className="flex justify-between pt-4 border-t border-slate-200 dark:border-slate-700">
+              <div className="flex justify-between pt-4 border-t border-[var(--color-border)]">
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="px-4 py-2 border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 text-xs font-semibold rounded-xl cursor-pointer"
+                  className="px-4 py-2 bg-[var(--color-background)] border border-[var(--color-border)] hover:border-[var(--color-text-muted)] text-[var(--color-text)] text-xs font-semibold rounded-lg transition-colors"
                 >
                   Anterior
                 </button>
                 <button
                   type="button"
                   onClick={() => setStep(3)}
-                  className="flex items-center gap-1.5 px-5 py-2.5 bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold rounded-xl shadow-md shadow-amber-600/20 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-5 py-2 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold rounded-lg transition-colors"
                 >
-                  Siguiente: Etapas y Riesgos <ChevronRight size={16} />
+                  Siguiente: Etapas y Riesgos <ChevronRight size={15} />
                 </button>
               </div>
             </div>
@@ -806,59 +786,59 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
 
           {/* ==================== STEP 3: ETAPAS CONSTRUCTIVAS ==================== */}
           {step === 3 && (
-            <div className="bg-white dark:bg-slate-800 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-700 shadow-sm space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-700 pb-4">
+            <div className="bg-[var(--color-surface)] rounded-lg p-5 sm:p-6 border border-[var(--color-border)] space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--color-border)] pb-4">
                 <div>
-                  <h2 className="text-base font-extrabold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                    <FileText className="text-amber-500" size={20} />
+                  <h2 className="text-sm font-bold text-[var(--color-text)] flex items-center gap-2 uppercase tracking-wide">
+                    <FileText className="text-[#F59E0B]" size={18} />
                     3. Matriz de Etapas Constructivas, Riesgos y Medidas Preventivas
                   </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
                     Hacé clic para activar o desactivar las etapas que integran el cronograma de obra:
                   </p>
                 </div>
-                <span className="text-xs font-extrabold px-3 py-1 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 shrink-0">
-                  {activeStagesCount} de {stages.length} etapas incluidas
+                <span className="font-mono text-xs font-bold px-2.5 py-1 rounded bg-[#F59E0B]/10 text-[#D97706] border border-[#F59E0B]/30 shrink-0">
+                  {activeStagesCount} / {stages.length} activas
                 </span>
               </div>
 
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {stages.map(st => (
                   <div
                     key={st.id}
-                    className={`p-4 rounded-2xl border-2 transition-all ${
+                    className={`p-4 rounded-lg border transition-colors ${
                       st.included
-                        ? 'border-amber-500/80 bg-amber-500/5 dark:bg-amber-950/15 shadow-md'
-                        : 'border-slate-200 dark:border-slate-700/70 bg-slate-50/50 dark:bg-slate-900/30 opacity-65 hover:opacity-95'
+                        ? 'border-[#F59E0B]/70 border-l-4 border-l-[#F59E0B] bg-[var(--color-background)]'
+                        : 'border-[var(--color-border)] bg-[var(--color-background)] opacity-60 hover:opacity-90'
                     }`}
                   >
                     <div
                       onClick={() => toggleStage(st.id)}
                       className="flex flex-wrap items-center justify-between gap-2 cursor-pointer select-none"
                     >
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-2.5">
                         <div
-                          className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                          className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 transition-colors ${
                             st.included
-                              ? 'bg-amber-500 text-white font-bold shadow-xs'
-                              : 'bg-slate-200 dark:bg-slate-700 text-slate-400'
+                              ? 'bg-[#F59E0B] text-[#0B0D10]'
+                              : 'bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-muted)]'
                           }`}
                         >
-                          <CheckCircle2 size={16} />
+                          <CheckCircle2 size={15} />
                         </div>
-                        <span className="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100">
+                        <span className="text-xs sm:text-sm font-bold text-[var(--color-text)]">
                           {st.name}
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-mono font-bold text-slate-600 dark:text-slate-300 bg-slate-200/80 dark:bg-slate-700 px-2 py-0.5 rounded-md">
+                        <span className="text-[10px] font-mono font-bold text-[var(--color-text-muted)] bg-[var(--color-surface)] border border-[var(--color-border)] px-2 py-0.5 rounded">
                           {st.applicableStandards}
                         </span>
                         <span
-                          className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${
+                          className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${
                             st.included
-                              ? 'bg-emerald-500 text-white'
-                              : 'bg-slate-200 dark:bg-slate-700 text-slate-500'
+                              ? 'bg-[#16A34A]/15 text-[#16A34A] border border-[#16A34A]/30'
+                              : 'bg-[var(--color-surface)] text-[var(--color-text-muted)] border border-[var(--color-border)]'
                           }`}
                         >
                           {st.included ? 'Activa' : 'Omitida'}
@@ -867,24 +847,24 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                     </div>
 
                     {st.included && (
-                      <div className="mt-3.5 space-y-3 pl-2 sm:pl-8">
+                      <div className="mt-3.5 space-y-3 pl-1 sm:pl-8">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                          <div className="bg-rose-500/10 dark:bg-rose-950/30 p-3 rounded-xl border border-rose-500/30">
-                            <strong className="text-rose-700 dark:text-rose-300 block mb-1.5 text-[11px] uppercase tracking-wider">
-                              ⚠️ Riesgos Identificados:
+                          <div className="bg-[#DC2626]/5 p-3 rounded-md border border-[#DC2626]/25">
+                            <strong className="text-[#DC2626] block mb-1.5 text-[11px] uppercase tracking-wider">
+                              Riesgos Identificados
                             </strong>
-                            <ul className="list-disc pl-4 text-slate-700 dark:text-slate-200 space-y-1 text-[11px]">
+                            <ul className="list-disc pl-4 text-[var(--color-text)] space-y-1 text-[11px]">
                               {st.risks.map((r, i) => (
                                 <li key={i}>{r}</li>
                               ))}
                             </ul>
                           </div>
 
-                          <div className="bg-emerald-500/10 dark:bg-emerald-950/30 p-3 rounded-xl border border-emerald-500/30">
-                            <strong className="text-emerald-700 dark:text-emerald-300 block mb-1.5 text-[11px] uppercase tracking-wider">
-                              🛡️ Medidas Preventivas Obligatorias:
+                          <div className="bg-[#16A34A]/5 p-3 rounded-md border border-[#16A34A]/25">
+                            <strong className="text-[#16A34A] block mb-1.5 text-[11px] uppercase tracking-wider">
+                              Medidas Preventivas Obligatorias
                             </strong>
-                            <ul className="list-disc pl-4 text-slate-700 dark:text-slate-200 space-y-1 text-[11px]">
+                            <ul className="list-disc pl-4 text-[var(--color-text)] space-y-1 text-[11px]">
                               {st.preventiveMeasures.map((m, i) => (
                                 <li key={i}>{m}</li>
                               ))}
@@ -893,7 +873,7 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                         </div>
 
                         {/* Fotos de la Etapa Constructiva */}
-                        <div className="p-3 rounded-xl bg-slate-100/70 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700/80">
+                        <div className="p-3 rounded-md bg-[var(--color-surface)] border border-[var(--color-border)]">
                           <PhotoAttachments
                             photos={st.photos || []}
                             onChange={newPhotos => updateStagePhotos(st.id, newPhotos)}
@@ -908,9 +888,9 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
               </div>
 
               {/* Agregar Etapa Constructiva Personalizada */}
-              <div className="p-4 rounded-2xl bg-slate-100/80 dark:bg-slate-900/60 border border-dashed border-slate-300 dark:border-slate-700 space-y-3">
-                <h3 className="text-xs font-extrabold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
-                  <Plus size={15} className="text-amber-500" />
+              <div className="p-4 rounded-lg bg-[var(--color-background)] border border-dashed border-[var(--color-border)] space-y-3">
+                <h3 className="text-xs font-bold text-[var(--color-text)] flex items-center gap-1.5">
+                  <Plus size={15} className="text-[#F59E0B]" />
                   Agregar Etapa o Tarea Específica Personalizada
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -919,54 +899,53 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                     value={newStageName}
                     onChange={e => setNewStageName(e.target.value)}
                     placeholder="Nombre de la etapa (ej. Pilotaje profundo / Montaje de ascensor)"
-                    className="text-xs px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-100"
+                    className={inputCls}
                   />
                   <input
                     type="text"
                     value={newStageNorm}
                     onChange={e => setNewStageNorm(e.target.value)}
                     placeholder="Norma aplicable (ej. Dec. 911/96)"
-                    className="text-xs px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-100"
+                    className={`${inputCls} font-mono`}
                   />
                   <input
                     type="text"
                     value={newStageRisk}
                     onChange={e => setNewStageRisk(e.target.value)}
                     placeholder="Riesgo principal de esta etapa"
-                    className="text-xs px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-100"
+                    className={inputCls}
                   />
                   <input
                     type="text"
                     value={newStageMeasure}
                     onChange={e => setNewStageMeasure(e.target.value)}
                     placeholder="Medida preventiva obligatoria"
-                    className="text-xs px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-100"
+                    className={inputCls}
                   />
                 </div>
                 <button
                   type="button"
                   onClick={handleAddCustomStage}
-                  style={{ padding: '0.45rem 0.9rem', fontSize: '0.75rem' }}
-                  className="bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
+                  className="px-3.5 py-2 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold rounded-lg inline-flex items-center gap-1.5 transition-colors"
                 >
                   <Plus size={14} /> Incorporar Etapa al Programa
                 </button>
               </div>
 
-              <div className="flex justify-between pt-4 border-t border-slate-200 dark:border-slate-700">
+              <div className="flex justify-between pt-4 border-t border-[var(--color-border)]">
                 <button
                   type="button"
                   onClick={() => setStep(2)}
-                  className="px-4 py-2 border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 text-xs font-semibold rounded-xl cursor-pointer"
+                  className="px-4 py-2 bg-[var(--color-background)] border border-[var(--color-border)] hover:border-[var(--color-text-muted)] text-[var(--color-text)] text-xs font-semibold rounded-lg transition-colors"
                 >
                   Anterior
                 </button>
                 <button
                   type="button"
                   onClick={() => setStep(4)}
-                  className="flex items-center gap-1.5 px-5 py-2.5 bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold rounded-xl shadow-md shadow-amber-600/20 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-5 py-2 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold rounded-lg transition-colors"
                 >
-                  Siguiente: Servicio HyS y EPP <ChevronRight size={16} />
+                  Siguiente: Servicio HyS y EPP <ChevronRight size={15} />
                 </button>
               </div>
             </div>
@@ -974,20 +953,20 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
 
           {/* ==================== STEP 4: SERVICIO HYS, EPP, CAPACITACION Y GUARDADO ==================== */}
           {step === 4 && (
-            <div className="bg-white dark:bg-slate-800 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-700 shadow-sm space-y-6">
-              <div className="border-b border-slate-200 dark:border-slate-700 pb-3">
-                <h2 className="text-base font-extrabold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                  <ShieldCheck className="text-amber-500" size={20} />
+            <div className="bg-[var(--color-surface)] rounded-lg p-5 sm:p-6 border border-[var(--color-border)] space-y-6">
+              <div className="border-b border-[var(--color-border)] pb-3">
+                <h2 className="text-sm font-bold text-[var(--color-text)] flex items-center gap-2 uppercase tracking-wide">
+                  <ShieldCheck className="text-[#F59E0B]" size={18} />
                   4. Servicio de Higiene y Seguridad, EPP, Capacitaciones y Cierre
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
                   Completá los datos del profesional actuante, centro médico ART, nómina de EPP, fotos de relevamiento y plan de capacitación.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
                     Profesional de HyS Responsable *
                   </label>
                   <input
@@ -995,13 +974,13 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                     value={professionalName}
                     onChange={e => setProfessionalName(e.target.value)}
                     placeholder="Nombre y Apellido del Licenciado / Ingeniero"
-                    className="w-full text-xs px-3 py-2.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-100"
+                    className={inputCls}
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
                     Matrícula Profesional / Registro Habilitante *
                   </label>
                   <input
@@ -1009,27 +988,43 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                     value={enrollmentNumber}
                     onChange={e => setEnrollmentNumber(e.target.value)}
                     placeholder="Ej. Mat. COPIME 12345 / CPSH / CIE"
-                    className="w-full text-xs px-3 py-2.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-100"
+                    className={`${inputCls} font-mono`}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
                     Horas Semanales de Visita en Obra (Res. SRT 231/96 Art. 2)
                   </label>
                   <input
                     type="number"
                     value={weeklyVisitHours}
                     onChange={e => setWeeklyVisitHours(Number(e.target.value))}
-                    className="w-full text-xs px-3 py-2.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-100"
+                    className={`${inputCls} font-mono`}
                   />
-                  <span className="text-[10px] text-amber-600 dark:text-amber-400 font-medium">
-                    Sugerido según Res. 231/96 para {estimatedWorkers} operarios: {estimatedWorkers <= 15 ? '3 a 5 hs/sem' : estimatedWorkers <= 50 ? '5 a 10 hs/sem' : '10 a 20 hs/sem'}
+                  <span className={`text-[11px] font-mono block mt-1 ${weeklyVisitHours < minRequiredHours ? 'text-[#DC2626] font-semibold' : 'text-[#16A34A]'}`}>
+                    Mínimo Res. 231/96 para {estimatedWorkers} operarios: {minRequiredHours} hs/sem
+                    {weeklyVisitHours < minRequiredHours ? ' (por debajo del mínimo legal)' : ' (cumple)'}
                   </span>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
+                    Estado ante ART
+                  </label>
+                  <select
+                    value={programStatus}
+                    onChange={e => setProgramStatus(e.target.value as ConstructionProgramData['status'])}
+                    className={inputCls}
+                  >
+                    <option value="draft">Borrador</option>
+                    <option value="submitted_to_art">Presentado ante ART</option>
+                    <option value="approved_by_art">Aprobado por ART</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
                     Centro Médico Asistencial ART para Urgencias
                   </label>
                   <input
@@ -1037,40 +1032,40 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                     value={emergencyClinic}
                     onChange={e => setEmergencyClinic(e.target.value)}
                     placeholder="Clínica / Sanatorio de derivación rápida"
-                    className="w-full text-xs px-3 py-2.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-100"
+                    className={inputCls}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
                     Teléfono de Emergencias Médicas ART (24 hs)
                   </label>
                   <input
                     type="text"
                     value={emergencyPhone}
                     onChange={e => setEmergencyPhone(e.target.value)}
-                    className="w-full text-xs px-3 py-2.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-100"
+                    className={`${inputCls} font-mono`}
                   />
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <div className="md:col-span-2">
+                  <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
                     Punto de Encuentro de Evacuación en Obra
                   </label>
                   <input
                     type="text"
                     value={meetingPoint}
                     onChange={e => setMeetingPoint(e.target.value)}
-                    className="w-full text-xs px-3 py-2.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-100"
+                    className={inputCls}
                   />
                 </div>
               </div>
 
               {/* Selección de EPP Obligatorios y Plan de Capacitación */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 space-y-2.5">
-                  <h3 className="text-xs font-extrabold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-                    <Wrench size={15} className="text-amber-500" />
+                <div className="p-4 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)] space-y-2.5">
+                  <h3 className="text-xs font-bold text-[var(--color-text)] flex items-center gap-1.5 uppercase tracking-wide">
+                    <Wrench size={14} className="text-[#F59E0B]" />
                     EPP Obligatorios en Obra (Res. SRT 299/11)
                   </h3>
                   <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
@@ -1080,13 +1075,13 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                         <div
                           key={idx}
                           onClick={() => togglePpeItem(item)}
-                          className={`p-2 rounded-lg border text-[11px] flex items-start gap-2 cursor-pointer transition-all ${
+                          className={`p-2 rounded-md border text-[11px] flex items-start gap-2 cursor-pointer transition-colors ${
                             active
-                              ? 'border-amber-500/60 bg-amber-500/10 text-slate-900 dark:text-slate-100 font-semibold'
-                              : 'border-slate-200 dark:border-slate-700 text-slate-400'
+                              ? 'border-[#F59E0B]/60 bg-[#F59E0B]/10 text-[var(--color-text)] font-semibold'
+                              : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)]'
                           }`}
                         >
-                          <CheckCircle2 size={14} className={`shrink-0 mt-0.5 ${active ? 'text-amber-500' : 'text-slate-400'}`} />
+                          <CheckCircle2 size={14} className={`shrink-0 mt-0.5 ${active ? 'text-[#F59E0B]' : 'text-[var(--color-text-muted)]'}`} />
                           <span>{item}</span>
                         </div>
                       );
@@ -1094,9 +1089,9 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                   </div>
                 </div>
 
-                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 space-y-2.5">
-                  <h3 className="text-xs font-extrabold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-                    <GraduationCap size={15} className="text-emerald-500" />
+                <div className="p-4 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)] space-y-2.5">
+                  <h3 className="text-xs font-bold text-[var(--color-text)] flex items-center gap-1.5 uppercase tracking-wide">
+                    <GraduationCap size={14} className="text-[#16A34A]" />
                     Plan de Capacitación en Obra (Dec. 911/96)
                   </h3>
                   <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
@@ -1106,13 +1101,13 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                         <div
                           key={idx}
                           onClick={() => toggleTrainingItem(item)}
-                          className={`p-2 rounded-lg border text-[11px] flex items-start gap-2 cursor-pointer transition-all ${
+                          className={`p-2 rounded-md border text-[11px] flex items-start gap-2 cursor-pointer transition-colors ${
                             active
-                              ? 'border-emerald-500/60 bg-emerald-500/10 text-slate-900 dark:text-slate-100 font-semibold'
-                              : 'border-slate-200 dark:border-slate-700 text-slate-400'
+                              ? 'border-[#16A34A]/60 bg-[#16A34A]/10 text-[var(--color-text)] font-semibold'
+                              : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)]'
                           }`}
                         >
-                          <CheckCircle2 size={14} className={`shrink-0 mt-0.5 ${active ? 'text-emerald-500' : 'text-slate-400'}`} />
+                          <CheckCircle2 size={14} className={`shrink-0 mt-0.5 ${active ? 'text-[#16A34A]' : 'text-[var(--color-text-muted)]'}`} />
                           <span>{item}</span>
                         </div>
                       );
@@ -1122,7 +1117,7 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
               </div>
 
               {/* Relevamiento Fotográfico General de Predio, Obrador y Croquis */}
-              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700">
+              <div className="p-4 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)]">
                 <PhotoAttachments
                   photos={sitePhotos}
                   onChange={setSitePhotos}
@@ -1132,7 +1127,7 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                <label className="block text-xs font-medium text-[var(--color-text-muted)] mb-1">
                   Observaciones Técnicas Particulares y Compromiso de Cumplimiento
                 </label>
                 <textarea
@@ -1140,21 +1135,21 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                   value={notes}
                   onChange={e => setNotes(e.target.value)}
                   placeholder="Detalles sobre subcontratistas, permisos de trabajo diarios (ATS), coordinación de gremios o requerimientos específicos del comitente..."
-                  className="w-full text-xs px-3 py-2.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-800 dark:text-slate-100"
+                  className={inputCls}
                 />
               </div>
 
-              {/* ── Bloque de Firmas Digitales Formato ATS (con la Firma del Profesional en el Medio) ── */}
-              <div className="pt-5 border-t-2 border-slate-200 dark:border-slate-700 space-y-5">
-                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 text-xs font-extrabold text-slate-800 dark:text-slate-100 uppercase tracking-wide">
-                    <PenTool size={16} className="text-emerald-500" />
-                    <span>Incluir Firmas Digitales en el Documento (Formato ATS)</span>
+              {/* ── Bloque de Firmas Digitales Formato ATS ── */}
+              <div className="pt-5 border-t border-[var(--color-border)] space-y-4">
+                <div className="p-3.5 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)] flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[var(--color-text)] uppercase tracking-wide">
+                    <PenTool size={15} className="text-[#F59E0B]" />
+                    <span>Firmas Digitales en el Documento</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {[
                       { key: 'operator' as const, label: 'Contratista / Empleador (Izq.)' },
-                      { key: 'professional' as const, label: 'Profesional HyS (Centro ⭐)' },
+                      { key: 'professional' as const, label: 'Profesional HyS (Centro)' },
                       { key: 'supervisor' as const, label: 'Director de Obra / Comitente (Der.)' }
                     ].map(({ key, label }) => {
                       const active = showSignatures[key];
@@ -1163,13 +1158,13 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                           key={key}
                           type="button"
                           onClick={() => setShowSignatures(prev => ({ ...prev, [key]: !prev[key] }))}
-                          className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-semibold transition-colors ${
                             active
-                              ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 shadow-xs'
-                              : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-400'
+                              ? 'border-[#16A34A] bg-[#16A34A]/10 text-[#16A34A]'
+                              : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)]'
                           }`}
                         >
-                          <CheckCircle2 size={14} className={active ? 'text-emerald-500' : 'text-slate-400'} />
+                          <CheckCircle2 size={13} />
                           <span>{label}</span>
                         </button>
                       );
@@ -1177,10 +1172,9 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                   </div>
                 </div>
 
-                {/* Paneles de Dibujo Digital (Orden: Izquierda = Contratista, Centro = Profesional HyS, Derecha = Director/Comitente) */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
                   {showSignatures.operator && (
-                    <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40 flex flex-col justify-between">
+                    <div className="p-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] flex flex-col justify-between">
                       <SignatureCanvas
                         label={`Firma Contratista (${contractorName || 'Empleador'})`}
                         initialImage={operatorSignature || null}
@@ -1190,9 +1184,9 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                   )}
 
                   {showSignatures.professional && (
-                    <div className="p-3 rounded-xl border-2 border-emerald-500/70 bg-emerald-500/5 dark:bg-emerald-950/20 shadow-md flex flex-col justify-between relative">
-                      <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-600 text-white self-center mb-2">
-                        ⭐ Firma Central • Profesional H&S
+                    <div className="p-3 rounded-lg border border-[#F59E0B] bg-[var(--color-background)] flex flex-col justify-between">
+                      <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#F59E0B] text-[#0B0D10] self-center mb-2">
+                        Firma Central · Profesional H&S
                       </span>
                       <SignatureCanvas
                         label={`Firma Profesional HyS (${professionalName || 'Responsable HyS'})`}
@@ -1203,7 +1197,7 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                   )}
 
                   {showSignatures.supervisor && (
-                    <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40 flex flex-col justify-between">
+                    <div className="p-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] flex flex-col justify-between">
                       <SignatureCanvas
                         label={`Firma Director de Obra / Comitente (${directorObraName || comitenteName || 'Dirección'})`}
                         initialImage={supervisorSignature || null}
@@ -1213,10 +1207,10 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                   )}
                 </div>
 
-                {/* Vista Previa en Vivo del Bloque de Firmas ATS */}
-                <div className="p-4 rounded-2xl bg-white text-slate-900 border border-slate-300 shadow-inner">
-                  <div className="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest text-center mb-1">
-                    Vista Previa del Bloque de Firmas en el PDF (Firma del Profesional Ubicada en el Medio)
+                {/* Vista Previa en Vivo del Bloque de Firmas */}
+                <div className="p-4 rounded-lg bg-white text-slate-900 border border-[var(--color-border)]">
+                  <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest text-center mb-1">
+                    Vista Previa del Bloque de Firmas en el PDF
                   </div>
                   <PdfSignatures
                     data={currentProgramData}
@@ -1248,11 +1242,11 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-6 border-t border-slate-200 dark:border-slate-700">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-5 border-t border-[var(--color-border)]">
                 <button
                   type="button"
                   onClick={() => setStep(3)}
-                  className="px-4 py-2 border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 text-xs font-semibold rounded-xl cursor-pointer"
+                  className="px-4 py-2 bg-[var(--color-background)] border border-[var(--color-border)] hover:border-[var(--color-text-muted)] text-[var(--color-text)] text-xs font-semibold rounded-lg transition-colors"
                 >
                   Anterior
                 </button>
@@ -1261,9 +1255,9 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                   <button
                     type="button"
                     onClick={() => setPreviewModalOpen(true)}
-                    className="flex items-center gap-1.5 px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl shadow-sm transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[var(--color-background)] border border-[var(--color-border)] hover:border-[#F59E0B] text-[var(--color-text)] text-xs font-semibold rounded-lg transition-colors"
                   >
-                    <Eye size={16} /> Previa A4
+                    <Eye size={15} className="text-[#F59E0B]" /> Previa A4
                   </button>
 
                   <button
@@ -1271,17 +1265,17 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                     onClick={() => {
                       printElementAsDocument('pdf-construction-program-form', `Programa_Seguridad_${contractorName || 'Obra'}`);
                     }}
-                    className="flex items-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[var(--color-background)] border border-[var(--color-border)] hover:border-[var(--color-text-muted)] text-[var(--color-text)] text-xs font-semibold rounded-lg transition-colors"
                   >
-                    <Printer size={16} /> Imprimir / PDF
+                    <Printer size={15} className="text-[var(--color-text-muted)]" /> Imprimir / PDF
                   </button>
 
                   <button
                     type="button"
                     onClick={handleSave}
-                    className="flex items-center gap-2 px-6 py-2.5 bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold rounded-xl shadow-md shadow-amber-600/20 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2 px-5 py-2 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold rounded-lg transition-colors"
                   >
-                    <Save size={16} /> Finalizar y Guardar Programa
+                    <Save size={15} /> {isEdit ? 'Guardar Cambios' : 'Finalizar y Guardar Programa'}
                   </button>
                 </div>
               </div>
@@ -1291,40 +1285,40 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
 
         {/* Modal de Previsualización A4 Realista */}
         {previewModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in">
-            <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-700/80 bg-slate-800/90 select-none">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-amber-500/20 text-amber-400 rounded-xl flex-shrink-0">
-                    <FileText size={20} />
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-sm">
+            <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-[#11151B] border border-[#262C36] rounded-xl shadow-2xl overflow-hidden">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-b border-[#262C36] bg-[#0B0D10] select-none">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="p-2 bg-[#F59E0B]/15 text-[#F59E0B] rounded-lg border border-[#F59E0B]/30 shrink-0">
+                    <FileText size={18} />
                   </div>
                   <div className="min-w-0">
-                    <h2 className="text-sm sm:text-base font-bold text-white leading-tight truncate">
-                      Vista Previa A4 • Programa de Seguridad de Obra
+                    <h2 className="text-sm font-bold text-white leading-tight truncate">
+                      Vista Previa A4 · Programa de Seguridad de Obra
                     </h2>
-                    <p className="text-[11px] sm:text-xs text-slate-400 truncate">
-                      {contractorName || 'Constructora'} • Decreto 911/96 & Res. SRT 51/97, 35/98, 319/99
+                    <p className="text-[11px] text-slate-400 truncate font-mono">
+                      {programNumber} · {contractorName || 'Constructora'}
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
-                  <div className="flex items-center gap-1 bg-slate-700/60 rounded-xl p-1">
+                  <div className="flex items-center gap-1 bg-[#161B22] border border-[#262C36] rounded-lg p-1">
                     <button
                       type="button"
                       onClick={() => setPreviewZoom(z => Math.max(0.35, z - 0.1))}
-                      className="p-1 rounded text-slate-300 hover:text-white hover:bg-slate-600 transition-colors"
+                      className="p-1 rounded text-slate-300 hover:text-white hover:bg-[#262C36] transition-colors"
                       title="Reducir Zoom"
                     >
                       <ZoomOut size={15} />
                     </button>
-                    <span className="text-[11px] font-bold px-1.5 min-w-[38px] text-center text-slate-200">
+                    <span className="text-[11px] font-mono font-bold px-1.5 min-w-[40px] text-center text-slate-200">
                       {Math.round(previewZoom * 100)}%
                     </span>
                     <button
                       type="button"
                       onClick={() => setPreviewZoom(z => Math.min(1.5, z + 0.1))}
-                      className="p-1 rounded text-slate-300 hover:text-white hover:bg-slate-600 transition-colors"
+                      className="p-1 rounded text-slate-300 hover:text-white hover:bg-[#262C36] transition-colors"
                       title="Aumentar Zoom"
                     >
                       <ZoomIn size={15} />
@@ -1332,7 +1326,7 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                     <button
                       type="button"
                       onClick={() => setPreviewZoom(typeof window !== 'undefined' && window.innerWidth < 640 ? 0.45 : 1)}
-                      className="p-1 rounded text-slate-300 hover:text-white hover:bg-slate-600 transition-colors"
+                      className="p-1 rounded text-slate-300 hover:text-white hover:bg-[#262C36] transition-colors"
                       title="Restablecer Zoom"
                     >
                       <RotateCcw size={14} />
@@ -1342,28 +1336,28 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => printElementAsDocument('pdf-construction-program-preview', `Programa_Seguridad_${contractorName || 'Obra'}`)}
-                      className="flex items-center gap-1.5 px-3 sm:px-4 py-2 text-xs font-bold text-slate-950 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 rounded-xl shadow-lg shadow-amber-500/20 transition-all cursor-pointer whitespace-nowrap"
+                      className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#0B0D10] bg-[#F59E0B] hover:bg-[#D97706] rounded-lg transition-colors whitespace-nowrap"
                     >
-                      <Printer size={15} /> <span className="hidden sm:inline">Imprimir / </span>Guardar PDF
+                      <Printer size={14} /> <span className="hidden sm:inline">Imprimir / </span>Guardar PDF
                     </button>
                     <button
                       onClick={() => setPreviewModalOpen(false)}
-                      className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer"
+                      className="p-2 text-slate-400 hover:text-white hover:bg-[#262C36] rounded-lg transition-colors"
                       title="Cerrar vista previa"
                     >
-                      <X size={20} />
+                      <X size={18} />
                     </button>
                   </div>
                 </div>
               </div>
 
-              <div className="flex-1 overflow-auto p-2 sm:p-6 bg-slate-950/70 flex justify-center items-start">
+              <div className="flex-1 overflow-auto p-3 sm:p-6 bg-[#0B0D10] flex justify-center items-start">
                 <div
                   style={{
                     zoom: previewZoom,
                     transformOrigin: 'top center'
                   }}
-                  className="w-full max-w-[210mm] bg-white rounded-lg shadow-2xl overflow-hidden border border-slate-300"
+                  className="w-full max-w-[210mm] bg-white rounded shadow-2xl overflow-hidden border border-slate-300"
                 >
                   <ConstructionSafetyProgramPdf
                     data={currentProgramData}
@@ -1372,11 +1366,11 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
                 </div>
               </div>
 
-              <div className="px-4 sm:px-6 py-3 border-t border-slate-700/80 bg-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-                <span className="truncate">Normativa Oficial SRT • Dec. 911/96, Res. 51/97, 35/98, 319/99, 550/11 y 503/14</span>
+              <div className="px-4 sm:px-6 py-3 border-t border-[#262C36] bg-[#0B0D10] flex items-center justify-between text-xs text-slate-400">
+                <span className="truncate">Normativa Oficial SRT · Dec. 911/96, Res. 51/97, 35/98, 319/99, 550/11 y 503/14</span>
                 <button
                   onClick={() => setPreviewModalOpen(false)}
-                  className="px-3 py-1.5 text-slate-300 hover:text-white hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
+                  className="px-3 py-1.5 text-slate-300 hover:text-white hover:bg-[#262C36] rounded-lg transition-colors"
                 >
                   Cerrar
                 </button>

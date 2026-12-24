@@ -50,20 +50,20 @@ export default function ReportPreviewModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in">
-      <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 z-[1050] flex items-center justify-center p-2 sm:p-4 bg-black/75 backdrop-blur-xs animate-fade-in">
+      <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-[#0B0D10] border border-[#232830] rounded-lg shadow-2xl overflow-hidden">
         
         {/* Header del Modal */}
-        <div className="flex items-center justify-between px-3 sm:px-6 py-2.5 sm:py-4 border-b border-slate-700/80 bg-slate-800/90 select-none">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <div className="p-1.5 sm:p-2 bg-amber-500/20 text-amber-400 rounded-xl shrink-0">
-              <FileText size={18} className="sm:w-5 sm:h-5" />
+        <div className="flex items-center justify-between px-3 sm:px-5 py-2.5 sm:py-3 border-b border-[#232830] bg-[#11151B] select-none">
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+            <div className="p-1.5 bg-[#F59E0B]/15 text-[#F59E0B] rounded-md shrink-0">
+              <FileText size={18} />
             </div>
             <div className="min-w-0">
-              <h2 className="text-sm sm:text-lg font-bold text-white leading-tight truncate">
-                Vista Previa de Impresión
+              <h2 className="text-sm font-bold text-white leading-tight m-0 truncate">
+                Vista Previa A4 · Informe Técnico
               </h2>
-              <p className="text-[11px] sm:text-xs text-slate-400 hidden sm:block">
+              <p className="font-mono text-[11px] text-slate-400 m-0 hidden sm:block">
                 Visualización idéntica al documento A4 final impreso
               </p>
             </div>
@@ -74,42 +74,48 @@ export default function ReportPreviewModal({
               type="button"
               onClick={handleDownloadPdf}
               disabled={isDownloading}
-              className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 text-xs font-bold text-white bg-sky-600 hover:bg-sky-500 disabled:opacity-60 rounded-xl shadow-lg transition-all cursor-pointer active:scale-95"
+              style={{ boxShadow: 'none', marginBottom: 0 }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-[#1E242C] hover:border-[#F59E0B] border border-[#2E3642] disabled:opacity-60 rounded-md transition-colors cursor-pointer"
             >
-              <Download size={15} />
+              <Download size={14} />
               <span>{isDownloading ? 'Generando...' : 'Descargar PDF'}</span>
             </button>
             <button
               type="button"
               onClick={onPrint}
-              className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 text-xs font-bold text-slate-950 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 rounded-xl shadow-lg shadow-amber-500/20 transition-all cursor-pointer active:scale-95"
+              style={{ boxShadow: 'none', marginBottom: 0 }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#0B0D10] bg-[#F59E0B] hover:bg-[#D97706] border-none rounded-md transition-colors cursor-pointer"
             >
-              <Printer size={15} />
-              <span>Imprimir / PDF</span>
+              <Printer size={14} />
+              <span>Imprimir A4</span>
             </button>
             <button
+              type="button"
               onClick={onClose}
-              className="p-1.5 sm:p-2 text-slate-400 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer"
+              style={{ boxShadow: 'none', marginBottom: 0 }}
+              className="p-1.5 text-slate-400 hover:text-white bg-transparent border border-transparent hover:border-[#2E3642] rounded-md transition-colors cursor-pointer"
               title="Cerrar vista previa"
             >
-              <X size={18} className="sm:w-5 sm:h-5" />
+              <X size={18} />
             </button>
           </div>
         </div>
 
         {/* Contenedor del Documento con Scroll */}
-        <div className="flex-1 overflow-y-auto overflow-x-auto p-1.5 sm:p-8 bg-slate-950/70 flex justify-center">
-          <div className="w-full max-w-[210mm] bg-white rounded-lg shadow-2xl overflow-hidden border border-slate-300">
+        <div className="flex-1 overflow-y-auto overflow-x-auto p-2 sm:p-6 bg-[#0B0D10] flex justify-center">
+          <div className="w-full max-w-[210mm] bg-white rounded-md shadow-2xl overflow-hidden border border-slate-300">
             <ProfessionalReportPdfGenerator currentReport={reportData} customId="pdf-modal-preview" />
           </div>
         </div>
 
         {/* Footer del Modal */}
-        <div className="px-3 sm:px-6 py-2 sm:py-3 border-t border-slate-700/80 bg-slate-800/90 flex items-center justify-between text-[11px] sm:text-xs text-slate-400">
-          <span className="truncate pr-2">A4 Vertical • Formato preservado</span>
+        <div className="px-3 sm:px-5 py-2 border-t border-[#232830] bg-[#11151B] flex items-center justify-between text-[11px] font-mono text-slate-400">
+          <span className="truncate pr-2">A4 Vertical · Formato preservado</span>
           <button
+            type="button"
             onClick={onClose}
-            className="px-2.5 sm:px-3 py-1 sm:py-1.5 text-slate-300 hover:text-white hover:bg-slate-700 rounded-lg transition-colors cursor-pointer shrink-0 font-medium"
+            style={{ boxShadow: 'none', marginBottom: 0 }}
+            className="px-3 py-1 text-slate-300 hover:text-white bg-transparent border border-[#2E3642] hover:border-[#F59E0B] rounded-md transition-colors cursor-pointer shrink-0 font-bold"
           >
             Volver a la edición
           </button>

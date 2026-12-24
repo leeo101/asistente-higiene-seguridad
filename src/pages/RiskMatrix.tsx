@@ -469,13 +469,13 @@ export default function RiskMatrix(): React.ReactElement | null {
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => requirePro(() => printElementAsDocument('risk-matrix-preview-modal', 'Matriz de Riesgos', true))}
-                  className="flex items-center gap-2 px-4 py-2 text-xs font-bold text-slate-950 bg-gradient-to-r from-indigo-400 to-indigo-500 hover:from-indigo-500 hover:to-indigo-600 rounded-xl shadow-lg shadow-indigo-500/20 transition-all cursor-pointer"
+                  className="flex items-center gap-2 px-4 py-2 text-xs font-black text-[#0B0D10] bg-[#F59E0B] hover:bg-[#D97706] rounded-md border-none transition-colors cursor-pointer"
                 >
-                  <Printer size={16} /> Imprimir / PDF
+                  <Printer size={15} /> Imprimir / PDF
                 </button>
                 <button
                   onClick={() => setPreviewModalOpen(false)}
-                  className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer"
+                  className="p-2 text-slate-400 hover:text-white hover:bg-white/10 rounded-md border-none bg-transparent transition-colors cursor-pointer"
                   title="Cerrar vista previa"
                 >
                   <X size={20} />

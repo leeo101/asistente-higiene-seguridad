@@ -22,7 +22,7 @@ import {
   CheckCircle2 } from
 'lucide-react';
 import LegajoPdf from '../components/LegajoPdf';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
 import PdfBrandingFooter from '../components/PdfBrandingFooter';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 
@@ -635,51 +635,79 @@ export default function LegajoForm() {
   return (
     <>
 
-      <div className="no-print pt-24 pb-20 min-h-screen bg-slate-50 dark:bg-slate-900">
-        <main className="px-4 py-8 max-w-[1000px] mx-auto flex flex-col gap-6">
-        <PremiumHeader
+      <div className="no-print container max-w-[1040px] mx-auto px-4 sm:px-6 pb-20">
+        <main className="flex flex-col gap-5">
+        <ModuleHeader
+          breadcrumbs={[
+            { label: 'Inicio', to: '/' },
+            { label: 'Legajos Técnicos', to: '/legajos' },
+            { label: id ? 'Editar Legajo' : 'Nuevo Legajo' }
+          ]}
           title={id ? 'Editar Legajo Técnico' : 'Nuevo Legajo Técnico'}
-          subtitle="Decreto 351/79"
-          icon={<Building2 size={32} color="#ffffff" />}
-          logoSrc="/logos/legajos-tecnicos.png"
-          color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)" />
-        
+          subtitle="Decreto 351/79 · Ley 19.587 · Res. SRT 905/15 · 8 Capítulos Reglamentarios"
+          action={
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => setPreviewModalOpen(true)}
+                style={{ boxShadow: 'none', margin: 0 }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:border-[#F59E0B] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors"
+              >
+                <Eye size={14} /> Previa A4
+              </button>
+              <button
+                type="button"
+                onClick={() => requirePro(handleSave)}
+                disabled={saving}
+                style={{ boxShadow: 'none', margin: 0 }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none font-bold text-xs cursor-pointer transition-colors disabled:opacity-60"
+              >
+                <Save size={14} /> {saving ? 'Guardando...' : 'Guardar Legajo'}
+              </button>
+            </div>
+          }
+        />
 
-        <div>
-            <></>
-        </div>
-
-      {/* ═══ Tabs ═══ */}
-      <div className="flex overflow-x-auto gap-2 bg-white dark:bg-slate-800 p-2 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
+      {/* Tabs Industrial Técnico */}
+      <div className="flex overflow-x-auto gap-1.5 bg-[var(--color-surface)] p-1.5 rounded-lg border border-[var(--color-border)]">
         {TABS.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
             const sectionData = (formData as any)[tab.id];
             const progress = sectionData ? calcTabProgress(sectionData) : 0;
-            const statusIcon = progress === 100 ? '✅' : progress > 0 ? '⚠️' : '';
 
             return (
               <button
                 key={tab.id}
+                type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className="flex flex-col items-center gap-1 py-2.5 px-3 rounded-lg font-extrabold text-xs whitespace-nowrap flex-1 cursor-pointer transition-all relative text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white" style={{ border: isActive ? `1px solid ${tab.color}33` : '1px solid transparent', background: isActive ? tab.color + '18' : 'transparent', color: isActive ? tab.color : undefined }}>
-                
-              <div className="flex items-center gap-1.5">
-                <Icon className="w-4 h-4" style={{ color: isActive ? tab.color : '#94a3b8' }} />
-                <span>{tab.label}</span>
-                {statusIcon && <span className="text-[0.7rem]">{statusIcon}</span>}
-              </div>
-              {/* Progress bar */}
-              <div className="w-full h-1 rounded-sm bg-slate-200 dark:bg-slate-700 overflow-hidden mt-0.5">
-                <div className="h-full rounded-sm transition-all duration-300" style={{ width: `${progress}%`, background: tab.color }} />
-              </div>
-            </button>);
-
+                style={{
+                  boxShadow: 'none',
+                  margin: 0,
+                  border: isActive ? '1px solid #F59E0B' : '1px solid transparent',
+                  background: isActive ? 'rgba(245, 158, 11, 0.12)' : 'transparent',
+                  color: isActive ? '#F59E0B' : 'var(--color-text-muted)'
+                }}
+                className="flex flex-col items-center gap-1 py-2 px-3 rounded-md font-bold text-xs whitespace-nowrap flex-1 cursor-pointer transition-colors"
+              >
+                <div className="flex items-center gap-1.5">
+                  <Icon className="w-3.5 h-3.5" style={{ color: isActive ? '#F59E0B' : 'var(--color-text-muted)' }} />
+                  <span>{tab.label}</span>
+                  {progress === 100 && <CheckCircle2 size={12} className="text-[#16A34A]" />}
+                </div>
+                <div className="w-full h-1 rounded-sm bg-[var(--color-background)] overflow-hidden mt-0.5">
+                  <div
+                    className="h-full rounded-sm transition-all duration-300"
+                    style={{ width: `${progress}%`, backgroundColor: progress === 100 ? '#16A34A' : '#F59E0B' }}
+                  />
+                </div>
+              </button>
+            );
           })}
       </div>
 
-      {/* ═══ Forms Area ═══ */}
-      <div className="card p-8 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl shadow-sm">
+      {/* Forms Area */}
+      <div className="p-5 sm:p-7 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg">
         
         
         {/* ═══ EMPRESA TAB ═══ */}
@@ -1999,102 +2027,54 @@ export default function LegajoForm() {
           
           {activeTab !== 'firmas' ? (
             <button
+              type="button"
               onClick={(e) => {
                 e.preventDefault();
                 const idx = TABS.findIndex(t => t.id === activeTab);
                 if (idx < TABS.length - 1) setActiveTab(TABS[idx + 1].id);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="px-6 py-2.5 rounded-xl text-sm font-extrabold transition-all border-none flex items-center gap-2 cursor-pointer shadow-lg shadow-blue-500/20"
-              style={{ 
-                backgroundColor: '#3b82f6', 
-                color: '#ffffff',
-                border: 'none',
-                minHeight: '44px'
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.transform = 'translateY(-2px)';
-                e.currentTarget.style.backgroundColor = '#2563eb';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.transform = 'translateY(0)';
-                e.currentTarget.style.backgroundColor = '#3b82f6';
-              }}
+              style={{ boxShadow: 'none', margin: 0, minHeight: '40px' }}
+              className="px-5 py-2 rounded-md text-xs font-bold transition-colors border-none inline-flex items-center gap-2 cursor-pointer bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10]"
             >
-              Siguiente <ArrowLeft size={16} className="rotate-180" style={{ color: '#ffffff' }} />
+              Siguiente <ArrowLeft size={15} className="rotate-180" />
             </button>
           ) : (
             <>
               <button
+                type="button"
                 onClick={(e) => {
                   e.preventDefault();
                   setPreviewModalOpen(true);
                 }}
-                className="px-6 py-2.5 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 transition-all text-white border-none cursor-pointer shadow-lg shadow-sky-500/20"
-                style={{ 
-                  backgroundColor: '#0284c7', 
-                  color: '#ffffff',
-                  border: 'none',
-                  minHeight: '44px'
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.transform = 'translateY(-2px)';
-                  e.currentTarget.style.backgroundColor = '#0369a1';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.transform = 'translateY(0)';
-                  e.currentTarget.style.backgroundColor = '#0284c7';
-                }}
+                style={{ boxShadow: 'none', margin: 0, minHeight: '40px' }}
+                className="px-4 py-2 rounded-md font-semibold text-xs inline-flex items-center justify-center gap-1.5 transition-colors bg-[var(--color-surface)] hover:border-[#F59E0B] text-[var(--color-text)] border border-[var(--color-border)] cursor-pointer"
               >
-                <Eye size={18} style={{ color: '#ffffff' }} /> PREVIA A4
+                <Eye size={15} /> Previa A4
               </button>
 
               <button
+                type="button"
                 onClick={(e) => {
                   e.preventDefault();
                   handleGeneratePDF();
                 }}
-                className="px-6 py-2.5 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 transition-all text-white border-none cursor-pointer shadow-lg shadow-orange-500/20"
-                style={{ 
-                  backgroundColor: '#f97316',
-                  color: '#ffffff',
-                  border: 'none',
-                  minHeight: '44px'
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.transform = 'translateY(-2px)';
-                  e.currentTarget.style.backgroundColor = '#ea580c';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.transform = 'translateY(0)';
-                  e.currentTarget.style.backgroundColor = '#f97316';
-                }}
+                style={{ boxShadow: 'none', margin: 0, minHeight: '40px' }}
+                className="px-4 py-2 rounded-md font-semibold text-xs inline-flex items-center justify-center gap-1.5 transition-colors bg-[var(--color-surface)] hover:border-[#F59E0B] text-[var(--color-text)] border border-[var(--color-border)] cursor-pointer"
               >
-                <Printer size={18} style={{ color: '#ffffff' }} /> IMPRIMIR PDF
+                <Printer size={15} /> Imprimir PDF
               </button>
 
               <button
+                type="button"
                 onClick={(e) => {
                   e.preventDefault();
                   requirePro(handleSave);
                 }}
-                className="px-6 py-2.5 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 transition-all text-white border-none cursor-pointer shadow-lg shadow-emerald-500/20"
-                style={{ 
-                  backgroundColor: '#10b981',
-                  color: '#ffffff',
-                  border: 'none',
-                  minHeight: '44px'
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.transform = 'translateY(-2px)';
-                  e.currentTarget.style.backgroundColor = '#059669';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.transform = 'translateY(0)';
-                  e.currentTarget.style.backgroundColor = '#10b981';
-                }}
+                style={{ boxShadow: 'none', margin: 0, minHeight: '40px' }}
+                className="px-5 py-2 rounded-md font-bold text-xs inline-flex items-center justify-center gap-1.5 transition-colors bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none cursor-pointer"
               >
-                <Save size={18} style={{ color: '#ffffff' }} /> GUARDAR LEGAJO
+                <Save size={15} /> Guardar Legajo
               </button>
             </>
           )}
@@ -2111,82 +2091,85 @@ export default function LegajoForm() {
         />
       </div>
 
-      {/* Modal de Previsualización A4 Realista */}
+      {/* Modal de Previsualización A4 */}
       {previewModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in">
-          <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-700/80 bg-slate-800/90 select-none">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-blue-500/20 text-blue-400 rounded-xl flex-shrink-0">
-                  <FileText size={20} />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/75 animate-fade-in">
+          <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-[#0B0D10] border border-[#232830] rounded-lg shadow-2xl overflow-hidden">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-4 sm:px-5 py-3 border-b border-[#232830] bg-[#11151B] select-none">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="p-2 bg-[#1A2029] border border-[#232830] text-[#F59E0B] rounded-md shrink-0">
+                  <FileText size={18} />
                 </div>
                 <div className="min-w-0">
-                  <h2 className="text-sm sm:text-base font-bold text-white leading-tight truncate">
-                    Vista Previa A4 • Legajo Técnico de Obra / Establecimiento
+                  <h2 className="text-sm sm:text-base font-bold text-[#F3F4F6] leading-tight m-0 truncate">
+                    Vista Previa A4 · Legajo Técnico
                   </h2>
-                  <p className="text-[11px] sm:text-xs text-slate-400 truncate">
-                    {formData.empresa?.razonSocial || 'Establecimiento'} • Dec. 351/79 & Ley 19.587
+                  <p className="font-mono text-[11px] text-[#9CA3AF] m-0 truncate">
+                    {formData.empresa?.razonSocial || 'Establecimiento'} · Dec. 351/79 &amp; Ley 19.587
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
-                {/* Controles de Zoom */}
-                <div className="flex items-center gap-1 bg-slate-700/60 rounded-xl p-1">
+                <div className="flex items-center gap-1 bg-[#1A2029] border border-[#2D3440] rounded-md p-0.5">
                   <button
                     type="button"
                     onClick={() => setPreviewZoom(z => Math.max(0.35, z - 0.1))}
-                    className="p-1 rounded text-slate-300 hover:text-white hover:bg-slate-600 transition-colors"
+                    style={{ boxShadow: 'none', margin: 0 }}
+                    className="p-1.5 rounded text-[#D1D5DB] hover:text-white hover:bg-[#232830] transition-colors cursor-pointer bg-transparent border-none"
                     title="Reducir Zoom"
                   >
-                    <ZoomOut size={15} />
+                    <ZoomOut size={14} />
                   </button>
-                  <span className="text-[11px] font-bold px-1.5 min-w-[38px] text-center text-slate-200">
+                  <span className="font-mono text-[11px] font-bold px-1.5 min-w-[38px] text-center text-[#F3F4F6]">
                     {Math.round(previewZoom * 100)}%
                   </span>
                   <button
                     type="button"
                     onClick={() => setPreviewZoom(z => Math.min(1.5, z + 0.1))}
-                    className="p-1 rounded text-slate-300 hover:text-white hover:bg-slate-600 transition-colors"
+                    style={{ boxShadow: 'none', margin: 0 }}
+                    className="p-1.5 rounded text-[#D1D5DB] hover:text-white hover:bg-[#232830] transition-colors cursor-pointer bg-transparent border-none"
                     title="Aumentar Zoom"
                   >
-                    <ZoomIn size={15} />
+                    <ZoomIn size={14} />
                   </button>
                   <button
                     type="button"
                     onClick={() => setPreviewZoom(typeof window !== 'undefined' && window.innerWidth < 640 ? 0.45 : 1)}
-                    className="p-1 rounded text-slate-300 hover:text-white hover:bg-slate-600 transition-colors"
+                    style={{ boxShadow: 'none', margin: 0 }}
+                    className="p-1.5 rounded text-[#D1D5DB] hover:text-white hover:bg-[#232830] transition-colors cursor-pointer bg-transparent border-none"
                     title="Restablecer Zoom"
                   >
-                    <RotateCcw size={14} />
+                    <RotateCcw size={13} />
                   </button>
                 </div>
 
                 <div className="flex items-center gap-2">
                   <button
+                    type="button"
                     onClick={() => requirePro(() => printElementAsDocument('legajo-form-preview-modal', `Legajo_Tecnico_${formData.empresa?.razonSocial || 'Obra'}`))}
-                    className="flex items-center gap-1.5 px-3 sm:px-4 py-2 text-xs font-bold text-slate-950 bg-gradient-to-r from-blue-400 to-indigo-500 hover:from-blue-500 hover:to-indigo-600 rounded-xl shadow-lg shadow-blue-500/20 transition-all cursor-pointer whitespace-nowrap"
+                    style={{ boxShadow: 'none', margin: 0 }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#0B0D10] bg-[#F59E0B] hover:bg-[#D97706] border-none rounded-md transition-colors cursor-pointer whitespace-nowrap"
                   >
-                    <Printer size={15} /> <span className="hidden sm:inline">Imprimir / </span>Guardar PDF
+                    <Printer size={14} /> Imprimir A4
                   </button>
                   <button
+                    type="button"
                     onClick={() => setPreviewModalOpen(false)}
-                    className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer"
+                    style={{ boxShadow: 'none', margin: 0 }}
+                    className="p-2 text-[#9CA3AF] hover:text-[#F3F4F6] hover:bg-[#1A2029] rounded-md transition-colors cursor-pointer bg-transparent border-none"
                     title="Cerrar vista previa"
                   >
-                    <X size={20} />
+                    <X size={18} />
                   </button>
                 </div>
               </div>
             </div>
 
-            <div className="flex-1 overflow-auto p-2 sm:p-6 bg-slate-950/70 flex justify-center items-start">
-              <div 
-                style={{
-                  zoom: previewZoom,
-                  transformOrigin: 'top center'
-                }}
-                className="w-full max-w-[210mm] bg-white rounded-lg shadow-2xl overflow-hidden border border-slate-300"
+            <div className="flex-1 overflow-auto p-2 sm:p-6 bg-[#0B0D10] flex justify-center items-start">
+              <div
+                style={{ zoom: previewZoom, transformOrigin: 'top center' }}
+                className="w-full max-w-[210mm] bg-white rounded shadow-2xl overflow-hidden border border-[#232830]"
               >
                 <LegajoPdf
                   data={{ ...formData, professionalName: currentUser?.displayName || 'Profesional H&S' }}
@@ -2195,11 +2178,13 @@ export default function LegajoForm() {
               </div>
             </div>
 
-            <div className="px-4 sm:px-6 py-3 border-t border-slate-700/80 bg-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-              <span className="truncate">8 Capítulos Técnicos Reglamentarios • Dec. 351/79 & Dec. 911/96</span>
+            <div className="px-4 sm:px-5 py-2.5 border-t border-[#232830] bg-[#11151B] flex items-center justify-between text-xs text-[#9CA3AF]">
+              <span className="font-mono text-[11px] truncate">8 Capítulos Reglamentarios · Dec. 351/79 &amp; Res. SRT 905/15</span>
               <button
+                type="button"
                 onClick={() => setPreviewModalOpen(false)}
-                className="px-3 py-1.5 text-slate-300 hover:text-white hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
+                style={{ boxShadow: 'none', margin: 0 }}
+                className="px-3 py-1 text-[#D1D5DB] hover:text-white hover:bg-[#1A2029] rounded-md transition-colors cursor-pointer bg-transparent border-none"
               >
                 Cerrar
               </button>

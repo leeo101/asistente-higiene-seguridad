@@ -26,35 +26,41 @@ export default function ATEXSignModal({ assessment, onClose }: ATEXSignModalProp
     );
   };
 
+  const formatDateAr = (iso?: string) => {
+    if (!iso) return '—';
+    const [y, m, d] = String(iso).slice(0, 10).split('-');
+    return y && m && d ? `${d}/${m}/${y}` : iso;
+  };
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B0D10]/85 backdrop-blur-xs overflow-y-auto no-print"
       onClick={onClose}
     >
       <div
-        className="bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden my-auto"
+        className="bg-[var(--color-surface)] rounded-lg max-w-xl w-full shadow-2xl border border-[var(--color-border)] overflow-hidden my-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--color-border)] bg-[var(--color-background)]">
           <div>
-            <h3 className="m-0 text-sm font-black text-slate-900 dark:text-white uppercase tracking-wide">
+            <h3 className="m-0 text-sm font-black text-[var(--color-text)] uppercase tracking-wide">
               Cartel Normalizado EX — Atmósfera Explosiva
             </h3>
-            <p className="m-0 text-[11px] text-slate-500 dark:text-slate-400">
-              Directiva 1999/92/CE · IRAM 10005 · IEC 60079 — Listo para imprimir y colocar en el acceso
+            <p className="m-0 text-[11px] font-mono text-[var(--color-text-muted)]">
+              Directiva 1999/92/CE · IRAM 10005 · IEC 60079
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            style={{ padding: '0.4rem' }}
-            className="!p-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 border-none cursor-pointer"
+            aria-label="Cerrar"
+            className="p-1.5 rounded-md bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text-muted)] border border-[var(--color-border)] cursor-pointer transition-colors"
           >
             <X size={16} />
           </button>
         </div>
 
-        <div className="p-5 bg-slate-100 dark:bg-slate-950/60 flex justify-center">
+        <div className="p-5 bg-[#0B0D10] flex justify-center">
           <div
             id="atex-ex-sign-print"
             style={{
@@ -223,24 +229,24 @@ export default function ATEXSignModal({ assessment, onClose }: ATEXSignModalProp
                 }}
               >
                 <span>IEC 60079-10 / Dec. 351/79 Cap. 18</span>
-                <span>Auditor: {assessment.auditorName || 'H&S'} · {assessment.date}</span>
+                <span>Auditor: {assessment.auditorName || 'H&S'} · {formatDateAr(assessment.date)}</span>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 px-5 py-3.5 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80">
+        <div className="flex items-center justify-end gap-2 px-5 py-3.5 border-t border-[var(--color-border)] bg-[var(--color-background)]">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer"
+            className="px-4 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] text-xs font-bold cursor-pointer transition-colors"
           >
             Cerrar
           </button>
           <button
             type="button"
             onClick={handlePrint}
-            className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 border-none text-xs font-black cursor-pointer inline-flex items-center gap-1.5 shadow-sm"
+            className="px-4 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none text-xs font-black cursor-pointer inline-flex items-center gap-1.5 transition-colors"
           >
             <Printer size={14} /> Imprimir Cartel EX
           </button>

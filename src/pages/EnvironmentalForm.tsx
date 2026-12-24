@@ -227,37 +227,37 @@ export default function EnvironmentalForm(): React.ReactElement | null {
         />
 
             <ModuleFormSection title="Datos del Monitoreo" icon={<MapPin />}>
-                <div className="card p-[2rem] bg-[var(--gradient-card)] border-[1px_solid_var(--glass-border)]">
-                    <div style={{ gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr' }} className="grid gap-[1.5rem]">
+                <div className="p-5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)]">
+                    <div style={{ gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr' }} className="grid gap-4">
                         <div style={isMobile ? {} : { gridColumn: 'span 2' }}>
-                            <label className="block mb-2 text-sm font-semibold text-slate-400">Estación / Punto de Muestreo *</label>
-                            <input type="text" value={measurement.stationName} onChange={(e) => setMeasurement({ ...measurement, stationName: e.target.value })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="Ej: Estación Meteorológica E1" />
+                            <label className="block mb-1.5 text-xs font-semibold text-[var(--color-text-muted)]">Estación / Punto de Muestreo *</label>
+                            <input type="text" value={measurement.stationName} onChange={(e) => setMeasurement({ ...measurement, stationName: e.target.value })} className="w-full px-3.5 py-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-sm focus:border-[#F59E0B] focus:outline-none transition-colors" placeholder="Ej: Estación Meteorológica E1" />
                         </div>
                         <div>
-                            <label className="block mb-2 text-sm font-semibold text-slate-400">Tipo de Monitoreo</label>
-                            <select value={measurement.monitoringType} onChange={(e) => setMeasurement({ ...measurement, monitoringType: e.target.value })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors">
+                            <label className="block mb-1.5 text-xs font-semibold text-[var(--color-text-muted)]">Tipo de Monitoreo</label>
+                            <select value={measurement.monitoringType} onChange={(e) => setMeasurement({ ...measurement, monitoringType: e.target.value })} className="w-full px-3.5 py-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-sm focus:border-[#F59E0B] focus:outline-none transition-colors">
                                 {MONITORING_TYPES.map((t) => <option key={t.id} value={t.id}>{t.icon} {t.name}</option>)}
                             </select>
                         </div>
                         <div>
-                            <label className="block mb-2 text-sm font-semibold text-slate-400">Ubicación / Coordenadas *</label>
-                            <input type="text" value={measurement.location} onChange={(e) => setMeasurement({ ...measurement, location: e.target.value })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="Ej: Planta Alta - Sector Chimeneas" />
+                            <label className="block mb-1.5 text-xs font-semibold text-[var(--color-text-muted)]">Ubicación / Coordenadas *</label>
+                            <input type="text" value={measurement.location} onChange={(e) => setMeasurement({ ...measurement, location: e.target.value })} className="w-full px-3.5 py-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-sm focus:border-[#F59E0B] focus:outline-none transition-colors" placeholder="Ej: Planta Alta - Sector Chimeneas" />
                         </div>
                         <div>
-                            <label className="block mb-2 text-sm font-semibold text-slate-400">Fecha de Medición</label>
-                            <input type="date" value={measurement.date} onChange={(e) => setMeasurement({ ...measurement, date: e.target.value })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" />
+                            <label className="block mb-1.5 text-xs font-semibold text-[var(--color-text-muted)]">Fecha de Medición</label>
+                            <input type="date" value={measurement.date} onChange={(e) => setMeasurement({ ...measurement, date: e.target.value })} className="w-full px-3.5 py-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono text-sm focus:border-[#F59E0B] focus:outline-none transition-colors" />
                         </div>
                         <div>
-                            <label className="block mb-2 text-sm font-semibold text-slate-400">Hora</label>
-                            <input type="time" value={measurement.time} onChange={(e) => setMeasurement({ ...measurement, time: e.target.value })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" />
+                            <label className="block mb-1.5 text-xs font-semibold text-[var(--color-text-muted)]">Hora</label>
+                            <input type="time" value={measurement.time} onChange={(e) => setMeasurement({ ...measurement, time: e.target.value })} className="w-full px-3.5 py-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono text-sm focus:border-[#F59E0B] focus:outline-none transition-colors" />
                         </div>
                         <div>
-                            <label className="block mb-2 text-sm font-semibold text-slate-400">Técnico Responsable</label>
-                            <input type="text" value={measurement.technician} onChange={(e) => setMeasurement({ ...measurement, technician: e.target.value })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="Nombre" />
+                            <label className="block mb-1.5 text-xs font-semibold text-[var(--color-text-muted)]">Técnico Responsable</label>
+                            <input type="text" value={measurement.technician} onChange={(e) => setMeasurement({ ...measurement, technician: e.target.value })} className="w-full px-3.5 py-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-sm focus:border-[#F59E0B] focus:outline-none transition-colors" placeholder="Nombre" />
                         </div>
                         <div>
-                            <label className="block mb-2 text-sm font-semibold text-slate-400">Condiciones Climáticas</label>
-                            <select value={measurement.weather} onChange={(e) => setMeasurement({ ...measurement, weather: e.target.value })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors">
+                            <label className="block mb-1.5 text-xs font-semibold text-[var(--color-text-muted)]">Condiciones Climáticas</label>
+                            <select value={measurement.weather} onChange={(e) => setMeasurement({ ...measurement, weather: e.target.value })} className="w-full px-3.5 py-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-sm focus:border-[#F59E0B] focus:outline-none transition-colors">
                                 <option value="clear">☀️ Despejado</option>
                                 <option value="cloudy">☁️ Nublado</option>
                                 <option value="rainy">🌧️ Lluvia</option>
@@ -269,29 +269,29 @@ export default function EnvironmentalForm(): React.ReactElement | null {
             </ModuleFormSection>
 
             <ModuleFormSection title="Parámetros Registrados" icon={<Activity />}>
-                    <div className="mt-[1rem]">
-                        <div style={{ gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(3, 1fr)' }} className="grid gap-[1rem]">
+                    <div className="p-5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)]">
+                        <div style={{ gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(3, 1fr)' }} className="grid gap-4">
                             <div style={isMobile ? { gridColumn: 'span 2' } : {}}>
                                 <label style={labelSubStyle}>Temperatura (°C)</label>
-                                <input type="number" step="0.1" value={measurement.parameters.temp} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, temp: e.target.value } })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="0.0" />
+                                <input type="number" step="0.1" value={measurement.parameters.temp} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, temp: e.target.value } })} className="w-full px-3.5 py-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono text-sm focus:border-[#F59E0B] focus:outline-none transition-colors" placeholder="0.0" />
                             </div>
                             <div>
                                 <label style={labelSubStyle}>Humedad (%)</label>
-                                <input type="number" step="1" value={measurement.parameters.humidity} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, humidity: e.target.value } })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="0" />
+                                <input type="number" step="1" value={measurement.parameters.humidity} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, humidity: e.target.value } })} className="w-full px-3.5 py-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono text-sm focus:border-[#F59E0B] focus:outline-none transition-colors" placeholder="0" />
                             </div>
                             <div>
                                 <label style={labelSubStyle}>Presión (hPa)</label>
-                                <input type="number" step="1" value={measurement.parameters.pressure} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, pressure: e.target.value } })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="1013" />
+                                <input type="number" step="1" value={measurement.parameters.pressure} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, pressure: e.target.value } })} className="w-full px-3.5 py-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono text-sm focus:border-[#F59E0B] focus:outline-none transition-colors" placeholder="1013" />
                             </div>
                             {measurement.monitoringType === 'air' &&
               <>
                                     <div>
                                         <label style={labelSubStyle}>CO2 (ppm)</label>
-                                        <input type="number" value={measurement.parameters.co2 || ''} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, co2: e.target.value } })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="400" />
+                                        <input type="number" value={measurement.parameters.co2 || ''} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, co2: e.target.value } })} className="w-full px-3.5 py-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono text-sm focus:border-[#F59E0B] focus:outline-none transition-colors" placeholder="400" />
                                     </div>
                                     <div>
                                         <label style={labelSubStyle}>PM2.5 (µg/m³)</label>
-                                        <input type="number" step="0.1" value={measurement.parameters.pm25 || ''} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, pm25: e.target.value } })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="15" />
+                                        <input type="number" step="0.1" value={measurement.parameters.pm25 || ''} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, pm25: e.target.value } })} className="w-full px-3.5 py-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono text-sm focus:border-[#F59E0B] focus:outline-none transition-colors" placeholder="15" />
                                     </div>
                                 </>
               }
@@ -299,19 +299,19 @@ export default function EnvironmentalForm(): React.ReactElement | null {
               <>
                                     <div>
                                         <label style={labelSubStyle}>pH (6.5 - 8.5)</label>
-                                        <input type="number" step="0.1" value={measurement.parameters.ph || ''} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, ph: e.target.value } })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="7.2" />
+                                        <input type="number" step="0.1" value={measurement.parameters.ph || ''} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, ph: e.target.value } })} className="w-full px-3.5 py-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono text-sm focus:border-[#F59E0B] focus:outline-none transition-colors" placeholder="7.2" />
                                     </div>
                                     <div>
                                         <label style={labelSubStyle}>Turbidez (NTU)</label>
-                                        <input type="number" step="0.1" value={measurement.parameters.turbidity || ''} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, turbidity: e.target.value } })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="2.0" />
+                                        <input type="number" step="0.1" value={measurement.parameters.turbidity || ''} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, turbidity: e.target.value } })} className="w-full px-3.5 py-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono text-sm focus:border-[#F59E0B] focus:outline-none transition-colors" placeholder="2.0" />
                                     </div>
                                     <div>
                                         <label style={labelSubStyle}>DBO₅ (mg/L)</label>
-                                        <input type="number" step="0.1" value={measurement.parameters.bod || ''} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, bod: e.target.value } })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="25" />
+                                        <input type="number" step="0.1" value={measurement.parameters.bod || ''} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, bod: e.target.value } })} className="w-full px-3.5 py-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono text-sm focus:border-[#F59E0B] focus:outline-none transition-colors" placeholder="25" />
                                     </div>
                                     <div>
                                         <label style={labelSubStyle}>DQO (mg/L)</label>
-                                        <input type="number" step="0.1" value={measurement.parameters.cod || ''} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, cod: e.target.value } })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="80" />
+                                        <input type="number" step="0.1" value={measurement.parameters.cod || ''} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, cod: e.target.value } })} className="w-full px-3.5 py-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono text-sm focus:border-[#F59E0B] focus:outline-none transition-colors" placeholder="80" />
                                     </div>
                                 </>
               }
@@ -319,11 +319,11 @@ export default function EnvironmentalForm(): React.ReactElement | null {
               <>
                                     <div>
                                         <label style={labelSubStyle}>Nivel Equivalente Leq (dB(A))</label>
-                                        <input type="number" step="0.1" value={measurement.parameters.leq || ''} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, leq: e.target.value } })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="58.5" />
+                                        <input type="number" step="0.1" value={measurement.parameters.leq || ''} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, leq: e.target.value } })} className="w-full px-3.5 py-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono text-sm focus:border-[#F59E0B] focus:outline-none transition-colors" placeholder="58.5" />
                                     </div>
                                     <div>
                                         <label style={labelSubStyle}>Nivel Máximo Lmax (dB(A))</label>
-                                        <input type="number" step="0.1" value={measurement.parameters.lmax || ''} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, lmax: e.target.value } })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="72.0" />
+                                        <input type="number" step="0.1" value={measurement.parameters.lmax || ''} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, lmax: e.target.value } })} className="w-full px-3.5 py-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono text-sm focus:border-[#F59E0B] focus:outline-none transition-colors" placeholder="72.0" />
                                     </div>
                                 </>
               }
@@ -331,15 +331,15 @@ export default function EnvironmentalForm(): React.ReactElement | null {
               <>
                                     <div>
                                         <label style={labelSubStyle}>NOx (mg/Nm³)</label>
-                                        <input type="number" step="0.1" value={measurement.parameters.nox || ''} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, nox: e.target.value } })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="120" />
+                                        <input type="number" step="0.1" value={measurement.parameters.nox || ''} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, nox: e.target.value } })} className="w-full px-3.5 py-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono text-sm focus:border-[#F59E0B] focus:outline-none transition-colors" placeholder="120" />
                                     </div>
                                     <div>
                                         <label style={labelSubStyle}>SOx (mg/Nm³)</label>
-                                        <input type="number" step="0.1" value={measurement.parameters.sox || ''} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, sox: e.target.value } })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="90" />
+                                        <input type="number" step="0.1" value={measurement.parameters.sox || ''} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, sox: e.target.value } })} className="w-full px-3.5 py-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono text-sm focus:border-[#F59E0B] focus:outline-none transition-colors" placeholder="90" />
                                     </div>
                                     <div>
                                         <label style={labelSubStyle}>Partículas Totales (mg/Nm³)</label>
-                                        <input type="number" step="0.1" value={measurement.parameters.particulates || ''} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, particulates: e.target.value } })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="30" />
+                                        <input type="number" step="0.1" value={measurement.parameters.particulates || ''} onChange={(e) => setMeasurement({ ...measurement, parameters: { ...measurement.parameters, particulates: e.target.value } })} className="w-full px-3.5 py-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono text-sm focus:border-[#F59E0B] focus:outline-none transition-colors" placeholder="30" />
                                     </div>
                                 </>
               }
@@ -348,38 +348,38 @@ export default function EnvironmentalForm(): React.ReactElement | null {
             </ModuleFormSection>
 
             <ModuleFormSection title="Equipo de Medición (Res. 295/03)" icon={<Thermometer />}>
-                    <div style={{ gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr' }} className="grid gap-[2rem]">
-                        <div>
-                            <div className="grid grid-template-columns-[1fr] gap-[1rem]">
-                                <div>
-                                    <label className="block mb-2 text-sm font-semibold text-slate-400">Marca / Modelo del Instrumento</label>
-                                    <input type="text" value={measurement.instrument.model} onChange={(e) => setMeasurement({ ...measurement, instrument: { ...measurement.instrument, model: e.target.value } })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="Ej: Anemómetro / Luxómetro / Monitor Térmico" />
-                                </div>
-                                <div>
-                                    <label className="block mb-2 text-sm font-semibold text-slate-400">Número de Serie</label>
-                                    <input type="text" value={measurement.instrument.serial} onChange={(e) => setMeasurement({ ...measurement, instrument: { ...measurement.instrument, serial: e.target.value } })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="S/N" />
-                                </div>
-                                <div>
-                                    <label className="block mb-2 text-sm font-semibold text-slate-400">Última Calibración</label>
-                                    <input type="date" value={measurement.instrument.lastCalibration} onChange={(e) => setMeasurement({ ...measurement, instrument: { ...measurement.instrument, lastCalibration: e.target.value } })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" />
-                                </div>
+                    <div className="p-5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)]">
+                      <div style={{ gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr' }} className="grid gap-6">
+                        <div className="grid grid-cols-1 gap-3.5">
+                            <div>
+                                <label className="block mb-1.5 text-xs font-semibold text-[var(--color-text-muted)]">Marca / Modelo del Instrumento</label>
+                                <input type="text" value={measurement.instrument.model} onChange={(e) => setMeasurement({ ...measurement, instrument: { ...measurement.instrument, model: e.target.value } })} className="w-full px-3.5 py-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-sm focus:border-[#F59E0B] focus:outline-none transition-colors" placeholder="Ej: Anemómetro / Decibelímetro / Monitor Térmico" />
+                            </div>
+                            <div>
+                                <label className="block mb-1.5 text-xs font-semibold text-[var(--color-text-muted)]">Número de Serie</label>
+                                <input type="text" value={measurement.instrument.serial} onChange={(e) => setMeasurement({ ...measurement, instrument: { ...measurement.instrument, serial: e.target.value } })} className="w-full px-3.5 py-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono text-sm focus:border-[#F59E0B] focus:outline-none transition-colors" placeholder="S/N" />
+                            </div>
+                            <div>
+                                <label className="block mb-1.5 text-xs font-semibold text-[var(--color-text-muted)]">Última Calibración</label>
+                                <input type="date" value={measurement.instrument.lastCalibration} onChange={(e) => setMeasurement({ ...measurement, instrument: { ...measurement.instrument, lastCalibration: e.target.value } })} className="w-full px-3.5 py-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono text-sm focus:border-[#F59E0B] focus:outline-none transition-colors" />
                             </div>
                         </div>
 
                         <div>
-                            <h3 className="m-0 mb-4 text-xl font-extrabold text-emerald-500">Límites Normativos</h3>
-                            <div className="flex flex-col gap-4">
+                            <h3 className="m-0 mb-3 text-sm font-bold uppercase tracking-wider text-[#F59E0B]">Límites Normativos</h3>
+                            <div className="flex flex-col gap-3.5">
                                 <div>
-                                    <label className="block mb-2 text-sm font-semibold text-slate-400">Valor Límite de Exposición (VLE)</label>
-                                    <input type="text" value={measurement.regulatoryLimit} onChange={(e) => setMeasurement({ ...measurement, regulatoryLimit: e.target.value })} className="w-full px-4 py-3 rounded-xl border border-slate-700 bg-slate-900 text-slate-100 text-base focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors" placeholder="Ej: 500 Lux / 28°C WBGT" />
+                                    <label className="block mb-1.5 text-xs font-semibold text-[var(--color-text-muted)]">Valor Límite de Exposición (VLE)</label>
+                                    <input type="text" value={measurement.regulatoryLimit} onChange={(e) => setMeasurement({ ...measurement, regulatoryLimit: e.target.value })} className="w-full px-3.5 py-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono text-sm focus:border-[#F59E0B] focus:outline-none transition-colors" placeholder="Ej: 25 µg/m³ / 65 dB(A)" />
                                 </div>
-                                <div className="bg-[var(--color-surface)] p-[1rem] rounded-[var(--radius-lg)] border-[1px_solid_var(--color-border)]">
-                                    <p className="m-[0] text-[0.75rem] text-[var(--color-text-muted)] font-style-[italic]">
-                                        Referencia: Res. SRT 295/03 y Anexos. Asegúrese de comparar el promedio medido con el límite correspondiente a la jornada.
+                                <div className="bg-[var(--color-background)] p-3.5 rounded-md border border-[var(--color-border)]">
+                                    <p className="m-0 text-xs text-[var(--color-text-muted)] leading-relaxed">
+                                        Referencia: Res. SRT 295/03 y Norma ISO 14001:2015. Compará el valor medido contra el límite máximo permitido para el tipo de estación.
                                     </p>
                                 </div>
                             </div>
                         </div>
+                      </div>
                     </div>
             </ModuleFormSection>
 
@@ -426,7 +426,7 @@ export default function EnvironmentalForm(): React.ReactElement | null {
                                             <input
                         type="checkbox"
                         checked={isChecked}
-                        onChange={(e) => setShowSignatures((s: any) => ({ ...s, [sig.id]: e.target.checked }))} className="none" />
+                        onChange={(e) => setShowSignatures((s: any) => ({ ...s, [sig.id]: e.target.checked }))} className="sr-only" />
 
                       
                                             <div style={{

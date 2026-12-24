@@ -301,39 +301,41 @@ export default function DrillsForm(): React.ReactElement | null {
           </div>
 
           {/* Cronómetro Flotante / Evaluador */}
-          <div className={`card shadow-lg rounded-3xl overflow-hidden mb-8 p-6 flex flex-col items-center border transition-all duration-300 ${isRunning ? 'bg-red-50 dark:bg-red-950/20 border-red-500' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'}`}>
-            <div style={{ color: isRunning ? '#ef4444' : 'var(--color-text-muted)' }} className="text-xs font-black uppercase tracking-widest flex items-center gap-2 mb-2">
-              <Clock size={16} /> Cronómetro de Evacuación en Tiempo Real
+          <div className={`rounded-lg overflow-hidden mb-6 p-6 flex flex-col items-center border-2 transition-colors ${isRunning ? 'bg-[#DC2626]/5 border-[#DC2626]' : 'bg-[var(--color-surface)] border-[var(--color-border)]'}`}>
+            <div className={`text-[11px] font-bold uppercase tracking-widest flex items-center gap-2 mb-1 ${isRunning ? 'text-[#DC2626]' : 'text-[var(--color-text-muted)]'}`}>
+              <Clock size={14} /> Cronómetro de Evacuación en Tiempo Real
             </div>
-            <div className={`font-mono font-black text-6xl md:text-7xl leading-none my-4 ${isRunning ? 'text-red-600 animate-pulse' : 'text-slate-800 dark:text-slate-100'}`}>
+            <div className={`font-mono font-bold text-6xl md:text-7xl leading-none my-4 ${isRunning ? 'text-[#DC2626] animate-pulse' : 'text-[var(--color-text)]'}`}>
               {formatDisplayTime(timeInSeconds)}
             </div>
 
-            <div className="flex gap-4">
+            <div className="flex gap-3">
               {isRunning ? (
-                <button 
+                <button
                   type="button"
-                  onClick={toggleTimer} 
-                  style={{ backgroundColor: '#dc2626', color: '#ffffff' }}
-                  className="px-6 py-3 rounded-xl font-extrabold text-sm flex items-center gap-2 shadow-lg border-none cursor-pointer hover:bg-red-700 transition-all">
-                  <Square size={18} fill="currentColor" /> Detener Evacuación
+                  onClick={toggleTimer}
+                  className="px-5 py-2.5 rounded-md bg-[#DC2626] hover:bg-[#B91C1C] text-white font-bold text-xs flex items-center gap-2 border-none cursor-pointer transition-colors"
+                >
+                  <Square size={15} fill="currentColor" /> Detener Evacuación
                 </button>
               ) : (
-                <button 
+                <button
                   type="button"
-                  onClick={toggleTimer} 
-                  style={{ backgroundColor: '#059669', color: '#ffffff' }}
-                  className="px-6 py-3 rounded-xl font-extrabold text-sm flex items-center gap-2 shadow-lg border-none cursor-pointer hover:bg-emerald-700 transition-all">
-                  <Play size={18} fill="currentColor" /> {timeInSeconds === 0 ? 'Dar Alarma (Iniciar)' : 'Reanudar'}
+                  onClick={toggleTimer}
+                  className="px-5 py-2.5 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] font-bold text-xs flex items-center gap-2 border-none cursor-pointer transition-colors"
+                >
+                  <Play size={15} fill="currentColor" /> {timeInSeconds === 0 ? 'Dar Alarma (Iniciar)' : 'Reanudar'}
                 </button>
               )}
-              <button 
+              <button
                 type="button"
-                onClick={resetTimer} 
-                disabled={isRunning || timeInSeconds === 0} 
-                style={{ opacity: isRunning || timeInSeconds === 0 ? 0.4 : 1 }} 
-                className="p-3 bg-slate-100 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-xl text-slate-700 dark:text-slate-200 cursor-pointer transition-all">
-                <RotateCcw size={18} />
+                onClick={resetTimer}
+                disabled={isRunning || timeInSeconds === 0}
+                style={{ opacity: isRunning || timeInSeconds === 0 ? 0.4 : 1 }}
+                className="p-2.5 bg-[var(--color-background)] border border-[var(--color-border)] rounded-md text-[var(--color-text)] cursor-pointer transition-colors"
+                title="Reiniciar cronómetro"
+              >
+                <RotateCcw size={16} />
               </button>
             </div>
           </div>
@@ -404,111 +406,176 @@ export default function DrillsForm(): React.ReactElement | null {
           </div>
 
           <ModuleFormSection title="Evaluación de la Evacuación" icon={<Users />}>
-            <div className="bg-amber-50 dark:bg-amber-950/20 p-4 rounded-2xl border border-amber-200 dark:border-amber-800 mb-6">
-              <label className="text-amber-800 dark:text-amber-300 font-extrabold mb-2 block text-sm">Tiempo Final a Registrar (Minutos : Segundos)</label>
-              <div className="flex gap-4 items-center">
+            <div className="bg-[var(--color-background)] p-4 rounded-lg border border-[var(--color-border)] border-l-4 border-l-[#F59E0B] mb-6">
+              <label className="text-[var(--color-text)] font-bold mb-2 block text-xs uppercase tracking-wider">Tiempo Final a Registrar (Minutos : Segundos)</label>
+              <div className="flex gap-3 items-center">
                 <div className="flex-1 relative">
-                  <input 
-                    type="number" 
-                    min="0" 
-                    value={formData.manualMinutes} 
-                    onChange={(e) => handleInput('manualMinutes', e.target.value)} 
-                    placeholder="Minutos" 
-                    className="w-full py-3 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-extrabold text-slate-900 dark:text-white" 
+                  <input
+                    type="number"
+                    min="0"
+                    value={formData.manualMinutes}
+                    onChange={(e) => handleInput('manualMinutes', e.target.value)}
+                    placeholder="Minutos"
+                    className="w-full py-2.5 px-3.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] font-mono font-bold text-[var(--color-text)]"
                   />
                 </div>
-                <span className="text-2xl font-black text-slate-700 dark:text-slate-300">:</span>
+                <span className="font-mono text-2xl font-bold text-[var(--color-text-muted)]">:</span>
                 <div className="flex-1 relative">
-                  <input 
-                    type="number" 
-                    min="0" 
-                    max="59" 
-                    value={formData.manualSeconds} 
-                    onChange={(e) => handleInput('manualSeconds', e.target.value)} 
-                    placeholder="Segundos" 
-                    className="w-full py-3 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-extrabold text-slate-900 dark:text-white" 
+                  <input
+                    type="number"
+                    min="0"
+                    max="59"
+                    value={formData.manualSeconds}
+                    onChange={(e) => handleInput('manualSeconds', e.target.value)}
+                    placeholder="Segundos"
+                    className="w-full py-2.5 px-3.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] font-mono font-bold text-[var(--color-text)]"
                   />
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
               <div>
-                <label className="block mb-2 text-sm font-extrabold text-slate-700 dark:text-slate-300">Población Evacuada</label>
-                <input 
-                  type="number" 
-                  value={formData.evacuados} 
-                  onChange={(e) => handleInput('evacuados', e.target.value)} 
-                  placeholder="Cantidad aprox." 
-                  className="w-full py-3 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none" 
+                <label className="block mb-1.5 text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">Población Evacuada</label>
+                <input
+                  type="number"
+                  value={formData.evacuados}
+                  onChange={(e) => handleInput('evacuados', e.target.value)}
+                  placeholder="Cantidad aprox."
+                  className="w-full py-2.5 px-3.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] font-mono text-[var(--color-text)] outline-none focus:border-[#F59E0B]"
                 />
               </div>
               <div>
-                <label className="block mb-2 text-sm font-extrabold text-slate-700 dark:text-slate-300">Heridos / Rescatados Simulados</label>
-                <input 
-                  type="number" 
-                  value={formData.heridosSimulados} 
-                  onChange={(e) => handleInput('heridosSimulados', e.target.value)} 
-                  className="w-full py-3 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none" 
+                <label className="block mb-1.5 text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">Heridos / Rescatados Simulados</label>
+                <input
+                  type="number"
+                  value={formData.heridosSimulados}
+                  onChange={(e) => handleInput('heridosSimulados', e.target.value)}
+                  className="w-full py-2.5 px-3.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] font-mono text-[var(--color-text)] outline-none focus:border-[#F59E0B]"
                 />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+              <div>
+                <label className="block mb-1.5 text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">¿La alarma fue audible en todos los sectores?</label>
+                <select
+                  value={formData.alarmaSonó || 'Sí'}
+                  onChange={(e) => handleInput('alarmaSonó', e.target.value)}
+                  className="w-full py-2.5 px-3.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] text-sm font-semibold outline-none focus:border-[#F59E0B]"
+                >
+                  <option value="Sí">Sí, audible en todo el establecimiento</option>
+                  <option value="Parcial">Parcial (zonas con baja audibilidad)</option>
+                  <option value="No">No funcionó / Inaudible</option>
+                </select>
+              </div>
+              <div>
+                <label className="block mb-1.5 text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">¿Se cumplieron los roles de emergencia?</label>
+                <select
+                  value={formData.rolCumplido || 'Sí'}
+                  onChange={(e) => handleInput('rolCumplido', e.target.value)}
+                  className="w-full py-2.5 px-3.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] text-sm font-semibold outline-none focus:border-[#F59E0B]"
+                >
+                  <option value="Sí">Sí, roles y líderes cumplieron el protocolo</option>
+                  <option value="Parcial">Parcial (requiere refuerzo de capacitación)</option>
+                  <option value="No">No se cumplieron los roles asignados</option>
+                </select>
               </div>
             </div>
 
             <div className="flex flex-col gap-4 mb-6">
-              <div>
-                <label className="block mb-2 text-sm font-extrabold text-slate-700 dark:text-slate-300">Punto(s) de Encuentro Utilizados</label>
-                <textarea 
-                  value={formData.puntosEncuentro} 
-                  onChange={(e) => handleInput('puntosEncuentro', e.target.value)} 
-                  rows={2} 
-                  placeholder="Ej. PE1 - Estacionamiento Frontal" 
-                  className="w-full py-3 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block mb-1.5 text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">Punto(s) de Encuentro Utilizados</label>
+                  <textarea
+                    value={formData.puntosEncuentro}
+                    onChange={(e) => handleInput('puntosEncuentro', e.target.value)}
+                    rows={2}
+                    placeholder="Ej. PE1 - Estacionamiento Frontal"
+                    className="w-full py-2.5 px-3.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] text-sm outline-none focus:border-[#F59E0B]"
+                  />
+                </div>
+                <div>
+                  <label className="block mb-1.5 text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">Vías de Escape y Salidas Utilizadas</label>
+                  <textarea
+                    value={formData.viasEscape || ''}
+                    onChange={(e) => handleInput('viasEscape', e.target.value)}
+                    rows={2}
+                    placeholder="Ej. Salida de Emergencia Norte y Escalera Principal"
+                    className="w-full py-2.5 px-3.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] text-sm outline-none focus:border-[#F59E0B]"
+                  />
+                </div>
               </div>
 
               <div>
-                <label className="block mb-2 text-sm font-extrabold text-slate-700 dark:text-slate-300">Observaciones / Conclusiones del Auditor</label>
-                <textarea 
-                  value={formData.observaciones} 
-                  onChange={(e) => handleInput('observaciones', e.target.value)} 
-                  rows={3} 
-                  placeholder="Ej. Se detectó puerta de emergencia trabada en sector Archivo..." 
-                  className="w-full py-3 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white outline-none"
+                <label className="block mb-1.5 text-xs font-bold uppercase tracking-wider text-[var(--color-text-muted)]">Observaciones / Conclusiones del Auditor</label>
+                <textarea
+                  value={formData.observaciones}
+                  onChange={(e) => handleInput('observaciones', e.target.value)}
+                  rows={3}
+                  placeholder="Ej. Se detectó puerta de emergencia trabada en sector Archivo..."
+                  className="w-full py-2.5 px-3.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] text-sm outline-none focus:border-[#F59E0B]"
                 />
               </div>
             </div>
 
             {/* Panel de Firmas */}
-            <div className="no-print mt-8 pt-6 border-t border-slate-200 dark:border-slate-700 grid grid-cols-1 md:grid-cols-3 gap-6">
-              {showSignatures.operator && (
-                <div className="p-4 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl">
-                  <SignatureCanvas
-                    onSave={(sig) => setFormData((prev: any) => ({ ...prev, operatorSignature: sig || '' }))}
-                    initialImage={formData.operatorSignature}
-                    title="Firma del Responsable" 
-                  />
-                </div>
-              )}
+            <div className="no-print mt-6 pt-5 border-t border-[var(--color-border)] space-y-4">
+              <div className="flex flex-wrap items-center gap-2">
+                {[
+                  { id: 'operator', label: 'Responsable Evacuación' },
+                  { id: 'professional', label: 'Profesional H&S' },
+                  { id: 'supervisor', label: 'Supervisor Cierre' }
+                ].map((sig) => {
+                  const active = !!showSignatures[sig.id as keyof typeof showSignatures];
+                  return (
+                    <button
+                      key={sig.id}
+                      type="button"
+                      onClick={() => setShowSignatures((s: any) => ({ ...s, [sig.id]: !active }))}
+                      className={`px-3 py-1.5 rounded-md text-xs font-bold border cursor-pointer transition-colors ${
+                        active
+                          ? 'bg-[#16A34A]/10 text-[#16A34A] border-[#16A34A]/40'
+                          : 'bg-[var(--color-surface)] text-[var(--color-text-muted)] border-[var(--color-border)]'
+                      }`}
+                    >
+                      {active ? '✓ ' : ''}{sig.label}
+                    </button>
+                  );
+                })}
+              </div>
 
-              {showSignatures.professional && (
-                <div className="p-4 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl">
-                  <SignatureCanvas
-                    onSave={(sig) => setFormData((prev: any) => ({ ...prev, professionalSignature: sig || '' }))}
-                    initialImage={formData.professionalSignature || professional.signature}
-                    title="Firma del Profesional" 
-                  />
-                </div>
-              )}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {showSignatures.operator && (
+                  <div className="p-4 bg-[var(--color-background)] border border-[var(--color-border)] rounded-lg">
+                    <SignatureCanvas
+                      onSave={(sig) => setFormData((prev: any) => ({ ...prev, operatorSignature: sig || '' }))}
+                      initialImage={formData.operatorSignature}
+                      title="Firma del Responsable"
+                    />
+                  </div>
+                )}
 
-              {showSignatures.supervisor && (
-                <div className="p-4 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl">
-                  <SignatureCanvas
-                    onSave={(sig) => setFormData((prev: any) => ({ ...prev, supervisorSignature: sig || '', signature: sig || '' }))}
-                    initialImage={formData.supervisorSignature || formData.signature}
-                    title="Firma Supervisor Cierre" 
-                  />
-                </div>
-              )}
+                {showSignatures.professional && (
+                  <div className="p-4 bg-[var(--color-background)] border border-[var(--color-border)] rounded-lg">
+                    <SignatureCanvas
+                      onSave={(sig) => setFormData((prev: any) => ({ ...prev, professionalSignature: sig || '' }))}
+                      initialImage={formData.professionalSignature || professional.signature}
+                      title="Firma del Profesional"
+                    />
+                  </div>
+                )}
+
+                {showSignatures.supervisor && (
+                  <div className="p-4 bg-[var(--color-background)] border border-[var(--color-border)] rounded-lg">
+                    <SignatureCanvas
+                      onSave={(sig) => setFormData((prev: any) => ({ ...prev, supervisorSignature: sig || '', signature: sig || '' }))}
+                      initialImage={formData.supervisorSignature || formData.signature}
+                      title="Firma Supervisor Cierre"
+                    />
+                  </div>
+                )}
+              </div>
             </div>
           </ModuleFormSection>
         </div>

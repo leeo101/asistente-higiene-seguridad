@@ -22,32 +22,50 @@ export default function ArcFlashLabelModal({
   const lar = permit.restrictedApproachMeters ?? shock.restrictedApproachMeters;
   const ppeDesc = (PPE_CATEGORY_DESCRIPTIONS as any)[permit.ppeCategory];
 
+  const formatDateAr = (iso?: string) => {
+    if (!iso) return '—';
+    const [y, m, d] = String(iso).slice(0, 10).split('-');
+    return y && m && d ? `${d}/${m}/${y}` : iso;
+  };
+
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-[10000] bg-black/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 no-print"
+      className="fixed inset-0 z-[10000] bg-[#0B0D10]/85 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 no-print"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-6 space-y-4 shadow-2xl"
+        className="w-full max-w-lg rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] overflow-hidden shadow-2xl"
       >
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="m-0 text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-            <Zap size={18} className="text-amber-500" /> Etiqueta de Tablero NFPA 70E
-          </h3>
+        <div className="flex items-center justify-between gap-2 px-5 py-3.5 border-b border-[var(--color-border)] bg-[var(--color-background)]">
+          <div>
+            <h3 className="m-0 text-sm font-black text-[var(--color-text)] uppercase tracking-wide flex items-center gap-2">
+              <Zap size={16} className="text-[#F59E0B]" /> Etiqueta de Tablero NFPA 70E
+            </h3>
+            <p className="m-0 text-[11px] font-mono text-[var(--color-text-muted)]">
+              Art. 130.5(H) · {permit.nominalVoltageV <= 1000 ? 'Res. SRT 3068/14' : 'Res. SRT 592/04'}
+            </p>
+          </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => printElementAsDocument('arc-flash-sticker-print', `Etiqueta_ArcFlash_${permit.panelOrEquipmentTag}`)}
-              className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs border-none cursor-pointer inline-flex items-center gap-1.5"
+              className="px-3 py-1.5 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] font-black text-xs border-none cursor-pointer inline-flex items-center gap-1.5 transition-colors"
             >
               <Printer size={14} /> Imprimir Sticker
             </button>
-            <button type="button" onClick={onClose} aria-label="Cerrar" className="p-1.5 rounded-lg bg-transparent border-none text-slate-500 cursor-pointer">
-              <X size={18} />
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Cerrar"
+              className="p-1.5 rounded-md bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] cursor-pointer transition-colors"
+            >
+              <X size={16} />
             </button>
           </div>
         </div>
+
+        <div className="p-5 bg-[#0B0D10]">
 
         {/* Etiqueta imprimible conforme NFPA 70E Art. 130.5(H) */}
         <div
@@ -130,10 +148,11 @@ export default function ArcFlashLabelModal({
 
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '9.5px', color: '#475569', fontWeight: 700, borderTop: '1px solid #cbd5e1', paddingTop: '6px' }}>
               <span>Equipo: {permit.panelOrEquipmentTag}</span>
-              <span>Estudio: {permit.date}</span>
+              <span>Estudio: {formatDateAr(permit.date)}</span>
               <span>{permit.nominalVoltageV <= 1000 ? 'Res. SRT 3068/14' : 'Res. SRT 592/04'}</span>
             </div>
           </div>
+        </div>
         </div>
       </div>
     </div>

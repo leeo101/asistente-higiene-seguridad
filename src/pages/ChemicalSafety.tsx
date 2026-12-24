@@ -8,10 +8,12 @@ import {
 import ShareModal from '../components/ShareModal';
 import ChemicalSafetyPdf from '../components/ChemicalSafetyPdf';
 import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
+import TableActions from '../components/TableActions';
 import ConfirmModal from '../components/ConfirmModal';
 import { DataTable } from '../components/DataTable';
 import AnimatedPage from '../components/AnimatedPage';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { downloadCSV } from '../services/exportCsv';
 import toast from 'react-hot-toast';
 import { evaluateChemicalAgentExposure } from '../utils/srtProtocols';
@@ -45,6 +47,7 @@ const GHS_CONFIG: Record<string, { icon: string; name: string; color: string }> 
 const formatDateSafe = (dateVal: any): string => formatChemicalLocalDate(dateVal);
 
 export default function ChemicalSafety(): React.ReactElement | null {
+  useDocumentTitle('Seguridad Química y Contaminantes (Res. 295/03 & SGA)');
   const navigate = useNavigate();
   const { activeCompany } = useCompany();
   const { syncCollection, syncPulse } = useSync();
@@ -212,21 +215,25 @@ export default function ChemicalSafety(): React.ReactElement | null {
         return (
           <div className="flex items-center gap-3">
             <div
-              style={{ backgroundColor: hazard.color }}
-              className="w-10 h-10 rounded-xl flex items-center justify-center text-white text-lg font-black shrink-0 shadow-sm"
+              className="w-9 h-9 rounded-md border flex items-center justify-center text-base shrink-0"
+              style={{
+                backgroundColor: `${hazard.color}18`,
+                borderColor: `${hazard.color}40`,
+                color: hazard.color
+              }}
             >
               {item.pictograms?.[0] ? (GHS_CONFIG as any)[item.pictograms[0]]?.icon : '⚗️'}
             </div>
             <div>
-              <span className="block font-black text-sm text-slate-900 dark:text-white leading-tight">
+              <span className="block font-bold text-sm text-[var(--color-text)] leading-tight">
                 {item.name}
               </span>
-              <span className="text-xs font-mono font-bold text-slate-600 dark:text-slate-400">
-                CAS: {item.casNumber || 'N/A'} {item.unNumber ? `• UN: ${item.unNumber}` : ''}
+              <span className="text-xs font-mono font-semibold text-[var(--color-text-muted)]">
+                CAS: {item.casNumber || 'N/A'} {item.unNumber ? `· UN ${item.unNumber}` : ''}
               </span>
               {item.empresa && (
-                <span className="block text-[11px] text-slate-500 font-semibold mt-0.5">
-                  {item.empresa} {item.cuit ? `(CUIT: ${item.cuit})` : ''}
+                <span className="block text-[11px] text-[var(--color-text-muted)] mt-0.5">
+                  {item.empresa} {item.cuit ? `· CUIT ${item.cuit}` : ''}
                 </span>
               )}
             </div>
@@ -244,12 +251,11 @@ export default function ChemicalSafety(): React.ReactElement | null {
         return (
           <div className="flex flex-col gap-1">
             <span
-              style={{
-                backgroundColor: isDanger ? '#fee2e2' : '#fef3c7',
-                color: isDanger ? '#dc2626' : '#d97706',
-                border: `1px solid ${isDanger ? '#fca5a5' : '#fde68a'}`
-              }}
-              className="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider w-fit"
+              className={`px-2 py-0.5 rounded-md border font-mono text-[10px] font-bold uppercase tracking-wider w-fit ${
+                isDanger
+                  ? 'bg-[#DC2626]/10 text-[#DC2626] border-[#DC2626]/30'
+                  : 'bg-[#D97706]/10 text-[#D97706] border-[#D97706]/30'
+              }`}
             >
               {word}
             </span>
@@ -278,28 +284,28 @@ export default function ChemicalSafety(): React.ReactElement | null {
         });
         const isCarcinogen = isHighRiskCarcinogen(item.carcinogenicidad);
 
-        const bg = exp.superaCMP ? '#fee2e2' : exp.alcanzaNivelAccion ? '#fef3c7' : '#dcfce7';
-        const color = exp.superaCMP ? '#dc2626' : exp.alcanzaNivelAccion ? '#d97706' : '#15803d';
+        const badgeClass = exp.superaCMP
+          ? 'bg-[#DC2626]/10 text-[#DC2626] border-[#DC2626]/30'
+          : exp.alcanzaNivelAccion
+          ? 'bg-[#D97706]/10 text-[#D97706] border-[#D97706]/30'
+          : 'bg-[#16A34A]/10 text-[#16A34A] border-[#16A34A]/30';
 
         return (
           <div>
-            <div className="flex items-center gap-1.5 font-bold text-xs text-slate-800 dark:text-slate-200">
-              <span>{item.concentracionMedida ?? '-'} / CMP {item.cmp ?? '-'} {item.unidadMedicion || 'ppm'}</span>
+            <div className="font-mono font-semibold text-xs text-[var(--color-text)]">
+              {item.concentracionMedida ?? '-'} / CMP {item.cmp ?? '-'} {item.unidadMedicion || 'ppm'}
             </div>
             <div className="mt-1 flex items-center gap-1 flex-wrap">
-              <span
-                style={{ background: bg, color }}
-                className="px-2 py-0.5 rounded text-[10px] font-black uppercase"
-              >
+              <span className={`px-2 py-0.5 rounded-md border font-mono text-[10px] font-bold uppercase ${badgeClass}`}>
                 IE {exp.indiceExposicion} ({exp.dictamenExposicion.split(' ')[0]})
               </span>
               {item.viaDermica && (
-                <span className="bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded text-[9px] font-black uppercase">
+                <span className="bg-[#DC2626]/10 text-[#DC2626] border border-[#DC2626]/30 px-1.5 py-0.5 rounded-md font-mono text-[9px] font-bold uppercase">
                   Skin
                 </span>
               )}
               {isCarcinogen && (
-                <span className="bg-purple-600 text-white px-1.5 py-0.5 rounded text-[9px] font-black uppercase">
+                <span className="bg-[#DC2626] text-white px-1.5 py-0.5 rounded-md font-mono text-[9px] font-bold uppercase">
                   {String(item.carcinogenicidad).slice(0, 2)}
                 </span>
               )}
@@ -314,10 +320,10 @@ export default function ChemicalSafety(): React.ReactElement | null {
       sortable: true,
       render: (item: any) => (
         <div>
-          <div className="flex items-center gap-1 font-bold text-slate-900 dark:text-slate-100 text-xs">
-            <MapPin size={13} className="text-amber-500" /> {item.puesto || item.location || 'Sin puesto'}
+          <div className="flex items-center gap-1 font-semibold text-[var(--color-text)] text-xs">
+            <MapPin size={12} className="text-[#F59E0B] shrink-0" /> {item.puesto || item.location || 'Sin puesto'}
           </div>
-          <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-0.5">
+          <div className="text-[11px] text-[var(--color-text-muted)] mt-0.5">
             {item.sector || 'Sector general'}
           </div>
         </div>
@@ -336,43 +342,48 @@ export default function ChemicalSafety(): React.ReactElement | null {
         });
         const needsCapa = exp.superaCMP || exp.alcanzaNivelAccion || isHighRiskCarcinogen(item.carcinogenicidad);
         return (
-          <div className="flex items-center gap-1.5 flex-wrap">
+          <div className="flex items-center gap-1.5 justify-end">
             {needsCapa && (
               <button
+                type="button"
                 onClick={() => handleCreateCapa(item)}
                 title="Generar Acción Correctiva (CAPA) Res. MTEySS 295/03"
-                style={{ backgroundColor: '#e11d48', color: '#ffffff', border: 'none' }}
-                className="p-1.5 rounded-lg text-xs font-bold cursor-pointer hover:opacity-90 transition-opacity flex items-center gap-1"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#DC2626]/10 hover:bg-[#DC2626]/20 text-[#DC2626] border border-[#DC2626]/30 text-xs font-bold cursor-pointer transition-colors"
               >
                 <ShieldAlert size={13} /> CAPA
               </button>
             )}
             <button
-              onClick={() => navigate('/chemical-safety/new', { state: { editData: item } })}
-              title="Editar Sustancia"
-              style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none' }}
-              className="p-1.5 rounded-lg text-xs font-bold cursor-pointer hover:opacity-90 transition-opacity flex items-center gap-1"
-            >
-              <Edit3 size={13} /> Editar
-            </button>
-
-            <button
+              type="button"
               onClick={() => setSelectedChemical(item)}
               title="Ver / Imprimir PDF Oficial"
-              style={{ backgroundColor: '#2563eb', color: '#ffffff', border: 'none' }}
-              className="p-1.5 rounded-lg text-xs font-bold cursor-pointer hover:opacity-90 transition-opacity flex items-center gap-1"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] border border-[var(--color-border)] text-xs font-semibold cursor-pointer transition-colors"
             >
-              <Eye size={13} /> PDF
+              <Eye size={13} /> Ver PDF
             </button>
-
-            <button
-              onClick={() => handleDelete(item.id)}
-              title="Eliminar Sustancia"
-              style={{ backgroundColor: 'rgba(239, 68, 68, 0.1)', color: '#dc2626', border: 'none' }}
-              className="p-1.5 rounded-lg cursor-pointer hover:opacity-80 transition-opacity flex items-center"
-            >
-              <Trash2 size={15} />
-            </button>
+            <TableActions
+              actions={[
+                {
+                  id: 'edit',
+                  label: 'Editar sustancia',
+                  icon: <Edit3 size={14} />,
+                  onClick: () => navigate('/chemical-safety/new', { state: { editData: item } })
+                },
+                {
+                  id: 'share',
+                  label: 'Compartir / Exportar',
+                  icon: <Share2 size={14} />,
+                  onClick: () => setShareItem(item)
+                },
+                {
+                  id: 'delete',
+                  label: 'Eliminar sustancia',
+                  icon: <Trash2 size={14} />,
+                  danger: true,
+                  onClick: () => handleDelete(item.id)
+                }
+              ]}
+            />
           </div>
         );
       }
@@ -381,140 +392,185 @@ export default function ChemicalSafety(): React.ReactElement | null {
 
   return (
     <AnimatedPage>
-      <div className="container pb-32 min-h-screen flex flex-col pt-4 max-w-[1200px] mx-auto">
+      <div className="container max-w-7xl mx-auto px-4 sm:px-6 pb-20 space-y-6">
+        <ShareModal
+          isOpen={!!shareItem}
+          open={!!shareItem}
+          onClose={() => setShareItem(null)}
+          title={`Protocolo Químico — ${shareItem?.name || ''}`}
+          text={shareItem ? `⚗️ Protocolo Seguridad Química (Res. 295/03 & SGA)\n🧪 Sustancia: ${shareItem.name} (CAS: ${shareItem.casNumber || 'N/A'})\n🏢 Empresa: ${shareItem.empresa || '-'}\n📊 Medición: ${shareItem.concentracionMedida ?? '-'} / CMP ${shareItem.cmp ?? '-'} ${shareItem.unidadMedicion || 'ppm'}` : ''}
+          rawMessage={shareItem ? `Protocolo Químico - ${shareItem.name || 'SGA'}` : ''}
+          elementIdToPrint="chemical-share-pdf"
+          fileName={`Protocolo_Quimico_${shareItem?.name || 'SGA'}.pdf`}
+        />
+
+        <div className="fixed left-[-9999px] top-0 opacity-0 pointer-events-none" id="chemical-share-pdf">
+          {shareItem && <ChemicalSafetyPdf data={shareItem} />}
+        </div>
+
         {/* Modal de visualización rápida PDF */}
         {selectedChemical && (
-          <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto p-4 shadow-2xl relative">
-              <div className="flex justify-between items-center pb-3 border-b border-slate-200 mb-4 no-print">
-                <h3 className="text-base font-black text-slate-800 m-0">
-                  Protocolo Oficial — {selectedChemical.name}
-                </h3>
+          <div className="fixed inset-0 bg-[#0B0D10]/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div className="bg-[#0B0D10] border border-slate-700 rounded-lg max-w-4xl w-full max-h-[92vh] overflow-y-auto p-4 shadow-2xl relative">
+              <div className="flex justify-between items-center pb-3 border-b border-slate-800 mb-4 no-print">
+                <div>
+                  <h3 className="text-sm font-bold text-white m-0">
+                    Protocolo Oficial SGA / Res. 295/03 — {selectedChemical.name}
+                  </h3>
+                  <span className="font-mono text-[11px] text-slate-400">
+                    CAS: {selectedChemical.casNumber || 'N/A'} {selectedChemical.empresa ? `· ${selectedChemical.empresa}` : ''}
+                  </span>
+                </div>
                 <div className="flex gap-2">
                   <button
+                    type="button"
                     onClick={() =>
                       printElementAsDocument(
                         'pdf-modal-content',
                         `Protocolo_Quimico_${selectedChemical.name || 'SGA'}`
                       )
                     }
-                    className="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                    className="px-3.5 py-2 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] rounded-md text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
                   >
                     <FileText size={14} /> Imprimir / Guardar PDF
                   </button>
                   <button
+                    type="button"
                     onClick={() => setSelectedChemical(null)}
-                    className="px-3 py-1.5 bg-slate-200 text-slate-800 rounded-lg text-xs font-bold cursor-pointer"
+                    className="px-3.5 py-2 bg-[#161B22] hover:bg-[#1F2630] text-slate-200 border border-slate-700 rounded-md text-xs font-semibold cursor-pointer transition-colors"
                   >
                     Cerrar
                   </button>
                 </div>
               </div>
-              <div id="pdf-modal-content">
+              <div id="pdf-modal-content" className="rounded-md overflow-hidden">
                 <ChemicalSafetyPdf data={selectedChemical} />
               </div>
             </div>
           </div>
         )}
 
-        <PremiumHeader
-          title="Seguridad Química & Contaminantes"
-          subtitle="Res. MTEySS N° 295/03 Anexo IV (CMP, CMP-CPT, Vía Dérmica) & Res. SRT N° 801/15 (SGA / GHS)"
-          icon={<FlaskConical size={36} color="#ffffff" />}
-          logoSrc="/logos/seguridad-quimica.png"
+        <ModuleHeader
+          title="Seguridad Química y Contaminantes"
+          subtitle="Res. MTEySS N° 295/03 Anexo IV (CMP, Vía Dérmica) · Res. SRT N° 801/15 (SGA / GHS)"
+          onBack={() => navigate('/')}
+          action={
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleExportCSV}
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors"
+              >
+                <Download size={15} /> Exportar CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/chemical-safety/new')}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold cursor-pointer transition-colors"
+              >
+                <Plus size={15} /> Nueva Sustancia
+              </button>
+            </div>
+          }
         />
 
-        {/* Tarjetas Resumen */}
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 mt-6">
-          <div
+        {/* KPIs Industrial Técnico */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <button
+            type="button"
             onClick={() => setFilterCategory('all')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+            className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
               filterCategory === 'all'
-                ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-blue-400'
+                ? 'border-[#F59E0B] ring-1 ring-[#F59E0B]/30'
+                : 'border-[var(--color-border)] hover:border-[#F59E0B]/50'
             }`}
           >
-            <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Total Sustancias</span>
-              <FlaskConical size={18} />
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Total Sustancias</span>
+              <FlaskConical size={15} className="text-[#F59E0B]" />
             </div>
-            <div className="text-2xl font-black text-blue-600 dark:text-blue-400">{companyChemicals.length}</div>
-          </div>
+            <div className="font-mono text-2xl font-bold text-[var(--color-text)]">{companyChemicals.length}</div>
+          </button>
 
-          <div
+          <button
+            type="button"
             onClick={() => setFilterCategory('critical')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+            className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
               filterCategory === 'critical'
-                ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-rose-400'
+                ? 'border-[#DC2626] ring-1 ring-[#DC2626]/30'
+                : 'border-[var(--color-border)] hover:border-[#DC2626]/50'
             }`}
           >
-            <div className="flex items-center justify-between text-rose-600 dark:text-rose-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Peligro Crítico</span>
-              <ShieldAlert size={18} />
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Peligro Crítico</span>
+              <ShieldAlert size={15} className="text-[#DC2626]" />
             </div>
-            <div className="text-2xl font-black text-rose-600 dark:text-rose-400">
+            <div className="font-mono text-2xl font-bold text-[#DC2626]">
               {companyChemicals.filter((c) => getHazardLevel(c).level === 'critical').length}
             </div>
-          </div>
+          </button>
 
-          <div
+          <button
+            type="button"
             onClick={() => setFilterCategory('salud')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+            className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
               filterCategory === 'salud'
-                ? 'bg-purple-50 dark:bg-purple-950/40 border-purple-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-purple-400'
+                ? 'border-[#D97706] ring-1 ring-[#D97706]/30'
+                : 'border-[var(--color-border)] hover:border-[#D97706]/50'
             }`}
           >
-            <div className="flex items-center justify-between text-purple-600 dark:text-purple-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Riesgo Salud / Skin</span>
-              <Activity size={18} />
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Riesgo Salud / Skin</span>
+              <Activity size={15} className="text-[#D97706]" />
             </div>
-            <div className="text-2xl font-black text-purple-600 dark:text-purple-400">
+            <div className="font-mono text-2xl font-bold text-[var(--color-text)]">
               {companyChemicals.filter((c) => c.viaDermica || c.pictograms?.includes('carcinogenic') || c.pictograms?.includes('toxic')).length}
             </div>
-          </div>
+          </button>
 
-          <div
+          <button
+            type="button"
             onClick={() => setFilterCategory('fisico')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+            className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
               filterCategory === 'fisico'
-                ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-amber-400'
+                ? 'border-[#F59E0B] ring-1 ring-[#F59E0B]/30'
+                : 'border-[var(--color-border)] hover:border-[#F59E0B]/50'
             }`}
           >
-            <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Inflamables / Físico</span>
-              <AlertTriangle size={18} />
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Inflamables / Físico</span>
+              <AlertTriangle size={15} className="text-[#F59E0B]" />
             </div>
-            <div className="text-2xl font-black text-amber-600 dark:text-amber-400">
+            <div className="font-mono text-2xl font-bold text-[var(--color-text)]">
               {companyChemicals.filter((c) => c.pictograms?.includes('flammable') || c.pictograms?.includes('explosive')).length}
             </div>
-          </div>
+          </button>
         </div>
 
-        {/* Toolbar de Filtros y Botones */}
-        <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-4 mt-6 mb-4">
-          <div className="flex items-center gap-2 overflow-x-auto pb-2 sm:pb-0">
+        {/* Filtros y Buscador */}
+        <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0">
             {[
-              { id: 'all', label: 'Todos los productos', bg: '#2563eb' },
-              { id: 'fisico', label: '🔥 Inflamables', bg: '#dc2626' },
-              { id: 'salud', label: '🏥 Salud / Skin', bg: '#9333ea' },
-              { id: 'ambiental', label: '🐟 Ambiental', bg: '#16a34a' },
-              { id: 'critical', label: '☠️ Crítico SGA', bg: '#e11d48' }
+              { id: 'all', label: 'Todos los productos' },
+              { id: 'fisico', label: 'Inflamables / Físico' },
+              { id: 'salud', label: 'Salud / Skin' },
+              { id: 'ambiental', label: 'Ambiental' },
+              { id: 'critical', label: 'Crítico SGA' }
             ].map((tab) => {
               const isSelected = filterCategory === tab.id;
+              const isCriticalTab = tab.id === 'critical';
               return (
                 <button
                   key={tab.id}
                   type="button"
                   onClick={() => setFilterCategory(tab.id)}
-                  style={{
-                    backgroundColor: isSelected ? tab.bg : 'var(--color-surface)',
-                    color: isSelected ? '#ffffff' : 'var(--color-text)',
-                    borderColor: isSelected ? tab.bg : 'var(--color-border)'
-                  }}
-                  className="px-3.5 py-2 rounded-xl font-bold text-xs transition-all border cursor-pointer whitespace-nowrap shadow-xs"
+                  className={`px-3.5 py-2 rounded-md font-bold text-xs transition-colors border cursor-pointer whitespace-nowrap ${
+                    isSelected
+                      ? isCriticalTab
+                        ? 'bg-[#DC2626] text-white border-[#DC2626]'
+                        : 'bg-[#F59E0B] text-[#0B0D10] border-[#F59E0B]'
+                      : 'bg-[var(--color-surface)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:text-[var(--color-text)]'
+                  }`}
                 >
                   {tab.label}
                 </button>
@@ -522,51 +578,19 @@ export default function ChemicalSafety(): React.ReactElement | null {
             })}
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleExportCSV}
-              style={{ backgroundColor: '#4f46e5', color: '#ffffff', border: 'none' }}
-              className="px-4 py-2.5 rounded-xl font-extrabold text-xs flex items-center gap-2 shadow-md hover:bg-indigo-700 transition-colors cursor-pointer"
-            >
-              <Download size={16} /> Exportar CSV Oficial
-            </button>
-
-            <button
-              type="button"
-              onClick={() => navigate('/chemical-safety/new')}
-              style={{ backgroundColor: '#059669', color: '#ffffff', border: 'none' }}
-              className="px-5 py-2.5 rounded-xl font-extrabold text-xs flex items-center gap-2 shadow-md hover:bg-emerald-700 transition-colors cursor-pointer"
-            >
-              <Plus size={16} /> Nueva Sustancia
-            </button>
+          <div className="relative md:w-80">
+            <Search
+              size={15}
+              className="text-[var(--color-text-muted)] pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+            />
+            <input
+              type="text"
+              placeholder="Buscar producto, CAS, empresa, sector..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-9 pr-3 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] text-xs focus:outline-none focus:border-[#F59E0B] transition-colors"
+            />
           </div>
-        </div>
-
-        {/* Buscador */}
-        <div className="relative mb-6 h-[50px]">
-          <Search
-            size={18}
-            className="text-slate-400 pointer-events-none z-10 absolute left-4 top-0 bottom-0 my-auto"
-          />
-          <input
-            type="text"
-            placeholder="Buscar por producto, CAS, CUIT, empresa, puesto o sector..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            style={{
-              width: '100%',
-              height: '50px',
-              paddingLeft: '3.2rem',
-              paddingRight: '1rem',
-              backgroundColor: 'var(--color-surface)',
-              color: 'var(--color-text)',
-              borderColor: 'var(--color-border)',
-              boxSizing: 'border-box',
-              outline: 'none'
-            }}
-            className="rounded-2xl border-2 text-sm shadow-sm focus:border-emerald-500 transition-colors font-medium"
-          />
         </div>
 
         {/* Tabla de Sustancias */}

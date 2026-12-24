@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { 
-  ShieldCheck, ShieldAlert, AlertTriangle, CheckCircle2, XCircle, 
-  Search, Building2, User, FileText, Calendar, X, Printer, Check, Ban
+import {
+  ShieldCheck, AlertTriangle, CheckCircle2, XCircle,
+  Search, Building2, User, X, Printer, Ban
 } from 'lucide-react';
 import { ContractorCompany, WorkerItem } from '../pages/ContractorMatrix';
+import { evaluateMatrixDocStatus } from '../utils/contractorMatrixHelpers';
 
 interface ContractorAccessControlModalProps {
   isOpen: boolean;
@@ -23,22 +24,24 @@ export const ContractorAccessControlModal: React.FC<ContractorAccessControlModal
 
   if (!isOpen) return null;
 
-  const filteredWorkers = workers.filter(w => 
+  const filteredWorkers = workers.filter(w =>
     w.workerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
     w.dni.includes(searchTerm) ||
     w.contractorName.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const getDocState = (dateStr?: string) => {
-    if (!dateStr) return { status: 'missing', label: 'Sin Cargar', bg: 'bg-slate-800 text-slate-400 border-slate-700' };
-    const now = new Date();
-    now.setHours(0, 0, 0, 0);
-    const exp = new Date(dateStr + 'T23:59:59Z');
-    const diffDays = Math.ceil((exp.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-
-    if (diffDays < 0) return { status: 'expired', label: 'VENCIDO', bg: 'bg-rose-950/60 text-rose-300 border-rose-600/50' };
-    if (diffDays <= 15) return { status: 'expiring', label: `Vence en ${diffDays} días`, bg: 'bg-amber-950/60 text-amber-300 border-amber-600/50' };
-    return { status: 'valid', label: 'Vigente', bg: 'bg-emerald-950/60 text-emerald-300 border-emerald-600/50' };
+    const res = evaluateMatrixDocStatus(dateStr);
+    if (res.status === 'missing') {
+      return { status: 'missing', label: 'Sin Cargar', cls: 'bg-[var(--color-background)] text-[var(--color-text-muted)] border-[var(--color-border)]' };
+    }
+    if (res.status === 'expired') {
+      return { status: 'expired', label: 'VENCIDO', cls: 'bg-[#DC2626]/10 text-[#DC2626] border-[#DC2626]/30' };
+    }
+    if (res.status === 'expiring') {
+      return { status: 'expiring', label: res.label, cls: 'bg-[#D97706]/10 text-[#D97706] border-[#D97706]/30' };
+    }
+    return { status: 'valid', label: 'Vigente', cls: 'bg-[#16A34A]/10 text-[#16A34A] border-[#16A34A]/30' };
   };
 
   const evaluateAccess = (worker: WorkerItem) => {
@@ -46,14 +49,14 @@ export const ContractorAccessControlModal: React.FC<ContractorAccessControlModal
 
     const companyDocs = [
       { name: 'Cláusula de No Repetición (ART)', status: getDocState(company?.artDocDate) },
-      { name: 'Seguro de Vida Obligatorio', status: getDocState(company?.seguroVidaDate) },
-      { name: 'Programa de Seguridad Aprobado', status: getDocState(company?.programaSeguridadDate) },
+      { name: 'Seguro de Vida Obligatorio (Dec. 1567/79)', status: getDocState(company?.seguroVidaDate) },
+      { name: 'Programa de Seguridad (Res. SRT 51/97)', status: getDocState(company?.programaSeguridadDate) },
       { name: 'Formulario AFIP F.931', status: getDocState(company?.f931Date) }
     ];
 
     const workerDocs = [
-      { name: 'Apto Médico Laboral (Res. 37/10)', status: getDocState(worker.aptoMedicoDate) },
-      { name: 'Constancia de Entrega EPP (Res. 299/11)', status: getDocState(worker.entregaEppDate) },
+      { name: 'Apto Médico Laboral (Res. SRT 37/10)', status: getDocState(worker.aptoMedicoDate) },
+      { name: 'Constancia Entrega EPP (Res. SRT 299/11)', status: getDocState(worker.entregaEppDate) },
       { name: 'Inducción de Seguridad y Medio Ambiente', status: getDocState(worker.induccionDate) },
       { name: 'Alta AFIP del Trabajador', status: getDocState(worker.altaAfipDate) }
     ];
@@ -79,22 +82,22 @@ export const ContractorAccessControlModal: React.FC<ContractorAccessControlModal
   const currentEval = selectedWorker ? evaluateAccess(selectedWorker) : null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm overflow-y-auto">
-      <div className="bg-slate-900 border border-slate-800 w-full max-w-3xl rounded-3xl shadow-2xl overflow-hidden flex flex-col my-8 max-h-[90vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm overflow-y-auto no-print">
+      <div className="bg-[var(--color-surface)] border border-[var(--color-border)] w-full max-w-3xl rounded-lg shadow-2xl overflow-hidden flex flex-col my-8 max-h-[90vh]">
         {/* Header Modal */}
-        <div className="px-6 py-5 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+        <div className="px-5 py-4 bg-[#0B0D10] border-b border-[#232830] flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl text-emerald-400">
-              <ShieldCheck size={24} />
+            <div className="p-2.5 bg-[#F59E0B]/15 border border-[#F59E0B]/35 rounded-md text-[#F59E0B]">
+              <ShieldCheck size={20} />
             </div>
             <div>
-              <h3 className="text-lg font-black text-white m-0 flex items-center gap-2">
+              <h3 className="text-base font-bold text-white m-0 flex items-center gap-2 flex-wrap">
                 Control de Acceso en Garita & Planta
-                <span className="text-[10px] uppercase font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-md">
+                <span className="text-[10px] font-mono uppercase font-bold bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30 px-2 py-0.5 rounded">
                   Verificación 1-Clic
                 </span>
               </h3>
-              <p className="text-xs text-slate-400 m-0">
+              <p className="text-xs text-slate-400 m-0 mt-0.5">
                 Auditoría en tiempo real de habilitación legal para ingreso de contratistas y operarios.
               </p>
             </div>
@@ -103,68 +106,70 @@ export const ContractorAccessControlModal: React.FC<ContractorAccessControlModal
           <button
             type="button"
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-colors cursor-pointer border-none bg-transparent"
+            aria-label="Cerrar modal"
+            className="p-1.5 text-slate-400 hover:text-white hover:bg-[#1E242E] rounded-md transition-colors cursor-pointer border-none bg-transparent"
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
         {/* Modal Body */}
-        <div className="p-6 space-y-6 overflow-y-auto flex-1">
+        <div className="p-5 space-y-5 overflow-y-auto flex-1">
           {/* Búsqueda por DNI o Nombre */}
           <div className="relative">
-            <Search size={18} className="absolute left-4 top-3 text-slate-400 pointer-events-none" />
+            <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] pointer-events-none" />
             <input
               type="text"
               placeholder="Buscar trabajador por DNI, Nombre o Empresa Contratista..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-11 pr-4 py-2.5 bg-slate-950 border border-slate-800 rounded-2xl text-white text-sm focus:border-emerald-500 focus:outline-none font-medium shadow-inner"
+              className="w-full pl-10 pr-4 py-2.5 bg-[var(--color-background)] border border-[var(--color-border)] rounded-md text-[var(--color-text)] text-xs focus:border-[#F59E0B] focus:outline-none font-medium"
             />
           </div>
 
-          {/* Selector de Trabajador si hay búsqueda */}
+          {/* Selector de Trabajador */}
           {!selectedWorker && (
             <div className="space-y-2">
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+              <span className="text-[11px] font-bold text-[var(--color-text-muted)] uppercase tracking-wider block font-mono">
                 Seleccionar Operario para Control ({filteredWorkers.length} encontrados)
               </span>
-              <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
+              <div className="max-h-64 overflow-y-auto space-y-2 pr-1">
                 {filteredWorkers.map(w => {
                   const ev = evaluateAccess(w);
                   return (
                     <div
                       key={w.id}
                       onClick={() => setSelectedWorker(w)}
-                      className="p-3.5 bg-slate-950 hover:bg-slate-800/80 border border-slate-800 rounded-2xl cursor-pointer transition-all flex items-center justify-between gap-3 shadow-md"
+                      className="p-3 bg-[var(--color-background)] hover:border-[#F59E0B] border border-[var(--color-border)] rounded-md cursor-pointer transition-colors flex items-center justify-between gap-3"
                     >
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center font-black text-slate-300 text-sm shrink-0">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-md bg-[var(--color-surface)] border border-[var(--color-border)] flex items-center justify-center font-mono font-bold text-[var(--color-text)] text-xs shrink-0">
                           {w.workerName.substring(0, 2).toUpperCase()}
                         </div>
-                        <div>
-                          <div className="font-extrabold text-sm text-white">{w.workerName}</div>
-                          <div className="text-xs text-slate-400 flex items-center gap-2">
-                            <span>DNI: {w.dni}</span> • <span className="text-emerald-400 font-bold">{w.contractorName}</span>
+                        <div className="min-w-0">
+                          <div className="font-bold text-sm text-[var(--color-text)] truncate">{w.workerName}</div>
+                          <div className="text-xs text-[var(--color-text-muted)] flex items-center gap-2 flex-wrap">
+                            <span className="font-mono">DNI: {w.dni}</span>
+                            <span>·</span>
+                            <span className="font-semibold text-[var(--color-text)]">{w.contractorName}</span>
                           </div>
                         </div>
                       </div>
 
-                      {/* Badge de Acceso Rápido */}
-                      <div>
+                      <div className="shrink-0">
                         {ev.overallAccess === 'authorized' && (
-                          <span className="px-3 py-1 rounded-full font-black text-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
-                            <CheckCircle2 size={14} /> AUTORIZADO
+                          <span className="px-2.5 py-1 rounded font-bold text-[10px] uppercase tracking-wider bg-[#16A34A]/10 text-[#16A34A] border border-[#16A34A]/30 inline-flex items-center gap-1">
+                            <CheckCircle2 size={12} /> Autorizado
                           </span>
                         )}
                         {ev.overallAccess === 'warning' && (
-                          <span className="px-3 py-1 rounded-full font-black text-xs bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1">
-                            <AlertTriangle size={14} /> POR VENCER
+                          <span className="px-2.5 py-1 rounded font-bold text-[10px] uppercase tracking-wider bg-[#D97706]/10 text-[#D97706] border border-[#D97706]/30 inline-flex items-center gap-1">
+                            <AlertTriangle size={12} /> Por Vencer
                           </span>
                         )}
                         {ev.overallAccess === 'denied' && (
-                          <span className="px-3 py-1 rounded-full font-black text-xs bg-rose-500/20 text-rose-300 border border-rose-500/30 flex items-center gap-1">
-                            <XCircle size={14} /> DENEGADO
+                          <span className="px-2.5 py-1 rounded font-bold text-[10px] uppercase tracking-wider bg-[#DC2626]/10 text-[#DC2626] border border-[#DC2626]/30 inline-flex items-center gap-1">
+                            <XCircle size={12} /> Denegado
                           </span>
                         )}
                       </div>
@@ -177,70 +182,78 @@ export const ContractorAccessControlModal: React.FC<ContractorAccessControlModal
 
           {/* Resultado del Dictamen de Ingreso */}
           {selectedWorker && currentEval && (
-            <div className="space-y-6">
+            <div className="space-y-4">
               <button
                 type="button"
                 onClick={() => setSelectedWorker(null)}
-                className="text-xs text-slate-400 hover:text-white font-bold flex items-center gap-1 underline cursor-pointer border-none bg-transparent"
+                className="text-xs text-[var(--color-text-muted)] hover:text-[#F59E0B] font-semibold flex items-center gap-1 cursor-pointer border-none bg-transparent p-0"
               >
                 ← Seleccionar otro trabajador
               </button>
 
-              {/* Cartel Gigante de Dictamen de Acceso */}
-              <div className={`p-6 rounded-3xl border-2 flex items-center justify-between shadow-2xl ${
-                currentEval.overallAccess === 'authorized'
-                  ? 'bg-emerald-950/60 border-emerald-500/80 text-emerald-100'
-                  : currentEval.overallAccess === 'warning'
-                  ? 'bg-amber-950/60 border-amber-500/80 text-amber-100'
-                  : 'bg-rose-950/80 border-rose-500/90 text-rose-100'
-              }`}>
-                <div className="flex items-center gap-4">
-                  {currentEval.overallAccess === 'authorized' && <ShieldCheck size={48} className="text-emerald-400 shrink-0" />}
-                  {currentEval.overallAccess === 'warning' && <AlertTriangle size={48} className="text-amber-400 shrink-0" />}
-                  {currentEval.overallAccess === 'denied' && <Ban size={48} className="text-rose-400 shrink-0" />}
+              {/* Cartel de Dictamen de Acceso */}
+              <div
+                className={`p-5 rounded-lg border-2 flex items-center gap-4 ${
+                  currentEval.overallAccess === 'authorized'
+                    ? 'bg-[#16A34A]/10 border-[#16A34A] text-[var(--color-text)]'
+                    : currentEval.overallAccess === 'warning'
+                    ? 'bg-[#D97706]/10 border-[#D97706] text-[var(--color-text)]'
+                    : 'bg-[#DC2626]/10 border-[#DC2626] text-[var(--color-text)]'
+                }`}
+              >
+                {currentEval.overallAccess === 'authorized' && <ShieldCheck size={40} className="text-[#16A34A] shrink-0" />}
+                {currentEval.overallAccess === 'warning' && <AlertTriangle size={40} className="text-[#D97706] shrink-0" />}
+                {currentEval.overallAccess === 'denied' && <Ban size={40} className="text-[#DC2626] shrink-0" />}
 
-                  <div>
-                    <div className="text-xs uppercase font-black tracking-widest opacity-80 mb-1">Dictamen de Garita de Acceso</div>
-                    <h2 className="text-xl font-black m-0 tracking-tight">
-                      {currentEval.overallAccess === 'authorized' && '🟢 INGRESO PERMITIDO Y AUTORIZADO'}
-                      {currentEval.overallAccess === 'warning' && '⚠️ INGRESO AUTORIZADO (DOCS POR VENCER)'}
-                      {currentEval.overallAccess === 'denied' && '🔴 INGRESO DENEGADO / TRABAJADOR BLOQUEADO'}
-                    </h2>
-                    <p className="text-xs m-0 mt-1 opacity-90">
-                      Operario: <strong>{selectedWorker.workerName}</strong> (DNI: {selectedWorker.dni}) • Empresa: <strong>{selectedWorker.contractorName}</strong>
-                    </p>
+                <div>
+                  <div className="text-[10px] font-mono uppercase font-bold tracking-widest text-[var(--color-text-muted)] mb-0.5">
+                    Dictamen de Garita de Acceso
                   </div>
+                  <h2
+                    className={`text-lg font-bold m-0 tracking-tight ${
+                      currentEval.overallAccess === 'authorized'
+                        ? 'text-[#16A34A]'
+                        : currentEval.overallAccess === 'warning'
+                        ? 'text-[#D97706]'
+                        : 'text-[#DC2626]'
+                    }`}
+                  >
+                    {currentEval.overallAccess === 'authorized' && 'INGRESO PERMITIDO Y AUTORIZADO'}
+                    {currentEval.overallAccess === 'warning' && 'INGRESO AUTORIZADO (DOCS POR VENCER)'}
+                    {currentEval.overallAccess === 'denied' && 'INGRESO DENEGADO / TRABAJADOR BLOQUEADO'}
+                  </h2>
+                  <p className="text-xs m-0 mt-1 text-[var(--color-text-muted)]">
+                    Operario: <strong className="text-[var(--color-text)]">{selectedWorker.workerName}</strong> (<span className="font-mono">DNI: {selectedWorker.dni}</span>) · Empresa: <strong className="text-[var(--color-text)]">{selectedWorker.contractorName}</strong>
+                  </p>
                 </div>
               </div>
 
               {/* Detalle de Documentación Empresa & Trabajador */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                {/* Docs Empresa */}
-                <div className="p-4 bg-slate-950 border border-slate-800 rounded-2xl space-y-2">
-                  <span className="font-extrabold text-white flex items-center gap-1.5 text-xs mb-2">
-                    <Building2 size={16} className="text-blue-400" />
+                <div className="p-4 bg-[var(--color-background)] border border-[var(--color-border)] rounded-lg space-y-2">
+                  <span className="font-bold text-[var(--color-text)] flex items-center gap-1.5 text-xs mb-2">
+                    <Building2 size={15} className="text-[#F59E0B]" />
                     Documentación de la Empresa Contratista
                   </span>
                   {currentEval.companyDocs.map((doc, idx) => (
-                    <div key={idx} className="flex items-center justify-between p-2 rounded-xl bg-slate-900 border border-slate-800">
-                      <span className="text-slate-300 font-medium">{doc.name}</span>
-                      <span className={`px-2 py-0.5 rounded-md font-extrabold text-[10px] border ${doc.status.bg}`}>
+                    <div key={idx} className="flex items-center justify-between gap-2 p-2 rounded-md bg-[var(--color-surface)] border border-[var(--color-border)]">
+                      <span className="text-[var(--color-text)] font-medium">{doc.name}</span>
+                      <span className={`px-2 py-0.5 rounded font-mono font-bold text-[10px] border shrink-0 ${doc.status.cls}`}>
                         {doc.status.label}
                       </span>
                     </div>
                   ))}
                 </div>
 
-                {/* Docs Trabajador */}
-                <div className="p-4 bg-slate-950 border border-slate-800 rounded-2xl space-y-2">
-                  <span className="font-extrabold text-white flex items-center gap-1.5 text-xs mb-2">
-                    <User size={16} className="text-purple-400" />
+                <div className="p-4 bg-[var(--color-background)] border border-[var(--color-border)] rounded-lg space-y-2">
+                  <span className="font-bold text-[var(--color-text)] flex items-center gap-1.5 text-xs mb-2">
+                    <User size={15} className="text-[#F59E0B]" />
                     Documentación Personal del Operario
                   </span>
                   {currentEval.workerDocs.map((doc, idx) => (
-                    <div key={idx} className="flex items-center justify-between p-2 rounded-xl bg-slate-900 border border-slate-800">
-                      <span className="text-slate-300 font-medium">{doc.name}</span>
-                      <span className={`px-2 py-0.5 rounded-md font-extrabold text-[10px] border ${doc.status.bg}`}>
+                    <div key={idx} className="flex items-center justify-between gap-2 p-2 rounded-md bg-[var(--color-surface)] border border-[var(--color-border)]">
+                      <span className="text-[var(--color-text)] font-medium">{doc.name}</span>
+                      <span className={`px-2 py-0.5 rounded font-mono font-bold text-[10px] border shrink-0 ${doc.status.cls}`}>
                         {doc.status.label}
                       </span>
                     </div>
@@ -252,11 +265,11 @@ export const ContractorAccessControlModal: React.FC<ContractorAccessControlModal
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 bg-slate-950 border-t border-slate-800 flex items-center justify-between">
+        <div className="px-5 py-3.5 bg-[#0B0D10] border-t border-[#232830] flex items-center justify-between">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl transition-colors cursor-pointer border-none"
+            className="px-4 py-2 bg-[#161B22] hover:bg-[#1E242E] text-slate-200 font-semibold text-xs rounded-md border border-[#2A313D] transition-colors cursor-pointer"
           >
             Cerrar
           </button>
@@ -265,9 +278,9 @@ export const ContractorAccessControlModal: React.FC<ContractorAccessControlModal
             <button
               type="button"
               onClick={() => window.print()}
-              className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs rounded-xl shadow-lg transition-all flex items-center gap-2 cursor-pointer border-none"
+              className="px-4 py-2 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] font-bold text-xs rounded-md transition-colors flex items-center gap-1.5 cursor-pointer border-none"
             >
-              <Printer size={16} /> Imprimir Pase Digital de Garita
+              <Printer size={15} /> Imprimir Planilla de Garita
             </button>
           )}
         </div>

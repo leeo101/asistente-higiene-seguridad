@@ -26,7 +26,7 @@ import {
   X
 } from 'lucide-react';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
 import { toast } from 'react-hot-toast';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import ShareModal from '../components/ShareModal';
@@ -713,35 +713,43 @@ export default function FleetForm(): React.ReactElement | null {
   // ─── VISTA 1: LISTADO E HISTORIAL DE INSPECCIONES ───────────────────────────
   if (!isFormVisible && !isEdit) {
     return (
-      <div
-        className="min-h-screen bg-slate-50 dark:bg-slate-950 pb-28 text-slate-900 dark:text-slate-100"
-        style={{ paddingTop: '6.5rem' }}
-      >
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <PremiumHeader
-            title="Control de Flota y Transporte de Cargas (Líquidas y Sólidas)"
+      <div className="min-h-screen bg-[var(--color-background)] text-[var(--color-text)] pb-24">
+        <div className="container max-w-7xl mx-auto px-4 sm:px-6 space-y-5">
+          <ModuleHeader
+            breadcrumbs={[
+              { label: 'Inicio', to: '/' },
+              { label: 'Control de Flota y Transporte' }
+            ]}
+            title="Control de Flota y Transporte de Cargas"
             subtitle="Checklists pre-operacionales codificados (SGC) para vehículos livianos, cisternas (petróleo, gasolina, agua) y material tubular / hidrogrúa."
-            icon={<CarFront size={32} color="#ffffff" />}
-            logoSrc="/logos/flota-cargas.png"
-            color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)"
+            action={
+              <button
+                type="button"
+                onClick={() => setIsFormVisible(true)}
+                style={{ boxShadow: 'none', marginBottom: 0 }}
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none rounded-md font-bold text-xs cursor-pointer transition-colors whitespace-nowrap"
+              >
+                <Plus size={16} strokeWidth={2.5} /> Nueva Inspección
+              </button>
+            }
           />
 
-          <main className="pb-8 space-y-5">
-            {/* Banner de salto al Tablero de Vencimientos */}
-            <div className="p-4 rounded-2xl bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <main className="space-y-4">
+            {/* Acceso directo al Tablero de Vencimientos */}
+            <div className="p-3.5 sm:p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] border-l-4 border-l-[#F59E0B] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <div className="text-sm font-black text-slate-900 dark:text-white">
-                  🏗️ ¿Buscás el seguimiento de vencimientos de Tanques, Hidrogrúas, Eslingas, Carnets de Chofer y
-                  Calibraciones?
+                <div className="text-xs font-extrabold uppercase tracking-wide text-[var(--color-text)]">
+                  Seguimiento de vencimientos de Tanques, Hidrogrúas, Eslingas y Carnets
                 </div>
-                <div className="text-xs font-medium text-slate-600 dark:text-slate-300 mt-0.5">
+                <div className="text-xs text-[var(--color-text-muted)] mt-0.5">
                   Abrí el Tablero de Control Técnico con semáforo automático de alertas e importador de Excel.
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => navigate('/operations-control')}
-                className="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-xs border-none cursor-pointer shrink-0 shadow-xs"
+                style={{ boxShadow: 'none', marginBottom: 0 }}
+                className="px-3.5 py-2 rounded-md bg-[var(--color-background)] hover:border-[#F59E0B] text-[var(--color-text)] font-bold text-xs border border-[var(--color-border)] cursor-pointer shrink-0 transition-colors"
               >
                 Ir al Tablero de Vencimientos →
               </button>
@@ -751,79 +759,79 @@ export default function FleetForm(): React.ReactElement | null {
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               <div
                 onClick={() => setFilterStatus('all')}
-                className={`p-4 rounded-2xl border cursor-pointer transition-all ${
+                className={`p-4 rounded-lg border cursor-pointer transition-colors bg-[var(--color-surface)] ${
                   filterStatus === 'all'
-                    ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-500 shadow-sm'
-                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-blue-400'
+                    ? 'border-[#F59E0B]'
+                    : 'border-[var(--color-border)] hover:border-[#F59E0B]/60'
                 }`}
               >
-                <div className="text-[11px] font-bold uppercase text-slate-500">Total Inspecciones</div>
-                <div className="text-2xl font-black text-slate-900 dark:text-white mt-1">{fleetSummary.total}</div>
+                <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+                  Total Inspecciones
+                </div>
+                <div className="font-mono text-2xl font-black text-[var(--color-text)] mt-1">{fleetSummary.total}</div>
               </div>
               <div
                 onClick={() => setFilterStatus('apto')}
-                className={`p-4 rounded-2xl border cursor-pointer transition-all ${
+                className={`p-4 rounded-lg border cursor-pointer transition-colors bg-[var(--color-surface)] ${
                   filterStatus === 'apto'
-                    ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 shadow-sm'
-                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-emerald-400'
+                    ? 'border-[#16A34A]'
+                    : 'border-[var(--color-border)] hover:border-[#16A34A]/60'
                 }`}
               >
-                <div className="text-[11px] font-bold uppercase text-emerald-700 dark:text-emerald-400">Unidades Aptas</div>
-                <div className="text-2xl font-black text-emerald-700 dark:text-emerald-300 mt-1">{fleetSummary.aptas}</div>
+                <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#16A34A]">
+                  Unidades Aptas
+                </div>
+                <div className="font-mono text-2xl font-black text-[#16A34A] mt-1">{fleetSummary.aptas}</div>
               </div>
               <div
                 onClick={() => setFilterStatus('no_apto')}
-                className={`p-4 rounded-2xl border cursor-pointer transition-all ${
+                className={`p-4 rounded-lg border cursor-pointer transition-colors bg-[var(--color-surface)] ${
                   filterStatus === 'no_apto'
-                    ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-500 shadow-sm'
-                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-rose-400'
+                    ? 'border-[#DC2626]'
+                    : 'border-[var(--color-border)] hover:border-[#DC2626]/60'
                 }`}
               >
-                <div className="text-[11px] font-bold uppercase text-rose-700 dark:text-rose-400">No Aptas / Bloqueadas</div>
-                <div className="text-2xl font-black text-rose-700 dark:text-rose-300 mt-1">{fleetSummary.noAptas}</div>
+                <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#DC2626]">
+                  No Aptas / Bloqueadas
+                </div>
+                <div className="font-mono text-2xl font-black text-[#DC2626] mt-1">{fleetSummary.noAptas}</div>
               </div>
-              <div className="p-4 rounded-2xl border bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-xs">
-                <div className="text-[11px] font-bold uppercase text-slate-500">Cumplimiento Flota</div>
-                <div className="text-2xl font-black text-slate-900 dark:text-white mt-1">{fleetSummary.compliancePct}%</div>
+              <div className="p-4 rounded-lg border bg-[var(--color-surface)] border-[var(--color-border)]">
+                <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+                  Cumplimiento Flota
+                </div>
+                <div className="font-mono text-2xl font-black text-[var(--color-text)] mt-1">{fleetSummary.compliancePct}%</div>
               </div>
             </div>
 
-            {/* Barra de búsqueda, filtros y botones */}
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            {/* Barra de búsqueda, filtros y exportación */}
+            <div className="p-3.5 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] space-y-3">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
                 <div className="relative flex-1">
                   <Search
-                    size={18}
-                    style={{ position: 'absolute', left: '14px', top: '50%', transform: 'translateY(-50%)' }}
-                    className="text-slate-400 pointer-events-none"
+                    size={16}
+                    style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }}
+                    className="text-[var(--color-text-muted)] pointer-events-none"
                   />
                   <input
                     type="text"
                     placeholder="Buscar por patente, conductor, modelo o código SGC (ej. HHPG-01-01)..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    style={{ paddingLeft: '2.6rem' }}
-                    className="w-full pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm font-medium focus:border-blue-500 focus:outline-none"
+                    style={{ paddingLeft: '2.35rem', marginBottom: 0 }}
+                    className="w-full pr-3 h-10 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-xs font-medium focus:border-[#F59E0B] focus:outline-none transition-colors"
                   />
                 </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleExportCsv}
-                    className="px-4 py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-xs border-none cursor-pointer flex items-center justify-center gap-1.5 shrink-0"
-                  >
-                    <Download size={16} /> Exportar CSV
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsFormVisible(true)}
-                    className="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm border-none cursor-pointer shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 shrink-0"
-                  >
-                    <Plus size={18} strokeWidth={2.5} /> Nueva Inspección Vehicular
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={handleExportCsv}
+                  style={{ boxShadow: 'none', marginBottom: 0 }}
+                  className="px-3.5 h-10 rounded-md bg-[var(--color-background)] hover:border-[#F59E0B] text-[var(--color-text)] font-bold text-xs border border-[var(--color-border)] cursor-pointer inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors"
+                >
+                  <Download size={14} /> Exportar CSV
+                </button>
               </div>
-              <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 {([
                   { id: 'all', label: `Todas (${fleetSummary.total})` },
                   { id: 'apto', label: `Aptas (${fleetSummary.aptas})` },
@@ -833,10 +841,11 @@ export default function FleetForm(): React.ReactElement | null {
                     key={tab.id}
                     type="button"
                     onClick={() => setFilterStatus(tab.id)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer border transition-all ${
+                    style={{ boxShadow: 'none', marginBottom: 0 }}
+                    className={`px-3 py-1.5 rounded-md text-xs font-bold cursor-pointer border transition-colors ${
                       filterStatus === tab.id
-                        ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white'
-                        : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                        ? 'bg-[#F59E0B] text-[#0B0D10] border-[#D97706]'
+                        : 'bg-[var(--color-background)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:text-[var(--color-text)]'
                     }`}
                   >
                     {tab.label}
@@ -846,15 +855,15 @@ export default function FleetForm(): React.ReactElement | null {
             </div>
 
             {/* Grilla de registros */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
               {filteredInspections.length === 0 ? (
-                <div className="col-span-full text-center py-14 px-6 bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700">
-                  <CarFront size={44} className="text-slate-400 mx-auto mb-3" />
-                  <h3 className="m-0 text-base font-black text-slate-800 dark:text-slate-100">
+                <div className="col-span-full text-center py-12 px-6 bg-[var(--color-surface)] rounded-lg border border-dashed border-[var(--color-border)]">
+                  <CarFront size={40} className="text-[var(--color-text-muted)] opacity-50 mx-auto mb-3" />
+                  <h3 className="m-0 text-sm font-bold text-[var(--color-text)]">
                     No hay inspecciones vehiculares registradas
                   </h3>
-                  <p className="m-0 mt-1 text-xs text-slate-500 dark:text-slate-400">
-                    Hacé clic en “Nueva Inspección Vehicular” para emitir el primer checklist codificado.
+                  <p className="m-0 mt-1 text-xs text-[var(--color-text-muted)]">
+                    Hacé clic en “Nueva Inspección” para emitir el primer checklist codificado.
                   </p>
                 </div>
               ) : (
@@ -880,54 +889,55 @@ export default function FleetForm(): React.ReactElement | null {
                         setIsEdit(true);
                         setIsFormVisible(true);
                       }}
-                      className="cursor-pointer p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-500 transition-all shadow-xs flex flex-col justify-between gap-4"
+                      style={{ borderLeft: `3px solid ${isApto ? '#16A34A' : '#DC2626'}` }}
+                      className="cursor-pointer p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[#F59E0B] transition-colors flex flex-col justify-between gap-3"
                     >
-                      <div className="space-y-3">
+                      <div className="space-y-2.5">
                         <div className="flex justify-between items-start gap-2">
-                          <div>
+                          <div className="min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap mb-1">
-                              <span className="px-2 py-0.5 rounded text-[10px] font-mono font-black bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700">
+                              <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-[var(--color-background)] text-[var(--color-text-muted)] border border-[var(--color-border)]">
                                 {item.sgcCode || 'HHPG-01-01'} · Rev.{item.sgcRevision ?? '00'}
                               </span>
-                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 dark:bg-amber-500/20 text-amber-900 dark:text-amber-300">
+                              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-400">
                                 {presetBadge}
                               </span>
                             </div>
-                            <h3 className="m-0 text-lg font-black uppercase text-slate-900 dark:text-white">
+                            <h3 className="m-0 text-base font-mono font-black uppercase text-[var(--color-text)] truncate">
                               {item.plate}
                             </h3>
-                            <span className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1 mt-0.5">
-                              <Calendar size={13} />{' '}
+                            <span className="text-[11px] font-mono text-[var(--color-text-muted)] flex items-center gap-1 mt-0.5">
+                              <Calendar size={12} />{' '}
                               {item.date ? new Date(item.date + 'T12:00:00').toLocaleDateString('es-AR') : '-'}
                             </span>
                           </div>
                           <span
-                            className={`px-2.5 py-1 rounded-full text-xs font-black flex items-center gap-1 ${
+                            className={`px-2 py-0.5 rounded text-[10px] font-mono font-black uppercase inline-flex items-center gap-1 shrink-0 border ${
                               isApto
-                                ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40'
-                                : 'bg-red-100 dark:bg-red-500/20 text-red-800 dark:text-red-300 border border-red-300 dark:border-red-500/40'
+                                ? 'bg-emerald-500/10 text-[#16A34A] border-[#16A34A]/30'
+                                : 'bg-red-500/10 text-[#DC2626] border-[#DC2626]/30'
                             }`}
                           >
-                            {isApto ? <CheckCircle2 size={13} /> : <AlertTriangle size={13} />}
-                            {item.status?.toUpperCase() || 'APTO'}
+                            {isApto ? <CheckCircle2 size={11} /> : <AlertTriangle size={11} />}
+                            {item.status || 'APTO'}
                           </span>
                         </div>
 
-                        <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs space-y-1">
+                        <div className="p-2.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-xs space-y-1">
                           <div className="flex justify-between gap-2">
-                            <span className="text-slate-500 dark:text-slate-400">Unidad / Modelo:</span>
-                            <strong className="text-slate-900 dark:text-white text-right">
+                            <span className="text-[var(--color-text-muted)]">Unidad:</span>
+                            <strong className="text-[var(--color-text)] text-right truncate">
                               {item.vehicleType} {item.brandModel ? `· ${item.brandModel}` : ''}
                             </strong>
                           </div>
                           <div className="flex justify-between gap-2">
-                            <span className="text-slate-500 dark:text-slate-400">Conductor:</span>
-                            <strong className="text-slate-900 dark:text-white">{item.driver}</strong>
+                            <span className="text-[var(--color-text-muted)]">Conductor:</span>
+                            <strong className="text-[var(--color-text)] truncate">{item.driver}</strong>
                           </div>
                           {item.cargoSubstance && (
                             <div className="flex justify-between gap-2">
-                              <span className="text-slate-500 dark:text-slate-400">Carga:</span>
-                              <strong className="text-slate-900 dark:text-white text-right truncate max-w-[180px]">
+                              <span className="text-[var(--color-text-muted)]">Carga:</span>
+                              <strong className="text-[var(--color-text)] text-right truncate max-w-[180px]">
                                 {item.cargoSubstance}
                               </strong>
                             </div>
@@ -935,7 +945,7 @@ export default function FleetForm(): React.ReactElement | null {
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap justify-end gap-1.5 pt-3 border-t border-slate-200 dark:border-slate-800">
+                      <div className="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-[var(--color-border)]">
                         <button
                           type="button"
                           onClick={(e) => {
@@ -943,7 +953,8 @@ export default function FleetForm(): React.ReactElement | null {
                             setPreviewItem(item);
                           }}
                           title="Vista Previa A4 y Descargar PDF"
-                          className="py-2 px-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold border-none flex items-center justify-center gap-1 cursor-pointer"
+                          style={{ boxShadow: 'none', marginBottom: 0 }}
+                          className="py-1.5 px-2.5 rounded-md bg-[var(--color-background)] hover:border-[#F59E0B] text-[var(--color-text)] text-[11px] font-bold border border-[var(--color-border)] inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
                         >
                           <Eye size={13} /> PDF A4
                         </button>
@@ -952,7 +963,8 @@ export default function FleetForm(): React.ReactElement | null {
                             type="button"
                             onClick={(e) => handleCreateCapa(item, e)}
                             title="Crear CAPA por unidad No Apta"
-                            className="py-2 px-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold border-none flex items-center justify-center gap-1 cursor-pointer"
+                            style={{ boxShadow: 'none', marginBottom: 0 }}
+                            className="py-1.5 px-2.5 rounded-md bg-[#DC2626] hover:bg-[#B91C1C] text-white text-[11px] font-bold border-none inline-flex items-center justify-center gap-1 cursor-pointer"
                           >
                             <ShieldAlert size={13} /> CAPA
                           </button>
@@ -961,9 +973,10 @@ export default function FleetForm(): React.ReactElement | null {
                           type="button"
                           onClick={(e) => handleClone(item, e)}
                           title="Clonar inspección para nueva jornada"
-                          className="p-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white border-none cursor-pointer flex items-center justify-center"
+                          style={{ boxShadow: 'none', marginBottom: 0 }}
+                          className="p-1.5 rounded-md bg-[var(--color-background)] hover:border-[#F59E0B] text-[var(--color-text)] border border-[var(--color-border)] cursor-pointer inline-flex items-center justify-center transition-colors"
                         >
-                          <Copy size={14} />
+                          <Copy size={13} />
                         </button>
                         <button
                           type="button"
@@ -983,17 +996,19 @@ export default function FleetForm(): React.ReactElement | null {
                             setIsEdit(true);
                             setIsFormVisible(true);
                           }}
-                          className="flex-1 py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold border-none flex items-center justify-center gap-1.5 cursor-pointer"
+                          style={{ boxShadow: 'none', marginBottom: 0 }}
+                          className="flex-1 py-1.5 px-2.5 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-[11px] font-bold border-none inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
                         >
-                          <FileText size={14} /> Editar
+                          <FileText size={13} /> Editar
                         </button>
                         <button
                           type="button"
                           onClick={(e) => handleDelete(item.id, e)}
                           title="Eliminar inspección"
-                          className="p-2 rounded-xl bg-red-100 dark:bg-red-500/15 text-red-700 dark:text-red-400 border border-red-300 dark:border-red-500/30 cursor-pointer flex items-center justify-center"
+                          style={{ boxShadow: 'none', marginBottom: 0 }}
+                          className="p-1.5 rounded-md bg-[var(--color-background)] text-[#DC2626] border border-[#DC2626]/35 hover:bg-red-500/10 cursor-pointer inline-flex items-center justify-center transition-colors"
                         >
-                          <Trash2 size={15} />
+                          <Trash2 size={13} />
                         </button>
                       </div>
                     </div>
@@ -1006,54 +1021,58 @@ export default function FleetForm(): React.ReactElement | null {
 
         {/* Modal de Vista Previa A4 */}
         {previewItem && (
-          <div className="fixed inset-0 z-[1050] flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md">
-            <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
-              <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-700/80 bg-slate-800/90">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-amber-500/20 text-amber-400 rounded-xl">
-                    <FileText size={20} />
+          <div className="fixed inset-0 z-[1050] flex items-center justify-center p-2 sm:p-4 bg-black/75 backdrop-blur-xs">
+            <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-[#0B0D10] border border-[#232830] rounded-lg shadow-2xl overflow-hidden">
+              <div className="flex items-center justify-between px-4 py-3 border-b border-[#232830] bg-[#11151B]">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="p-1.5 bg-[#F59E0B]/15 text-[#F59E0B] rounded-md shrink-0">
+                    <FileText size={18} />
                   </div>
-                  <div>
-                    <h2 className="text-sm sm:text-base font-bold text-white leading-tight m-0">
-                      Vista Previa A4 • Checklist Pre-Operacional de Flota
+                  <div className="min-w-0">
+                    <h2 className="text-sm font-bold text-white leading-tight m-0 truncate">
+                      Vista Previa A4 · Checklist Pre-Operacional de Flota
                     </h2>
-                    <p className="text-xs text-slate-400 m-0">
-                      {previewItem.plate || 'Vehículo'} • {previewItem.sgcCode || 'HHPG-01-01'} Rev.{previewItem.sgcRevision ?? '00'}
+                    <p className="font-mono text-[11px] text-slate-400 m-0 truncate">
+                      {previewItem.plate || 'Vehículo'} · {previewItem.sgcCode || 'HHPG-01-01'} Rev.{previewItem.sgcRevision ?? '00'}
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={() => handleDownloadPreviewPdf(previewItem)}
                     disabled={isDownloadingPdf}
-                    className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-sky-600 hover:bg-sky-500 disabled:opacity-60 rounded-xl transition-colors cursor-pointer"
+                    style={{ boxShadow: 'none', marginBottom: 0 }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-[#1E242C] hover:border-[#F59E0B] border border-[#2E3642] disabled:opacity-60 rounded-md transition-colors cursor-pointer"
                   >
-                    <Download size={15} /> {isDownloadingPdf ? 'Generando...' : 'Descargar PDF'}
+                    <Download size={14} /> {isDownloadingPdf ? 'Generando...' : 'Descargar PDF'}
                   </button>
                   <button
                     type="button"
                     onClick={() => requirePro(() => printElementAsDocument('pdf-preview-fleet', `Checklist_${previewItem.plate || 'Flota'}`))}
-                    className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-slate-950 bg-emerald-400 hover:bg-emerald-500 rounded-xl transition-colors cursor-pointer"
+                    style={{ boxShadow: 'none', marginBottom: 0 }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#0B0D10] bg-[#F59E0B] hover:bg-[#D97706] border-none rounded-md transition-colors cursor-pointer"
                   >
-                    <Printer size={15} /> Imprimir A4
+                    <Printer size={14} /> Imprimir A4
                   </button>
                   <button
                     type="button"
                     onClick={() => setPreviewItem(null)}
-                    className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer"
+                    style={{ boxShadow: 'none', marginBottom: 0 }}
+                    className="p-1.5 text-slate-400 hover:text-white bg-transparent border border-transparent hover:border-[#2E3642] rounded-md transition-colors cursor-pointer"
                     title="Cerrar vista previa"
                   >
-                    <X size={20} />
+                    <X size={18} />
                   </button>
                 </div>
               </div>
-              <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-slate-950/70 flex justify-center">
-                <div className="w-full max-w-[210mm] bg-white rounded-lg shadow-2xl overflow-hidden border border-slate-300">
+              <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-[#0B0D10] flex justify-center">
+                <div className="w-full max-w-[210mm] bg-white rounded-md shadow-2xl overflow-hidden border border-slate-300">
                   <FleetPdfGenerator
                     customId="pdf-preview-fleet"
                     data={{
                       ...previewItem,
+                      company: previewItem.company || activeCompany?.name || '',
                       professionalSignature: previewItem.professionalSignature || professional.signature,
                       professionalName: previewItem.professionalName || professional.name,
                       professionalLicense: previewItem.professionalLicense || professional.license,
@@ -1087,60 +1106,69 @@ export default function FleetForm(): React.ReactElement | null {
   const isApto = form.status === 'Apto';
 
   return (
-    <div
-      className="min-h-screen bg-slate-50 dark:bg-slate-950 pb-16 text-slate-900 dark:text-slate-100"
-      style={{ paddingTop: '6.5rem' }}
-    >
-      <div className="max-w-[1040px] mx-auto px-4">
-        <PremiumHeader
-          onBack={() => {
-            setIsFormVisible(false);
-            setIsEdit(false);
-          }}
+    <div className="min-h-screen bg-[var(--color-background)] text-[var(--color-text)] pb-16">
+      <div className="container max-w-[1060px] mx-auto px-4">
+        <ModuleHeader
+          breadcrumbs={[
+            { label: 'Inicio', to: '/' },
+            { label: 'Control de Flota', onClick: () => { setIsFormVisible(false); setIsEdit(false); } },
+            { label: isEdit ? 'Editar Inspección' : 'Nueva Inspección' }
+          ]}
           title={isEdit ? 'Editar Inspección Vehicular y de Carga' : 'Nueva Inspección Vehicular y de Carga'}
           subtitle="Checklist pre-operacional codificado (SGC) con puntos 100% editables para flota liviana, cargas líquidas y material tubular."
-          logoSrc="/logos/flota-cargas.png"
-          icon={<CarFront size={32} color="#ffffff" />}
-          color="linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%)"
+          action={
+            <button
+              type="button"
+              onClick={() => {
+                setIsFormVisible(false);
+                setIsEdit(false);
+              }}
+              style={{ boxShadow: 'none', marginBottom: 0 }}
+              className="px-3.5 py-2 rounded-md bg-[var(--color-surface)] hover:border-[#F59E0B] text-[var(--color-text)] font-bold text-xs border border-[var(--color-border)] cursor-pointer transition-colors"
+            >
+              ← Volver al listado
+            </button>
+          }
         />
 
-        <main className="py-4">
-          <ModuleFormLayout maxWidth={1040}>
+        <main className="py-2">
+          <ModuleFormLayout maxWidth={1060}>
             <ModuleFormDocument>
               {/* ── 1. MARGEN SUPERIOR: CODIFICACIÓN SGC (ISO 9001 / ISO 45001) ── */}
-              <div className="mb-6 p-4 sm:p-5 rounded-2xl bg-blue-50/70 dark:bg-slate-800/90 border-2 border-blue-200 dark:border-slate-700">
+              <div className="mb-5 p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)]">
                 <div className="flex items-center justify-between gap-3 flex-wrap">
                   <div className="flex flex-col gap-0.5">
-                    <span className="text-xs font-black uppercase tracking-wider text-blue-800 dark:text-blue-400">
-                      📋 1. Encabezado de Codificación Documental (Sistema de Gestión de Calidad / SGC)
+                    <span className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--color-text)]">
+                      01 · Codificación Documental (Sistema de Gestión de Calidad / SGC)
                     </span>
-                    <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                    <span className="text-[11px] text-[var(--color-text-muted)]">
                       {form.includeSgcCoding !== false
-                        ? 'Activada: sale impreso en el cuadro superior del PDF oficial.'
-                        : 'Desactivada: NO saldrá en el PDF.'}
+                        ? 'Activada: sale impresa en el cuadro superior del PDF oficial.'
+                        : 'Desactivada: no saldrá en el PDF.'}
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setForm({ ...form, includeSgcCoding: form.includeSgcCoding === false })}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-2 cursor-pointer transition-all border shrink-0 ${
+                    style={{ boxShadow: 'none', marginBottom: 0 }}
+                    className={`px-3 py-1.5 rounded-md text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors border shrink-0 ${
                       form.includeSgcCoding !== false
-                        ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
-                        : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-600'
+                        ? 'bg-[#F59E0B] text-[#0B0D10] border-[#D97706]'
+                        : 'bg-[var(--color-background)] text-[var(--color-text-muted)] border-[var(--color-border)]'
                     }`}
                   >
                     <span
-                      className={`inline-block w-2.5 h-2.5 rounded-full ${
-                        form.includeSgcCoding !== false ? 'bg-emerald-300' : 'bg-slate-400'
+                      className={`inline-block w-2 h-2 rounded-full ${
+                        form.includeSgcCoding !== false ? 'bg-[#0B0D10]' : 'bg-slate-400'
                       }`}
                     />
                     {form.includeSgcCoding !== false ? 'Incluir en PDF: SÍ' : 'Incluir en PDF: NO'}
                   </button>
                 </div>
                 {form.includeSgcCoding !== false && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-3 pt-3 border-t border-[var(--color-border)]">
                     <div>
-                      <label className="block mb-1 text-[11px] font-black uppercase text-slate-700 dark:text-slate-300">
+                      <label className="block mb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
                         Código de Registro *
                       </label>
                       <input
@@ -1148,11 +1176,11 @@ export default function FleetForm(): React.ReactElement | null {
                         value={form.sgcCode ?? 'HHPG-01-01'}
                         onChange={(e) => setForm({ ...form, sgcCode: e.target.value.toUpperCase() })}
                         placeholder="Ej: HHPG-01-01"
-                        className="w-full py-2.5 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono font-black text-sm"
+                        className="w-full h-10 px-3 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono font-bold text-xs focus:border-[#F59E0B] outline-none"
                       />
                     </div>
                     <div>
-                      <label className="block mb-1 text-[11px] font-black uppercase text-slate-700 dark:text-slate-300">
+                      <label className="block mb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
                         Procedimiento Asociado
                       </label>
                       <input
@@ -1160,11 +1188,11 @@ export default function FleetForm(): React.ReactElement | null {
                         value={form.sgcProcedure ?? 'Procedimiento de Gestión 01'}
                         onChange={(e) => setForm({ ...form, sgcProcedure: e.target.value })}
                         placeholder="Ej: Procedimiento de Gestión 01"
-                        className="w-full py-2.5 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-bold text-sm"
+                        className="w-full h-10 px-3 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-semibold text-xs focus:border-[#F59E0B] outline-none"
                       />
                     </div>
                     <div>
-                      <label className="block mb-1 text-[11px] font-black uppercase text-slate-700 dark:text-slate-300">
+                      <label className="block mb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
                         Revisión / Versión (Rev.)
                       </label>
                       <input
@@ -1172,18 +1200,18 @@ export default function FleetForm(): React.ReactElement | null {
                         value={form.sgcRevision ?? '00'}
                         onChange={(e) => setForm({ ...form, sgcRevision: e.target.value })}
                         placeholder="Ej: 00 o 01"
-                        className="w-full py-2.5 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono font-black text-sm"
+                        className="w-full h-10 px-3 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono font-bold text-xs focus:border-[#F59E0B] outline-none"
                       />
                     </div>
                     <div>
-                      <label className="block mb-1 text-[11px] font-black uppercase text-slate-700 dark:text-slate-300">
+                      <label className="block mb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
                         Fecha de Vigencia SGC
                       </label>
                       <input
                         type="date"
                         value={form.sgcValidityDate || form.date}
                         onChange={(e) => setForm({ ...form, sgcValidityDate: e.target.value })}
-                        className="w-full py-2.5 px-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-bold text-sm"
+                        className="w-full h-10 px-3 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-semibold text-xs focus:border-[#F59E0B] outline-none"
                       />
                     </div>
                   </div>
@@ -1191,19 +1219,19 @@ export default function FleetForm(): React.ReactElement | null {
               </div>
 
               {/* ── 2. MODALIDAD DE TRANSPORTE Y DATOS DEL VEHÍCULO ── */}
-              <div className="mb-6 p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
-                <div className="flex items-center justify-between gap-2 flex-wrap border-b border-slate-200 dark:border-slate-800 pb-3">
-                  <span className="text-xs font-black uppercase tracking-wider text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
-                    <Truck size={16} /> 2. Datos de la Unidad, Conductor y Tipo de Carga
+              <div className="mb-5 p-4 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] space-y-4">
+                <div className="flex items-center justify-between gap-2 flex-wrap border-b border-[var(--color-border)] pb-3">
+                  <span className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--color-text)] flex items-center gap-1.5">
+                    <Truck size={15} className="text-[#F59E0B]" /> 02 · Datos de la Unidad, Conductor y Tipo de Carga
                   </span>
                   {/* Botones rápidos de modalidad */}
                   <div className="flex flex-wrap gap-1.5">
                     {[
-                      { id: 'operaciones_campo', label: '📋 Operaciones en Campo (HH-PO 01-17)' },
-                      { id: 'general', label: '🚙 Vehículo Liviano (HHPG-01-01)' },
-                      { id: 'liquida', label: '🛢️ Cargas Líquidas (Petróleo/Gasolina/Agua)' },
-                      { id: 'solida_tubular', label: '🔩 Cargas Sólidas / Material Tubular' },
-                      { id: 'mixta_ambas', label: '🏗️ Integral (Ambas)' }
+                      { id: 'operaciones_campo', label: 'Operaciones en Campo (HH-PO 01-17)' },
+                      { id: 'general', label: 'Vehículo Liviano (HHPG-01-01)' },
+                      { id: 'liquida', label: 'Cargas Líquidas' },
+                      { id: 'solida_tubular', label: 'Sólidas / Tubular' },
+                      { id: 'mixta_ambas', label: 'Integral (Ambas)' }
                     ].map((m) => (
                       <button
                         key={m.id}
@@ -1220,10 +1248,11 @@ export default function FleetForm(): React.ReactElement | null {
                             cargoSubstance: preset.substance
                           }));
                         }}
-                        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold border cursor-pointer transition-all ${
+                        style={{ boxShadow: 'none', marginBottom: 0 }}
+                        className={`px-2.5 py-1.5 rounded-md text-[11px] font-bold border cursor-pointer transition-colors ${
                           form.cargoMode === m.id
-                            ? 'bg-amber-500 text-slate-950 border-amber-500 shadow-xs'
-                            : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-amber-400'
+                            ? 'bg-[#F59E0B] text-[#0B0D10] border-[#D97706]'
+                            : 'bg-[var(--color-background)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:border-[#F59E0B] hover:text-[var(--color-text)]'
                         }`}
                       >
                         {m.label}
@@ -1453,42 +1482,31 @@ export default function FleetForm(): React.ReactElement | null {
 
               {/* ── 3. DICTAMEN EN VIVO Y RESUMEN DE PUNTOS ── */}
               <div
-                className={`mb-6 p-4 rounded-2xl border-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                  isApto
-                    ? 'bg-emerald-50 border-emerald-300 dark:bg-emerald-950/30 dark:border-emerald-700'
-                    : 'bg-red-50 border-red-300 dark:bg-red-950/30 dark:border-red-700'
-                }`}
+                style={{ borderLeft: `4px solid ${isApto ? '#16A34A' : '#DC2626'}` }}
+                className="mb-5 p-3.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-3">
                   <div
-                    className={`w-11 h-11 rounded-xl flex items-center justify-center text-white shrink-0 ${
-                      isApto ? 'bg-emerald-600' : 'bg-red-600'
+                    className={`w-10 h-10 rounded-md flex items-center justify-center text-white shrink-0 ${
+                      isApto ? 'bg-[#16A34A]' : 'bg-[#DC2626]'
                     }`}
                   >
-                    {isApto ? <ShieldCheck size={24} /> : <AlertTriangle size={24} />}
+                    {isApto ? <ShieldCheck size={20} /> : <AlertTriangle size={20} />}
                   </div>
                   <div>
-                    <h3
-                      className={`m-0 text-base font-black ${
-                        isApto ? 'text-emerald-900 dark:text-emerald-200' : 'text-red-900 dark:text-red-200'
-                      }`}
-                    >
+                    <h3 className="m-0 text-sm font-black uppercase tracking-tight text-[var(--color-text)]">
                       {isApto
                         ? 'UNIDAD APTA PARA SALIDA Y OPERACIÓN'
                         : `UNIDAD NO APTA — ${stats.fail} FALLA(S) DETECTADA(S)`}
                     </h3>
-                    <p
-                      className={`m-0 text-xs font-semibold ${
-                        isApto ? 'text-emerald-800 dark:text-emerald-300' : 'text-red-800 dark:text-red-300'
-                      }`}
-                    >
-                      Evaluados: {stats.total} puntos · ✓ OK: {stats.ok} · ✗ Falla: {stats.fail} · N/A: {stats.na}
+                    <p className="m-0 font-mono text-[11px] font-semibold text-[var(--color-text-muted)]">
+                      Evaluados: {stats.total} · OK: {stats.ok} · Falla: {stats.fail} · N/A: {stats.na}
                     </p>
                   </div>
                 </div>
                 <div
-                  className={`py-2 px-5 text-white font-black rounded-full text-sm tracking-wider self-start sm:self-center ${
-                    isApto ? 'bg-emerald-600' : 'bg-red-600'
+                  className={`py-1.5 px-3.5 text-white font-mono font-black rounded-md text-xs tracking-wider self-start sm:self-center ${
+                    isApto ? 'bg-[#16A34A]' : 'bg-[#DC2626]'
                   }`}
                 >
                   {form.status.toUpperCase()}
@@ -1587,10 +1605,10 @@ export default function FleetForm(): React.ReactElement | null {
                           padding: '0 0.75rem',
                           height: '40px',
                           fontSize: '0.78rem',
-                          borderRadius: '10px',
+                          borderRadius: '6px',
                           boxShadow: 'none'
                         }}
-                        className="w-full bg-blue-600 hover:bg-blue-500 text-white font-extrabold border-none cursor-pointer flex items-center justify-center gap-1"
+                        className="w-full bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] font-bold border-none cursor-pointer flex items-center justify-center gap-1"
                       >
                         <Plus size={15} /> Agregar
                       </button>
@@ -1760,20 +1778,20 @@ export default function FleetForm(): React.ReactElement | null {
               {/* ── 5. FIRMAS Y AUTORIZACIONES ── */}
               <div className="mt-8 pt-6 border-t border-slate-200 dark:border-slate-800">
                 <div className="flex items-center gap-2.5 mb-4">
-                  <div className="p-2 rounded-xl bg-blue-100 dark:bg-blue-500/15 text-blue-700 dark:text-blue-400">
-                    <Pencil size={20} />
+                  <div className="p-1.5 rounded-md bg-[#F59E0B]/15 text-[#F59E0B]">
+                    <Pencil size={18} />
                   </div>
-                  <h3 className="m-0 text-base font-black uppercase text-slate-900 dark:text-white">
-                    4. Firmas y Autorizaciones del Checklist
+                  <h3 className="m-0 font-mono text-sm font-bold uppercase tracking-wider text-[var(--color-text)]">
+                    04 · Firmas y Autorizaciones del Checklist
                   </h3>
                 </div>
 
                 {/* Toggles de firmas */}
-                <div className="no-print mb-6 p-4 bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3">
-                  <span className="text-xs font-black uppercase text-slate-700 dark:text-slate-300">
+                <div className="no-print mb-5 p-3.5 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg flex flex-col sm:flex-row items-center justify-between gap-3">
+                  <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
                     Incluir firmas en el PDF:
                   </span>
-                  <div className="flex gap-2 flex-wrap justify-center">
+                  <div className="flex gap-1.5 flex-wrap justify-center">
                     {[
                       { id: 'operator', label: 'Conductor / Chofer' },
                       { id: 'professional', label: 'Profesional' },
@@ -1783,10 +1801,10 @@ export default function FleetForm(): React.ReactElement | null {
                       return (
                         <label
                           key={sig.id}
-                          className={`flex items-center gap-2 cursor-pointer select-none px-3.5 py-1.5 rounded-full font-extrabold text-xs border transition-all ${
+                          className={`flex items-center gap-1.5 cursor-pointer select-none px-3 py-1.5 rounded-md font-bold text-xs border transition-colors ${
                             isChecked
-                              ? 'bg-blue-600 text-white border-blue-600'
-                              : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-300 dark:border-slate-700'
+                              ? 'bg-[#F59E0B] text-[#0B0D10] border-[#D97706]'
+                              : 'bg-[var(--color-background)] text-[var(--color-text-muted)] border-[var(--color-border)]'
                           }`}
                         >
                           <input
@@ -1934,54 +1952,58 @@ export default function FleetForm(): React.ReactElement | null {
       />
 
       {previewItem && (
-        <div className="fixed inset-0 z-[1050] flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md">
-          <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-700/80 bg-slate-800/90">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-amber-500/20 text-amber-400 rounded-xl">
-                  <FileText size={20} />
+        <div className="fixed inset-0 z-[1050] flex items-center justify-center p-2 sm:p-4 bg-black/75 backdrop-blur-xs">
+          <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-[#0B0D10] border border-[#232830] rounded-lg shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-[#232830] bg-[#11151B]">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="p-1.5 bg-[#F59E0B]/15 text-[#F59E0B] rounded-md shrink-0">
+                  <FileText size={18} />
                 </div>
-                <div>
-                  <h2 className="text-sm sm:text-base font-bold text-white leading-tight m-0">
-                    Vista Previa A4 • Checklist Pre-Operacional de Flota
+                <div className="min-w-0">
+                  <h2 className="text-sm font-bold text-white leading-tight m-0 truncate">
+                    Vista Previa A4 · Checklist Pre-Operacional de Flota
                   </h2>
-                  <p className="text-xs text-slate-400 m-0">
-                    {previewItem.plate || 'Vehículo'} • {previewItem.sgcCode || 'HHPG-01-01'} Rev.{previewItem.sgcRevision ?? '00'}
+                  <p className="font-mono text-[11px] text-slate-400 m-0 truncate">
+                    {previewItem.plate || 'Vehículo'} · {previewItem.sgcCode || 'HHPG-01-01'} Rev.{previewItem.sgcRevision ?? '00'}
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => handleDownloadPreviewPdf(previewItem)}
                   disabled={isDownloadingPdf}
-                  className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-sky-600 hover:bg-sky-500 disabled:opacity-60 rounded-xl transition-colors cursor-pointer"
+                  style={{ boxShadow: 'none', marginBottom: 0 }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-[#1E242C] hover:border-[#F59E0B] border border-[#2E3642] disabled:opacity-60 rounded-md transition-colors cursor-pointer"
                 >
-                  <Download size={15} /> {isDownloadingPdf ? 'Generando...' : 'Descargar PDF'}
+                  <Download size={14} /> {isDownloadingPdf ? 'Generando...' : 'Descargar PDF'}
                 </button>
                 <button
                   type="button"
                   onClick={() => requirePro(() => printElementAsDocument('pdf-preview-fleet', `Checklist_${previewItem.plate || 'Flota'}`))}
-                  className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-slate-950 bg-emerald-400 hover:bg-emerald-500 rounded-xl transition-colors cursor-pointer"
+                  style={{ boxShadow: 'none', marginBottom: 0 }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#0B0D10] bg-[#F59E0B] hover:bg-[#D97706] border-none rounded-md transition-colors cursor-pointer"
                 >
-                  <Printer size={15} /> Imprimir A4
+                  <Printer size={14} /> Imprimir A4
                 </button>
                 <button
                   type="button"
                   onClick={() => setPreviewItem(null)}
-                  className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer"
+                  style={{ boxShadow: 'none', marginBottom: 0 }}
+                  className="p-1.5 text-slate-400 hover:text-white bg-transparent border border-transparent hover:border-[#2E3642] rounded-md transition-colors cursor-pointer"
                   title="Cerrar vista previa"
                 >
-                  <X size={20} />
+                  <X size={18} />
                 </button>
               </div>
             </div>
-            <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-slate-950/70 flex justify-center">
-              <div className="w-full max-w-[210mm] bg-white rounded-lg shadow-2xl overflow-hidden border border-slate-300">
+            <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-[#0B0D10] flex justify-center">
+              <div className="w-full max-w-[210mm] bg-white rounded-md shadow-2xl overflow-hidden border border-slate-300">
                 <FleetPdfGenerator
                   customId="pdf-preview-fleet"
                   data={{
                     ...previewItem,
+                    company: previewItem.company || activeCompany?.name || '',
                     professionalSignature: previewItem.professionalSignature || professional.signature,
                     professionalName: previewItem.professionalName || professional.name,
                     professionalLicense: previewItem.professionalLicense || professional.license,
@@ -2015,6 +2037,7 @@ export default function FleetForm(): React.ReactElement | null {
           customId="pdf-share-fleet"
           data={{
             ...form,
+            company: form.company || activeCompany?.name || '',
             professionalSignature: form.professionalSignature || professional.signature,
             professionalName: form.professionalName || professional.name,
             professionalLicense: form.professionalLicense || professional.license,

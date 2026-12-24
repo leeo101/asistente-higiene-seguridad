@@ -17,11 +17,13 @@ import {
   buildVentilationCapaPayload,
   escapeVentilationCsvCell
 } from '../utils/ventilationHelpers';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
+import TableActions from '../components/TableActions';
 import AnimatedPage from '../components/AnimatedPage';
 import ConfirmModal from '../components/ConfirmModal';
 import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
 import PdfSignatures from '../components/PdfSignatures';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import toast from 'react-hot-toast';
 import {
   VentilationStudy,
@@ -40,6 +42,7 @@ import { getSavedProfessionalData } from '../utils/jsPdfSignatureHelper';
 import SignatureCanvas from '../components/SignatureCanvas';
 
 export default function VentilationStudyManager(): React.ReactElement | null {
+  useDocumentTitle('Ventilación Industrial y Calidad de Aire (Dec. 351/79)');
   const navigate = useNavigate();
   const { activeCompany } = useCompany();
   const { syncCollection, syncPulse } = useSync();
@@ -529,720 +532,429 @@ export default function VentilationStudyManager(): React.ReactElement | null {
 
   return (
     <AnimatedPage>
-      <div
-        style={{ paddingTop: '7rem' }}
-        className="min-h-screen bg-slate-50 dark:bg-slate-950 pb-24 text-slate-800 dark:text-slate-100 transition-colors"
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-          {/* Header Premium SIN botones adentro del recuadro y separado de la barra superior */}
-          <PremiumHeader
-            title="Ventilación & Calidad de Aire"
-            subtitle="Cálculo de Caudales Mínimos, Renovaciones Horarias y Anemometría — Decreto 351/79 Cap. 11 y Anexo III"
-            badge="Dec. 351/79 Cap. 11 y Anexo III"
-            icon={<Wind size={36} color="#ffffff" />}
-            logoSrc="/logos/ventilacion.png"
-            gradient="linear-gradient(135deg, #0f172a 0%, #0f766e 55%, #0284c7 100%)"
-            onBack={() => navigate('/')}
-          />
-
-          {/* Barra de Acciones Principal Ubicada Debajo del Recuadro con Botones Coloridos */}
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '0.85rem',
-              background: 'linear-gradient(135deg, #ffffff 0%, #f0fdfa 100%)',
-              border: '1px solid #99f6e4',
-              borderRadius: '18px',
-              padding: '0.9rem 1.25rem',
-              boxShadow: '0 8px 20px -6px rgba(13, 148, 136, 0.12)'
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <div
-                style={{
-                  width: '40px',
-                  height: '40px',
-                  borderRadius: '12px',
-                  background: 'linear-gradient(135deg, #0d9488 0%, #0284c7 100%)',
-                  color: '#ffffff',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  boxShadow: '0 4px 10px rgba(13, 148, 136, 0.3)'
-                }}
-              >
-                <Fan size={20} />
-              </div>
-              <div>
-                <div style={{ fontSize: '0.85rem', fontWeight: 900, color: '#0f172a' }}>
-                  Panel de Gestión de Ventilación Industrial y Confort Ambiental
-                </div>
-                <div style={{ fontSize: '0.72rem', fontWeight: 600, color: '#475569' }}>
-                  Control de caudales por operario, renovaciones horarias (Ren/h), velocidad de captura y CO₂
-                </div>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+      <div className="container max-w-7xl mx-auto px-4 sm:px-6 pb-20 space-y-6">
+        <ModuleHeader
+          title="Ventilación y Calidad de Aire"
+          subtitle="Caudales mínimos, renovaciones horarias y anemometría · Dec. 351/79 Cap. 11 y Anexo III"
+          onBack={() => navigate('/')}
+          action={
+            <div className="flex items-center gap-2 flex-wrap">
               <button
                 type="button"
                 onClick={() => setShowReferenceTable(!showReferenceTable)}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.45rem',
-                  padding: '0.65rem 1.05rem',
-                  borderRadius: '12px',
-                  fontSize: '0.78rem',
-                  fontWeight: 800,
-                  color: '#ffffff',
-                  background: showReferenceTable
-                    ? 'linear-gradient(135deg, #4338ca 0%, #3730a3 100%)'
-                    : 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)',
-                  border: 'none',
-                  cursor: 'pointer',
-                  boxShadow: '0 4px 12px rgba(79, 70, 229, 0.3)',
-                  transition: 'all 0.2s ease'
-                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-md border text-xs font-semibold cursor-pointer transition-colors ${
+                  showReferenceTable
+                    ? 'bg-[#F59E0B]/15 text-[#D97706] border-[#F59E0B]/50'
+                    : 'bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] border-[var(--color-border)]'
+                }`}
               >
-                <Table size={16} />
-                {showReferenceTable ? 'Ocultar Tabla Dec. 351/79' : 'Tabla Oficial Dec. 351/79'}
+                <Table size={15} />
+                {showReferenceTable ? 'Ocultar Tabla 351/79' : 'Tabla Dec. 351/79'}
               </button>
-
               <button
                 type="button"
                 onClick={handleExportCsv}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.45rem',
-                  padding: '0.65rem 1.05rem',
-                  borderRadius: '12px',
-                  fontSize: '0.78rem',
-                  fontWeight: 800,
-                  color: '#ffffff',
-                  background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
-                  border: 'none',
-                  cursor: 'pointer',
-                  boxShadow: '0 4px 12px rgba(2, 132, 199, 0.3)',
-                  transition: 'all 0.2s ease'
-                }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors"
               >
-                <FileSpreadsheet size={16} />
-                Exportar CSV
+                <FileSpreadsheet size={15} /> Exportar CSV
               </button>
-
               <button
                 type="button"
                 onClick={handleOpenNew}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.45rem',
-                  padding: '0.65rem 1.2rem',
-                  borderRadius: '12px',
-                  fontSize: '0.8rem',
-                  fontWeight: 900,
-                  color: '#ffffff',
-                  background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                  border: 'none',
-                  cursor: 'pointer',
-                  boxShadow: '0 6px 16px rgba(16, 185, 129, 0.38)',
-                  transition: 'all 0.2s ease'
-                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold cursor-pointer transition-colors"
               >
-                <Plus size={17} />
-                Nuevo Estudio de Ventilación
+                <Plus size={15} /> Nuevo Estudio
               </button>
+            </div>
+          }
+        />
+
+        {/* Panel Desplegable: Tabla Oficial Decreto 351/79 Cap. 11 y Anexo III */}
+        {showReferenceTable && (
+          <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-[var(--color-border)] pb-3">
+              <div className="flex items-center gap-2.5">
+                <Table className="w-5 h-5 text-[#F59E0B]" />
+                <div>
+                  <h3 className="font-bold text-sm text-[var(--color-text)] m-0">
+                    Tablas Oficiales de Ventilación — Ley 19.587 / Decreto 351/79 (Cap. 11 Arts. 64-70)
+                  </h3>
+                  <p className="text-xs text-[var(--color-text-muted)] m-0">
+                    Caudal mínimo de aire exterior por persona según cubaje y renovaciones horarias por ambiente
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowReferenceTable(false)}
+                className="px-3 py-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-xs font-semibold cursor-pointer"
+              >
+                Cerrar
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="overflow-x-auto border border-[var(--color-border)] rounded-md">
+                <table className="w-full text-xs text-left">
+                  <thead className="bg-[#0F172A] text-white font-bold uppercase text-[10px] border-b-2 border-[#F59E0B]">
+                    <tr>
+                      <th className="p-2.5">Cubaje por Persona (m³/pers.)</th>
+                      <th className="p-2.5 text-center">Sedentaria</th>
+                      <th className="p-2.5 text-center">Moderada</th>
+                      <th className="p-2.5 text-center">Pesada</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--color-border)]">
+                    {DEC351_VENTILATION_TABLE.sedentaria.map((row, idx) => (
+                      <tr key={idx} className="hover:bg-[var(--color-background)]">
+                        <td className="p-2 font-semibold text-[var(--color-text)]">
+                          {row.maxCubicM3 === Infinity ? 'Más de 12 m³ / pers.' : `Hasta ${row.maxCubicM3} m³ / pers.`}
+                        </td>
+                        <td className="p-2 text-center font-mono font-bold text-[#16A34A]">{row.flowPerPerson} m³/h</td>
+                        <td className="p-2 text-center font-mono font-bold text-[var(--color-text)]">{DEC351_VENTILATION_TABLE.moderada[idx]?.flowPerPerson} m³/h</td>
+                        <td className="p-2 text-center font-mono font-bold text-[#D97706]">{DEC351_VENTILATION_TABLE.pesada[idx]?.flowPerPerson} m³/h</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="overflow-x-auto border border-[var(--color-border)] rounded-md">
+                <table className="w-full text-xs text-left">
+                  <thead className="bg-[#0F172A] text-white font-bold uppercase text-[10px] border-b-2 border-[#F59E0B]">
+                    <tr>
+                      <th className="p-2.5">Tipo de Local / Ambiente de Trabajo</th>
+                      <th className="p-2.5 text-center">Mínimo Exigido</th>
+                      <th className="p-2.5 text-center">Óptimo Recomendado</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--color-border)]">
+                    {Object.entries(ENVIRONMENT_AIR_CHANGES).map(([key, item]) => (
+                      <tr key={key} className="hover:bg-[var(--color-background)]">
+                        <td className="p-2 font-semibold text-[var(--color-text)]">{item.label}</td>
+                        <td className="p-2 text-center font-mono font-bold text-[#D97706]">{item.minRenH} Ren/h</td>
+                        <td className="p-2 text-center font-mono font-bold text-[#16A34A]">{item.maxRenH} Ren/h</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* KPIs Industrial Técnico */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-4">
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Sectores Auditados</span>
+              <Wind size={15} className="text-[#F59E0B]" />
+            </div>
+            <div className="font-mono text-2xl font-bold text-[var(--color-text)]">{kpis.total}</div>
+            <div className="mt-1 flex items-center gap-2 text-[11px] font-mono">
+              <span className="text-[#16A34A] font-bold">{kpis.compliant} OK</span>
+              <span className="text-[var(--color-text-muted)]">·</span>
+              <span className={kpis.deficient > 0 ? 'text-[#DC2626] font-bold' : 'text-[var(--color-text-muted)]'}>
+                {kpis.deficient} Déficit
+              </span>
             </div>
           </div>
 
-          {/* Panel Desplegable: Tabla Oficial Decreto 351/79 Cap. 11 y Anexo III */}
-          {showReferenceTable && (
-            <div className="bg-white dark:bg-slate-900 border-2 border-indigo-200 dark:border-indigo-900/60 rounded-2xl p-5 shadow-md space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-                <div className="flex items-center gap-2">
-                  <div className="p-2 rounded-xl bg-indigo-100 text-indigo-700 font-black">
-                    <Table className="w-5 h-5" />
-                  </div>
+          <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-4">
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Caudal Instalado</span>
+              <Fan size={15} className="text-[#F59E0B]" />
+            </div>
+            <div className="font-mono text-2xl font-bold text-[var(--color-text)]">
+              {kpis.totalFlow.toLocaleString()} <span className="text-xs font-semibold text-[var(--color-text-muted)]">m³/h</span>
+            </div>
+            <div className="mt-1 text-[11px] text-[var(--color-text-muted)]">Inyección y extracción</div>
+          </div>
+
+          <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-4">
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Renovaciones Prom.</span>
+              <Gauge size={15} className="text-[#D97706]" />
+            </div>
+            <div className="font-mono text-2xl font-bold text-[var(--color-text)]">
+              {kpis.avgRenH} <span className="text-xs font-semibold text-[var(--color-text-muted)]">Ren/h</span>
+            </div>
+            <div className="mt-1 text-[11px] text-[var(--color-text-muted)]">Recambio de aire ambiental</div>
+          </div>
+
+          <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-4">
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Conformidad Legal</span>
+              <ShieldCheck size={15} className="text-[#16A34A]" />
+            </div>
+            <div className="font-mono text-2xl font-bold text-[#16A34A]">
+              {kpis.total > 0 ? Math.round((kpis.compliant / kpis.total) * 100) : 100}%
+            </div>
+            <div className="mt-1 text-[11px] text-[var(--color-text-muted)]">Cumplen Dec. 351/79 Cap. 11</div>
+          </div>
+        </div>
+
+        {/* Banner de Referencia Técnica Dec. 351/79 */}
+        <div className="bg-[var(--color-surface)] border border-[var(--color-border)] border-l-4 border-l-[#F59E0B] rounded-lg p-4 flex items-start gap-3">
+          <Info className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />
+          <div className="text-xs text-[var(--color-text-muted)] space-y-1">
+            <p className="font-bold text-[var(--color-text)] m-0">
+              Criterios Oficiales de Ventilación — Decreto 351/79 Capítulo 11 (Arts. 64 al 70) y Anexo III
+            </p>
+            <p className="m-0">
+              El caudal mínimo de aire exterior por trabajador se determina según cubicaje (<span className="font-mono">m³/persona</span>) y tipo de actividad (Sedentaria: 12–43 m³/h, Moderada: 18–65 m³/h, Pesada: 24–86 m³/h). Ante fuentes de calor, humos o vapores prima la tasa de renovaciones horarias y captación localizada.
+            </p>
+          </div>
+        </div>
+
+        {/* Buscador y Filtros */}
+        <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0">
+            {[
+              { id: 'all', label: `Todos (${studies.length})` },
+              { id: 'conforme', label: `Aprobados (${kpis.compliant})` },
+              { id: 'no_conforme', label: `Con Déficit (${kpis.deficient})` },
+            ].map((tab) => {
+              const isSelected = filterStatus === tab.id;
+              const isDeficit = tab.id === 'no_conforme';
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setFilterStatus(tab.id)}
+                  className={`px-3.5 py-2 rounded-md text-xs font-bold whitespace-nowrap cursor-pointer border transition-colors ${
+                    isSelected
+                      ? isDeficit
+                        ? 'bg-[#DC2626] text-white border-[#DC2626]'
+                        : 'bg-[#F59E0B] text-[#0B0D10] border-[#F59E0B]'
+                      : 'bg-[var(--color-surface)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:text-[var(--color-text)]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="relative md:w-80">
+            <Search
+              size={15}
+              className="text-[var(--color-text-muted)] pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+            />
+            <input
+              type="text"
+              placeholder="Buscar sector, contaminante o profesional..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-9 pr-8 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-xs text-[var(--color-text)] focus:outline-none focus:border-[#F59E0B] transition-colors"
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => setSearchTerm('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] hover:text-[var(--color-text)] cursor-pointer bg-transparent border-none p-0"
+              >
+                <X size={13} />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Lista de Estudios */}
+        {filteredStudies.length === 0 ? (
+          <EmptyStateIllustrated
+            title="No hay estudios de ventilación registrados"
+            description="Realizá el primer estudio para calcular los caudales de renovación reglamentarios y puntos anemométricos de tus sectores."
+            actionLabel="Nuevo Estudio de Ventilación"
+            onAction={handleOpenNew}
+          />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {filteredStudies.map((study) => {
+              const isOk = study.isCompliant;
+              const compliance = evaluateVentilationCompliance(study);
+              const pts = study.measurementPoints || [];
+              const avgVel = pts.length > 0
+                ? (pts.reduce((acc, p) => acc + p.airVelocityMS, 0) / pts.length).toFixed(2)
+                : null;
+              const maxCo2 = pts.length > 0
+                ? Math.max(...pts.map(p => p.co2Ppm || 0))
+                : null;
+              const envLabel = ENVIRONMENT_AIR_CHANGES[study.environmentType]?.label || study.environmentType;
+
+              return (
+                <div
+                  key={study.id}
+                  className={`bg-[var(--color-surface)] border rounded-lg p-5 flex flex-col justify-between transition-colors ${
+                    isOk
+                      ? 'border-[var(--color-border)]'
+                      : 'border-[#DC2626]/50 border-l-4 border-l-[#DC2626]'
+                  }`}
+                >
                   <div>
-                    <h3 className="font-black text-sm text-slate-900 dark:text-white">
-                      Tablas Oficiales de Ventilación — Ley 19.587 / Decreto 351/79 (Cap. 11 Arts. 64-70)
-                    </h3>
-                    <p className="text-xs text-slate-500">
-                      Caudal mínimo de aire exterior por persona según cubaje del local y renovaciones horarias por actividad
+                    <div className="flex items-start justify-between gap-2 mb-2.5">
+                      <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-bold text-sm text-[var(--color-text)]">
+                            {study.sectorName}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[var(--color-background)] text-[var(--color-text-muted)] border border-[var(--color-border)]">
+                            {envLabel}
+                          </span>
+                        </div>
+                        <span className="font-mono text-[11px] text-[var(--color-text-muted)] block mt-1">
+                          {study.date} · {study.surfaceM2} m² × {study.heightM} m = <strong className="text-[var(--color-text)]">{study.volumeM3} m³</strong> · {study.workersCount} op.
+                        </span>
+                      </div>
+
+                      <span
+                        className={`shrink-0 px-2.5 py-0.5 rounded-md border font-mono text-[10px] font-bold uppercase ${
+                          isOk
+                            ? 'bg-[#16A34A]/10 text-[#16A34A] border-[#16A34A]/30'
+                            : 'bg-[#DC2626]/10 text-[#DC2626] border-[#DC2626]/30'
+                        }`}
+                      >
+                        {isOk ? '✓ APROBADO' : '✗ DÉFICIT'}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5 mb-3">
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[var(--color-background)] text-[var(--color-text-muted)] border border-[var(--color-border)] inline-flex items-center gap-1">
+                        <Gauge size={11} className="text-[#F59E0B]" /> {study.anemometerBrandModel || 'Termo-Anemómetro Calibrado'}
+                      </span>
+                      {compliance.calibrationExpired && (
+                        <span
+                          title={`Calibración del ${study.anemometerCalibrationDate} (> 12 meses)`}
+                          className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#DC2626]/10 text-[#DC2626] border border-[#DC2626]/30 inline-flex items-center gap-1"
+                        >
+                          <AlertTriangle size={11} /> Calibración Vencida
+                        </span>
+                      )}
+                      {study.contaminantType && (
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-[var(--color-background)] text-[var(--color-text-muted)] border border-[var(--color-border)] truncate max-w-xs">
+                          {study.contaminantType}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs p-3 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] my-2">
+                      <div>
+                        <span className="text-[10px] text-[var(--color-text-muted)] block font-bold uppercase">Exigido</span>
+                        <span className="font-mono font-bold text-[var(--color-text)] text-sm">
+                          {study.totalRequiredFlowRateM3H.toLocaleString()} <span className="text-[10px] font-normal">m³/h</span>
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-[var(--color-text-muted)] block font-bold uppercase">Real</span>
+                        <span className={`font-mono font-bold text-sm ${isOk ? 'text-[#16A34A]' : 'text-[#DC2626]'}`}>
+                          {study.totalActualFlowRateM3H.toLocaleString()} <span className="text-[10px] font-normal">m³/h</span>
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-[var(--color-text-muted)] block font-bold uppercase">Renovaciones</span>
+                        <span className="font-mono font-bold text-[#D97706] text-sm">
+                          {study.actualAirChangesPerHour} <span className="text-[10px] font-normal">Ren/h</span>
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-[var(--color-text-muted)] block font-bold uppercase">Cobertura</span>
+                        <span className={`font-mono font-bold text-sm ${isOk ? 'text-[#16A34A]' : 'text-[#DC2626]'}`}>
+                          {study.coveragePercent}%
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-[var(--color-text-muted)] bg-[var(--color-background)] px-3 py-1.5 rounded-md border border-[var(--color-border)] my-2">
+                      <span><strong className="text-[var(--color-text)]">{(study.equipments || []).length}</strong> equipos</span>
+                      <span>·</span>
+                      <span><strong className="text-[var(--color-text)]">{pts.length}</strong> ptos. {avgVel ? `(${avgVel} m/s)` : ''}</span>
+                      {maxCo2 ? (
+                        <>
+                          <span>·</span>
+                          <span className={maxCo2 > 1000 ? 'text-[#DC2626] font-bold' : 'text-[#16A34A] font-bold'}>
+                            CO₂: {maxCo2} ppm
+                          </span>
+                        </>
+                      ) : null}
+                    </div>
+
+                    <p className="text-[11px] text-[var(--color-text-muted)] line-clamp-2 my-1.5">
+                      {study.recommendations || 'Sin observaciones técnicas adicionales.'}
                     </p>
                   </div>
-                </div>
-                <button
-                  onClick={() => setShowReferenceTable(false)}
-                  className="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"
-                >
-                  Cerrar
-                </button>
-              </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
-                  <table className="w-full text-xs text-left">
-                    <thead className="bg-indigo-600 text-white font-bold uppercase text-[10px]">
-                      <tr>
-                        <th className="p-2.5">Cubaje por Persona (m³/pers.)</th>
-                        <th className="p-2.5 text-center">Actividad Sedentaria</th>
-                        <th className="p-2.5 text-center">Actividad Moderada</th>
-                        <th className="p-2.5 text-center">Actividad Pesada</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                      {DEC351_VENTILATION_TABLE.sedentaria.map((row, idx) => (
-                        <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                          <td className="p-2 font-black text-slate-800 dark:text-slate-200">
-                            {row.maxCubicM3 === Infinity ? 'Más de 12 m³ por persona' : `Hasta ${row.maxCubicM3} m³ por persona`}
-                          </td>
-                          <td className="p-2 text-center font-bold text-emerald-700">{row.flowPerPerson} m³/h</td>
-                          <td className="p-2 text-center font-bold text-sky-700">{DEC351_VENTILATION_TABLE.moderada[idx]?.flowPerPerson} m³/h</td>
-                          <td className="p-2 text-center font-bold text-amber-700">{DEC351_VENTILATION_TABLE.pesada[idx]?.flowPerPerson} m³/h</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-
-                <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
-                  <table className="w-full text-xs text-left">
-                    <thead className="bg-teal-700 text-white font-bold uppercase text-[10px]">
-                      <tr>
-                        <th className="p-2.5">Tipo de Local / Ambiente de Trabajo</th>
-                        <th className="p-2.5 text-center">Mínimo Exigido</th>
-                        <th className="p-2.5 text-center">Óptimo Recomendado</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                      {Object.entries(ENVIRONMENT_AIR_CHANGES).map(([key, item]) => (
-                        <tr key={key} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                          <td className="p-2 font-bold text-slate-800 dark:text-slate-200">{item.label}</td>
-                          <td className="p-2 text-center font-black text-teal-700">{item.minRenH} Ren/h</td>
-                          <td className="p-2 text-center font-bold text-indigo-600">{item.maxRenH} Ren/h</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Tarjetas de KPIs con Bordes de Color e Iconografía Destacada */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white dark:bg-slate-900 border-2 border-teal-100 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-black text-slate-500 uppercase tracking-wider">Sectores Auditados</span>
-                <div
-                  style={{ background: 'linear-gradient(135deg, #0d9488 0%, #14b8a6 100%)', color: '#ffffff' }}
-                  className="p-2 rounded-xl shadow-sm"
-                >
-                  <Wind className="w-5 h-5" />
-                </div>
-              </div>
-              <div className="text-2xl font-black text-slate-900 dark:text-white">
-                {kpis.total}
-              </div>
-              <div className="mt-1 flex items-center gap-2 text-xs">
-                <span className="text-emerald-600 font-extrabold">{kpis.compliant} Conformes</span>
-                <span className="text-slate-400">•</span>
-                <span className={kpis.deficient > 0 ? 'text-rose-600 font-extrabold' : 'text-slate-400'}>
-                  {kpis.deficient} con Déficit
-                </span>
-              </div>
-            </div>
-
-            <div className="bg-white dark:bg-slate-900 border-2 border-sky-100 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-black text-slate-500 uppercase tracking-wider">Caudal Total Instalado</span>
-                <div
-                  style={{ background: 'linear-gradient(135deg, #0284c7 0%, #38bdf8 100%)', color: '#ffffff' }}
-                  className="p-2 rounded-xl shadow-sm"
-                >
-                  <Fan className="w-5 h-5" />
-                </div>
-              </div>
-              <div className="text-2xl font-black text-slate-900 dark:text-white">
-                {kpis.totalFlow.toLocaleString()} <span className="text-xs font-bold text-sky-600">m³/h</span>
-              </div>
-              <div className="mt-1 text-xs text-slate-500 font-medium">
-                Capacidad total de inyección y extracción
-              </div>
-            </div>
-
-            <div className="bg-white dark:bg-slate-900 border-2 border-amber-100 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-black text-slate-500 uppercase tracking-wider">Renovaciones Promedio</span>
-                <div
-                  style={{ background: 'linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%)', color: '#ffffff' }}
-                  className="p-2 rounded-xl shadow-sm"
-                >
-                  <Gauge className="w-5 h-5" />
-                </div>
-              </div>
-              <div className="text-2xl font-black text-slate-900 dark:text-white">
-                {kpis.avgRenH} <span className="text-xs font-bold text-amber-600">Ren/h</span>
-              </div>
-              <div className="mt-1 text-xs text-slate-500 font-medium">
-                Tasa horaria de recambio de aire ambiental
-              </div>
-            </div>
-
-            <div className="bg-white dark:bg-slate-900 border-2 border-emerald-100 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-black text-slate-500 uppercase tracking-wider">Conformidad Legal</span>
-                <div
-                  style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', color: '#ffffff' }}
-                  className="p-2 rounded-xl shadow-sm"
-                >
-                  <ShieldCheck className="w-5 h-5" />
-                </div>
-              </div>
-              <div className="text-2xl font-black text-slate-900 dark:text-white">
-                {kpis.total > 0 ? Math.round((kpis.compliant / kpis.total) * 100) : 100}%
-              </div>
-              <div className="mt-1 text-xs text-slate-500 font-medium">
-                Sectores que cumplen o superan la tabla oficial
-              </div>
-            </div>
-          </div>
-
-          {/* Banner de Referencia Técnica Dec. 351/79 */}
-          <div className="bg-gradient-to-r from-teal-500/10 via-sky-500/5 to-transparent border-l-4 border-teal-600 rounded-2xl p-4 flex items-start gap-3">
-            <Info className="w-5 h-5 text-teal-600 dark:text-teal-400 shrink-0 mt-0.5" />
-            <div className="text-xs text-slate-700 dark:text-slate-300 space-y-1">
-              <p className="font-black text-slate-900 dark:text-white">
-                Criterios Oficiales de Ventilación — Decreto 351/79 Capítulo 11 (Arts. 64 al 70) y Anexo III
-              </p>
-              <p>
-                El caudal mínimo de aire exterior por trabajador se determina por tabla según cubicaje (m³/persona) y tipo de actividad (Sedentaria: 12-43 m³/h, Moderada: 18-65 m³/h, Pesada: 24-86 m³/h). Cuando existan fuentes de calor, humos de soldadura o vapores químicos, prima la tasa de renovaciones horarias requeridas para la dilución adecuada y la captación localizada en fuente.
-              </p>
-            </div>
-          </div>
-
-          {/* Barra de Buscador Corregida (compacta en una sola fila, sin superposición de lupa) y Píldoras de Filtro Coloridas */}
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '0.85rem',
-              padding: '0.85rem 1.15rem',
-              borderRadius: '16px',
-              background: '#ffffff',
-              border: '1px solid #e2e8f0',
-              boxShadow: '0 2px 10px rgba(15, 23, 42, 0.04)'
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.65rem',
-                flex: '1 1 320px',
-                maxWidth: '520px',
-                height: '42px',
-                padding: '0 0.95rem',
-                borderRadius: '12px',
-                border: '1.5px solid #cbd5e1',
-                background: '#f8fafc',
-                boxSizing: 'border-box'
-              }}
-            >
-              <Search
-                size={17}
-                style={{
-                  color: '#0d9488',
-                  flexShrink: 0
-                }}
-              />
-              <input
-                type="text"
-                placeholder="Buscar por sector, contaminante o profesional actuante..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                style={{
-                  flex: 1,
-                  width: '100%',
-                  height: '100%',
-                  border: 'none',
-                  outline: 'none',
-                  background: 'transparent',
-                  fontSize: '0.83rem',
-                  fontWeight: 600,
-                  color: '#0f172a',
-                  padding: 0,
-                  margin: 0
-                }}
-              />
-              {searchTerm && (
-                <button
-                  type="button"
-                  onClick={() => setSearchTerm('')}
-                  style={{
-                    border: 'none',
-                    background: '#e2e8f0',
-                    color: '#475569',
-                    borderRadius: '999px',
-                    width: '20px',
-                    height: '20px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    flexShrink: 0
-                  }}
-                >
-                  <X size={12} />
-                </button>
-              )}
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                onClick={() => setFilterStatus('all')}
-                style={{
-                  padding: '0.5rem 0.95rem',
-                  borderRadius: '999px',
-                  fontSize: '0.75rem',
-                  fontWeight: 800,
-                  border: filterStatus === 'all' ? 'none' : '1px solid #cbd5e1',
-                  background: filterStatus === 'all' ? 'linear-gradient(135deg, #0f766e 0%, #0284c7 100%)' : '#f8fafc',
-                  color: filterStatus === 'all' ? '#ffffff' : '#475569',
-                  cursor: 'pointer',
-                  boxShadow: filterStatus === 'all' ? '0 4px 10px rgba(15, 118, 110, 0.25)' : 'none'
-                }}
-              >
-                Todos ({studies.length})
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setFilterStatus('conforme')}
-                style={{
-                  padding: '0.5rem 0.95rem',
-                  borderRadius: '999px',
-                  fontSize: '0.75rem',
-                  fontWeight: 800,
-                  border: filterStatus === 'conforme' ? 'none' : '1px solid #a7f3d0',
-                  background: filterStatus === 'conforme' ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' : '#ecfdf5',
-                  color: filterStatus === 'conforme' ? '#ffffff' : '#047857',
-                  cursor: 'pointer',
-                  boxShadow: filterStatus === 'conforme' ? '0 4px 10px rgba(16, 185, 129, 0.28)' : 'none'
-                }}
-              >
-                ✓ Aprobados ({kpis.compliant})
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setFilterStatus('no_conforme')}
-                style={{
-                  padding: '0.5rem 0.95rem',
-                  borderRadius: '999px',
-                  fontSize: '0.75rem',
-                  fontWeight: 800,
-                  border: filterStatus === 'no_conforme' ? 'none' : '1px solid #fecdd3',
-                  background: filterStatus === 'no_conforme' ? 'linear-gradient(135deg, #f43f5e 0%, #e11d48 100%)' : '#fff1f2',
-                  color: filterStatus === 'no_conforme' ? '#ffffff' : '#be123c',
-                  cursor: 'pointer',
-                  boxShadow: filterStatus === 'no_conforme' ? '0 4px 10px rgba(225, 29, 72, 0.28)' : 'none'
-                }}
-              >
-                ⚠️ Con Déficit ({kpis.deficient})
-              </button>
-            </div>
-          </div>
-
-          {/* Lista de Estudios */}
-          {filteredStudies.length === 0 ? (
-            <EmptyStateIllustrated
-              title="No hay estudios de ventilación registrados"
-              description="Realice el primer estudio para calcular los caudales de renovación reglamentarios y puntos anemométricos de sus sectores."
-              actionLabel="Nuevo Estudio de Ventilación"
-              onAction={handleOpenNew}
-            />
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {filteredStudies.map((study) => {
-                const isOk = study.isCompliant;
-                const compliance = evaluateVentilationCompliance(study);
-                const pts = study.measurementPoints || [];
-                const avgVel = pts.length > 0
-                  ? (pts.reduce((acc, p) => acc + p.airVelocityMS, 0) / pts.length).toFixed(2)
-                  : null;
-                const maxCo2 = pts.length > 0
-                  ? Math.max(...pts.map(p => p.co2Ppm || 0))
-                  : null;
-                const envLabel = ENVIRONMENT_AIR_CHANGES[study.environmentType]?.label || study.environmentType;
-
-                return (
-                  <div
-                    key={study.id}
-                    className={`bg-white dark:bg-slate-900 border-2 rounded-2xl p-5 shadow-sm transition-all hover:shadow-md flex flex-col justify-between ${
-                      isOk
-                        ? 'border-slate-200/90 dark:border-slate-800'
-                        : 'border-rose-300 dark:border-rose-900/60 bg-rose-50/20 dark:bg-rose-950/20'
-                    }`}
-                  >
-                    <div>
-                      {/* Cabecera de la tarjeta */}
-                      <div className="flex items-start justify-between gap-2 mb-2.5">
-                        <div>
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-black text-base text-slate-900 dark:text-white">
-                              {study.sectorName}
-                            </span>
-                            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">
-                              {envLabel}
-                            </span>
-                          </div>
-                          <span className="text-[11px] text-slate-500 font-medium block mt-0.5">
-                            📅 {study.date} • 📐 {study.surfaceM2} m² × {study.heightM} m = <strong>{study.volumeM3} m³</strong> • 👥 {study.workersCount} operarios
-                          </span>
-                        </div>
-
-                        <span
-                          style={{
-                            padding: '0.28rem 0.75rem',
-                            borderRadius: '999px',
-                            fontSize: '0.68rem',
-                            fontWeight: 900,
-                            letterSpacing: '0.04em',
-                            background: isOk
-                              ? 'linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%)'
-                              : 'linear-gradient(135deg, #ffe4e6 0%, #fecdd3 100%)',
-                            color: isOk ? '#065f46' : '#9f1239',
-                            border: isOk ? '1px solid #34d399' : '1px solid #fb7185'
-                          }}
+                  {/* Acciones Industrial Técnico */}
+                  <div className="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-[var(--color-border)]">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {compliance.needsCapa && (
+                        <button
+                          type="button"
+                          onClick={() => handleCreateCapa(study)}
+                          title={compliance.reasons.join(' | ')}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#DC2626]/10 hover:bg-[#DC2626]/20 text-[#DC2626] border border-[#DC2626]/30 text-xs font-bold cursor-pointer transition-colors"
                         >
-                          {isOk ? '✓ APROBADO' : '⚠️ DÉFICIT'}
-                        </span>
-                      </div>
-
-                      {/* Etiquetas de Instrumento y Contaminante */}
-                      <div className="flex flex-wrap gap-1.5 mb-3">
-                        <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-200 flex items-center gap-1">
-                          <Gauge size={11} /> {study.anemometerBrandModel || 'Termo-Anemómetro Digital Calibrado'}
-                        </span>
-                        {compliance.calibrationExpired && (
-                          <span
-                            title={`Calibración del ${study.anemometerCalibrationDate} (> 12 meses)`}
-                            className="px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold bg-rose-100 text-rose-800 border border-rose-300 flex items-center gap-1"
-                          >
-                            <AlertTriangle size={11} /> Calibración Vencida
-                          </span>
-                        )}
-                        {study.contaminantType && (
-                          <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 truncate max-w-xs">
-                            🧪 {study.contaminantType}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Indicadores técnicos principales */}
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800 my-2">
-                        <div>
-                          <span className="text-[10px] text-slate-400 block font-extrabold uppercase">Caudal Exigido</span>
-                          <span className="font-black text-slate-800 dark:text-slate-200 text-sm">
-                            {study.totalRequiredFlowRateM3H.toLocaleString()} <span className="text-[10px] font-normal">m³/h</span>
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-[10px] text-slate-400 block font-extrabold uppercase">Caudal Real</span>
-                          <span className={`font-black text-sm ${isOk ? 'text-emerald-600' : 'text-rose-600'}`}>
-                            {study.totalActualFlowRateM3H.toLocaleString()} <span className="text-[10px] font-normal">m³/h</span>
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-[10px] text-slate-400 block font-extrabold uppercase">Renovaciones</span>
-                          <span className="font-black text-sky-700 dark:text-sky-400 text-sm">
-                            {study.actualAirChangesPerHour} <span className="text-[10px] font-normal">Ren/h</span>
-                          </span>
-                        </div>
-                        <div>
-                          <span className="text-[10px] text-slate-400 block font-extrabold uppercase">Cobertura</span>
-                          <span className={`font-black text-sm ${isOk ? 'text-emerald-600' : 'text-rose-600'}`}>
-                            {study.coveragePercent}%
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Resumen de Anemometría y Equipos */}
-                      <div className="flex items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-400 bg-teal-50/50 dark:bg-slate-800/40 px-3 py-1.5 rounded-lg border border-teal-100 dark:border-slate-800 my-2">
-                        <span>
-                          <strong>{(study.equipments || []).length}</strong> equipos mecánicos
-                        </span>
-                        <span>•</span>
-                        <span>
-                          <strong>{pts.length}</strong> ptos. anemométricos {avgVel ? `(${avgVel} m/s prom.)` : ''}
-                        </span>
-                        {maxCo2 ? (
-                          <>
-                            <span>•</span>
-                            <span className={maxCo2 > 1000 ? 'text-rose-600 font-bold' : 'text-emerald-700 font-bold'}>
-                              CO₂: {maxCo2} ppm
-                            </span>
-                          </>
-                        ) : null}
-                      </div>
-
-                      <p className="text-[11px] text-slate-600 dark:text-slate-400 line-clamp-2 my-1.5">
-                        {study.recommendations || 'Sin observaciones técnicas adicionales.'}
-                      </p>
+                          <ShieldAlert size={13} /> CAPA
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => generateVentilationProtocolPdf(study, activeCompany?.name, activeCompany?.cuit, false)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[var(--color-background)] hover:border-[#F59E0B] text-[var(--color-text)] border border-[var(--color-border)] text-xs font-semibold cursor-pointer transition-colors"
+                      >
+                        <Printer size={13} /> Imprimir PDF
+                      </button>
                     </div>
 
-                    {/* Acciones con Botones Coloridos */}
-                    <div className="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex-wrap">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <button
-                          type="button"
-                          onClick={() => generateVentilationProtocolPdf(study, activeCompany?.name, activeCompany?.cuit, false)}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '0.35rem',
-                            padding: '0.48rem 0.85rem',
-                            borderRadius: '10px',
-                            fontSize: '0.73rem',
-                            fontWeight: 800,
-                            color: '#ffffff',
-                            background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                            border: 'none',
-                            cursor: 'pointer',
-                            boxShadow: '0 3px 8px rgba(16, 185, 129, 0.28)'
-                          }}
-                        >
-                          <Printer size={14} />
-                          Imprimir PDF
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => generateVentilationProtocolPdf(study, activeCompany?.name, activeCompany?.cuit, true)}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '0.35rem',
-                            padding: '0.48rem 0.8rem',
-                            borderRadius: '10px',
-                            fontSize: '0.73rem',
-                            fontWeight: 800,
-                            color: '#ffffff',
-                            background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
-                            border: 'none',
-                            cursor: 'pointer',
-                            boxShadow: '0 3px 8px rgba(2, 132, 199, 0.25)'
-                          }}
-                        >
-                          <Download size={14} />
-                          Descargar
-                        </button>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        {compliance.needsCapa && (
-                          <button
-                            type="button"
-                            onClick={() => handleCreateCapa(study)}
-                            title={compliance.reasons.join(' | ')}
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '0.3rem',
-                              padding: '0.45rem 0.75rem',
-                              borderRadius: '10px',
-                              fontSize: '0.72rem',
-                              fontWeight: 800,
-                              color: '#ffffff',
-                              background: 'linear-gradient(135deg, #e11d48 0%, #be123c 100%)',
-                              border: 'none',
-                              cursor: 'pointer',
-                              boxShadow: '0 3px 8px rgba(225, 29, 72, 0.25)'
-                            }}
-                          >
-                            <ShieldAlert size={13} />
-                            CAPA
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => handleOpenEdit(study)}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '0.3rem',
-                            padding: '0.45rem 0.75rem',
-                            borderRadius: '10px',
-                            fontSize: '0.72rem',
-                            fontWeight: 800,
-                            color: '#92400e',
-                            background: '#fef3c7',
-                            border: '1px solid #f59e0b',
-                            cursor: 'pointer'
-                          }}
-                        >
-                          <Edit3 size={13} />
-                          Editar
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeleteTargetId(study.id)}
-                          title="Eliminar estudio"
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            padding: '0.45rem 0.65rem',
-                            borderRadius: '10px',
-                            fontSize: '0.72rem',
-                            fontWeight: 800,
-                            color: '#be123c',
-                            background: '#ffe4e6',
-                            border: '1px solid #fda4af',
-                            cursor: 'pointer'
-                          }}
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                    </div>
+                    <TableActions
+                      actions={[
+                        {
+                          id: 'download',
+                          label: 'Descargar PDF',
+                          icon: <Download size={14} />,
+                          onClick: () => generateVentilationProtocolPdf(study, activeCompany?.name, activeCompany?.cuit, true),
+                        },
+                        {
+                          id: 'edit',
+                          label: 'Editar estudio',
+                          icon: <Edit3 size={14} />,
+                          onClick: () => handleOpenEdit(study),
+                        },
+                        {
+                          id: 'delete',
+                          label: 'Eliminar estudio',
+                          icon: <Trash2 size={14} />,
+                          danger: true,
+                          onClick: () => setDeleteTargetId(study.id),
+                        },
+                      ]}
+                    />
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
 
         {/* MODAL: CALCULADOR Y ESTUDIO DE VENTILACIÓN */}
         {showModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm overflow-y-auto">
-            <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-4xl w-full p-6 my-8 space-y-5 max-h-[92vh] overflow-y-auto text-xs">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B0D10]/80 backdrop-blur-sm overflow-y-auto">
+            <div className="bg-[var(--color-surface)] rounded-lg border border-[var(--color-border)] shadow-2xl max-w-4xl w-full p-6 my-8 space-y-5 max-h-[92vh] overflow-y-auto text-xs text-[var(--color-text)]">
+              <div className="flex items-center justify-between pb-3 border-b border-[var(--color-border)]">
                 <div>
-                  <h3 className="font-black text-lg text-slate-900 dark:text-white flex items-center gap-2">
-                    <Wind className="w-5 h-5 text-teal-600" />
+                  <h3 className="font-bold text-base text-[var(--color-text)] flex items-center gap-2 m-0">
+                    <Wind className="w-5 h-5 text-[#F59E0B]" />
                     {editingId ? 'Editar Estudio Técnico de Ventilación' : 'Nuevo Cálculo y Protocolo de Ventilación (Dec. 351/79)'}
                   </h3>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
+                  <p className="text-[11px] text-[var(--color-text-muted)] mt-0.5 m-0">
                     Memoria de cálculo oficial de caudales, renovaciones horarias, puntos anemométricos y firmas digitales.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600"
+                  className="p-1.5 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] cursor-pointer"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
@@ -1952,22 +1664,17 @@ export default function VentilationStudyManager(): React.ReactElement | null {
                   </div>
                 </div>
 
-                <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-200 dark:border-slate-800">
+                <div className="flex justify-end gap-2.5 pt-3 border-t border-[var(--color-border)]">
                   <button
                     type="button"
                     onClick={() => setShowModal(false)}
-                    className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100"
+                    className="px-4 py-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-background)] text-[var(--color-text)] text-xs font-semibold cursor-pointer transition-colors"
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
-                    style={{
-                      background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                      color: '#ffffff',
-                      boxShadow: '0 6px 16px rgba(16, 185, 129, 0.35)'
-                    }}
-                    className="px-6 py-2.5 rounded-xl font-black transition-all cursor-pointer"
+                    className="px-5 py-2 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-bold cursor-pointer transition-colors"
                   >
                     Guardar Estudio y Cálculos Oficiales
                   </button>

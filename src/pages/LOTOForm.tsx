@@ -15,7 +15,6 @@ import { usePaywall } from '../hooks/usePaywall';
 import { useCompany } from '../contexts/CompanyContext';
 import { useSync } from '../contexts/SyncContext';
 import SignatureCanvas from '../components/SignatureCanvas';
-import PremiumHeader from '../components/PremiumHeader';
 import PdfBrandingFooter from '../components/PdfBrandingFooter';
 import { ModuleFormLayout, ModuleFormDocument, ModuleFormSection, ModuleActionBar, ModuleFormToolbar } from '../components/module';
 import WorkerMedicalChecker from '../components/WorkerMedicalChecker';
@@ -914,7 +913,7 @@ export default function LOTOForm(): React.ReactElement | null {
                 type="button"
                 onClick={handleGenerateConclusions}
                 disabled={isGeneratingAi}
-                className="flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-xl text-xs font-bold shadow-md cursor-pointer transition-all"
+                className="flex items-center gap-2 px-3 py-1.5 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] rounded-md text-xs font-black cursor-pointer transition-colors"
               >
                 
                 {isGeneratingAi ? 'Generando...' : 'Generar Procedimiento con IA / Dec. 351'}

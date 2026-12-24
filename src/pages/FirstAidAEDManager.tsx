@@ -9,7 +9,9 @@ import {
 } from 'lucide-react';
 import { useCompany } from '../contexts/CompanyContext';
 import { useSync } from '../contexts/SyncContext';
-import PremiumHeader from '../components/PremiumHeader';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import ModuleHeader from '../components/ModuleHeader';
+import TableActions from '../components/TableActions';
 import AnimatedPage from '../components/AnimatedPage';
 import ConfirmModal from '../components/ConfirmModal';
 import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
@@ -38,6 +40,7 @@ import {
 } from '../utils/firstAidHelpers';
 
 export default function FirstAidAEDManager(): React.ReactElement | null {
+  useDocumentTitle('Primeros Auxilios, Botiquines y DEA');
   const navigate = useNavigate();
   const { activeCompany } = useCompany();
   const { syncCollection, syncPulse } = useSync();
@@ -774,16 +777,18 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
   const exportAEDReportPDF = (singleAed?: AEDDevice, downloadOnly: boolean = false) => {
     try {
       const doc = new jsPDF();
-      doc.setFillColor(225, 29, 72);
+      doc.setFillColor(15, 23, 42);
       doc.rect(0, 0, 210, 26, 'F');
+      doc.setFillColor(245, 158, 11);
+      doc.rect(0, 24, 210, 2, 'F');
 
       doc.setTextColor(255, 255, 255);
-      doc.setFontSize(14);
+      doc.setFontSize(13.5);
       doc.setFont('helvetica', 'bold');
-      doc.text('CONSTANCIA DE CONTROL DE DESFIBRILADORES EXTERNOS (DEA)', 14, 12);
-      doc.setFontSize(8.5);
+      doc.text('CONSTANCIA DE CONTROL DE DESFIBRILADORES EXTERNOS (DEA)', 14, 11);
+      doc.setFontSize(8);
       doc.setFont('helvetica', 'normal');
-      doc.text('Ley Nacional 27.159 de Prevención Integral de Muerte Súbita · Espacio Cardioprotegido', 14, 19);
+      doc.text('Ley Nacional 27.159 de Prevención Integral de Muerte Súbita · Espacio Cardioprotegido', 14, 18);
 
       doc.setTextColor(30, 41, 59);
       doc.setFontSize(9);
@@ -813,7 +818,7 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
         head: [['Código', 'Ubicación', 'Marca / Serie', 'Batería', 'Vto. Parches', 'Equipamiento', 'Últ. Test', 'Estado', 'Custodio']],
         body: rows,
         styles: { fontSize: 7.5, cellPadding: 2 },
-        headStyles: { fillColor: [225, 29, 72] }
+        headStyles: { fillColor: [15, 23, 42] }
       });
 
       appendAtsThreeSignaturesToPdf(
@@ -842,16 +847,18 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
   const exportKitReportPDF = (kit: FirstAidKit, downloadOnly: boolean = false) => {
     try {
       const doc = new jsPDF();
-      doc.setFillColor(5, 150, 105);
+      doc.setFillColor(15, 23, 42);
       doc.rect(0, 0, 210, 26, 'F');
+      doc.setFillColor(245, 158, 11);
+      doc.rect(0, 24, 210, 2, 'F');
 
       doc.setTextColor(255, 255, 255);
-      doc.setFontSize(14);
+      doc.setFontSize(13.5);
       doc.setFont('helvetica', 'bold');
-      doc.text('PLANILLA DE AUDITORÍA DE BOTIQUÍN DE PRIMEROS AUXILIOS', 14, 12);
-      doc.setFontSize(8.5);
+      doc.text('PLANILLA DE AUDITORÍA DE BOTIQUÍN DE PRIMEROS AUXILIOS', 14, 11);
+      doc.setFontSize(8);
       doc.setFont('helvetica', 'normal');
-      doc.text('Cumplimiento Ley 19.587 · Decreto 351/79 Anexo VII y Decreto 911/96', 14, 19);
+      doc.text('Cumplimiento Ley 19.587 · Decreto 351/79 Anexo VII y Decreto 911/96', 14, 18);
 
       doc.setTextColor(30, 41, 59);
       doc.setFontSize(9);
@@ -901,7 +908,7 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
         head: [['#', 'Insumo Reglamentario', 'Exigido', 'Actual', 'Unidad', 'Estado']],
         body: itemRows,
         styles: { fontSize: 7.8, cellPadding: 1.8 },
-        headStyles: { fillColor: [5, 150, 105] }
+        headStyles: { fillColor: [15, 23, 42] }
       });
 
       appendAtsThreeSignaturesToPdf(
@@ -922,22 +929,24 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
   const exportInjuriesReportPDF = (singleInjury?: MinorInjuryRecord, downloadOnly: boolean = false) => {
     try {
       const doc = new jsPDF();
-      doc.setFillColor(37, 99, 235);
+      doc.setFillColor(15, 23, 42);
       doc.rect(0, 0, 210, 26, 'F');
+      doc.setFillColor(245, 158, 11);
+      doc.rect(0, 24, 210, 2, 'F');
 
       doc.setTextColor(255, 255, 255);
-      doc.setFontSize(14);
+      doc.setFontSize(13.5);
       doc.setFont('helvetica', 'bold');
       doc.text(
         singleInjury
           ? 'CONSTANCIA DE ATENCIÓN PRIMARIA DE PRIMEROS AUXILIOS'
           : 'LIBRO OFICIAL DE ATENCIONES MENORES Y CURACIONES',
         14,
-        12
+        11
       );
-      doc.setFontSize(8.5);
+      doc.setFontSize(8);
       doc.setFont('helvetica', 'normal');
-      doc.text('Servicio de Higiene, Seguridad y Medicina del Trabajo · Ley 19.587 / Dec. 1338/96', 14, 19);
+      doc.text('Servicio de Higiene, Seguridad y Medicina del Trabajo · Ley 19.587 / Dec. 1338/96', 14, 18);
 
       doc.setTextColor(30, 41, 59);
       doc.setFontSize(9);
@@ -945,7 +954,7 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
       doc.text(`Establecimiento: ${activeCompany ? `${activeCompany.name} (CUIT: ${activeCompany.cuit})` : employerName || 'Establecimiento Principal'}`, 14, 34);
       doc.text(`Fecha Emisión: ${new Date().toLocaleDateString('es-AR')}`, 145, 34);
 
-      const list = singleInjury ? [singleInjury] : injuries;
+      const list = singleInjury ? [singleInjury] : companyInjuries;
       const rows = list.map(i => [
         `${i.date}\n${i.time} hs`,
         `${i.workerName}\n${i.workerCuil ? `CUIL: ${i.workerCuil}` : ''}`,
@@ -967,7 +976,7 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
         head: [['Fecha/Hora', 'Trabajador', 'Sector', 'Lesión', 'Signos Vitales', 'Curación e Insumos Aplicados', 'Socorrista', 'Resolución']],
         body: rows,
         styles: { fontSize: 7.5, cellPadding: 2 },
-        headStyles: { fillColor: [37, 99, 235] }
+        headStyles: { fillColor: [15, 23, 42] }
       });
 
       appendAtsThreeSignaturesToPdf(
@@ -992,14 +1001,16 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
       const doc = new jsPDF();
       doc.setFillColor(15, 23, 42);
       doc.rect(0, 0, 210, 26, 'F');
+      doc.setFillColor(245, 158, 11);
+      doc.rect(0, 24, 210, 2, 'F');
 
       doc.setTextColor(255, 255, 255);
       doc.setFontSize(13.5);
       doc.setFont('helvetica', 'bold');
-      doc.text('NÓMINA DE BRIGADISTAS RCP/DEA Y PROTOCOLOS DE EMERGENCIA', 14, 12);
-      doc.setFontSize(8.5);
+      doc.text('NÓMINA DE BRIGADISTAS RCP/DEA Y PROTOCOLOS DE EMERGENCIA', 14, 11);
+      doc.setFontSize(8);
       doc.setFont('helvetica', 'normal');
-      doc.text('Ley Nacional 27.159 Art. 5 (Espacios Cardioprotegidos) · Protocolo PAS de Primeros Auxilios', 14, 19);
+      doc.text('Ley Nacional 27.159 Art. 5 (Espacios Cardioprotegidos) · Protocolo PAS de Primeros Auxilios', 14, 18);
 
       doc.setTextColor(30, 41, 59);
       doc.setFontSize(9);
@@ -1007,14 +1018,14 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
       doc.text(`Establecimiento: ${activeCompany ? `${activeCompany.name} (CUIT: ${activeCompany.cuit})` : employerName || 'Establecimiento Principal'}`, 14, 34);
       doc.text(`Fecha: ${new Date().toLocaleDateString('es-AR')}`, 155, 34);
 
-      const brigRows = brigadiers.map(b => [
+      const brigRows = companyBrigadiers.map(b => [
         b.fullName,
         b.roleSector,
         b.shift,
         b.phone,
         b.certificationEntity,
         `${b.certificationDate} al ${b.expiryDate}`,
-        b.status.toUpperCase()
+        evaluateBrigadierStatus(b.expiryDate).toUpperCase()
       ]);
 
       autoTable(doc, {
@@ -1023,7 +1034,7 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
         head: [['Brigadista / Socorrista', 'Sector / Rol', 'Turno', 'Contacto', 'Certificación RCP/DEA', 'Vigencia', 'Estado']],
         body: brigRows.length > 0 ? brigRows : [['Sin brigadistas cargados', '-', '-', '-', '-', '-', '-']],
         styles: { fontSize: 7.5, cellPadding: 2 },
-        headStyles: { fillColor: [225, 29, 72] }
+        headStyles: { fillColor: [15, 23, 42] }
       });
 
       const protoY = (doc as any).lastAutoTable.finalY + 6;
@@ -1062,105 +1073,190 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
 
   return (
     <AnimatedPage>
-      <div
-        className="container pb-[6rem] min-h-[100vh] flex flex-col"
-        style={{ paddingTop: '7rem' }}
-      >
-        <PremiumHeader
+      <div className="container max-w-7xl mx-auto px-4 sm:px-6 pb-20 min-h-screen flex flex-col">
+        <ModuleHeader
           title="Primeros Auxilios, Botiquines y DEA"
-          subtitle="Espacios cardioprotegidos bajo Ley Nacional 27.159, auditoría interactiva de botiquines, brigadistas RCP y libro de atenciones"
-          badge="Ley Nac. 27.159 & Dec. 351/79"
-          icon={<HeartPulse size={36} color="#ffffff" />}
-          logoSrc="/logos/primeros-auxilios.png"
-          gradient="linear-gradient(135deg, #881337 0%, #be123c 50%, #0f172a 100%)"
+          subtitle="Espacios cardioprotegidos Ley Nac. 27.159, auditoría de botiquines Dec. 351/79, brigadistas RCP y libro de atenciones"
+          breadcrumbs={[
+            { label: 'Inicio', to: '/' },
+            { label: 'Primeros Auxilios' },
+          ]}
           onBack={() => navigate('/')}
+          action={
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={exportToCsv}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-semibold bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] hover:border-[#F59E0B] transition-colors cursor-pointer"
+              >
+                <FileSpreadsheet size={14} /> CSV
+              </button>
+              {activeTab === 'aed' && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => exportAEDReportPDF(undefined, false)}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-semibold bg-[#11151B] hover:bg-[#1E242E] text-white border border-[#2A313D] transition-colors cursor-pointer"
+                  >
+                    <Printer size={14} /> Acta DEA PDF
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowAedModal(true)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-bold bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none transition-colors cursor-pointer"
+                  >
+                    <Plus size={15} /> Registrar DEA
+                  </button>
+                </>
+              )}
+              {activeTab === 'kits' && (
+                <button
+                  type="button"
+                  onClick={() => setShowKitModal(true)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-bold bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none transition-colors cursor-pointer"
+                >
+                  <Plus size={15} /> Registrar Botiquín
+                </button>
+              )}
+              {activeTab === 'injuries' && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => exportInjuriesReportPDF(undefined, false)}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-semibold bg-[#11151B] hover:bg-[#1E242E] text-white border border-[#2A313D] transition-colors cursor-pointer"
+                  >
+                    <Printer size={14} /> Libro Oficial PDF
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowInjuryModal(true)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-bold bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none transition-colors cursor-pointer"
+                  >
+                    <Plus size={15} /> Registrar Atención
+                  </button>
+                </>
+              )}
+              {activeTab === 'brigade' && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => exportBrigadeAndProtocolsPDF(false)}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-semibold bg-[#11151B] hover:bg-[#1E242E] text-white border border-[#2A313D] transition-colors cursor-pointer"
+                  >
+                    <Printer size={14} /> Cartilla PAS PDF
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowBrigadierModal(true)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-bold bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none transition-colors cursor-pointer"
+                  >
+                    <Plus size={15} /> Agregar Brigadista
+                  </button>
+                </>
+              )}
+            </div>
+          }
         />
 
         {/* 4 Tarjetas KPI interactivas */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
-          <div
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+          <button
+            type="button"
             onClick={() => setActiveTab('aed')}
-            className={`p-4 rounded-2xl border-2 transition-all cursor-pointer ${
+            className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
               activeTab === 'aed'
-                ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-rose-400'
+                ? 'border-[#F59E0B] ring-1 ring-[#F59E0B]/30'
+                : 'border-[var(--color-border)] hover:border-[#F59E0B]/50'
             }`}
           >
-            <div className="flex items-center justify-between text-rose-600 dark:text-rose-400 mb-1.5">
-              <span className="text-xs font-extrabold uppercase tracking-wider">Desfibriladores DEA</span>
-              <HeartPulse size={20} />
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Desfibriladores DEA</span>
+              <HeartPulse size={16} className="text-[#DC2626]" />
             </div>
-            <div className="text-2xl font-black text-slate-900 dark:text-white">
+            <div className="text-2xl font-bold font-mono text-[var(--color-text)]">
               {metrics.operationalAeds} / {metrics.totalAeds}
             </div>
-            <span className="text-[11px] text-slate-500 font-semibold">Operativos · Ley 27.159</span>
-          </div>
+            <span className="text-[11px] text-[var(--color-text-muted)]">Operativos · Ley 27.159</span>
+          </button>
 
-          <div
+          <button
+            type="button"
             onClick={() => setActiveTab('kits')}
-            className={`p-4 rounded-2xl border-2 transition-all cursor-pointer ${
+            className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
               activeTab === 'kits'
-                ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-emerald-400'
+                ? 'border-[#F59E0B] ring-1 ring-[#F59E0B]/30'
+                : 'border-[var(--color-border)] hover:border-[#F59E0B]/50'
             }`}
           >
-            <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 mb-1.5">
-              <span className="text-xs font-extrabold uppercase tracking-wider">Botiquines Planta</span>
-              <Cross size={20} />
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Botiquines Planta</span>
+              <Cross size={16} className="text-[#16A34A]" />
             </div>
-            <div className="text-2xl font-black text-slate-900 dark:text-white">
+            <div className="text-2xl font-bold font-mono text-[var(--color-text)]">
               {metrics.completeKits} / {metrics.totalKits}
             </div>
-            <span className="text-[11px] text-slate-500 font-semibold">Completos · Dec. 351/79</span>
-          </div>
+            <span className="text-[11px] text-[var(--color-text-muted)]">Completos · Dec. 351/79</span>
+          </button>
 
-          <div
+          <button
+            type="button"
             onClick={() => setActiveTab('injuries')}
-            className={`p-4 rounded-2xl border-2 transition-all cursor-pointer ${
+            className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
               activeTab === 'injuries'
-                ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-blue-400'
+                ? 'border-[#F59E0B] ring-1 ring-[#F59E0B]/30'
+                : 'border-[var(--color-border)] hover:border-[#F59E0B]/50'
             }`}
           >
-            <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 mb-1.5">
-              <span className="text-xs font-extrabold uppercase tracking-wider">Atenciones Menores</span>
-              <Activity size={20} />
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Atenciones Menores</span>
+              <Activity size={16} className="text-[#F59E0B]" />
             </div>
-            <div className="text-2xl font-black text-blue-600 dark:text-blue-400">{metrics.totalInjuries}</div>
-            <span className="text-[11px] text-slate-500 font-semibold">Libro de curaciones</span>
-          </div>
+            <div className="text-2xl font-bold font-mono text-[var(--color-text)]">{metrics.totalInjuries}</div>
+            <span className="text-[11px] text-[var(--color-text-muted)]">Libro de curaciones</span>
+          </button>
 
-          <div
+          <button
+            type="button"
             onClick={() => setActiveTab('brigade')}
-            className={`p-4 rounded-2xl border-2 transition-all cursor-pointer ${
+            className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
               activeTab === 'brigade'
-                ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-amber-400'
+                ? 'border-[#F59E0B] ring-1 ring-[#F59E0B]/30'
+                : 'border-[var(--color-border)] hover:border-[#F59E0B]/50'
             }`}
           >
-            <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-1.5">
-              <span className="text-xs font-extrabold uppercase tracking-wider">Brigadistas RCP</span>
-              <Users size={20} />
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Brigadistas RCP</span>
+              <Users size={16} className="text-[#D97706]" />
             </div>
-            <div className="text-2xl font-black text-amber-600 dark:text-amber-400">{metrics.totalBrigadiers}</div>
-            <span className="text-[11px] text-slate-500 font-semibold">Certificados + Guías PAS</span>
-          </div>
+            <div className="text-2xl font-bold font-mono text-[var(--color-text)]">{metrics.totalBrigadiers}</div>
+            <span className="text-[11px] text-[var(--color-text-muted)]">Certificados + Guías PAS</span>
+          </button>
         </div>
 
-        {/* Barra de Búsqueda + Botones de Acción Coloridos */}
-        <div className="mt-6 bg-white dark:bg-slate-800/90 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-4">
+        {/* Alerta CAPA si hay desvíos críticos */}
+        {criticalAlerts.totalCriticalAlerts > 0 && (
+          <div className="mb-5 p-3.5 rounded-lg bg-[#DC2626]/10 border border-[#DC2626]/30 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs text-[var(--color-text)]">
+              <AlertTriangle size={16} className="text-[#DC2626] shrink-0" />
+              <span>
+                Se detectaron <strong className="font-mono text-[#DC2626]">{criticalAlerts.totalCriticalAlerts}</strong> desvío(s) crítico(s) en DEA, botiquines o certificaciones RCP.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleCreateCapa}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold bg-[#DC2626] hover:bg-[#B91C1C] text-white border-none cursor-pointer transition-colors"
+            >
+              <ClipboardList size={14} /> Generar CAPA ({criticalAlerts.totalCriticalAlerts})
+            </button>
+          </div>
+        )}
+
+        {/* Barra de Búsqueda + Pestañas */}
+        <div className="bg-[var(--color-surface)] p-3.5 rounded-lg border border-[var(--color-border)] space-y-3">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div className="relative flex-1 max-w-md h-[40px]">
-              <Search
-                size={16}
-                className="text-slate-400 pointer-events-none z-10"
-                style={{
-                  position: 'absolute',
-                  left: '0.85rem',
-                  top: '50%',
-                  transform: 'translateY(-50%)'
-                }}
-              />
+            <div className="relative flex-1 max-w-md">
+              <Search size={15} className="text-[var(--color-text-muted)] pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder={
@@ -1174,215 +1270,32 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
                 }
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
-                style={{
-                  paddingLeft: '2.5rem',
-                  paddingRight: '0.85rem',
-                  height: '40px',
-                  width: '100%',
-                  boxSizing: 'border-box'
-                }}
-                className="bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-900 dark:text-white focus:border-rose-500 outline-none"
+                className="w-full h-9 pl-9 pr-3 bg-[var(--color-background)] border border-[var(--color-border)] rounded-md text-xs font-medium text-[var(--color-text)] focus:border-[#F59E0B] outline-none"
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              {criticalAlerts.totalCriticalAlerts > 0 && (
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 text-xs">
+              {[
+                { id: 'aed' as const, label: `1. DEAs (${companyAeds.length})`, icon: <HeartPulse size={13} /> },
+                { id: 'kits' as const, label: `2. Botiquines (${companyKits.length})`, icon: <Cross size={13} /> },
+                { id: 'injuries' as const, label: `3. Atenciones (${companyInjuries.length})`, icon: <Activity size={13} /> },
+                { id: 'brigade' as const, label: `4. Brigada & PAS (${companyBrigadiers.length})`, icon: <BookOpen size={13} /> },
+              ].map((t) => (
                 <button
+                  key={t.id}
                   type="button"
-                  onClick={handleCreateCapa}
-                  style={{
-                    background: 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)',
-                    color: '#ffffff',
-                    border: '1px solid #f87171'
-                  }}
-                  className="px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-sm hover:opacity-95 cursor-pointer"
+                  onClick={() => setActiveTab(t.id)}
+                  className={`px-3 py-1.5 rounded-md font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer border transition-colors ${
+                    activeTab === t.id
+                      ? 'bg-[#F59E0B] text-[#0B0D10] border-[#F59E0B] font-bold'
+                      : 'bg-[var(--color-background)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:text-[var(--color-text)]'
+                  }`}
                 >
-                  <ClipboardList size={15} />
-                  <span>Generar CAPA ({criticalAlerts.totalCriticalAlerts})</span>
+                  {t.icon}
+                  <span>{t.label}</span>
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={exportToCsv}
-                style={{
-                  background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
-                  color: '#ffffff',
-                  border: '1px solid #38bdf8'
-                }}
-                className="px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-sm hover:opacity-95 cursor-pointer"
-              >
-                <FileSpreadsheet size={15} />
-                <span>Exportar CSV</span>
-              </button>
-
-              {activeTab === 'aed' && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => exportAEDReportPDF(undefined, false)}
-                    style={{
-                      background: 'linear-gradient(135deg, #475569 0%, #334155 100%)',
-                      color: '#ffffff',
-                      border: '1px solid #94a3b8'
-                    }}
-                    className="px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-sm hover:opacity-95 cursor-pointer"
-                  >
-                    <Printer size={15} />
-                    <span>Imprimir Acta General DEA</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowAedModal(true)}
-                    style={{
-                      background: 'linear-gradient(135deg, #e11d48 0%, #be123c 100%)',
-                      color: '#ffffff',
-                      border: '1px solid #fb7185'
-                    }}
-                    className="px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-md hover:opacity-95 cursor-pointer"
-                  >
-                    <Plus size={15} />
-                    <span>Registrar DEA</span>
-                  </button>
-                </>
-              )}
-
-              {activeTab === 'kits' && (
-                <button
-                  type="button"
-                  onClick={() => setShowKitModal(true)}
-                  style={{
-                    background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                    color: '#ffffff',
-                    border: '1px solid #34d399'
-                  }}
-                  className="px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-md hover:opacity-95 cursor-pointer"
-                >
-                  <Plus size={15} />
-                  <span>Registrar Botiquín</span>
-                </button>
-              )}
-
-              {activeTab === 'injuries' && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => exportInjuriesReportPDF(undefined, false)}
-                    style={{
-                      background: 'linear-gradient(135deg, #475569 0%, #334155 100%)',
-                      color: '#ffffff',
-                      border: '1px solid #94a3b8'
-                    }}
-                    className="px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-sm hover:opacity-95 cursor-pointer"
-                  >
-                    <Printer size={15} />
-                    <span>Imprimir Libro Oficial PDF</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowInjuryModal(true)}
-                    style={{
-                      background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-                      color: '#ffffff',
-                      border: '1px solid #60a5fa'
-                    }}
-                    className="px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-md hover:opacity-95 cursor-pointer"
-                  >
-                    <Plus size={15} />
-                    <span>Registrar Atención</span>
-                  </button>
-                </>
-              )}
-
-              {activeTab === 'brigade' && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => exportBrigadeAndProtocolsPDF(false)}
-                    style={{
-                      background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
-                      color: '#ffffff',
-                      border: '1px solid #34d399'
-                    }}
-                    className="px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-sm hover:opacity-95 cursor-pointer"
-                  >
-                    <Printer size={15} />
-                    <span>Imprimir Cartilla PAS + Brigada PDF</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowBrigadierModal(true)}
-                    style={{
-                      background: 'linear-gradient(135deg, #d97706 0%, #b45309 100%)',
-                      color: '#ffffff',
-                      border: '1px solid #fbbf24'
-                    }}
-                    className="px-4 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-md hover:opacity-95 cursor-pointer"
-                  >
-                    <Plus size={15} />
-                    <span>Agregar Brigadista RCP</span>
-                  </button>
-                </>
-              )}
+              ))}
             </div>
-          </div>
-
-          {/* 4 Pestañas de Navegación con Color */}
-          <div className="flex items-center gap-2 overflow-x-auto pt-2 border-t border-slate-200 dark:border-slate-700">
-            <button
-              type="button"
-              onClick={() => setActiveTab('aed')}
-              style={{
-                backgroundColor: activeTab === 'aed' ? '#e11d48' : 'transparent',
-                color: activeTab === 'aed' ? '#ffffff' : undefined,
-                border: activeTab === 'aed' ? '1px solid #fb7185' : '1px solid #cbd5e1'
-              }}
-              className="px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-all"
-            >
-              <HeartPulse size={15} />
-              <span>1. Desfibriladores DEA ({aeds.length})</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('kits')}
-              style={{
-                backgroundColor: activeTab === 'kits' ? '#059669' : 'transparent',
-                color: activeTab === 'kits' ? '#ffffff' : undefined,
-                border: activeTab === 'kits' ? '1px solid #34d399' : '1px solid #cbd5e1'
-              }}
-              className="px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-all"
-            >
-              <Cross size={15} />
-              <span>2. Control de Botiquines ({kits.length})</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('injuries')}
-              style={{
-                backgroundColor: activeTab === 'injuries' ? '#2563eb' : 'transparent',
-                color: activeTab === 'injuries' ? '#ffffff' : undefined,
-                border: activeTab === 'injuries' ? '1px solid #60a5fa' : '1px solid #cbd5e1'
-              }}
-              className="px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-all"
-            >
-              <Activity size={15} />
-              <span>3. Libro de Atenciones Menores ({injuries.length})</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('brigade')}
-              style={{
-                backgroundColor: activeTab === 'brigade' ? '#d97706' : 'transparent',
-                color: activeTab === 'brigade' ? '#ffffff' : undefined,
-                border: activeTab === 'brigade' ? '1px solid #fbbf24' : '1px solid #cbd5e1'
-              }}
-              className="px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-all"
-            >
-              <BookOpen size={15} />
-              <span>4. Brigadistas RCP y Guías PAS ({brigadiers.length})</span>
-            </button>
           </div>
         </div>
 
@@ -1481,33 +1394,20 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
                         </button>
                       </div>
 
-                      <div className="flex items-center justify-end gap-2">
+                      <div className="flex items-center justify-end gap-1.5">
                         <button
                           type="button"
                           onClick={() => exportAEDReportPDF(item, false)}
-                          style={{ backgroundColor: '#059669', color: '#ffffff' }}
-                          className="px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-semibold bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] hover:border-[#F59E0B] cursor-pointer transition-colors"
                         >
-                          <FileText size={13} />
-                          <span>PDF</span>
+                          <FileText size={13} /> PDF
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => setViewDetail({ type: 'aed', data: item })}
-                          style={{ backgroundColor: '#2563eb', color: '#ffffff' }}
-                          className="px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
-                        >
-                          <Eye size={13} />
-                          <span>Ficha</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeleteTarget({ type: 'aed', id: item.id })}
-                          style={{ backgroundColor: '#dc2626', color: '#ffffff' }}
-                          className="px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
-                        >
-                          <Trash2 size={13} />
-                        </button>
+                        <TableActions
+                          actions={[
+                            { id: 'view', label: 'Ver ficha DEA', icon: <Eye size={14} />, onClick: () => setViewDetail({ type: 'aed', data: item }) },
+                            { id: 'delete', label: 'Eliminar DEA', icon: <Trash2 size={14} />, onClick: () => setDeleteTarget({ type: 'aed', id: item.id }), danger: true },
+                          ]}
+                        />
                       </div>
                     </div>
                   </div>
@@ -1657,33 +1557,20 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
                           Inspector: <strong>{kit.inspectorName}</strong> ({kit.lastInspectionDate})
                         </span>
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => exportKitReportPDF(kit, false)}
-                            style={{ backgroundColor: '#059669', color: '#ffffff' }}
-                            className="px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-semibold bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] hover:border-[#F59E0B] cursor-pointer transition-colors"
                           >
-                            <Printer size={13} />
-                            <span>Imprimir Acta PDF</span>
+                            <Printer size={13} /> Acta PDF
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => setViewDetail({ type: 'kit', data: kit })}
-                            style={{ backgroundColor: '#2563eb', color: '#ffffff' }}
-                            className="px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
-                          >
-                            <Eye size={13} />
-                            <span>Ver</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setDeleteTarget({ type: 'kit', id: kit.id })}
-                            style={{ backgroundColor: '#dc2626', color: '#ffffff' }}
-                            className="px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
-                          >
-                            <Trash2 size={13} />
-                          </button>
+                          <TableActions
+                            actions={[
+                              { id: 'view', label: 'Ver detalle', icon: <Eye size={14} />, onClick: () => setViewDetail({ type: 'kit', data: kit }) },
+                              { id: 'delete', label: 'Eliminar botiquín', icon: <Trash2 size={14} />, onClick: () => setDeleteTarget({ type: 'kit', id: kit.id }), danger: true },
+                            ]}
+                          />
                         </div>
                       </div>
                     </div>
@@ -1757,32 +1644,13 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
                           </td>
                           <td className="py-3 px-4 text-right">
                             <div className="flex items-center justify-end gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => exportInjuriesReportPDF(inj, false)}
-                                style={{ backgroundColor: '#059669', color: '#ffffff' }}
-                                className="px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer"
-                              >
-                                <Printer size={12} />
-                                <span>PDF</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setViewDetail({ type: 'injury', data: inj })}
-                                style={{ backgroundColor: '#2563eb', color: '#ffffff' }}
-                                className="px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer"
-                              >
-                                <Eye size={12} />
-                                <span>Ver</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setDeleteTarget({ type: 'injury', id: inj.id })}
-                                style={{ backgroundColor: '#dc2626', color: '#ffffff' }}
-                                className="px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer"
-                              >
-                                <Trash2 size={12} />
-                              </button>
+                              <TableActions
+                                actions={[
+                                  { id: 'pdf', label: 'Constancia PDF', icon: <Printer size={14} />, onClick: () => exportInjuriesReportPDF(inj, false) },
+                                  { id: 'view', label: 'Ver detalle', icon: <Eye size={14} />, onClick: () => setViewDetail({ type: 'injury', data: inj }) },
+                                  { id: 'delete', label: 'Eliminar registro', icon: <Trash2 size={14} />, onClick: () => setDeleteTarget({ type: 'injury', id: inj.id }), danger: true },
+                                ]}
+                              />
                             </div>
                           </td>
                         </tr>

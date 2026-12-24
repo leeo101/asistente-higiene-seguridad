@@ -1,18 +1,20 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Leaf, Plus, Search, Eye, Edit3, Trash2, CheckCircle2, XCircle, User, Calendar,
-  Droplets, Wind, Thermometer, Activity, AlertTriangle, Target, Factory, Share2, QrCode, FileText, ClipboardList
+  Leaf, Plus, Search, Eye, Edit3, Trash2, CheckCircle2, X, User, Calendar,
+  Activity, AlertTriangle, Share2, QrCode, ClipboardList, XCircle
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import ShareModal from '../components/ShareModal';
 import EnvironmentalPdf from '../components/EnvironmentalPdf';
 import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
-import PremiumHeader from '../components/PremiumHeader';
+import ModuleHeader from '../components/ModuleHeader';
+import TableActions from '../components/TableActions';
 import ConfirmModal from '../components/ConfirmModal';
 import AnimatedPage from '../components/AnimatedPage';
 import { useCompany } from '../contexts/CompanyContext';
 import { useSync } from '../contexts/SyncContext';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import toast from 'react-hot-toast';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import {
@@ -21,27 +23,26 @@ import {
   buildEnvMeasurementCapaPayload,
 } from '../utils/environmentalHelpers';
 
-// Tipos de monitoreo ambiental
 const MONITORING_TYPES = [
-  { id: 'air', name: 'Calidad de Aire', icon: '💨', color: '#3b82f6' },
-  { id: 'water', name: 'Calidad de Agua', icon: '💧', color: '#06b6d4' },
-  { id: 'noise', name: 'Ruido Ambiental', icon: '🔊', color: '#f59e0b' },
-  { id: 'waste', name: 'Gestión de Residuos', icon: '♻️', color: '#10b981' },
-  { id: 'emissions', name: 'Emisiones', icon: '🏭', color: '#6b7280' },
-  { id: 'soil', name: 'Calidad de Suelo', icon: '🌱', color: '#84cc16' },
-  { id: 'radiation', name: 'Radiación', icon: '☢️', color: '#f97316' },
-  { id: 'vibration', name: 'Vibraciones', icon: '📳', color: '#8b5cf6' }
+  { id: 'air', name: 'Calidad de Aire', icon: '💨' },
+  { id: 'water', name: 'Calidad de Agua', icon: '💧' },
+  { id: 'noise', name: 'Ruido Ambiental', icon: '🔊' },
+  { id: 'waste', name: 'Gestión de Residuos', icon: '♻️' },
+  { id: 'emissions', name: 'Emisiones', icon: '🏭' },
+  { id: 'soil', name: 'Calidad de Suelo', icon: '🌱' },
+  { id: 'radiation', name: 'Radiación', icon: '☢️' },
+  { id: 'vibration', name: 'Vibraciones', icon: '📳' }
 ];
 
-// Estados de medición
-const MEASUREMENT_STATUS: Record<string, { label: string; color: string; bg: string }> = {
-  normal: { label: 'NORMAL', color: '#16a34a', bg: '#f0fdf4' },
-  warning: { label: 'PRECAUCIÓN', color: '#f59e0b', bg: '#fffbeb' },
-  critical: { label: 'CRÍTICO', color: '#dc2626', bg: '#fef2f2' },
-  exceeded: { label: 'EXCEDIDO', color: '#dc2626', bg: '#fef2f2' }
+const MEASUREMENT_STATUS: Record<string, { label: string; color: string; badgeClass: string }> = {
+  normal: { label: 'NORMAL', color: '#16A34A', badgeClass: 'bg-[#16A34A]/10 text-[#16A34A] border-[#16A34A]/30' },
+  warning: { label: 'PRECAUCIÓN', color: '#D97706', badgeClass: 'bg-[#D97706]/10 text-[#D97706] border-[#D97706]/30' },
+  critical: { label: 'CRÍTICO', color: '#DC2626', badgeClass: 'bg-[#DC2626]/10 text-[#DC2626] border-[#DC2626]/30' },
+  exceeded: { label: 'EXCEDIDO', color: '#DC2626', badgeClass: 'bg-[#DC2626]/10 text-[#DC2626] border-[#DC2626]/30' }
 };
 
 export default function EnvironmentalMonitor(): React.ReactElement | null {
+  useDocumentTitle('Monitoreo Ambiental — ISO 14001');
   const navigate = useNavigate();
   const { activeCompany } = useCompany();
   const { syncCollection, syncPulse } = useSync();
@@ -49,7 +50,6 @@ export default function EnvironmentalMonitor(): React.ReactElement | null {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'normal' | 'warning' | 'critical'>('all');
-  const [showShareModal, setShowShareModal] = useState(false);
   const [selectedMeasurement, setSelectedMeasurement] = useState<any>(null);
   const [shareItem, setShareItem] = useState<any>(null);
   const [qrModal, setQrModal] = useState<any>(null);
@@ -101,6 +101,7 @@ export default function EnvironmentalMonitor(): React.ReactElement | null {
   const executeDelete = () => {
     if (confirmModal.payload) {
       saveMeasurements(measurements.filter((m) => m?.id !== confirmModal.payload));
+      toast.success('Medición eliminada');
     }
     setConfirmModal({ isOpen: false, payload: null });
   };
@@ -116,10 +117,10 @@ export default function EnvironmentalMonitor(): React.ReactElement | null {
       const stationName = String(m.stationName || m.name || '').toLowerCase();
       const locationName = String(m.location || '').toLowerCase();
       const term = String(searchTerm || '').toLowerCase();
-      
+
       const matchesSearch = stationName.includes(term) || locationName.includes(term);
       const matchesType = filterType === 'all' || m.monitoringType === filterType;
-      
+
       let matchesStatus = true;
       if (statusFilter === 'normal') matchesStatus = m.status === 'normal';
       else if (statusFilter === 'warning') matchesStatus = m.status === 'warning';
@@ -139,232 +140,169 @@ export default function EnvironmentalMonitor(): React.ReactElement | null {
 
   return (
     <AnimatedPage>
-      <div className="container pb-[6rem] min-h-[100vh] flex flex-col pt-4">
-        {/* Header idéntico a Aptitudes Médicas */}
-        <PremiumHeader
-          title="Monitoreo & Historial Ambiental"
-          subtitle="ISO 14001 • Gestión de impacto ambiental, calidad de aire, agua, ruido y efluentes"
-          icon={<Leaf size={36} color="#ffffff" />}
-          logoSrc="/logos/medio-ambiente.png"
+      <div className="container max-w-7xl mx-auto px-4 sm:px-6 pb-20 min-h-screen flex flex-col">
+        <ModuleHeader
+          title="Monitoreo Ambiental"
+          subtitle="ISO 14001:2015 · Control de calidad de aire, agua, ruido ambiental, emisiones y residuos"
+          breadcrumbs={[
+            { label: 'Inicio', to: '/' },
+            { label: 'Medio Ambiente' },
+          ]}
+          onBack={() => navigate('/')}
+          action={
+            <button
+              onClick={() => navigate('/environmental/new')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-bold bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none transition-colors cursor-pointer"
+            >
+              <Plus size={15} />
+              <span>Nueva Medición</span>
+            </button>
+          }
         />
 
-        {/* Top Summary Cards (KPIs) idéntico a Aptitudes Médicas */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
-          <div
+        {/* KPIs */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+          <button
+            type="button"
             onClick={() => setStatusFilter('all')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+            className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
               statusFilter === 'all'
-                ? 'bg-blue-50 dark:bg-blue-950/40 border-blue-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-blue-400'
+                ? 'border-[#F59E0B] ring-1 ring-[#F59E0B]/30'
+                : 'border-[var(--color-border)] hover:border-[#F59E0B]/50'
             }`}
           >
-            <div className="flex items-center justify-between text-blue-600 dark:text-blue-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Total Mediciones</span>
-              <Activity size={20} />
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Total Mediciones</span>
+              <Activity size={16} className="text-[#F59E0B]" />
             </div>
-            <div className="text-2xl font-black text-slate-900 dark:text-white">{metrics.total}</div>
-            <span className="text-[11px] text-slate-500">Puntos monitoreados</span>
-          </div>
+            <div className="text-2xl font-bold font-mono text-[var(--color-text)]">{metrics.total}</div>
+            <span className="text-[11px] text-[var(--color-text-muted)]">Puntos monitoreados</span>
+          </button>
 
-          <div
+          <button
+            type="button"
             onClick={() => setStatusFilter('normal')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+            className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
               statusFilter === 'normal'
-                ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-emerald-400'
+                ? 'border-[#16A34A] ring-1 ring-[#16A34A]/30'
+                : 'border-[var(--color-border)] hover:border-[#16A34A]/50'
             }`}
           >
-            <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Normales / Conformes</span>
-              <CheckCircle2 size={20} />
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Conformes</span>
+              <CheckCircle2 size={16} className="text-[#16A34A]" />
             </div>
-            <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{metrics.normal}</div>
-            <span className="text-[11px] text-slate-500">Dentro de norma ISO 14001</span>
-          </div>
+            <div className="text-2xl font-bold font-mono text-[#16A34A]">{metrics.normal}</div>
+            <span className="text-[11px] text-[var(--color-text-muted)]">Dentro de norma ISO 14001</span>
+          </button>
 
-          <div
+          <button
+            type="button"
             onClick={() => setStatusFilter('warning')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+            className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
               statusFilter === 'warning'
-                ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-amber-400'
+                ? 'border-[#D97706] ring-1 ring-[#D97706]/30'
+                : 'border-[var(--color-border)] hover:border-[#D97706]/50'
             }`}
           >
-            <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">En Precaución</span>
-              <AlertTriangle size={20} />
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">En Precaución</span>
+              <AlertTriangle size={16} className="text-[#D97706]" />
             </div>
-            <div className="text-2xl font-black text-amber-600 dark:text-amber-400">{metrics.warning}</div>
-            <span className="text-[11px] text-slate-500">Cercano al límite permitido</span>
-          </div>
+            <div className="text-2xl font-bold font-mono text-[#D97706]">{metrics.warning}</div>
+            <span className="text-[11px] text-[var(--color-text-muted)]">Cercano al límite</span>
+          </button>
 
-          <div
+          <button
+            type="button"
             onClick={() => setStatusFilter('critical')}
-            className={`p-4 rounded-2xl border transition-all cursor-pointer ${
+            className={`text-left p-4 rounded-lg border transition-colors cursor-pointer bg-[var(--color-surface)] ${
               statusFilter === 'critical'
-                ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-500 shadow-md'
-                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 hover:border-rose-400'
+                ? 'border-[#DC2626] ring-1 ring-[#DC2626]/30'
+                : 'border-[var(--color-border)] hover:border-[#DC2626]/50'
             }`}
           >
-            <div className="flex items-center justify-between text-rose-600 dark:text-rose-400 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Críticas / Excedidas</span>
-              <XCircle size={20} />
+            <div className="flex items-center justify-between text-[var(--color-text-muted)] mb-1.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider">Críticas / Excedidas</span>
+              <XCircle size={16} className="text-[#DC2626]" />
             </div>
-            <div className="text-2xl font-black text-rose-600 dark:text-rose-400">{metrics.critical}</div>
-            <span className="text-[11px] text-slate-500">Requiere acción inmediata</span>
-          </div>
+            <div className="text-2xl font-bold font-mono text-[#DC2626]">{metrics.critical}</div>
+            <span className="text-[11px] text-[var(--color-text-muted)]">Requiere acción inmediata</span>
+          </button>
         </div>
 
-        {/* Toolbar & Search Bar Section */}
-        <div className="mt-8 space-y-4">
-          <div className="flex flex-row items-center justify-between gap-3">
-            {/* Input de Búsqueda */}
-            <div className="relative flex-1 max-w-xs h-[38px]">
-              <Search
-                size={16}
-                className="text-slate-400 pointer-events-none z-10"
-                style={{
-                  position: 'absolute',
-                  left: '0.75rem',
-                  top: 0,
-                  bottom: 0,
-                  marginTop: 'auto',
-                  marginBottom: 'auto',
-                  display: 'block'
-                }}
-              />
+        {/* Search & Filter Bar */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div className="flex items-center gap-2 flex-1">
+            <div className="relative flex-1 max-w-sm">
+              <Search size={15} className="text-[var(--color-text-muted)] pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Buscar estación o ubicación..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                style={{ paddingLeft: '2.25rem', paddingRight: '0.75rem', height: '38px', width: '100%', boxSizing: 'border-box', outline: 'none' }}
-                className="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs font-semibold text-slate-900 dark:text-white shadow-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all"
+                className="w-full h-9 pl-9 pr-3 rounded-md text-xs font-medium bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] focus:outline-none focus:border-[#F59E0B] transition-colors"
               />
             </div>
 
-            {/* Select Tipo de Monitoreo */}
             <select
               value={filterType}
               onChange={(e) => setFilterType(e.target.value)}
-              className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200 outline-none cursor-pointer hidden sm:block"
+              className="h-9 px-3 rounded-md bg-[var(--color-surface)] border border-[var(--color-border)] text-xs font-medium text-[var(--color-text)] focus:outline-none focus:border-[#F59E0B] cursor-pointer"
             >
               <option value="all">Todos los Tipos</option>
               {MONITORING_TYPES.map((t) => (
-                <option key={t.id} value={t.id}>{t.icon} {t.name}</option>
+                <option key={t.id} value={t.id}>{t.name}</option>
               ))}
             </select>
-
-            {/* Botón Nueva Medición SUPER COMPACTO INLINE idéntico a Aptitudes Médicas */}
-            <button
-              onClick={() => navigate('/environmental/new')}
-              style={{
-                backgroundColor: '#059669',
-                color: '#ffffff',
-                border: 'none',
-                padding: '6px 14px',
-                fontSize: '12px',
-                fontWeight: '800',
-                borderRadius: '8px',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                whiteSpace: 'nowrap',
-                height: '34px',
-                boxShadow: '0 2px 6px rgba(5, 150, 105, 0.3)'
-              }}
-            >
-              <Plus size={14} />
-              <span>Nueva Medición</span>
-            </button>
           </div>
 
-          {/* Filter Tabs idénticos a Aptitudes Médicas */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
-            <button
-              onClick={() => setStatusFilter('all')}
-              style={{
-                backgroundColor: statusFilter === 'all' ? '#2563eb' : '#ffffff',
-                color: statusFilter === 'all' ? '#ffffff' : '#334155',
-                border: statusFilter === 'all' ? '1px solid #2563eb' : '1px solid #cbd5e1',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontWeight: '800',
-                cursor: 'pointer'
-              }}
-            >
-              Todos ({metrics.total})
-            </button>
-            <button
-              onClick={() => setStatusFilter('normal')}
-              style={{
-                backgroundColor: statusFilter === 'normal' ? '#059669' : '#ffffff',
-                color: statusFilter === 'normal' ? '#ffffff' : '#334155',
-                border: statusFilter === 'normal' ? '1px solid #059669' : '1px solid #cbd5e1',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontWeight: '800',
-                cursor: 'pointer'
-              }}
-            >
-              Normales ({metrics.normal})
-            </button>
-            <button
-              onClick={() => setStatusFilter('warning')}
-              style={{
-                backgroundColor: statusFilter === 'warning' ? '#d97706' : '#ffffff',
-                color: statusFilter === 'warning' ? '#ffffff' : '#334155',
-                border: statusFilter === 'warning' ? '1px solid #d97706' : '1px solid #cbd5e1',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontWeight: '800',
-                cursor: 'pointer'
-              }}
-            >
-              Precaución ({metrics.warning})
-            </button>
-            <button
-              onClick={() => setStatusFilter('critical')}
-              style={{
-                backgroundColor: statusFilter === 'critical' ? '#dc2626' : '#ffffff',
-                color: statusFilter === 'critical' ? '#ffffff' : '#334155',
-                border: statusFilter === 'critical' ? '1px solid #dc2626' : '1px solid #cbd5e1',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontWeight: '800',
-                cursor: 'pointer'
-              }}
-            >
-              Críticas ({metrics.critical})
-            </button>
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 text-xs">
+            {[
+              { id: 'all', label: `Todos (${metrics.total})` },
+              { id: 'normal', label: `Normales (${metrics.normal})` },
+              { id: 'warning', label: `Precaución (${metrics.warning})` },
+              { id: 'critical', label: `Críticas (${metrics.critical})` },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setStatusFilter(tab.id as any)}
+                className={`px-3 py-1.5 rounded-md font-semibold cursor-pointer border transition-colors whitespace-nowrap ${
+                  statusFilter === tab.id
+                    ? 'bg-[#F59E0B] text-[#0B0D10] border-[#F59E0B]'
+                    : 'bg-[var(--color-surface)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:text-[var(--color-text)]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
+        </div>
 
-          {/* Records List con Tarjetas & Botones Sólidos de Colores */}
-          <div className="flex flex-col gap-3">
-            {filteredMeasurements.length === 0 ? (
-              <EmptyStateIllustrated
-                title="Sin Mediciones Ambientales"
-                description="Registrá mediciones de monitoreo ambiental según ISO 14001 para control de impacto."
-                icon={<Leaf />}
+        {/* Records List */}
+        <div className="flex flex-col gap-3">
+          {filteredMeasurements.length === 0 ? (
+            <EmptyStateIllustrated
+              title="Sin Mediciones Ambientales"
+              description="Registrá mediciones de monitoreo ambiental según ISO 14001 para control de impacto."
+              icon={<Leaf />}
+            />
+          ) : (
+            filteredMeasurements.map((m) => (
+              <MeasurementCard
+                key={m.id || Math.random()}
+                measurement={m}
+                statusConfig={MEASUREMENT_STATUS[m?.status] || MEASUREMENT_STATUS.normal}
+                monitoringType={MONITORING_TYPES.find((t) => t.id === m?.monitoringType)}
+                onView={() => setSelectedMeasurement(m)}
+                onEdit={() => navigate('/environmental/new', { state: { editData: m } })}
+                onQR={() => setQrModal(m)}
+                onShare={() => setShareItem(m)}
+                onCapa={() => handleCreateCapa(m)}
+                onDelete={() => deleteMeasurement(m.id)}
               />
-            ) : (
-              filteredMeasurements.map((m) => (
-                <MeasurementCard
-                  key={m.id || Math.random()}
-                  measurement={m}
-                  statusConfig={MEASUREMENT_STATUS[m?.status] || MEASUREMENT_STATUS.normal}
-                  monitoringType={MONITORING_TYPES.find((t) => t.id === m?.monitoringType)}
-                  onView={() => setSelectedMeasurement(m)}
-                  onEdit={() => navigate('/environmental/new', { state: { editData: m } })}
-                  onQR={() => setQrModal(m)}
-                  onShare={() => setShareItem(m)}
-                  onCapa={() => handleCreateCapa(m)}
-                  onDelete={() => deleteMeasurement(m.id)}
-                />
-              ))
-            )}
-          </div>
+            ))
+          )}
         </div>
 
         {/* Modal de Detalle */}
@@ -374,59 +312,62 @@ export default function EnvironmentalMonitor(): React.ReactElement | null {
             statusConfig={MEASUREMENT_STATUS[selectedMeasurement?.status] || MEASUREMENT_STATUS.normal}
             monitoringType={MONITORING_TYPES.find((t) => t.id === selectedMeasurement?.monitoringType)}
             onClose={() => setSelectedMeasurement(null)}
+            onShare={() => {
+              const item = selectedMeasurement;
+              setSelectedMeasurement(null);
+              setShareItem(item);
+            }}
           />
         )}
 
-        {/* Modal QR de Validación idéntico a Aptitudes Médicas */}
+        {/* Modal QR de Validación */}
         {qrModal && (
-          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-            <div className="bg-white dark:bg-slate-900 rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl relative border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+            <div className="bg-[var(--color-surface)] rounded-lg p-6 max-w-sm w-full text-center shadow-2xl relative border border-[var(--color-border)] space-y-4">
               <button
                 onClick={() => setQrModal(null)}
-                className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 bg-transparent border-none cursor-pointer"
+                aria-label="Cerrar modal QR"
+                className="absolute top-3 right-3 p-1.5 text-[var(--color-text-muted)] hover:text-[var(--color-text)] bg-transparent border-none cursor-pointer"
               >
-                <XCircle size={24} />
+                <X size={18} />
               </button>
 
-              <div className="w-14 h-14 rounded-2xl bg-emerald-100 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
-                <QrCode size={28} />
+              <div className="w-12 h-12 rounded-lg bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30 flex items-center justify-center mx-auto">
+                <QrCode size={24} />
               </div>
 
               <div>
-                <h3 className="text-lg font-extrabold text-slate-900 dark:text-white m-0">Medición Ambiental Verificada</h3>
-                <p className="text-slate-500 dark:text-slate-400 text-xs font-medium mt-1">
-                  {qrModal.stationName || qrModal.name} ({qrModal.location || 'Sector Monitoreado'})
+                <h3 className="text-base font-bold text-[var(--color-text)] m-0">Medición Ambiental Verificada</h3>
+                <p className="text-[var(--color-text-muted)] text-xs font-medium mt-1">
+                  {qrModal.stationName || qrModal.name} · {qrModal.location || 'Sector Monitoreado'}
                 </p>
               </div>
 
-              <div className="bg-white p-4 rounded-2xl inline-block border border-slate-200 shadow-sm">
+              <div className="bg-white p-4 rounded-lg inline-block border border-[var(--color-border)]">
                 <QRCodeSVG value={`${window.location.origin}/verify/env_${qrModal.id}`} size={180} />
               </div>
 
-              <p className="text-xs text-slate-400">
-                Escaneá este código QR para auditar la medición de impacto ambiental en tiempo real según norma ISO 14001.
+              <p className="text-xs text-[var(--color-text-muted)]">
+                Escaneá este código QR para auditar la medición de impacto ambiental según norma ISO 14001:2015.
               </p>
 
-              <div className="flex gap-2">
-                <button
-                  onClick={() => setQrModal(null)}
-                  style={{ backgroundColor: '#059669', color: '#ffffff', border: 'none', padding: '10px 16px', borderRadius: '10px', fontWeight: '800', fontSize: '12px', cursor: 'pointer', flex: 1 }}
-                >
-                  Cerrar
-                </button>
-              </div>
+              <button
+                onClick={() => setQrModal(null)}
+                className="w-full py-2 px-4 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] font-bold text-xs border-none cursor-pointer transition-colors"
+              >
+                Cerrar
+              </button>
             </div>
           </div>
         )}
 
-        {/* Componentes de Impresión / PDF */}
         <ShareModal
           isOpen={!!shareItem}
           open={!!shareItem}
           onClose={() => setShareItem(null)}
           title={`Monitoreo Ambiental - ${shareItem?.stationName || ''}`}
-          text={shareItem ? `🌿 Monitoreo Ambiental (ISO 14001)\n📍 Estación: ${shareItem.stationName}\n📅 Fecha: ${new Date(shareItem.measurementDate || shareItem.createdAt || Date.now()).toLocaleDateString('es-AR')}` : ''}
-          rawMessage={shareItem ? `🌿 Monitoreo Ambiental (ISO 14001)\n📍 Estación: ${shareItem.stationName}\n📅 Fecha: ${new Date(shareItem.measurementDate || shareItem.createdAt || Date.now()).toLocaleDateString('es-AR')}` : ''}
+          text={shareItem ? `🌿 Monitoreo Ambiental (ISO 14001)\n📍 Estación: ${shareItem.stationName}\n📅 Fecha: ${formatLocalDateAr(shareItem.measurementDate || shareItem.date || shareItem.createdAt)}` : ''}
+          rawMessage={shareItem ? `🌿 Monitoreo Ambiental (ISO 14001)\n📍 Estación: ${shareItem.stationName}\n📅 Fecha: ${formatLocalDateAr(shareItem.measurementDate || shareItem.date || shareItem.createdAt)}` : ''}
           elementIdToPrint="pdf-content-list"
           fileName={`Monitoreo_${shareItem?.stationName || 'Ambiental'}.pdf`}
         />
@@ -448,157 +389,181 @@ export default function EnvironmentalMonitor(): React.ReactElement | null {
   );
 }
 
-// Componente de Tarjeta con Botones Coloridos e Identidad Visual de Aptitudes Médicas
 function MeasurementCard({ measurement, statusConfig, monitoringType, onView, onEdit, onQR, onShare, onCapa, onDelete }: any) {
   if (!measurement) return null;
   const safeStatus = statusConfig || MEASUREMENT_STATUS.normal;
   const isCritical = measurement.status === 'critical' || measurement.status === 'exceeded';
 
   return (
-    <div className="card p-[1.25rem] flex flex-col md:flex-row md:items-center justify-between gap-[1rem] transition-all bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm" style={{ borderLeft: `4px solid ${safeStatus.color}` }}>
-      {/* Icon & Details */}
-      <div className="flex items-center gap-[1rem] flex-1 min-w-0">
-        <div style={{ background: `${safeStatus.color}15`, border: `2px solid ${safeStatus.color}` }} className="w-[56px] h-[56px] rounded-2xl flex items-center justify-center flex-shrink-0">
-          <span className="text-[1.75rem]">{monitoringType?.icon || '🌍'}</span>
+    <div
+      className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[var(--color-surface)] rounded-lg border border-[var(--color-border)] hover:border-[var(--color-text-muted)]/40 transition-colors"
+      style={{ borderLeft: `3px solid ${safeStatus.color}` }}
+    >
+      <div className="flex items-center gap-3.5 flex-1 min-w-0">
+        <div
+          className="w-11 h-11 rounded-md flex items-center justify-center flex-shrink-0 border text-lg"
+          style={{
+            background: `${safeStatus.color}15`,
+            borderColor: `${safeStatus.color}40`,
+          }}
+        >
+          <span>{monitoringType?.icon || '🌍'}</span>
         </div>
 
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-[0.5rem] mb-[0.35rem] flex-wrap">
-            <h3 className="m-0 text-[1.1rem] font-[800] text-slate-900 dark:text-white truncate">{measurement.stationName || 'Estación Monitoreada'}</h3>
-            <span style={{ background: safeStatus.bg, color: safeStatus.color }} className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider">
+          <div className="flex items-center gap-2 mb-1 flex-wrap">
+            <h3 className="m-0 text-sm sm:text-base font-bold text-[var(--color-text)] truncate">
+              {measurement.stationName || 'Estación Monitoreada'}
+            </h3>
+            <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${safeStatus.badgeClass}`}>
               {safeStatus.label}
             </span>
           </div>
-          <div className="flex flex-wrap gap-[0.75rem] text-xs text-slate-500 font-medium">
-            <span className="flex items-center gap-1">
-              <Leaf size={14} />
-              {monitoringType?.name || 'Ambiental'}
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--color-text-muted)]">
+            <span className="inline-flex items-center gap-1">
+              <Leaf size={13} />
+              <span>{monitoringType?.name || 'Ambiental'}</span>
             </span>
-            <span className="flex items-center gap-1">
-              <Calendar size={14} />
-              {formatLocalDateAr(measurement.measurementDate || measurement.date || measurement.createdAt)}
+            <span className="inline-flex items-center gap-1 font-mono">
+              <Calendar size={13} />
+              <span>{formatLocalDateAr(measurement.measurementDate || measurement.date || measurement.createdAt)}</span>
             </span>
-            <span className="flex items-center gap-1">
-              <User size={14} />
-              {measurement.technician || 'Sin técnico'}
+            <span className="inline-flex items-center gap-1">
+              <User size={13} />
+              <span>{measurement.technician || 'Sin técnico'}</span>
             </span>
           </div>
         </div>
       </div>
 
-      {/* Botones Sólidos y Coloridos idénticos a Aptitudes Médicas */}
-      <div className="flex items-center gap-[6px] flex-wrap">
+      <div className="flex items-center gap-2 justify-end shrink-0">
         {isCritical && (
           <button
             onClick={onCapa}
             title="Generar Acción Correctiva (CAPA)"
-            style={{ backgroundColor: '#b91c1c', color: '#ffffff', border: 'none', padding: '5px 12px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(185, 28, 28, 0.25)' }}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-bold bg-[#DC2626]/10 hover:bg-[#DC2626]/20 text-[#DC2626] border border-[#DC2626]/30 cursor-pointer transition-colors"
           >
-            <ClipboardList size={12} /> CAPA
+            <ClipboardList size={13} /> CAPA
           </button>
         )}
-        {/* Botón Editar con fondo Ámbar/Amarillo sólido */}
-        <button
-          onClick={onEdit}
-          title="Editar Medición"
-          style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '5px 12px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(217, 119, 6, 0.2)' }}
-        >
-          <Edit3 size={12} /> Editar
-        </button>
 
-        {/* Botón Ver con fondo Azul sólido */}
         <button
           onClick={onView}
-          title="Ver Detalles"
-          style={{ backgroundColor: '#2563eb', color: '#ffffff', border: 'none', padding: '5px 12px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(37, 99, 235, 0.2)' }}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold bg-[var(--color-background)] border border-[var(--color-border)] text-[var(--color-text)] hover:border-[#F59E0B] transition-colors cursor-pointer"
         >
-          <Eye size={12} /> Ver
+          <Eye size={14} /> Ver
         </button>
 
-        {/* Botón QR con fondo Púrpura sólido */}
-        <button
-          onClick={onQR}
-          title="Ver Credencial QR de Validación"
-          style={{ backgroundColor: '#4f46e5', color: '#ffffff', border: 'none', padding: '5px 12px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(79, 70, 229, 0.2)' }}
-        >
-          <QrCode size={12} /> QR
-        </button>
-
-        {/* Botón Compartir / PDF con fondo Verde sólido */}
-        <button
-          onClick={onShare}
-          title="Compartir Informe PDF"
-          style={{ backgroundColor: '#059669', color: '#ffffff', border: 'none', padding: '5px 12px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(5, 150, 105, 0.2)' }}
-        >
-          <Share2 size={12} /> Compartir
-        </button>
-
-        {/* Botón Eliminar con fondo Rojo sólido */}
-        <button
-          onClick={onDelete}
-          title="Eliminar Registro"
-          style={{ backgroundColor: '#dc2626', color: '#ffffff', border: 'none', padding: '5px 12px', fontSize: '11px', fontWeight: '800', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px', boxShadow: '0 2px 4px rgba(220, 38, 38, 0.2)' }}
-        >
-          <Trash2 size={12} /> Eliminar
-        </button>
+        <TableActions
+          actions={[
+            { id: 'edit', label: 'Editar medición', icon: <Edit3 size={14} />, onClick: onEdit },
+            { id: 'qr', label: 'Credencial QR', icon: <QrCode size={14} />, onClick: onQR },
+            { id: 'share', label: 'Compartir / PDF', icon: <Share2 size={14} />, onClick: onShare },
+            { id: 'delete', label: 'Eliminar medición', icon: <Trash2 size={14} />, onClick: onDelete, danger: true },
+          ]}
+        />
       </div>
     </div>
   );
 }
 
-// Componente Modal de Detalle
-function MeasurementDetailModal({ measurement, statusConfig, monitoringType, onClose }: any) {
+function MeasurementDetailModal({ measurement, statusConfig, monitoringType, onClose, onShare }: any) {
   if (!measurement) return null;
   const safeStatus = statusConfig || MEASUREMENT_STATUS.normal;
 
+  const paramEntries: Array<{ key: string; value: string }> = Array.isArray(measurement.parameters)
+    ? measurement.parameters.map((p: any) => ({ key: p.parameterId, value: String(p.value) }))
+    : measurement.parameters && typeof measurement.parameters === 'object'
+    ? Object.entries(measurement.parameters)
+        .filter(([, v]) => v !== '' && v !== null && v !== undefined)
+        .map(([k, v]) => ({ key: k, value: String(v) }))
+    : [];
+
   return (
-    <div onClick={onClose} className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[9999] flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-lg p-6 space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className="flex justify-between items-center pb-3 border-b border-slate-200 dark:border-slate-800">
+    <div onClick={onClose} className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[9999] flex items-center justify-center p-4">
+      <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg w-full max-w-lg p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+        <div className="flex justify-between items-center pb-3 border-b border-[var(--color-border)]">
           <div className="flex items-center gap-2">
-            <Leaf size={22} className="text-emerald-500" />
-            <h2 className="m-0 text-lg font-extrabold text-slate-900 dark:text-white">Detalle de Monitoreo Ambiental</h2>
+            <Leaf size={18} className="text-[#F59E0B]" />
+            <h2 className="m-0 text-base font-bold text-[var(--color-text)]">Detalle de Monitoreo Ambiental</h2>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-200 border-none bg-transparent cursor-pointer">
-            <XCircle size={24} />
+          <button onClick={onClose} className="text-[var(--color-text-muted)] hover:text-[var(--color-text)] border-none bg-transparent cursor-pointer">
+            <X size={18} />
           </button>
         </div>
 
-        <div className="text-center p-5 bg-slate-50 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700/60">
-          <span className="text-3xl mb-1 block">{monitoringType?.icon || '🌍'}</span>
-          <div className="text-xl font-black text-slate-900 dark:text-white">{measurement.stationName || 'Estación sin nombre'}</div>
-          <div className="text-xs font-semibold text-slate-500 mt-1">{measurement.location || 'Sin ubicación geográfica'}</div>
-          <span style={{ background: safeStatus.bg, color: safeStatus.color }} className="inline-block mt-3 px-3 py-1 rounded-full text-xs font-black uppercase">
+        <div className="p-4 bg-[var(--color-background)] rounded-lg border border-[var(--color-border)] flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-base font-bold text-[var(--color-text)] truncate">{measurement.stationName || 'Estación sin nombre'}</div>
+            <div className="text-xs text-[var(--color-text-muted)] mt-0.5">{measurement.location || 'Sin ubicación geográfica'}</div>
+          </div>
+          <span className={`px-2.5 py-1 rounded text-[10px] font-bold uppercase border shrink-0 ${safeStatus.badgeClass}`}>
             {safeStatus.label}
           </span>
         </div>
 
-        <div className="space-y-2 text-xs text-slate-700 dark:text-slate-300">
-          <div className="flex justify-between border-b border-slate-100 dark:border-slate-800 py-1.5">
-            <span className="font-bold text-slate-500">Tipo de Monitoreo:</span>
-            <span className="font-extrabold">{monitoringType?.name || 'General'}</span>
+        <div className="space-y-2 text-xs">
+          <div className="flex justify-between border-b border-[var(--color-border)] py-1.5">
+            <span className="text-[var(--color-text-muted)]">Tipo de Monitoreo:</span>
+            <span className="font-semibold text-[var(--color-text)]">{monitoringType?.name || 'General'}</span>
           </div>
-          <div className="flex justify-between border-b border-slate-100 dark:border-slate-800 py-1.5">
-            <span className="font-bold text-slate-500">Fecha de Medición:</span>
-            <span className="font-extrabold">{formatLocalDateAr(measurement.measurementDate || measurement.date || measurement.createdAt)}</span>
+          <div className="flex justify-between border-b border-[var(--color-border)] py-1.5">
+            <span className="text-[var(--color-text-muted)]">Fecha de Medición:</span>
+            <span className="font-mono font-semibold text-[var(--color-text)]">
+              {formatLocalDateAr(measurement.measurementDate || measurement.date || measurement.createdAt)} {measurement.time || measurement.measurementTime || ''}
+            </span>
           </div>
-          <div className="flex justify-between border-b border-slate-100 dark:border-slate-800 py-1.5">
-            <span className="font-bold text-slate-500">Técnico Responsable:</span>
-            <span className="font-extrabold">{measurement.technician || 'Sin asignar'}</span>
+          <div className="flex justify-between border-b border-[var(--color-border)] py-1.5">
+            <span className="text-[var(--color-text-muted)]">Técnico Responsable:</span>
+            <span className="font-semibold text-[var(--color-text)]">{measurement.technician || 'Sin asignar'}</span>
           </div>
+          {measurement.instrument?.model && (
+            <div className="flex justify-between border-b border-[var(--color-border)] py-1.5">
+              <span className="text-[var(--color-text-muted)]">Instrumento:</span>
+              <span className="font-mono text-[var(--color-text)]">
+                {measurement.instrument.model}{measurement.instrument.serial ? ` (S/N ${measurement.instrument.serial})` : ''}
+              </span>
+            </div>
+          )}
+
+          {paramEntries.length > 0 && (
+            <div className="pt-1">
+              <span className="font-semibold text-[var(--color-text-muted)] block mb-1.5">Parámetros Medidos:</span>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {paramEntries.map((p) => (
+                  <div key={p.key} className="p-2 rounded-md bg-[var(--color-background)] border border-[var(--color-border)]">
+                    <div className="text-[10px] uppercase text-[var(--color-text-muted)] font-mono">{p.key}</div>
+                    <div className="text-sm font-bold font-mono text-[var(--color-text)]">{p.value}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {measurement.observations && (
-            <div className="pt-2">
-              <span className="font-bold text-slate-500 block mb-1">Observaciones:</span>
-              <p className="p-3 bg-slate-100 dark:bg-slate-800 rounded-xl m-0 font-mono text-[11px] text-slate-800 dark:text-slate-200 leading-relaxed">
+            <div className="pt-1">
+              <span className="font-semibold text-[var(--color-text-muted)] block mb-1">Observaciones:</span>
+              <p className="p-3 bg-[var(--color-background)] border border-[var(--color-border)] rounded-md m-0 text-xs text-[var(--color-text)] leading-relaxed">
                 {measurement.observations}
               </p>
             </div>
           )}
         </div>
 
-        <button onClick={onClose} className="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl border-none cursor-pointer shadow-md transition-colors">
-          Cerrar
-        </button>
+        <div className="flex gap-2 pt-2">
+          <button
+            onClick={onShare}
+            className="flex-1 py-2 px-3 bg-[var(--color-background)] border border-[var(--color-border)] hover:border-[#F59E0B] text-[var(--color-text)] font-semibold text-xs rounded-md cursor-pointer transition-colors"
+          >
+            Exportar / Compartir PDF
+          </button>
+          <button
+            onClick={onClose}
+            className="flex-1 py-2 px-3 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] font-bold text-xs rounded-md border-none cursor-pointer transition-colors"
+          >
+            Cerrar
+          </button>
+        </div>
       </div>
     </div>
   );
