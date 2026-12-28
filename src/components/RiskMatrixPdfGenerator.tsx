@@ -1,200 +1,498 @@
 import React from 'react';
-import { ShieldCheck, Calendar, MapPin, UserCheck, AlertTriangle } from 'lucide-react';
 import CompanyLogo from './CompanyLogo';
-import PdfSignatures from './PdfSignatures';
 import PdfBrandingFooter from './PdfBrandingFooter';
+import PdfSignatures from './PdfSignatures';
 import ReportContentRenderer from './reports/ReportContentRenderer';
+import { getCountryNormativa } from '../data/legislationData';
+import {
+  RiskMatrixRow,
+  RISK_LEGEND_5X5,
+  SEVERITY_SCALE,
+  getRiskLevel5x5,
+  summarizeRiskRows,
+} from '../utils/riskMatrixUtils';
 
-const getRiskLevel = (p, s) => {
-  const val = p * s;
-  if (val <= 4) return { label: 'BAJO', bg: '#dcfce7', color: '#16a34a' };
-  if (val <= 9) return { label: 'MODERADO', bg: '#fef9c3', color: '#ca8a04' };
-  return { label: 'CRÍTICO', bg: '#fee2e2', color: '#dc2626' };
-};
+interface RiskMatrixPdfProps {
+  data: any;
+  customId?: string;
+  showSignatures?: {
+    operator?: boolean;
+    supervisor?: boolean;
+    professional?: boolean;
+  };
+}
 
-export default function RiskMatrixPdfGenerator({ data, customId }: { data: any; customId?: string }): React.ReactElement | null {
+export default function RiskMatrixPdfGenerator({
+  data,
+  customId,
+  showSignatures = { operator: true, supervisor: true, professional: true },
+}: RiskMatrixPdfProps): React.ReactElement | null {
   if (!data) return null;
-  const finalData = data;
 
-  // logo code removed
+  let professional: any = {};
+  let signatureData: any = {};
+  try {
+    const saved = localStorage.getItem('personalData');
+    if (saved && !saved.startsWith('data:')) professional = JSON.parse(saved);
+    const sig = localStorage.getItem('signatureStampData');
+    if (sig && !sig.startsWith('data:')) signatureData = JSON.parse(sig);
+  } catch {}
 
+  const userCountry = (professional.country || 'argentina').toLowerCase();
+  const countryNorms = getCountryNormativa(userCountry);
 
-  const rows = finalData.rows || [];
-  const { name, location, date, responsable, id, createdAt } = finalData;
+  const rows: RiskMatrixRow[] = Array.isArray(data.rows) ? data.rows : [];
+  const summary = summarizeRiskRows(rows);
+  const hasInitialColumn = rows.some((r) => r.initialProbability && r.initialSeverity);
+
+  const formattedDate = (() => {
+    if (!data.date) return new Date().toLocaleDateString('es-AR');
+    const parsed = new Date(data.date.includes('T') ? data.date : `${data.date}T12:00:00`);
+    return Number.isNaN(parsed.getTime()) ? data.date : parsed.toLocaleDateString('es-AR');
+  })();
+
+  const cellBorder: React.CSSProperties = {
+    border: '1px solid #cbd5e1',
+    padding: '6px 7px',
+    verticalAlign: 'top',
+    wordBreak: 'break-word',
+    overflowWrap: 'anywhere',
+  };
 
   return (
-    <div className="w-[100%] flex justify-center">
-            <div
-        id={customId || "pdf-content"}
-        className="pdf-container print-area border-none shadow-none w-[100%] max-w-[297mm] min-h-[210mm] p-[15mm] bg-[#ffffff] text-[#000000] box-sizing-[border-box] m-[0_auto] text-[9pt]">
-
-
-
-
-
-
-        
-                <style type="text/css" media="print">
-                    {`
-                        @page { size: A4 landscape; margin: 10mm; }
-                        body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-                        .no-print { display: none !important; }
-                        .print-area {
-                            box-shadow: none !important;
-                            margin: 0 !important;
-                            padding: 5mm !important;
-                            width: 100% !important;
-                            max-width: none !important;
-                            border: none !important;
-                            border-radius: 0 !important;
-                        }
-                        .company-logo {
-                            -webkit-print-color-adjust: exact !important;
-                            print-color-adjust: exact !important;
-                            color-adjust: exact !important;
-                        }
-                        img { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-                    `}
-                </style>
-
-                {/* HEADER */}
-                <div className="flex justify-between items-center border-bottom-[4px_solid_#1e293b] pb-[1rem] mb-[2rem]">
-                    <div>
-                        <p className="m-[0] font-[900] text-[0.75rem] text-[#64748b] uppercase tracking-wider">Sistema de Gestión de Seguridad</p>
-                        <h1 className="m-[0] font-[900] text-[2rem] text-[#1e293b] tracking-wider uppercase">MATRIZ DE RIESGOS</h1>
-                    </div>
-                    <div className="flex flex-col items-end gap-[0.5rem]">
-                        <CompanyLogo style={{ maxHeight: '45px', maxWidth: '140px', objectFit: 'contain' }} />
-
-
-
-
-
-
-            
-                        <div className="text-right">
-                            <div className="font-[900] text-[1.2rem] text-[#1e293b]">MR-{id?.toString().slice(-6) || 'HYS'}</div>
-                        </div>
-                    </div>
-                </div>
-
-                {/* PROJECT INFO */}
-                <div className="border-[2px_solid_#e2e8f0] rounded-[12px] mb-[2rem]">
-                    <div className="grid grid-template-columns-[1.5fr_1fr] border-b-2 border-[var(--color-border)]">
-                        <div className="p-[0.8rem_1rem] flex flex-col gap-[0.3rem] bg-[#f8fafc]">
-                            <span className="text-[0.6rem] font-[900] text-[#64748b] uppercase tracking-wider flex items-center gap-[0.4rem]">
-                                <ShieldCheck size={14} color="#3b82f6" /> PROYECTO / ACTIVIDAD
-                            </span>
-                            <span className="font-[800] text-[1rem] text-[#0f172a]">{name || '-'}</span>
-                        </div>
-                        <div className="p-[0.8rem_1rem] border-l-2 border-[var(--color-border)] flex flex-col gap-[0.3rem]">
-                            <span className="text-[0.6rem] font-[900] text-[#64748b] uppercase tracking-wider flex items-center gap-[0.4rem]">
-                                <MapPin size={14} color="#f59e0b" /> UBICACIÓN / ÁREA
-                            </span>
-                            <span className="font-[800] text-[0.9rem] text-[#1e293b]">{location || '-'}</span>
-                        </div>
-                    </div>
-                    <div className="grid grid-template-columns-[1fr_1.5fr] w-[100%]">
-                        <div className="p-[0.8rem_1rem] flex flex-col gap-[0.3rem]">
-                            <span className="text-[0.6rem] font-[900] text-[#64748b] uppercase tracking-wider flex items-center gap-[0.4rem]">
-                                <Calendar size={14} color="#10b981" /> FECHA DE EVALUACIÓN
-                            </span>
-                            <span className="font-[800] text-[0.9rem] text-[#1e293b]">{date || createdAt ? new Date(date || createdAt).toLocaleDateString('es-AR') : '-'}</span>
-                        </div>
-                        <div className="p-[0.8rem_1rem] border-l-2 border-[var(--color-border)] flex flex-col gap-[0.3rem]">
-                            <span className="text-[0.6rem] font-[900] text-[#64748b] uppercase tracking-wider flex items-center gap-[0.4rem]">
-                                <UserCheck size={14} color="#8b5cf6" /> PROFESIONAL / RESPONSABLE
-                            </span>
-                            <span className="font-[800] text-[0.9rem] text-[#1e293b]">{responsable || '-'}</span>
-                        </div>
-                    </div>
-                </div>
-
-                {/* MATRIX TABLE */}
-                <div className="mb-[2rem]">
-                    <div className="flex items-center gap-[0.5rem] mb-[1rem] text-[#1e293b]">
-                        <AlertTriangle size={20} color="#f97316" fill="#fef08a" />
-                        <h3 className="m-[0] font-[900] text-[1.1rem] uppercase">Análisis y Evaluación de Riesgos</h3>
-                    </div>
-
-                    <table className="table-layout-[fixed] word-break-[break-word] overflow-wrap-[break-word] w-[100%] border-collapse-[collapse] border-[2px_solid_#e2e8f0] rounded-[8px]">
-                        <thead>
-                            <tr className="avoid-break page-break-inside-[avoid] break-inside-[avoid] bg-[#f1f5f9] border-b-2 border-[var(--color-border)]">
-                                <th className="p-[0.8rem] text-left text-[0.65rem] font-[900] text-[#475569] uppercase w-[25%]">Tarea / Actividad</th>
-                                <th className="p-[0.8rem] text-left text-[0.65rem] font-[900] text-[#475569] uppercase w-[15%]">Peligro / Tipo</th>
-                                <th className="p-[0.8rem] text-left text-[0.65rem] font-[900] text-[#475569] uppercase w-[20%]">Efecto Probable</th>
-                                <th className="p-[0.8rem] text-center text-[0.65rem] font-[900] text-[#475569] uppercase w-[5%]">Exp.</th>
-                                <th className="p-[0.8rem] text-center text-[0.65rem] font-[900] text-[#475569] uppercase w-[10%]">P x S = Nivel</th>
-                                <th className="p-[0.8rem] text-left text-[0.65rem] font-[900] text-[#475569] uppercase w-[25%]">Controles Propuestos</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {rows.length === 0 ?
-              <tr className="avoid-break page-break-inside-[avoid] break-inside-[avoid]">
-                                    <td colSpan={6} className="p-[2rem] text-center text-[#64748b] font-style-[italic] font-[600]">Sin datos evaluados.</td>
-                                </tr> :
-              rows.map((row, idx) => {
-                const level = getRiskLevel(row.probability || 1, row.severity || 1);
-                return (
-                  <tr className="avoid-break border-b border-[var(--color-border)] page-break-inside-[avoid]" key={idx} style={{ background: idx % 2 === 0 ? '#ffffff' : '#f8fafc' }}>
-                                        <td className="p-[0.6rem_0.8rem] text-[0.8rem] font-[700] text-[#1e293b] word-break-[break-word] overflow-wrap-[anywhere]">
-                                            <ReportContentRenderer content={row.task} />
-                                        </td>
-                                        <td className="p-[0.6rem_0.8rem] text-[0.75rem] text-[#334155] word-break-[break-word] overflow-wrap-[anywhere]">
-                                            {row.hazardType && <div className="font-[800] text-[#0f172a] mb-1">{row.hazardType}</div>}
-                                            <ReportContentRenderer content={row.hazard} />
-                                        </td>
-                                        <td className="p-[0.6rem_0.8rem] text-[0.75rem] text-[#475569] word-break-[break-word] overflow-wrap-[anywhere]">
-                                            <ReportContentRenderer content={row.probableEffect} />
-                                        </td>
-                                        <td className="p-[0.6rem_0.8rem] text-[0.8rem] text-center font-[800] text-[#3b82f6]">{row.exposedCount}</td>
-                                        <td className="p-[0.6rem_0.8rem]">
-                                            <div style={{ background: level.bg, color: level.color }} className="p-[0.4rem_0.2rem] rounded-[6px] text-center flex flex-col items-center">
-                                                <span className="text-[0.9rem] font-[900] leading-tight mb-[2px]">{row.probability * row.severity}</span>
-                                                <span className="text-[0.5rem] font-[900] tracking-wider">{level.label}</span>
-                                            </div>
-                                        </td>
-                                        <td className="p-[0.6rem_0.8rem] text-[0.75rem] text-[#166534] font-[600] word-break-[break-word] overflow-wrap-[anywhere]">
-                                            <ReportContentRenderer content={row.controls} />
-                                        </td>
-                                    </tr>);
-
-              })}
-                        </tbody>
-                    </table>
-                </div>
-
-                {/* LEGEND SECTION */}
-                <div className="flex gap-[2rem] border-t-2 border-[var(--color-border)] pt-[1.5rem] page-break-inside-[avoid]">
-                    <div className="flex-[1]">
-                        <p className="m-[0_0_0.5rem_0] text-[0.65rem] font-[900] text-[#64748b] uppercase">Interpretación del Nivel de Riesgo (P × S)</p>
-                        <div className="flex gap-[1rem] text-[0.7rem]">
-                            <div className="flex items-center gap-[0.4rem]">
-                                <div className="w-[12px] h-[12px] bg-[#dcfce7] border-[1px_solid_#16a34a] rounded-[3px]"></div>
-                                <span className="font-[700] text-[#334155]">1-4 BAJO (Tolerable)</span>
-                            </div>
-                            <div className="flex items-center gap-[0.4rem]">
-                                <div className="w-[12px] h-[12px] bg-[#fef9c3] border-[1px_solid_#ca8a04] rounded-[3px]"></div>
-                                <span className="font-[700] text-[#334155]">5-9 MODERADO (Controlar)</span>
-                            </div>
-                            <div className="flex items-center gap-[0.4rem]">
-                                <div className="w-[12px] h-[12px] bg-[#fee2e2] border-[1px_solid_#dc2626] rounded-[3px]"></div>
-                                <span className="font-[700] text-[#334155]">10-16 CRÍTICO (Acción Inm.)</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Firmas */}
-                <div style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }} className="pdf-signatures-wrapper avoid-break avoid-break-strictly mt-[1.5rem]">
-                    <PdfSignatures data={finalData} />
-                </div>
-                <PdfBrandingFooter />
-
-                <div className="mt-[auto] pt-[2rem] text-center text-[0.65rem] font-[900] text-[#94a3b8] tracking-wider uppercase page-break-inside-[avoid]">
-                    Documento de Prevención de Riesgos Laborales
-                </div>
+    <div style={{ width: '100%', display: 'flex', justifyContent: 'center' }}>
+      <div
+        id={customId || 'pdf-content'}
+        data-orientation="landscape"
+        className="pdf-container print-area"
+        style={{
+          width: '100%',
+          maxWidth: '297mm',
+          background: '#ffffff',
+          color: '#0f172a',
+          padding: '10mm 11mm',
+          boxSizing: 'border-box',
+          fontFamily: "'Inter', 'Helvetica Neue', Arial, sans-serif",
+        }}
+      >
+        {/* ─── ENCABEZADO OFICIAL ─── */}
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '16px',
+            borderBottom: '3px solid #1e293b',
+            paddingBottom: '10px',
+            marginBottom: '12px',
+          }}
+        >
+          <div style={{ minWidth: '130px' }}>
+            <div style={{ fontSize: '9px', fontWeight: 700, textTransform: 'uppercase', color: '#64748b', letterSpacing: '0.08em' }}>
+              Sistema de Gestión H&S
             </div>
-        </div>);
+            <div style={{ fontSize: '12px', fontWeight: 900, textTransform: 'uppercase', color: '#1e293b', marginTop: '2px' }}>
+              Control Técnico IPERC
+            </div>
+          </div>
 
+          <div style={{ textAlign: 'center', flex: 1 }}>
+            <h1
+              style={{
+                margin: 0,
+                fontSize: '16px',
+                fontWeight: 900,
+                color: '#1e3a8a',
+                textTransform: 'uppercase',
+                letterSpacing: '0.04em',
+                lineHeight: 1.2,
+              }}
+            >
+              Matriz de Identificación de Peligros y Evaluación de Riesgos (IPERC 5×5)
+            </h1>
+            <div style={{ marginTop: '3px', fontSize: '9.5px', fontWeight: 600, color: '#475569' }}>
+              ISO 45001:2018 · IRAM 3800 · {countryNorms.general}
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', justifyContent: 'flex-end', minWidth: '150px' }}>
+            <div style={{ textAlign: 'right', fontSize: '9.5px', color: '#475569', lineHeight: 1.35 }}>
+              <div style={{ fontWeight: 800, color: '#0f172a' }}>
+                DOC #{data.id ? String(data.id).slice(-6) : 'IPERC'}
+              </div>
+              <div>Fecha: {formattedDate}</div>
+            </div>
+            <CompanyLogo
+              style={{
+                height: '38px',
+                width: 'auto',
+                maxWidth: '110px',
+                objectFit: 'contain',
+              }}
+            />
+          </div>
+        </div>
+
+        {/* ─── METADATOS + RESUMEN KPI + MINI MATRIZ 5×5 ─── */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '1.35fr 1fr 0.95fr',
+            gap: '10px',
+            marginBottom: '12px',
+            alignItems: 'stretch',
+          }}
+        >
+          {/* Datos del proyecto */}
+          <div
+            style={{
+              background: '#f8fafc',
+              border: '1px solid #cbd5e1',
+              borderRadius: '8px',
+              padding: '9px 11px',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              gap: '4px',
+              fontSize: '10px',
+            }}
+          >
+            <div>
+              <strong style={{ color: '#475569', textTransform: 'uppercase', fontSize: '9px' }}>Proyecto / Obra: </strong>
+              <span style={{ fontWeight: 800, color: '#0f172a' }}>{data.name || 'Sin especificar'}</span>
+            </div>
+            <div>
+              <strong style={{ color: '#475569', textTransform: 'uppercase', fontSize: '9px' }}>Ubicación / Sector: </strong>
+              <span style={{ fontWeight: 700, color: '#0f172a' }}>{data.location || '—'}</span>
+            </div>
+            <div>
+              <strong style={{ color: '#475569', textTransform: 'uppercase', fontSize: '9px' }}>Responsable H&S: </strong>
+              <span style={{ fontWeight: 700, color: '#0f172a' }}>
+                {data.responsable || professional.name || '—'}
+                {professional.license ? ` (Mat. ${professional.license})` : ''}
+              </span>
+            </div>
+            <div>
+              <strong style={{ color: '#475569', textTransform: 'uppercase', fontSize: '9px' }}>Normativa: </strong>
+              <span style={{ fontWeight: 600, color: '#334155' }}>{countryNorms.general}</span>
+            </div>
+          </div>
+
+          {/* Resumen estadístico KPI */}
+          <div
+            style={{
+              background: '#f8fafc',
+              border: '1px solid #cbd5e1',
+              borderRadius: '8px',
+              padding: '8px 10px',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+            }}
+          >
+            <div style={{ fontSize: '8.5px', fontWeight: 900, textTransform: 'uppercase', color: '#475569', letterSpacing: '0.06em', marginBottom: '5px' }}>
+              Resumen de Criticidad ({summary.total} evaluados)
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '5px' }}>
+              {[
+                { label: 'BAJO', val: summary.bajo, bg: '#dcfce7', color: '#15803d', border: '#86efac' },
+                { label: 'MEDIO', val: summary.medio, bg: '#fef9c3', color: '#a16207', border: '#fde047' },
+                { label: 'ALTO', val: summary.alto, bg: '#ffedd5', color: '#c2410c', border: '#fdba74' },
+                { label: 'CRÍT.', val: summary.critico, bg: '#fee2e2', color: '#b91c1c', border: '#fca5a5' },
+              ].map((k) => (
+                <div
+                  key={k.label}
+                  style={{
+                    background: k.bg,
+                    border: `1px solid ${k.border}`,
+                    borderRadius: '6px',
+                    padding: '5px 3px',
+                    textAlign: 'center',
+                  }}
+                >
+                  <div style={{ fontSize: '15px', fontWeight: 900, color: k.color, lineHeight: 1 }}>{k.val}</div>
+                  <div style={{ fontSize: '7.5px', fontWeight: 800, color: k.color, marginTop: '3px' }}>{k.label}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Mini Mapa de Calor 5x5 */}
+          <div
+            style={{
+              background: '#f8fafc',
+              border: '1px solid #cbd5e1',
+              borderRadius: '8px',
+              padding: '6px 8px',
+            }}
+          >
+            <div style={{ fontSize: '8px', fontWeight: 900, textTransform: 'uppercase', color: '#475569', marginBottom: '4px', textAlign: 'center' }}>
+              Mapa de Calor 5×5 (P × S)
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '18px repeat(5, 1fr)', gap: '2px', alignItems: 'center' }}>
+              <div style={{ fontSize: '6.5px', fontWeight: 800, color: '#64748b', textAlign: 'center' }}>P\S</div>
+              {SEVERITY_SCALE.map((s) => (
+                <div key={s.level} style={{ fontSize: '6.5px', fontWeight: 800, color: '#64748b', textAlign: 'center' }}>
+                  {s.short}
+                </div>
+              ))}
+              {[5, 4, 3, 2, 1].map((p) => (
+                <React.Fragment key={p}>
+                  <div style={{ fontSize: '6.5px', fontWeight: 800, color: '#64748b', textAlign: 'center' }}>
+                    P{p}
+                  </div>
+                  {[1, 2, 3, 4, 5].map((s) => {
+                    const count = rows.filter(
+                      (r) => Math.round(r.probability) === p && Math.round(r.severity) === s
+                    ).length;
+                    const lv = getRiskLevel5x5(p, s);
+                    return (
+                      <div
+                        key={`${p}-${s}`}
+                        style={{
+                          height: '13px',
+                          borderRadius: '2px',
+                          background: count > 0 ? lv.cellBg : lv.bg,
+                          color: count > 0 ? lv.cellText : lv.color,
+                          fontSize: '7.5px',
+                          fontWeight: 900,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          border: count > 0 ? '1px solid #0f172a' : `1px solid ${lv.border}`,
+                        }}
+                      >
+                        {count > 0 ? count : ''}
+                      </div>
+                    );
+                  })}
+                </React.Fragment>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* ─── TABLA DE EVALUACIÓN IPERC ─── */}
+        <div style={{ marginBottom: '12px' }}>
+          <table
+            style={{
+              width: '100%',
+              borderCollapse: 'collapse',
+              tableLayout: 'fixed',
+              fontSize: '9.5px',
+              lineHeight: 1.35,
+            }}
+          >
+            <thead>
+              <tr style={{ background: '#1e293b', color: '#ffffff' }}>
+                <th style={{ ...cellBorder, width: '3%', textAlign: 'center', borderColor: '#334155', fontSize: '8.5px', fontWeight: 800 }}>#</th>
+                <th style={{ ...cellBorder, width: '15%', textAlign: 'left', borderColor: '#334155', fontSize: '8.5px', fontWeight: 800 }}>Tarea / Proceso</th>
+                <th style={{ ...cellBorder, width: '8%', textAlign: 'left', borderColor: '#334155', fontSize: '8.5px', fontWeight: 800 }}>Tipo</th>
+                <th style={{ ...cellBorder, width: '16%', textAlign: 'left', borderColor: '#334155', fontSize: '8.5px', fontWeight: 800 }}>Peligro / Riesgo</th>
+                <th style={{ ...cellBorder, width: '13%', textAlign: 'left', borderColor: '#334155', fontSize: '8.5px', fontWeight: 800 }}>Efecto Probable</th>
+                <th style={{ ...cellBorder, width: '4%', textAlign: 'center', borderColor: '#334155', fontSize: '8.5px', fontWeight: 800 }}>Exp.</th>
+                {hasInitialColumn && (
+                  <th style={{ ...cellBorder, width: '6%', textAlign: 'center', borderColor: '#334155', fontSize: '8px', fontWeight: 800 }}>R. Ini</th>
+                )}
+                <th style={{ ...cellBorder, width: '3.5%', textAlign: 'center', borderColor: '#334155', fontSize: '8.5px', fontWeight: 800 }}>P</th>
+                <th style={{ ...cellBorder, width: '3.5%', textAlign: 'center', borderColor: '#334155', fontSize: '8.5px', fontWeight: 800 }}>S</th>
+                <th style={{ ...cellBorder, width: '4.5%', textAlign: 'center', borderColor: '#334155', fontSize: '8.5px', fontWeight: 800 }}>P×S</th>
+                <th style={{ ...cellBorder, width: '7.5%', textAlign: 'center', borderColor: '#334155', fontSize: '8.5px', fontWeight: 800 }}>Nivel</th>
+                <th style={{ ...cellBorder, width: hasInitialColumn ? '16%' : '22%', textAlign: 'left', borderColor: '#334155', fontSize: '8.5px', fontWeight: 800 }}>Medidas de Control</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.length > 0 ? (
+                rows.map((row, i) => {
+                  const lv = getRiskLevel5x5(row.probability, row.severity);
+                  const initLv =
+                    row.initialProbability && row.initialSeverity
+                      ? getRiskLevel5x5(row.initialProbability, row.initialSeverity)
+                      : null;
+
+                  return (
+                    <tr
+                      key={row.id || i}
+                      style={{
+                        background: i % 2 === 0 ? '#ffffff' : '#f8fafc',
+                        pageBreakInside: 'avoid',
+                      }}
+                    >
+                      <td style={{ ...cellBorder, textAlign: 'center', fontWeight: 800, color: '#64748b' }}>
+                        {i + 1}
+                      </td>
+                      <td style={{ ...cellBorder, fontWeight: 700, color: '#0f172a' }}>
+                        <ReportContentRenderer content={row.task} />
+                      </td>
+                      <td style={{ ...cellBorder, fontWeight: 600, color: '#334155' }}>
+                        {row.hazardType || '—'}
+                      </td>
+                      <td style={cellBorder}>
+                        <ReportContentRenderer content={row.hazard} />
+                      </td>
+                      <td style={cellBorder}>
+                        <ReportContentRenderer content={row.probableEffect} />
+                      </td>
+                      <td style={{ ...cellBorder, textAlign: 'center', fontWeight: 700 }}>
+                        {row.exposedCount ?? 1}
+                      </td>
+                      {hasInitialColumn && (
+                        <td style={{ ...cellBorder, textAlign: 'center', fontWeight: 800 }}>
+                          {initLv ? (
+                            <span
+                              style={{
+                                display: 'inline-block',
+                                padding: '2px 5px',
+                                borderRadius: '4px',
+                                background: initLv.bg,
+                                color: initLv.color,
+                                fontSize: '8.5px',
+                              }}
+                            >
+                              {initLv.score}
+                            </span>
+                          ) : (
+                            '—'
+                          )}
+                        </td>
+                      )}
+                      <td style={{ ...cellBorder, textAlign: 'center', fontWeight: 800 }}>
+                        {row.probability}
+                      </td>
+                      <td style={{ ...cellBorder, textAlign: 'center', fontWeight: 800 }}>
+                        {row.severity}
+                      </td>
+                      <td
+                        style={{
+                          ...cellBorder,
+                          textAlign: 'center',
+                          fontWeight: 900,
+                          background: lv.bg,
+                          color: lv.color,
+                        }}
+                      >
+                        {lv.score}
+                      </td>
+                      <td style={{ ...cellBorder, textAlign: 'center' }}>
+                        <span
+                          style={{
+                            display: 'inline-block',
+                            background: lv.bg,
+                            color: lv.color,
+                            border: `1px solid ${lv.border}`,
+                            borderRadius: '10px',
+                            padding: '2px 6px',
+                            fontWeight: 900,
+                            fontSize: '8px',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {lv.label}
+                        </span>
+                      </td>
+                      <td style={cellBorder}>
+                        <ReportContentRenderer content={row.controls} />
+                      </td>
+                    </tr>
+                  );
+                })
+              ) : (
+                <tr>
+                  <td
+                    colSpan={hasInitialColumn ? 12 : 11}
+                    style={{
+                      ...cellBorder,
+                      textAlign: 'center',
+                      padding: '20px',
+                      color: '#64748b',
+                      fontStyle: 'italic',
+                    }}
+                  >
+                    No se registraron evaluaciones de riesgos en esta matriz.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* ─── LEYENDA DE ESCALA 5×5 ─── */}
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '8px',
+            background: '#f8fafc',
+            border: '1px solid #cbd5e1',
+            borderRadius: '8px',
+            padding: '7px 10px',
+            marginBottom: '12px',
+            fontSize: '8.5px',
+          }}
+        >
+          <div style={{ fontWeight: 900, color: '#334155', textTransform: 'uppercase' }}>
+            Criterio IPERC 5×5:
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+            {RISK_LEGEND_5X5.map((l) => (
+              <div key={l.key} style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                <span
+                  style={{
+                    width: '10px',
+                    height: '10px',
+                    borderRadius: '2px',
+                    background: l.bg,
+                    border: `1px solid ${l.color}`,
+                    display: 'inline-block',
+                  }}
+                />
+                <span>
+                  <strong style={{ color: l.color }}>{l.label}</strong> ({l.range})
+                </span>
+              </div>
+            ))}
+          </div>
+          <div style={{ color: '#64748b', fontWeight: 600 }}>
+            P: 1 Muy Baja · 2 Baja · 3 Media · 4 Alta · 5 Muy Alta | S: 1 Insignif. · 2 Menor · 3 Moderada · 4 Mayor · 5 Catastrófica
+          </div>
+        </div>
+
+        {/* ─── FIRMAS ─── */}
+        <PdfSignatures
+          data={{
+            ...data,
+            professionalSignature: signatureData.signature,
+            professionalStamp: signatureData.stamp,
+            professionalName: professional.name || data.responsable,
+            professionalLicense: professional.license,
+          }}
+          box1={
+            showSignatures.operator !== false
+              ? {
+                  title: 'OPERADOR / TRABAJADOR',
+                  subtitle: 'Aclaración y Firma',
+                  signatureUrl: null,
+                  isProfessional: false,
+                }
+              : null
+          }
+          box2={showSignatures.professional !== false ? undefined : null}
+          box3={
+            showSignatures.supervisor !== false
+              ? {
+                  title: 'SUPERVISOR / JEFE DE ÁREA',
+                  subtitle: 'Aclaración y Firma',
+                  signatureUrl: null,
+                  isProfessional: false,
+                }
+              : null
+          }
+        />
+
+        <PdfBrandingFooter />
+      </div>
+    </div>
+  );
 }

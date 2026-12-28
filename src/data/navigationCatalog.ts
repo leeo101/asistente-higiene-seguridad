@@ -36,6 +36,7 @@ export const MODULE_NAVIGATION_CATEGORIES: NavModuleCategory[] = [
     accent: '#dc2626',
     items: [
       { to: '/ats', label: 'ATS (Análisis Trabajo Seguro)', norm: 'IPERC' },
+      { to: '/risk-matrix', label: 'Matriz de Riesgos (IPERC 5×5)', norm: 'ISO 45001' },
       { to: '/work-permit', label: 'Permisos de Trabajo', norm: 'PT' },
       { to: '/working-at-height', label: 'Trabajo en Altura', norm: 'Res. 61/23' },
       { to: '/confined-space', label: 'Espacios Confinados', norm: 'Res. 953/10' },

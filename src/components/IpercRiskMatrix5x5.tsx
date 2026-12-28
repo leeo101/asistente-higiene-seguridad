@@ -1,9 +1,23 @@
 import React, { useState } from 'react';
-import { 
-  TriangleAlert, ShieldCheck, ShieldAlert, CheckCircle2, 
-  Sparkles, Layers, Sliders, Info, Zap, Flame, Leaf, Activity, Brain, Wrench, Ban, RotateCcw
+import {
+  ShieldAlert,
+  ShieldCheck,
+  TrendingDown,
+  Plus,
+  Layers,
+  Info,
+  CheckCircle2,
+  RotateCcw,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import {
+  ControlHierarchy,
+  CONTROL_HIERARCHY_OPTIONS,
+  PROBABILITY_SCALE,
+  SEVERITY_SCALE,
+  RISK_LEGEND_5X5,
+  getRiskLevel5x5,
+} from '../utils/riskMatrixUtils';
 
 export interface IpercItem {
   id: string;
@@ -11,291 +25,643 @@ export interface IpercItem {
   hazardCategory: string;
   hazardDescription: string;
   consequenceDescription: string;
-  // Riesgo Puro Inicial
-  initialProb: number; // 1-5
-  initialSev: number;  // 1-5
-  initialRiskScore: number;
-  initialRiskLevel: 'bajo' | 'medio' | 'alto' | 'critico';
-  // Jerarquía de Control
-  controlHierarchy: 'eliminacion' | 'sustitucion' | 'ingenieria' | 'administrativo' | 'epp';
+  exposedCount: number;
+  initialProb: number;
+  initialSev: number;
+  controlHierarchy: ControlHierarchy;
   controlDescription: string;
-  // Riesgo Residual Post-Control
-  residualProb: number; // 1-5
-  residualSev: number;  // 1-5
-  residualRiskScore: number;
-  residualRiskLevel: 'bajo' | 'medio' | 'alto' | 'critico';
+  residualProb: number;
+  residualSev: number;
 }
+
+const HAZARD_CATEGORIES = [
+  'Mecánico',
+  'Eléctrico',
+  'Físico',
+  'Químico',
+  'Ergonómico',
+  'Biológico',
+  'Psicosocial',
+  'Locativo / Caídas',
+  'Incendio / Explosión',
+];
+
+const QUICK_PRESETS: Array<{
+  label: string;
+  taskName: string;
+  hazardCategory: string;
+  hazardDescription: string;
+  consequenceDescription: string;
+  initialProb: number;
+  initialSev: number;
+  controlHierarchy: ControlHierarchy;
+  controlDescription: string;
+  residualProb: number;
+  residualSev: number;
+}> = [
+  {
+    label: 'Trabajo en Altura',
+    taskName: 'Trabajo en altura sobre estructura / andamio',
+    hazardCategory: 'Locativo / Caídas',
+    hazardDescription: 'Caída de personas a distinto nivel (> 2 m)',
+    consequenceDescription: 'Politraumatismos graves o fatalidad',
+    initialProb: 4,
+    initialSev: 5,
+    controlHierarchy: 'ingenieria',
+    controlDescription: 'Barandas perimetrales, línea de vida certificada 22 kN, arnés cuerpo completo y PTSA (Res. SRT 61/23)',
+    residualProb: 1,
+    residualSev: 4,
+  },
+  {
+    label: 'Riesgo Eléctrico',
+    taskName: 'Intervención en tablero eléctrico de baja tensión',
+    hazardCategory: 'Eléctrico',
+    hazardDescription: 'Contacto eléctrico directo / arco eléctrico',
+    consequenceDescription: 'Electrocución, quemaduras graves',
+    initialProb: 3,
+    initialSev: 5,
+    controlHierarchy: 'administrativo',
+    controlDescription: '5 Reglas de Oro, bloqueo y etiquetado LOTO, verificación de ausencia de tensión y guantes dieléctricos',
+    residualProb: 1,
+    residualSev: 4,
+  },
+  {
+    label: 'Ruido / Maquinaria',
+    taskName: 'Operación de amoladora / maquinaria rotativa',
+    hazardCategory: 'Físico',
+    hazardDescription: 'Exposición a ruido > 85 dBA y proyección de partículas',
+    consequenceDescription: 'Hipoacusia inducida por ruido, lesión ocular',
+    initialProb: 4,
+    initialSev: 3,
+    controlHierarchy: 'epp',
+    controlDescription: 'Resguardo fijo en disco, protección auditiva copa/tapón y protección facial completa',
+    residualProb: 2,
+    residualSev: 2,
+  },
+  {
+    label: 'Carga Manual',
+    taskName: 'Levantamiento y traslado manual de materiales',
+    hazardCategory: 'Ergonómico',
+    hazardDescription: 'Sobreesfuerzo lumbar y posturas forzadas',
+    consequenceDescription: 'Lumbalgia, trastornos musculoesqueléticos (Res. 886/15)',
+    initialProb: 4,
+    initialSev: 3,
+    controlHierarchy: 'ingenieria',
+    controlDescription: 'Uso de zorra hidráulica / carro auxiliar, límite de carga y capacitación en levantamiento seguro',
+    residualProb: 2,
+    residualSev: 2,
+  },
+];
 
 interface IpercRiskMatrix5x5Props {
   onItemEvaluated?: (item: IpercItem) => void;
-  className?: string;
 }
 
-const PROBABILITY_SCALE = [
-  { value: 1, label: '1 - Raro', desc: 'Sanción excepcional, casi imposible' },
-  { value: 2, label: '2 - Improbable', desc: 'Poco frecuente en el sector' },
-  { value: 3, label: '3 - Posible', desc: 'Ocurre eventualmente' },
-  { value: 4, label: '4 - Probable', desc: 'Sucede de manera recurrente' },
-  { value: 5, label: '5 - Casi Seguro', desc: 'Se espera que ocurra en la tarea' }
-];
-
-const SEVERITY_SCALE = [
-  { value: 1, label: '1 - Insignificante', desc: 'Sin primeros auxilios' },
-  { value: 2, label: '2 - Menor', desc: 'Lesión leve, tratamiento curativo' },
-  { value: 3, label: '3 - Moderado', desc: 'Incapacidad temporal corta' },
-  { value: 4, label: '4 - Mayor', desc: 'Lesión grave, secuelas permanentes' },
-  { value: 5, label: '5 - Catastrófico', desc: 'Mortalidad o invalidez total' }
-];
-
-export const calcIpercRisk = (p: number, s: number) => {
-  const score = p * s;
-  if (score <= 4) return { level: 'bajo' as const, label: 'BAJO', bg: 'bg-emerald-950/60 text-emerald-300 border-emerald-500/50', score };
-  if (score <= 9) return { level: 'medio' as const, label: 'MEDIO', bg: 'bg-yellow-950/60 text-yellow-300 border-yellow-500/50', score };
-  if (score <= 16) return { level: 'alto' as const, label: 'ALTO', bg: 'bg-orange-950/60 text-orange-300 border-orange-500/50', score };
-  return { level: 'critico' as const, label: 'CRÍTICO', bg: 'bg-rose-950/80 text-rose-300 border-rose-500/60', score };
-};
-
-export const IpercRiskMatrix5x5: React.FC<IpercRiskMatrix5x5Props> = ({
-  onItemEvaluated,
-  className = ''
-}) => {
-  const [taskName, setTaskName] = useState('Trabajo en Altura sobre Estructura Metálica');
+export default function IpercRiskMatrix5x5({ onItemEvaluated }: IpercRiskMatrix5x5Props) {
+  const [taskName, setTaskName] = useState('');
   const [hazardCategory, setHazardCategory] = useState('Mecánico');
-  const [hazardDescription, setHazardDescription] = useState('Caída de distinto nivel por falta de punto de anclaje rígido');
-  const [consequenceDescription, setConsequenceDescription] = useState('Traumatismo severo, fracturas o fatalidad');
+  const [hazardDescription, setHazardDescription] = useState('');
+  const [consequenceDescription, setConsequenceDescription] = useState('');
+  const [exposedCount, setExposedCount] = useState(1);
 
-  const [initialProb, setInitialProb] = useState<number>(4);
-  const [initialSev, setInitialSev] = useState<number>(4);
+  const [initialProb, setInitialProb] = useState(4);
+  const [initialSev, setInitialSev] = useState(4);
 
-  const [controlHierarchy, setControlHierarchy] = useState<'eliminacion' | 'sustitucion' | 'ingenieria' | 'administrativo' | 'epp'>('ingenieria');
-  const [controlDescription, setControlDescription] = useState('Instalación de línea de vida de acero rígida + Arnés anticaídas con amortiguador');
+  const [controlHierarchy, setControlHierarchy] = useState<ControlHierarchy>('ingenieria');
+  const [controlDescription, setControlDescription] = useState('');
 
-  const [residualProb, setResidualProb] = useState<number>(1);
-  const [residualSev, setResidualSev] = useState<number>(2);
+  const [residualProb, setResidualProb] = useState(2);
+  const [residualSev, setResidualSev] = useState(2);
 
-  const initialRisk = calcIpercRisk(initialProb, initialSev);
-  const residualRisk = calcIpercRisk(residualProb, residualSev);
+  // Qué valor se edita al tocar directamente una celda de la matriz 5x5
+  const [tapMode, setTapMode] = useState<'initial' | 'residual'>('initial');
+  const [showScaleHelp, setShowScaleHelp] = useState(false);
 
-  const handleApplyAiControls = () => {
-    toast.loading('✨ Generando sugerencias de control ISO 45001 con IA...', { duration: 1000 });
-    setTimeout(() => {
-      setControlHierarchy('ingenieria');
-      setControlDescription('Colocación de protecciones colectivas (barandas compuestas) + Sistema anticaídas certificado + ATS previo');
-      setResidualProb(1);
-      setResidualSev(2);
-      toast.success('Sugerencia de controles aplicada');
-    }, 1000);
+  const initialEval = getRiskLevel5x5(initialProb, initialSev);
+  const residualEval = getRiskLevel5x5(residualProb, residualSev);
+
+  const reductionPct = Math.round(
+    ((initialEval.score - residualEval.score) / Math.max(1, initialEval.score)) * 100
+  );
+
+  const handleCellTap = (prob: number, sev: number) => {
+    if (tapMode === 'initial') {
+      setInitialProb(prob);
+      setInitialSev(sev);
+      // Si el residual quedó más alto que el inicial recién elegido, sugerimos mantenerlo coherente
+      if (residualProb * residualSev > prob * sev) {
+        setResidualProb(Math.max(1, Math.min(prob, residualProb)));
+        setResidualSev(Math.max(1, Math.min(sev, residualSev)));
+      }
+    } else {
+      setResidualProb(prob);
+      setResidualSev(sev);
+    }
   };
 
-  const handleSaveAssessment = () => {
+  const applyPreset = (preset: (typeof QUICK_PRESETS)[number]) => {
+    setTaskName(preset.taskName);
+    setHazardCategory(preset.hazardCategory);
+    setHazardDescription(preset.hazardDescription);
+    setConsequenceDescription(preset.consequenceDescription);
+    setInitialProb(preset.initialProb);
+    setInitialSev(preset.initialSev);
+    setControlHierarchy(preset.controlHierarchy);
+    setControlDescription(preset.controlDescription);
+    setResidualProb(preset.residualProb);
+    setResidualSev(preset.residualSev);
+    toast.success(`Plantilla "${preset.label}" cargada`);
+  };
+
+  const handleReset = () => {
+    setTaskName('');
+    setHazardDescription('');
+    setConsequenceDescription('');
+    setControlDescription('');
+    setExposedCount(1);
+    setInitialProb(3);
+    setInitialSev(3);
+    setResidualProb(1);
+    setResidualSev(2);
+  };
+
+  const handleAddToMatrix = () => {
+    if (!taskName.trim() && !hazardDescription.trim()) {
+      toast.error('Completá al menos la Tarea o el Peligro identificado.');
+      return;
+    }
+    if (!onItemEvaluated) return;
+
     const item: IpercItem = {
-      id: `iperc-${Date.now()}`,
-      taskName,
+      id: `IPERC-${Date.now()}`,
+      taskName: taskName.trim() || 'Tarea sin especificar',
       hazardCategory,
-      hazardDescription,
-      consequenceDescription,
+      hazardDescription: hazardDescription.trim() || 'Peligro sin detallar',
+      consequenceDescription: consequenceDescription.trim() || 'Daño a la salud / integridad',
+      exposedCount: Math.max(1, Number(exposedCount) || 1),
       initialProb,
       initialSev,
-      initialRiskScore: initialRisk.score,
-      initialRiskLevel: initialRisk.level,
       controlHierarchy,
-      controlDescription,
+      controlDescription: controlDescription.trim(),
       residualProb,
       residualSev,
-      residualRiskScore: residualRisk.score,
-      residualRiskLevel: residualRisk.level
     };
 
-    if (onItemEvaluated) onItemEvaluated(item);
-    toast.success('Evaluación IPERC registrada correctamente');
+    onItemEvaluated(item);
+    toast.success('Evaluación IPERC agregada a la matriz');
+    handleReset();
   };
 
+  const probLabelInitial = PROBABILITY_SCALE.find((p) => p.level === initialProb);
+  const sevLabelInitial = SEVERITY_SCALE.find((s) => s.level === initialSev);
+  const probLabelResidual = PROBABILITY_SCALE.find((p) => p.level === residualProb);
+  const sevLabelResidual = SEVERITY_SCALE.find((s) => s.level === residualSev);
+
   return (
-    <div className={`bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-7 shadow-2xl space-y-6 ${className}`}>
-      {/* Header */}
-      <div className="flex items-center justify-between pb-4 border-b border-slate-800 flex-wrap gap-3">
-        <div className="flex items-center gap-3">
-          <div className="p-3 bg-purple-500/10 border border-purple-500/30 rounded-2xl text-purple-400">
-            <TriangleAlert size={24} />
+    <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl p-3.5 sm:p-6 shadow-sm">
+      {/* Encabezado compacto */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-[var(--color-border)]">
+        <div className="flex items-start gap-2.5 min-w-0">
+          <div className="p-2 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 shrink-0">
+            <ShieldAlert size={20} />
           </div>
-          <div>
-            <h3 className="text-lg font-black text-white m-0 flex items-center gap-2">
-              Matriz de Evaluación de Riesgos IPERC 5x5
-              <span className="text-[10px] uppercase font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30 px-2 py-0.5 rounded-md">
-                Norma ISO 45001
-              </span>
+          <div className="min-w-0">
+            <h3 className="text-sm sm:text-base font-black text-[var(--color-text)] leading-tight m-0">
+              Evaluador Rápido IPERC 5×5
             </h3>
-            <p className="text-xs text-slate-400 m-0">
-              Evaluación matricial de Riesgo Puro vs Riesgo Residual y Jerarquía de Controles.
+            <p className="text-xs text-[var(--color-text-muted)] mt-0.5 mb-0">
+              Tocá cualquier celda del mapa para fijar el riesgo inicial o residual y agregalo directo a la matriz.
             </p>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={handleApplyAiControls}
-          className="px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-extrabold text-xs rounded-xl shadow-lg transition-all flex items-center gap-2 cursor-pointer border-none"
-        >
-           Sugerir Controles IA
-        </button>
-      </div>
-
-      {/* Matriz Gráfica 5x5 Interactivas */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Lado Izquierdo: Configuración del Peligro y Riesgo Inicial */}
-        <div className="space-y-4 bg-slate-950 p-5 rounded-2xl border border-slate-800">
-          <span className="text-xs font-black text-rose-400 uppercase tracking-widest block">
-            1. Riesgo Puro Inicial (Sin Controles)
-          </span>
-
-          <div className="grid grid-cols-2 gap-3 text-xs">
-            <div>
-              <label className="block text-slate-400 font-bold mb-1">Probabilidad (P)</label>
-              <select
-                value={initialProb}
-                onChange={(e) => setInitialProb(parseInt(e.target.value))}
-                className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold focus:outline-none"
-              >
-                {PROBABILITY_SCALE.map(p => (
-                  <option key={p.value} value={p.value}>{p.label}</option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-slate-400 font-bold mb-1">Severidad / Consecuencia (C)</label>
-              <select
-                value={initialSev}
-                onChange={(e) => setInitialSev(parseInt(e.target.value))}
-                className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold focus:outline-none"
-              >
-                {SEVERITY_SCALE.map(s => (
-                  <option key={s.value} value={s.value}>{s.label}</option>
-                ))}
-              </select>
-            </div>
+        {/* Badge de reducción */}
+        <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
+          <div
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold border"
+            style={{
+              background: reductionPct > 0 ? 'rgba(16, 185, 129, 0.12)' : 'var(--color-background)',
+              borderColor: reductionPct > 0 ? 'rgba(16, 185, 129, 0.35)' : 'var(--color-border)',
+              color: reductionPct > 0 ? '#059669' : 'var(--color-text-muted)',
+            }}
+          >
+            <TrendingDown size={14} />
+            <span>
+              {reductionPct > 0 ? `Reducción -${reductionPct}%` : 'Sin reducción'}
+            </span>
           </div>
-
-          {/* Resultado Riesgo Inicial */}
-          <div className={`p-4 rounded-2xl border flex items-center justify-between ${initialRisk.bg}`}>
-            <div>
-              <span className="text-[10px] uppercase font-bold block opacity-80">Riesgo Inicial P x C</span>
-              <span className="text-2xl font-black">{initialRisk.score} pts - {initialRisk.label}</span>
-            </div>
-            <TriangleAlert size={28} />
-          </div>
-        </div>
-
-        {/* Lado Derecho: Jerarquía de Controles y Riesgo Residual */}
-        <div className="space-y-4 bg-slate-950 p-5 rounded-2xl border border-slate-800">
-          <span className="text-xs font-black text-emerald-400 uppercase tracking-widest block">
-            2. Jerarquía de Controles & Riesgo Residual
-          </span>
-
-          <div>
-            <label className="block text-xs font-bold text-slate-400 mb-1">Nivel en Jerarquía ISO 45001</label>
-            <select
-              value={controlHierarchy}
-              onChange={(e) => setControlHierarchy(e.target.value as any)}
-              className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white font-bold focus:outline-none"
-            >
-              <option value="eliminacion">🚫 1. Eliminación (Eliminar peligro del proceso)</option>
-              <option value="sustitucion">🔄 2. Sustitución (Reemplazar por insumo seguro)</option>
-              <option value="ingenieria">🛠️ 3. Control de Ingeniería (Guardas / Protecciones)</option>
-              <option value="administrativo">📜 4. Control Administrativo (Procedimientos / ATS)</option>
-              <option value="epp">👝 5. EPP (Equipo de Protección Personal)</option>
-            </select>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 text-xs">
-            <div>
-              <label className="block text-slate-400 font-bold mb-1">Probabilidad Residual</label>
-              <select
-                value={residualProb}
-                onChange={(e) => setResidualProb(parseInt(e.target.value))}
-                className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold focus:outline-none"
-              >
-                {PROBABILITY_SCALE.map(p => (
-                  <option key={p.value} value={p.value}>{p.label}</option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-slate-400 font-bold mb-1">Severidad Residual</label>
-              <select
-                value={residualSev}
-                onChange={(e) => setResidualSev(parseInt(e.target.value))}
-                className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold focus:outline-none"
-              >
-                {SEVERITY_SCALE.map(s => (
-                  <option key={s.value} value={s.value}>{s.label}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {/* Resultado Riesgo Residual */}
-          <div className={`p-4 rounded-2xl border flex items-center justify-between ${residualRisk.bg}`}>
-            <div>
-              <span className="text-[10px] uppercase font-bold block opacity-80">Riesgo Residual Resultante</span>
-              <span className="text-2xl font-black">{residualRisk.score} pts - {residualRisk.label}</span>
-            </div>
-            <ShieldCheck size={28} />
-          </div>
+          <button
+            type="button"
+            onClick={() => setShowScaleHelp((v) => !v)}
+            className="p-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] cursor-pointer"
+            title="Ver referencia de escalas P1–P5 y S1–S5"
+            aria-label="Ver referencia de escalas"
+          >
+            <Info size={16} />
+          </button>
         </div>
       </div>
 
-      {/* Grilla Visual 5x5 de Mapa de Calor */}
-      <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-3">
-        <span className="text-xs font-black text-white uppercase tracking-widest block">
-          Mapa de Calor Matriz IPERC 5x5
+      {/* Plantillas rápidas de carga */}
+      <div className="mb-4">
+        <span className="block text-[0.65rem] font-black uppercase tracking-wider text-[var(--color-text-muted)] mb-1.5">
+          Ejemplos rápidos (tocá para precargar)
         </span>
+        <div className="flex flex-wrap gap-1.5">
+          {QUICK_PRESETS.map((preset) => (
+            <button
+              key={preset.label}
+              type="button"
+              onClick={() => applyPreset(preset)}
+              className="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] hover:border-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
+            >
+              + {preset.label}
+            </button>
+          ))}
+        </div>
+      </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-center text-xs border-collapse">
-            <thead>
-              <tr className="text-slate-400 text-[11px]">
-                <th className="p-2 text-left">Probabilidad \ Severidad</th>
-                <th className="p-2">1. Insignificante</th>
-                <th className="p-2">2. Menor</th>
-                <th className="p-2">3. Moderado</th>
-                <th className="p-2">4. Mayor</th>
-                <th className="p-2">5. Catastrófico</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[5, 4, 3, 2, 1].map(pVal => (
-                <tr key={pVal}>
-                  <td className="p-2 text-left font-bold text-slate-300">{pVal}. {PROBABILITY_SCALE.find(p => p.value === pVal)?.label.split('-')[1]}</td>
-                  {[1, 2, 3, 4, 5].map(sVal => {
-                    const r = calcIpercRisk(pVal, sVal);
-                    const isSelectedInitial = initialProb === pVal && initialSev === sVal;
-                    const isSelectedResidual = residualProb === pVal && residualSev === sVal;
+      {/* Referencia colapsable de escalas */}
+      {showScaleHelp && (
+        <div className="mb-4 p-3 rounded-xl bg-[var(--color-background)] border border-[var(--color-border)] grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div>
+            <div className="font-black text-[var(--color-text)] uppercase text-[0.68rem] mb-1.5">
+              Probabilidad (Eje vertical)
+            </div>
+            <ul className="m-0 p-0 list-none space-y-1 text-[var(--color-text-muted)]">
+              {PROBABILITY_SCALE.slice()
+                .reverse()
+                .map((p) => (
+                  <li key={p.level}>
+                    <strong className="text-[var(--color-text)]">{p.short} ({p.name}):</strong> {p.desc}
+                  </li>
+                ))}
+            </ul>
+          </div>
+          <div>
+            <div className="font-black text-[var(--color-text)] uppercase text-[0.68rem] mb-1.5">
+              Severidad / Consecuencia (Eje horizontal)
+            </div>
+            <ul className="m-0 p-0 list-none space-y-1 text-[var(--color-text-muted)]">
+              {SEVERITY_SCALE.map((s) => (
+                <li key={s.level}>
+                  <strong className="text-[var(--color-text)]">{s.short} ({s.full}):</strong> {s.desc}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+
+      {/* Layout principal: Mapa 5x5 interactivo + Panel de datos */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* ─── COLUMNA IZQUIERDA: MAPA DE CALOR TÁCTIL 5x5 (0% overflow en celular) ─── */}
+        <div className="lg:col-span-6 bg-[var(--color-background)] border border-[var(--color-border)] rounded-2xl p-3 sm:p-4">
+          {/* Selector de modo táctil */}
+          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border)] mb-3">
+            <button
+              type="button"
+              onClick={() => setTapMode('initial')}
+              className={`py-2 px-2 rounded-lg text-xs font-black transition-all cursor-pointer border-none flex items-center justify-center gap-1.5 ${
+                tapMode === 'initial'
+                  ? 'bg-amber-500 text-slate-950 shadow-sm'
+                  : 'bg-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+              }`}
+            >
+              <span>🎯</span>
+              <span>Inicial ({initialEval.score})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTapMode('residual')}
+              className={`py-2 px-2 rounded-lg text-xs font-black transition-all cursor-pointer border-none flex items-center justify-center gap-1.5 ${
+                tapMode === 'residual'
+                  ? 'bg-emerald-600 text-white shadow-sm'
+                  : 'bg-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
+              }`}
+            >
+              <span>🛡️</span>
+              <span>Residual ({residualEval.score})</span>
+            </button>
+          </div>
+
+          <p className="text-[0.7rem] text-[var(--color-text-muted)] text-center mb-2.5 mt-0">
+            Tocá una celda para asignar{' '}
+            <strong className="text-[var(--color-text)]">
+              {tapMode === 'initial' ? 'Riesgo Inicial (INI)' : 'Riesgo Residual (RES)'}
+            </strong>
+          </p>
+
+          {/* Encabezados de Severidad (S1–S5) */}
+          <div className="grid grid-cols-[2.6rem_repeat(5,minmax(0,1fr))] sm:grid-cols-[5.5rem_repeat(5,minmax(0,1fr))] gap-1 sm:gap-1.5 mb-1">
+            <div className="flex items-end justify-center pb-0.5 text-[0.6rem] font-black uppercase text-[var(--color-text-muted)]">
+              P \ S
+            </div>
+            {SEVERITY_SCALE.map((s) => (
+              <div
+                key={s.level}
+                className="text-center px-0.5 py-1 rounded-md bg-[var(--color-surface)] border border-[var(--color-border)]"
+                title={`${s.level}. ${s.full}: ${s.desc}`}
+              >
+                <div className="text-[0.7rem] font-black text-[var(--color-text)] leading-none">
+                  {s.short}
+                </div>
+                <div className="hidden sm:block text-[0.58rem] font-semibold text-[var(--color-text-muted)] truncate mt-0.5">
+                  {s.name}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Filas P5 a P1 */}
+          <div className="flex flex-col gap-1 sm:gap-1.5">
+            {[5, 4, 3, 2, 1].map((p) => {
+              const pInfo = PROBABILITY_SCALE.find((item) => item.level === p)!;
+              return (
+                <div
+                  key={p}
+                  className="grid grid-cols-[2.6rem_repeat(5,minmax(0,1fr))] sm:grid-cols-[5.5rem_repeat(5,minmax(0,1fr))] gap-1 sm:gap-1.5 items-stretch"
+                >
+                  {/* Etiqueta de fila (P) */}
+                  <div
+                    className="flex flex-col items-center sm:items-end justify-center px-1 sm:px-2 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)]"
+                    title={`${p}. ${pInfo.full}: ${pInfo.desc}`}
+                  >
+                    <span className="text-[0.72rem] font-black text-[var(--color-text)] leading-none">
+                      {pInfo.short}
+                    </span>
+                    <span className="hidden sm:block text-[0.58rem] font-semibold text-[var(--color-text-muted)] truncate max-w-full mt-0.5">
+                      {pInfo.name}
+                    </span>
+                  </div>
+
+                  {/* 5 celdas de Severidad */}
+                  {[1, 2, 3, 4, 5].map((s) => {
+                    const cellEval = getRiskLevel5x5(p, s);
+                    const isInit = initialProb === p && initialSev === s;
+                    const isRes = residualProb === p && residualSev === s;
+                    const isSelected = isInit || isRes;
 
                     return (
-                      <td 
-                        key={sVal} 
-                        className={`p-3 font-black border border-slate-800 transition-all ${r.bg} ${
-                          isSelectedInitial ? 'ring-4 ring-rose-500 scale-105 z-10' : ''
-                        } ${
-                          isSelectedResidual ? 'ring-4 ring-emerald-400 scale-105 z-10' : ''
+                      <button
+                        key={`${p}-${s}`}
+                        type="button"
+                        onClick={() => handleCellTap(p, s)}
+                        aria-label={`Probabilidad ${p} (${pInfo.name}), Severidad ${s}, Puntaje ${cellEval.score} (${cellEval.label})`}
+                        style={{
+                          backgroundColor: cellEval.cellBg,
+                          color: cellEval.cellText,
+                          opacity: isSelected ? 1 : 0.86,
+                        }}
+                        className={`relative min-h-[46px] sm:min-h-[52px] rounded-lg border-2 flex flex-col items-center justify-center p-0.5 transition-all cursor-pointer select-none active:scale-95 ${
+                          isInit && isRes
+                            ? 'border-white ring-2 ring-slate-900 dark:ring-white shadow-md scale-[1.03] z-10'
+                            : isInit
+                              ? 'border-white ring-2 ring-amber-400 shadow-md scale-[1.03] z-10'
+                              : isRes
+                                ? 'border-white ring-2 ring-cyan-400 shadow-md scale-[1.03] z-10'
+                                : 'border-transparent hover:opacity-100 hover:brightness-105'
                         }`}
                       >
-                        {r.score}
-                        {isSelectedInitial && <span className="block text-[9px] font-black text-rose-200">INICIAL</span>}
-                        {isSelectedResidual && <span className="block text-[9px] font-black text-emerald-200">RESIDUAL</span>}
-                      </td>
+                        <span className="text-xs sm:text-sm font-black leading-none">
+                          {cellEval.score}
+                        </span>
+                        {isInit && isRes ? (
+                          <span className="mt-0.5 px-1 py-[1px] rounded bg-slate-950/90 text-white text-[0.52rem] font-black tracking-tight leading-none">
+                            I/R
+                          </span>
+                        ) : isInit ? (
+                          <span className="mt-0.5 px-1 py-[1px] rounded bg-slate-950/90 text-amber-300 text-[0.52rem] font-black tracking-tight leading-none">
+                            INI
+                          </span>
+                        ) : isRes ? (
+                          <span className="mt-0.5 px-1 py-[1px] rounded bg-slate-950/90 text-cyan-300 text-[0.52rem] font-black tracking-tight leading-none">
+                            RES
+                          </span>
+                        ) : null}
+                      </button>
                     );
                   })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Tarjetas resumen Inicial vs Residual debajo de la matriz */}
+          <div className="grid grid-cols-2 gap-2 mt-3.5">
+            <button
+              type="button"
+              onClick={() => setTapMode('initial')}
+              style={{
+                background: initialEval.bg,
+                borderColor: tapMode === 'initial' ? initialEval.color : initialEval.border,
+              }}
+              className="text-left p-2.5 rounded-xl border-2 transition-all cursor-pointer"
+            >
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[0.62rem] font-black uppercase tracking-wider text-slate-700">
+                  Riesgo Inicial
+                </span>
+                <span
+                  style={{ color: initialEval.color }}
+                  className="text-xs font-black"
+                >
+                  {initialEval.score} ({initialEval.label})
+                </span>
+              </div>
+              <div className="text-[0.68rem] font-semibold text-slate-700 mt-1 truncate">
+                P{initialProb} {probLabelInitial?.name} × S{initialSev} {sevLabelInitial?.name}
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setTapMode('residual')}
+              style={{
+                background: residualEval.bg,
+                borderColor: tapMode === 'residual' ? residualEval.color : residualEval.border,
+              }}
+              className="text-left p-2.5 rounded-xl border-2 transition-all cursor-pointer"
+            >
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-[0.62rem] font-black uppercase tracking-wider text-slate-700">
+                  Riesgo Residual
+                </span>
+                <span
+                  style={{ color: residualEval.color }}
+                  className="text-xs font-black"
+                >
+                  {residualEval.score} ({residualEval.label})
+                </span>
+              </div>
+              <div className="text-[0.68rem] font-semibold text-slate-700 mt-1 truncate">
+                P{residualProb} {probLabelResidual?.name} × S{residualSev} {sevLabelResidual?.name}
+              </div>
+            </button>
+          </div>
+
+          {/* Mini leyenda de colores 5x5 */}
+          <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 mt-3 pt-2.5 border-t border-[var(--color-border)]">
+            {RISK_LEGEND_5X5.map((item) => (
+              <div key={item.key} className="flex items-center gap-1 text-[0.65rem] font-bold text-[var(--color-text-muted)]">
+                <span
+                  className="w-2.5 h-2.5 rounded-sm inline-block shrink-0"
+                  style={{ background: item.color }}
+                />
+                <span>
+                  {item.label} ({item.range})
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
+
+        {/* ─── COLUMNA DERECHA: CARGA DEL PELIGRO Y JERARQUÍA DE CONTROLES ─── */}
+        <div className="lg:col-span-6 flex flex-col gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="sm:col-span-2">
+              <label className="block text-[0.68rem] font-black uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
+                Tarea / Actividad *
+              </label>
+              <input
+                type="text"
+                value={taskName}
+                onChange={(e) => setTaskName(e.target.value)}
+                placeholder="Ej: Corte con amoladora, Trabajo en altura..."
+                className="w-full px-3 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-base sm:text-sm outline-none focus:border-indigo-500"
+              />
+            </div>
+            <div>
+              <label className="block text-[0.68rem] font-black uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
+                Expuestos
+              </label>
+              <input
+                type="number"
+                min={1}
+                value={exposedCount}
+                onChange={(e) => setExposedCount(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                className="w-full px-3 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-base sm:text-sm text-center font-bold outline-none focus:border-indigo-500"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[0.68rem] font-black uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
+                Tipo de Peligro
+              </label>
+              <select
+                value={hazardCategory}
+                onChange={(e) => setHazardCategory(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-base sm:text-sm outline-none focus:border-indigo-500"
+              >
+                {HAZARD_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[0.68rem] font-black uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
+                Consecuencia Probable
+              </label>
+              <input
+                type="text"
+                value={consequenceDescription}
+                onChange={(e) => setConsequenceDescription(e.target.value)}
+                placeholder="Ej: Fractura, quemadura, hipoacusia..."
+                className="w-full px-3 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-base sm:text-sm outline-none focus:border-indigo-500"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[0.68rem] font-black uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
+              Peligro / Riesgo Identificado *
+            </label>
+            <input
+              type="text"
+              value={hazardDescription}
+              onChange={(e) => setHazardDescription(e.target.value)}
+              placeholder="Ej: Caída a distinto nivel, atrapamiento, contacto eléctrico..."
+              className="w-full px-3 py-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-base sm:text-sm outline-none focus:border-indigo-500"
+            />
+          </div>
+
+          {/* Jerarquía de Controles ISO 45001 */}
+          <div>
+            <label className="flex items-center gap-1.5 text-[0.68rem] font-black uppercase tracking-wider text-[var(--color-text-muted)] mb-1.5">
+              <Layers size={13} />
+              <span>Jerarquía de Controles (ISO 45001)</span>
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {CONTROL_HIERARCHY_OPTIONS.map((ctrl) => {
+                const active = controlHierarchy === ctrl.id;
+                return (
+                  <button
+                    key={ctrl.id}
+                    type="button"
+                    onClick={() => setControlHierarchy(ctrl.id)}
+                    style={{
+                      background: active ? ctrl.badgeColor : 'var(--color-background)',
+                      borderColor: active ? ctrl.badgeColor : 'var(--color-border)',
+                      color: active ? '#ffffff' : 'var(--color-text)',
+                    }}
+                    className="px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-all cursor-pointer flex items-center gap-1"
+                    title={ctrl.desc}
+                  >
+                    {active && <CheckCircle2 size={12} />}
+                    <span>{ctrl.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[0.68rem] font-black uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
+              Medidas de Control a Implementar
+            </label>
+            <textarea
+              rows={2}
+              value={controlDescription}
+              onChange={(e) => setControlDescription(e.target.value)}
+              placeholder="Describí protecciones, procedimientos, permisos, capacitación y EPP..."
+              className="w-full px-3 py-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-base sm:text-sm outline-none focus:border-indigo-500 resize-y"
+            />
+          </div>
+
+          {/* Botones de acción */}
+          <div className="flex flex-col sm:flex-row gap-2 pt-1">
+            <button
+              type="button"
+              onClick={handleAddToMatrix}
+              className="flex-1 py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-black text-sm border-none shadow-md shadow-indigo-600/20 flex items-center justify-center gap-2 transition-all cursor-pointer"
+            >
+              <Plus size={18} />
+              <span>Agregar Evaluación a la Matriz</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleReset}
+              className="py-3 px-3.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text-muted)] hover:text-[var(--color-text)] font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+              title="Limpiar campos del evaluador"
+            >
+              <RotateCcw size={15} />
+              <span>Limpiar</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Nota normativa sutil */}
+      <div className="mt-4 pt-3 border-t border-[var(--color-border)] flex items-center gap-2 text-[0.7rem] text-[var(--color-text-muted)]">
+        <ShieldCheck size={14} className="text-emerald-600 shrink-0" />
+        <span>
+          Metodología IPERC 5×5 (ISO 45001 Cl. 6.1.2 / IRAM 3800). El riesgo residual se incorpora automáticamente al tablero y al PDF apaisado A4.
+        </span>
       </div>
     </div>
   );
-};
-
-export default IpercRiskMatrix5x5;
+}
