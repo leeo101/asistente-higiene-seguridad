@@ -593,7 +593,7 @@ export async function printElementAsDocument(
   iframe.style.zIndex = '-9999';
 
   await new Promise<void>(resolve => {
-    const timeout = setTimeout(resolve, 600);
+    const timeout = setTimeout(resolve, 1200);
     iframe.onload = () => {
       clearTimeout(timeout);
       resolve();
@@ -602,20 +602,25 @@ export async function printElementAsDocument(
     document.body.appendChild(iframe);
   });
 
-  const doc = iframe.contentWindow?.document;
-  if (doc) {
-    // Esperar brevemente a que las imágenes dentro del iframe terminen de cargarse sin perder la activación del usuario
-    const images = Array.from(doc.querySelectorAll('img'));
-    await Promise.all(
-      images.map(img => {
-        if (img.complete && img.naturalWidth > 0) return Promise.resolve();
-        return new Promise<void>(resolve => {
-          img.onload = () => resolve();
-          img.onerror = () => resolve();
-          setTimeout(resolve, 500);
-        });
-      })
-    );
+  try {
+    const doc = iframe.contentDocument || iframe.contentWindow?.document;
+    if (doc) {
+      // Esperar brevemente a que las imágenes dentro del iframe terminen de cargarse sin perder la activación del usuario
+      const images = Array.from(doc.querySelectorAll('img'));
+      await Promise.all(
+        images.map(img => {
+          if (img.complete && img.naturalWidth > 0) return Promise.resolve();
+          return new Promise<void>(resolve => {
+            img.onload = () => resolve();
+            img.onerror = () => resolve();
+            setTimeout(resolve, 500);
+          });
+        })
+      );
+    }
+  } catch {
+    // En algunos navegadores móviles (Chrome Android con iframe sandbox/blob), leer contentWindow.document
+    // lanza SecurityError si el frame aún navega o se aísla el origen; continuamos de forma segura.
   }
 
   // Margen corto para mantener activo el user gesture de impresión en Chrome/Edge
