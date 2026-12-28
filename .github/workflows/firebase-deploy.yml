@@ -53,6 +53,6 @@ jobs:
         run: |
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > /tmp/firebase-sa.json
           export GOOGLE_APPLICATION_CREDENTIALS=/tmp/firebase-sa.json
-          npx --yes firebase-tools deploy --only functions:checkExpirationsJob,functions:weeklySummaryEmail --project asistentehs-b594e --force
+          npx --yes firebase-tools deploy --only functions:checkExpirationsJob --project asistentehs-b594e --force
           rm -f /tmp/firebase-sa.json
 

@@ -580,6 +580,7 @@ exports.checkExpirationsJob = onSchedule(
     {
         schedule: "0 8 * * *",
         timeZone: "America/Argentina/Buenos_Aires",
+        secrets: [],
     },
     async (event) => {
     logger.info("Iniciando checkExpirationsJob (08:00 AM Argentina)...");
