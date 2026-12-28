@@ -17,7 +17,7 @@ import ShareModal from '../components/ShareModal';
 import Breadcrumbs from '../components/Breadcrumbs';
 import CompanyLogo from '../components/CompanyLogo';
 import ToolboxTalkPdfGenerator from '../components/ToolboxTalkPdfGenerator';
-import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob, deliverPdfBlob } from '../utils/pdfHelper';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import {
   TOOLBOX_TOPICS_TEMPLATES,
@@ -281,14 +281,7 @@ export default function ToolboxTalk(): React.ReactElement {
         const blob = await generatePdfBlob(targetId, false);
         const safeTema = String(talkItem.tema || 'Charla').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 40);
         const safeFecha = talkItem.fecha || new Date().toISOString().slice(0, 10);
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `Charla_5min_${safeTema}_${safeFecha}.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
+        await deliverPdfBlob(blob, `Charla_5min_${safeTema}_${safeFecha}.pdf`);
         toast.success('PDF descargado correctamente', { id: toastId });
       } catch (err) {
         console.error('[ToolboxTalk] Error descargando PDF:', err);

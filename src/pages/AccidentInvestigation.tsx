@@ -9,7 +9,7 @@ import { usePaywall } from '../hooks/usePaywall';
 import ShareModal from '../components/ShareModal';
 import QRModal from '../components/QRModal';
 import AccidentPdfGenerator from '../components/AccidentPdfGenerator';
-import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob, deliverPdfBlob } from '../utils/pdfHelper';
 import PdfSignatures from '../components/PdfSignatures';
 import SignatureCanvas from '../components/SignatureCanvas';
 import { useAuth } from '../contexts/AuthContext';
@@ -333,15 +333,8 @@ export default function AccidentInvestigation(): React.ReactElement | null {
     try {
       const blob = await generatePdfBlob('pdf-modal-preview-accident', false);
       if (!blob) throw new Error('No se pudo generar el PDF.');
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
       const safeName = String(accidentItem?.victimaNombre || 'Siniestro').replace(/[^a-zA-Z0-9_-]+/g, '_');
-      a.download = `Investigacion_Accidente_${safeName}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      await deliverPdfBlob(blob, `Investigacion_Accidente_${safeName}.pdf`);
       toast.success('PDF descargado correctamente', { id: toastId });
     } catch (err) {
       console.error('[AccidentInvestigation] Error descargando PDF:', err);

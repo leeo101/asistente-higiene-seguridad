@@ -1,3 +1,4 @@
+import { printOrDownloadJsPdf } from '../utils/pdfHelper';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   ShieldCheck,
@@ -484,7 +485,7 @@ export default function AlcoholDrugControl(): React.ReactElement {
       a.href = url;
       a.download = `Control_Alcoholemia_PSA_${selectedYear}.xlsx`;
       a.click();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
       toast.success('Planilla Excel descargada');
     } catch (err) {
       console.error(err);
@@ -569,7 +570,7 @@ export default function AlcoholDrugControl(): React.ReactElement {
       box2: { title: 'RESPONSABLE DE HIGIENE Y SEGURIDAD', isProfessional: true }
     });
 
-    doc.save(`Control_Alcoholemia_PSA_${selectedYear}.pdf`);
+    void printOrDownloadJsPdf(doc, `Control_Alcoholemia_PSA_${selectedYear}.pdf`, true);
   };
 
   return (

@@ -7,7 +7,7 @@ import { Capacitor } from '@capacitor/core';
 import { Share } from '@capacitor/share';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { usePaywall } from '../hooks/usePaywall';
-import { generatePdfBlob, printElementAsDocument } from '../utils/pdfHelper';
+import { generatePdfBlob, printElementAsDocument, deliverPdfBlob } from '../utils/pdfHelper';
 import { auth } from '../firebase';
 import { publishPublicHtmlSnapshot } from '../services/cloudSync';
 import QRModal from './QRModal';
@@ -137,17 +137,13 @@ export default function ShareModal({
         console.error('Error al imprimir:', err);
         toast.dismiss('pdf-gen');
         toast.error('Error al preparar la impresión. Intentando descarga...');
-        // Fallback: descargar PDF local
+        // Fallback: descargar/compartir PDF compatible con iOS
         try {
           const pdfBlob = await generatePdfBlob(elementIdToPrint, isLandscape);
           const safeName = propFileName
             ? propFileName.endsWith('.pdf') ? propFileName : `${propFileName}.pdf`
             : `${title.replace(/[^a-z0-9]/gi, '_').toLowerCase() || 'reporte'}.pdf`;
-          const url = window.URL.createObjectURL(pdfBlob);
-          const a = document.createElement('a');
-          a.href = url; a.download = safeName;
-          document.body.appendChild(a); a.click(); a.remove();
-          setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+          await deliverPdfBlob(pdfBlob, safeName, { title });
         } catch (pdfErr) {
           console.error('Fallback PDF también falló:', pdfErr);
         }
@@ -216,15 +212,8 @@ export default function ShareModal({
       }
 
       const triggerDownload = () => {
-        const url = window.URL.createObjectURL(pdfBlob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = fileName;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => window.URL.revokeObjectURL(url), 1000);
-        toast.success('¡PDF generado! Descargando...', { id: 'pdf-gen' });
+        void deliverPdfBlob(pdfBlob, fileName, { title: title || fileName, text: message });
+        toast.success('¡PDF listo!', { id: 'pdf-gen' });
       };
 
       const file = new File([pdfBlob], fileName, { type: 'application/pdf' });
@@ -320,16 +309,12 @@ export default function ShareModal({
         return;
       }
 
-      // Web direct download (both mobile and desktop browsers)
-      const url = window.URL.createObjectURL(pdfBlob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = safeName;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => window.URL.revokeObjectURL(url), 1000);
-      toast.success('¡PDF descargado con éxito!', { id: 'pdf-gen' });
+      // Web direct download (compatible con iOS/iPhone PWA y escritorio)
+      const delivery = await deliverPdfBlob(pdfBlob, safeName, { title: title || safeName, text: message });
+      toast.success(
+        delivery === 'sheet' ? 'PDF listo para guardar o compartir' : '¡PDF descargado con éxito!',
+        { id: 'pdf-gen' }
+      );
       onClose();
     } catch (error: any) {
       console.error("Error generating/downloading PDF:", error);

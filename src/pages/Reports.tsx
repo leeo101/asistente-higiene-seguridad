@@ -436,7 +436,7 @@ export default function Reports(): React.ReactElement | null {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
     toast.success('Historial exportado en formato CSV / Excel');
   };
 

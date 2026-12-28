@@ -39,7 +39,7 @@ export default function SyncStatusIndicator() {
         onClick={handleManualSync}
         title="Hacé clic para sincronizar tus datos desde la nube"
         style={{ marginBottom: 0, boxShadow: 'none' }}
-        className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+        className={`flex items-center justify-center gap-1.5 h-9 sm:h-10 px-2.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
           !isOnline
             ? 'bg-rose-950/80 border-rose-600/60 text-rose-300'
             : syncing
@@ -71,9 +71,9 @@ export default function SyncStatusIndicator() {
         )}
       </button>
 
-      {/* Popover on hover */}
+      {/* Popover on hover (solo escritorio para no quedar pegado en touch/iOS) */}
       {isHovered && (
-        <div className="absolute right-0 top-full mt-2 w-56 p-3 rounded-lg bg-[#13161B] border border-[#232830] shadow-lg text-xs text-slate-300 z-50 space-y-1.5">
+        <div className="hidden md:block absolute right-0 top-full mt-2 w-56 p-3 rounded-lg bg-[#13161B] border border-[#232830] shadow-lg text-xs text-slate-300 z-50 space-y-1.5">
           <div className="flex items-center justify-between font-bold text-white border-b border-[#232830] pb-1">
             <span>Sincronización Nube</span>
             <WifiHigh size={14} className={isOnline ? 'text-emerald-400' : 'text-rose-400'} />

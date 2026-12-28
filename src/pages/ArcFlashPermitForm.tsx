@@ -9,7 +9,7 @@ import SignatureCanvas from '../components/SignatureCanvas';
 import PdfSignatures from '../components/PdfSignatures';
 import ArcFlashPdfGenerator from '../components/ArcFlashPdfGenerator';
 import ArcFlashLabelModal from '../components/ArcFlashLabelModal';
-import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob, deliverPdfBlob } from '../utils/pdfHelper';
 import { useCompany } from '../contexts/CompanyContext';
 import ModuleHeader from '../components/ModuleHeader';
 import AnimatedPage from '../components/AnimatedPage';
@@ -220,14 +220,7 @@ export default function ArcFlashPermitForm(): React.ReactElement | null {
       const loadingToast = toast.loading('Generando documento PDF oficial...');
       try {
         const blob = await generatePdfBlob('pdf-content-arc-flash-form', false);
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = fileName;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        await deliverPdfBlob(blob, fileName);
         toast.success('Permiso descargado en PDF correctamente', { id: loadingToast });
       } catch (err) {
         console.error(err);

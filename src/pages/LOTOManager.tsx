@@ -21,7 +21,7 @@ import TableActions, { TableActionItem } from '../components/TableActions';
 import ConfirmModal from '../components/ConfirmModal';
 import AnimatedPage from '../components/AnimatedPage';
 import { usePaywall } from '../hooks/usePaywall';
-import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob, deliverPdfBlob } from '../utils/pdfHelper';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import { getLocalTodayIso } from '../utils/dateHelper';
 import {
@@ -179,15 +179,8 @@ export default function LOTOManager(): React.ReactElement | null {
     try {
       const blob = await generatePdfBlob('pdf-content', false);
       if (!blob) throw new Error('No se pudo generar el PDF.');
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
       const safeName = String(procedure?.equipmentName || 'Equipo').replace(/[^a-zA-Z0-9_-]+/g, '_');
-      a.download = `LOTO_${safeName}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      await deliverPdfBlob(blob, `LOTO_${safeName}.pdf`);
       toast.success('PDF descargado correctamente', { id: toastId });
     } catch (err) {
       console.error('[LOTO] Error descargando PDF:', err);
@@ -222,7 +215,7 @@ export default function LOTOManager(): React.ReactElement | null {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
     toast.success('Registro LOTO exportado a CSV / Excel');
   };
 

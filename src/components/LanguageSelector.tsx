@@ -60,7 +60,7 @@ export default function LanguageSelector() {
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-72 sm:w-80 rounded-2xl bg-slate-900/98 border border-slate-700/90 shadow-2xl z-[1200] p-2.5 backdrop-blur-xl">
+        <div className="absolute right-0 mt-2 w-72 sm:w-80 max-w-[calc(100vw-1rem)] rounded-2xl bg-slate-900/98 border border-slate-700/90 shadow-2xl z-[1200] p-2.5 backdrop-blur-xl">
           {/* Idiomas */}
           <div className="text-[11px] font-bold text-slate-400 px-2.5 py-1 uppercase tracking-wider flex items-center gap-1.5">
             <Globe size={13} className="text-blue-400" />

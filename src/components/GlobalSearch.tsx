@@ -362,7 +362,7 @@ export default function GlobalSearch({ onClose }: GlobalSearchProps): React.Reac
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-[9999] bg-black/60 backdrop-blur-md flex items-start justify-center pt-[max(3.5rem,8vh)] px-4 pb-4 overflow-y-auto"
+      className="fixed inset-0 z-[9999] bg-black/60 backdrop-blur-md flex items-start justify-center pt-[max(3.5rem,calc(env(safe-area-inset-top,0px)+1rem))] px-4 pb-4 overflow-y-auto"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -395,7 +395,7 @@ export default function GlobalSearch({ onClose }: GlobalSearchProps): React.Reac
         </div>
 
         {/* ── Body ──────────────────────────────────────────────────────── */}
-        <div className="max-h-[min(480px,62vh)] overflow-y-auto overscroll-contain">
+        <div className="max-h-[min(480px,62dvh)] overflow-y-auto overscroll-contain">
           {/* Empty state → Recientes + Quick Actions + Module Grid */}
           {isEmptyQuery && (
             <div>

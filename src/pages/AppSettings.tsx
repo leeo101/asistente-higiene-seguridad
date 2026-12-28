@@ -487,7 +487,7 @@ export default function AppSettings(): React.ReactElement | null {
     a.href = url;
     a.download = `backup_hys_${getLocalTodayIso()}.json`;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
     toast.success('Copia de seguridad (.JSON) descargada');
   };
 

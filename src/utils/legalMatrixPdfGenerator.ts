@@ -1,3 +1,4 @@
+import { printOrDownloadJsPdf } from './pdfHelper';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { LegalRequirement } from '../data/legalMatrixData';
@@ -228,7 +229,7 @@ export function generateLegalCompliancePdf(data: LegalReportData) {
     );
   }
 
-  doc.save(`Matriz_Cumplimiento_Legal_${data.companyName.replace(/[^a-zA-Z0-9]/g, '_')}_${data.auditDate}.pdf`);
+  void printOrDownloadJsPdf(doc, `Matriz_Cumplimiento_Legal_${data.companyName.replace(/[^a-zA-Z0-9]/g, '_')}_${data.auditDate}.pdf`, true);
 }
 
 function renderSignatureBlock(doc: jsPDF, y: number, data: LegalReportData) {

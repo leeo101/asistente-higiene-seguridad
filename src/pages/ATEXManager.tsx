@@ -19,7 +19,7 @@ import {
   VENTILATION_DEGREE_ES,
   evaluateATEXAssessmentStatus
 } from '../data/atexData';
-import { generatePdfBlob, printElementAsDocument } from '../utils/pdfHelper';
+import { generatePdfBlob, printElementAsDocument, deliverPdfBlob } from '../utils/pdfHelper';
 import toast from 'react-hot-toast';
 
 export default function ATEXManager(): React.ReactElement | null {
@@ -150,14 +150,7 @@ export default function ATEXManager(): React.ReactElement | null {
       const loadingToast = toast.loading('Generando estudio ATEX en PDF oficial...');
       try {
         const blob = await generatePdfBlob('pdf-content-atex-manager', false);
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = fileName;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        await deliverPdfBlob(blob, fileName);
         toast.success('Estudio ATEX descargado en PDF correctamente', { id: loadingToast });
       } catch (e) {
         console.error(e);

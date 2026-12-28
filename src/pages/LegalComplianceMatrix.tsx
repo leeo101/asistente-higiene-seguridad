@@ -259,7 +259,7 @@ export default function LegalComplianceMatrix(): React.ReactElement | null {
     link.href = url;
     link.download = `Matriz_Cumplimiento_Legal_${getLocalTodayIso()}.csv`;
     link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
     toast.success('Matriz exportada a archivo CSV');
   };
 

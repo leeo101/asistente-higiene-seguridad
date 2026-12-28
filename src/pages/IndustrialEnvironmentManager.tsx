@@ -22,6 +22,7 @@ import { safeGetLocalStorage } from '../utils/storageHelper';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import toast from 'react-hot-toast';
+import { printOrDownloadJsPdf } from '../utils/pdfHelper';
 
 export default function IndustrialEnvironmentManager(): React.ReactElement | null {
   const navigate = useNavigate();
@@ -263,40 +264,8 @@ export default function IndustrialEnvironmentManager(): React.ReactElement | nul
 
       const fileName = `Monitoreo_Ambiental_${record.reportNumber}.pdf`;
 
-      if (downloadOnly) {
-        doc.save(fileName);
-        toast.success('Informe de monitoreo descargado en PDF');
-      } else {
-        doc.autoPrint();
-        const blob = doc.output('blob');
-        const blobUrl = URL.createObjectURL(blob);
-        const iframe = document.createElement('iframe');
-        iframe.style.position = 'fixed';
-        iframe.style.right = '0';
-        iframe.style.bottom = '0';
-        iframe.style.width = '0';
-        iframe.style.height = '0';
-        iframe.style.border = '0';
-        iframe.src = blobUrl;
-        document.body.appendChild(iframe);
-        iframe.onload = () => {
-          setTimeout(() => {
-            try {
-              iframe.contentWindow?.focus();
-              iframe.contentWindow?.print();
-            } catch {
-              window.open(blobUrl, '_blank');
-            }
-            setTimeout(() => {
-              try {
-                document.body.removeChild(iframe);
-                URL.revokeObjectURL(blobUrl);
-              } catch {}
-            }, 60000);
-          }, 300);
-        };
-        toast.success('Abriendo diálogo de impresión...');
-      }
+      void printOrDownloadJsPdf(doc, fileName, downloadOnly);
+      toast.success(downloadOnly ? 'Informe de monitoreo listo en PDF' : 'Abriendo informe de monitoreo...');
     } catch (e) {
       console.error(e);
       toast.error('Error al generar PDF');

@@ -12,7 +12,7 @@ import {
   BarChart3, AlertCircle, CheckSquare, XSquare, Share2, ArrowLeft, Download, Printer,
   Copy, ShieldAlert } from
 'lucide-react';
-import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob, deliverPdfBlob } from '../utils/pdfHelper';
 import ShareModal from '../components/ShareModal';
 import ConfinedSpacePdf from '../components/ConfinedSpacePdf';
 import ModuleHeader from '../components/ModuleHeader';
@@ -142,14 +142,7 @@ export default function ConfinedSpace(): React.ReactElement | null {
           toast.error('No se pudo generar el PDF. Probá con Imprimir / PDF.');
           return;
         }
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = fileName;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        await deliverPdfBlob(blob, fileName);
         toast.success('PDF descargado correctamente');
       } catch (e) {
         console.error(e);
@@ -680,7 +673,7 @@ export default function ConfinedSpace(): React.ReactElement | null {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
   };
 
   return (

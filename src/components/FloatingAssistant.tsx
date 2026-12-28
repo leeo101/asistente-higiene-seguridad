@@ -440,8 +440,9 @@ export default function FloatingAssistant() {
             className="w-full flex flex-col p-4 overflow-hidden bg-[var(--color-surface)] border border-[var(--color-border)]"
             style={{
               pointerEvents: 'auto',
-              maxHeight: isMobile ? '86vh' : 'calc(100vh - 110px)',
-              height: isMobile ? '86vh' : '540px',
+              maxHeight: isMobile ? '86dvh' : 'calc(100dvh - 110px)',
+              height: isMobile ? '86dvh' : '540px',
+              paddingBottom: isMobile ? 'max(1rem, env(safe-area-inset-bottom, 0px))' : undefined,
               borderRadius: isMobile ? '12px 12px 0 0' : '10px',
               borderBottom: isMobile ? 'none' : '1px solid var(--color-border)',
               boxSizing: 'border-box',
@@ -798,7 +799,11 @@ export default function FloatingAssistant() {
       {/* Botón Flotante Trigger (pointer-events-auto explícito para garantizar el click) */}
       <div
         style={{
-          bottom: isMobile ? (/\/(new|edit|nuevo)/.test(location.pathname) ? '8.5rem' : '5rem') : '1.5rem',
+          bottom: isMobile
+            ? (/\/(new|edit|nuevo)/.test(location.pathname)
+                ? 'calc(8.5rem + env(safe-area-inset-bottom, 0px))'
+                : 'calc(5.25rem + env(safe-area-inset-bottom, 0px))')
+            : '1.5rem',
           right: isMobile ? '0.85rem' : '1.5rem',
           pointerEvents: 'auto'
         }}

@@ -526,7 +526,7 @@ export default function VentilationStudyManager(): React.ReactElement | null {
     link.href = url;
     link.download = `Estudios_Ventilacion_Dec351_${getVentilationLocalTodayIso()}.csv`;
     link.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
     toast.success(`${filteredStudies.length} estudio(s) exportado(s) en CSV`);
   };
 

@@ -5,7 +5,7 @@ import CompanyLogo from './CompanyLogo';
 import PdfSignatures from './PdfSignatures';
 import PdfBrandingFooter from './PdfBrandingFooter';
 import ShareModal from './ShareModal';
-import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob, deliverPdfBlob } from '../utils/pdfHelper';
 import {
   evaluateExtinguisherExpiration,
   evaluateExtinguisherLifespan,
@@ -55,15 +55,8 @@ export default function ExtinguisherProfilePdf({
     try {
       const blob = await generatePdfBlob(pdfElementId, false);
       if (!blob) throw new Error('No se pudo generar el PDF.');
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
       const safeNum = String(data.numero || 'Extintor').replace(/[^a-zA-Z0-9_-]+/g, '_');
-      a.download = `Ficha_Extintor_${safeNum}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      await deliverPdfBlob(blob, `Ficha_Extintor_${safeNum}.pdf`);
       toast.success('PDF descargado correctamente', { id: toastId });
     } catch (err) {
       console.error('[ExtinguisherProfilePdf] Error descargando PDF:', err);

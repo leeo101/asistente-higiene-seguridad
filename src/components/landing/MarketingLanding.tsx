@@ -97,7 +97,8 @@ export default function MarketingLanding({ onStart, onLogin }: MarketingLandingP
     >
       {/* ── BARRA DE NAVEGACIÓN SUPERIOR ── */}
       <nav
-        className={`fixed top-0 left-0 right-0 z-50 border-b px-4 sm:px-8 py-3 ${navBg}`}
+        className={`fixed top-0 left-0 right-0 z-50 border-b px-4 sm:px-8 pb-3 ${navBg}`}
+        style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top, 0px))' }}
         aria-label="Navegación principal"
       >
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">

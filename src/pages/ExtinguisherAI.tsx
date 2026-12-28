@@ -24,7 +24,7 @@ import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
 import AnimatedPage from '../components/AnimatedPage';
 import { useAuth } from '../contexts/AuthContext';
 import ExtinguisherManometerAnalyzer, { ManometerAnalysisResult } from '../components/ExtinguisherManometerAnalyzer';
-import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob, deliverPdfBlob } from '../utils/pdfHelper';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import { compressImage } from '../utils/imageCompressor';
 import { captureFromNativeCamera, isMobileDevice } from '../utils/nativeCamera';
@@ -248,14 +248,7 @@ export default function ExtinguisherAI() {
         toast.error('No se pudo generar el PDF. Probá con Imprimir A4.');
         return;
       }
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      await deliverPdfBlob(blob, fileName);
       toast.success('PDF descargado correctamente');
     } catch (e) {
       console.error(e);

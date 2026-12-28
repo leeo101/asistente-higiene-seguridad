@@ -17,6 +17,7 @@ import ConfirmModal from '../components/ConfirmModal';
 import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
 import SignatureCanvas from '../components/SignatureCanvas';
 import PdfSignatures from '../components/PdfSignatures';
+import { printOrDownloadJsPdf } from '../utils/pdfHelper';
 import {
   AEDDevice,
   FirstAidKit,
@@ -666,40 +667,8 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
   };
 
   const openOrDownloadJsPdf = (doc: jsPDF, fileName: string, downloadOnly: boolean) => {
-    if (downloadOnly) {
-      doc.save(fileName);
-      toast.success(`PDF descargado: ${fileName}`);
-      return;
-    }
-    doc.autoPrint();
-    const blob = doc.output('blob');
-    const blobUrl = URL.createObjectURL(blob);
-    const iframe = document.createElement('iframe');
-    iframe.style.position = 'fixed';
-    iframe.style.right = '0';
-    iframe.style.bottom = '0';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
-    iframe.style.border = '0';
-    iframe.src = blobUrl;
-    document.body.appendChild(iframe);
-    iframe.onload = () => {
-      setTimeout(() => {
-        try {
-          iframe.contentWindow?.focus();
-          iframe.contentWindow?.print();
-        } catch {
-          window.open(blobUrl, '_blank');
-        }
-        setTimeout(() => {
-          try {
-            document.body.removeChild(iframe);
-            URL.revokeObjectURL(blobUrl);
-          } catch {}
-        }, 60000);
-      }, 300);
-    };
-    toast.success('Abriendo vista de impresión PDF...');
+    void printOrDownloadJsPdf(doc, fileName, downloadOnly);
+    toast.success(downloadOnly ? `PDF listo: ${fileName}` : 'Preparando documento PDF...');
   };
 
   // Exportar CSV (filtrado por empresa activa y con fecha local)
@@ -720,7 +689,7 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
       a.href = url;
       a.download = `DEAs_Ley27159_${todayIso}.csv`;
       a.click();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
       toast.success('CSV de DEAs exportado con éxito');
     } else if (activeTab === 'kits') {
       if (companyKits.length === 0) return toast.error('No hay botiquines para exportar.');
@@ -735,7 +704,7 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
       a.href = url;
       a.download = `Botiquines_Dec351_${todayIso}.csv`;
       a.click();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
       toast.success('CSV de Botiquines exportado con éxito');
     } else if (activeTab === 'injuries') {
       if (companyInjuries.length === 0) return toast.error('No hay atenciones registradas para exportar.');
@@ -752,7 +721,7 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
       a.href = url;
       a.download = `Libro_Atenciones_Menores_${todayIso}.csv`;
       a.click();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
       toast.success('CSV de Atenciones exportado con éxito');
     } else {
       if (companyBrigadiers.length === 0) return toast.error('No hay brigadistas registrados.');
@@ -768,7 +737,7 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
       a.href = url;
       a.download = `Brigadistas_RCP_Ley27159_${todayIso}.csv`;
       a.click();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
       toast.success('CSV de Brigadistas RCP exportado');
     }
   };

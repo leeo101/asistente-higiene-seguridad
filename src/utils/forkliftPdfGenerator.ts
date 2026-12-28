@@ -1,3 +1,4 @@
+import { printOrDownloadJsPdf } from './pdfHelper';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import {
@@ -136,7 +137,7 @@ export function generateForkliftCredentialPdf(
   doc.setTextColor(148, 163, 184);
   doc.text(`Emisión del sistema HyS | CUIT Empleador: ${companyCuit}`, 42.8, 51.5, { align: 'center' });
 
-  doc.save(`Credencial_Res960_${driver.cuil.replace(/[^0-9]/g, '')}.pdf`);
+  void printOrDownloadJsPdf(doc, `Credencial_Res960_${driver.cuil.replace(/[^0-9]/g, '')}.pdf`, true);
 }
 
 /**
@@ -299,7 +300,7 @@ export function generateForkliftInspectionPdf(
   doc.setTextColor(100, 116, 139);
   doc.text('Registro reglamentario según Resolución S.R.T. N° 960/15 Art. 6. Debe conservarse archivado por un mínimo de 12 meses.', pageWidth / 2, 287, { align: 'center' });
 
-  doc.save(`Checklist_Autoelevador_${check.vehicleCode}_${check.date}.pdf`);
+  void printOrDownloadJsPdf(doc, `Checklist_Autoelevador_${check.vehicleCode}_${check.date}.pdf`, true);
 }
 
 /**
@@ -399,5 +400,5 @@ export function generateForkliftEquipmentTagPdf(
   doc.setTextColor(100, 116, 139);
   doc.text('(Pegar este rótulo en lugar visible del chasis protegido con mica transparente)', pageWidth / 2, qrBoxY + 32, { align: 'center' });
 
-  doc.save(`Rotulo_Autoelevador_${vehicle.internalCode}.pdf`);
+  void printOrDownloadJsPdf(doc, `Rotulo_Autoelevador_${vehicle.internalCode}.pdf`, true);
 }

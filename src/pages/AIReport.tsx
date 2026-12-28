@@ -21,7 +21,7 @@ import { usePaywall } from '../hooks/usePaywall';
 import { useSync } from '../contexts/SyncContext';
 import AiReportPdfGenerator from '../components/AiReportPdfGenerator';
 import { toast } from 'react-hot-toast';
-import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob, deliverPdfBlob } from '../utils/pdfHelper';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 
 export default function AIReport(): React.ReactElement | null {
@@ -217,16 +217,9 @@ export default function AIReport(): React.ReactElement | null {
       try {
         await new Promise((r) => setTimeout(r, 150));
         const blob = await generatePdfBlob('pdf-content', false);
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
         const slug = (company || 'Inspeccion').replace(/\s+/g, '_').slice(0, 30);
         const isoDate = new Date().toISOString().split('T')[0];
-        link.href = url;
-        link.download = `Informe_CamaraIA_${slug}_${isoDate}.pdf`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        await deliverPdfBlob(blob, `Informe_CamaraIA_${slug}_${isoDate}.pdf`);
         toast.success('PDF descargado correctamente', { id: toastId });
       } catch (err) {
         console.error('[AIReport] Error generando PDF directo:', err);

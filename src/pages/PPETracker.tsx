@@ -21,7 +21,7 @@ import { useSync } from '../contexts/SyncContext';
 import { useCompany } from '../contexts/CompanyContext';
 import { usePaywall } from '../hooks/usePaywall';
 import { downloadCSV } from '../services/exportCsv';
-import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob, deliverPdfBlob } from '../utils/pdfHelper';
 import type { PPEItem } from '../types/ppe';
 import { OFFICIAL_PPE_USEFUL_LIFE } from '../types/ppe';
 import {
@@ -749,14 +749,7 @@ export default function PPETracker(): React.ReactElement {
       try {
         const blob = await generatePdfBlob(elementId, receiptOrientation === 'landscape');
         const safeWorker = String(receiptMeta.trabajadorNombre || 'Trabajador').replace(/[^a-zA-Z0-9_-]+/g, '_');
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `Constancia_EPP_Res299_${safeWorker}_${getPPELocalTodayIso()}.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
+        await deliverPdfBlob(blob, `Constancia_EPP_Res299_${safeWorker}_${getPPELocalTodayIso()}.pdf`);
         toast.success('Constancia PDF descargada correctamente', { id: toastId });
       } catch (err) {
         console.error('[PPETracker] Error descargando PDF:', err);

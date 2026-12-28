@@ -2,6 +2,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { VentilationStudy, ENVIRONMENT_AIR_CHANGES } from '../data/ventilationData';
 import { drawJsPdfSignatures, getSavedProfessionalData } from './jsPdfSignatureHelper';
+import { printOrDownloadJsPdf } from './pdfHelper';
 import toast from 'react-hot-toast';
 
 export function generateVentilationProtocolPdf(
@@ -263,38 +264,10 @@ export function generateVentilationProtocolPdf(
 
   const fileName = `Protocolo_Ventilacion_${study.sectorName.replace(/[^a-zA-Z0-9]/g, '_')}_${study.date}.pdf`;
 
-  if (downloadOnly) {
-    doc.save(fileName);
-    toast.success(`PDF descargado: ${fileName}`);
-  } else {
-    doc.autoPrint();
-    const blob = doc.output('blob');
-    const blobUrl = URL.createObjectURL(blob);
-    const iframe = document.createElement('iframe');
-    iframe.style.position = 'fixed';
-    iframe.style.right = '0';
-    iframe.style.bottom = '0';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
-    iframe.style.border = '0';
-    iframe.src = blobUrl;
-    document.body.appendChild(iframe);
-    iframe.onload = () => {
-      setTimeout(() => {
-        try {
-          iframe.contentWindow?.focus();
-          iframe.contentWindow?.print();
-        } catch {
-          window.open(blobUrl, '_blank');
-        }
-        setTimeout(() => {
-          try {
-            document.body.removeChild(iframe);
-            URL.revokeObjectURL(blobUrl);
-          } catch {}
-        }, 60000);
-      }, 300);
-    };
-    toast.success('Abriendo protocolo de ventilación para imprimir / guardar PDF...');
-  }
+  void printOrDownloadJsPdf(doc, fileName, downloadOnly);
+  toast.success(
+    downloadOnly
+      ? `PDF listo: ${fileName}`
+      : 'Abriendo protocolo de ventilación para imprimir / guardar PDF...'
+  );
 }

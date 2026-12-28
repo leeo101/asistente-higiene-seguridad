@@ -493,7 +493,7 @@ export default function PTSProcedureManager(): React.ReactElement | null {
     link.href = url;
     link.download = `Inventario_Procedimientos_PTS_${getLocalTodayIso()}.csv`;
     link.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
     toast.success('Inventario descargado en formato CSV');
   };
 

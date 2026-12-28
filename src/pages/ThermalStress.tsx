@@ -23,7 +23,7 @@ import { usePaywall } from '../hooks/usePaywall';
 import AdBanner from '../components/AdBanner';
 import PdfBrandingFooter from '../components/PdfBrandingFooter';
 import ThermalStressRegimenCalculator from '../components/ThermalStressRegimenCalculator';
-import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob, deliverPdfBlob } from '../utils/pdfHelper';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import {
   validateThermalProtocolInput,
@@ -534,14 +534,7 @@ export default function ThermalStress(): React.ReactElement | null {
           toast.error('No se pudo generar el PDF. Probá con Imprimir / PDF.');
           return;
         }
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = fileName;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        await deliverPdfBlob(blob, fileName);
         toast.success('PDF descargado correctamente.');
       } catch (e) {
         console.error(e);
@@ -599,7 +592,7 @@ export default function ThermalStress(): React.ReactElement | null {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
     toast.success('Archivo CSV oficial exportado.');
   };
 

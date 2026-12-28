@@ -145,9 +145,11 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps): React.ReactE
           transform: isOpen ? 'translateX(0)' : 'translateX(-100%)',
           visibility: isOpen ? 'visible' : 'hidden',
           pointerEvents: isOpen ? 'auto' : 'none',
-          boxShadow: isOpen ? '12px 0 32px rgba(0,0,0,0.22)' : 'none'
+          boxShadow: isOpen ? '12px 0 32px rgba(0,0,0,0.22)' : 'none',
+          paddingTop: 'env(safe-area-inset-top, 0px)',
+          paddingBottom: 'env(safe-area-inset-bottom, 0px)'
         }}
-        className="fixed top-0 left-0 w-[285px] h-dvh z-[1000] transition-[transform_0.25s_cubic-bezier(0.4,0,0.2,1),_visibility_0.25s] flex flex-col bg-[var(--color-surface)] border-r border-[var(--color-border)] overflow-hidden"
+        className="fixed top-0 left-0 w-[285px] max-w-[85vw] h-dvh z-[1000] transition-[transform_0.25s_cubic-bezier(0.4,0,0.2,1),_visibility_0.25s] flex flex-col bg-[var(--color-surface)] border-r border-[var(--color-border)] overflow-hidden"
       >
         {/* ── HEADER ── */}
         <div className="px-4 py-3.5 shrink-0 border-b border-[var(--color-border)] flex items-center justify-between gap-2">

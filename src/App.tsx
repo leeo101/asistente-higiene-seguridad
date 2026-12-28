@@ -511,6 +511,7 @@ function TopHeader({ setIsSidebarOpen, setIsSearchOpen }: { setIsSidebarOpen: (v
         <button
           type="button"
           onClick={toggleFieldMode}
+          className="header-icon-btn"
           aria-label={fieldMode ? 'Desactivar Modo Obra' : 'Activar Modo Obra (sol directo)'}
           aria-pressed={fieldMode}
           title={fieldMode ? 'Modo Obra activo (clic para desactivar)' : 'Activar Modo Obra (alto contraste sol directo + guantes)'}
@@ -587,15 +588,36 @@ function App() {
   useHardwareBackButton();
 
   useEffect(() => {
-    if (typeof document !== 'undefined') {
-      const isField = localStorage.getItem('fieldMode') === 'true';
-      document.documentElement.classList.toggle('field-mode', isField);
-      if (!isField) {
-        const savedTheme = localStorage.getItem('theme');
-        document.documentElement.classList.toggle('dark', savedTheme === 'dark');
-        document.documentElement.classList.toggle('high-contrast', savedTheme === 'high-contrast');
+    if (typeof document === 'undefined') return;
+
+    const syncThemeColor = () => {
+      const root = document.documentElement;
+      const color = root.classList.contains('high-contrast')
+        ? '#000000'
+        : root.classList.contains('dark')
+        ? '#0B0D10'
+        : '#F8FAFC';
+      let meta = document.querySelector('meta[name="theme-color"]');
+      if (!meta) {
+        meta = document.createElement('meta');
+        meta.setAttribute('name', 'theme-color');
+        document.head.appendChild(meta);
       }
+      meta.setAttribute('content', color);
+    };
+
+    const isField = localStorage.getItem('fieldMode') === 'true';
+    document.documentElement.classList.toggle('field-mode', isField);
+    if (!isField) {
+      const savedTheme = localStorage.getItem('theme');
+      document.documentElement.classList.toggle('dark', savedTheme === 'dark');
+      document.documentElement.classList.toggle('high-contrast', savedTheme === 'high-contrast');
     }
+    syncThemeColor();
+
+    const observer = new MutationObserver(syncThemeColor);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {

@@ -39,7 +39,7 @@ import FleetPdfGenerator from '../components/FleetPdfGenerator';
 import ConfirmModal from '../components/ConfirmModal';
 import PdfBrandingFooter from '../components/PdfBrandingFooter';
 import { ModuleFormLayout, ModuleFormDocument, ModuleFormSection, ModuleActionBar } from '../components/module';
-import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob, deliverPdfBlob } from '../utils/pdfHelper';
 import {
   evaluateFleetInspectionStatus,
   summarizeFleetHistory,
@@ -384,7 +384,7 @@ export default function FleetForm(): React.ReactElement | null {
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
     toast.success('Historial de flota exportado a CSV.');
   };
 
@@ -400,14 +400,7 @@ export default function FleetForm(): React.ReactElement | null {
           toast.error('No se pudo generar el PDF. Probá con Imprimir A4.');
           return;
         }
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = fileName;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        await deliverPdfBlob(blob, fileName);
         toast.success('PDF descargado correctamente');
       } catch (e) {
         console.error(e);

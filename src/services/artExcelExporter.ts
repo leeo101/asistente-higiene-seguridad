@@ -18,7 +18,7 @@ async function downloadWorkbook(workbook: ExcelJS.Workbook, filename: string): P
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);
-  window.URL.revokeObjectURL(url);
+  setTimeout(() => window.URL.revokeObjectURL(url), 60000);
 }
 
 /**

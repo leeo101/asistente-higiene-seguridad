@@ -10,7 +10,7 @@ import {
 import { useSync } from '../contexts/SyncContext';
 import { useCompany } from '../contexts/CompanyContext';
 import ModuleHeader from '../components/ModuleHeader';
-import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob, deliverPdfBlob } from '../utils/pdfHelper';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import ErgonomicsPdfGenerator from '../components/ErgonomicsPdfGenerator';
 import {
@@ -62,14 +62,7 @@ export default function Ergonomics(): React.ReactElement | null {
       const blob = await generatePdfBlob(elementId, false);
       const safePuesto = String(item?.puesto || item?.empresa || 'Ergonomia').replace(/[^a-zA-Z0-9_-]+/g, '_');
       const fecha = item?.fechaEvaluacion || new Date().toISOString().slice(0, 10);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `Protocolo_Ergonomia_${safePuesto}_${fecha}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      await deliverPdfBlob(blob, `Protocolo_Ergonomia_${safePuesto}_${fecha}.pdf`);
       toast.success('PDF descargado correctamente', { id: toastId });
     } catch (err) {
       console.error('[Ergonomics] Error descargando PDF:', err);

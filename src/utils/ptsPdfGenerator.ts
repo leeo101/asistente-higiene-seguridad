@@ -1,3 +1,4 @@
+import { printOrDownloadJsPdf } from './pdfHelper';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { PTSProcedure } from '../data/ptsProcedureData';
@@ -345,5 +346,5 @@ export function generatePTSDocumentPdf(
     );
   }
 
-  doc.save(`Procedimiento_PTS_${procedure.code}_${procedure.title.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`);
+  void printOrDownloadJsPdf(doc, `Procedimiento_PTS_${procedure.code}_${procedure.title.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`, true);
 }

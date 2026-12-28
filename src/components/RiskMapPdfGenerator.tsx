@@ -1,7 +1,7 @@
 import React, { useRef, useMemo, useState } from 'react';
 import { ArrowLeft, Printer, Download, Map as MapIcon } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { generatePdfBlob } from '../utils/pdfHelper';
+import { generatePdfBlob, deliverPdfBlob } from '../utils/pdfHelper';
 import CompanyLogo from './CompanyLogo';
 import { getSavedProfessionalData } from '../utils/jsPdfSignatureHelper';
 import { DEFAULT_PROFESSION } from '../data/professionOptions';
@@ -41,15 +41,8 @@ export default function RiskMapPdfGenerator({
     try {
       const blob = await generatePdfBlob('pdf-content', true);
       if (!blob) throw new Error('No se pudo generar el PDF.');
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
       const safeName = String(mapData?.empresa || mapData?.sector || 'Mapa_Riesgos').replace(/[^a-zA-Z0-9_-]+/g, '_');
-      a.download = `Mapa_Riesgos_${safeName}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      await deliverPdfBlob(blob, `Mapa_Riesgos_${safeName}.pdf`);
       toast.success('PDF descargado correctamente', { id: toastId });
     } catch (err) {
       console.error('[RiskMapPdfGenerator] Error descargando PDF:', err);

@@ -564,7 +564,7 @@ export default function Dashboard(): React.ReactElement {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
     toast.success('Resumen ejecutivo exportado en CSV');
   };
 

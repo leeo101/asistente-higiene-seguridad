@@ -192,5 +192,5 @@ export async function exportMedicalAptitudesExcel(exams: MedicalRecord[], compan
   a.href = url;
   a.download = `Aptitudes_Medicas_Res_37_10_${new Date().toISOString().slice(0, 10)}.xlsx`;
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }

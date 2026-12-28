@@ -531,7 +531,7 @@ export default function OperationsControlBoard(): React.ReactElement {
       a.href = url;
       a.download = `Tablero_Control_Operativo_${new Date().toISOString().slice(0, 10)}.xlsx`;
       a.click();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
       toast.success('Planilla Excel con las 5 hojas descargada');
     } catch (e) {
       console.error(e);

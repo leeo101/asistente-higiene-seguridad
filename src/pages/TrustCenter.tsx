@@ -78,7 +78,7 @@ export default function TrustCenter(): React.ReactElement {
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
     toast.success('Registro de auditoría exportado en JSON');
   };
 

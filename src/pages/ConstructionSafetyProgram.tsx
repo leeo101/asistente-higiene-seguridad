@@ -179,7 +179,7 @@ export default function ConstructionSafetyProgram(): React.ReactElement | null {
     a.href = url;
     a.download = `Programas_Seguridad_Obra_${getLocalTodayIso()}.csv`;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
     toast.success('CSV de Programas de Seguridad exportado con éxito');
   };
 

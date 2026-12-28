@@ -22,7 +22,7 @@ import { apiFetch } from '../services/apiClient';
 import ExecutiveBiDashboardWidget from '../components/ExecutiveBiDashboardWidget';
 import { downloadCSV } from '../services/exportCsv';
 import { safeGetLocalStorage } from '../utils/storageHelper';
-import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob, deliverPdfBlob } from '../utils/pdfHelper';
 import {
   type KPIEntry,
   calcKpiMetrics,
@@ -396,14 +396,7 @@ export default function SafetyKPIs(): React.ReactElement {
           toast.error('No se pudo generar el PDF. Probá con Imprimir A4.');
           return;
         }
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `Informe_Siniestralidad_SRT_${new Date().toISOString().split('T')[0]}.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        await deliverPdfBlob(blob, `Informe_Siniestralidad_SRT_${new Date().toISOString().split('T')[0]}.pdf`);
         toast.success('PDF descargado correctamente');
       } catch (err) {
         console.error(err);

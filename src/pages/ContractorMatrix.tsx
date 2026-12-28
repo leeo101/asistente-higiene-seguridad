@@ -535,7 +535,7 @@ export default function ContractorMatrix() {
       a.href = url;
       a.download = `Matriz_Contratistas_${getLocalTodayIso()}.xlsx`;
       a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
       toast.success('Matriz exportada a Excel');
     } catch (e) {
       console.error(e);

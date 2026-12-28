@@ -1,3 +1,4 @@
+import { printOrDownloadJsPdf } from '../utils/pdfHelper';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -469,7 +470,7 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
     toast.success('Planilla CSV descargada para Excel');
   };
 
@@ -808,9 +809,7 @@ Se deja constancia que el establecimiento ${companyDisplayName} mantiene vigente
         );
       }
 
-      doc.save(
-        `Reporte_Mensual_HyS_${companyDisplayName.replace(/[^a-zA-Z0-9]/g, '_')}_${monthName.replace(/\s+/g, '_')}.pdf`
-      );
+      void printOrDownloadJsPdf(doc, `Reporte_Mensual_HyS_${companyDisplayName.replace(/[^a-zA-Z0-9]/g, '_')}_${monthName.replace(/\s+/g, '_')}.pdf`, true);
       toast.success('Reporte Mensual PDF generado con éxito', { id: toastId });
     } catch (error) {
       console.error('Error exportando PDF:', error);

@@ -1,3 +1,4 @@
+import { printOrDownloadJsPdf } from './pdfHelper';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { drawJsPdfSignatures } from './jsPdfSignatureHelper';
@@ -217,7 +218,7 @@ export function exportIndividualControlActPdf(params: {
     box2: { title: 'RESPONSABLE DE HIGIENE Y SEGURIDAD', isProfessional: true }
   });
 
-  doc.save(`Acta_PSA_${worker.dni.replace(/\D/g, '')}_${test.date}.pdf`);
+  void printOrDownloadJsPdf(doc, `Acta_PSA_${worker.dni.replace(/\D/g, '')}_${test.date}.pdf`, true);
 }
 
 export function exportRandomDrawActPdf(params: {
@@ -276,5 +277,5 @@ export function exportRandomDrawActPdf(params: {
     box2: { title: 'RESPONSABLE DE HIGIENE Y SEGURIDAD', isProfessional: true }
   });
 
-  doc.save(`Acta_Sorteo_PSA_${new Date().toISOString().slice(0, 10)}.pdf`);
+  void printOrDownloadJsPdf(doc, `Acta_Sorteo_PSA_${new Date().toISOString().slice(0, 10)}.pdf`, true);
 }

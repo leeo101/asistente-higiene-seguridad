@@ -1,3 +1,4 @@
+import { printOrDownloadJsPdf } from './pdfHelper';
 import { safeGetLocalStorage } from './storageHelper';
 import { captureSignatureEvidence, drawPDFSecurityFooter, generatePDFSecuritySeal } from './pdfSecurity';
 
@@ -315,5 +316,5 @@ export async function generateExecutiveMonthlyPdf(company?: ExecutiveCompanyInfo
   drawPDFSecurityFooter(doc, seal, 1, 1);
 
   const safeSlug = companyName.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 32) || 'empresa';
-  doc.save(`Resumen_Ejecutivo_HYS_${safeSlug}_${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}.pdf`);
+  void printOrDownloadJsPdf(doc, `Resumen_Ejecutivo_HYS_${safeSlug}_${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}.pdf`, true);
 }

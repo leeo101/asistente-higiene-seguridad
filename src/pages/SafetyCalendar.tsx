@@ -625,7 +625,7 @@ export default function SafetyCalendar(): React.ReactElement | null {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
     toast.success('Agenda anual exportada en formato CSV');
   };
 

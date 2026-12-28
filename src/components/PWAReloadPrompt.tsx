@@ -99,11 +99,9 @@ export default function PWAReloadPrompt(): React.ReactElement | null {
 
   return (
     <div
-      className="fixed z-[9999999] p-4 flex flex-col gap-3"
+      className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:bottom-6 right-4 md:right-6 z-[9999999] p-4 flex flex-col gap-3"
       style={{
-        bottom: '24px',
-        right: '24px',
-        width: 'calc(100% - 48px)',
+        width: 'calc(100% - 32px)',
         maxWidth: '370px',
         background: 'rgba(15, 23, 42, 0.97)',
         backdropFilter: 'blur(24px)',

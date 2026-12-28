@@ -491,7 +491,7 @@ export default function WorkingAtHeight(): React.ReactElement | null {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
     toast.success('Permisos de trabajo en altura exportados en CSV');
   };
 

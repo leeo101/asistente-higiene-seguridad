@@ -158,7 +158,7 @@ export async function downloadCSV(
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
   } catch (error) {
     console.error("Error generating Excel report:", error);
   }
@@ -334,7 +334,7 @@ export async function exportAllDataToExcel(): Promise<void> {
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
   } catch (error) {
     console.error("Error descargando Excel global", (error as Error).message);
   }

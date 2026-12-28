@@ -206,7 +206,7 @@ export default function HotWorkPermit(): React.ReactElement | null {
     a.href = url;
     a.download = `Permisos_Trabajo_Caliente_${getHotWorkLocalTodayIso()}.csv`;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
     toast.success('CSV de Permisos en Caliente exportado con éxito');
   };
 

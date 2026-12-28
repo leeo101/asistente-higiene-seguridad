@@ -5,7 +5,7 @@ import {
   Search, Filter, CheckCircle2, Clock, AlertTriangle, ArrowLeft, X, QrCode,
   Eye, Printer, ZoomIn, ZoomOut, RotateCcw, ShieldAlert
 } from 'lucide-react';
-import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob, deliverPdfBlob } from '../utils/pdfHelper';
 import { useAuth } from '../contexts/AuthContext';
 import { useCompany } from '../contexts/CompanyContext';
 import { useSync } from '../contexts/SyncContext';
@@ -89,15 +89,8 @@ export default function Legajos() {
     try {
       const blob = await generatePdfBlob('legajo-table-preview', false);
       if (!blob) throw new Error('No se pudo generar el PDF.');
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
       const safeName = String(legajo.empresa?.razonSocial || legajo.companyName || 'Legajo').replace(/[^a-zA-Z0-9_-]+/g, '_');
-      a.download = `Legajo_Tecnico_${safeName}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      await deliverPdfBlob(blob, `Legajo_Tecnico_${safeName}.pdf`);
       toast.success('PDF descargado correctamente', { id: toastId });
     } catch (err) {
       console.error('[Legajos] Error descargando PDF:', err);

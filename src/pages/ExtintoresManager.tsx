@@ -901,7 +901,7 @@ export default function ExtintoresManager() {
         new Date().toISOString().split('T')[0]
       }.xlsx`;
       a.click();
-      window.URL.revokeObjectURL(url);
+      setTimeout(() => window.URL.revokeObjectURL(url), 60000);
     } catch (error) {
       console.error(error);
       toast.error('Error al exportar Excel');

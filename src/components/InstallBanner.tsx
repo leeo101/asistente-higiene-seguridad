@@ -101,7 +101,7 @@ export default function InstallBanner() {
         zIndex: 99999,
         boxShadow: '0 16px 40px rgba(15, 23, 42, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.15)'
       }}
-      className="bottom-[5rem] md:bottom-[2rem] w-[calc(100%-2rem)] max-w-[480px] bg-slate-900/95 text-white backdrop-blur-xl rounded-[24px] p-[1.1rem] flex flex-col gap-3 transition-all duration-300 animate-in fade-in slide-in-from-bottom-5">
+      className="bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:bottom-[2rem] w-[calc(100%-2rem)] max-w-[480px] bg-slate-900/95 text-white backdrop-blur-xl rounded-[24px] p-[1.1rem] flex flex-col gap-3 transition-all duration-300 animate-in fade-in slide-in-from-bottom-5">
       
       <div className="flex items-center gap-3">
         <div className="w-[44px] h-[44px] flex-shrink-0 bg-blue-600/20 text-blue-400 rounded-[14px] flex items-center justify-center border border-blue-500/30">

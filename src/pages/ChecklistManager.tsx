@@ -32,7 +32,7 @@ import ModuleHeader from '../components/ModuleHeader';
 import TableActions, { TableActionItem } from '../components/TableActions';
 import PdfBrandingFooter from '../components/PdfBrandingFooter';
 import { ModuleFormLayout, ModuleFormDocument, ModuleFormSection, ModuleActionBar, ModuleFormToolbar } from '../components/module';
-import { generatePdfBlob, printElementAsDocument } from '../utils/pdfHelper';
+import { generatePdfBlob, printElementAsDocument, deliverPdfBlob } from '../utils/pdfHelper';
 import { savePdfBlob, getPdfBlob } from '../utils/indexedDBHelper';
 import IndustryChecklistModal from '../components/IndustryChecklistModal';
 import type { IndustryChecklistTemplate } from '../data/industryChecklists';
@@ -706,14 +706,7 @@ export default function ChecklistManager(): React.ReactElement | null {
       try {
         const blob = await generatePdfBlob(targetElementId, false);
         const safeName = `Checklist_${String(nameHint || checklistTitle || 'Inspeccion').replace(/[^a-z0-9]/gi, '_')}.pdf`;
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = safeName;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => window.URL.revokeObjectURL(url), 1500);
+        await deliverPdfBlob(blob, safeName);
         toast.success('¡PDF descargado con éxito!', { id: toastId });
       } catch (err) {
         console.error('Error al descargar PDF de checklist:', err);
@@ -3287,7 +3280,7 @@ export default function ChecklistManager(): React.ReactElement | null {
       {/* Modal de Previsualización A4 Realista */}
       {previewItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/70">
-          <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
+          <div className="relative w-full max-w-[960px] h-[92dvh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-700/80 bg-slate-800/90 select-none flex-wrap gap-3">
               <div className="flex items-center gap-3">
                 <div className="p-2 bg-blue-500/20 text-blue-400 rounded-xl">

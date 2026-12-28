@@ -105,9 +105,277 @@ function triggerPrintPaywall(): void {
   }
 }
 
+export function isIOSDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  const isAppleTouch =
+    /iPad|iPhone|iPod/.test(ua) ||
+    (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
+  return isAppleTouch;
+}
+
+export function isStandalonePWA(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.matchMedia?.('(display-mode: standalone)').matches === true ||
+    (window.navigator as any)?.standalone === true
+  );
+}
+
+/**
+ * Muestra una hoja ligera con gesto táctil fresco para iOS cuando navigator.share()
+ * expira tras la generación asíncrona del PDF, garantizando que el usuario pueda
+ * abrir, guardar en Archivos o imprimir (AirPrint) el documento en modo PWA.
+ */
+function showIOSPdfActionSheet(blob: Blob, fileName: string, title: string): void {
+  if (typeof document === 'undefined') return;
+
+  const existing = document.getElementById('hys-ios-pdf-sheet');
+  if (existing) existing.remove();
+
+  const safeFileName = fileName.endsWith('.pdf') ? fileName : `${fileName}.pdf`;
+  const blobUrl = URL.createObjectURL(blob);
+  const file = new File([blob], safeFileName, { type: 'application/pdf' });
+
+  const overlay = document.createElement('div');
+  overlay.id = 'hys-ios-pdf-sheet';
+  overlay.className = 'no-print';
+  overlay.style.cssText = [
+    'position: fixed',
+    'inset: 0',
+    'z-index: 999999',
+    'background: rgba(2, 6, 23, 0.72)',
+    'backdrop-filter: blur(8px)',
+    '-webkit-backdrop-filter: blur(8px)',
+    'display: flex',
+    'align-items: flex-end',
+    'justify-content: center',
+    'padding: 16px',
+    'padding-bottom: max(20px, env(safe-area-inset-bottom))'
+  ].join('; ');
+
+  const card = document.createElement('div');
+  card.style.cssText = [
+    'width: 100%',
+    'max-width: 420px',
+    'background: #0f172a',
+    'color: #f8fafc',
+    'border: 1px solid #334155',
+    'border-radius: 20px',
+    'padding: 20px',
+    'box-shadow: 0 24px 60px rgba(0,0,0,0.6)',
+    'font-family: Inter, system-ui, -apple-system, sans-serif'
+  ].join('; ');
+
+  const heading = document.createElement('div');
+  heading.textContent = 'PDF listo';
+  heading.style.cssText = 'font-size: 16px; font-weight: 800; margin-bottom: 6px; color: #f8fafc;';
+
+  const sub = document.createElement('div');
+  sub.textContent = `${safeFileName} — Tocá para guardar en Archivos, compartir o imprimir (AirPrint).`;
+  sub.style.cssText = 'font-size: 13px; color: #94a3b8; margin-bottom: 16px; line-height: 1.4; word-break: break-word;';
+
+  const cleanup = () => {
+    overlay.remove();
+    setTimeout(() => {
+      try { URL.revokeObjectURL(blobUrl); } catch {}
+    }, 60000);
+  };
+
+  const btnPrimary = document.createElement('button');
+  btnPrimary.type = 'button';
+  btnPrimary.textContent = 'Guardar / Compartir / Imprimir PDF';
+  btnPrimary.style.cssText = [
+    'width: 100%',
+    'padding: 13px 16px',
+    'border-radius: 12px',
+    'border: none',
+    'background: #f59e0b',
+    'color: #0b0d10',
+    'font-size: 15px',
+    'font-weight: 800',
+    'cursor: pointer',
+    'margin-bottom: 10px'
+  ].join('; ');
+
+  btnPrimary.onclick = async () => {
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          title: title || safeFileName,
+          files: [file]
+        });
+        cleanup();
+        return;
+      }
+    } catch (err: any) {
+      if (err?.name === 'AbortError') {
+        return;
+      }
+    }
+    window.open(blobUrl, '_blank', 'noopener');
+    cleanup();
+  };
+
+  const btnOpen = document.createElement('a');
+  btnOpen.href = blobUrl;
+  btnOpen.target = '_blank';
+  btnOpen.rel = 'noopener noreferrer';
+  btnOpen.download = safeFileName;
+  btnOpen.textContent = 'Abrir / Descargar en Safari';
+  btnOpen.style.cssText = [
+    'display: block',
+    'width: 100%',
+    'text-align: center',
+    'padding: 12px 16px',
+    'border-radius: 12px',
+    'border: 1px solid #334155',
+    'background: #1e293b',
+    'color: #e2e8f0',
+    'font-size: 14px',
+    'font-weight: 700',
+    'text-decoration: none',
+    'margin-bottom: 10px',
+    'box-sizing: border-box'
+  ].join('; ');
+  btnOpen.onclick = () => {
+    setTimeout(cleanup, 400);
+  };
+
+  const btnClose = document.createElement('button');
+  btnClose.type = 'button';
+  btnClose.textContent = 'Cerrar';
+  btnClose.style.cssText = [
+    'width: 100%',
+    'padding: 10px 16px',
+    'border-radius: 12px',
+    'border: none',
+    'background: transparent',
+    'color: #94a3b8',
+    'font-size: 14px',
+    'font-weight: 600',
+    'cursor: pointer'
+  ].join('; ');
+  btnClose.onclick = cleanup;
+
+  overlay.onclick = (e) => {
+    if (e.target === overlay) cleanup();
+  };
+
+  card.appendChild(heading);
+  card.appendChild(sub);
+  card.appendChild(btnPrimary);
+  card.appendChild(btnOpen);
+  card.appendChild(btnClose);
+  overlay.appendChild(card);
+  document.body.appendChild(overlay);
+}
+
+/**
+ * Entrega un Blob PDF de forma confiable en Desktop, Android y especialmente iPhone/iOS PWA.
+ * En iOS evita revocar el Blob a los 1000ms y usa Web Share API (con fallback de hoja táctil)
+ * para que el usuario pueda abrir, guardar en Archivos o imprimir con AirPrint.
+ */
+export async function deliverPdfBlob(
+  blob: Blob,
+  fileName: string,
+  options?: { title?: string; text?: string; preferShare?: boolean }
+): Promise<'shared' | 'downloaded' | 'sheet'> {
+  const safeName = fileName.endsWith('.pdf') ? fileName : `${fileName}.pdf`;
+  const title = options?.title || safeName;
+
+  if (isIOSDevice()) {
+    const file = new File([blob], safeName, { type: 'application/pdf' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({
+          title,
+          text: options?.text,
+          files: [file]
+        });
+        return 'shared';
+      } catch (err: any) {
+        if (err?.name === 'AbortError') return 'shared';
+        // En iOS, tras un await largo (>1s), navigator.share lanza NotAllowedError:
+        // mostramos la hoja con gesto táctil fresco para compartir/guardar/imprimir sin fallos.
+        showIOSPdfActionSheet(blob, safeName, title);
+        return 'sheet';
+      }
+    }
+    showIOSPdfActionSheet(blob, safeName, title);
+    return 'sheet';
+  }
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = safeName;
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => {
+    try { URL.revokeObjectURL(url); } catch {}
+  }, 60000);
+  return 'downloaded';
+}
+
+/**
+ * Imprime o descarga un documento jsPDF de forma compatible con iPhone/iOS PWA.
+ * En iOS evita el patrón de iframe 0x0 + autoPrint (roto en WebKit) y usa deliverPdfBlob.
+ */
+export async function printOrDownloadJsPdf(
+  doc: jsPDF,
+  fileName: string,
+  downloadOnly: boolean
+): Promise<void> {
+  const safeName = fileName.endsWith('.pdf') ? fileName : `${fileName}.pdf`;
+
+  if (isIOSDevice()) {
+    const blob = doc.output('blob');
+    await deliverPdfBlob(blob, safeName, { title: safeName, preferShare: true });
+    return;
+  }
+
+  if (downloadOnly) {
+    doc.save(safeName);
+    return;
+  }
+
+  doc.autoPrint();
+  const blob = doc.output('blob');
+  const blobUrl = URL.createObjectURL(blob);
+  const iframe = document.createElement('iframe');
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  iframe.src = blobUrl;
+  document.body.appendChild(iframe);
+  iframe.onload = () => {
+    setTimeout(() => {
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } catch {
+        window.open(blobUrl, '_blank');
+      }
+      setTimeout(() => {
+        try {
+          if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+          URL.revokeObjectURL(blobUrl);
+        } catch {}
+      }, 60000);
+    }, 250);
+  };
+}
+
 /**
  * Imprime un elemento HTML en una ventana aislada usando el motor nativo del navegador.
- * Produce calidad vectorial idéntica a Ctrl+P — fuentes, colores y diseño perfectos.
+ * En iOS/iPhone PWA (donde iframe.contentWindow.print() falla o imprime en blanco),
+ * genera el PDF y abre el flujo nativo de compartir / guardar / AirPrint.
  */
 export async function printElementAsDocument(
   elementId: string,
@@ -118,6 +386,15 @@ export async function printElementAsDocument(
     triggerPrintPaywall();
     return;
   }
+
+  // En iPhone / iPad (Safari y PWA standalone), iframe.contentWindow.print() falla o imprime vacío.
+  if (isIOSDevice()) {
+    const pdfBlob = await generatePdfBlob(elementId, isLandscape);
+    const safeName = `${String(title || 'documento_hys').replace(/[^a-z0-9]/gi, '_').toLowerCase()}.pdf`;
+    await deliverPdfBlob(pdfBlob, safeName, { title, preferShare: true });
+    return;
+  }
+
   // Buscar la instancia más específica (preferir el nodo interno .pdf-container / .print-area si existen IDs duplicados)
   const matchingEls = Array.from(document.querySelectorAll(`[id="${elementId}"]`)) as HTMLElement[];
   const el =
@@ -722,19 +999,26 @@ export async function generatePdfBlob(elementId: string, isLandscape: boolean = 
       clone.getBoundingClientRect();
 
       // ── Escala dinámica inteligente ───────────────────────────────────────────
-      // Límite de área de Canvas ≈ 268M px en Chrome desktop, pero usamos 25M para compatibilidad móvil
-      const MAX_CANVAS_AREA = 25_000_000;
+      // WebKit iOS tiene un límite duro de ~16.7M px por canvas (4096x4096) y menos RAM disponible.
+      // Si se supera, iPhone devuelve un canvas vacío/blanco o un PDF ilegible.
+      const isIOS = isIOSDevice();
+      const isMob = isIOS || 'ontouchstart' in window || window.innerWidth < 768;
+      const MAX_CANVAS_AREA = isIOS ? 10_000_000 : 25_000_000;
       const totalHeight = Math.max(clone.scrollHeight, clone.clientHeight, 1);
       const totalArea = targetWidth * totalHeight;
-      const maxSafeScale = Math.sqrt(MAX_CANVAS_AREA / totalArea);
-      const isMob = 'ontouchstart' in window || window.innerWidth < 768;
-      const targetScale = isMob ? 2.2 : 3.0;
-      const dynamicScale = Math.max(1.5, Math.min(targetScale, maxSafeScale));
+      const maxAreaScale = Math.sqrt(MAX_CANVAS_AREA / totalArea);
+      const maxDimScale = isIOS ? 14000 / Math.max(totalHeight, targetWidth) : 10;
+      const maxSafeScale = Math.min(maxAreaScale, maxDimScale);
+      const targetScale = isIOS ? 1.6 : isMob ? 2.2 : 3.0;
+      const minScale = isIOS ? 0.85 : 1.5;
+      const dynamicScale = Math.max(minScale, Math.min(targetScale, maxSafeScale));
 
       const opt = {
         margin: [10, 10, 10, 10] as [number, number, number, number],
         filename: 'documento.pdf',
-        image: { type: 'png' as const, quality: 1.0 },
+        image: isIOS
+          ? { type: 'jpeg' as const, quality: 0.92 }
+          : { type: 'png' as const, quality: 1.0 },
         html2canvas: {
           scale: dynamicScale,
           useCORS: true,

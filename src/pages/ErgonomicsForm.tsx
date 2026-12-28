@@ -8,7 +8,7 @@ import {
   Activity, Users, FileText, ArrowLeft, RefreshCw, Eye, X,
   ZoomIn, ZoomOut, RotateCcw, Download
 } from 'lucide-react';
-import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob, deliverPdfBlob } from '../utils/pdfHelper';
 import { buildErgonomicsCapaPayloads } from '../utils/ergonomicsHelpers';
 import { useSync } from '../contexts/SyncContext';
 import { useCompany } from '../contexts/CompanyContext';
@@ -171,14 +171,7 @@ export default function ErgonomicsForm(): React.ReactElement | null {
         const blob = await generatePdfBlob(elementId, false);
         const safePuesto = String(formData.puesto || formData.empresa || 'Ergonomia').replace(/[^a-zA-Z0-9_-]+/g, '_');
         const fecha = formData.fechaEvaluacion || new Date().toISOString().slice(0, 10);
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `Protocolo_Ergonomia_${safePuesto}_${fecha}.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
+        await deliverPdfBlob(blob, `Protocolo_Ergonomia_${safePuesto}_${fecha}.pdf`);
         toast.success('PDF descargado correctamente', { id: toastId });
       } catch (err) {
         toast.error('Error al generar PDF: ' + getErrorMessage(err), { id: toastId });

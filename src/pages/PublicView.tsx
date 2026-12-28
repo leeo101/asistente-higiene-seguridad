@@ -5,7 +5,7 @@ import { fetchPublicDoc, fetchPublicLogo } from '../services/cloudSync';
 import { FileText, AlertTriangle, Printer, Download, ShieldCheck, Share2 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import LoadingScreen from '../components/LoadingScreen';
-import { generatePdfBlob, printElementAsDocument } from '../utils/pdfHelper';
+import { generatePdfBlob, printElementAsDocument, deliverPdfBlob } from '../utils/pdfHelper';
 
 // PDF Generators
 import ATSPdfGenerator from '../components/ATSPdfGenerator';
@@ -347,14 +347,7 @@ export default function PublicView(): React.ReactElement | null {
       const isLandscape = Boolean(docData?.isLandscape || effectiveCat === 'matrix' || effectiveCat === 'riskmap');
       const blob = await generatePdfBlob(targetElId, isLandscape);
       const safeName = `${String(docTitle).replace(/[^a-z0-9]/gi, '_').toLowerCase() || 'documento_hys'}.pdf`;
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = safeName;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => window.URL.revokeObjectURL(url), 1500);
+      await deliverPdfBlob(blob, safeName);
       toast.success('¡PDF descargado!', { id: toastId });
     } catch (err) {
       console.error('Error al descargar PDF público:', err);

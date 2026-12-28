@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { X, Printer, Download, Eye, FileText } from 'lucide-react';
 import ProfessionalReportPdfGenerator from '../ProfessionalReportPdfGenerator';
-import { generatePdfBlob } from '../../utils/pdfHelper';
+import { generatePdfBlob, deliverPdfBlob } from '../../utils/pdfHelper';
 import toast from 'react-hot-toast';
 
 interface ReportPreviewModalProps {
@@ -32,15 +32,8 @@ export default function ReportPreviewModal({
         toast.error('No se pudo generar el PDF. Probá con Imprimir / PDF.');
         return;
       }
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
-      toast.success('PDF descargado correctamente');
+      const delivery = await deliverPdfBlob(blob, fileName, { title: reportData.title || 'Informe Técnico' });
+      toast.success(delivery === 'sheet' ? 'PDF listo para guardar o compartir' : 'PDF descargado correctamente');
     } catch (err) {
       console.error(err);
       toast.error('Error al descargar el PDF');
@@ -50,8 +43,14 @@ export default function ReportPreviewModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[1050] flex items-center justify-center p-2 sm:p-4 bg-black/75 backdrop-blur-xs animate-fade-in">
-      <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-[#0B0D10] border border-[#232830] rounded-lg shadow-2xl overflow-hidden">
+    <div
+      className="fixed inset-0 z-[1050] flex items-center justify-center p-2 sm:p-4 bg-black/75 backdrop-blur-xs animate-fade-in"
+      style={{
+        paddingTop: 'max(0.5rem, env(safe-area-inset-top, 0px))',
+        paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom, 0px))'
+      }}
+    >
+      <div className="relative w-full max-w-[960px] h-[92dvh] max-h-[92dvh] flex flex-col bg-[#0B0D10] border border-[#232830] rounded-lg shadow-2xl overflow-hidden">
         
         {/* Header del Modal */}
         <div className="flex items-center justify-between px-3 sm:px-5 py-2.5 sm:py-3 border-b border-[#232830] bg-[#11151B] select-none">

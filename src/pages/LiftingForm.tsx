@@ -20,7 +20,7 @@ import QRModal from '../components/QRModal';
 import { DataTable } from '../components/DataTable';
 import { auth } from '../firebase';
 import { downloadCSV } from '../services/exportCsv';
-import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob, deliverPdfBlob } from '../utils/pdfHelper';
 import {
   formatLiftingDateAr,
   evaluateLiftingPlanSafety,
@@ -249,14 +249,7 @@ export default function LiftingForm(): React.ReactElement | null {
           toast.error('No se pudo generar el PDF. Probá con Imprimir A4.');
           return;
         }
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = fileName;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        await deliverPdfBlob(blob, fileName);
         toast.success('PDF descargado correctamente');
       } catch (err) {
         console.error(err);

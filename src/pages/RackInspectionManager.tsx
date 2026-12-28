@@ -548,7 +548,7 @@ export default function RackInspectionManager(): React.ReactElement | null {
     link.href = url;
     link.download = `Inventario_Racks_IRAM38500_${getRackLocalTodayIso()}.csv`;
     link.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
     toast.success('Inventario de estanterías descargado en CSV');
   };
 

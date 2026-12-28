@@ -26,7 +26,7 @@ import { getCountryNormativa } from '../data/legislationData';
 import { DataTable } from '../components/DataTable';
 import QRModal from '../components/QRModal';
 import FireLoadPdfGenerator from '../components/FireLoadPdfGenerator';
-import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob, deliverPdfBlob } from '../utils/pdfHelper';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import {
   FIRE_SECTOR_PRESETS,
@@ -111,14 +111,7 @@ export default function FireLoad(): React.ReactElement | null {
         const blob = await generatePdfBlob(elementId, false);
         const safeSector = String(sectorName || 'Estudio').replace(/[^a-zA-Z0-9_-]+/g, '_');
         const safeFecha = fechaStr || new Date().toISOString().slice(0, 10);
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `Carga_de_Fuego_${safeSector}_${safeFecha}.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
+        await deliverPdfBlob(blob, `Carga_de_Fuego_${safeSector}_${safeFecha}.pdf`);
         toast.success('PDF descargado correctamente', { id: toastId });
       } catch (err) {
         toast.error('Error al generar PDF: ' + getErrorMessage(err), { id: toastId });

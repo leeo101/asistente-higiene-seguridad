@@ -187,7 +187,7 @@ export default function BottomNav({ onMenuClick }: BottomNavProps): React.ReactE
 
       {/* Barra de Navegación Inferior */}
       <nav
-        className="bottom-nav hide-on-desktop fixed bottom-0 left-0 right-0 h-[68px] bg-[var(--color-surface,rgba(15,23,42,0.95))] border-t border-[var(--color-border,rgba(255,255,255,0.1))] flex items-center justify-between px-2 pb-[env(safe-area-inset-bottom)] z-[900] transition-transform duration-300 backdrop-blur-xl shadow-2xl"
+        className="bottom-nav hide-on-desktop fixed bottom-0 left-0 right-0 h-[calc(68px+env(safe-area-inset-bottom,0px))] bg-[var(--color-surface,rgba(15,23,42,0.95))] border-t border-[var(--color-border,rgba(255,255,255,0.1))] flex items-center justify-between px-2 pb-[env(safe-area-inset-bottom,0px)] z-[900] transition-transform duration-300 backdrop-blur-xl shadow-2xl"
         style={{
           transform: isVisible ? 'translateY(0)' : 'translateY(100%)'
         }}>

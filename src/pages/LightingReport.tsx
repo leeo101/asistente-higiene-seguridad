@@ -16,7 +16,7 @@ import QRModal from '../components/QRModal';
 import AnimatedPage from '../components/AnimatedPage';
 import { DataTable } from '../components/DataTable';
 import LightingPdfGenerator from '../components/LightingPdfGenerator';
-import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob, deliverPdfBlob } from '../utils/pdfHelper';
 import { formatLocalDate } from '../utils/dateHelper';
 import { downloadCSV } from '../services/exportCsv';
 import toast from 'react-hot-toast';
@@ -262,14 +262,7 @@ export default function LightingReport(): React.ReactElement | null {
           toast.error('No se pudo generar el PDF. Probá con Imprimir / PDF.');
           return;
         }
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = fileName;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        await deliverPdfBlob(blob, fileName);
         toast.success('PDF descargado correctamente');
       } catch (err) {
         console.error(err);

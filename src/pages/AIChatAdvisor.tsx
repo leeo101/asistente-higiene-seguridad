@@ -1,3 +1,4 @@
+import { printOrDownloadJsPdf } from '../utils/pdfHelper';
 import React, { useState, useEffect, useRef } from 'react';
 import { safeJsonParse } from '../utils/storageHelper';
 import ConfirmModal from '../components/ConfirmModal';
@@ -645,7 +646,7 @@ export default function AIChatAdvisor(): React.ReactElement | null {
         .replace(/^_|_$/g, '')
         .slice(0, 32);
       const isoDate = dateVal.toISOString().split('T')[0];
-      doc.save(`Analisis_HYS_${slug}_${isoDate}.pdf`);
+      void printOrDownloadJsPdf(doc, `Analisis_HYS_${slug}_${isoDate}.pdf`, true);
       toast.success('PDF descargado correctamente');
     } catch (error) {
       console.error('[PDF ERROR]', error);

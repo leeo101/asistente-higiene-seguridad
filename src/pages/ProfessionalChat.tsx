@@ -535,7 +535,7 @@ export default function ProfessionalChat(): React.ReactElement {
     link.href = url;
     link.download = `Acta_Chat_${selectedColleague.name.replace(/[^a-zA-Z0-9]/g, '_')}_${getLocalTodayIso()}.txt`;
     link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
     toast.success('Acta de conversación exportada (.txt)');
   };
 

@@ -816,7 +816,7 @@ export default function ForkliftDailyCheckForm(): React.ReactElement | null {
       {/* Modal de Previsualización A4 en Vivo */}
       {showPreviewModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in">
-          <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
+          <div className="relative w-full max-w-[960px] h-[92dvh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-700/80 bg-slate-800/90 select-none shrink-0">
               <div className="flex items-center gap-3">
                 <div className="p-2 bg-amber-500/20 text-amber-400 rounded-xl">

@@ -1,3 +1,4 @@
+import { printOrDownloadJsPdf } from './pdfHelper';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import {
@@ -146,7 +147,7 @@ export function generateHydroDriverCredentialPdf(
   doc.setTextColor(148, 163, 184);
   doc.text(`Asistente HYS · CUIT: ${companyCuit}`, 42.8, 51.5, { align: 'center' });
 
-  doc.save(`Carnet_Hidrogrua_${driver.dni.replace(/[^0-9]/g, '')}.pdf`);
+  void printOrDownloadJsPdf(doc, `Carnet_Hidrogrua_${driver.dni.replace(/[^0-9]/g, '')}.pdf`, true);
 }
 
 /**
@@ -422,5 +423,5 @@ export function generateOperationsControlReportPdf(params: {
     doc.text(`Página ${p} de ${totalPages}`, 283, 205, { align: 'right' });
   }
 
-  doc.save(`Tablero_Control_Hidrogruas_Tanques_Izaje_${new Date().toISOString().slice(0, 10)}.pdf`);
+  void printOrDownloadJsPdf(doc, `Tablero_Control_Hidrogruas_Tanques_Izaje_${new Date().toISOString().slice(0, 10)}.pdf`, true);
 }

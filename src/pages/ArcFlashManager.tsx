@@ -14,7 +14,7 @@ import ConfirmModal from '../components/ConfirmModal';
 import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
 import ArcFlashPdfGenerator from '../components/ArcFlashPdfGenerator';
 import ArcFlashLabelModal from '../components/ArcFlashLabelModal';
-import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob, deliverPdfBlob } from '../utils/pdfHelper';
 import { ArcFlashPermitData, PPE_CATEGORY_DESCRIPTIONS } from '../data/arcFlashData';
 import toast from 'react-hot-toast';
 
@@ -180,14 +180,7 @@ export default function ArcFlashManager(): React.ReactElement | null {
         const loadingToast = toast.loading('Generando documento PDF oficial...');
         try {
           const blob = await generatePdfBlob('pdf-content-arc-flash-manager', false);
-          const url = URL.createObjectURL(blob);
-          const link = document.createElement('a');
-          link.href = url;
-          link.download = fileName;
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-          setTimeout(() => URL.revokeObjectURL(url), 10000);
+          await deliverPdfBlob(blob, fileName);
           toast.success('Permiso eléctrico descargado en PDF con firmas oficiales', { id: loadingToast });
         } catch (e) {
           console.error(e);

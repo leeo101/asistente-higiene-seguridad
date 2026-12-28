@@ -1,3 +1,4 @@
+import { printOrDownloadJsPdf } from '../pdfHelper';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
@@ -142,5 +143,5 @@ export const generateLegajoPDF = async (data: any) => {
   pdf.text('Higiene y Seguridad en el Trabajo', 150, yOffset + 10, { align: 'center' });
 
   // SAVE PDF
-  pdf.save(`Legajo_Tecnico_${data.empresa.razonSocial?.replace(/\s+/g, '_') || 'Empresa'}.pdf`);
+  void printOrDownloadJsPdf(pdf, `Legajo_Tecnico_${data.empresa.razonSocial?.replace(/\s+/g, '_') || 'Empresa'}.pdf`, true);
 };

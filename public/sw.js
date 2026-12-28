@@ -10,7 +10,7 @@ const PRECACHE_URLS = [
     '/manifest.json',
     '/logo.png',
     '/og-image.png',
-    '/favicon-180.png',
+    '/apple-touch-icon.png',
     '/favicon-32.png',
 ];
 
@@ -122,7 +122,7 @@ self.addEventListener('push', (event) => {
 
     const options = {
         body: payload.body ?? '',
-        icon: payload.icon ?? '/favicon-180.png',
+        icon: payload.icon ?? '/apple-touch-icon.png',
         badge: '/favicon-32.png',
         tag: payload.tag ?? 'hys-push',
         data: { url: payload.url ?? '/' },

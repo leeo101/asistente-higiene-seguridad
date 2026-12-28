@@ -291,7 +291,7 @@ export default function Profile(): React.ReactElement | null {
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
     toast.success('Tarjeta de contacto (.VCF) descargada');
   };
 

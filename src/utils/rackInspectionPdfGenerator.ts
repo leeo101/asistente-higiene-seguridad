@@ -1,3 +1,4 @@
+import { printOrDownloadJsPdf } from './pdfHelper';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import {
@@ -355,7 +356,7 @@ export function generateRackTechnicalReportPdf(
     );
   }
 
-  doc.save(`Informe_Tecnico_IRAM38500_${report.rackCode}_${report.inspectionDate}.pdf`);
+  void printOrDownloadJsPdf(doc, `Informe_Tecnico_IRAM38500_${report.rackCode}_${report.inspectionDate}.pdf`, true);
 }
 
 // ─── CARTEL A4 DE BLOQUEO / HABILITACIÓN PARA IMPRIMIR Y PEGAR EN EL RACK ──────
@@ -467,5 +468,5 @@ export function generateRackLockoutTagPdf(
   doc.text(`Inspección Pericial realizada el: ${formatDateAr(report.inspectionDate)} | Inspector: ${report.inspectorName}`, pageWidth / 2, 245, { align: 'center' });
   doc.text(`Próxima Inspección Reglamentaria: ${rack?.nextInspectionDate ? formatDateAr(rack.nextInspectionDate) : 'En 12 meses'} | Ley 19.587 Dec. 351/79`, pageWidth / 2, 252, { align: 'center' });
 
-  doc.save(`Cartel_RACK_${report.rackCode}_${isRed ? 'CLAUSURA' : isAmber ? 'ALERTA' : 'HABILITADO'}.pdf`);
+  void printOrDownloadJsPdf(doc, `Cartel_RACK_${report.rackCode}_${isRed ? 'CLAUSURA' : isAmber ? 'ALERTA' : 'HABILITADO'}.pdf`, true);
 }

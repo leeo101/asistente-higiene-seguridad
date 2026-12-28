@@ -13,7 +13,7 @@ import AnimatedPage from '../components/AnimatedPage';
 import ConfirmModal from '../components/ConfirmModal';
 import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
 import ExcavationPdf from '../components/ExcavationPdf';
-import { printElementAsDocument, generatePdfBlob } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob, deliverPdfBlob } from '../utils/pdfHelper';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import { ExcavationPermitData, SOIL_TYPES_INFO } from '../data/excavationData';
 import {
@@ -153,7 +153,7 @@ export default function ExcavationSafetyManager(): React.ReactElement | null {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
     toast.success('Padrón de permisos de excavación exportado en CSV.');
   };
 
@@ -170,14 +170,7 @@ export default function ExcavationSafetyManager(): React.ReactElement | null {
           toast.error('No se pudo generar el PDF. Probá con Imprimir A4.');
           return;
         }
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `Permiso_Excavacion_${permit.permitNumber}.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        await deliverPdfBlob(blob, `Permiso_Excavacion_${permit.permitNumber}.pdf`);
         toast.success('PDF descargado correctamente');
       } catch (e) {
         console.error(e);
