@@ -121,7 +121,7 @@
         ]
       },
       {
-        "source": "/@(index.html|sw.js|registerSW.js|manifest.webmanifest)",
+        "source": "/@(index.html|sw.js|sw-notifications.js|registerSW.js|manifest.json|manifest.webmanifest)",
         "headers": [
           {
             "key": "Cache-Control",
