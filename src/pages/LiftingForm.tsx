@@ -524,7 +524,7 @@ export default function LiftingForm(): React.ReactElement | null {
 
   const renderPreviewModal = () => previewItem && (
     <div className="fixed inset-0 z-[1050] flex items-center justify-center p-2 sm:p-4 bg-black/75">
-      <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-[#0B0D10] border border-[#232830] rounded-lg shadow-2xl overflow-hidden">
+      <div className="relative w-full max-w-[960px] h-[92dvh] flex flex-col bg-[#0B0D10] border border-[#232830] rounded-lg shadow-2xl overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 border-b border-[#232830] bg-[#11151B]">
           <div className="flex items-center gap-3 min-w-0">
             <div className="p-2 bg-[#1A2029] border border-[#232830] text-[#F59E0B] rounded-md shrink-0">
@@ -568,8 +568,8 @@ export default function LiftingForm(): React.ReactElement | null {
             </button>
           </div>
         </div>
-        <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-[#0B0D10] flex justify-center">
-          <div className="w-full max-w-[210mm] bg-white rounded shadow-2xl overflow-hidden border border-[#232830]">
+        <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-[#0B0D10]">
+          <div className="mx-auto w-full max-w-[210mm] bg-white rounded shadow-2xl border border-[#232830] h-fit">
             <LiftingPdfGenerator
               customId="pdf-preview-lifting"
               data={{
@@ -816,7 +816,7 @@ export default function LiftingForm(): React.ReactElement | null {
             </ModuleFormSection>
 
             <ModuleFormSection title="Cálculos de Carga y Aparejos (Rigging)" icon={<Weight />}>
-                    <div className="p-[1.5rem] rounded-[12px] bg-[var(--color-surface)] border-[1px_solid_var(--color-border)] space-y-5">
+                    <div className="p-[1.5rem] rounded-[12px] bg-[var(--color-surface)] border border-[var(--color-border)] space-y-5">
                         <div style={{ gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr 1fr' }} className="grid gap-[1rem]">
                             <div>
                                 <label className="text-[0.7rem] font-[800] text-[var(--color-text-muted)] uppercase tracking-wider block mb-2">Peso Total a Izar (kg) *</label>
@@ -907,7 +907,7 @@ export default function LiftingForm(): React.ReactElement | null {
                     border: `2px solid ${(plan.checklist as any)[item.key] ? '#16a34a' : 'var(--color-border)'}`
                   }} className="p-[0.75rem] rounded-[var(--radius-lg)] cursor-pointer flex items-center gap-[0.75rem] text-left">
                   
-                                        <div style={{ background: (plan.checklist as any)[item.key] ? '#16a34a' : 'transparent' }} className="w-[20px] h-[20px] rounded-[6px] border-[2px_solid_#16a34a] flex items-center justify-center shrink-0">
+                                        <div style={{ background: (plan.checklist as any)[item.key] ? '#16a34a' : 'transparent' }} className="w-[20px] h-[20px] rounded-[6px] border-2 border-[#16a34a] flex items-center justify-center shrink-0">
                                             {(plan.checklist as any)[item.key] && <ShieldCheck size={14} color="#fff" />}
                                         </div>
                                         <span className="text-[0.9rem] font-[600]">{item.label}</span>
@@ -930,7 +930,7 @@ export default function LiftingForm(): React.ReactElement | null {
 
             <ModuleFormSection title="Firmas y Autorizaciones" icon={<Pencil />}>
                         {/* Signature Visibility Toggles (Pill style) */}
-                        <div className="no-print mb-[2rem] p-[1.2rem] bg-[var(--color-surface)] border-[1px_solid_var(--color-border)] rounded-[16px] flex flex-col gap-[1rem] shadow-sm">
+                        <div className="no-print mb-[2rem] p-[1.2rem] bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[16px] flex flex-col gap-[1rem] shadow-sm">
                             <div className="text-[var(--color-text)] text-[0.85rem] font-[800] uppercase tracking-wider">
                                 INCLUIR FIRMAS EN EL DOCUMENTO:
                             </div>
@@ -997,9 +997,9 @@ export default function LiftingForm(): React.ReactElement | null {
                         </div>
 
                         {/* Interactive Signature Drawing Pads - Premium Glassmorphism */}
-                        <div className="no-print grid grid-template-columns-[repeat(auto-fit,_minmax(300px,_1fr))] gap-[2rem] mt-[2rem]">
+                        <div className="no-print grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-[2rem] mt-[2rem]">
                             {showSignatures.operator &&
-              <div className="animate-fade-in bg-[rgba(var(--color-surface-rgb),_0.3)] backdrop-filter-[blur(10px)] rounded-[16px] p-[1.5rem] border-[1px_solid_var(--glass-border)]">
+              <div className="animate-fade-in bg-[rgba(var(--color-surface-rgb),_0.3)] backdrop-filter-[blur(10px)] rounded-[16px] p-[1.5rem] border border-[var(--glass-border)]">
                                     <div className="text-[0.85rem] font-[800] text-[var(--color-text-secondary)] mb-[1rem] uppercase tracking-wider">
                                         Firma del Operador
                                     </div>
@@ -1012,7 +1012,7 @@ export default function LiftingForm(): React.ReactElement | null {
               }
                             
                             {showSignatures.professional &&
-              <div className="animate-fade-in bg-[rgba(var(--color-surface-rgb),_0.3)] backdrop-filter-[blur(10px)] rounded-[16px] p-[1.5rem] border-[1px_solid_var(--glass-border)]">
+              <div className="animate-fade-in bg-[rgba(var(--color-surface-rgb),_0.3)] backdrop-filter-[blur(10px)] rounded-[16px] p-[1.5rem] border border-[var(--glass-border)]">
                                     <div className="text-[0.85rem] font-[800] text-[var(--color-text-secondary)] mb-[1rem] uppercase tracking-wider">
                                         Firma del Profesional
                                     </div>
@@ -1025,7 +1025,7 @@ export default function LiftingForm(): React.ReactElement | null {
               }
 
                             {showSignatures.supervisor &&
-              <div className="animate-fade-in bg-[rgba(var(--color-surface-rgb),_0.3)] backdrop-filter-[blur(10px)] rounded-[16px] p-[1.5rem] border-[1px_solid_var(--glass-border)]">
+              <div className="animate-fade-in bg-[rgba(var(--color-surface-rgb),_0.3)] backdrop-filter-[blur(10px)] rounded-[16px] p-[1.5rem] border border-[var(--glass-border)]">
                                     <div className="text-[0.85rem] font-[800] text-[var(--color-text-secondary)] mb-[1rem] uppercase tracking-wider">
                                         Firma del Supervisor
                                     </div>

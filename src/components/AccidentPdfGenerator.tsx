@@ -1,4 +1,5 @@
 import React from 'react';
+import { printElementAsDocument } from '../utils/pdfHelper';
 import { ArrowLeft, Printer, MapPin, Calendar, Clock, TriangleAlert, User, FileText, Building2, Search, CheckCircle, AlertTriangle, ShieldAlert, ShieldCheck } from 'lucide-react';
 import CompanyLogo from './CompanyLogo';
 import PdfBrandingFooter from './PdfBrandingFooter';
@@ -93,7 +94,7 @@ export default function AccidentPdfGenerator({ report, onBack, isHeadless = fals
           </div>
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={() => void printElementAsDocument(customId || 'pdf-content', 'Informe de Investigación de Accidente', false)}
             style={{ boxShadow: 'none', margin: 0 }}
             className="inline-flex items-center gap-2 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none font-bold text-xs py-2.5 px-4 rounded-md cursor-pointer transition-colors"
           >

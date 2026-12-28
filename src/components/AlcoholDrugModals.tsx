@@ -74,7 +74,7 @@ export function DeviceManagerModal({
 
   return (
     <div className="fixed inset-0 z-[1150] bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-      <div className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4 text-slate-900 dark:text-slate-100">
+      <div className="w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4 text-slate-900 dark:text-slate-100">
         <div className="flex items-center justify-between">
           <h3 className="m-0 text-base sm:text-lg font-black flex items-center gap-2">
             <Gauge size={20} className="text-blue-500" /> Maestro de Alcoholímetros y Calibraciones
@@ -279,7 +279,7 @@ export function RandomDrawModal({
 
   return (
     <div className="fixed inset-0 z-[1150] bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-      <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4 text-slate-900 dark:text-slate-100">
+      <div className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4 text-slate-900 dark:text-slate-100">
         <div className="flex items-center justify-between">
           <h3 className="m-0 text-base sm:text-lg font-black flex items-center gap-2">
             <Shuffle size={20} className="text-indigo-500" /> Sorteo Aleatorio Certificado

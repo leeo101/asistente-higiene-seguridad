@@ -576,22 +576,32 @@ exports.forgotPassword = onRequest((req, res) => {
 // ==========================================
 // EXPIRY NOTIFICATIONS CRON JOB
 // ==========================================
-exports.checkExpirationsJob = onSchedule("every day 08:00", async (event) => {
-    logger.info("Iniciando checkExpirationsJob (8:00 AM)...");
-    
+exports.checkExpirationsJob = onSchedule(
+    {
+        schedule: "0 8 * * *",
+        timeZone: "America/Argentina/Buenos_Aires",
+    },
+    async (event) => {
+    logger.info("Iniciando checkExpirationsJob (08:00 AM Argentina)...");
+
+    // Fecha actual normalizada a medianoche en zona horaria Argentina (UTC-3)
+    const arTodayStr = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "America/Argentina/Buenos_Aires",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+    }).format(new Date());
+    const todayArMs = new Date(`${arTodayStr}T12:00:00Z`).getTime();
+
     function getDaysLeft(dateStr, lifespanMonths) {
         if (!dateStr) return null;
-        const base = new Date(dateStr);
+        const normalized = String(dateStr).includes("T") ? String(dateStr).split("T")[0] : String(dateStr);
+        const base = new Date(`${normalized}T12:00:00Z`);
         if (isNaN(base.getTime())) return null;
         if (lifespanMonths) {
-            base.setMonth(base.getMonth() + Number(lifespanMonths));
+            base.setUTCMonth(base.getUTCMonth() + Number(lifespanMonths));
         }
-        // Normalize today to start of day
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        base.setHours(0, 0, 0, 0);
-        
-        return Math.ceil((base.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+        return Math.round((base.getTime() - todayArMs) / (1000 * 60 * 60 * 24));
     }
 
     try {
@@ -626,9 +636,12 @@ exports.checkExpirationsJob = onSchedule("every day 08:00", async (event) => {
             const tokensSnapshot = await admin.firestore().collection("users").doc(uid).collection("fcmTokens").get();
             if (tokensSnapshot.empty) continue; // No tiene dispositivos registrados para push
 
-            const tokens = tokensSnapshot.docs.map(doc => doc.data().token).filter(t => t);
-            if (tokens.length === 0) continue;
+            const tokenEntries = tokensSnapshot.docs
+                .map((d) => ({ id: d.id, token: d.data().token }))
+                .filter((entry) => Boolean(entry.token));
+            if (tokenEntries.length === 0) continue;
 
+            const tokens = tokenEntries.map((e) => e.token);
             const notificationsToSend = [];
 
             // 1. REVISAR EXTINTORES
@@ -641,6 +654,7 @@ exports.checkExpirationsJob = onSchedule("every day 08:00", async (event) => {
                         const daysLeft = getDaysLeft(recargaRaw, 12);
                         if (isDueForPush(daysLeft)) {
                             notificationsToSend.push({
+                                tag: `ext-rec-${ext.id || ext.numero}`,
                                 title: daysLeft <= 0 ? "🧯 ¡Extintor Vencido!" : "🧯 Extintor próximo a vencer",
                                 body: `Extintor #${ext.numero || ext.chapa || ext.id} (${ext.ubicacion || 'sin ubicación'}) ${formatDueText(daysLeft)} (Recarga).`,
                                 url: "/extintores"
@@ -652,6 +666,7 @@ exports.checkExpirationsJob = onSchedule("every day 08:00", async (event) => {
                         const daysLeft = getDaysLeft(phRaw, 60);
                         if (isDueForPush(daysLeft)) {
                             notificationsToSend.push({
+                                tag: `ext-ph-${ext.id || ext.numero}`,
                                 title: daysLeft <= 0 ? "🧯 ¡Prueba Hidráulica Vencida!" : "🧯 PH de Extintor por vencer",
                                 body: `Extintor #${ext.numero || ext.chapa || ext.id} (${ext.ubicacion || 'sin ubicación'}) ${formatDueText(daysLeft)} (P. Hidráulica).`,
                                 url: "/extintores"
@@ -671,6 +686,7 @@ exports.checkExpirationsJob = onSchedule("every day 08:00", async (event) => {
                         const daysLeft = getDaysLeft(exp, 0);
                         if (isDueForPush(daysLeft)) {
                             notificationsToSend.push({
+                                tag: `ctr-${c.id}`,
                                 title: daysLeft <= 0 ? "🏢 ¡Documentación Contratista Vencida!" : "🏢 Contratista próximo a vencer",
                                 body: `Documentación de ${c.name || c.empresa} ${formatDueText(daysLeft)}.`,
                                 url: "/contractors"
@@ -689,6 +705,7 @@ exports.checkExpirationsJob = onSchedule("every day 08:00", async (event) => {
                         const daysLeft = getDaysLeft(w.artExpiresAt, 0);
                         if (isDueForPush(daysLeft)) {
                             notificationsToSend.push({
+                                tag: `wrk-art-${w.id}`,
                                 title: daysLeft <= 0 ? "👷 ¡ART Vencida!" : "👷 ART próxima a vencer",
                                 body: `La ART de ${w.name} ${formatDueText(daysLeft)}.`,
                                 url: "/contractors"
@@ -699,6 +716,7 @@ exports.checkExpirationsJob = onSchedule("every day 08:00", async (event) => {
                         const daysLeft = getDaysLeft(w.lifeInsuranceExpiresAt, 0);
                         if (isDueForPush(daysLeft)) {
                             notificationsToSend.push({
+                                tag: `wrk-ins-${w.id}`,
                                 title: daysLeft <= 0 ? "👷 ¡Seguro de Vida Vencido!" : "👷 Seguro próximo a vencer",
                                 body: `El Seguro de Vida de ${w.name} ${formatDueText(daysLeft)}.`,
                                 url: "/contractors"
@@ -717,6 +735,7 @@ exports.checkExpirationsJob = onSchedule("every day 08:00", async (event) => {
                     const daysLeft = expDate ? getDaysLeft(expDate, 0) : (ppe.purchaseDate ? getDaysLeft(ppe.purchaseDate, ppe.lifeMonths || 12) : null);
                     if (isDueForPush(daysLeft)) {
                         notificationsToSend.push({
+                            tag: `ppe-${ppe.id}`,
                             title: daysLeft <= 0 ? "🦺 ¡EPP Vencido!" : "🦺 EPP próximo a vencer",
                             body: `EPP ${ppe.type || ppe.name || 'Elemento'} (${ppe.responsible || ppe.assignedTo || 'Personal'}) ${formatDueText(daysLeft)}.`,
                             url: "/ppe-tracker"
@@ -734,6 +753,7 @@ exports.checkExpirationsJob = onSchedule("every day 08:00", async (event) => {
                     const daysLeft = exp ? getDaysLeft(exp, 0) : (t.fecha ? getDaysLeft(t.fecha, 12) : null);
                     if (isDueForPush(daysLeft)) {
                         notificationsToSend.push({
+                            tag: `trn-${t.id}`,
                             title: daysLeft <= 0 ? "🎓 ¡Capacitación Vencida!" : "🎓 Renovación de Capacitación",
                             body: `Capacitación "${t.topic || t.tema || 'Programada'}" ${formatDueText(daysLeft)}.`,
                             url: "/training-management"
@@ -750,6 +770,7 @@ exports.checkExpirationsJob = onSchedule("every day 08:00", async (event) => {
                     const daysLeft = d.vencimiento ? getDaysLeft(d.vencimiento, 0) : (d.fecha ? getDaysLeft(d.fecha, 12) : null);
                     if (isDueForPush(daysLeft)) {
                         notificationsToSend.push({
+                            tag: `drill-${d.id}`,
                             title: daysLeft <= 0 ? "🚨 ¡Simulacro Anual Vencido!" : "🚨 Simulacro Anual Próximo",
                             body: `Simulacro en ${d.empresa || d.sector || 'establecimiento'} ${formatDueText(daysLeft)}.`,
                             url: "/drills"
@@ -767,8 +788,9 @@ exports.checkExpirationsJob = onSchedule("every day 08:00", async (event) => {
                         const daysLeft = getDaysLeft(ev.date, 0);
                         if (daysLeft === 0 || daysLeft === 1) {
                             notificationsToSend.push({
+                                tag: `cal-${ev.id || ev.date}`,
                                 title: daysLeft === 0 ? "📅 ¡Evento de Hoy!" : "📅 Evento Mañana",
-                                body: `${ev.title} (${daysLeft === 0 ? 'Hoy' : 'Mañana'}).`,
+                                body: `${ev.title}${ev.time ? ` (${ev.time} hs)` : ''} — ${daysLeft === 0 ? 'Hoy' : 'Mañana'}.`,
                                 url: "/calendar"
                             });
                         }
@@ -776,7 +798,81 @@ exports.checkExpirationsJob = onSchedule("every day 08:00", async (event) => {
                 }
             }
 
-            // 8. TABLERO DE CONTROL: TANQUES, HIDROGRÚAS, IZAJE, CHOFERES Y CALIBRACIONES
+            // 8. APTITUDES MÉDICAS (Res. SRT 37/10)
+            const medDoc = await admin.firestore().collection("users").doc(uid).collection("data").doc("ehs_medical_db").get();
+            if (medDoc.exists) {
+                const items = medDoc.data().items || [];
+                for (const m of items) {
+                    const exp = m.expirationDate || m.vencimiento;
+                    const daysLeft = getDaysLeft(exp, 0);
+                    if (isDueForPush(daysLeft)) {
+                        notificationsToSend.push({
+                            tag: `med-${m.id}`,
+                            title: daysLeft <= 0 ? "⚕️ ¡Aptitud Médica Vencida!" : "⚕️ Aptitud Médica por vencer",
+                            body: `Aptitud médica de ${m.workerName || m.trabajador || 'Trabajador'} ${formatDueText(daysLeft)}.`,
+                            url: "/medical"
+                        });
+                    }
+                }
+            }
+
+            // 9. ACCIONES CAPA
+            const capaDoc = await admin.firestore().collection("users").doc(uid).collection("data").doc("ehs_capa_db").get();
+            if (capaDoc.exists) {
+                const items = capaDoc.data().items || [];
+                for (const c of items) {
+                    if (c.status === 'Cerrada' || c.status === 'closed') continue;
+                    const exp = c.dueDate || c.targetDate || c.vencimiento || c.fechaLimite;
+                    const daysLeft = getDaysLeft(exp, 0);
+                    if (isDueForPush(daysLeft)) {
+                        notificationsToSend.push({
+                            tag: `capa-${c.id}`,
+                            title: daysLeft <= 0 ? "🔧 ¡Acción CAPA Vencida!" : "🔧 Acción CAPA próxima a vencer",
+                            body: `CAPA "${c.title || c.titulo || 'Acción Correctiva'}" ${formatDueText(daysLeft)}.`,
+                            url: "/capa"
+                        });
+                    }
+                }
+            }
+
+            // 10. AUDITORÍAS PROGRAMADAS
+            const auditDoc = await admin.firestore().collection("users").doc(uid).collection("data").doc("ehs_audits_db").get();
+            if (auditDoc.exists) {
+                const items = auditDoc.data().items || [];
+                for (const a of items) {
+                    if (a.status !== 'planned' && a.status !== 'Pendiente') continue;
+                    const exp = a.scheduledDate || a.fecha;
+                    const daysLeft = getDaysLeft(exp, 0);
+                    if (isDueForPush(daysLeft)) {
+                        notificationsToSend.push({
+                            tag: `aud-${a.id}`,
+                            title: daysLeft <= 0 ? "🔍 ¡Auditoría Pendiente!" : "🔍 Auditoría Programada",
+                            body: `Auditoría "${a.title || a.titulo || 'Programada'}" ${formatDueText(daysLeft)}.`,
+                            url: "/audit"
+                        });
+                    }
+                }
+            }
+
+            // 11. PERMISOS DE TRABAJO
+            const permitDoc = await admin.firestore().collection("users").doc(uid).collection("data").doc("work_permits_history").get();
+            if (permitDoc.exists) {
+                const items = permitDoc.data().items || [];
+                for (const p of items) {
+                    const exp = p.endDate || p.vencimiento || p.fechaFin;
+                    const daysLeft = getDaysLeft(exp, 0);
+                    if (daysLeft === 0 || daysLeft === 1) {
+                        notificationsToSend.push({
+                            tag: `pt-${p.id}`,
+                            title: daysLeft <= 0 ? "🚧 Permiso de Trabajo vence hoy" : "🚧 Permiso de Trabajo por vencer",
+                            body: `Permiso PT-${String(p.id).slice(-4)} (${p.spaceName || p.empresa || 'Obra'}) ${formatDueText(daysLeft)}.`,
+                            url: "/work-permit"
+                        });
+                    }
+                }
+            }
+
+            // 12. TABLERO DE CONTROL: TANQUES, HIDROGRÚAS, IZAJE, CHOFERES Y CALIBRACIONES
             const tanksDoc = await admin.firestore().collection("users").doc(uid).collection("data").doc("ops_tanks_hydros_db").get();
             if (tanksDoc.exists) {
                 const items = tanksDoc.data().items || [];
@@ -787,6 +883,7 @@ exports.checkExpirationsJob = onSchedule("every day 08:00", async (event) => {
                     if (isDueForPush(daysLeft)) {
                         const kind = t.assetCategory === 'hidrogrua' ? 'Hidrogrúa' : 'Tanque Cisterna';
                         notificationsToSend.push({
+                            tag: `ops-th-${t.id}`,
                             title: daysLeft <= 0 ? `🏗️ ¡Certificación de ${kind} Vencida!` : `🏗️ ${kind} próximo a vencer`,
                             body: `${kind} ${t.internalCode} (${t.plateOrSerial}) ${formatDueText(daysLeft)}.`,
                             url: "/operations-control"
@@ -803,6 +900,7 @@ exports.checkExpirationsJob = onSchedule("every day 08:00", async (event) => {
                     const daysLeft = getDaysLeft(r.expiryDate, 0);
                     if (isDueForPush(daysLeft)) {
                         notificationsToSend.push({
+                            tag: `ops-rig-${r.id}`,
                             title: daysLeft <= 0 ? "⛓️ ¡Elemento de Izaje Vencido!" : "⛓️ Elemento de Izaje por vencer",
                             body: `Elemento de izaje Tag ${r.tagCode} (${r.wllTons} Tn · ${r.assignedUnit || ''}) ${formatDueText(daysLeft)}.`,
                             url: "/operations-control"
@@ -817,15 +915,16 @@ exports.checkExpirationsJob = onSchedule("every day 08:00", async (event) => {
                 for (const d of items) {
                     if (d.suspended) continue;
                     const checks = [
-                        { label: 'Carnet de Hidrogrúa', dt: d.hydroExpiryDate },
-                        { label: 'LINTI Cargas', dt: d.lintiExpiryDate },
-                        { label: 'Manejo Defensivo', dt: d.defensiveDrivingExpiry },
-                        { label: 'Apto Médico', dt: d.medicalFitExpiry }
+                        { key: 'hydro', label: 'Carnet de Hidrogrúa', dt: d.hydroExpiryDate },
+                        { key: 'linti', label: 'LINTI Cargas', dt: d.lintiExpiryDate },
+                        { key: 'def', label: 'Manejo Defensivo', dt: d.defensiveDrivingExpiry },
+                        { key: 'med', label: 'Apto Médico', dt: d.medicalFitExpiry }
                     ];
                     for (const c of checks) {
                         const daysLeft = getDaysLeft(c.dt, 0);
                         if (isDueForPush(daysLeft)) {
                             notificationsToSend.push({
+                                tag: `ops-drv-${d.id}-${c.key}`,
                                 title: daysLeft <= 0 ? "🪪 ¡Credencial de Chofer Vencida!" : "🪪 Habilitación de Chofer por vencer",
                                 body: `${c.label} de ${d.fullName} ${formatDueText(daysLeft)}.`,
                                 url: "/operations-control"
@@ -843,6 +942,7 @@ exports.checkExpirationsJob = onSchedule("every day 08:00", async (event) => {
                     const daysLeft = getDaysLeft(ins.expiryDate, 0);
                     if (isDueForPush(daysLeft)) {
                         notificationsToSend.push({
+                            tag: `ops-cal-${ins.id}`,
                             title: daysLeft <= 0 ? "📟 ¡Calibración Vencida!" : "📟 Equipo de Medición por vencer",
                             body: `Calibración de ${ins.internalCode} (${ins.brandModel}) ${formatDueText(daysLeft)}.`,
                             url: "/operations-control"
@@ -851,28 +951,79 @@ exports.checkExpirationsJob = onSchedule("every day 08:00", async (event) => {
                 }
             }
 
-            // Enviar notificaciones si hay alguna
+            // Enviar notificaciones si hay alguna (con prioridad alta WebPush/APNs/Android y limpieza de tokens vencidos)
             if (notificationsToSend.length > 0) {
+                const invalidTokenIds = new Set();
                 for (const notif of notificationsToSend) {
+                    const targetLink = `https://asistentehs.com${notif.url || "/"}`;
                     const message = {
                         notification: {
                             title: notif.title,
                             body: notif.body
                         },
                         data: {
-                            url: notif.url,
-                            tag: "hys-push"
+                            url: notif.url || "/",
+                            tag: notif.tag || `hys-push-${Date.now()}`
+                        },
+                        android: {
+                            priority: "high",
+                            notification: {
+                                sound: "default",
+                                tag: notif.tag || "hys-push"
+                            }
+                        },
+                        apns: {
+                            headers: {
+                                "apns-priority": "10"
+                            },
+                            payload: {
+                                aps: {
+                                    sound: "default",
+                                    badge: 1
+                                }
+                            }
+                        },
+                        webpush: {
+                            headers: {
+                                Urgency: "high",
+                                TTL: "86400"
+                            },
+                            notification: {
+                                icon: "https://asistentehs.com/apple-touch-icon.png",
+                                badge: "https://asistentehs.com/favicon-32.png",
+                                tag: notif.tag || "hys-push"
+                            },
+                            fcmOptions: {
+                                link: targetLink
+                            }
                         },
                         tokens: tokens
                     };
-                    
+
                     const response = await admin.messaging().sendEachForMulticast(message);
                     logger.info(`Notificaciones enviadas al usuario ${uid}: ${response.successCount} exitosas, ${response.failureCount} fallidas.`);
                     totalMessages += response.successCount;
+
+                    response.responses.forEach((resp, idx) => {
+                        if (!resp.success && resp.error) {
+                            const code = resp.error.code;
+                            if (
+                                code === "messaging/registration-token-not-registered" ||
+                                code === "messaging/invalid-registration-token"
+                            ) {
+                                invalidTokenIds.add(tokenEntries[idx].id);
+                            }
+                        }
+                    });
+                }
+
+                // Limpiar tokens expirados para mantener entregas rápidas y limpias
+                for (const badId of invalidTokenIds) {
+                    await admin.firestore().collection("users").doc(uid).collection("fcmTokens").doc(badId).delete().catch(() => {});
                 }
             }
         }
-        
+
         logger.info(`checkExpirationsJob finalizado. Total mensajes enviados: ${totalMessages}`);
     } catch (error) {
         logger.error("Error en checkExpirationsJob", error);
@@ -882,7 +1033,12 @@ exports.checkExpirationsJob = onSchedule("every day 08:00", async (event) => {
 // ==========================================
 // WEEKLY SUMMARY EMAIL CRON JOB
 // ==========================================
-exports.weeklySummaryEmail = onSchedule("0 9 * * 1", async (event) => { // Every Monday at 9:00 AM
+exports.weeklySummaryEmail = onSchedule(
+    {
+        schedule: "0 9 * * 1",
+        timeZone: "America/Argentina/Buenos_Aires",
+    },
+    async (event) => { // Todos los lunes 09:00 AM Argentina
     logger.info("Iniciando weeklySummaryEmail...");
     try {
         const usersSnapshot = await admin.firestore().collection("users").get();

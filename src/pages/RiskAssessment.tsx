@@ -249,7 +249,7 @@ export default function RiskAssessment(): React.ReactElement | null {
             </div>
 
             {/* ─── PROJECT DATA ─── */}
-            <div className="grid grid-template-columns-[repeat(auto-fit,_minmax(220px,_1fr))] gap-[1rem] mb-[2rem]">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-[1rem] mb-[2rem]">
 
 
         
@@ -257,7 +257,7 @@ export default function RiskAssessment(): React.ReactElement | null {
         { label: 'TAREA / ACTIVIDAD', key: 'name', placeholder: 'Ej: Trabajo en altura' },
         { label: 'UBICACIÓN / ÁREA', key: 'location', placeholder: 'Ej: Sector principal' }].
         map((f) =>
-        <div key={f.key} className="bg-[var(--color-surface)] rounded-[14px] p-[1.2rem] border-[1px_solid_var(--color-border)] shadow-sm">
+        <div key={f.key} className="bg-[var(--color-surface)] rounded-[14px] p-[1.2rem] border border-[var(--color-border)] shadow-sm">
 
 
           
@@ -275,7 +275,7 @@ export default function RiskAssessment(): React.ReactElement | null {
             </div>
 
             {/* Main Score Card */}
-            <div className="card text-center mb-[2rem] bg-[linear-gradient(145deg,_var(--color-surface),_var(--color-surface-hover))] border-[1px_solid_var(--color-border)] shadow-sm rounded-[20px] p-[2.5rem_1.5rem_2rem_1.5rem]">
+            <div className="card text-center mb-[2rem] bg-[linear-gradient(145deg,_var(--color-surface),_var(--color-surface-hover))] border border-[var(--color-border)] shadow-sm rounded-[20px] p-[2.5rem_1.5rem_2rem_1.5rem]">
 
 
 
@@ -307,7 +307,7 @@ export default function RiskAssessment(): React.ReactElement | null {
             {/* Selectors Grid */}
             <div className="grid-2-cols gap-[1.5rem] mb-[2rem]">
                 {/* Probability Segment */}
-                <div className="card m-[0] rounded-[20px] border-[1px_solid_var(--color-border)] p-[1.5rem]">
+                <div className="card m-[0] rounded-[20px] border border-[var(--color-border)] p-[1.5rem]">
                     <h3 className="mt-[0] mb-[1.5rem] flex items-center gap-[0.75rem] text-[1.2rem] font-[700]">
                         <div className="p-[0.4rem] bg-[rgba(37,_99,_235,_0.1)] rounded-[8px]">
                             <Activity size={20} color="var(--color-primary)" />
@@ -359,7 +359,7 @@ export default function RiskAssessment(): React.ReactElement | null {
                 </div>
 
                 {/* Severity Segment */}
-                <div className="card m-[0] rounded-[20px] border-[1px_solid_var(--color-border)] p-[1.5rem]">
+                <div className="card m-[0] rounded-[20px] border border-[var(--color-border)] p-[1.5rem]">
                     <h3 className="mt-[0] mb-[1.5rem] flex items-center gap-[0.75rem] text-[1.2rem] font-[700]">
                         <div className="p-[0.4rem] bg-[rgba(239,_68,_68,_0.1)] rounded-[8px]">
                             <ShieldAlert size={20} color="var(--color-danger)" />
@@ -412,7 +412,7 @@ export default function RiskAssessment(): React.ReactElement | null {
             </div>
 
             {/* Action Box */}
-            <div className="card border-[1px_solid_var(--color-border)] rounded-[16px] p-[1.5rem] transition-[all_0.4s_cubic-bezier(0.4,_0,_0.2,_1)] mb-[2.5rem] shadow-sm" style={{
+            <div className="card border border-[var(--color-border)] rounded-[16px] p-[1.5rem] transition-[all_0.4s_cubic-bezier(0.4,_0,_0.2,_1)] mb-[2.5rem] shadow-sm" style={{
 
         borderLeft: `8px solid ${riskLevel.color}`,
         background: riskLevel.bg

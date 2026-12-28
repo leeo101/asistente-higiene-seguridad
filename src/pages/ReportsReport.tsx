@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { printElementAsDocument } from '../utils/pdfHelper';
 import { useNavigate } from 'react-router-dom';
 
 import { ArrowLeft, Printer, Share2, Download, CheckCircle2, Info, Building2, User, HelpCircle, MapPin, Calendar } from 'lucide-react';
@@ -61,7 +62,7 @@ export default function ReportsReport(): React.ReactElement | null {
 
   if (!report) return <div className="container">Cargando...</div>;
 
-  const handlePrint = () => requirePro(() => window.print());
+  const handlePrint = () => requirePro(() => printElementAsDocument('pdf-content', 'Informe Técnico H&S', false));
 
   return (
     <div className="container max-w-[1000px]">
@@ -114,7 +115,7 @@ export default function ReportsReport(): React.ReactElement | null {
                 </div>
 
                 {/* Metadata Grid */}
-                <div className="grid grid-template-columns-[repeat(auto-fit,_minmax(200px,_1fr))] gap-[1.5rem] mb-[3rem] bg-[#f8fafc] p-[1.5rem] rounded-[8px] border-[1px_solid_#e2e8f0] text-[#1e293b]">
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-[1.5rem] mb-[3rem] bg-[#f8fafc] p-[1.5rem] rounded-[8px] border border-[#e2e8f0] text-[#1e293b]">
                     <div className="flex items-center gap-[0.8rem]">
                         <Building2 size={20} color="var(--color-primary)" />
                         <div>
@@ -151,21 +152,21 @@ export default function ReportsReport(): React.ReactElement | null {
                             Personal Interviniente / Firmas
                         </h4>
                         <div className="overflow-x-auto w-full">
-                            <table className="w-[100%] min-w-0 border-collapse-[collapse] text-[0.85rem]">
+                            <table className="w-[100%] min-w-0 border-collapse text-[0.85rem]">
                                 <thead>
                                     <tr className="bg-[#f1f5f9]">
-                                        <th className="border-[1px_solid_#e2e8f0] p-[0.8rem] text-left text-[#475569]">Nombre y Apellido</th>
-                                        <th className="border-[1px_solid_#e2e8f0] p-[0.8rem] text-left text-[#475569]">DNI / CUIL</th>
-                                        <th className="border-[1px_solid_#e2e8f0] p-[0.8rem] text-left w-[250px] text-[#475569]">Firma</th>
+                                        <th className="border border-[#e2e8f0] p-[0.8rem] text-left text-[#475569]">Nombre y Apellido</th>
+                                        <th className="border border-[#e2e8f0] p-[0.8rem] text-left text-[#475569]">DNI / CUIL</th>
+                                        <th className="border border-[#e2e8f0] p-[0.8rem] text-left w-[250px] text-[#475569]">Firma</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {report.personnel.map((p) =>
                 <tr key={p.id}>
-                                            <td className="border-[1px_solid_#e2e8f0] p-[0.8rem] text-[#1e293b]">{p.name}</td>
-                                            <td className="border-[1px_solid_#e2e8f0] p-[0.8rem] text-[#1e293b]">{p.dni}</td>
-                                            <td className="border-[1px_solid_#e2e8f0] p-[0.8rem] h-[65px] vertical-align-[bottom] text-center">
-                                                <div className="border-top-[1px_dotted_#000] w-[80%] m-[0_auto] text-[0.7rem] text-[#64748b]">
+                                            <td className="border border-[#e2e8f0] p-[0.8rem] text-[#1e293b]">{p.name}</td>
+                                            <td className="border border-[#e2e8f0] p-[0.8rem] text-[#1e293b]">{p.dni}</td>
+                                            <td className="border border-[#e2e8f0] p-[0.8rem] h-[65px] vertical-align-[bottom] text-center">
+                                                <div className="border-t border-dotted border-t-[#000] w-[80%] m-[0_auto] text-[0.7rem] text-[#64748b]">
                                                     Firma del Trabajador
                                                 </div>
                                             </td>
@@ -178,7 +179,7 @@ export default function ReportsReport(): React.ReactElement | null {
         }
 
                 {/* Custom visual switches */}
-                <div className="no-print mb-8 p-6 bg-[rgba(30,_41,_59,_0.2)] border-[1px_solid_var(--glass-border)] rounded-[var(--radius-xl)] w-[100%] flex flex-col gap-[1.25rem] justify-center items-center mt-[2.5rem]">
+                <div className="no-print mb-8 p-6 bg-[rgba(30,_41,_59,_0.2)] border border-[var(--glass-border)] rounded-[var(--radius-xl)] w-[100%] flex flex-col gap-[1.25rem] justify-center items-center mt-[2.5rem]">
                     <div className="text-[var(--color-text)] font-[800] text-[0.85rem] uppercase tracking-wider">INCLUIR FIRMAS EN EL DOCUMENTO:</div>
                     <div className="flex gap-[1rem] flex-wrap justify-center">
                         {[
@@ -259,7 +260,7 @@ export default function ReportsReport(): React.ReactElement | null {
         
 
                 {/* Footer Legal */}
-                <div className="w-[100%] text-center text-[0.7rem] text-[#94a3b8] mt-[3rem] font-style-[italic]">
+                <div className="w-[100%] text-center text-[0.7rem] text-[#94a3b8] mt-[3rem] italic">
                     Documento generado por Asistente de Higiene y Seguridad - Conforme a {countryNorms.general}
                 </div>
                 <PdfBrandingFooter />

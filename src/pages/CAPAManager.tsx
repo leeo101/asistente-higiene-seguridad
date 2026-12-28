@@ -679,7 +679,7 @@ export default function CAPAManager(): React.ReactElement | null {
           onClick={() => setPreviewItem(null)}
         >
           <div
-            className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg overflow-hidden"
+            className="relative w-full max-w-[960px] h-[92dvh] flex flex-col bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--color-border)] bg-[var(--color-surface)] flex-wrap gap-3">
@@ -712,8 +712,8 @@ export default function CAPAManager(): React.ReactElement | null {
                 </button>
               </div>
             </div>
-            <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-[var(--color-background)] flex justify-center">
-              <div className="w-full max-w-[210mm] bg-white rounded-md overflow-hidden border border-[var(--color-border)] h-fit">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-[var(--color-background)]">
+              <div className="mx-auto w-full max-w-[210mm] bg-white rounded-md border border-[var(--color-border)] h-fit">
                 <CAPAPdf data={previewItem} customId="capa-preview-modal-content" />
               </div>
             </div>
@@ -939,7 +939,7 @@ function CreateCapaModal({ capa, setCapa, onSave, onClose, CAPA_TYPES, CAPA_SOUR
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/65" onClick={onClose}>
       <div
-        className="w-full max-w-[660px] max-h-[90vh] overflow-y-auto rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] p-6"
+        className="w-full max-w-[660px] max-h-[90dvh] overflow-y-auto rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex justify-between items-center mb-5 pb-3 border-b border-[var(--color-border)]">
@@ -1096,7 +1096,7 @@ function CapaDetailModal({
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/65" onClick={onClose}>
       <div
-        className="w-full max-w-[720px] max-h-[90vh] flex flex-col rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] overflow-hidden"
+        className="w-full max-w-[720px] max-h-[90dvh] flex flex-col rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header plano */}

@@ -195,7 +195,7 @@ export default function SamplePdfsSection({
           onClick={() => setActiveDoc(null)}
         >
           <div
-            className="w-full max-w-5xl max-h-[92vh] bg-[#13161B] border border-[#232830] rounded-lg flex flex-col overflow-hidden"
+            className="w-full max-w-5xl max-h-[92dvh] bg-[#13161B] border border-[#232830] rounded-lg flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3.5 bg-[#0B0D10] border-b border-[#232830]">

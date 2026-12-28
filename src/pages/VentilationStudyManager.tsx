@@ -938,7 +938,7 @@ export default function VentilationStudyManager(): React.ReactElement | null {
         {/* MODAL: CALCULADOR Y ESTUDIO DE VENTILACIÓN */}
         {showModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B0D10]/80 backdrop-blur-sm overflow-y-auto">
-            <div className="bg-[var(--color-surface)] rounded-lg border border-[var(--color-border)] shadow-2xl max-w-4xl w-full p-6 my-8 space-y-5 max-h-[92vh] overflow-y-auto text-xs text-[var(--color-text)]">
+            <div className="bg-[var(--color-surface)] rounded-lg border border-[var(--color-border)] shadow-2xl max-w-4xl w-full p-6 my-8 space-y-5 max-h-[92dvh] overflow-y-auto text-xs text-[var(--color-text)]">
               <div className="flex items-center justify-between pb-3 border-b border-[var(--color-border)]">
                 <div>
                   <h3 className="font-bold text-base text-[var(--color-text)] flex items-center gap-2 m-0">

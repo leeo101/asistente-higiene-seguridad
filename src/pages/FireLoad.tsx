@@ -1441,7 +1441,7 @@ ${evalMetrics.requiereRociadoresAutomaticos ? 'Por densidad de carga térmica el
       {/* Modal de Previsualización A4 Realista para Historial */}
       {previewItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/70">
-          <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
+          <div className="relative w-full max-w-[960px] h-[92dvh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-700/80 bg-slate-800/90 select-none">
               <div className="flex items-center gap-3">
                 <div className="p-2 bg-orange-500/20 text-orange-400 rounded-xl flex-shrink-0">
@@ -1546,7 +1546,7 @@ ${evalMetrics.requiereRociadoresAutomaticos ? 'Por densidad de carga térmica el
       {/* Modal de Previsualización A4 Realista para Formulario */}
       {formPreviewOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/70">
-          <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
+          <div className="relative w-full max-w-[960px] h-[92dvh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-700/80 bg-slate-800/90 select-none">
               <div className="flex items-center gap-3">
                 <div className="p-2 bg-orange-500/20 text-orange-400 rounded-xl flex-shrink-0">

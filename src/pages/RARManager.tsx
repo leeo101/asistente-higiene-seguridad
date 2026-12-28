@@ -534,7 +534,7 @@ export default function RARManager(): React.ReactElement | null {
         {/* Modal Vista Previa PDF */}
         {selectedSurvey && (
           <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 overflow-y-auto backdrop-blur-sm">
-            <div className="bg-[var(--color-surface)] rounded-lg w-full max-w-5xl max-h-[92vh] flex flex-col shadow-2xl border border-[var(--color-border)] overflow-hidden">
+            <div className="bg-[var(--color-surface)] rounded-lg w-full max-w-5xl max-h-[92dvh] flex flex-col shadow-2xl border border-[var(--color-border)] overflow-hidden">
               <div className="px-5 py-3.5 border-b border-[#232830] flex items-center justify-between bg-[#0B0D10]">
                 <div>
                   <h3 className="font-bold text-white text-sm sm:text-base m-0">

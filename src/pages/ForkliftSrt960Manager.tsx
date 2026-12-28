@@ -1210,7 +1210,7 @@ export default function ForkliftSrt960Manager(): React.ReactElement | null {
         {/* MODAL: ALTA / EDICIÓN DE AUTOELEVADOR */}
         {showVehicleModal && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-[#0B0D10]/85">
-            <div className="relative w-full max-w-3xl max-h-[92vh] sm:max-h-[88vh] bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden my-auto animate-scale-up">
+            <div className="relative w-full max-w-3xl max-h-[92dvh] sm:max-h-[88dvh] bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden my-auto animate-scale-up">
               {/* Header fijo */}
               <div className="flex items-center justify-between p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
                 <div className="flex items-center gap-3">
@@ -1538,7 +1538,7 @@ export default function ForkliftSrt960Manager(): React.ReactElement | null {
         {/* MODAL: ALTA / EDICIÓN DE CONDUCTOR (RES. SRT 960/15 ART. 4 Y 5) */}
         {showDriverModal && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-[#0B0D10]/85">
-            <div className="relative w-full max-w-3xl max-h-[92vh] sm:max-h-[88vh] bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden my-auto animate-scale-up">
+            <div className="relative w-full max-w-3xl max-h-[92dvh] sm:max-h-[88dvh] bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden my-auto animate-scale-up">
               {/* Header fijo */}
               <div className="flex items-center justify-between p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
                 <div className="flex items-center gap-3">
@@ -1889,7 +1889,7 @@ export default function ForkliftSrt960Manager(): React.ReactElement | null {
         {/* MODAL: MANTENIMIENTO PREVENTIVO */}
         {showMaintenanceModal && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-[#0B0D10]/85">
-            <div className="relative w-full max-w-lg max-h-[92vh] sm:max-h-[88vh] bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden my-auto animate-scale-up">
+            <div className="relative w-full max-w-lg max-h-[92dvh] sm:max-h-[88dvh] bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden my-auto animate-scale-up">
               <div className="flex items-center justify-between p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
                 <h3 className="font-black text-base sm:text-lg text-slate-900 dark:text-white flex items-center gap-2">
                   <Wrench className="w-5 h-5 text-amber-600" />

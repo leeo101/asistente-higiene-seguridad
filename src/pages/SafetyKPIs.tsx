@@ -917,7 +917,7 @@ export default function SafetyKPIs(): React.ReactElement {
       {/* Modal de Vista Previa A4 — Informe Ejecutivo de Siniestralidad */}
       {showPdfPreview && (
         <div className="fixed inset-0 z-[1050] flex items-center justify-center p-2 sm:p-4 bg-black/75 no-print">
-          <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-[#0B0D10] border border-[#232830] rounded-lg shadow-2xl overflow-hidden">
+          <div className="relative w-full max-w-[960px] h-[92dvh] flex flex-col bg-[#0B0D10] border border-[#232830] rounded-lg shadow-2xl overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 border-b border-[#232830] bg-[#11151B]">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="p-2 bg-[#1A2029] border border-[#232830] text-[#F59E0B] rounded-md shrink-0">

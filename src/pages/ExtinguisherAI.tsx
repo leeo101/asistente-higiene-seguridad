@@ -487,7 +487,7 @@ export default function ExtinguisherAI() {
         {/* Modal de Vista Previa A4 — Acta Oficial Extintor IA */}
         {previewItem && (
           <div className="fixed inset-0 z-[1050] flex items-center justify-center p-2 sm:p-4 bg-black/75">
-            <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-[#0B0D10] border border-[#232830] rounded-lg shadow-2xl overflow-hidden">
+            <div className="relative w-full max-w-[960px] h-[92dvh] flex flex-col bg-[#0B0D10] border border-[#232830] rounded-lg shadow-2xl overflow-hidden">
               <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 border-b border-[#232830] bg-[#11151B]">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="p-2 bg-[#1A2029] border border-[#232830] text-[#F59E0B] rounded-md shrink-0">
@@ -531,8 +531,8 @@ export default function ExtinguisherAI() {
                   </button>
                 </div>
               </div>
-              <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-[#0B0D10] flex justify-center">
-                <div className="w-full max-w-[210mm] bg-white rounded shadow-2xl overflow-hidden border border-[#232830]">
+              <div className="flex-1 overflow-y-auto p-2 sm:p-6 bg-[#0B0D10] flex justify-center">
+                <div className="w-full max-w-[210mm] bg-white rounded shadow-2xl border border-[#232830] h-fit">
                   <ExtinguisherAIPdfGenerator item={previewItem} id="pdf-preview-ext-ai" />
                 </div>
               </div>
@@ -590,7 +590,7 @@ Generado con Asistente HYS`
             : 95;
           return (
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75">
-              <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl space-y-5">
+              <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg max-w-2xl w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 shadow-2xl space-y-5">
                 <div className="flex items-center justify-between pb-3.5 border-b border-[var(--color-border)]">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="p-2 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[#F59E0B] shrink-0">

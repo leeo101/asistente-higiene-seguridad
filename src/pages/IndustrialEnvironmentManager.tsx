@@ -479,7 +479,7 @@ export default function IndustrialEnvironmentManager(): React.ReactElement | nul
         {viewRecord && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70" onClick={() => setViewRecord(null)}>
             <div
-              className="bg-[var(--color-surface)] rounded-lg max-w-2xl w-full p-6 border border-[var(--color-border)] space-y-5 max-h-[90vh] overflow-y-auto"
+              className="bg-[var(--color-surface)] rounded-lg max-w-2xl w-full p-6 border border-[var(--color-border)] space-y-5 max-h-[90dvh] overflow-y-auto"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between pb-3 border-b border-[var(--color-border)]">

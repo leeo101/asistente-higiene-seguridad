@@ -1,8 +1,8 @@
 // ─── Notification Service ───────────────────────────────────────────────────
 // Gestiona permisos y disparo de notificaciones nativas del sistema operativo.
 
-const APP_ICON = '/favicon-180.png';
-const APP_BADGE = '/favicon-180.png'; // fallback — favicon-32 no existe
+const APP_ICON = '/apple-touch-icon.png';
+const APP_BADGE = '/favicon-32.png';
 const APP_NAME = 'Asistente HYS';
 
 import { getMessagingInstance, db } from '../firebase';
@@ -82,7 +82,7 @@ export async function requestAndSaveToken(uid: string) {
                     }, { merge: true });
                     await setDoc(doc(db, 'users', uid, 'fcmTokens', token.value), {
                         token: token.value,
-                        platform: 'android',
+                        platform: Capacitor.getPlatform(),
                         updatedAt: Date.now()
                     });
                 } catch (e) {
@@ -266,7 +266,11 @@ const SENT_TODAY_KEY = 'hys_notifs_sent_date';
 const SENT_IDS_KEY = 'hys_notifs_sent_ids';
 
 function getTodayKey(): string {
-    return new Date().toISOString().split('T')[0];
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
 }
 
 export function getSentTodayIds(): Set<string> {
@@ -308,6 +312,7 @@ const TYPE_URLS: Record<string, string> = {
     drill: '/drills',
     permit: '/work-permit',
     operations: '/operations-control',
+    alcohol: '/alcohol-drug-control',
 };
 
 const TYPE_EMOJI: Record<string, string> = {
@@ -323,6 +328,7 @@ const TYPE_EMOJI: Record<string, string> = {
     drill: '🚨',
     permit: '🚧',
     operations: '🏗️',
+    alcohol: '🧪',
 };
 
 export interface ExpiryItem {

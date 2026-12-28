@@ -623,21 +623,46 @@ export default function MarketingLanding({ onStart, onLogin }: MarketingLandingP
         </div>
       </section>
 
-      {/* Botón flotante sutil de WhatsApp */}
+      {/* Botón flotante sutil de WhatsApp (solo desktop/tablet) */}
       <a
         href={getWhatsAppUrl()}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="¿Tenés dudas? Escribinos por WhatsApp"
-        className={`fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-3.5 py-2.5 rounded-md border text-xs font-bold no-underline transition-colors ${
+        className={`hidden md:inline-flex fixed bottom-5 right-5 z-40 items-center gap-2 px-3.5 py-2.5 rounded-md border text-xs font-bold no-underline transition-colors ${
           isDark
             ? 'bg-[#13161B] hover:bg-[#1B2028] text-[#F8FAFC] border-[#232830]'
             : 'bg-[#FFFFFF] hover:bg-[#F1F5F9] text-[#0F172A] border-[#E2E8F0]'
         }`}
       >
         <MessageCircle size={16} className="text-[#16A34A]" />
-        <span className="hidden sm:inline">¿Tenés dudas? WhatsApp</span>
+        <span>¿Tenés dudas? WhatsApp</span>
       </a>
+
+      {/* Barra CTA fija en celular para mejorar conversión */}
+      <div
+        className={`md:hidden fixed bottom-0 left-0 right-0 z-40 border-t px-3 pt-2.5 flex items-center gap-2 shadow-lg ${navBg}`}
+        style={{ paddingBottom: 'max(0.65rem, env(safe-area-inset-bottom, 0px))' }}
+      >
+        <button
+          type="button"
+          onClick={onStart}
+          className="flex-1 py-2.5 px-3.5 rounded-md bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] text-xs font-extrabold border-none flex items-center justify-center gap-1.5 cursor-pointer"
+        >
+          <span>Probar gratis · Sin tarjeta</span>
+          <ArrowRight size={14} />
+        </button>
+        <a
+          href={getWhatsAppUrl()}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Consultar por WhatsApp"
+          className={`inline-flex items-center justify-center p-2.5 rounded-md border no-underline shrink-0 ${btnSecondary}`}
+        >
+          <MessageCircle size={18} className="text-[#16A34A]" />
+        </a>
+      </div>
+      <div className="h-16 md:hidden" aria-hidden="true" />
     </div>
   );
 }

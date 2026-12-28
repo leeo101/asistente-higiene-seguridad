@@ -614,7 +614,7 @@ export default function ExcavationSafetyManager(): React.ReactElement | null {
             style={{ backgroundColor: 'rgba(11, 13, 16, 0.72)' }}
           >
             <div
-              className="rounded-lg max-w-2xl w-full p-5 sm:p-6 space-y-5 my-auto max-h-[90vh] overflow-y-auto"
+              className="rounded-lg max-w-2xl w-full p-5 sm:p-6 space-y-5 my-auto max-h-[90dvh] overflow-y-auto"
               style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
             >
               <div

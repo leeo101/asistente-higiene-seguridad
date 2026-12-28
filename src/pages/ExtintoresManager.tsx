@@ -1425,7 +1425,7 @@ export default function ExtintoresManager() {
       {showGlobalSignatureModal &&
         createPortal(
           <div className="fixed inset-0 z-[999999] flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-            <div className="w-full max-w-[850px] max-h-[90vh] overflow-y-auto bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl p-6 shadow-2xl animate-fade-in relative">
+            <div className="w-full max-w-[850px] max-h-[90dvh] overflow-y-auto bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl p-6 shadow-2xl animate-fade-in relative">
               <h3 className="mt-0 font-extrabold text-slate-800 dark:text-slate-100 border-b border-slate-200 dark:border-slate-700 pb-2 mb-3 flex items-center gap-2 text-lg">
                 <Pencil size={20} className="text-blue-500" /> Firmas del Reporte Global
               </h3>
@@ -1651,7 +1651,7 @@ export default function ExtintoresManager() {
       {/* Modal Modernizado de Calendario de Vencimientos Próximos */}
       {showCalendar && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
-          <div className="w-full max-w-4xl bg-white dark:bg-slate-800 rounded-3xl p-6 shadow-2xl flex flex-col max-h-[85vh] min-h-[50vh] overflow-hidden animate-fade-in border border-slate-200 dark:border-slate-700">
+          <div className="w-full max-w-4xl bg-white dark:bg-slate-800 rounded-3xl p-6 shadow-2xl flex flex-col max-h-[85dvh] min-h-[50vh] overflow-hidden animate-fade-in border border-slate-200 dark:border-slate-700">
             <div className="flex justify-between items-center mb-5 pb-4 border-b border-slate-200 dark:border-slate-700 shrink-0">
               <div className="flex items-center gap-3">
                 <div className="p-2.5 rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
@@ -1763,7 +1763,7 @@ export default function ExtintoresManager() {
       {/* Modal Modernizado de Historial de Inspecciones */}
       {showHistoryModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
-          <div className="w-full max-w-3xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl p-6 shadow-2xl flex flex-col max-h-[90vh] animate-fade-in">
+          <div className="w-full max-w-3xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl p-6 shadow-2xl flex flex-col max-h-[90dvh] animate-fade-in">
             <div className="flex justify-between items-center mb-5 pb-4 border-b border-slate-200 dark:border-slate-700 flex-wrap gap-3">
               <div className="flex items-center gap-3">
                 <div className="p-2.5 rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400">

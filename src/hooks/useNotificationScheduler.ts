@@ -10,7 +10,11 @@ import { Capacitor } from '@capacitor/core';
 const LAST_CHECK_KEY = 'hys_notifs_last_check_date';
 
 function getTodayKey(): string {
-    return new Date().toISOString().split('T')[0];
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
 }
 
 function alreadyCheckedToday(): boolean {

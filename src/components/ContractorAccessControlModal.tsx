@@ -83,7 +83,7 @@ export const ContractorAccessControlModal: React.FC<ContractorAccessControlModal
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm overflow-y-auto no-print">
-      <div className="bg-[var(--color-surface)] border border-[var(--color-border)] w-full max-w-3xl rounded-lg shadow-2xl overflow-hidden flex flex-col my-8 max-h-[90vh]">
+      <div className="bg-[var(--color-surface)] border border-[var(--color-border)] w-full max-w-3xl rounded-lg shadow-2xl overflow-hidden flex flex-col my-8 max-h-[90dvh]">
         {/* Header Modal */}
         <div className="px-5 py-4 bg-[#0B0D10] border-b border-[#232830] flex items-center justify-between">
           <div className="flex items-center gap-3">

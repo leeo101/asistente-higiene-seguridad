@@ -796,7 +796,7 @@ export default function HotWorkPermitForm(): React.ReactElement | null {
       {/* Modal de Previsualización A4 */}
       {previewModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-[#0B0D10]/85 backdrop-blur-sm">
-          <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-[#0B0D10] border border-slate-700 rounded-lg shadow-2xl overflow-hidden">
+          <div className="relative w-full max-w-[960px] h-[92dvh] flex flex-col bg-[#0B0D10] border border-slate-700 rounded-lg shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-800 bg-[#0B0D10] select-none gap-2">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="p-2 bg-[#F59E0B]/15 text-[#F59E0B] rounded-md border border-[#F59E0B]/30 shrink-0">

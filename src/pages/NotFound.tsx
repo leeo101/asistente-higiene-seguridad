@@ -15,7 +15,7 @@ export default function NotFound(): React.ReactElement {
   useDocumentTitle('Página no encontrada');
 
   return (
-    <div className="min-h-[80vh] flex flex-col items-center justify-center px-6 py-16 text-center">
+    <div className="min-h-[80dvh] flex flex-col items-center justify-center px-6 py-16 text-center">
       <div
         className="text-[clamp(5rem,18vw,8.5rem)] font-mono font-black leading-none tracking-tight text-[#F59E0B] mb-3"
         aria-hidden="true"

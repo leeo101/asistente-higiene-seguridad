@@ -481,7 +481,7 @@ function MeasurementDetailModal({ measurement, statusConfig, monitoringType, onC
 
   return (
     <div onClick={onClose} className="fixed inset-0 bg-black/75 backdrop-blur-sm z-[9999] flex items-center justify-center p-4">
-      <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg w-full max-w-lg p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+      <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg w-full max-w-lg p-5 space-y-4 shadow-2xl max-h-[90dvh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-between items-center pb-3 border-b border-[var(--color-border)]">
           <div className="flex items-center gap-2">
             <Leaf size={18} className="text-[#F59E0B]" />

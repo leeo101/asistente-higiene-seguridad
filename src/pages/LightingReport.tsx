@@ -932,7 +932,7 @@ export default function LightingReport(): React.ReactElement | null {
               {/* Modal Vista Previa A4 desde Historial */}
         {a4PreviewReport && (
           <div className="fixed inset-0 z-[1050] bg-black/75 flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
-            <div className="bg-[#0B0D10] rounded-lg w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl border border-[#232830] overflow-hidden">
+            <div className="bg-[#0B0D10] rounded-lg w-full max-w-4xl max-h-[92dvh] flex flex-col shadow-2xl border border-[#232830] overflow-hidden">
               <div className="px-4 py-3 border-b border-[#232830] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#11151B]">
                 <div>
                   <h3 className="font-bold text-white text-sm m-0">
@@ -1128,7 +1128,7 @@ export default function LightingReport(): React.ReactElement | null {
                             <Building2 size={20} className="text-amber-500" /> Datos del Establecimiento
                         </h3>
 
-                        <div className="card p-[2rem] mb-[1.5rem] bg-[var(--gradient-card)] border-[1px_solid_var(--glass-border)] rounded-[20px]">
+                        <div className="card p-[2rem] mb-[1.5rem] bg-[var(--gradient-card)] border border-[var(--glass-border)] rounded-[20px]">
                             <div className="mb-4">
                                 <label className="block text-[0.9rem] mb-[0.5rem] font-[700]">Razón Social / Obra</label>
                                 <input
@@ -1172,7 +1172,7 @@ export default function LightingReport(): React.ReactElement | null {
                             <Lightbulb size={20} className="text-amber-500" /> Instrumental y Recinto (Res. SRT 84/12)
                         </h3>
 
-                        <div className="card p-[2rem] mb-[1.5rem] bg-[var(--gradient-card)] border-[1px_solid_var(--glass-border)] rounded-[20px]">
+                        <div className="card p-[2rem] mb-[1.5rem] bg-[var(--gradient-card)] border border-[var(--glass-border)] rounded-[20px]">
                             <div className="grid grid-cols-2 gap-4 mb-4">
                                 <div>
                                     <label className="block text-[0.85rem] mb-[0.3rem] font-[700]">Marca Luxómetro</label>
@@ -1281,7 +1281,7 @@ export default function LightingReport(): React.ReactElement | null {
                             <Layout size={20} className="text-amber-500" /> Requerimiento Legal
                         </h3>
 
-                        <div className="card p-[2rem] bg-[var(--gradient-card)] border-[1px_solid_var(--glass-border)] rounded-[20px]">
+                        <div className="card p-[2rem] bg-[var(--gradient-card)] border border-[var(--glass-border)] rounded-[20px]">
                             <div className="mb-6">
                                 <label className="block text-[0.9rem] mb-[0.5rem] font-[700]">Tipo de Tarea Visual ({countryNorms.lighting.split(' ')[0]} / Res. 84/12)</label>
                                 <input
@@ -1296,7 +1296,7 @@ export default function LightingReport(): React.ReactElement | null {
                                     )}
                                 </datalist>
                             </div>
-                            <div className="flex items-center gap-[1rem] p-[1.2rem] bg-[rgba(59,_130,_246,_0.05)] rounded-[12px] border-[1px_solid_rgba(59,_130,_246,_0.2)]">
+                            <div className="flex items-center gap-[1rem] p-[1.2rem] bg-[rgba(59,_130,_246,_0.05)] rounded-[12px] border border-[rgba(59,130,246,0.2)]">
                                 <Sun size={32} className="text-amber-500 shrink-0" />
                                 <div className="flex-[1]">
                                     <p className="m-[0] text-[0.85rem] text-[var(--color-text-muted)] font-[700] uppercase mb-[0.3rem]">Iluminación Mínima Exigida (Emin)</p>
@@ -1326,7 +1326,7 @@ export default function LightingReport(): React.ReactElement | null {
                             </button>
                         </h3>
 
-                        <div className="card p-[1rem] mb-[1.5rem] bg-[var(--gradient-card)] border-[1px_solid_var(--glass-border)] rounded-[20px] overflow-hidden">
+                        <div className="card p-[1rem] mb-[1.5rem] bg-[var(--gradient-card)] border border-[var(--glass-border)] rounded-[20px] overflow-hidden">
                             <div className="overflow-x-auto max-h-[360px] overflow-y-auto">
                                 <table className="w-full border-collapse text-xs min-w-[500px]">
                                     <thead className="sticky top-0 bg-slate-900/90 backdrop-blur-sm z-10">
@@ -1494,12 +1494,12 @@ export default function LightingReport(): React.ReactElement | null {
                 </div>
 
                 {/* SECCIÓN DE DATOS OBTENIDOS POR */}
-                <div className="card animate-fade-in mt-[2.5rem] bg-[rgba(var(--color-surface-rgb),_0.3)] border-[1px_solid_var(--glass-border)] rounded-[var(--radius-xl)] p-[2.5rem] shadow-sm clear-[both]">
+                <div className="card animate-fade-in mt-[2.5rem] bg-[rgba(var(--color-surface-rgb),_0.3)] border border-[var(--glass-border)] rounded-[var(--radius-xl)] p-[2.5rem] shadow-sm clear-[both]">
                     <h3 className="mt-[0] mb-[2rem] flex items-center gap-[0.7rem] text-amber-500 dark:text-amber-400 font-extrabold text-[1.25rem] uppercase tracking-wider">
                         <ShieldCheck size={22} className="text-amber-500" /> Firmas y Validación
                     </h3>
                     {/* Custom visual switches */}
-                    <div className="no-print mb-8 p-6 bg-[rgba(30,_41,_59,_0.2)] border-[1px_solid_var(--glass-border)] rounded-[var(--radius-xl)] w-[100%] flex flex-col gap-[1.25rem] justify-center items-center">
+                    <div className="no-print mb-8 p-6 bg-[rgba(30,_41,_59,_0.2)] border border-[var(--glass-border)] rounded-[var(--radius-xl)] w-[100%] flex flex-col gap-[1.25rem] justify-center items-center">
                         <div className="text-[var(--color-text)] font-[800] text-[0.85rem] uppercase tracking-wider">INCLUIR FIRMAS EN EL DOCUMENTO:</div>
                         <div className="flex gap-[1rem] flex-wrap justify-center">
                             {[
@@ -1511,7 +1511,7 @@ export default function LightingReport(): React.ReactElement | null {
                               return (
                                 <label
                                   key={sig.id}
-                                  className="flex items-center gap-2 cursor-pointer select-none p-[0.6rem_1.25rem] rounded-[99px] transition-[all_0.3s] font-[600] text-[0.875rem] border-[2px_solid_transparent]"
+                                  className="flex items-center gap-2 cursor-pointer select-none p-[0.6rem_1.25rem] rounded-[99px] transition-[all_0.3s] font-[600] text-[0.875rem] border-2 border-transparent"
                                   style={{
                                     borderColor: isChecked ? '#3b82f6' : 'var(--color-border)',
                                     background: isChecked ? 'rgba(59, 130, 246, 0.08)' : 'transparent',
@@ -1524,7 +1524,7 @@ export default function LightingReport(): React.ReactElement | null {
                                       onChange={(e) => setShowSignatures((s) => ({ ...s, [sig.id]: e.target.checked }))}
                                       className="absolute opacity-0 w-0 h-0"
                                     />
-                                    <div className={`flex items-center justify-center w-[1.25rem] h-[1.25rem] rounded-[50%] border-[2px_solid_transparent] transition-[all_0.3s] ${
+                                    <div className={`flex items-center justify-center w-[1.25rem] h-[1.25rem] rounded-[50%] border-2 border-transparent transition-[all_0.3s] ${
                                       isChecked 
                                         ? 'border-[#3b82f6] bg-[#3b82f6]' 
                                         : 'border-[#cbd5e1]'

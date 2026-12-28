@@ -93,12 +93,12 @@ export default function PricingDark({ onStart, isDark = true }: PricingDarkProps
 
               <ul className="space-y-3 mb-8 p-0 list-none">
                 {[
-                  'Impresión y descarga ilimitada de PDFs con tu logo, firma y matrícula',
+                  'Impresión y descarga ilimitada de PDFs con tu logo, firma digital y matrícula',
                   'Todos los protocolos SRT: 900/15, 84/12, 85/12, 886/15, 960/15, 463/09, 37/10',
-                  'Informe mensual listo para entregarle a tu cliente en 1 clic',
-                  'Firmas remotas desde el celular con fecha, hora del servidor e IP',
-                  'Alertas de vencimientos y consultor de normativa SRT',
-                  'Respaldo en la nube y multi-empresa sin límite de clientes',
+                  'Matriz IPERC 5×5 (ISO 45001), Alcoholemia/Drogas (P.S.A.) y Dossier ZIP',
+                  'Cámara IA (EPP, riesgos en planta y extintores) + Consultor normativo SRT',
+                  'Modo Campo Offline para trabajar en obra sin señal y sincronizar al volver',
+                  'Respaldo en la nube y gestión multi-empresa sin límite de clientes',
                 ].map((item) => (
                   <li key={item} className={`flex items-start gap-2.5 text-sm ${textPrimary}`}>
                     <Check size={16} className="text-[#16A34A] shrink-0 mt-0.5" />
@@ -119,7 +119,7 @@ export default function PricingDark({ onStart, isDark = true }: PricingDarkProps
               </button>
               <div className={`mt-3 flex items-center justify-center gap-1.5 text-xs ${textSecondary}`}>
                 <ShieldCheck size={14} className="text-[#16A34A]" />
-                <span>Cancelás cuando quieras desde tu perfil, sin permanencia.</span>
+                <span>Activación inmediata con Mercado Pago (ARS) o PayPal (USD) · Sin permanencia.</span>
               </div>
             </div>
           </div>

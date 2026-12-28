@@ -26,8 +26,8 @@ export default function TrainingExamPdfGenerator({ data }: {data: any;}): React.
             </div>
 
             {/* Info Box */}
-            <div className="border-[1px_solid_#cbd5e1] rounded-[8px] p-[1rem] mb-[1.5rem] bg-[#f8fafc]">
-                <div className="grid grid-template-columns-[1fr_1fr] gap-[0.8rem]">
+            <div className="border border-[#cbd5e1] rounded-[8px] p-[1rem] mb-[1.5rem] bg-[#f8fafc]">
+                <div className="grid grid-cols-2 gap-[0.8rem]">
                     <div>
                         <span className="text-[0.7rem] text-[#64748b] font-[700] uppercase">TEMA EVALUADO</span>
                         <div className="font-[800] text-[#0f172a] text-[0.95rem]">{data.tema || '-'}</div>
@@ -50,7 +50,7 @@ export default function TrainingExamPdfGenerator({ data }: {data: any;}): React.
             </div>
 
             {/* Alumno Box */}
-            <div className="border-[1px_solid_#0f172a] p-[1rem] mb-[2rem]">
+            <div className="border border-[#0f172a] p-[1rem] mb-[2rem]">
                 <div className="flex gap-[1rem] items-end">
                     <span className="font-[800] leading-tight">APELLIDO Y NOMBRES:</span>
                     <div className="flex-[1] border-b border-[var(--color-border)]"></div>
@@ -72,14 +72,14 @@ export default function TrainingExamPdfGenerator({ data }: {data: any;}): React.
                 <h3 className="text-[1rem] text-[#0f172a] mb-[1.5rem] border-b border-[var(--color-border)] pb-[0.5rem]">Desarrollo del Examen</h3>
                 {data.questions?.length > 0 ? (
                     data.questions.map((q: any, i: number) => (
-                        <div key={i} className="mb-[1rem] p-[0.8rem] border-[1px_solid_#e2e8f0] rounded-[6px] page-break-inside-[avoid]">
+                        <div key={i} className="mb-[1rem] p-[0.8rem] border border-[#e2e8f0] rounded-[6px] break-inside-avoid">
                             <p className="m-[0_0_0.5rem_0] font-[700] text-[#0f172a] text-[0.85rem]">
                                 {i + 1}. {q.question}
                             </p>
-                            <div className="pl-[1rem] grid grid-template-columns-[1fr] gap-[0.3rem]">
+                            <div className="pl-[1rem] grid grid-cols-1 gap-[0.3rem]">
                                 {q.options?.map((opt: string, optIdx: number) => (
                                     <div key={optIdx} className="flex items-center gap-[0.5rem] text-[0.8rem]">
-                                        <div className="w-[12px] h-[12px] border-[1px_solid_#0f172a] rounded-[50%]" />
+                                        <div className="w-[12px] h-[12px] border border-[#0f172a] rounded-[50%]" />
                                         <span>{opt}</span>
                                     </div>
                                 ))}
@@ -114,7 +114,7 @@ export default function TrainingExamPdfGenerator({ data }: {data: any;}): React.
             </div>
             
             <div className="mt-[3rem]">
-                <div className="border-[2px_solid_#0f172a] inline-flex items-end p-[0.5rem_1rem]">
+                <div className="border-2 border-[#0f172a] inline-flex items-end p-[0.5rem_1rem]">
                     <span className="font-[800] text-[1.1rem] leading-tight">NOTA / RESULTADO: </span>
                     <span className="inline-block w-[100px] border-b border-[var(--color-border)] ml-[0.5rem]"></span>
                 </div>

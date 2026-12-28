@@ -66,7 +66,7 @@ export default function ConfinedSpacePage(): React.ReactElement | null {
                         <div style={{ position: 'absolute', left: '0.85rem', top: 0, bottom: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', zIndex: 10 }}>
                           <Search size={18} color="var(--color-text-muted)" style={{ display: 'block' }} />
                         </div>
-                        <input type="text" placeholder="Buscar..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} style={{ width: '100%', height: '42px', paddingLeft: '2.5rem', paddingRight: '1rem', boxSizing: 'border-box', outline: 'none' }} className="rounded-[var(--radius-lg)] border-[1px_solid_var(--color-border)] bg-[var(--color-surface)] text-[0.95rem]" />
+                        <input type="text" placeholder="Buscar..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} style={{ width: '100%', height: '42px', paddingLeft: '2.5rem', paddingRight: '1rem', boxSizing: 'border-box', outline: 'none' }} className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[0.95rem]" />
                     </div>
                     <button onClick={() => navigate('/confined-space/new')} className="btn-primary w-[auto] m-[0] p-[0_1rem] flex items-center justify-center"><Plus size={20} /></button>
                 </div>
@@ -114,7 +114,7 @@ export default function ConfinedSpacePage(): React.ReactElement | null {
 }
 
 function StatCard({ label, value, color, icon }: any) {
-  return <div className="card p-[1.25rem] bg-[var(--gradient-card)] border-[1px_solid_var(--glass-border-subtle)] flex items-center gap-[1rem]"><div style={{ background: `linear-gradient(135deg, ${color}, ${color}cc)` }} className="w-[48px] h-[48px] rounded-[var(--radius-lg)] flex items-center justify-center text-[#fff]">{icon}</div><div><div className="text-[0.85rem] font-[600] text-[var(--color-text-muted)]">{label}</div><div className="text-[2rem] font-[900] text-[var(--color-text)] leading-tight">{value}</div></div></div>;
+  return <div className="card p-[1.25rem] bg-[var(--gradient-card)] border border-[var(--glass-border-subtle)] flex items-center gap-[1rem]"><div style={{ background: `linear-gradient(135deg, ${color}, ${color}cc)` }} className="w-[48px] h-[48px] rounded-[var(--radius-lg)] flex items-center justify-center text-[#fff]">{icon}</div><div><div className="text-[0.85rem] font-[600] text-[var(--color-text-muted)]">{label}</div><div className="text-[2rem] font-[900] text-[var(--color-text)] leading-tight">{value}</div></div></div>;
 }
 
 function PermitCard({ permit, statusConfig, onStart, onComplete, onView, onDelete, isMobile }: any) {
@@ -135,28 +135,28 @@ function PermitCard({ permit, statusConfig, onStart, onComplete, onView, onDelet
             <div className="flex gap-[0.5rem]">
                 {permit.status === 'pending' && <button onClick={onStart} className="p-[0.5rem] bg-[#16a34a] border-none rounded-[var(--radius-md)] cursor-pointer text-[#fff]"><CheckCircle2 size={isMobile ? 16 : 18} /></button>}
                 {permit.status === 'active' && <button onClick={onComplete} className="p-[0.5rem] bg-[#3b82f6] border-none rounded-[var(--radius-md)] cursor-pointer text-[#fff]"><CheckCircle2 size={isMobile ? 16 : 18} /></button>}
-                <button onClick={onView} className="p-[0.5rem] bg-[var(--color-background)] border-[1px_solid_var(--color-border)] rounded-[var(--radius-md)] cursor-pointer text-[var(--color-primary)]"><Eye size={isMobile ? 16 : 18} /></button>
-                <button onClick={onDelete} className="p-[0.5rem] bg-[var(--color-background)] border-[1px_solid_var(--color-border)] rounded-[var(--radius-md)] cursor-pointer text-[#ef4444]"><Trash2 size={isMobile ? 16 : 18} /></button>
+                <button onClick={onView} className="p-[0.5rem] bg-[var(--color-background)] border border-[var(--color-border)] rounded-[var(--radius-md)] cursor-pointer text-[var(--color-primary)]"><Eye size={isMobile ? 16 : 18} /></button>
+                <button onClick={onDelete} className="p-[0.5rem] bg-[var(--color-background)] border border-[var(--color-border)] rounded-[var(--radius-md)] cursor-pointer text-[#ef4444]"><Trash2 size={isMobile ? 16 : 18} /></button>
             </div>
         </div>);
 
 }
 
 function EmptyState({ onAdd, isMobile }: any) {
-  return <div style={{ padding: isMobile ? '3rem 1rem' : '4rem 2rem' }} className="text-center bg-[var(--gradient-card)] rounded-[var(--radius-2xl)] border-[2px_dashed_var(--color-border)]"><div className="w-[80px] h-[80px] m-[0_auto_1.5rem] bg-[var(--color-background)] rounded-[50%] flex items-center justify-center"><Tent size={40} color="var(--color-text-muted)" /></div><h3 className="m-[0_0_0.5rem_0] text-[1.25rem] font-[800]">Sin Permisos</h3><p className="m-[0_0_1.5rem_0] text-[var(--color-text-muted)] text-[0.95rem]">Creá permisos de espacio confinado según OSHA 1910.146</p><button onClick={onAdd} className="btn-primary w-[auto] m-[0]"><Plus size={20} className="mr-[0.5rem]" />Primer Permiso</button></div>;
+  return <div style={{ padding: isMobile ? '3rem 1rem' : '4rem 2rem' }} className="text-center bg-[var(--gradient-card)] rounded-[var(--radius-2xl)] border-2 border-dashed border-[var(--color-border)]"><div className="w-[80px] h-[80px] m-[0_auto_1.5rem] bg-[var(--color-background)] rounded-[50%] flex items-center justify-center"><Tent size={40} color="var(--color-text-muted)" /></div><h3 className="m-[0_0_0.5rem_0] text-[1.25rem] font-[800]">Sin Permisos</h3><p className="m-[0_0_1.5rem_0] text-[var(--color-text-muted)] text-[0.95rem]">Creá permisos de espacio confinado según OSHA 1910.146</p><button onClick={onAdd} className="btn-primary w-[auto] m-[0]"><Plus size={20} className="mr-[0.5rem]" />Primer Permiso</button></div>;
 }
 
 function DetailModal({ permit, onClose, isMobile, onPrint }: any) {
   return (
     <div style={{ alignItems: isMobile ? 'flex-end' : 'center', padding: isMobile ? '1rem' : '1.5rem' }} onClick={onClose} className="fixed inset-[0] bg-[rgba(0,0,0,0.7)] backdrop-filter-[blur(8px)] z-[9999] flex justify-center box-sizing-[border-box]">
-            <div className="card w-[100%] max-w-[600px] max-h-[85vh] overflow-[auto] m-[0] box-sizing-[border-box] flex flex-col" style={{ borderRadius: isMobile ? '28px' : 'var(--radius-2xl)' }} onClick={(e) => e.stopPropagation()}>
+            <div className="card w-[100%] max-w-[600px] max-h-[85dvh] overflow-[auto] m-[0] box-sizing-[border-box] flex flex-col" style={{ borderRadius: isMobile ? '28px' : 'var(--radius-2xl)' }} onClick={(e) => e.stopPropagation()}>
                 <div className="flex justify-between items-center mb-[1.5rem] pb-[1rem] border-b border-[var(--color-border)]">
                     <h2 className="m-[0] text-[1.25rem] font-[900]">Detalle del Permiso</h2>
                     <button onClick={onClose} className="p-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 transition-colors">
                         <XCircle size={24} />
                     </button>
                 </div>
-                <div className="text-center p-[1.5rem] bg-[var(--color-background)] rounded-[var(--radius-xl)] mb-[1.5rem] border-[1px_solid_var(--color-border)]">
+                <div className="text-center p-[1.5rem] bg-[var(--color-background)] rounded-[var(--radius-xl)] mb-[1.5rem] border border-[var(--color-border)]">
                     <Tent size={40} color="#f59e0b" className="mb-[0.5rem]" />
                     <div className="text-[1.5rem] font-[900] text-[var(--color-text)]">{permit.spaceName}</div>
                     <div className="text-[0.9rem] text-[var(--color-text-muted)] mt-[0.5rem]">{permit.location}</div>
@@ -164,7 +164,7 @@ function DetailModal({ permit, onClose, isMobile, onPrint }: any) {
                 
                 <div className="flex gap-[1rem] p-[1rem_0]">
                     <button
-            onClick={onPrint} className="flex-[1] p-[1rem] bg-[var(--color-surface)] border-[1px_solid_var(--color-primary)] rounded-[var(--radius-lg)] font-[700] cursor-pointer text-[var(--color-primary)] flex items-center justify-center gap-[0.5rem]">
+            onClick={onPrint} className="flex-[1] p-[1rem] bg-[var(--color-surface)] border border-[var(--color-primary)] rounded-[var(--radius-lg)] font-[700] cursor-pointer text-[var(--color-primary)] flex items-center justify-center gap-[0.5rem]">
 
 
 

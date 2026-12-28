@@ -612,7 +612,7 @@ export default function Ergonomics(): React.ReactElement | null {
       {/* Modal de Previsualización A4 */}
       {previewItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/75 animate-fade-in">
-          <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-[#0F172A] border border-[#232830] rounded-lg overflow-hidden">
+          <div className="relative w-full max-w-[960px] h-[92dvh] flex flex-col bg-[#0F172A] border border-[#232830] rounded-lg overflow-hidden">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-5 py-3 border-b border-[#232830] bg-[#13161B] select-none">
               <div className="flex items-center gap-2.5 min-w-0">
                 <Accessibility size={18} style={{ color: '#F59E0B' }} className="shrink-0" />

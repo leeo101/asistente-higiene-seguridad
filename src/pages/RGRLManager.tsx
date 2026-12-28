@@ -532,7 +532,7 @@ export default function RGRLManager(): React.ReactElement | null {
         {/* Modal Vista Previa PDF */}
         {selectedSurvey && (
           <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
-            <div className="bg-[#11151B] rounded-xl w-full max-w-[960px] h-[92vh] flex flex-col shadow-2xl border border-[#262C36] overflow-hidden">
+            <div className="bg-[#11151B] rounded-xl w-full max-w-[960px] h-[92dvh] flex flex-col shadow-2xl border border-[#262C36] overflow-hidden">
               <div className="px-4 sm:px-6 py-3.5 border-b border-[#262C36] flex items-center justify-between gap-3 bg-[#0B0D10]">
                 <div className="min-w-0">
                   <h3 className="font-bold text-white text-sm truncate">

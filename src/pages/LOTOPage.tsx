@@ -152,7 +152,7 @@ export default function LOTOPage(): React.ReactElement | null {
                     value={searchTerm} 
                     onChange={(e) => setSearchTerm(e.target.value)} 
                     style={{ width: '100%', height: '44px', paddingLeft: '2.5rem', paddingRight: '1rem', outline: 'none', boxSizing: 'border-box' }}
-                    className="rounded-[var(--radius-lg)] border-[1px_solid_var(--color-border)] bg-[var(--color-surface)] text-[0.95rem]" 
+                    className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[0.95rem]" 
                   />
                 </div>
                     <button 
@@ -288,8 +288,8 @@ function ProcedureCard({ procedure, statusConfig, onStart, onComplete, onView, o
             <div className="flex gap-[0.5rem]">
                 {procedure.status === 'pending' && <button onClick={onStart} className="p-[0.5rem] bg-[#16a34a] border-none rounded-[var(--radius-md)] cursor-pointer text-[#fff]"><Lock size={isMobile ? 16 : 18} /></button>}
                 {procedure.status === 'active' && <button onClick={onComplete} className="p-[0.5rem] bg-[#3b82f6] border-none rounded-[var(--radius-md)] cursor-pointer text-[#fff]"><CheckCircle2 size={isMobile ? 16 : 18} /></button>}
-                <button onClick={onView} className="p-[0.5rem] bg-[var(--color-background)] border-[1px_solid_var(--color-border)] rounded-[var(--radius-md)] cursor-pointer text-[var(--color-primary)]"><Eye size={isMobile ? 16 : 18} /></button>
-                <button onClick={onDelete} className="p-[0.5rem] bg-[var(--color-background)] border-[1px_solid_var(--color-border)] rounded-[var(--radius-md)] cursor-pointer text-[#ef4444]"><Trash2 size={isMobile ? 16 : 18} /></button>
+                <button onClick={onView} className="p-[0.5rem] bg-[var(--color-background)] border border-[var(--color-border)] rounded-[var(--radius-md)] cursor-pointer text-[var(--color-primary)]"><Eye size={isMobile ? 16 : 18} /></button>
+                <button onClick={onDelete} className="p-[0.5rem] bg-[var(--color-background)] border border-[var(--color-border)] rounded-[var(--radius-md)] cursor-pointer text-[#ef4444]"><Trash2 size={isMobile ? 16 : 18} /></button>
             </div>
         </div>);
 
@@ -300,12 +300,12 @@ function ProcedureCard({ procedure, statusConfig, onStart, onComplete, onView, o
 function DetailModal({ procedure, onClose, isMobile, onPrint }: any) {
   return (
     <div style={{ alignItems: isMobile ? 'flex-end' : 'center', padding: isMobile ? '1rem' : '1.5rem' }} onClick={onClose} className="fixed inset-[0] bg-[rgba(0,0,0,0.7)] backdrop-filter-[blur(8px)] z-[9999] flex justify-center box-sizing-[border-box]">
-            <div className="card w-[100%] max-w-[600px] max-h-[85vh] overflow-[auto] m-[0] box-sizing-[border-box] flex flex-col" style={{ borderRadius: isMobile ? '28px' : 'var(--radius-2xl)' }} onClick={(e) => e.stopPropagation()}>
+            <div className="card w-[100%] max-w-[600px] max-h-[85dvh] overflow-[auto] m-[0] box-sizing-[border-box] flex flex-col" style={{ borderRadius: isMobile ? '28px' : 'var(--radius-2xl)' }} onClick={(e) => e.stopPropagation()}>
                 <div className="flex justify-between items-center mb-[1.5rem] pb-[1rem] border-b border-[var(--color-border)]">
                     <h2 className="m-[0] text-[1.25rem] font-[900]">Detalle LOTO</h2>
                     <button onClick={onClose} className="p-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 transition-colors"><XCircle size={24} /></button>
                 </div>
-                <div className="text-center p-[1.5rem] bg-[var(--color-background)] rounded-[var(--radius-xl)] mb-[1.5rem] border-[1px_solid_var(--color-border)]">
+                <div className="text-center p-[1.5rem] bg-[var(--color-background)] rounded-[var(--radius-xl)] mb-[1.5rem] border border-[var(--color-border)]">
                     <Lock size={40} color="#8b5cf6" className="mb-[0.5rem]" />
                     <div className="text-[1.5rem] font-[100] text-[var(--color-text)]">{procedure.equipmentName}</div>
                     <div className="text-[0.9rem] text-[var(--color-text-muted)] mt-[0.5rem]">{procedure.location}</div>
@@ -313,7 +313,7 @@ function DetailModal({ procedure, onClose, isMobile, onPrint }: any) {
 
                 <div className="flex gap-[1rem] p-[1rem_0]">
                     <button
-            onClick={onPrint} className="flex-[1] p-[1rem] bg-[var(--color-surface)] border-[1px_solid_var(--color-primary)] rounded-[var(--radius-lg)] font-[700] cursor-pointer text-[var(--color-primary)] flex items-center justify-center gap-[0.5rem]">
+            onClick={onPrint} className="flex-[1] p-[1rem] bg-[var(--color-surface)] border border-[var(--color-primary)] rounded-[var(--radius-lg)] font-[700] cursor-pointer text-[var(--color-primary)] flex items-center justify-center gap-[0.5rem]">
 
 
 

@@ -2273,7 +2273,7 @@ export default function AuditForm(): React.ReactElement | null {
       {/* Modal de Previsualización A4 en Vivo (Responsivo para Celular y Desktop) */}
       {showPreviewModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/85 backdrop-blur-md animate-fade-in">
-          <div className="relative w-full max-w-[960px] h-[94vh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
+          <div className="relative w-full max-w-[960px] h-[94dvh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-slate-700/80 bg-slate-800/95 select-none gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="p-2 bg-blue-500/20 text-blue-400 rounded-xl shrink-0">

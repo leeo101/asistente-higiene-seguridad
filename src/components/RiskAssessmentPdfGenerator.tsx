@@ -62,7 +62,7 @@ export default function RiskAssessmentPdfGenerator({ assessmentData }: {assessme
                 </style>
 
                 {/* Header Section */}
-                <div className="flex justify-between items-center border-bottom-[3px_solid_#1e293b] pb-[1.5rem] mb-[2rem]">
+                <div className="flex justify-between items-center border-b-[3px] border-b-[#1e293b] pb-[1.5rem] mb-[2rem]">
                     <div className="flex items-center gap-[1rem]">
                         <div>
                             <p className="m-[0] font-[900] text-[0.75rem] text-[#64748b] uppercase tracking-wider">Sistema de Gestión HYS</p>
@@ -86,8 +86,8 @@ export default function RiskAssessmentPdfGenerator({ assessmentData }: {assessme
                 </div>
 
                 {/* Project Context */}
-                <div className="grid grid-template-columns-[1fr_1fr] gap-[1.5rem] mb-[2.5rem]">
-                    <div className="p-[1rem] bg-[#f8fafc] rounded-[12px] border-[1px_solid_#e2e8f0]">
+                <div className="grid grid-cols-2 gap-[1.5rem] mb-[2.5rem]">
+                    <div className="p-[1rem] bg-[#f8fafc] rounded-[12px] border border-[#e2e8f0]">
                         <div className="flex items-center gap-[0.5rem] mb-[0.5rem] text-[#64748b]">
                             <Briefcase size={14} />
                             <span className="text-[0.65rem] font-[900] uppercase">Tarea / Actividad</span>
@@ -95,7 +95,7 @@ export default function RiskAssessmentPdfGenerator({ assessmentData }: {assessme
                         <div className="font-[800] text-[1.1rem] text-[#1e293b]">{data.name || 'Sin nombre'}</div>
                     </div>
 
-                    <div className="p-[1rem] bg-[#f8fafc] rounded-[12px] border-[1px_solid_#e2e8f0]">
+                    <div className="p-[1rem] bg-[#f8fafc] rounded-[12px] border border-[#e2e8f0]">
                         <div className="flex items-center gap-[0.5rem] mb-[0.5rem] text-[#64748b]">
                             <MapPin size={14} />
                             <span className="text-[0.65rem] font-[900] uppercase">Ubicación / Área</span>
@@ -103,7 +103,7 @@ export default function RiskAssessmentPdfGenerator({ assessmentData }: {assessme
                         <div className="font-[800] text-[1.1rem] text-[#1e293b]">{data.location || 'No especificada'}</div>
                     </div>
 
-                    <div className="p-[1rem] bg-[#f8fafc] rounded-[12px] border-[1px_solid_#e2e8f0]">
+                    <div className="p-[1rem] bg-[#f8fafc] rounded-[12px] border border-[#e2e8f0]">
                         <div className="flex items-center gap-[0.5rem] mb-[0.5rem] text-[#64748b]">
                             <Calendar size={14} />
                             <span className="text-[0.65rem] font-[900] uppercase">Fecha de Evaluación</span>
@@ -118,13 +118,13 @@ export default function RiskAssessmentPdfGenerator({ assessmentData }: {assessme
                         <Activity size={20} color="#2563eb" /> Análisis de Matriz
                     </h3>
 
-                    <div className="grid grid-template-columns-[1fr_1fr_1fr] gap-[1rem]">
-                        <div className="text-center p-[1.5rem] border-[2px_solid_#e2e8f0] rounded-[16px]">
+                    <div className="grid grid-cols-3 gap-[1rem]">
+                        <div className="text-center p-[1.5rem] border-2 border-[#e2e8f0] rounded-[16px]">
                             <div className="text-[0.7rem] font-[900] text-[#64748b] uppercase mb-[0.5rem]">Probabilidad</div>
                             <div className="text-[2.5rem] font-[900] text-[#2563eb]">{data.probability || 0}</div>
                         </div>
                         <div className="flex items-center justify-center text-[2rem] font-[300] text-[#64748b]">x</div>
-                        <div className="text-center p-[1.5rem] border-[2px_solid_#e2e8f0] rounded-[16px]">
+                        <div className="text-center p-[1.5rem] border-2 border-[#e2e8f0] rounded-[16px]">
                             <div className="text-[0.7rem] font-[900] text-[#64748b] uppercase mb-[0.5rem]">Severidad</div>
                             <div className="text-[2.5rem] font-[900] text-[#ef4444]">{data.severity || 0}</div>
                         </div>

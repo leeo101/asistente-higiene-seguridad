@@ -1,4 +1,5 @@
 import React from 'react';
+import { printElementAsDocument } from '../utils/pdfHelper';
 import { ArrowLeft, Printer, Leaf, MapPin, Calendar, Clock, AlertTriangle, Droplets, Wind, Trash2 } from 'lucide-react';
 import CompanyLogo from './CompanyLogo';
 import PdfBrandingFooter from './PdfBrandingFooter';
@@ -44,12 +45,12 @@ export default function EnvironmentalIncidentPdf({ report, onBack, isHeadless = 
             {!isHeadless &&
       <div className="no-print flex items-center justify-between mb-[1.5rem] flex-wrap gap-[1rem]">
                     <div className="flex items-center gap-[1rem]">
-                        <button onClick={onBack} className="p-[0.5rem] bg-[var(--color-surface)] border-[1px_solid_var(--color-border)] cursor-pointer rounded-[50%] text-[var(--color-text)]">
+                        <button onClick={onBack} className="p-[0.5rem] bg-[var(--color-surface)] border border-[var(--color-border)] cursor-pointer rounded-[50%] text-[var(--color-text)]">
                             <ArrowLeft size={20} />
                         </button>
                         <h1 className="m-[0] text-[1.5rem] font-[800]">Reporte de Incidente Ambiental</h1>
                     </div>
-                    <button onClick={() => window.print()} className="btn-primary m-[0] flex items-center gap-[0.5rem]">
+                    <button onClick={() => void printElementAsDocument('pdf-content', 'Reporte de Incidente Ambiental', false)} className="btn-primary m-[0] flex items-center gap-[0.5rem]">
                         <Printer size={18} /> Imprimir / PDF
                     </button>
                 </div>
@@ -83,7 +84,7 @@ export default function EnvironmentalIncidentPdf({ report, onBack, isHeadless = 
                     </style>
 
                     {/* Header */}
-                    <div className="flex flex-row justify-between items-start border-bottom-[3px_solid_#e2e8f0] pb-[1.2rem] mb-[1.5rem] w-[100%]">
+                    <div className="flex flex-row justify-between items-start border-b-[3px] border-b-[#e2e8f0] pb-[1.2rem] mb-[1.5rem] w-[100%]">
                         <div className="flex-[1] text-left">
                             <p className="m-[0] font-[800] text-[0.65rem] uppercase text-[#64748b] tracking-wider">Sistema de Gestión Ambiental</p>
                             <p style={{ color: sev.color }} className="m-[0] font-[900] text-[0.8rem] uppercase">
@@ -107,7 +108,7 @@ export default function EnvironmentalIncidentPdf({ report, onBack, isHeadless = 
                     </div>
 
                     {/* ID y Estado */}
-                    <div className="flex justify-between mb-[1.5rem] bg-[#f8fafc] p-[0.5rem_1rem] rounded-[6px] border-[1px_solid_#e2e8f0]">
+                    <div className="flex justify-between mb-[1.5rem] bg-[#f8fafc] p-[0.5rem_1rem] rounded-[6px] border border-[#e2e8f0]">
                         <div className="font-[800] text-[#0f172a] text-[0.85rem]">ID: {report?.id || 'NO-GENERADO'}</div>
                         <div className="font-[800] text-[#0f172a] text-[0.85rem]">
                             Estado: <span style={{ color: report?.status === 'Cerrado' ? '#10b981' : report?.status === 'En Investigación' ? '#f59e0b' : '#3b82f6' }}>{report?.status?.toUpperCase() || 'REPORTADO'}</span>
@@ -119,7 +120,7 @@ export default function EnvironmentalIncidentPdf({ report, onBack, isHeadless = 
                         <h3 className="m-[0_0_0.5rem_0] text-[#0f172a] border-b border-[var(--color-border)] pb-[0.25rem] text-[0.95rem] font-[800] flex items-center gap-[0.35rem]">
                             <Leaf size={14} color="#3b82f6" /> TIPO Y CLASIFICACIÓN
                         </h3>
-                        <div className="grid grid-template-columns-[1fr_1fr] gap-[0.5rem]">
+                        <div className="grid grid-cols-2 gap-[0.5rem]">
                             <p className="m-[0]"><strong>Tipo de Incidente:</strong> {report?.type || '-'}</p>
                             <p className="m-[0]"><strong>Área / Sector:</strong> {report?.area || '-'}</p>
                             <p className="m-[0]"><strong>Sustancia/Agente involucrado:</strong> {report?.agent || '-'}</p>
@@ -132,7 +133,7 @@ export default function EnvironmentalIncidentPdf({ report, onBack, isHeadless = 
                         <h3 className="m-[0_0_0.5rem_0] text-[#0f172a] border-b border-[var(--color-border)] pb-[0.25rem] text-[0.95rem] font-[800] flex items-center gap-[0.35rem]">
                             <AlertTriangle size={14} color="#f59e0b" /> DESCRIPCIÓN DEL EVENTO
                         </h3>
-                        <div className="bg-[#f8fafc] p-[0.75rem] rounded-[4px] border-[1px_solid_#e2e8f0] min-h-[60px]">
+                        <div className="bg-[#f8fafc] p-[0.75rem] rounded-[4px] border border-[#e2e8f0] min-h-[60px]">
                             <p className="m-[0] whitespace-nowrap leading-tight text-[#334155]">
                                 {report?.description || 'Sin descripción detallada.'}
                             </p>
@@ -144,7 +145,7 @@ export default function EnvironmentalIncidentPdf({ report, onBack, isHeadless = 
                         <h3 className="m-[0_0_0.5rem_0] text-[#0f172a] border-b border-[var(--color-border)] pb-[0.25rem] text-[0.95rem] font-[800] flex items-center gap-[0.35rem]">
                             <Droplets size={14} color="#10b981" /> ACCIONES INMEDIATAS Y CONTENCIÓN
                         </h3>
-                        <div className="bg-[#f8fafc] p-[0.75rem] rounded-[4px] border-[1px_solid_#e2e8f0] min-h-[50px]">
+                        <div className="bg-[#f8fafc] p-[0.75rem] rounded-[4px] border border-[#e2e8f0] min-h-[50px]">
                             <p className="m-[0] whitespace-nowrap leading-tight text-[#334155]">
                                 {report?.immediateActions || 'No se registraron acciones inmediatas.'}
                             </p>
@@ -156,10 +157,10 @@ export default function EnvironmentalIncidentPdf({ report, onBack, isHeadless = 
                         <h3 className="m-[0_0_0.5rem_0] text-[#0f172a] border-b border-[var(--color-border)] pb-[0.25rem] text-[0.95rem] font-[800] flex items-center gap-[0.35rem]">
                             <Wind size={14} color="#8b5cf6" /> MEDIO AMBIENTE AFECTADO
                         </h3>
-                        <div className="grid grid-template-columns-[repeat(4,_1fr)] gap-[0.5rem]">
+                        <div className="grid grid-cols-4 gap-[0.5rem]">
                             {['Aire', 'Agua (Superficial/Subterránea)', 'Suelo', 'Flora/Fauna'].map((medio) =>
               <div key={medio} className="flex items-center gap-[0.35rem]">
-                                    <div style={{ background: report?.affectedMedia?.includes(medio) ? '#3b82f6' : '#fff' }} className="w-[12px] h-[12px] border-[1px_solid_#94a3b8] rounded-[2px] flex items-center justify-center">
+                                    <div style={{ background: report?.affectedMedia?.includes(medio) ? '#3b82f6' : '#fff' }} className="w-[12px] h-[12px] border border-[#94a3b8] rounded-[2px] flex items-center justify-center">
                                         {report?.affectedMedia?.includes(medio) && <div className="w-[6px] h-[6px] bg-[#fff] rounded-[1px]" />}
                                     </div>
                                     <span className="text-[0.8rem] text-[#475569]">{medio}</span>
@@ -170,11 +171,11 @@ export default function EnvironmentalIncidentPdf({ report, onBack, isHeadless = 
 
                     {/* Evidencia Fotográfica */}
                     {report?.photos && report.photos.length > 0 &&
-          <div className="mb-[1.5rem] page-break-inside-[avoid]">
+          <div className="mb-[1.5rem] break-inside-avoid">
                             <h3 className="m-[0_0_0.5rem_0] text-[#0f172a] border-b border-[var(--color-border)] pb-[0.25rem] text-[0.95rem] font-[800]">EVIDENCIA FOTOGRÁFICA</h3>
-                            <div className="grid grid-template-columns-[repeat(3,_1fr)] gap-[0.5rem]">
+                            <div className="grid grid-cols-3 gap-[0.5rem]">
                                 {report.photos.map((photo: string, i: number) =>
-              <div key={i} className="aspect-ratio-[4/3] bg-[#f1f5f9] rounded-[4px] overflow-[hidden] border-[1px_solid_#e2e8f0]">
+              <div key={i} className="aspect-ratio-[4/3] bg-[#f1f5f9] rounded-[4px] overflow-[hidden] border border-[#e2e8f0]">
                                         <img src={photo} alt={`Evidencia ${i + 1}`} className="w-full h-full object-cover" style={{ objectFit: 'cover' }} />
                                     </div>
               )}
@@ -184,14 +185,14 @@ export default function EnvironmentalIncidentPdf({ report, onBack, isHeadless = 
 
                     {/* CAPA Reference */}
                     {report?.capaId &&
-          <div className="mb-[1.5rem] bg-[#eff6ff] border-[1px_dashed_#3b82f6] p-[0.75rem] rounded-[4px]">
+          <div className="mb-[1.5rem] bg-[#eff6ff] border border-dashed border-[#3b82f6] p-[0.75rem] rounded-[4px]">
                             <p className="m-[0] text-[#1e40af] font-[700] text-[0.85rem]">
                                 🔗 Vinculado a Acción Correctiva/Preventiva (CAPA): {report.capaId}
                             </p>
                         </div>
           }
 
-                    <div className="mt-[2rem] page-break-inside-[avoid]">
+                    <div className="mt-[2rem] break-inside-avoid">
                         <PdfSignatures
               data={{
                 professionalSignature: actSignature,

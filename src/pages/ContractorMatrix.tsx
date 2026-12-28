@@ -1166,7 +1166,7 @@ export default function ContractorMatrix() {
         {/* MODAL CONTRATISTA */}
         {isContractorModalOpen && (
           <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg max-w-md w-full p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg max-w-md w-full p-5 shadow-2xl max-h-[90dvh] overflow-y-auto">
               <div className="flex justify-between items-center mb-4 border-b border-[var(--color-border)] pb-3">
                 <h3 className="text-base font-bold text-[var(--color-text)] m-0">
                   {editingContractor.id ? 'Editar Empresa Contratista' : 'Registrar Empresa Contratista'}
@@ -1284,7 +1284,7 @@ export default function ContractorMatrix() {
         {/* MODAL OPERARIO */}
         {isWorkerModalOpen && (
           <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg max-w-md w-full p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg max-w-md w-full p-5 shadow-2xl max-h-[90dvh] overflow-y-auto">
               <div className="flex justify-between items-center mb-4 border-b border-[var(--color-border)] pb-3">
                 <h3 className="text-base font-bold text-[var(--color-text)] m-0">
                   {editingWorker.id ? 'Editar Operario' : 'Registrar Operario'}

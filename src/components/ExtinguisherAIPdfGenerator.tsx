@@ -312,6 +312,51 @@ export default function ExtinguisherAIPdfGenerator({
         border: 'none'
       }}
     >
+      <style type="text/css">{`
+        .ext-table-scroll {
+          width: 100%;
+          overflow-x: auto;
+          -webkit-overflow-scrolling: touch;
+        }
+        @media screen and (max-width: 640px) {
+          .ext-ai-pdf-root {
+            padding: 12px !important;
+          }
+          .ext-ai-pdf-root .ext-evidence-grid {
+            grid-template-columns: 1fr !important;
+            gap: 10px !important;
+            padding: 8px !important;
+          }
+          .ext-ai-pdf-root .ext-photo-box {
+            min-height: 0 !important;
+          }
+          .ext-ai-pdf-root .ext-fire-classes-grid {
+            grid-template-columns: repeat(2, 1fr) !important;
+          }
+          .ext-ai-pdf-root .ext-bottom-grid {
+            grid-template-columns: 1fr !important;
+          }
+          .ext-ai-pdf-root .ext-meta-table,
+          .ext-ai-pdf-root .ext-meta-table tbody {
+            display: block !important;
+            width: 100% !important;
+          }
+          .ext-ai-pdf-root .ext-meta-table tr {
+            display: grid !important;
+            grid-template-columns: 40% 60% !important;
+            width: 100% !important;
+          }
+          .ext-ai-pdf-root .ext-meta-table td {
+            width: auto !important;
+            display: block !important;
+            word-break: break-word !important;
+            overflow-wrap: anywhere !important;
+          }
+          .ext-ai-pdf-root .ext-checklist-table {
+            min-width: 560px !important;
+          }
+        }
+      `}</style>
       <style type="text/css" media="print">{`
         @page { size: A4 portrait; margin: 7mm 8mm; }
         body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
@@ -508,6 +553,7 @@ export default function ExtinguisherAIPdfGenerator({
           I. IDENTIFICACIÓN DEL ESTABLECIMIENTO Y FICHA TÉCNICA DEL EXTINTOR
         </div>
         <table
+          className="ext-meta-table"
           style={{
             width: '100%',
             borderCollapse: 'collapse',
@@ -625,6 +671,7 @@ export default function ExtinguisherAIPdfGenerator({
         </div>
 
         <div
+          className="ext-evidence-grid"
           style={{
             display: 'grid',
             gridTemplateColumns: '215px 1fr',
@@ -637,6 +684,7 @@ export default function ExtinguisherAIPdfGenerator({
         >
           {/* Fotografía del Extintor */}
           <div
+            className="ext-photo-box"
             style={{
               display: 'flex',
               flexDirection: 'column',
@@ -723,7 +771,7 @@ export default function ExtinguisherAIPdfGenerator({
               <div style={{ fontSize: '0.61rem', fontWeight: 900, color: '#475569', textTransform: 'uppercase', marginBottom: '4px' }}>
                 APTITUD DEL AGENTE EXTINTOR SEGÚN CLASE DE FUEGO (LEY 19.587 / DEC. 351/79 ANEXO VII):
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px' }}>
+              <div className="ext-fire-classes-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px' }}>
                 {[
                   { key: 'A', title: 'CLASE A', desc: 'Sólidos / Papel / Madera', apto: spec.classMatrix.A },
                   { key: 'B', title: 'CLASE B', desc: 'Líquidos / Inflamables', apto: spec.classMatrix.B },
@@ -805,7 +853,9 @@ export default function ExtinguisherAIPdfGenerator({
         >
           III. PROTOCOLO DE VERIFICACIÓN TÉCNICA Y CONTROL PERIÓDICO (NORMA IRAM 3517-2 / DEC. 351/79 ART. 176)
         </div>
+        <div className="ext-table-scroll">
         <table
+          className="ext-checklist-table"
           style={{
             width: '100%',
             borderCollapse: 'collapse',
@@ -857,11 +907,12 @@ export default function ExtinguisherAIPdfGenerator({
             ))}
           </tbody>
         </table>
+        </div>
       </div>
 
       {/* 6. SECCIÓN IV: PRESCRIPCIONES TÉCNICAS Y MARCO LEGAL APLICABLE (ESTILO CÁMARA IA) */}
       <div
-        className="no-break"
+        className="no-break ext-bottom-grid"
         style={{
           display: 'grid',
           gridTemplateColumns: '1.35fr 1fr',

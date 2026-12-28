@@ -1,4 +1,5 @@
 import React, { useRef } from 'react';
+import { printElementAsDocument } from '../utils/pdfHelper';
 import { ArrowLeft, Printer, Calendar, Clock, Users, Flame, AlertTriangle, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import CompanyLogo from './CompanyLogo';
 import PdfSignatures from './PdfSignatures';
@@ -14,7 +15,7 @@ export default function DrillPdfGenerator({ report, onBack, isHeadless = false }
       document.body.classList.add('printing-isolated');
       el.classList.add('isolated-print-target');
     }
-    window.print();
+    void printElementAsDocument('pdf-content', 'Acta de Simulacro', false);
     setTimeout(() => {
       document.body.classList.remove('printing-isolated');
       if (el) el.classList.remove('isolated-print-target');

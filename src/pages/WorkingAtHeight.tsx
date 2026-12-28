@@ -501,7 +501,7 @@ export default function WorkingAtHeight(): React.ReactElement | null {
       {/* Modal de Previsualización A4 */}
       {previewItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-[#0B0D10]/85 backdrop-blur-sm">
-          <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-[#0B0D10] border border-slate-700 rounded-lg shadow-2xl overflow-hidden">
+          <div className="relative w-full max-w-[960px] h-[92dvh] flex flex-col bg-[#0B0D10] border border-slate-700 rounded-lg shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-800 bg-[#0B0D10] select-none">
               <div className="flex items-center gap-3">
                 <div className="p-2 bg-[#F59E0B]/15 text-[#F59E0B] rounded-md border border-[#F59E0B]/30">
@@ -865,7 +865,7 @@ export default function WorkingAtHeight(): React.ReactElement | null {
 // Componentes Auxiliares
 function StatCard({ icon, label, value, color, gradient }) {
   return (
-    <div className="card p-[1.25rem] bg-[var(--gradient-card)] border-[1px_solid_var(--glass-border-subtle)] relative overflow-[hidden]">
+    <div className="card p-[1.25rem] bg-[var(--gradient-card)] border border-[var(--glass-border-subtle)] relative overflow-[hidden]">
 
 
 
@@ -1231,9 +1231,9 @@ function HeightLimitsPanel({ limits, fallProtection }) {
                     <Activity size={20} className="inline mr-[0.5rem]" />
                     Límites de Altura (OSHA 1926.501)
                 </h3>
-                <div className="grid grid-template-columns-[repeat(auto-fit,_minmax(250px,_1fr))] gap-[1rem]">
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(250px,1fr))] gap-[1rem]">
                     {Object.entries(limits).map(([key, limit]: [string, any]) =>
-          <div key={key} className="p-[1.25rem] bg-[#eff6ff] border-[1px_solid_#3b82f6] rounded-[var(--radius-xl)]">
+          <div key={key} className="p-[1.25rem] bg-[#eff6ff] border border-[#3b82f6] rounded-[var(--radius-xl)]">
 
 
 
@@ -1262,9 +1262,9 @@ function HeightLimitsPanel({ limits, fallProtection }) {
                     <Shield size={20} className="inline mr-[0.5rem]" />
                     Equipamiento de Protección Contra Caídas
                 </h3>
-                <div className="grid grid-template-columns-[repeat(auto-fit,_minmax(200px,_1fr))] gap-[0.75rem]">
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-[0.75rem]">
                     {fallProtection.filter((fp) => fp.required).map((fp) =>
-          <div key={fp.id} className="p-[0.75rem] bg-[#f0fdf4] border-[1px_solid_#16a34a] rounded-[var(--radius-lg)] flex items-center gap-[0.75rem]">
+          <div key={fp.id} className="p-[0.75rem] bg-[#f0fdf4] border border-[#16a34a] rounded-[var(--radius-lg)] flex items-center gap-[0.75rem]">
 
 
 
@@ -1293,9 +1293,9 @@ function HeightLimitsPanel({ limits, fallProtection }) {
                     <AlertTriangle size={20} className="inline mr-[0.5rem]" />
                     Factores de Riesgo
                 </h3>
-                <div className="grid grid-template-columns-[repeat(auto-fit,_minmax(180px,_1fr))] gap-[0.75rem]">
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-[0.75rem]">
                     {RISK_FACTORS.map((factor) =>
-          <div key={factor.id} className="p-[0.75rem] bg-[#fef2f2] border-[1px_solid_#fecaca] rounded-[var(--radius-lg)]">
+          <div key={factor.id} className="p-[0.75rem] bg-[#fef2f2] border border-[#fecaca] rounded-[var(--radius-lg)]">
 
 
 
@@ -1321,7 +1321,7 @@ function HeightLimitsPanel({ limits, fallProtection }) {
                     <Ruler size={20} className="inline mr-[0.5rem]" />
                     Cálculo de Distancia de Detención
                 </h3>
-                <div className="p-[1rem] bg-[#f8fafc] border-[1px_solid_#e2e8f0] rounded-[var(--radius-lg)]">
+                <div className="p-[1rem] bg-[#f8fafc] border border-[#e2e8f0] rounded-[var(--radius-lg)]">
 
 
 
@@ -1383,7 +1383,7 @@ function CreatePermitModal({ permit, setPermit, onSave, onClose, WORK_TYPES, FAL
   return (
     <div className="modal-fullscreen-overlay" onClick={onClose}>
             <div
-        className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto m-auto"
+        className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-4xl max-h-[90dvh] overflow-y-auto m-auto"
         onClick={(e) => e.stopPropagation()}>
         
                 <div className="flex justify-between items-center mb-[1.5rem] pb-[1rem] border-b border-[var(--color-border)]">
@@ -1405,7 +1405,7 @@ function CreatePermitModal({ permit, setPermit, onSave, onClose, WORK_TYPES, FAL
                     </button>
                 </div>
 
-                <div className="grid grid-template-columns-[1fr_1fr] gap-[1rem]">
+                <div className="grid grid-cols-2 gap-[1rem]">
                     {/* Trabajador */}
                     <div>
                         <label className="block mb-2 text-sm font-semibold text-slate-400">Nombre del Trabajador *</label>
@@ -1683,7 +1683,7 @@ function PermitDetailModal({ permit, statusConfig, onClose, WORK_TYPES, FALL_PRO
       onClick={onClose}>
       
             <div
-        className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto m-auto"
+        className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-3xl max-h-[90dvh] overflow-y-auto m-auto"
         onClick={(e) => e.stopPropagation()}>
         
                 {/* Header */}
@@ -1735,7 +1735,7 @@ function PermitDetailModal({ permit, statusConfig, onClose, WORK_TYPES, FALL_PRO
                     <h3 className="text-sm font-extrabold mb-3 uppercase">
                         Información del Trabajo
                     </h3>
-                    <div className="grid grid-template-columns-[1fr_1fr] gap-[1rem]">
+                    <div className="grid grid-cols-2 gap-[1rem]">
                         <InfoDetail label="Tipo" value={workType?.name || '-'} />
                         <InfoDetail label="Supervisor" value={permit.supervisor || '-'} />
                         <InfoDetail label="Duración" value={permit.duration ? `${permit.duration} horas` : '-'} />
@@ -1753,7 +1753,7 @@ function PermitDetailModal({ permit, statusConfig, onClose, WORK_TYPES, FALL_PRO
                             {permit.riskFactors.map((factorId) => {
               const factor = RISK_FACTORS.find((f) => f.id === factorId);
               return (
-                <span key={factorId} className="p-[0.5rem_0.85rem] bg-[#fef2f2] border-[1px_solid_#fecaca] rounded-[var(--radius-full)] text-[0.8rem] font-[700] text-[#dc2626] flex items-center gap-[0.35rem]">
+                <span key={factorId} className="p-[0.5rem_0.85rem] bg-[#fef2f2] border border-[#fecaca] rounded-[var(--radius-full)] text-[0.8rem] font-[700] text-[#dc2626] flex items-center gap-[0.35rem]">
 
 
 
@@ -1783,7 +1783,7 @@ function PermitDetailModal({ permit, statusConfig, onClose, WORK_TYPES, FALL_PRO
                         {permit.fallProtection?.map((fpId) => {
               const fp = FALL_PROTECTION.find((f) => f.id === fpId);
               return (
-                <span key={fpId} className="p-[0.5rem] bg-[#f0fdf4] border-[1px_solid_#16a34a] rounded-[var(--radius-lg)] text-[0.8rem] font-[600] flex items-center gap-[0.35rem]">
+                <span key={fpId} className="p-[0.5rem] bg-[#f0fdf4] border border-[#16a34a] rounded-[var(--radius-lg)] text-[0.8rem] font-[600] flex items-center gap-[0.35rem]">
 
 
 
@@ -1823,7 +1823,7 @@ function PermitDetailModal({ permit, statusConfig, onClose, WORK_TYPES, FALL_PRO
                             <Anchor size={18} />
                             ANÁLISIS DE FALL CLEARANCE
                         </h3>
-                        <div className="grid grid-template-columns-[1fr_1fr] gap-[1rem]">
+                        <div className="grid grid-cols-2 gap-[1rem]">
                             <div>
                                 <div className="text-[0.75rem] text-[var(--color-text-muted)] mb-[0.25rem]">
                                     Distancia Requerida
@@ -1857,7 +1857,7 @@ function PermitDetailModal({ permit, statusConfig, onClose, WORK_TYPES, FALL_PRO
         }
 
                 {/* Verificaciones */}
-                <div className="grid grid-template-columns-[1fr_1fr_1fr] gap-[0.75rem] mb-[1.5rem]">
+                <div className="grid grid-cols-3 gap-[0.75rem] mb-[1.5rem]">
 
 
 
@@ -1886,7 +1886,7 @@ function PermitDetailModal({ permit, statusConfig, onClose, WORK_TYPES, FALL_PRO
         }
 
                 {/* Alerta OSHA */}
-                <div className="p-[1rem] bg-[#fef3c7] border-[1px_solid_#f59e0b] rounded-[var(--radius-lg)] mb-[1.5rem] flex gap-[0.75rem]">
+                <div className="p-[1rem] bg-[#fef3c7] border border-[#f59e0b] rounded-[var(--radius-lg)] mb-[1.5rem] flex gap-[0.75rem]">
 
 
 

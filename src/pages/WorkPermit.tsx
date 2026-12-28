@@ -755,7 +755,7 @@ export default function WorkPermit(): React.ReactElement | null {
 
           {previewPermit && (
             <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
-              <div className="w-full max-w-5xl h-[92vh] bg-slate-900 rounded-2xl border border-slate-700 flex flex-col overflow-hidden shadow-2xl">
+              <div className="w-full max-w-5xl h-[92dvh] bg-slate-900 rounded-2xl border border-slate-700 flex flex-col overflow-hidden shadow-2xl">
                 <div className="px-4 py-3 bg-slate-800 border-b border-slate-700 flex items-center justify-between gap-2 flex-wrap">
                   <div>
                     <h3 className="text-sm font-black text-white m-0">
@@ -1507,7 +1507,7 @@ export default function WorkPermit(): React.ReactElement | null {
 
         {showLegajosModal && (
           <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 no-print">
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-3xl p-6 max-w-xl w-full shadow-2xl space-y-4 max-h-[85vh] flex flex-col">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-3xl p-6 max-w-xl w-full shadow-2xl space-y-4 max-h-[85dvh] flex flex-col">
               <div className="flex justify-between items-center border-b border-slate-200 dark:border-slate-700 pb-3">
                 <div className="flex items-center gap-2">
                   <UserCheck className="text-indigo-600 dark:text-indigo-400" size={24} />

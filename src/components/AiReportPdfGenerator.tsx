@@ -236,10 +236,51 @@ export default function AiReportPdfGenerator({
         color: '#0f172a',
         fontFamily: "'Inter', 'Segoe UI', Arial, sans-serif",
         boxShadow: 'none',
-        border: 'none',
-        overflow: 'hidden'
+        border: 'none'
       }}
     >
+      <style type="text/css">{`
+        .ai-table-scroll {
+          width: 100%;
+          overflow-x: auto;
+          -webkit-overflow-scrolling: touch;
+        }
+        @media screen and (max-width: 640px) {
+          .ai-camera-pdf-root {
+            padding: 12px !important;
+          }
+          .ai-camera-pdf-root .ai-evidence-grid {
+            grid-template-columns: 1fr !important;
+            gap: 10px !important;
+            padding: 8px !important;
+          }
+          .ai-camera-pdf-root .ai-photo-box {
+            min-height: 0 !important;
+          }
+          .ai-camera-pdf-root .ai-meta-table,
+          .ai-camera-pdf-root .ai-meta-table tbody {
+            display: block !important;
+            width: 100% !important;
+          }
+          .ai-camera-pdf-root .ai-meta-table tr {
+            display: grid !important;
+            grid-template-columns: 38% 62% !important;
+            width: 100% !important;
+          }
+          .ai-camera-pdf-root .ai-meta-table td {
+            width: auto !important;
+            display: block !important;
+            word-break: break-word !important;
+            overflow-wrap: anywhere !important;
+          }
+          .ai-camera-pdf-root .ai-matrix-table {
+            min-width: 540px !important;
+          }
+          .ai-camera-pdf-root .ai-leg-grid {
+            grid-template-columns: 1fr !important;
+          }
+        }
+      `}</style>
       <style type="text/css" media="print">{`
         @page { size: A4 portrait; margin: 7mm 8mm; }
         body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
@@ -428,7 +469,7 @@ export default function AiReportPdfGenerator({
         >
           I. IDENTIFICACIÓN DEL ESTABLECIMIENTO Y TRAZABILIDAD DEL ESCANEO
         </div>
-        <table style={{ width: '100%', minWidth: 0, maxWidth: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', fontSize: '0.7rem', border: '1px solid #cbd5e1' }}>
+        <table className="ai-meta-table" style={{ width: '100%', minWidth: 0, maxWidth: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', fontSize: '0.7rem', border: '1px solid #cbd5e1' }}>
           <tbody>
             <tr>
               <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 800, color: '#475569', width: '18%' }}>
@@ -495,6 +536,7 @@ export default function AiReportPdfGenerator({
         </div>
 
         <div
+          className="ai-evidence-grid"
           style={{
             display: 'grid',
             gridTemplateColumns: '250px 1fr',
@@ -507,6 +549,7 @@ export default function AiReportPdfGenerator({
         >
           {/* Fotografía con overlays numerados si existen box_2d */}
           <div
+            className="ai-photo-box"
             style={{
               display: 'flex',
               flexDirection: 'column',
@@ -675,8 +718,9 @@ export default function AiReportPdfGenerator({
             : 'III. MATRIZ DE VERIFICACIÓN NORMATIVA DE ELEMENTOS DE PROTECCIÓN PERSONAL (RES. SRT 299/11)'}
         </div>
 
+        <div className="ai-table-scroll">
         {!isGeneralRisks ? (
-          <table style={{ width: '100%', minWidth: 0, maxWidth: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', fontSize: '0.66rem', border: '1px solid #cbd5e1' }}>
+          <table className="ai-matrix-table" style={{ width: '100%', minWidth: 0, maxWidth: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', fontSize: '0.66rem', border: '1px solid #cbd5e1' }}>
             <thead>
               <tr style={{ backgroundColor: '#f1f5f9', color: '#1e293b', textAlign: 'left' }}>
                 <th style={{ padding: '5px 6px', border: '1px solid #cbd5e1', width: '9%', fontWeight: 900 }}>CÓD.</th>
@@ -723,7 +767,7 @@ export default function AiReportPdfGenerator({
             </tbody>
           </table>
         ) : (
-          <table style={{ width: '100%', minWidth: 0, maxWidth: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', fontSize: '0.67rem', border: '1px solid #cbd5e1' }}>
+          <table className="ai-matrix-table" style={{ width: '100%', minWidth: 0, maxWidth: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', fontSize: '0.67rem', border: '1px solid #cbd5e1' }}>
             <thead>
               <tr style={{ backgroundColor: '#f1f5f9', color: '#1e293b', textAlign: 'left' }}>
                 <th style={{ padding: '5px 6px', border: '1px solid #cbd5e1', width: '6%', textAlign: 'center', fontWeight: 900 }}>N°</th>
@@ -811,6 +855,7 @@ export default function AiReportPdfGenerator({
             </tbody>
           </table>
         )}
+        </div>
 
         {/* Riesgos adicionales en modo EPP si existen */}
         {!isGeneralRisks && (foundRisks.length > 0 || detections.some((d: any) => d.recommendation)) && (
@@ -869,7 +914,7 @@ export default function AiReportPdfGenerator({
             color: '#334155'
           }}
         >
-          <ul style={{ margin: 0, paddingLeft: '16px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '3px 14px' }}>
+          <ul className="ai-leg-grid" style={{ margin: 0, paddingLeft: '16px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '3px 14px' }}>
             {applicableLegislation.map((leg, i) => (
               <li key={i} style={{ fontWeight: 600 }}>
                 {leg}

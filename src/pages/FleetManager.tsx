@@ -321,7 +321,7 @@ export default function FleetForm(): React.ReactElement | null {
                         </div>
 
                         {/* Signature Visibility Toggles (Pill style) */}
-                        <div className="no-print mb-[2rem] p-[1.2rem] bg-[var(--color-surface)] border-[1px_solid_var(--color-border)] rounded-[16px] flex flex-col gap-[1rem] shadow-sm">
+                        <div className="no-print mb-[2rem] p-[1.2rem] bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[16px] flex flex-col gap-[1rem] shadow-sm">
 
 
 
@@ -409,14 +409,14 @@ export default function FleetForm(): React.ReactElement | null {
                         </div>
 
                         {/* Interactive Signature Drawing Pads - Premium Glassmorphism */}
-                        <div className="no-print grid grid-template-columns-[repeat(auto-fit,_minmax(300px,_1fr))] gap-[2rem] mt-[2rem]">
+                        <div className="no-print grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-[2rem] mt-[2rem]">
 
 
 
 
               
                             {showSignatures.operator &&
-              <div className="animate-fade-in bg-[rgba(var(--color-surface-rgb),_0.3)] backdrop-filter-[blur(10px)] rounded-[16px] p-[1.5rem] border-[1px_solid_var(--glass-border)]">
+              <div className="animate-fade-in bg-[rgba(var(--color-surface-rgb),_0.3)] backdrop-filter-[blur(10px)] rounded-[16px] p-[1.5rem] border border-[var(--glass-border)]">
 
 
 
@@ -435,7 +435,7 @@ export default function FleetForm(): React.ReactElement | null {
               }
                             
                             {showSignatures.professional &&
-              <div className="animate-fade-in bg-[rgba(var(--color-surface-rgb),_0.3)] backdrop-filter-[blur(10px)] rounded-[16px] p-[1.5rem] border-[1px_solid_var(--glass-border)]">
+              <div className="animate-fade-in bg-[rgba(var(--color-surface-rgb),_0.3)] backdrop-filter-[blur(10px)] rounded-[16px] p-[1.5rem] border border-[var(--glass-border)]">
 
 
 
@@ -454,7 +454,7 @@ export default function FleetForm(): React.ReactElement | null {
               }
 
                             {showSignatures.supervisor &&
-              <div className="animate-fade-in bg-[rgba(var(--color-surface-rgb),_0.3)] backdrop-filter-[blur(10px)] rounded-[16px] p-[1.5rem] border-[1px_solid_var(--glass-border)]">
+              <div className="animate-fade-in bg-[rgba(var(--color-surface-rgb),_0.3)] backdrop-filter-[blur(10px)] rounded-[16px] p-[1.5rem] border border-[var(--glass-border)]">
 
 
 

@@ -1349,7 +1349,7 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
           style={{ backgroundColor: 'rgba(11, 13, 16, 0.76)' }}
         >
           <div
-            className="relative w-full max-w-[960px] h-[92vh] flex flex-col rounded-lg overflow-hidden"
+            className="relative w-full max-w-[960px] h-[92dvh] flex flex-col rounded-lg overflow-hidden"
             style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
           >
             <div

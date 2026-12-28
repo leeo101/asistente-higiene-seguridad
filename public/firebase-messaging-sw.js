@@ -46,13 +46,14 @@ setupMessaging(messaging);
 
 function setupMessaging(msg) {
   msg.onBackgroundMessage(function(payload) {
-    console.log('[SW] Push en background:', payload.notification?.title);
+    // Si el mensaje ya trae bloque `notification`, FCM lo muestra automáticamente en background
+    if (payload.notification) return;
 
-    const notificationTitle = payload.notification?.title || '🔔 Asistente HYS';
+    const notificationTitle = payload.data?.title || '🔔 Asistente HYS';
     const notificationOptions = {
-      body: payload.notification?.body || '',
-      icon: '/favicon-180.png',
-      badge: '/favicon-180.png',
+      body: payload.data?.body || '',
+      icon: '/apple-touch-icon.png',
+      badge: '/favicon-32.png',
       tag: payload.data?.tag || 'hys-push',
       vibrate: [200, 100, 200],
       requireInteraction: false,
@@ -65,7 +66,7 @@ function setupMessaging(msg) {
       ]
     };
 
-    self.registration.showNotification(notificationTitle, notificationOptions);
+    return self.registration.showNotification(notificationTitle, notificationOptions);
   });
 }
 

@@ -1908,7 +1908,7 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
       {/* MODAL VER DETALLE */}
       {viewDetail && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700 max-h-[90vh] overflow-y-auto">
+          <div className="bg-white dark:bg-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700 max-h-[90dvh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-700">
               <div className="flex items-center gap-2">
                 {viewDetail.type === 'aed' && <HeartPulse className="text-rose-500" size={22} />}
@@ -2007,7 +2007,7 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
       {/* MODAL NUEVO DEA */}
       {showAedModal && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 max-w-md w-full shadow-xl max-h-[90vh] overflow-y-auto">
+          <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 max-w-md w-full shadow-xl max-h-[90dvh] overflow-y-auto">
             <h3 className="text-base font-bold text-slate-800 dark:text-slate-100 mb-4 flex items-center gap-2">
               <HeartPulse className="text-rose-500" size={20} />
               Registrar Desfibrilador (DEA · Ley 27.159)
@@ -2194,7 +2194,7 @@ export default function FirstAidAEDManager(): React.ReactElement | null {
       {/* MODAL NUEVA ATENCIÓN MENOR */}
       {showInjuryModal && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 max-w-lg w-full shadow-xl max-h-[92vh] overflow-y-auto">
+          <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 max-w-lg w-full shadow-xl max-h-[92dvh] overflow-y-auto">
             <h3 className="text-base font-bold text-slate-800 dark:text-slate-100 mb-4 flex items-center gap-2">
               <Activity className="text-blue-500" size={20} />
               Registro en Libro de Atenciones Menores y Curaciones

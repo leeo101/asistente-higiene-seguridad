@@ -491,7 +491,7 @@ export default function EmergencyPlan(): React.ReactElement | null {
         {/* Modal Formulario de Alta / Edición */}
         {showForm && (
           <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="bg-[var(--color-surface)] rounded-lg max-w-2xl w-full p-5 shadow-2xl border border-[var(--color-border)] max-h-[90vh] overflow-y-auto">
+            <div className="bg-[var(--color-surface)] rounded-lg max-w-2xl w-full p-5 shadow-2xl border border-[var(--color-border)] max-h-[90dvh] overflow-y-auto">
               <div className="flex justify-between items-center pb-3 border-b border-[var(--color-border)] mb-4">
                 <h3 className="text-base font-bold text-[var(--color-text)] flex items-center gap-2 m-0">
                   <Siren size={18} className="text-[#F59E0B]" /> {formData.id ? 'Editar Plan de Emergencia' : 'Nuevo Plan de Emergencia'}

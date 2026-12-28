@@ -1015,7 +1015,7 @@ export default function FleetForm(): React.ReactElement | null {
         {/* Modal de Vista Previa A4 */}
         {previewItem && (
           <div className="fixed inset-0 z-[1050] flex items-center justify-center p-2 sm:p-4 bg-black/75 backdrop-blur-xs">
-            <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-[#0B0D10] border border-[#232830] rounded-lg shadow-2xl overflow-hidden">
+            <div className="relative w-full max-w-[960px] h-[92dvh] flex flex-col bg-[#0B0D10] border border-[#232830] rounded-lg shadow-2xl overflow-hidden">
               <div className="flex items-center justify-between px-4 py-3 border-b border-[#232830] bg-[#11151B]">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="p-1.5 bg-[#F59E0B]/15 text-[#F59E0B] rounded-md shrink-0">
@@ -1059,8 +1059,8 @@ export default function FleetForm(): React.ReactElement | null {
                   </button>
                 </div>
               </div>
-              <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-[#0B0D10] flex justify-center">
-                <div className="w-full max-w-[210mm] bg-white rounded-md shadow-2xl overflow-hidden border border-slate-300">
+              <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-[#0B0D10]">
+                <div className="mx-auto w-full max-w-[210mm] bg-white rounded-md shadow-2xl border border-slate-300 h-fit">
                   <FleetPdfGenerator
                     customId="pdf-preview-fleet"
                     data={{
@@ -1946,7 +1946,7 @@ export default function FleetForm(): React.ReactElement | null {
 
       {previewItem && (
         <div className="fixed inset-0 z-[1050] flex items-center justify-center p-2 sm:p-4 bg-black/75 backdrop-blur-xs">
-          <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-[#0B0D10] border border-[#232830] rounded-lg shadow-2xl overflow-hidden">
+          <div className="relative w-full max-w-[960px] h-[92dvh] flex flex-col bg-[#0B0D10] border border-[#232830] rounded-lg shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between px-4 py-3 border-b border-[#232830] bg-[#11151B]">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="p-1.5 bg-[#F59E0B]/15 text-[#F59E0B] rounded-md shrink-0">
@@ -1990,8 +1990,8 @@ export default function FleetForm(): React.ReactElement | null {
                 </button>
               </div>
             </div>
-            <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-[#0B0D10] flex justify-center">
-              <div className="w-full max-w-[210mm] bg-white rounded-md shadow-2xl overflow-hidden border border-slate-300">
+            <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-[#0B0D10]">
+              <div className="mx-auto w-full max-w-[210mm] bg-white rounded-md shadow-2xl border border-slate-300 h-fit">
                 <FleetPdfGenerator
                   customId="pdf-preview-fleet"
                   data={{

@@ -42,3 +42,17 @@ jobs:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           channelId: live
           projectId: asistentehs-b594e
+
+      - name: Install Cloud Functions Dependencies
+        working-directory: functions
+        run: npm ci
+
+      - name: Deploy Scheduled Notification Functions
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > /tmp/firebase-sa.json
+          export GOOGLE_APPLICATION_CREDENTIALS=/tmp/firebase-sa.json
+          npx --yes firebase-tools deploy --only functions:checkExpirationsJob,functions:weeklySummaryEmail --project asistentehs-b594e --force
+          rm -f /tmp/firebase-sa.json
+

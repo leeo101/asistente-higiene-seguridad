@@ -67,7 +67,7 @@ export default function ReportPdfGenerator({ initialData }: ReportPdfGeneratorPr
                 </style>
 
                 {/* Header Section */}
-                <div className="flex justify-between items-start border-bottom-[3px_solid_#3b82f6] pb-[1.5rem] mb-[2rem]">
+                <div className="flex justify-between items-start border-b-[3px] border-b-[#3b82f6] pb-[1.5rem] mb-[2rem]">
                     <div className="flex-[1]">
                         <div className="flex items-center gap-[0.8rem] mb-[0.5rem]">
                             <h2 className="m-[0] text-[1.5rem] text-[#3b82f6] font-[900]">ASISTENTE H&S</h2>
@@ -94,11 +94,11 @@ export default function ReportPdfGenerator({ initialData }: ReportPdfGeneratorPr
 
                 {/* Summary Cards */}
                 <div className="flex gap-[1rem] mb-[2rem]">
-                    <div className="flex-[1] p-[1rem] text-center bg-[#f1f5f9] border-[1.5px_solid_#e2e8f0] rounded-[12px]">
+                    <div className="flex-[1] p-[1rem] text-center bg-[#f1f5f9] border-2 border-[#e2e8f0] rounded-[12px]">
                         <div className="text-[1.4rem] font-[900] text-[#1e293b]">{findingCount}</div>
                         <div className="text-[0.65rem] font-[800] text-[#64748b] uppercase tracking-wider">Hallazgos</div>
                     </div>
-                    <div className="flex-[1] p-[1rem] text-center bg-[#f1f5f9] border-[1.5px_solid_#e2e8f0] rounded-[12px]">
+                    <div className="flex-[1] p-[1rem] text-center bg-[#f1f5f9] border-2 border-[#e2e8f0] rounded-[12px]">
                         <div className="text-[1.4rem] font-[900] text-[#1e293b]">
                             {(() => {
                 const categories = [
@@ -116,7 +116,7 @@ export default function ReportPdfGenerator({ initialData }: ReportPdfGeneratorPr
                         </div>
                         <div className="text-[0.65rem] font-[800] text-[#64748b] uppercase tracking-wider">Cumplimiento</div>
                     </div>
-                    <div className="flex-[2] p-[1rem] bg-[#f1f5f9] border-[1.5px_solid_#e2e8f0] rounded-[12px] flex flex-col justify-center">
+                    <div className="flex-[2] p-[1rem] bg-[#f1f5f9] border-2 border-[#e2e8f0] rounded-[12px] flex flex-col justify-center">
                         <div className="text-[0.65rem] font-[800] text-[#64748b] mb-[0.2rem]">ESTADO GENERAL</div>
                         <div style={{ color: findingCount > 0 ? '#dc2626' : '#16a34a' }} className="text-[1rem] font-[900]">
                             {findingCount > 0 ? '⚠️ SE REQUIERAN ACCIONES' : '✅ CONDICIONES ÓPTIMAS'}
@@ -128,7 +128,7 @@ export default function ReportPdfGenerator({ initialData }: ReportPdfGeneratorPr
                 <h3 className="text-[1rem] font-[900] mb-[1rem] flex items-center gap-[0.5rem] text-[#1e293b]">
                     📈 Resumen de Inspección por Áreas
                 </h3>
-                <div className="grid grid-template-columns-[repeat(2,_1fr)] gap-[0.8rem] mb-[2.5rem]">
+                <div className="grid grid-cols-2 gap-[0.8rem] mb-[2.5rem]">
                     {[
           { name: 'Extintores y Protección', items: ['e1', 'e2'] },
           { name: 'Riesgo Eléctrico', items: ['L1', 'L2'] },
@@ -146,7 +146,7 @@ export default function ReportPdfGenerator({ initialData }: ReportPdfGeneratorPr
             const percent = Math.round(ok / total * 100) || 0;
 
             return (
-              <div key={idx} className="p-[0.8rem] bg-[#f8fafc] rounded-[10px] border-[1px_solid_#e2e8f0]">
+              <div key={idx} className="p-[0.8rem] bg-[#f8fafc] rounded-[10px] border border-[#e2e8f0]">
                                 <div className="text-[0.75rem] font-[800] text-[#334155] mb-[0.5rem]">{cat.name}</div>
                                 <div className="flex items-center gap-[0.5rem] mb-[0.4rem]">
                                     <div className="flex-[1] h-[6px] bg-[#e2e8f0] rounded-[3px]">
@@ -170,26 +170,26 @@ export default function ReportPdfGenerator({ initialData }: ReportPdfGeneratorPr
 
                 {findings.length > 0 ?
         <div className="mb-[2.5rem]">
-                        <table className="table-layout-[fixed] word-break-[break-word] overflow-wrap-[break-word] w-[100%] border-collapse-[collapse] text-[0.85rem]">
+                        <table className="table-fixed break-words break-words w-[100%] border-collapse text-[0.85rem]">
                             <thead>
                                 <tr className="avoid-break break-inside-[avoid] bg-[#f1f5f9]">
-                                    <th className="border-[1px_solid_#e2e8f0] p-[0.8rem] text-left text-[#475569]">#</th>
-                                    <th className="border-[1px_solid_#e2e8f0] p-[0.8rem] text-left text-[#475569]">Categoría / Item</th>
-                                    <th className="border-[1px_solid_#e2e8f0] p-[0.8rem] text-left text-[#475569]">Descripción del Hallazgo</th>
-                                    <th className="border-[1px_solid_#e2e8f0] p-[0.8rem] text-center text-[#475569]">Severidad</th>
+                                    <th className="border border-[#e2e8f0] p-[0.8rem] text-left text-[#475569]">#</th>
+                                    <th className="border border-[#e2e8f0] p-[0.8rem] text-left text-[#475569]">Categoría / Item</th>
+                                    <th className="border border-[#e2e8f0] p-[0.8rem] text-left text-[#475569]">Descripción del Hallazgo</th>
+                                    <th className="border border-[#e2e8f0] p-[0.8rem] text-center text-[#475569]">Severidad</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {findings.map((obs, i) =>
               <tr className="avoid-break" key={i} style={{}}>
-                                        <td className="border-[1px_solid_#e2e8f0] p-[0.8rem] font-[700] text-[#64748b]">{i + 1}</td>
-                                        <td className="border-[1px_solid_#e2e8f0] p-[0.8rem]">
+                                        <td className="border border-[#e2e8f0] p-[0.8rem] font-[700] text-[#64748b]">{i + 1}</td>
+                                        <td className="border border-[#e2e8f0] p-[0.8rem]">
                                             <div className="font-[800] text-[#0f172a]">{obs.category}</div>
                                         </td>
-                                        <td className="border-[1px_solid_#e2e8f0] p-[0.8rem] word-break-[break-word] overflow-wrap-[anywhere] whitespace-nowrap">
+                                        <td className="border border-[#e2e8f0] p-[0.8rem] break-words break-words whitespace-nowrap">
                                             {obs.description}
                                         </td>
-                                        <td className="border-[1px_solid_#e2e8f0] p-[0.8rem] text-center">
+                                        <td className="border border-[#e2e8f0] p-[0.8rem] text-center">
                                             <span style={{
 
                     background: obs.severity === 'Crítica' ? '#fee2e2' : '#fef9c3',
@@ -207,7 +207,7 @@ export default function ReportPdfGenerator({ initialData }: ReportPdfGeneratorPr
                         {/* Evidence Photos placed below to avoid table breakout issues */}
                         <div className="mt-[2rem] flex gap-[1rem] flex-wrap">
                             {findings.map((obs, i) => obs.photo &&
-            <div key={`photo-${i}`} className="w-[45%] border-[1px_solid_#e2e8f0] p-[0.5rem] rounded-[8px]">
+            <div key={`photo-${i}`} className="w-[45%] border border-[#e2e8f0] p-[0.5rem] rounded-[8px]">
                                     <div className="text-[0.7rem] font-[800] text-[#64748b] mb-[0.5rem]">EVIDENCIA #{i + 1}</div>
                                     <img src={obs.photo} alt={`Evidencia ${i + 1}`} className="w-[100%] h-[auto] rounded-[4px]" />
                                 </div>
@@ -215,7 +215,7 @@ export default function ReportPdfGenerator({ initialData }: ReportPdfGeneratorPr
                         </div>
                     </div> :
 
-        <div className="p-[2rem] text-center bg-[#f0fdf4] border-[1px_solid_#bbf7d0] text-[#166534] mb-[2rem] rounded-[8px]">
+        <div className="p-[2rem] text-center bg-[#f0fdf4] border border-[#bbf7d0] text-[#166534] mb-[2rem] rounded-[8px]">
                         <CheckCircle2 size={32} className="mb-[0.5rem] opacity-[0.7] m-[0_auto]" />
                         <p className="m-[0] font-[700]">No se detectaron hallazgos durante la inspección.</p>
                         <p className="m-[0.3rem_0_0_0] text-[0.85rem]">El sector cumple con las condiciones mínimas de seguridad.</p>

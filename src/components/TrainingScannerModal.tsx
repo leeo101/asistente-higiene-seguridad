@@ -351,7 +351,7 @@ export default function TrainingScannerModal({ isOpen, onClose, onApplyData }: T
 
   return (
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-0 sm:p-4 bg-black/85 backdrop-blur-md animate-fadeIn">
-      <div className="bg-[var(--color-bg-surface,#18181b)] border border-emerald-500/40 text-[var(--color-text,#f4f4f5)] rounded-none sm:rounded-3xl w-full h-full sm:h-auto max-w-4xl sm:max-h-[95vh] flex flex-col shadow-2xl overflow-hidden">
+      <div className="bg-[var(--color-bg-surface,#18181b)] border border-emerald-500/40 text-[var(--color-text,#f4f4f5)] rounded-none sm:rounded-3xl w-full h-full sm:h-auto max-w-4xl sm:max-h-[95dvh] flex flex-col shadow-2xl overflow-hidden">
         
         {/* Header */}
         <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-zinc-800 bg-gradient-to-r from-emerald-950/70 via-teal-950/50 to-zinc-900 shrink-0">

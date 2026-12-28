@@ -398,7 +398,7 @@ export default function AccidentInvestigation(): React.ReactElement | null {
 
       {previewAccident && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/75 animate-fade-in no-print">
-          <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-[#0B0D10] border border-[#232830] rounded-lg shadow-2xl overflow-hidden">
+          <div className="relative w-full max-w-[960px] h-[92dvh] flex flex-col bg-[#0B0D10] border border-[#232830] rounded-lg shadow-2xl overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 border-b border-[#232830] bg-[#11151B] select-none">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="p-2 bg-[#1A2029] border border-[#232830] text-[#F59E0B] rounded-md shrink-0">
@@ -444,8 +444,8 @@ export default function AccidentInvestigation(): React.ReactElement | null {
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-[#0B0D10] flex justify-center">
-              <div className="w-full max-w-[210mm] bg-white rounded shadow-2xl overflow-hidden border border-[#232830]">
+            <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-[#0B0D10]">
+              <div className="mx-auto w-full max-w-[210mm] bg-white rounded shadow-2xl border border-[#232830] h-fit">
                 <AccidentPdfGenerator
                   report={previewAccident}
                   isHeadless={true}

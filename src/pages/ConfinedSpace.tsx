@@ -686,7 +686,7 @@ export default function ConfinedSpace(): React.ReactElement | null {
           style={{ backgroundColor: 'rgba(11, 13, 16, 0.76)' }}
         >
           <div
-            className="relative w-full max-w-[960px] h-[92vh] flex flex-col rounded-lg overflow-hidden"
+            className="relative w-full max-w-[960px] h-[92dvh] flex flex-col rounded-lg overflow-hidden"
             style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
           >
             <div
@@ -1473,7 +1473,7 @@ export default function ConfinedSpace(): React.ReactElement | null {
 
 function StatCard({ icon, label, value, color, gradient }) {
   return (
-    <div className="card p-[1.25rem] bg-[var(--gradient-card)] border-[1px_solid_var(--glass-border-subtle)] relative overflow-[hidden]">
+    <div className="card p-[1.25rem] bg-[var(--gradient-card)] border border-[var(--glass-border-subtle)] relative overflow-[hidden]">
 
 
 
@@ -1699,7 +1699,7 @@ function PermitCard({ permit, statusConfig, onAuthorize, onSuspend, onComplete, 
 
 function EmptyState({ onAdd }) {
   return (
-    <div className="p-[4rem_2rem] text-center bg-[var(--gradient-card)] rounded-[var(--radius-2xl)] border-[2px_dashed_var(--color-border)]">
+    <div className="p-[4rem_2rem] text-center bg-[var(--gradient-card)] rounded-[var(--radius-2xl)] border-2 border-dashed border-[var(--color-border)]">
 
 
 
@@ -1748,7 +1748,7 @@ function EmptyState({ onAdd }) {
 function ActivePermitsList({ activePermits, onComplete, onSuspend, onView, onShare, onAddReading }) {
   if (activePermits.length === 0) {
     return (
-      <div className="p-[3rem_2rem] text-center bg-[var(--gradient-card)] rounded-[var(--radius-2xl)] border-[2px_dashed_var(--color-border)]">
+      <div className="p-[3rem_2rem] text-center bg-[var(--gradient-card)] rounded-[var(--radius-2xl)] border-2 border-dashed border-[var(--color-border)]">
 
 
 
@@ -2042,7 +2042,7 @@ function PermitDetailModal({ permit, statusConfig, onClose, onPreview, onDirectP
   return (
     <div className="modal-fullscreen-overlay" onClick={onClose} style={{ zIndex: 1000, display: 'flex', padding: '2rem' }}>
             <div
-        className="bg-[var(--color-surface)] text-[var(--color-text)] border border-[var(--color-border)] rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto m-auto relative"
+        className="bg-[var(--color-surface)] text-[var(--color-text)] border border-[var(--color-border)] rounded-2xl w-full max-w-3xl max-h-[90dvh] overflow-y-auto m-auto relative"
         onClick={(e) => e.stopPropagation()}>
         
                 {/* Header */}
@@ -2098,7 +2098,7 @@ function PermitDetailModal({ permit, statusConfig, onClose, onPreview, onDirectP
                             {permit.hazards.map((hazardId) => {
               const hazard = POTENTIAL_HAZARDS.find((h) => h.id === hazardId);
               return (
-                <span key={hazardId} className="p-[0.5rem_0.85rem] bg-[#fef2f2] border-[1px_solid_#fecaca] rounded-[var(--radius-full)] text-[0.8rem] font-[700] text-[#dc2626] flex items-center gap-[0.35rem]">
+                <span key={hazardId} className="p-[0.5rem_0.85rem] bg-[#fef2f2] border border-[#fecaca] rounded-[var(--radius-full)] text-[0.8rem] font-[700] text-[#dc2626] flex items-center gap-[0.35rem]">
 
 
 
@@ -2126,7 +2126,7 @@ function PermitDetailModal({ permit, statusConfig, onClose, onPreview, onDirectP
                     </h3>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         {permit.equipment?.filter((e) => e.checked).map((equip) =>
-            <span key={equip.id} className="p-[0.5rem] bg-[#f0fdf4] border-[1px_solid_#16a34a] rounded-[var(--radius-lg)] text-[0.8rem] font-[600] flex items-center gap-[0.35rem]">
+            <span key={equip.id} className="p-[0.5rem] bg-[#f0fdf4] border border-[#16a34a] rounded-[var(--radius-lg)] text-[0.8rem] font-[600] flex items-center gap-[0.35rem]">
 
 
 
@@ -2149,7 +2149,7 @@ function PermitDetailModal({ permit, statusConfig, onClose, onPreview, onDirectP
                     <h3 className="text-sm font-extrabold mb-3 uppercase">
                         Equipo de Trabajo
                     </h3>
-                    <div className="grid grid-template-columns-[1fr_1fr] gap-[1rem]">
+                    <div className="grid grid-cols-2 gap-[1rem]">
                         <div>
                             <div className="text-[0.7rem] font-[700] text-[var(--color-text-muted)] mb-[0.5rem]">
                                 Entrantes ({permit.team?.entrants?.length || 0})
@@ -2234,7 +2234,7 @@ function PermitDetailModal({ permit, statusConfig, onClose, onPreview, onDirectP
         }
 
                 {/* Alerta OSHA */}
-                <div className="p-[1rem] bg-[#fef3c7] border-[1px_solid_#f59e0b] rounded-[var(--radius-lg)] mb-[1.5rem] flex gap-[0.75rem]">
+                <div className="p-[1rem] bg-[#fef3c7] border border-[#f59e0b] rounded-[var(--radius-lg)] mb-[1.5rem] flex gap-[0.75rem]">
                     <AlertTriangle size={20} color="#d97706" className="shrink-0" />
                     <div>
                         <h4 className="m-[0_0_0.25rem_0] text-[0.85rem] font-[700] text-[#d97706]">

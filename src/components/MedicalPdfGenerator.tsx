@@ -114,12 +114,80 @@ export default function MedicalPdfGenerator({
   return (
     <div
       id={pdfElementId}
-      className="pdf-container print-area bg-white text-slate-900 font-sans p-4 max-w-[800px] mx-auto shadow-none print:shadow-none print:p-0"
-      style={{ boxSizing: 'border-box' }}
+      data-orientation="portrait"
+      className="pdf-container print-area medical-pdf-root bg-white text-slate-900 font-sans p-3.5 sm:p-4 max-w-[210mm] mx-auto shadow-none print:shadow-none print:p-0"
+      style={{ boxSizing: 'border-box', paddingBottom: '14px' }}
     >
+      <style type="text/css">{`
+        @media screen and (max-width: 640px) {
+          .medical-pdf-root {
+            padding: 12px !important;
+          }
+          .medical-pdf-root .med-header-row {
+            flex-direction: column !important;
+            align-items: flex-start !important;
+            gap: 8px !important;
+          }
+          .medical-pdf-root .med-header-meta {
+            text-align: left !important;
+          }
+          .medical-pdf-root .med-banner-row {
+            flex-direction: column !important;
+            align-items: flex-start !important;
+            gap: 8px !important;
+          }
+          .medical-pdf-root .med-banner-exp {
+            text-align: left !important;
+            border-left: none !important;
+            padding-left: 0 !important;
+            border-top: 1px solid rgba(148,163,184,0.35);
+            padding-top: 6px;
+            width: 100%;
+          }
+          .medical-pdf-root .med-info-grid {
+            grid-template-columns: 1fr !important;
+          }
+          .medical-pdf-root .med-info-grid > div {
+            grid-column: span 1 / span 1 !important;
+          }
+          .medical-pdf-root .med-hab-grid {
+            grid-template-columns: 1fr !important;
+          }
+          .medical-pdf-root .med-hab-grid > div {
+            grid-column: span 1 / span 1 !important;
+          }
+          .medical-pdf-root .pdf-legal-box {
+            flex-wrap: wrap !important;
+            justify-content: center !important;
+          }
+          .medical-pdf-root .pdf-brand {
+            flex-direction: column !important;
+            align-items: flex-start !important;
+          }
+        }
+      `}</style>
       <style type="text/css" media="print">{`
-        @page { size: A4 portrait; margin: 7mm 9mm; }
+        @page { size: A4 portrait; margin: 6mm 8mm; }
         body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        .medical-pdf-root {
+          padding: 0 !important;
+        }
+        .medical-pdf-root .pdf-brand-container {
+          margin-top: 0.3rem !important;
+          padding-top: 0.3rem !important;
+          padding-bottom: 0 !important;
+          margin-bottom: 0 !important;
+        }
+        .medical-pdf-root .pdf-legal-box {
+          padding: 0.4rem 0.6rem !important;
+        }
+        .medical-pdf-root .pdf-legal-text {
+          font-size: 0.56rem !important;
+          line-height: 1.35 !important;
+        }
+        .medical-pdf-root .pdf-brand {
+          margin-top: 0.4rem !important;
+        }
         .avoid-break, .pdf-signatures-wrapper, .pdf-brand-container {
           page-break-inside: avoid !important;
           break-inside: avoid !important;
@@ -129,10 +197,10 @@ export default function MedicalPdfGenerator({
       {/* Encabezado Membretado Oficial */}
       <div
         style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
-        className="flex items-center justify-between pb-2 border-b-2 border-slate-900 mb-2 avoid-break"
+        className="med-header-row flex items-center justify-between pb-1.5 border-b-2 border-slate-900 mb-2 avoid-break"
       >
         <div className="flex items-center gap-2.5">
-          <CompanyLogo className="h-10 w-auto object-contain" />
+          <CompanyLogo className="h-9 w-auto object-contain" />
           <div>
             <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 text-[6.5pt] font-black uppercase tracking-wider mb-0.5">
               <Stethoscope size={10} className="text-emerald-700" /> Medicina Laboral · Ley 19.587 · Res. S.R.T. N° 37/2010
@@ -145,7 +213,7 @@ export default function MedicalPdfGenerator({
             </p>
           </div>
         </div>
-        <div className="text-right">
+        <div className="med-header-meta text-right shrink-0">
           <span className="inline-block bg-slate-900 text-white text-[9.5px] font-mono font-black px-2 py-0.5 rounded">
             REGISTRO Nº {docId}
           </span>
@@ -158,7 +226,7 @@ export default function MedicalPdfGenerator({
       {/* Banner de Resultado Clínico Principal */}
       <div
         style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
-        className={`p-2 rounded-xl border-2 ${resultBorderColor} ${resultBoxBg} mb-2 flex items-center justify-between avoid-break`}
+        className={`med-banner-row p-2 rounded-xl border-2 ${resultBorderColor} ${resultBoxBg} mb-2 flex items-center justify-between avoid-break`}
       >
         <div>
           <span className="text-[7.5pt] font-black text-slate-500 uppercase tracking-widest block leading-tight">
@@ -170,7 +238,7 @@ export default function MedicalPdfGenerator({
             </span>
           </div>
         </div>
-        <div className="text-right border-l border-slate-300/80 pl-3">
+        <div className="med-banner-exp text-right border-l border-slate-300/80 pl-3 shrink-0">
           <span className="text-[7.5pt] font-extrabold text-slate-500 block uppercase leading-tight">VENCIMIENTO DE APTITUD</span>
           <span className={`text-xs font-black ${isExpired ? 'text-rose-600' : 'text-slate-900'}`}>
             {data.expirationDate ? new Date(data.expirationDate).toLocaleDateString('es-AR') : 'Sin fecha'}
@@ -189,7 +257,7 @@ export default function MedicalPdfGenerator({
         <div className="bg-slate-900 text-white text-[9px] font-black px-3 py-1 uppercase tracking-wider flex items-center gap-1.5">
           <User size={10} /> 1. DATOS DEL TRABAJADOR, EMPRESA EMPLEADORA Y SERVICIO MÉDICO
         </div>
-        <div className="grid grid-cols-3 gap-x-3 gap-y-1.5 p-2 text-xs bg-slate-50/60">
+        <div className="med-info-grid grid grid-cols-3 gap-x-3 gap-y-1.5 p-2 text-xs bg-slate-50/60">
           <div>
             <span className="text-[7.5pt] font-black text-slate-400 uppercase block leading-none">Nombre y Apellido</span>
             <span className="font-black text-slate-900 text-[11px]">{data.workerName || '-'}</span>
@@ -237,7 +305,7 @@ export default function MedicalPdfGenerator({
         <div className="bg-slate-900 text-white text-[9px] font-black px-3 py-1 uppercase tracking-wider flex items-center gap-1.5">
           <Shield size={10} /> 2. HABILITACIONES CLÍNICAS PARA TAREAS DE ALTO RIESGO
         </div>
-        <div className="grid grid-cols-2 gap-1.5 p-2 bg-white">
+        <div className="med-hab-grid grid grid-cols-2 gap-1.5 p-2 bg-white">
           {[
             {
               enabled: Boolean(data.allowHeight),
@@ -402,7 +470,10 @@ export default function MedicalPdfGenerator({
       </div>
 
       {/* Pie de página de marca */}
-      <PdfBrandingFooter />
+      <PdfBrandingFooter
+        documentId={`MED-${docId}`}
+        signedBy={actName || undefined}
+      />
     </div>
   );
 }

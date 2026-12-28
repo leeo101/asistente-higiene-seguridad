@@ -15,6 +15,9 @@ import {
   FolderArchive,
   Bell,
   ArrowUpRight,
+  Camera,
+  WifiOff,
+  AlertTriangle,
 } from 'lucide-react';
 
 interface ModulesGridProps {
@@ -54,6 +57,10 @@ const CORE_MODULES = [
 ];
 
 const COMPACT_MODULES = [
+  { code: 'ISO 45001 · IPERC', name: 'Matriz de Riesgos IPERC 5×5 táctil (Inicial vs. Residual) y PDF A4', icon: AlertTriangle },
+  { code: 'LEY 24.449 · P.S.A.', name: 'Alcoholemia y Drogas: matriz cuatrimestral, actas y firmas digitales', icon: ShieldCheck },
+  { code: 'VISIÓN IA', name: 'Cámara IA: detección de EPP, riesgos en planta y lectura de extintores', icon: Camera },
+  { code: 'PWA OFFLINE', name: 'Modo Campo Offline: trabajá en obra sin señal y sincronizá después', icon: WifiOff },
   { code: 'RES. SRT 900/15', name: 'Protocolo de Puesta a Tierra (Jabalinas, continuidad y diferenciales)', icon: Zap },
   { code: 'RES. SRT 84/12', name: 'Protocolo de Iluminación (Luxometría y uniformidad)', icon: Sun },
   { code: 'RES. SRT 85/12', name: 'Protocolo de Ruido Laboral y dosis NSCE', icon: Volume2 },

@@ -141,7 +141,7 @@ export default function NoiseAssessmentPage(): React.ReactElement | null {
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)} 
                       style={{ width: '100%', height: '42px', paddingLeft: '2.5rem', paddingRight: '1rem', outline: 'none', boxSizing: 'border-box' }}
-                      className="rounded-[var(--radius-lg)] border-[1px_solid_var(--color-border)] bg-[var(--color-surface)] text-[0.95rem]" 
+                      className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[0.95rem]" 
                     />
                   </div>
                   <button onClick={() => navigate('/noise-assessment/new')} className="btn-primary w-[auto] m-[0] p-[0_1rem] flex items-center justify-center"><Plus size={20} /></button>
@@ -210,7 +210,7 @@ export default function NoiseAssessmentPage(): React.ReactElement | null {
 // Componentes
 function StatCard({ label, value, color, icon }: any) {
   return (
-    <div className="card p-[1.25rem] bg-[var(--gradient-card)] border-[1px_solid_var(--glass-border-subtle)] flex items-center gap-[1rem]">
+    <div className="card p-[1.25rem] bg-[var(--gradient-card)] border border-[var(--glass-border-subtle)] flex items-center gap-[1rem]">
 
 
 
@@ -243,7 +243,7 @@ function DetailModal({ measurement, onClose, isMobile, onPrint, calculateRiskLev
 
   return (
     <div style={{ alignItems: isMobile ? 'flex-end' : 'center', padding: isMobile ? '1rem' : '1.5rem' }} onClick={onClose} className="fixed inset-[0] bg-[rgba(0,0,0,0.7)] backdrop-filter-[blur(8px)] z-[9999] flex justify-center box-sizing-[border-box]">
-            <div className="card w-[100%] max-w-[600px] max-h-[85vh] overflow-[auto] m-[0] box-sizing-[border-box] flex flex-col" style={{ borderRadius: isMobile ? '28px' : 'var(--radius-2xl)' }} onClick={(e) => e.stopPropagation()}>
+            <div className="card w-[100%] max-w-[600px] max-h-[85dvh] overflow-[auto] m-[0] box-sizing-[border-box] flex flex-col" style={{ borderRadius: isMobile ? '28px' : 'var(--radius-2xl)' }} onClick={(e) => e.stopPropagation()}>
                 <div className="flex justify-between items-center mb-[1.5rem] pb-[1rem] border-b border-[var(--color-border)] p-[1.5rem_1.5rem_0]">
                     <h2 className="m-[0] text-[1.25rem] font-[900]">Detalle de Evaluación</h2>
                     <button onClick={onClose} className="p-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-300 transition-colors">
@@ -261,7 +261,7 @@ function DetailModal({ measurement, onClose, isMobile, onPrint, calculateRiskLev
                         </div>
                     </div>
 
-                    <div className="grid grid-template-columns-[1fr_1fr] gap-[1rem] mb-[1.5rem]">
+                    <div className="grid grid-cols-2 gap-[1rem] mb-[1.5rem]">
                         <StatItem label="Ubicación" value={measurement.location} />
                         <StatItem label="Fecha" value={new Date(measurement.date).toLocaleDateString('es-AR')} />
                         <StatItem label="Duración" value={`${measurement.duration} hs`} />
@@ -270,7 +270,7 @@ function DetailModal({ measurement, onClose, isMobile, onPrint, calculateRiskLev
 
                     <div className="flex gap-[1rem] mt-[1rem]">
                         <button
-              onClick={onPrint} className="flex-[1] p-[1rem] bg-[var(--color-surface)] border-[1px_solid_var(--color-primary)] rounded-[var(--radius-lg)] font-[700] cursor-pointer text-[var(--color-primary)] flex items-center justify-center gap-[0.5rem]">
+              onClick={onPrint} className="flex-[1] p-[1rem] bg-[var(--color-surface)] border border-[var(--color-primary)] rounded-[var(--radius-lg)] font-[700] cursor-pointer text-[var(--color-primary)] flex items-center justify-center gap-[0.5rem]">
 
 
 
@@ -299,7 +299,7 @@ function DetailModal({ measurement, onClose, isMobile, onPrint, calculateRiskLev
 
 function StatItem({ label, value }: {label: string;value: any;}) {
   return (
-    <div className="p-[1rem] bg-[var(--color-background)] rounded-[var(--radius-lg)] border-[1px_solid_var(--color-border)]">
+    <div className="p-[1rem] bg-[var(--color-background)] rounded-[var(--radius-lg)] border border-[var(--color-border)]">
             <div className="text-[0.7rem] font-[700] text-[var(--color-text-muted)] uppercase mb-[0.25rem]">{label}</div>
             <div className="text-[0.95rem] font-[600] text-[var(--color-text)]">{value || '-'}</div>
         </div>);
@@ -358,10 +358,10 @@ function MeasurementCard({ measurement, riskLevel, onView, onDelete, isMobile }:
             </div>
 
             <div className="flex gap-[0.5rem]">
-                <button onClick={onView} className="p-[0.5rem] bg-[var(--color-background)] border-[1px_solid_var(--color-border)] rounded-[var(--radius-md)] cursor-pointer text-[var(--color-primary)]">
+                <button onClick={onView} className="p-[0.5rem] bg-[var(--color-background)] border border-[var(--color-border)] rounded-[var(--radius-md)] cursor-pointer text-[var(--color-primary)]">
                     <Eye size={isMobile ? 16 : 18} />
                 </button>
-                <button onClick={onDelete} className="p-[0.5rem] bg-[var(--color-background)] border-[1px_solid_var(--color-border)] rounded-[var(--radius-md)] cursor-pointer text-[#ef4444]">
+                <button onClick={onDelete} className="p-[0.5rem] bg-[var(--color-background)] border border-[var(--color-border)] rounded-[var(--radius-md)] cursor-pointer text-[#ef4444]">
                     <Trash2 size={isMobile ? 16 : 18} />
                 </button>
             </div>
@@ -377,7 +377,7 @@ function EmptyState({ onAdd, isMobile }: any) {
 
 
 
-    }} className="text-center bg-[var(--gradient-card)] rounded-[var(--radius-2xl)] border-[2px_dashed_var(--color-border)]">
+    }} className="text-center bg-[var(--gradient-card)] rounded-[var(--radius-2xl)] border-2 border-dashed border-[var(--color-border)]">
             <div className="w-[80px] h-[80px] m-[0_auto_1.5rem] bg-[var(--color-background)] rounded-[50%] flex items-center justify-center">
 
 

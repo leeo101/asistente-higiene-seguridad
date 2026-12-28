@@ -20,7 +20,7 @@ import ShareModal from '../components/ShareModal';
 import MedicalPdfGenerator from '../components/MedicalPdfGenerator';
 import PdfSignatures from '../components/PdfSignatures';
 import SignatureCanvas from '../components/SignatureCanvas';
-import { printElementAsDocument } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob, deliverPdfBlob } from '../utils/pdfHelper';
 import type { MedicalRecord, MedicalExamType, MedicalFitnessVerdict } from '../types/medical';
 import { 
   evaluateMedicalFitnessCompliance, 
@@ -1883,8 +1883,8 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
         {/* Modal de Vista Previa A4 e Impresión Directa */}
         {previewItem && (
           <div className="fixed inset-0 z-[9999] flex items-center justify-center p-2 sm:p-4 bg-black/75 no-print">
-            <div className="relative w-full max-w-[920px] h-[92vh] flex flex-col bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg overflow-hidden">
-              <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--color-border)] bg-[var(--color-surface)] select-none">
+            <div className="relative w-full max-w-[960px] h-[92dvh] flex flex-col bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg overflow-hidden">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 border-b border-[var(--color-border)] bg-[var(--color-surface)] select-none">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="p-2 bg-[var(--color-background)] border border-[var(--color-border)] text-[#F59E0B] rounded-md shrink-0">
                     <FileText size={18} />
@@ -1899,14 +1899,48 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setConfidentialMode((v) => !v)}
+                    className={`px-2.5 py-2 rounded-md border text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 transition-colors ${
+                      confidentialMode
+                        ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/35'
+                        : 'bg-[var(--color-background)] text-[var(--color-text-muted)] border-[var(--color-border)]'
+                    }`}
+                    title="Ocultar o mostrar diagnósticos y preexistencias (Ley 26.529)"
+                  >
+                    <Lock size={13} />
+                    <span className="hidden sm:inline">{confidentialMode ? 'Confidencial' : 'Completo'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const toastId = toast.loading('Generando PDF A4...');
+                      try {
+                        const safeName = (previewItem.workerName || 'Trabajador').replace(/[^\w\-]+/g, '_');
+                        const fileName = `Aptitud_Medica_${safeName}.pdf`;
+                        const blob = await generatePdfBlob('pdf-modal-preview-medical', false);
+                        await deliverPdfBlob(blob, fileName, {
+                          title: `Certificado de Aptitud Médica – ${previewItem.workerName || ''}`,
+                        });
+                        toast.success('PDF listo', { id: toastId });
+                      } catch (err) {
+                        console.error('[MedicalAptitudes] Error generando PDF:', err);
+                        toast.error('No se pudo generar el PDF. Probá con Imprimir.', { id: toastId });
+                      }
+                    }}
+                    className="px-3 py-2 rounded-md border border-indigo-500 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5 transition-all"
+                  >
+                    <Download size={14} /> Descargar PDF
+                  </button>
                   <button
                     type="button"
                     onClick={() => printElementAsDocument('pdf-modal-preview-medical', `Aptitud_Medica_${previewItem.workerName || 'Trabajador'}`)}
                     style={{ background: '#F59E0B', color: '#0B0D10', borderColor: '#F59E0B' }}
                     className="px-3.5 py-2 rounded-md border text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5 hover:brightness-95 transition-all"
                   >
-                    <Printer size={15} /> Imprimir / PDF
+                    <Printer size={14} /> Imprimir
                   </button>
                   <button
                     type="button"
@@ -1919,8 +1953,8 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
                 </div>
               </div>
 
-              <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-[var(--color-background)] flex justify-center">
-                <div className="w-full max-w-[210mm] bg-white rounded-md overflow-hidden border border-[var(--color-border)]">
+              <div className="flex-1 overflow-y-auto p-2.5 sm:p-6 bg-[var(--color-background)]">
+                <div className="mx-auto w-full max-w-[210mm] h-fit bg-white rounded-md border border-[var(--color-border)] shadow-md">
                   <MedicalPdfGenerator
                     medicalData={previewItem}
                     confidentialMode={confidentialMode}
@@ -1963,7 +1997,7 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
                   <X size={18} />
                 </button>
               </div>
-              <img src={attachmentPreview} alt="Certificado médico" className="w-full max-h-[75vh] object-contain rounded-md border border-[var(--color-border)]" />
+              <img src={attachmentPreview} alt="Certificado médico" className="w-full max-h-[75dvh] object-contain rounded-md border border-[var(--color-border)]" />
             </div>
           </div>
         )}

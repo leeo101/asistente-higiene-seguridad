@@ -731,7 +731,7 @@ export default function Dashboard(): React.ReactElement {
                 color: 'var(--color-text)',
                 borderColor: 'var(--color-border)'
               }}
-              className="border rounded-lg p-5 sm:p-6 max-w-md w-full max-h-[90vh] overflow-y-auto"
+              className="border rounded-lg p-5 sm:p-6 max-w-md w-full max-h-[90dvh] overflow-y-auto"
             >
               <div className="flex items-center justify-between pb-3 mb-4 border-b" style={{ borderColor: 'var(--color-border)' }}>
                 <div>

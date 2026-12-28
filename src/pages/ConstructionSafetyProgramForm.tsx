@@ -1286,7 +1286,7 @@ export default function ConstructionSafetyProgramForm(): React.ReactElement | nu
         {/* Modal de Previsualización A4 Realista */}
         {previewModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-sm">
-            <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-[#11151B] border border-[#262C36] rounded-xl shadow-2xl overflow-hidden">
+            <div className="relative w-full max-w-[960px] h-[92dvh] flex flex-col bg-[#11151B] border border-[#262C36] rounded-xl shadow-2xl overflow-hidden">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-b border-[#262C36] bg-[#0B0D10] select-none">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="p-2 bg-[#F59E0B]/15 text-[#F59E0B] rounded-lg border border-[#F59E0B]/30 shrink-0">

@@ -965,7 +965,7 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
           style={{ backgroundColor: 'rgba(11, 13, 16, 0.76)' }}
         >
           <div
-            className="relative w-full max-w-[960px] h-[92vh] flex flex-col rounded-lg overflow-hidden"
+            className="relative w-full max-w-[960px] h-[92dvh] flex flex-col rounded-lg overflow-hidden"
             style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
           >
             <div
@@ -1031,8 +1031,8 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-200 dark:bg-slate-950 flex justify-center">
-              <div className="w-full max-w-[210mm] bg-white rounded-md overflow-hidden border border-slate-300">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-200 dark:bg-slate-950">
+              <div className="mx-auto w-full max-w-[210mm] bg-white rounded-md border border-slate-300 h-fit">
                 <ExcavationPdf data={pdfPayload} customId="preview-pdf-excavation" />
               </div>
             </div>

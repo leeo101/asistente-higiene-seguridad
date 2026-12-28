@@ -491,7 +491,7 @@ export default function ConstructionSafetyProgram(): React.ReactElement | null {
         {/* MODAL VER DETALLE COMPLETO DEL PROGRAMA */}
         {viewProgram && (
           <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-[var(--color-surface)] rounded-xl max-w-2xl w-full shadow-2xl border border-[var(--color-border)] max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="bg-[var(--color-surface)] rounded-xl max-w-2xl w-full shadow-2xl border border-[var(--color-border)] max-h-[90dvh] flex flex-col overflow-hidden">
               <div className="px-6 py-4 bg-[var(--color-background)] border-b border-[var(--color-border)] flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-lg bg-[#F59E0B]/10 border border-[#F59E0B]/30 flex items-center justify-center text-[#F59E0B]">
@@ -587,7 +587,7 @@ export default function ConstructionSafetyProgram(): React.ReactElement | null {
         {/* Modal de Previsualización A4 Realista */}
         {previewProgram && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-sm">
-            <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-[#11151B] border border-[#262C36] rounded-xl shadow-2xl overflow-hidden">
+            <div className="relative w-full max-w-[960px] h-[92dvh] flex flex-col bg-[#11151B] border border-[#262C36] rounded-xl shadow-2xl overflow-hidden">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-b border-[#262C36] bg-[#0B0D10] select-none">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="p-2 bg-[#F59E0B]/15 text-[#F59E0B] rounded-lg border border-[#F59E0B]/30 shrink-0">

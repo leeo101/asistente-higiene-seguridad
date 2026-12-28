@@ -130,7 +130,7 @@ export default function Checklist(): React.ReactElement | null {
 
                 <div className="flex items-center gap-[1rem] relative z-[1]">
                     <></>
-                    <div className="w-[56] h-[56] bg-[rgba(255,255,255,0.15)] backdrop-filter-[blur(12px)] rounded-[16] flex items-center justify-center border-[1px_solid_rgba(255,255,255,0.2)] shadow-sm">
+                    <div className="w-[56] h-[56] bg-[rgba(255,255,255,0.15)] backdrop-filter-[blur(12px)] rounded-[16] flex items-center justify-center border border-[rgba(255,255,255,0.2)] shadow-sm">
 
 
 
@@ -155,7 +155,7 @@ export default function Checklist(): React.ReactElement | null {
                   updateTitleInStorage(title);
                 }
               }}
-              autoFocus className="m-[0] text-[1.5rem] font-[900] text-[#fff] bg-[rgba(255,255,255,0.2)] border-[1px_solid_rgba(255,255,255,0.4)] rounded-[8px] p-[0_0.5rem] outline-[none] tracking-wider w-[100%] box-sizing-[border-box]" /> :
+              autoFocus className="m-[0] text-[1.5rem] font-[900] text-[#fff] bg-[rgba(255,255,255,0.2)] border border-[rgba(255,255,255,0.4)] rounded-[8px] p-[0_0.5rem] outline-[none] tracking-wider w-[100%] box-sizing-[border-box]" /> :
 
 
 
@@ -172,7 +172,7 @@ export default function Checklist(): React.ReactElement | null {
 
 
 
-              title="Click para editar el título" className="m-[0] text-[1.5rem] font-[900] text-[#fff] tracking-wider cursor-text border-bottom-[1px_dashed_rgba(255,255,255,0.4)] inline-block">
+              title="Click para editar el título" className="m-[0] text-[1.5rem] font-[900] text-[#fff] tracking-wider cursor-text border-b border-dashed border-b-[rgba(255,255,255,0.4)] inline-block">
               
                                 {title}
                             </h1>
@@ -185,7 +185,7 @@ export default function Checklist(): React.ReactElement | null {
 
                 <div className="flex items-center gap-[0.75rem] relative z-[1]">
                     <button
-            onClick={() => navigate('/risk', { state: { fromInspection: true } })} className="p-[0.55rem_1rem] bg-[rgba(255,255,255,0.15)] text-[#fff] border-[1px_solid_rgba(255,255,255,0.25)] rounded-[12] cursor-pointer flex items-center gap-[0.4rem] font-[700] text-[0.82rem] backdrop-filter-[blur(8px)] transition-[all_0.2s]">
+            onClick={() => navigate('/risk', { state: { fromInspection: true } })} className="p-[0.55rem_1rem] bg-[rgba(255,255,255,0.15)] text-[#fff] border border-[rgba(255,255,255,0.25)] rounded-[12] cursor-pointer flex items-center gap-[0.4rem] font-[700] text-[0.82rem] backdrop-filter-[blur(8px)] transition-[all_0.2s]">
 
 
 
@@ -267,7 +267,7 @@ export default function Checklist(): React.ReactElement | null {
 
               }} className="text-[0.78rem] font-[900] uppercase tracking-wider flex-[1]">{cat.name}</span>
                             {catDone &&
-              <span className="text-[0.65rem] font-[800] text-[#10b981] bg-[rgba(16,185,129,0.1)] border-[1px_solid_rgba(16,185,129,0.3)] p-[2px_8px] rounded-[20]">
+              <span className="text-[0.65rem] font-[800] text-[#10b981] bg-[rgba(16,185,129,0.1)] border border-[rgba(16,185,129,0.3)] p-[2px_8px] rounded-[20]">
 
 
 

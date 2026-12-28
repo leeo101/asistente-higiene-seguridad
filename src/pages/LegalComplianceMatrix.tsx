@@ -654,7 +654,7 @@ export default function LegalComplianceMatrix(): React.ReactElement | null {
         {/* MODAL: EDITAR EVIDENCIA Y PLAN DE ACCIÓN */}
         {showEditModal && editingReq && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto">
-            <div className="bg-[var(--color-surface)] rounded-lg border border-[var(--color-border)] shadow-2xl max-w-xl w-full p-5 my-8 space-y-4 max-h-[90vh] overflow-y-auto text-xs">
+            <div className="bg-[var(--color-surface)] rounded-lg border border-[var(--color-border)] shadow-2xl max-w-xl w-full p-5 my-8 space-y-4 max-h-[90dvh] overflow-y-auto text-xs">
               <div className="flex items-center justify-between pb-3 border-b border-[var(--color-border)]">
                 <div>
                   <h3 className="font-bold text-base text-[var(--color-text)] m-0">
@@ -769,7 +769,7 @@ export default function LegalComplianceMatrix(): React.ReactElement | null {
         {/* MODAL: ALTA DE REQUISITO LEGAL PERSONALIZADO */}
         {showNewModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto">
-            <div className="bg-[var(--color-surface)] rounded-lg border border-[var(--color-border)] shadow-2xl max-w-xl w-full p-5 my-8 space-y-4 max-h-[90vh] overflow-y-auto text-xs">
+            <div className="bg-[var(--color-surface)] rounded-lg border border-[var(--color-border)] shadow-2xl max-w-xl w-full p-5 my-8 space-y-4 max-h-[90dvh] overflow-y-auto text-xs">
               <div className="flex items-center justify-between pb-3 border-b border-[var(--color-border)]">
                 <h3 className="font-bold text-base text-[var(--color-text)] flex items-center gap-2 m-0">
                   <Plus className="w-4 h-4 text-[#F59E0B]" />
@@ -905,7 +905,7 @@ export default function LegalComplianceMatrix(): React.ReactElement | null {
         {/* MODAL: DESCARGAR INFORME OFICIAL PDF */}
         {showPdfModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm overflow-y-auto">
-            <div className="bg-[var(--color-surface)] rounded-lg border border-[var(--color-border)] shadow-2xl max-w-2xl w-full p-5 text-xs space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="bg-[var(--color-surface)] rounded-lg border border-[var(--color-border)] shadow-2xl max-w-2xl w-full p-5 text-xs space-y-4 max-h-[90dvh] overflow-y-auto">
               <div className="flex items-center justify-between pb-2.5 border-b border-[var(--color-border)]">
                 <h3 className="font-bold text-sm text-[var(--color-text)] flex items-center gap-2 m-0">
                   <Printer className="w-4 h-4 text-[#F59E0B]" />

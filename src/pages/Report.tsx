@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { printElementAsDocument } from '../utils/pdfHelper';
 import { useNavigate } from 'react-router-dom';
 
 import {
@@ -114,11 +115,11 @@ export default function Report(): React.ReactElement | null {
     }
   }, []);
 
-  const handlePrint = () => requirePro(() => window.print());
+  const handlePrint = () => requirePro(() => printElementAsDocument('pdf-content', 'Informe de Inspección', false));
 
   if (!inspectionData) {
     return (
-      <div className="container flex flex-col items-center justify-center h-[80vh] text-center">
+      <div className="container flex flex-col items-center justify-center h-[80dvh] text-center">
                 <AlertCircle size={48} color="#ef4444" className="mb-6" />
                 <h1 className="text-[1.5rem] font-[800] mb-[0.5rem]">Datos no encontrados</h1>
                 <p className="text-[var(--color-text-muted)] mb-[2rem] max-w-[400px]">
@@ -166,7 +167,7 @@ export default function Report(): React.ReactElement | null {
             <div id="pdf-content" className="bg-white text-black p-4 md:p-12 shadow-sm border border-slate-200 rounded-2xl print-area print:mb-0 print:border-none print:shadow-none"
       style={{ borderTop: findingCount > 0 ? '12px solid #dc2626' : '12px solid #2563eb' }}>
                 {/* Header Tripartito HSE */}
-                <div className="flex flex-row justify-between items-start border-bottom-[3px_solid_#e2e8f0] pb-[1.2rem] mb-[1.5rem] w-[100%]">
+                <div className="flex flex-row justify-between items-start border-b-[3px] border-b-[#e2e8f0] pb-[1.2rem] mb-[1.5rem] w-[100%]">
                     <div className="flex-[1] text-left">
                         <p className="m-[0] font-[800] text-[0.65rem] uppercase text-[#64748b] tracking-wider">Sistema de Gestión HSE</p>
                         <p style={{ color: findingCount > 0 ? '#dc2626' : '#2563eb' }} className="m-[0] font-[900] text-[0.8rem] uppercase">
@@ -185,8 +186,8 @@ export default function Report(): React.ReactElement | null {
                 </div>
 
                 {/* Grilla de datos */}
-                <div className="border-[1px_solid_#cbd5e1] rounded-[6px] mb-[1.5rem] overflow-[hidden]">
-                    <div className="grid grid-template-columns-[2fr_1fr_1fr] bg-[#f8fafc] border-b border-[var(--color-border)]">
+                <div className="border border-[#cbd5e1] rounded-[6px] mb-[1.5rem] overflow-[hidden]">
+                    <div className="grid grid-cols-[2fr_1fr_1fr] bg-[#f8fafc] border-b border-[var(--color-border)]">
                         <div className="p-[0.75rem_1rem] border-r border-[var(--color-border)]">
                             <span className="text-[0.6rem] font-[800] text-[#64748b] uppercase flex items-center gap-[0.3rem]"><Building2 size={12} /> REFERENCIA / OBRA</span>
                             <div className="font-[800] text-[0.95rem] text-[#0f172a] mt-[0.2rem]">{inspectionData.name || '-'}</div>
@@ -200,7 +201,7 @@ export default function Report(): React.ReactElement | null {
                             <div className="font-[700] text-[0.9rem] text-[#334155] mt-[0.2rem]">{inspectionData.location || '-'}</div>
                         </div>
                     </div>
-                    <div className="grid grid-template-columns-[1fr_1fr] bg-[#ffffff]">
+                    <div className="grid grid-cols-2 bg-[#ffffff]">
                         <div className="p-[0.75rem_1rem] border-r border-[var(--color-border)]">
                             <span className="text-[0.6rem] font-[800] text-[#64748b] uppercase flex items-center gap-[0.3rem]"><User size={12} /> PROFESIONAL ACTUANTE</span>
                             <div className="font-[700] text-[0.9rem] text-[#334155] mt-[0.2rem]">{professional?.name || 'No especificado'}</div>
@@ -210,18 +211,18 @@ export default function Report(): React.ReactElement | null {
                                 <span className="text-[0.65rem] font-[800] text-[#64748b] uppercase">HALLAZGOS</span>
                                 <div style={{ color: findingCount > 0 ? '#dc2626' : '#16a34a' }} className="font-[900] text-[1.5rem] leading-tight">{findingCount}</div>
                             </div>
-                            <div className="p-[0.4rem_0.8rem] bg-[#eff6ff] border-[1px_solid_#bfdbfe] rounded-[8px] font-[900] text-[0.65rem] text-[#2563eb]">FINALIZADO</div>
+                            <div className="p-[0.4rem_0.8rem] bg-[#eff6ff] border border-[#bfdbfe] rounded-[8px] font-[900] text-[0.65rem] text-[#2563eb]">FINALIZADO</div>
                         </div>
                     </div>
                 </div>
 
                 {/* Summary Cards */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
-                    <div className="card p-[1.2rem] text-center bg-[#f8fafc] border-[1px_solid_#e2e8f0]">
+                    <div className="card p-[1.2rem] text-center bg-[#f8fafc] border border-[#e2e8f0]">
                         <div className="text-[1.5rem] font-[900] text-[#172B4D]">{findingCount}</div>
                         <div className="text-[0.75rem] font-[800] text-[#6B778C] uppercase tracking-wider">Hallazgos</div>
                     </div>
-                    <div className="card p-[1.2rem] text-center bg-[#f8fafc] border-[1px_solid_#e2e8f0]">
+                    <div className="card p-[1.2rem] text-center bg-[#f8fafc] border border-[#e2e8f0]">
                         <div className="text-[1.5rem] font-[900] text-[#172B4D]">
                             {(() => {
                 const categories = [
@@ -239,7 +240,7 @@ export default function Report(): React.ReactElement | null {
                         </div>
                         <div className="text-[0.75rem] font-[800] text-[#6B778C] uppercase tracking-wider">Cumplimiento</div>
                     </div>
-                    <div className="card md:col-span-2 p-[1.2rem] bg-[#f8fafc] border-[1px_solid_#e2e8f0]">
+                    <div className="card md:col-span-2 p-[1.2rem] bg-[#f8fafc] border border-[#e2e8f0]">
                         <div className="text-[0.85rem] font-[800] text-[#6B778C] mb-[0.3rem]">PROFESIONAL ACTUANTE</div>
                         <div className="text-[1.1rem] text-[var(--color-primary)] font-[900]">{professional?.name || 'No especificado'}</div>
                         {professional?.license && <div className="text-[0.7rem] font-[600] text-[#6B778C]">MATRÍCULA: {professional.license}</div>}
@@ -251,7 +252,7 @@ export default function Report(): React.ReactElement | null {
                     <ShieldCheck size={15} color="#86efac" />
                     <span className="font-[900] text-[0.78rem] text-[#ffffff] uppercase tracking-wider">RESUMEN DE INSPECCIÓN POR ÁREAS</span>
                 </div>
-                <div className="grid grid-template-columns-[repeat(auto-fit,_minmax(200px,_1fr))] gap-[0.8rem] mb-[1.5rem] border-[1px_solid_#cbd5e1] rounded-[0_0_6px_6px] p-[0.8rem] bg-[#f8fafc]">
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-[0.8rem] mb-[1.5rem] border border-[#cbd5e1] rounded-[0_0_6px_6px] p-[0.8rem] bg-[#f8fafc]">
                     {[
           { name: 'Extintores y Protección', id: 'extintores', items: ['e1', 'e2'] },
           { name: 'Riesgo Eléctrico', id: 'electrico', items: ['L1', 'L2'] },
@@ -271,9 +272,9 @@ export default function Report(): React.ReactElement | null {
             const percent = Math.round(ok / total * 100) || 0;
 
             return (
-              <div key={cat.id} className="p-[1.2rem] bg-[#f8fafc] rounded-[16px] border-[1px_solid_#e2e8f0] page-break-inside-[avoid]">
+              <div key={cat.id} className="p-[1.2rem] bg-[#f8fafc] rounded-[16px] border border-[#e2e8f0] break-inside-avoid">
                                 <div className="text-[0.85rem] font-[900] text-[#172B4D] mb-[0.8rem]">{cat.name}</div>
-                                <div className="flex items-center gap-[0.8rem] mb-[0.5rem] page-break-inside-[avoid]">
+                                <div className="flex items-center gap-[0.8rem] mb-[0.5rem] break-inside-avoid">
                                     <div className="flex-[1] h-[8px] bg-[#e2e8f0] rounded-[4px] overflow-[hidden]">
                                         <div style={{ width: `${percent}%`, background: percent === 100 ? '#00875A' : '#3b82f6' }} className="h-[100%] transition-[width_0.5s_ease]"></div>
                                     </div>
@@ -292,13 +293,13 @@ export default function Report(): React.ReactElement | null {
 
                 {/* IPER - Header oscuro */}
                 {riskAssessment && riskAssessment.length > 0 &&
-        <div className="page-break-inside-[avoid] mb-[1.5rem] border-[1px_solid_#fde68a] rounded-[6px] overflow-[hidden]">
+        <div className="break-inside-avoid mb-[1.5rem] border border-[#fde68a] rounded-[6px] overflow-[hidden]">
                         <div className="bg-[#1e293b] p-[0.6rem_1rem] flex items-center gap-[0.5rem]">
                             <ShieldAlert size={15} color="#fbbf24" />
                             <span className="font-[900] text-[0.78rem] text-[#ffffff] uppercase tracking-wider">EVALUACIÓN DE RIESGOS PREVIA (IPER)</span>
                         </div>
                         <div className="overflow-x-auto">
-                            <table className="w-[100%] border-collapse-[collapse] text-[0.83rem]">
+                            <table className="w-[100%] border-collapse text-[0.83rem]">
                                 <thead>
                                     <tr className="bg-[#f8fafc] border-b-2 border-[var(--color-border)]">
                                         <th className="p-[1rem] text-left font-[900]">Peligro Identificado</th>
@@ -309,7 +310,7 @@ export default function Report(): React.ReactElement | null {
                                 </thead>
                                 <tbody>
                                     {riskAssessment.map((risk, idx) =>
-                <tr key={idx} className="border-b border-[var(--color-border)] page-break-inside-[avoid]">
+                <tr key={idx} className="border-b border-[var(--color-border)] break-inside-avoid">
                                             <td className="p-[1rem] font-[600]">{risk.danger}</td>
                                             <td className="p-[1rem]">{risk.risk}</td>
                                             <td className="p-[1rem] text-center">{risk.probability} x {risk.severity}</td>
@@ -341,8 +342,8 @@ export default function Report(): React.ReactElement | null {
                 </div>
 
                 {findings.length > 0 ?
-        <div className="overflow-x-auto mb-[1.5rem] border-[1px_solid_#fca5a5] rounded-[0_0_6px_6px]">
-                        <table className="w-[100%] border-collapse-[collapse] text-[0.9rem]">
+        <div className="overflow-x-auto mb-[1.5rem] border border-[#fca5a5] rounded-[0_0_6px_6px]">
+                        <table className="w-[100%] border-collapse text-[0.9rem]">
                             <thead>
                                 <tr className="bg-[#f8fafc] border-b-2 border-[var(--color-border)]">
                                     <th className="p-[1rem] text-left font-[900] w-[40px]">#</th>
@@ -354,7 +355,7 @@ export default function Report(): React.ReactElement | null {
                             </thead>
                             <tbody>
                                 {findings.map((obs, i) =>
-              <tr key={i} className="border-b border-[var(--color-border)] page-break-inside-[avoid]">
+              <tr key={i} className="border-b border-[var(--color-border)] break-inside-avoid">
                                         <td className="p-[1rem] font-[800] text-[#6B778C]">{i + 1}</td>
                                         <td className="p-[1rem]">
                                             <div className="font-[800] text-[#172B4D] mb-[0.2rem]">{obs.category}</div>
@@ -369,7 +370,7 @@ export default function Report(): React.ReactElement | null {
                     background: obs.severity === 'Crítica' ? '#fee2e2' : obs.severity === 'Moderada' ? '#ffedd5' : '#dcfce7',
                     color: obs.severity === 'Crítica' ? '#dc2626' : obs.severity === 'Moderada' ? '#9a3412' : '#15803d'
 
-                  }} className="text-[0.7rem] font-[900] p-[0.3rem_0.6rem] rounded-[8px] border-[1px_solid_currentColor]">
+                  }} className="text-[0.7rem] font-[900] p-[0.3rem_0.6rem] rounded-[8px] border border-current">
                                                 {obs.severity?.toUpperCase()}
                                             </span>
                                         </td>
@@ -387,7 +388,7 @@ export default function Report(): React.ReactElement | null {
                       src={img}
                       alt="Hallazgo"
 
-                      onClick={() => window.open(img, '_blank')} className="w-[45px] h-[45px] object- rounded-[6px] border-[1px_solid_#e2e8f0] cursor-pointer" />
+                      onClick={() => window.open(img, '_blank')} className="w-[45px] h-[45px] object- rounded-[6px] border border-[#e2e8f0] cursor-pointer" />
 
                     )}
                                                 {!(obs.photos?.length || obs.photo) && <span className="text-[#cbd5e1] text-[0.7rem]">Sin fotos</span>}
@@ -399,7 +400,7 @@ export default function Report(): React.ReactElement | null {
                         </table>
                     </div> :
 
-        <div className="card p-[2.5rem] text-center bg-[#f0fdf4] border-[1px_solid_#bbf7d0] text-[#166534] mb-[3rem]">
+        <div className="card p-[2.5rem] text-center bg-[#f0fdf4] border border-[#bbf7d0] text-[#166534] mb-[3rem]">
                         <CheckCircle2 size={40} className="mb-[0.8rem] opacity-[0.8]" />
                         <p className="m-[0] text-[1.2rem] font-[900]">Relevamiento sin desvíos críticos</p>
                         <p className="m-[0.5rem_0_0_0] text-[0.95rem] font-[600]">Las condiciones observadas se ajustan a las normativas de seguridad vigentes.</p>
@@ -408,14 +409,14 @@ export default function Report(): React.ReactElement | null {
 
                 {/* Registro fotográfico */}
                 {inspectionData.photos && inspectionData.photos.length > 0 &&
-        <div className="mt-[1.5rem] page-break-before-[auto] border-[1px_solid_#cbd5e1] rounded-[6px] overflow-[hidden]">
+        <div className="mt-[1.5rem] page-break-before-[auto] border border-[#cbd5e1] rounded-[6px] overflow-[hidden]">
                         <div className="bg-[#334155] p-[0.6rem_1rem] flex items-center gap-[0.5rem]">
                             <Camera size={15} color="#fff" />
                             <span className="font-[900] text-[0.78rem] text-[#ffffff] uppercase tracking-wider">REGISTRO FOTOGRÁFICO GENERAL DE LA VISITA</span>
                         </div>
-                        <div className="grid grid-template-columns-[repeat(2,_1fr)] gap-[1.2rem] p-[1rem] bg-[#f8fafc]">
+                        <div className="grid grid-cols-2 gap-[1.2rem] p-[1rem] bg-[#f8fafc]">
                             {inspectionData.photos.map((photo, index) =>
-            <div key={index} className="border-[1px_solid_#e2e8f0] rounded-[20px] overflow-[hidden] p-[0.8rem] bg-[#f8fafc] page-break-inside-[avoid] shadow-sm">
+            <div key={index} className="border border-[#e2e8f0] rounded-[20px] overflow-[hidden] p-[0.8rem] bg-[#f8fafc] break-inside-avoid shadow-sm">
                                     <img src={photo} alt={`Evidencia ${index + 1}`} className="w-[100%] h-[260px] object- rounded-[12px] mb-[0.8rem]" />
                                     <p className="m-[0] text-[0.8rem] font-[800] text-center text-[#6B778C] uppercase tracking-wider">Evidencia Fotográfica #{index + 1}</p>
                                 </div>

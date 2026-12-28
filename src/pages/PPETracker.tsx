@@ -1826,7 +1826,7 @@ export default function PPETracker(): React.ReactElement {
         {/* ── MODAL DE CONSTANCIA OFICIAL RES. SRT 299/11 ── */}
         {isReceiptModalOpen && (
           <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-3 overflow-y-auto">
-            <div className="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-2xl max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+            <div className="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-2xl max-h-[92dvh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
                 <div>
                   <h3 className="text-base font-black text-slate-900 dark:text-white m-0">
@@ -2031,7 +2031,7 @@ export default function PPETracker(): React.ReactElement {
         {/* ── MODAL VISTA PREVIA A4 ── */}
         {isPreviewModalOpen && (
           <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-2 sm:p-4">
-            <div className="w-full max-w-[1050px] h-[92vh] bg-slate-900 rounded-2xl border border-slate-700 flex flex-col overflow-hidden shadow-2xl">
+            <div className="w-full max-w-[1050px] h-[92dvh] bg-slate-900 rounded-2xl border border-slate-700 flex flex-col overflow-hidden shadow-2xl">
               <div className="px-5 py-3.5 bg-slate-800 border-b border-slate-700 flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-2.5">
                   <Award size={20} className="text-emerald-400" />

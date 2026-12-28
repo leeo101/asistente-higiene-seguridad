@@ -3581,7 +3581,7 @@ export default function ATS(): React.ReactElement | null {
             padding: '0.75rem'
           }}
         >
-          <div className="relative w-full max-w-[960px] h-[92vh] flex flex-col bg-[#13161B] border border-[#232830] rounded-lg overflow-hidden">
+          <div className="relative w-full max-w-[960px] h-[92dvh] flex flex-col bg-[#13161B] border border-[#232830] rounded-lg overflow-hidden">
             <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-[#232830] bg-[#13161B]">
               <div className="flex items-center gap-2.5">
                 <FileText size={17} className="text-[#F59E0B]" />
@@ -3641,8 +3641,8 @@ export default function ATS(): React.ReactElement | null {
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-[#0B0D10] flex justify-center">
-              <div className="w-full max-w-[210mm] bg-white rounded-md overflow-hidden border border-[#232830]">
+            <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-[#0B0D10]">
+              <div className="mx-auto w-full max-w-[210mm] bg-white rounded-md border border-[#232830] h-fit">
                 <ATSPdfGenerator atsData={previewATS} pdfElementId="pdf-modal-preview-ats" />
               </div>
             </div>

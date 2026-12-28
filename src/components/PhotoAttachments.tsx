@@ -232,7 +232,7 @@ export default function PhotoAttachments({
             src={preview}
             alt="Vista previa ampliada"
             onClick={e => e.stopPropagation()}
-            className="max-w-full max-h-[85vh] rounded-xl object-contain shadow-2xl border border-white/10"
+            className="max-w-full max-h-[85dvh] rounded-xl object-contain shadow-2xl border border-white/10"
           />
         </div>
       )}

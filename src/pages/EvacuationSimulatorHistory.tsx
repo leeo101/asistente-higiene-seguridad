@@ -250,7 +250,7 @@ export default function EvacuationSimulatorHistory(): React.ReactElement | null 
         {/* Modal de Vista Previa PDF */}
         {previewItem && (
           <div className="fixed inset-0 bg-[#0B0D10]/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="bg-[#0B0D10] border border-slate-700 rounded-lg max-w-4xl w-full max-h-[92vh] overflow-y-auto p-4 shadow-2xl relative">
+            <div className="bg-[#0B0D10] border border-slate-700 rounded-lg max-w-4xl w-full max-h-[92dvh] overflow-y-auto p-4 shadow-2xl relative">
               <div className="flex justify-between items-center pb-3 border-b border-slate-800 mb-4 no-print">
                 <div>
                   <h3 className="text-sm font-bold text-white m-0">

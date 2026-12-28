@@ -23,7 +23,7 @@
   <link rel="canonical" href="https://asistentehs.com/" />
 
   <!-- Security Headers & Content Security Policy (CSP) -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob: https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://apis.google.com https://*.firebaseio.com https://www.googletagmanager.com https://www.google-analytics.com https://www.google.com https://www.gstatic.com https://connect.facebook.net https://sdk.mercadopago.com https://www.paypal.com https://js.stripe.com https://va.vercel-scripts.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.adtrafficquality.google https://www.clarity.ms https://*.clarity.ms; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' http://localhost:* ws://localhost:* https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://*.cloudfunctions.net https://*.asistentehs.com https://asistentehs.com https://dolarapi.com https://nominatim.openstreetmap.org https://api.rss2json.com https://*.sentry.io https://*.glitchtip.com https://www.google-analytics.com https://region1.google-analytics.com https://www.googletagmanager.com https://www.google.com https://www.facebook.com https://api.mercadopago.com https://api-m.paypal.com https://api.stripe.com https://*.googlesyndication.com https://*.adtrafficquality.google https://*.clarity.ms wss:; media-src 'self' blob: data: https:; object-src 'none'; base-uri 'self'; form-action 'self' https:; upgrade-insecure-requests;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob: https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://apis.google.com https://*.firebaseio.com https://www.googletagmanager.com https://www.google-analytics.com https://www.google.com https://www.gstatic.com https://connect.facebook.net https://sdk.mercadopago.com https://www.paypal.com https://va.vercel-scripts.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.adtrafficquality.google https://www.clarity.ms https://*.clarity.ms; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' http://localhost:* ws://localhost:* https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://*.cloudfunctions.net https://*.asistentehs.com https://asistentehs.com https://dolarapi.com https://nominatim.openstreetmap.org https://api.rss2json.com https://*.sentry.io https://*.glitchtip.com https://www.google-analytics.com https://region1.google-analytics.com https://www.googletagmanager.com https://www.google.com https://www.facebook.com https://api.mercadopago.com https://api-m.paypal.com https://*.googlesyndication.com https://*.adtrafficquality.google https://*.clarity.ms wss:; media-src 'self' blob: data: https:; object-src 'none'; base-uri 'self'; form-action 'self' https:; upgrade-insecure-requests;" />
   <!-- X-Frame-Options / X-Content-Type-Options se envían como headers HTTP (vercel.json / firebase.json) -->
   <meta name="referrer" content="strict-origin-when-cross-origin" />
 
@@ -37,7 +37,7 @@
   <meta name="apple-mobile-web-app-title" content="Asistente HYS" />
   
   <meta name="description"
-    content="Software para profesionales de Higiene y Seguridad en Argentina: protocolos SRT de Puesta a Tierra (900/15), Iluminación (84/12) y Ruido (85/12), RGRL, RAR, ATS, Carga de Fuego, Autoelevadores, permisos de trabajo y asesor con IA. Probalo gratis." />
+    content="Software para profesionales de Higiene y Seguridad en Argentina: protocolos SRT de Puesta a Tierra (900/15), Iluminación (84/12) y Ruido (85/12), Matriz IPERC 5x5, Alcoholemia P.S.A., RGRL, RAR, ATS, Carga de Fuego, Autoelevadores, Cámara IA y Modo Campo Offline. Probalo gratis." />
 
   <!-- Open Graph / Facebook -->
   <meta property="og:type" content="website" />
@@ -46,14 +46,14 @@
   <meta property="og:url" content="https://asistentehs.com/" />
   <meta property="og:title" content="Asistente HYS - Software Profesional de Higiene, Seguridad y Medio Ambiente" />
   <meta property="og:description"
-    content="Protocolos oficiales SRT (Res. 900/15, 84/12, 85/12, 463/09, 960/15), ATS, Carga de Fuego, Planos CAD, Dossier ZIP y Asesoría con IA." />
+    content="Protocolos oficiales SRT (Res. 900/15, 84/12, 85/12, 463/09, 960/15), Matriz IPERC 5x5, Alcoholemia P.S.A., ATS, Carga de Fuego, Dossier ZIP y Cámara IA." />
   <meta property="og:image" content="https://asistentehs.com/og-image.png" />
   <meta property="og:image:alt" content="Asistente HYS - Software de Higiene y Seguridad" />
 
   <!-- Twitter / X -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Asistente HYS - Gestión Integral de Higiene y Seguridad" />
-  <meta name="twitter:description" content="Protocolos SRT, Autoelevadores, ATS, Carga de Fuego, Planos CAD, Dossier ZIP y firmas por QR en segundos." />
+  <meta name="twitter:description" content="Protocolos SRT, Matriz IPERC 5x5, Alcoholemia P.S.A., ATS, Carga de Fuego, Planos CAD, Dossier ZIP y firmas digitales." />
   <meta name="twitter:image" content="https://asistentehs.com/og-image.png" />
 
   <!-- Preload de la imagen principal de la landing (LCP) -->
@@ -90,11 +90,14 @@
         }
       }
     ],
-    "description": "Plataforma integral de Higiene, Seguridad y Medio Ambiente para Argentina y Latinoamérica. Emite protocolos oficiales SRT (Res. 900/15, 84/12, 85/12, 463/09, 37/10, 299/11), Autoelevadores Res. 960/15, ATS, Carga de Fuego Dec. 351/79, Planos de Evacuación CAD, Dossier ZIP y Asesoría con IA.",
+    "description": "Plataforma integral de Higiene, Seguridad y Medio Ambiente para Argentina y Latinoamérica. Emite protocolos oficiales SRT (Res. 900/15, 84/12, 85/12, 463/09, 37/10, 299/11), Matriz IPERC 5x5, Control de Alcoholemia y Drogas P.S.A., Autoelevadores Res. 960/15, ATS, Carga de Fuego Dec. 351/79, Planos de Evacuación CAD, Dossier ZIP, Modo Campo Offline y Asesoría con IA.",
     "url": "https://asistentehs.com",
     "inLanguage": "es-AR",
     "screenshot": "https://asistentehs.com/og-image.png",
     "featureList": [
+      "Matriz de Riesgos IPERC 5x5 (ISO 45001 / IRAM 3800) con riesgo inicial y residual",
+      "Control de Alcoholemia y Drogas (P.S.A.) con matriz cuatrimestral y actas firmadas",
+      "Modo Campo Offline PWA para trabajar en obra sin conexión",
       "Protocolo Oficial de Puesta a Tierra Res. SRT 900/15",
       "Protocolo Oficial de Ruido Laboral Res. SRT 85/12",
       "Protocolo Oficial de Iluminación Res. SRT 84/12",
@@ -114,7 +117,7 @@
       "Estrés Térmico y Carga Térmica Res. 295/03 y SRT 30/23",
       "Matriz Legal de Cumplimiento ISO 45001",
       "Asesor Legal y Normativo con Inteligencia Artificial",
-      "Cámara IA con Visión Computacional para Detección de EPP",
+      "Cámara IA con Visión Computacional para Detección de EPP, Riesgos y Extintores",
       "Investigación de Accidentes con Árbol de Causas e Ishikawa",
       "Inspección de Racks y Estanterías IRAM 38500 / EN 15635",
       "Ventilación Industrial y Renovaciones de Aire Dec. 351/79"

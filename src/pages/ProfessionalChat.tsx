@@ -1417,7 +1417,7 @@ export default function ProfessionalChat(): React.ReactElement {
       {/* MODAL: Adjuntar Informe PDF */}
       {showDocModal && (
         <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-          <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-5 max-w-[540px] w-full max-h-[85vh] flex flex-col shadow-2xl space-y-4 text-[var(--color-text)]">
+          <div className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-5 max-w-[540px] w-full max-h-[85dvh] flex flex-col shadow-2xl space-y-4 text-[var(--color-text)]">
             <div className="flex items-center justify-between pb-3 border-b border-[var(--color-border)]">
               <div className="flex items-center gap-2.5">
                 <FileText size={19} className="text-[#F59E0B]" />

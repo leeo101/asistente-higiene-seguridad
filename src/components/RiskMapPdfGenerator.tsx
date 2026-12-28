@@ -1,7 +1,7 @@
 import React, { useRef, useMemo, useState } from 'react';
 import { ArrowLeft, Printer, Download, Map as MapIcon } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { generatePdfBlob, deliverPdfBlob } from '../utils/pdfHelper';
+import { generatePdfBlob, deliverPdfBlob, printElementAsDocument } from '../utils/pdfHelper';
 import CompanyLogo from './CompanyLogo';
 import { getSavedProfessionalData } from '../utils/jsPdfSignatureHelper';
 import { DEFAULT_PROFESSION } from '../data/professionOptions';
@@ -32,7 +32,7 @@ export default function RiskMapPdfGenerator({
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
   const handlePrint = () => {
-    window.print();
+    void printElementAsDocument('pdf-content', 'Mapa de Riesgos', true);
   };
 
   const handleDownloadPdf = async () => {
