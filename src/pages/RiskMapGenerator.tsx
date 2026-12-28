@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 
-import html2canvas from 'html2canvas';
 import {
   ArrowLeft, Save, Trash2, Printer, Image as ImageIcon,
   ZoomIn, ZoomOut, Download, Share2, Eye, EyeOff,
@@ -883,6 +882,7 @@ export default function RiskMapGenerator(): React.ReactElement | null {
         throw new Error('No se encontró el lienzo del plano.');
       }
 
+      const { default: html2canvas } = await import('html2canvas');
       const canvas = await html2canvas(targetEl, {
         useCORS: true,
         allowTaint: true,

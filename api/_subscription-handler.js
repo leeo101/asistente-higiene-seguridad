@@ -138,21 +138,30 @@ export default async function handler(req, res) {
             let payerEmail = null;
             let isAuthorized = false;
             let isAutoRenew = false;
+            let mpSubscriptionId = '';
+            let preapprovalStoppedStatus = null;
 
             const CYBER_MONDAY_DEADLINE = new Date('2026-11-07T17:00:00-03:00').getTime();
             const minUsd = Date.now() <= CYBER_MONDAY_DEADLINE ? 0.99 : 2.00;
             const minExpectedArs = Math.floor(minUsd * (await getLiveUsdToArsRate()) * 0.85);
+            // Para cobros recurrentes ya adheridos en ARS, el monto quedó fijado al tipo de cambio del alta
+            // (o promo Cyber Monday), así que usamos un piso seguro para no rechazar renovaciones si sube el dólar.
+            const minRecurringArs = Math.min(minExpectedArs, 900);
 
             if (isPreapprovalTopic) {
                 const preApproval = new PreApproval(client);
                 const preData = await preApproval.get({ id: webhookId });
                 const preAmount = Number(preData.auto_recurring?.transaction_amount || 0);
                 const preCurrency = String(preData.auto_recurring?.currency_id || '').toUpperCase();
-                if (preData.status === 'authorized' && preCurrency === 'ARS' && preAmount >= minExpectedArs) {
+                approvedUserId = preData.external_reference;
+                payerEmail = preData.payer_email;
+                mpSubscriptionId = String(preData.id || webhookId);
+
+                if ((preData.status === 'authorized' || preData.status === 'active') && preCurrency === 'ARS' && preAmount >= minRecurringArs) {
                     isAuthorized = true;
                     isAutoRenew = true;
-                    approvedUserId = preData.external_reference;
-                    payerEmail = preData.payer_email;
+                } else if (preData.status === 'cancelled' || preData.status === 'paused') {
+                    preapprovalStoppedStatus = preData.status;
                 }
             } else if (isPaymentTopic) {
                 const payment = new Payment(client);
@@ -160,13 +169,51 @@ export default async function handler(req, res) {
                 const paidAmount = Number(paymentData.transaction_amount || 0);
                 const paidCurrency = String(paymentData.currency_id || '').toUpperCase();
                 const opType = String(paymentData.operation_type || '');
-                const isValidOp = opType === 'regular_payment' || opType === 'recurring_payment';
-                if (paymentData.status === 'approved' && isValidOp && paidCurrency === 'ARS' && paidAmount >= minExpectedArs) {
+                const isRecurringOp = opType === 'recurring_payment' || paymentData.point_of_interaction?.type === 'SUBSCRIPTIONS';
+                const isValidOp = opType === 'regular_payment' || isRecurringOp;
+                const requiredMinArs = isRecurringOp ? minRecurringArs : minExpectedArs;
+
+                if (paymentData.status === 'approved' && isValidOp && paidCurrency === 'ARS' && paidAmount >= requiredMinArs) {
                     isAuthorized = true;
-                    isAutoRenew = Boolean(paymentData.metadata?.auto_renew || paymentData.point_of_interaction?.type === 'SUBSCRIPTIONS');
+                    isAutoRenew = Boolean(paymentData.metadata?.auto_renew || isRecurringOp);
                     approvedUserId = paymentData.external_reference;
                     payerEmail = paymentData.payer?.email || paymentData.additional_info?.payer?.email;
+                    mpSubscriptionId = String(
+                        paymentData.metadata?.preapproval_id ||
+                        paymentData.point_of_interaction?.transaction_data?.subscription_id ||
+                        ''
+                    );
                 }
+            }
+
+            // Si el usuario canceló o pausó el débito desde la app de MercadoPago, reflejar autoRenew=false
+            // sin quitarle los días ya pagados del período actual.
+            if (preapprovalStoppedStatus) {
+                let stoppedUid = approvedUserId;
+                if ((!stoppedUid || stoppedUid === 'guest') && payerEmail) {
+                    stoppedUid = await getFirebaseUidByEmail(payerEmail);
+                }
+                if (stoppedUid && stoppedUid !== 'guest' && process.env.FIREBASE_SERVICE_ACCOUNT_KEY) {
+                    const projectId = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY).project_id;
+                    const accessToken = await getGoogleAccessToken();
+                    const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/users/${stoppedUid}/data/subscriptionData`;
+                    const patchUrl = `${firestoreUrl}?updateMask.fieldPaths=autoRenew&updateMask.fieldPaths=updatedAt`;
+                    await fetch(patchUrl, {
+                        method: 'PATCH',
+                        headers: {
+                            'Authorization': `Bearer ${accessToken}`,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            fields: {
+                                autoRenew: { stringValue: 'false' },
+                                updatedAt: { integerValue: String(Date.now()) }
+                            }
+                        })
+                    });
+                    console.log(`[Webhook MP] Suscripción ${mpSubscriptionId} marcada como ${preapprovalStoppedStatus} (autoRenew=false) para uid=${stoppedUid}`);
+                }
+                return res.status(200).send('OK');
             }
 
             if (isAuthorized) {
@@ -193,6 +240,7 @@ export default async function handler(req, res) {
                     
                     let currentExpiry = 0;
                     let lastPaymentId = null;
+                    let existingSubId = '';
                     if (userDocRes.ok) {
                         const docData = await userDocRes.json();
                         if (docData.fields?.lastPaymentId?.stringValue) {
@@ -200,6 +248,9 @@ export default async function handler(req, res) {
                         }
                         if (docData.fields?.expiry?.stringValue) {
                             currentExpiry = parseInt(docData.fields.expiry.stringValue, 10);
+                        }
+                        if (docData.fields?.subscriptionId?.stringValue) {
+                            existingSubId = docData.fields.subscriptionId.stringValue;
                         }
                     }
 
@@ -233,24 +284,40 @@ export default async function handler(req, res) {
                         return res.status(500).send('Ledger error');
                     }
 
-                    // 2. Calculate new expiry
-                    const baseDate = (currentExpiry && currentExpiry > Date.now()) ? new Date(currentExpiry) : new Date();
-                    baseDate.setMonth(baseDate.getMonth() + 1);
-                    const newExpiry = String(baseDate.getTime());
+                    // 2. Evitar doble acreditación (+2 meses) cuando MP dispara preapproval + primer recurring_payment juntos.
+                    // Si ya se acreditó un mes completo recientemente (>25 días restantes en el ciclo actual), conservamos el expiry vigente.
+                    const TWENTY_FIVE_DAYS_MS = 25 * 24 * 60 * 60 * 1000;
+                    const recentlyCreditedSameCycle =
+                        isAutoRenew &&
+                        currentExpiry > Date.now() + TWENTY_FIVE_DAYS_MS;
 
-                    // 3. Update subscription data via REST
-                    const patchUrl = `${firestoreUrl}?updateMask.fieldPaths=status&updateMask.fieldPaths=expiry&updateMask.fieldPaths=updatedAt&updateMask.fieldPaths=lastPaymentId&updateMask.fieldPaths=provider&updateMask.fieldPaths=autoRenew&updateMask.fieldPaths=paymentMethod`;
-                    const payload = {
-                        fields: {
-                            status: { stringValue: 'active' },
-                            expiry: { stringValue: newExpiry },
-                            updatedAt: { integerValue: String(Date.now()) },
-                            lastPaymentId: { stringValue: String(webhookId) },
-                            provider: { stringValue: 'mercadopago' },
-                            autoRenew: { stringValue: isAutoRenew ? 'true' : 'false' },
-                            paymentMethod: { stringValue: 'card_auto_debit' }
-                        }
+                    let newExpiry;
+                    if (recentlyCreditedSameCycle) {
+                        newExpiry = String(currentExpiry);
+                    } else {
+                        const baseDate = (currentExpiry && currentExpiry > Date.now()) ? new Date(currentExpiry) : new Date();
+                        baseDate.setMonth(baseDate.getMonth() + 1);
+                        newExpiry = String(baseDate.getTime());
+                    }
+
+                    const effectiveSubId = mpSubscriptionId || existingSubId;
+
+                    // 3. Update subscription data via REST (incluyendo subscriptionId para permitir cancelación real)
+                    const maskFields = ['status', 'expiry', 'updatedAt', 'lastPaymentId', 'provider', 'autoRenew', 'paymentMethod'];
+                    const fields = {
+                        status: { stringValue: 'active' },
+                        expiry: { stringValue: newExpiry },
+                        updatedAt: { integerValue: String(Date.now()) },
+                        lastPaymentId: { stringValue: String(webhookId) },
+                        provider: { stringValue: 'mercadopago' },
+                        autoRenew: { stringValue: isAutoRenew ? 'true' : 'false' },
+                        paymentMethod: { stringValue: isAutoRenew ? 'card_auto_debit' : 'card' }
                     };
+                    if (effectiveSubId) {
+                        maskFields.push('subscriptionId');
+                        fields.subscriptionId = { stringValue: effectiveSubId };
+                    }
+                    const patchUrl = `${firestoreUrl}?${maskFields.map((f) => `updateMask.fieldPaths=${f}`).join('&')}`;
 
                     await fetch(patchUrl, {
                         method: 'PATCH',
@@ -258,13 +325,13 @@ export default async function handler(req, res) {
                             'Authorization': `Bearer ${accessToken}`,
                             'Content-Type': 'application/json'
                         },
-                        body: JSON.stringify(payload)
+                        body: JSON.stringify({ fields })
                     });
 
                     // 4. Update Custom Claims in Firebase Auth (incluyendo proExpiry para corte exacto al finalizar el mes)
                     await setFirebaseCustomClaims(userId, { isPro: true, proExpiry: Number(newExpiry) });
 
-                    console.log(`User ${userId} updated to PRO until ${new Date(parseInt(newExpiry, 10)).toLocaleDateString()}`);
+                    console.log(`User ${userId} updated to PRO until ${new Date(parseInt(newExpiry, 10)).toLocaleDateString()} (subId=${effectiveSubId || 'none'})`);
                 }
             }
             return res.status(200).send('OK');

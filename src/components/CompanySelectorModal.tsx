@@ -79,9 +79,15 @@ export default function CompanySelectorModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
+    <div
+      className="fixed inset-0 z-[1100] flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md animate-in fade-in duration-200"
+      style={{
+        paddingTop: 'max(0.75rem, env(safe-area-inset-top, 0px))',
+        paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))'
+      }}
+    >
       <div
-        className="w-full max-w-2xl max-h-[90vh] rounded-3xl border border-white/15 bg-slate-900 shadow-2xl flex flex-col overflow-hidden text-white"
+        className="w-full max-w-2xl max-h-[90dvh] rounded-3xl border border-white/15 bg-slate-900 shadow-2xl flex flex-col overflow-hidden text-white"
         role="dialog"
         aria-modal="true"
         style={{ background: '#0f172a', borderColor: 'rgba(255, 255, 255, 0.15)' }}

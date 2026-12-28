@@ -135,7 +135,7 @@ export default function HeaderNotifications() {
             onClick={() => setShowAlerts(false)}
           />
           <div
-            className="fixed sm:absolute top-[calc(64px+env(safe-area-inset-top,0px))] sm:top-[54px] left-1/2 -translate-x-1/2 sm:left-auto sm:right-0 sm:translate-x-0 w-[calc(100vw-32px)] sm:w-[360px] max-w-[400px] z-[1000]"
+            className="fixed sm:absolute top-[calc(100px+env(safe-area-inset-top,0px))] sm:top-[54px] left-1/2 -translate-x-1/2 sm:left-auto sm:right-0 sm:translate-x-0 w-[calc(100vw-32px)] sm:w-[360px] max-w-[400px] z-[1000]"
             style={{
               borderRadius: '20px',
               padding: '1rem',

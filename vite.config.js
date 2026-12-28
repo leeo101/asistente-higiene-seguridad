@@ -20,6 +20,8 @@ export default defineConfig({
       workbox: {
         cleanupOutdatedCaches: true,
         navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/^\/api\//],
+        importScripts: ['/sw-notifications.js'],
         maximumFileSizeToCacheInBytes: 3000000,
         // Precache solo del App Shell esencial (~1.7 MB en vez de ~12.3 MB); el resto de módulos y logos se cachean bajo demanda en runtime
         globPatterns: [
@@ -102,7 +104,8 @@ export default defineConfig({
         manualChunks: {
           vendor: ['react', 'react-dom', 'react-router-dom', 'framer-motion'],
           firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore'],
-          pdf: ['jspdf', 'jspdf-autotable', 'html2canvas', 'html2pdf.js'],
+          'pdf-core': ['jspdf', 'jspdf-autotable'],
+          'pdf-html': ['html2canvas', 'html2pdf.js'],
           charts: ['recharts'],
           excel: ['exceljs']
         }

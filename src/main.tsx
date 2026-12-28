@@ -35,6 +35,8 @@ if (typeof Node === 'function' && Node.prototype) {
 if (typeof window !== 'undefined') {
   const CHUNK_RELOAD_KEY = 'hys_chunk_reload_ts';
   const recoverFromChunkError = async () => {
+    // Nunca borrar la caché de la PWA cuando el usuario está trabajando sin señal (offline)
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return;
     try {
       const lastTs = Number(window.sessionStorage.getItem(CHUNK_RELOAD_KEY) || '0');
       if (Date.now() - lastTs < 15000) return;

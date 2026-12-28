@@ -1,5 +1,4 @@
-import html2pdf from 'html2pdf.js';
-import { jsPDF } from 'jspdf';
+import type { jsPDF } from 'jspdf';
 
 /**
  * Convierte un color oklch(L C H) / oklab a un valor rgb() sRGB compatible con Canvas.
@@ -1045,6 +1044,8 @@ export async function generatePdfBlob(elementId: string, isLandscape: boolean = 
         }
       };
 
+      const html2pdfModule = await import('html2pdf.js');
+      const html2pdf = html2pdfModule.default || (html2pdfModule as any);
       const worker = html2pdf().set(opt).from(clone).toPdf();
       const pdfBlob: Blob = await worker.get('pdf').then((pdf: any) => {
         const totalPages = pdf.internal.getNumberOfPages();

@@ -24,6 +24,11 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { getLocalTodayIso } from '../utils/dateHelper';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import { setOfflineItem } from '../utils/offlineStore';
+import {
+  getOfflineFieldStatus,
+  prefetchFieldModules,
+  type OfflineFieldStatus
+} from '../utils/offlineFieldCache';
 
 const STORAGE_KEY_LABELS: Record<string, string> = {
   ai_camera_history: 'Cámara IA (EPP)',
@@ -171,7 +176,30 @@ export default function AppSettings(): React.ReactElement | null {
   });
   const [storageVersion, setStorageVersion] = useState(0);
   const [optimizingStorage, setOptimizingStorage] = useState(false);
+  const [offlineFieldStatus, setOfflineFieldStatus] = useState<OfflineFieldStatus>(() => getOfflineFieldStatus());
+  const [preparingOffline, setPreparingOffline] = useState(false);
+  const [offlineProgress, setOfflineProgress] = useState<{ done: number; total: number; label: string } | null>(null);
   const importRef = useRef<HTMLInputElement | null>(null);
+
+  const handlePrepareOfflineField = async () => {
+    if (!navigator.onLine) {
+      toast.error('Necesitás conexión (Wi-Fi o datos) para descargar los módulos de obra.');
+      return;
+    }
+    setPreparingOffline(true);
+    setOfflineProgress({ done: 0, total: offlineFieldStatus.totalCount, label: 'Iniciando descarga...' });
+    try {
+      const nextStatus = await prefetchFieldModules((done, total, label) => {
+        setOfflineProgress({ done, total, label });
+      });
+      setOfflineFieldStatus(nextStatus);
+      toast.success(`¡Listo para obra! ${nextStatus.cachedCount}/${nextStatus.totalCount} módulos disponibles sin señal.`);
+    } catch (err: any) {
+      toast.error(err?.message || 'No se pudieron precargar los módulos de obra.');
+    } finally {
+      setPreparingOffline(false);
+    }
+  };
 
   useEffect(() => {
     const savedTheme = localStorage.getItem('theme') || 'dark';
@@ -1169,6 +1197,76 @@ export default function AppSettings(): React.ReactElement | null {
                 <Lock className="w-4 h-4" /> Iniciar Sesión para Activar la Nube
               </button>
             )}
+
+            {/* Preparar para Obra (Modo Offline sin señal) */}
+            <div className="mt-4 pt-4 border-t" style={{ borderColor: 'var(--color-border)' }}>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <p className="text-[10px] font-mono font-bold uppercase tracking-wider m-0" style={{ color: 'var(--color-text-muted)' }}>
+                  Modo Obra sin Señal (Offline)
+                </p>
+                {offlineFieldStatus.ready && (
+                  <span
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold"
+                    style={{ background: 'rgba(16, 185, 129, 0.14)', color: '#10B981' }}
+                  >
+                    <CheckCircle className="w-3 h-3" />
+                    {offlineFieldStatus.cachedCount}/{offlineFieldStatus.totalCount} listos
+                  </span>
+                )}
+              </div>
+              <p className="text-xs leading-relaxed m-0 mb-2.5" style={{ color: 'var(--color-text-muted)' }}>
+                Descargá los {offlineFieldStatus.totalCount} formularios clave de campo (ATS, Permisos, Extintores, Checklists, STOP, EPP, Charlas, Ruido, Iluminación, LOTO) para abrirlos en planta sin señal.
+              </p>
+
+              {preparingOffline && offlineProgress && (
+                <div className="mb-2.5">
+                  <div className="flex items-center justify-between text-[11px] font-mono mb-1" style={{ color: 'var(--color-text-muted)' }}>
+                    <span className="truncate pr-2">{offlineProgress.label}</span>
+                    <span className="shrink-0 font-bold" style={{ color: '#F59E0B' }}>
+                      {offlineProgress.done}/{offlineProgress.total}
+                    </span>
+                  </div>
+                  <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--color-background)' }}>
+                    <div
+                      className="h-full transition-all duration-200"
+                      style={{
+                        width: `${Math.round((offlineProgress.done / Math.max(offlineProgress.total, 1)) * 100)}%`,
+                        background: '#F59E0B'
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={handlePrepareOfflineField}
+                disabled={preparingOffline || !isOnline}
+                style={{
+                  backgroundColor: 'var(--color-background)',
+                  color: 'var(--color-text)',
+                  border: '1px solid var(--color-border)',
+                  padding: '0.62rem 1rem',
+                  borderRadius: '6px',
+                  boxShadow: 'none',
+                  marginBottom: 0
+                }}
+                className="w-full font-bold text-xs flex items-center justify-center gap-2 cursor-pointer hover:border-[#F59E0B] disabled:opacity-50"
+              >
+                <Download className={`w-4 h-4 text-[#F59E0B] ${preparingOffline ? 'animate-bounce' : ''}`} />
+                {preparingOffline
+                  ? 'Descargando módulos de obra...'
+                  : offlineFieldStatus.ready
+                  ? 'Actualizar módulos de obra (Offline)'
+                  : 'Preparar celular para obra (Offline)'}
+              </button>
+
+              {offlineFieldStatus.updatedAt && (
+                <p className="text-[10px] font-mono m-0 mt-1.5" style={{ color: 'var(--color-text-muted)' }}>
+                  Última descarga offline: {new Date(offlineFieldStatus.updatedAt).toLocaleString('es-AR')}
+                </p>
+              )}
+            </div>
 
             {/* Respaldo Local JSON */}
             <div className="mt-4 pt-4 border-t" style={{ borderColor: 'var(--color-border)' }}>

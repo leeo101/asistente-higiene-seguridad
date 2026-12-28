@@ -333,7 +333,7 @@ a:hover {
 
 @media (max-width: 768px) {
   .container {
-    padding-top: calc(5.25rem + env(safe-area-inset-top, 0px)) !important;
+    padding-top: calc(7.25rem + env(safe-area-inset-top, 0px)) !important;
     padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px)) !important; /* Espacio para BottomNav + Home Indicator */
   }
 

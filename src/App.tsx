@@ -29,7 +29,7 @@ import SubscriptionRenewalBanner from './components/SubscriptionRenewalBanner';
 import { usePaywall } from './hooks/usePaywall';
 import NativePermissionRequester from './components/NativePermissionRequester';
 import AutoAdsManager from './components/ads/AutoAdsManager';
-import { Building2, HardHat } from 'lucide-react';
+import { Building2, HardHat, ChevronDown } from 'lucide-react';
 
 // Custom lazy loader that clears stale PWA caches and reloads once on post-deploy chunk errors
 const lazyWithRetry = (componentImport: () => Promise<any>) =>
@@ -47,6 +47,11 @@ const lazyWithRetry = (componentImport: () => Promise<any>) =>
       const component = await componentImport();
       return component;
     } catch (error) {
+      // Si el dispositivo está offline, NO borrar la caché de la PWA ni recargar en bucle
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        console.warn('[LAZY] Sin conexión para cargar este módulo:', error);
+        throw error;
+      }
       console.warn('[LAZY] Chunk desactualizado tras deploy, recargando versión nueva...', error);
       if (!recentlyReloaded) {
         try {
@@ -438,14 +443,14 @@ function TopHeader({ setIsSidebarOpen, setIsSearchOpen }: { setIsSidebarOpen: (v
   return (
     <>
       <div
-        className="top-header-panel no-print gap-1.5 sm:gap-2.5"
+        className="top-header-panel no-print"
         style={{
           position: 'fixed',
           top: 'max(0.6rem, env(safe-area-inset-top))',
           left: '0.65rem',
           right: '0.65rem',
           display: 'flex',
-          alignItems: 'center',
+          flexDirection: 'column',
           zIndex: 40,
           background: 'var(--color-header-bg)',
           borderRadius: '10px',
@@ -453,6 +458,7 @@ function TopHeader({ setIsSidebarOpen, setIsSearchOpen }: { setIsSidebarOpen: (v
           boxShadow: 'var(--shadow-sm)',
           transition: 'background-color var(--transition-base), border-color var(--transition-base)'
         }}>
+        <div className="flex items-center gap-1.5 sm:gap-2.5 w-full">
         <button
           className="hide-on-mobile"
           onClick={() => setIsSidebarOpen(true)}
@@ -479,7 +485,7 @@ function TopHeader({ setIsSidebarOpen, setIsSearchOpen }: { setIsSidebarOpen: (v
           <h1 className="header-title hidden sm:block" style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: 'var(--color-text)', letterSpacing: '-0.02em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t('app.short_name')}</h1>
         </Link>
 
-        {/* Global Company Selector Chip */}
+        {/* Global Company Selector Chip (Desktop) */}
         <button
           type="button"
           onClick={() => setIsCompanyModalOpen(true)}
@@ -567,6 +573,39 @@ function TopHeader({ setIsSidebarOpen, setIsSearchOpen }: { setIsSidebarOpen: (v
           <LanguageSelector />
           <SyncStatusIndicator />
         </div>
+        </div>
+
+        {/* Barra compacta de Empresa Activa (solo móvil) */}
+        <button
+          type="button"
+          onClick={() => setIsCompanyModalOpen(true)}
+          className="hide-on-desktop w-full flex items-center justify-between gap-2 mt-1.5 pt-1.5 border-t border-[var(--color-border)] bg-transparent text-left cursor-pointer"
+          style={{
+            paddingLeft: '0.15rem',
+            paddingRight: '0.15rem',
+            paddingBottom: '0.05rem',
+            boxShadow: 'none',
+            borderRadius: 0,
+            borderLeft: 'none',
+            borderRight: 'none',
+            borderBottom: 'none'
+          }}
+          aria-label={t('header.change_company')}
+        >
+          <span className="flex items-center gap-1.5 min-w-0 flex-1">
+            <Building2 size={14} className="text-[#F59E0B] shrink-0" />
+            <span className="text-[11px] font-semibold text-[var(--color-text-muted)] shrink-0">
+              Cliente:
+            </span>
+            <span className="text-xs font-extrabold text-[var(--color-text)] truncate">
+              {activeCompany ? activeCompany.name : t('header.all_companies')}
+            </span>
+          </span>
+          <span className="inline-flex items-center gap-0.5 text-[11px] font-bold text-[#F59E0B] shrink-0">
+            <span>Cambiar</span>
+            <ChevronDown size={13} />
+          </span>
+        </button>
       </div>
 
       <CompanySelectorModal

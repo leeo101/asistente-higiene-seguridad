@@ -49,7 +49,7 @@ export default function OfflineStatusBar(): React.ReactElement | null {
       aria-live="polite"
       style={{
         position: 'fixed',
-        top: 'calc(68px + env(safe-area-inset-top, 0px))',
+        top: 'calc(104px + env(safe-area-inset-top, 0px))',
         left: '50%',
         transform: 'translateX(-50%)',
         width: 'calc(100% - 24px)',
