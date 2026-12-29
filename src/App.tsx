@@ -31,10 +31,22 @@ import NativePermissionRequester from './components/NativePermissionRequester';
 import AutoAdsManager from './components/ads/AutoAdsManager';
 import { Building2, HardHat, ChevronDown } from 'lucide-react';
 
-// Custom lazy loader that clears stale PWA caches and reloads once on post-deploy chunk errors
+// Custom lazy loader that validates default export, retries once on transient errors,
+// and clears stale PWA caches + reloads once on post-deploy chunk errors
 const lazyWithRetry = (componentImport: () => Promise<any>) =>
   lazy(async () => {
     const RELOAD_KEY = 'hys_chunk_reload_ts';
+    const isValidModule = (mod: any) =>
+      Boolean(mod && typeof mod === 'object' && typeof mod.default === 'function');
+
+    const loadOnce = async () => {
+      const mod = await componentImport();
+      if (!isValidModule(mod)) {
+        throw new Error('Chunk cargado sin export default válido');
+      }
+      return mod;
+    };
+
     let recentlyReloaded = false;
     try {
       const lastTs = Number(window.sessionStorage.getItem(RELOAD_KEY) || '0');
@@ -44,33 +56,43 @@ const lazyWithRetry = (componentImport: () => Promise<any>) =>
     }
 
     try {
-      const component = await componentImport();
-      return component;
-    } catch (error) {
+      return await loadOnce();
+    } catch (firstError) {
       // Si el dispositivo está offline, NO borrar la caché de la PWA ni recargar en bucle
       if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        console.warn('[LAZY] Sin conexión para cargar este módulo:', error);
-        throw error;
+        console.warn('[LAZY] Sin conexión para cargar este módulo:', firstError);
+        throw firstError instanceof Error
+          ? firstError
+          : new Error(String(firstError || 'Sin conexión para cargar el módulo'));
       }
-      console.warn('[LAZY] Chunk desactualizado tras deploy, recargando versión nueva...', error);
-      if (!recentlyReloaded) {
-        try {
-          window.sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
-          if ('caches' in window) {
-            const keys = await caches.keys();
-            await Promise.all(keys.map((k) => caches.delete(k)));
+
+      // Un reintento silencioso antes de recargar (muy efectivo en iOS Safari / 4G)
+      try {
+        await new Promise((resolve) => setTimeout(resolve, 350));
+        return await loadOnce();
+      } catch (error) {
+        console.warn('[LAZY] Chunk desactualizado tras deploy, recargando versión nueva...', error);
+        if (!recentlyReloaded) {
+          try {
+            window.sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
+            if ('caches' in window) {
+              const keys = await caches.keys();
+              await Promise.all(keys.map((k) => caches.delete(k).catch(() => false)));
+            }
+            if ('serviceWorker' in navigator) {
+              const regs = await navigator.serviceWorker.getRegistrations();
+              await Promise.all(regs.map((r) => r.update().catch(() => r.unregister().catch(() => false))));
+            }
+          } catch {
+            // ignore
           }
-          if ('serviceWorker' in navigator) {
-            const regs = await navigator.serviceWorker.getRegistrations();
-            await Promise.all(regs.map((r) => r.update().catch(() => r.unregister())));
-          }
-        } catch {
-          // ignore
+          window.location.reload();
+          return { default: () => null };
         }
-        window.location.reload();
-        return { default: () => null };
+        throw error instanceof Error
+          ? error
+          : new Error(String(error || 'No se pudo cargar el módulo'));
       }
-      throw error;
     }
   });
 

@@ -11,44 +11,55 @@ interface State {
   hasError: boolean;
   error: Error | null;
   errorInfo: ErrorInfo | null;
+  isResetting: boolean;
 }
 
 export class ErrorBoundary extends Component<Props, State> {
   public override state: State = {
     hasError: false,
     error: null,
-    errorInfo: null
+    errorInfo: null,
+    isResetting: false
   };
 
-  public static getDerivedStateFromError(error: Error): Partial<State> {
-    return { hasError: true, error };
+  public static getDerivedStateFromError(error: unknown): Partial<State> {
+    const normalized = error instanceof Error ? error : new Error(String(error || 'Error inesperado'));
+    return { hasError: true, error: normalized };
   }
 
-  public override componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error('Uncaught error:', error, errorInfo);
+  public override componentDidCatch(error: unknown, errorInfo: ErrorInfo) {
+    const normalized = error instanceof Error ? error : new Error(String(error || 'Error inesperado'));
+    console.error('Uncaught error:', normalized, errorInfo);
     this.setState({ errorInfo });
 
-    // Reportar a servicio de monitoreo Sentry
-    Sentry.captureException(error, {
+    // Reportar a servicio de monitoreo Sentry / GlitchTip
+    Sentry.captureException(normalized, {
       extra: { componentStack: errorInfo.componentStack }
     });
   }
 
   public handleReset = async () => {
-    this.setState({
-      hasError: false,
-      error: null,
-      errorInfo: null
-    });
+    // NO limpiar hasError antes de recargar: desmontar el fallback antes de reload()
+    // provoca que React 18 re-renderice un React.lazy roto (TypeError: C._result.default en Safari iOS).
+    if (this.state.isResetting) return;
+    this.setState({ isResetting: true });
+
     try {
-      if ('serviceWorker' in navigator) {
-        const regs = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(regs.map((r) => r.unregister()));
-      }
-      if ('caches' in window) {
-        const keys = await caches.keys();
-        await Promise.all(keys.map((k) => caches.delete(k)));
-      }
+      const cleanup = async () => {
+        if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map((r) => r.unregister().catch(() => false)));
+        }
+        if (typeof window !== 'undefined' && 'caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((k) => caches.delete(k).catch(() => false)));
+        }
+      };
+      // Timeout de seguridad para que iOS Safari nunca quede colgado esperando SW/caches
+      await Promise.race([
+        cleanup(),
+        new Promise((resolve) => setTimeout(resolve, 1500))
+      ]);
     } catch {
       // ignore
     }
@@ -62,121 +73,57 @@ export class ErrorBoundary extends Component<Props, State> {
       }
 
       return (
-        <div className="min-h-screen flex items-center justify-center p-8 bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 text-white">
-
-
-
-
-
-
-
-          
-          <div className="max-w-[600px] text-center bg-white/10 backdrop-blur-md rounded-[20px] p-12 shadow-xl border border-white/10">
-
-
-
-
-
-
-
-            
-            <div className="w-[80px] h-[80px] m-[0_auto_1.5rem] bg-[rgba(239,_68,_68,_0.2)] rounded-[50%] flex items-center justify-center">
-
-
-
-
-
-
-
-
-              
-              <AlertTriangle size={40} color="#ef4444" />
+        <div className="min-h-screen flex items-center justify-center p-6 bg-[#0B0D10] text-white">
+          <div className="max-w-lg w-full text-center bg-[#14181F] rounded-lg p-8 sm:p-10 shadow-2xl border border-white/10">
+            <div className="w-16 h-16 mx-auto mb-5 bg-[#DC2626]/15 border border-[#DC2626]/35 rounded-lg flex items-center justify-center">
+              <AlertTriangle size={32} className="text-[#DC2626]" />
             </div>
 
-            <h1 className="text-[2rem] font-[800] mb-[1rem] m-[0_0_1rem_0]">
-
-
-
-
-              
+            <h1 className="text-2xl font-black mb-2.5 m-0 text-white">
               Oops! Algo salió mal
             </h1>
 
-            <p className="text-[1rem] leading-tight mb-[2rem] opacity-[0.9]">
-
-
-
-
-              
-              Ha ocurrido un error inesperado. No te preocupes, nuestro equipo ha sido notificado.
+            <p className="text-sm leading-relaxed mb-7 text-slate-300">
+              Ha ocurrido un error inesperado al cargar este módulo. No te preocupes, nuestro equipo ha sido notificado.
             </p>
 
-            {import.meta.env.DEV && this.state.error &&
-            <div className="bg-[rgba(0,_0,_0,_0.2)] rounded-[12px] p-[1.5rem] mb-[2rem] text-left text-[0.85rem] max-h-[85dvh] overflow-[auto]">
-
-
-
-
-
-
-
-
-
-              
-                <div className="text-[#fca5a5] mb-[0.5rem]">
-                  <Bug size={16} className="inline mr-[0.5rem]" />
+            {import.meta.env.DEV && this.state.error && (
+              <div className="bg-[#0B0D10] border border-white/10 rounded-md p-4 mb-6 text-left text-xs font-mono max-h-[50dvh] overflow-auto">
+                <div className="text-[#DC2626] mb-2">
+                  <Bug size={14} className="inline mr-1.5" />
                   {this.state.error.toString()}
                 </div>
-                {this.state.errorInfo &&
-              <div className="text-[#cbd5e1] mt-[1rem]">
+                {this.state.errorInfo && (
+                  <div className="text-slate-400 mt-2 whitespace-pre-wrap">
                     {this.state.errorInfo.componentStack}
                   </div>
-              }
+                )}
               </div>
-            }
+            )}
 
-            <div className="flex gap-[1rem] justify-center">
+            <div className="flex flex-wrap gap-3 justify-center">
               <button
-                onClick={this.handleReset} className="p-[1rem_2rem] bg-[#ffffff] text-[#667eea] border-none rounded-[12px] font-[700] text-[1rem] cursor-pointer flex items-center gap-[0.5rem] transition-[transform_0.2s,_box-shadow_0.2s]">
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                
-                <RefreshCw size={20} />
-                Recargar página
+                type="button"
+                disabled={this.state.isResetting}
+                onClick={this.handleReset}
+                className="px-5 py-3 bg-[#F59E0B] hover:bg-[#D97706] disabled:opacity-70 text-[#0B0D10] border-none rounded-md font-black text-xs uppercase tracking-wider cursor-pointer flex items-center gap-2 transition-colors"
+              >
+                <RefreshCw size={16} className={this.state.isResetting ? 'animate-spin' : ''} />
+                {this.state.isResetting ? 'Recargando...' : 'Recargar página'}
               </button>
 
               <button
-                onClick={() => window.history.back()} className="p-[1rem_2rem] bg-[rgba(255,_255,_255,_0.2)] text-[#ffffff] border-[2px_solid_rgba(255,_255,_255,_0.3)] rounded-[12px] font-[700] text-[1rem] cursor-pointer transition-[background_0.2s]">
-
-
-
-
-
-
-
-
-
-
-
-                
+                type="button"
+                disabled={this.state.isResetting}
+                onClick={() => window.history.back()}
+                className="px-5 py-3 bg-white/10 hover:bg-white/15 disabled:opacity-50 text-white border border-white/15 rounded-md font-bold text-xs uppercase tracking-wider cursor-pointer transition-colors"
+              >
                 Volver atrás
               </button>
             </div>
           </div>
-        </div>);
-
+        </div>
+      );
     }
 
     return this.props.children;

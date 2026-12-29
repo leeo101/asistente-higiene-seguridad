@@ -141,6 +141,12 @@ if (errorTrackingDsn) {
       /navigation_performance_logger/i,
     ],
     beforeSend(event, hint) {
+      // Ignorar crawlers/bots (ej. meta-webindexer) que abortan chunks JS al redirigir y consumen cuota de GlitchTip
+      const ua = typeof navigator !== 'undefined' ? navigator.userAgent || '' : '';
+      if (/meta-webindexer|facebookexternalhit|googlebot|bingbot|yandexbot|baiduspider|duckduckbot|slurp|applebot|semrushbot|ahrefsbot|mj12bot|bytespider|gptbot/i.test(ua)) {
+        return null;
+      }
+
       const error = hint?.originalException;
       const errorMsg =
         (typeof error === 'string'
