@@ -1,8 +1,30 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import DualPdfHeader from './DualPdfHeader';
 import PdfSignatures from './PdfSignatures';
 import PdfBrandingFooter from './PdfBrandingFooter';
 import { safeGetLocalStorage } from '../utils/storageHelper';
+
+const GENERIC_COMPANY_PLACEHOLDERS = new Set([
+  'empresa local',
+  'establecimiento / empresa local',
+  'establecimiento industrial',
+  'empresa / establecimiento'
+]);
+
+const GENERIC_WORKER_PLACEHOLDERS = new Set([
+  'responsable del sector',
+  'responsable de sector',
+  'operario auditado',
+  'operario en puesto',
+  'trabajador / operador'
+]);
+
+function stripGenericPlaceholder(value: string | undefined | null, blocked: Set<string>): string {
+  const clean = String(value || '').trim();
+  if (!clean) return '';
+  if (blocked.has(clean.toLowerCase())) return '';
+  return clean;
+}
 
 interface AiReportPdfGeneratorProps {
   data?: any;
@@ -48,17 +70,60 @@ export default function AiReportPdfGenerator({
   const profLicense = profile?.license || profile?.matricula || data.professionalLicense || '';
 
   const isGeneralRisks = data.type === 'general_risks';
-  const company = data.company || 'Establecimiento / Empresa Local';
-  const location = data.location || 'Sector Operativo Principal';
-  const workerName =
-    data.workerName ||
-    data.operator ||
-    (isGeneralRisks ? 'Responsable de Sector' : 'Operario Auditado');
+  const cleanCompany = stripGenericPlaceholder(data.company, GENERIC_COMPANY_PLACEHOLDERS);
+  const company = cleanCompany || '____________________________';
+  const location = (data.location || '').trim() || '____________________________';
+  const cleanWorkerName = stripGenericPlaceholder(
+    data.workerName || data.operator,
+    GENERIC_WORKER_PLACEHOLDERS
+  );
+  const workerDisplay = cleanWorkerName || '____________________________';
   const taskDescription =
     data.taskDescription ||
     (isGeneralRisks
-      ? 'Inspección general de condiciones y medio ambiente de trabajo (CyMAT)'
+      ? 'Inspección ocular general de condiciones y medio ambiente de trabajo (CyMAT)'
       : 'Verificación en puesto de uso obligatorio de Elementos de Protección Personal');
+
+  // Hidratación de imagen real: prioriza prop -> cache local completo -> campos alternativos
+  const fullCachedReport = data.id
+    ? safeGetLocalStorage<any>(`ai_report_full_${data.id}`, null)
+    : null;
+  const rawImageSrc: string =
+    data.image ||
+    data.photo ||
+    data.imageUrl ||
+    data.capturedImage ||
+    fullCachedReport?.image ||
+    fullCachedReport?.photo ||
+    '';
+
+  const [resolvedImageSrc, setResolvedImageSrc] = useState<string>(rawImageSrc);
+
+  useEffect(() => {
+    setResolvedImageSrc(rawImageSrc);
+    if (!rawImageSrc || rawImageSrc.startsWith('data:') || !rawImageSrc.startsWith('http')) {
+      return;
+    }
+    let cancelled = false;
+    fetch(rawImageSrc, { mode: 'cors' })
+      .then((res) => (res.ok ? res.blob() : null))
+      .then((blob) => {
+        if (!blob || cancelled) return;
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          if (!cancelled && typeof reader.result === 'string') {
+            setResolvedImageSrc(reader.result);
+          }
+        };
+        reader.readAsDataURL(blob);
+      })
+      .catch(() => {
+        // Si CORS bloquea fetch, conservamos la URL directa en <img> sin crossOrigin
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [rawImageSrc]);
   const formattedDate = data.date
     ? new Date(data.date).toLocaleString('es-AR', {
         day: '2-digit',
@@ -217,8 +282,8 @@ export default function AiReportPdfGenerator({
     data.analysis?.generalAssessment ||
     (isGeneralRisks
       ? totalFindings > 0
-        ? `El relevamiento por Visión Artificial EHS identificó ${totalFindings} desvío(s) / condición(es) insegura(s) en el entorno inspeccionado que requieren intervención preventiva bajo el marco de la Ley 19.587 y Dec. 351/79.`
-        : 'Relevamiento visual asistido por IA sin detección de condiciones inseguras críticas evidentes en la escena capturada.'
+        ? `La inspección ocular identificó ${totalFindings} desvío(s) / condición(es) insegura(s) en el sector relevado que requieren intervención preventiva bajo el marco de la Ley 19.587 y Dec. 351/79.`
+        : 'Inspección ocular sin detección de condiciones inseguras críticas evidentes en el sector relevado.'
       : isCompliant
       ? `Verificación positiva de Elementos de Protección Personal (EPP). Se constata un cumplimiento del ${ppeCompliancePct}% sobre los equipos primarios exigidos para el puesto.`
       : `Se detecta incumplimiento parcial o falta de Elementos de Protección Personal obligatorios (${corePpePassed}/${corePpeChecked.length} elementos básicos verificados). Requiere regularización inmediata antes de continuar la exposición al riesgo.`);
@@ -231,7 +296,7 @@ export default function AiReportPdfGenerator({
         width: '100%',
         maxWidth: '210mm',
         margin: '0 auto',
-        padding: '9mm 11mm',
+        padding: '5mm 8mm',
         backgroundColor: '#ffffff',
         color: '#0f172a',
         fontFamily: "'Inter', 'Segoe UI', Arial, sans-serif",
@@ -282,7 +347,7 @@ export default function AiReportPdfGenerator({
         }
       `}</style>
       <style type="text/css" media="print">{`
-        @page { size: A4 portrait; margin: 7mm 8mm; }
+        @page { size: A4 portrait; margin: 5mm 7mm; }
         body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
         .ai-camera-pdf-root, .ai-camera-pdf-root * {
           -webkit-print-color-adjust: exact !important;
@@ -313,26 +378,28 @@ export default function AiReportPdfGenerator({
       <DualPdfHeader
         title={
           isGeneralRisks
-            ? 'INFORME TÉCNICO DE RELEVAMIENTO DE RIESGOS POR IA'
-            : 'ACTA E INFORME TÉCNICO DE VERIFICACIÓN DE EPP POR IA'
+            ? 'INFORME TÉCNICO DE INSPECCIÓN OCULAR Y RELEVAMIENTO DE RIESGOS'
+            : 'ACTA E INFORME TÉCNICO DE VERIFICACIÓN DE EPP'
         }
         subtitle={
           isGeneralRisks
-            ? 'LEY 19.587 · DEC. 351/79 · INSPECCIÓN OCULAR ASISTIDA POR VISIÓN ARTIFICIAL'
+            ? 'RELEVAMIENTO DE CONDICIONES Y MEDIO AMBIENTE DE TRABAJO (CYMAT) · LEY 19.587 · DEC. 351/79'
             : 'LEY 19.587 · DEC. 351/79 CAP. 19 · RES. SRT 299/11 · RES. SIyC 18/25'
         }
+        establishmentName={cleanCompany || undefined}
+        className="mb-1.5"
       />
 
       {/* 2. DICTAMEN EJECUTIVO, KPI Y BARRA DE CUMPLIMIENTO */}
       <div
         className="no-break"
         style={{
-          padding: '10px 14px',
-          marginBottom: '10px',
-          borderRadius: '8px',
+          padding: '7px 11px',
+          marginBottom: '6px',
+          borderRadius: '6px',
           backgroundColor: isCompliant ? '#f0fdf4' : '#fef2f2',
           border: `1.5px solid ${isCompliant ? '#86efac' : '#fca5a5'}`,
-          borderLeft: `6px solid ${isCompliant ? '#16a34a' : '#dc2626'}`,
+          borderLeft: `5px solid ${isCompliant ? '#16a34a' : '#dc2626'}`,
           pageBreakInside: 'avoid',
           breakInside: 'avoid'
         }}
@@ -343,18 +410,18 @@ export default function AiReportPdfGenerator({
             flexWrap: 'wrap',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: '10px'
+            gap: '8px'
           }}
         >
-          <div style={{ flex: '1 1 260px' }}>
+          <div style={{ flex: '1 1 250px' }}>
             <div
               style={{
-                fontSize: '0.6rem',
+                fontSize: '0.56rem',
                 fontWeight: 900,
                 textTransform: 'uppercase',
-                letterSpacing: '0.07em',
+                letterSpacing: '0.06em',
                 color: isCompliant ? '#15803d' : '#b91c1c',
-                marginBottom: '2px',
+                marginBottom: '1px',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '6px',
@@ -362,24 +429,14 @@ export default function AiReportPdfGenerator({
               }}
             >
               <span>DICTAMEN TÉCNICO DE INSPECCIÓN OCULAR · ACTA #{String(data.id || Date.now()).slice(-6)}</span>
-              <span
-                style={{
-                  backgroundColor: isLocalEngine ? '#fef3c7' : '#e0e7ff',
-                  color: isLocalEngine ? '#92400e' : '#3730a3',
-                  padding: '1px 6px',
-                  borderRadius: '4px',
-                  fontSize: '0.54rem'
-                }}
-              >
-                {isLocalEngine ? 'ANÁLISIS LOCAL EHS' : 'VISIÓN IA CLOUD'}
-              </span>
             </div>
             <div
               style={{
-                fontSize: '0.9rem',
+                fontSize: '0.82rem',
                 fontWeight: 900,
                 color: isCompliant ? '#14532d' : '#7f1d1d',
-                letterSpacing: '-0.01em'
+                letterSpacing: '-0.01em',
+                lineHeight: 1.2
               }}
             >
               {isGeneralRisks
@@ -392,39 +449,39 @@ export default function AiReportPdfGenerator({
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
             <div
               style={{
-                padding: '5px 10px',
-                borderRadius: '6px',
+                padding: '3.5px 8px',
+                borderRadius: '5px',
                 backgroundColor: '#ffffff',
                 border: `1px solid ${riskBadgeStyle.border}`,
                 textAlign: 'center'
               }}
             >
-              <div style={{ fontSize: '0.54rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>
+              <div style={{ fontSize: '0.5rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>
                 Nivel de Riesgo
               </div>
-              <div style={{ fontSize: '0.75rem', fontWeight: 900, color: riskBadgeStyle.text }}>
+              <div style={{ fontSize: '0.68rem', fontWeight: 900, color: riskBadgeStyle.text }}>
                 {riskBadgeStyle.label}
               </div>
             </div>
 
             <div
               style={{
-                padding: '5px 10px',
-                borderRadius: '6px',
+                padding: '3.5px 8px',
+                borderRadius: '5px',
                 backgroundColor: '#ffffff',
                 border: '1px solid #cbd5e1',
                 textAlign: 'center'
               }}
             >
-              <div style={{ fontSize: '0.54rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>
-                {isGeneralRisks ? 'Hallazgos IA' : 'Índice EPP'}
+              <div style={{ fontSize: '0.5rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>
+                {isGeneralRisks ? 'Desvíos Detectados' : 'Índice EPP'}
               </div>
-              <div style={{ fontSize: '0.75rem', fontWeight: 900, color: '#0f172a' }}>
+              <div style={{ fontSize: '0.68rem', fontWeight: 900, color: '#0f172a' }}>
                 {isGeneralRisks
-                  ? `${totalFindings} Detectados`
+                  ? `${totalFindings} Hallazgos`
                   : `${ppeCompliancePct}% (${corePpePassed}/${corePpeChecked.length})`}
               </div>
             </div>
@@ -432,84 +489,84 @@ export default function AiReportPdfGenerator({
         </div>
 
         {/* Barra visual de cumplimiento */}
-        <div style={{ marginTop: '8px' }}>
+        <div style={{ marginTop: '5px' }}>
           <div
             style={{
               display: 'flex',
               justifyContent: 'space-between',
-              fontSize: '0.58rem',
+              fontSize: '0.54rem',
               fontWeight: 800,
               color: '#475569',
-              marginBottom: '3px'
+              marginBottom: '2px'
             }}
           >
             <span>ÍNDICE DE CONFORMIDAD DEL RELEVAMIENTO</span>
             <span style={{ color: scoreBarColor }}>{scorePct}%</span>
           </div>
-          <div style={{ width: '100%', height: '6px', backgroundColor: '#e2e8f0', borderRadius: '999px', overflow: 'hidden' }}>
+          <div style={{ width: '100%', height: '5px', backgroundColor: '#e2e8f0', borderRadius: '999px', overflow: 'hidden' }}>
             <div style={{ width: `${scorePct}%`, height: '100%', backgroundColor: scoreBarColor, borderRadius: '999px' }} />
           </div>
         </div>
       </div>
 
       {/* 3. SECCIÓN I: DATOS TÉCNICOS DEL RELEVAMIENTO */}
-      <div className="no-break" style={{ marginBottom: '10px', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
+      <div className="no-break" style={{ marginBottom: '6px', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
         <div
           style={{
             backgroundColor: '#0f172a',
             color: '#ffffff',
-            padding: '5px 10px',
-            fontSize: '0.67rem',
+            padding: '3.5px 8px',
+            fontSize: '0.62rem',
             fontWeight: 900,
             textTransform: 'uppercase',
             letterSpacing: '0.06em',
-            borderTopLeftRadius: '6px',
-            borderTopRightRadius: '6px'
+            borderTopLeftRadius: '5px',
+            borderTopRightRadius: '5px'
           }}
         >
-          I. IDENTIFICACIÓN DEL ESTABLECIMIENTO Y TRAZABILIDAD DEL ESCANEO
+          I. IDENTIFICACIÓN DEL ESTABLECIMIENTO Y DATOS DEL RELEVAMIENTO
         </div>
-        <table className="ai-meta-table" style={{ width: '100%', minWidth: 0, maxWidth: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', fontSize: '0.7rem', border: '1px solid #cbd5e1' }}>
+        <table className="ai-meta-table" style={{ width: '100%', minWidth: 0, maxWidth: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', fontSize: '0.65rem', border: '1px solid #cbd5e1' }}>
           <tbody>
             <tr>
-              <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 800, color: '#475569', width: '18%' }}>
+              <td style={{ padding: '3.5px 6px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 800, color: '#475569', width: '18%' }}>
                 EMPRESA / CLIENTE:
               </td>
-              <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', fontWeight: 800, color: '#0f172a', width: '32%' }}>
+              <td style={{ padding: '3.5px 6px', border: '1px solid #cbd5e1', fontWeight: 800, color: '#0f172a', width: '32%' }}>
                 {company}
               </td>
-              <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 800, color: '#475569', width: '18%' }}>
+              <td style={{ padding: '3.5px 6px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 800, color: '#475569', width: '18%' }}>
                 FECHA Y HORA:
               </td>
-              <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', fontWeight: 700, color: '#0f172a', width: '32%' }}>
+              <td style={{ padding: '3.5px 6px', border: '1px solid #cbd5e1', fontWeight: 700, color: '#0f172a', width: '32%' }}>
                 {formattedDate}
               </td>
             </tr>
             <tr>
-              <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 800, color: '#475569' }}>
+              <td style={{ padding: '3.5px 6px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 800, color: '#475569' }}>
                 SECTOR / UBICACIÓN:
               </td>
-              <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', fontWeight: 700, color: '#0f172a' }}>
+              <td style={{ padding: '3.5px 6px', border: '1px solid #cbd5e1', fontWeight: 700, color: '#0f172a' }}>
                 {location}
               </td>
-              <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 800, color: '#475569' }}>
+              <td style={{ padding: '3.5px 6px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 800, color: '#475569' }}>
                 {isGeneralRisks ? 'RESPONSABLE SECTOR:' : 'OPERARIO AUDITADO:'}
               </td>
-              <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', fontWeight: 700, color: '#0f172a' }}>
-                {workerName}
+              <td style={{ padding: '3.5px 6px', border: '1px solid #cbd5e1', fontWeight: 700, color: '#0f172a' }}>
+                {workerDisplay}
               </td>
             </tr>
             <tr>
-              <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 800, color: '#475569' }}>
+              <td style={{ padding: '3.5px 6px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 800, color: '#475569' }}>
                 ALCANCE / TAREA:
               </td>
-              <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', color: '#1e293b' }}>
+              <td style={{ padding: '3.5px 6px', border: '1px solid #cbd5e1', color: '#1e293b' }}>
                 {taskDescription}
               </td>
-              <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 800, color: '#475569' }}>
+              <td style={{ padding: '3.5px 6px', border: '1px solid #cbd5e1', backgroundColor: '#f8fafc', fontWeight: 800, color: '#475569' }}>
                 PROFESIONAL ACTUANTE:
               </td>
-              <td style={{ padding: '5px 8px', border: '1px solid #cbd5e1', fontWeight: 700, color: '#0f172a' }}>
+              <td style={{ padding: '3.5px 6px', border: '1px solid #cbd5e1', fontWeight: 700, color: '#0f172a' }}>
                 {profName} {profLicense ? `(Mat. ${profLicense})` : ''}
               </td>
             </tr>
@@ -517,31 +574,31 @@ export default function AiReportPdfGenerator({
         </table>
       </div>
 
-      {/* 4. SECCIÓN II: EVIDENCIA FOTOGRÁFICA ANOTADA Y DIAGNÓSTICO EJECUTIVO */}
-      <div className="no-break" style={{ marginBottom: '10px', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
+      {/* 4. SECCIÓN II: EVIDENCIA FOTOGRÁFICA Y DIAGNÓSTICO TÉCNICO */}
+      <div className="no-break" style={{ marginBottom: '6px', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
         <div
           style={{
             backgroundColor: '#0f172a',
             color: '#ffffff',
-            padding: '5px 10px',
-            fontSize: '0.67rem',
+            padding: '3.5px 8px',
+            fontSize: '0.62rem',
             fontWeight: 900,
             textTransform: 'uppercase',
             letterSpacing: '0.06em',
-            borderTopLeftRadius: '6px',
-            borderTopRightRadius: '6px'
+            borderTopLeftRadius: '5px',
+            borderTopRightRadius: '5px'
           }}
         >
-          II. EVIDENCIA FOTOGRÁFICA Y DIAGNÓSTICO DE VISIÓN ARTIFICIAL
+          II. EVIDENCIA FOTOGRÁFICA Y DIAGNÓSTICO TÉCNICO
         </div>
 
         <div
           className="ai-evidence-grid"
           style={{
             display: 'grid',
-            gridTemplateColumns: '250px 1fr',
-            gap: '12px',
-            padding: '10px',
+            gridTemplateColumns: '220px 1fr',
+            gap: '10px',
+            padding: '7px',
             border: '1px solid #cbd5e1',
             borderTop: 'none',
             backgroundColor: '#ffffff'
@@ -556,21 +613,20 @@ export default function AiReportPdfGenerator({
               alignItems: 'center',
               justifyContent: 'space-between',
               backgroundColor: '#f8fafc',
-              borderRadius: '6px',
+              borderRadius: '5px',
               overflow: 'hidden',
-              border: '1.5px solid #cbd5e1',
-              minHeight: '190px'
+              border: '1px solid #cbd5e1',
+              minHeight: '130px'
             }}
           >
-            <div style={{ position: 'relative', width: '100%', flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              {data.image ? (
+            <div style={{ position: 'relative', width: '100%', flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#f1f5f9' }}>
+              {resolvedImageSrc ? (
                 <div style={{ position: 'relative', display: 'inline-block', width: '100%' }}>
                   <img
-                    src={data.image}
-                    alt="Evidencia fotográfica IA"
-                    crossOrigin="anonymous"
+                    src={resolvedImageSrc}
+                    alt="Evidencia fotográfica del relevamiento"
                     style={{
-                      maxHeight: '220px',
+                      maxHeight: '165px',
                       width: '100%',
                       objectFit: 'contain',
                       display: 'block'
@@ -598,9 +654,9 @@ export default function AiReportPdfGenerator({
                           left: '-1px',
                           backgroundColor: '#dc2626',
                           color: '#ffffff',
-                          fontSize: '0.52rem',
+                          fontSize: '0.5rem',
                           fontWeight: 900,
-                          padding: '1px 4px',
+                          padding: '1px 3.5px',
                           lineHeight: 1.1,
                           borderBottomRightRadius: '3px'
                         }}
@@ -611,8 +667,8 @@ export default function AiReportPdfGenerator({
                   ))}
                 </div>
               ) : (
-                <div style={{ padding: '20px', color: '#64748b', fontSize: '0.7rem', textAlign: 'center' }}>
-                  Registro fotográfico archivado en historial digital
+                <div style={{ padding: '14px', color: '#64748b', fontSize: '0.64rem', textAlign: 'center' }}>
+                  Sin fotografía adjunta en este registro
                 </div>
               )}
             </div>
@@ -621,39 +677,39 @@ export default function AiReportPdfGenerator({
                 width: '100%',
                 backgroundColor: '#e2e8f0',
                 color: '#1e293b',
-                fontSize: '0.56rem',
+                fontSize: '0.52rem',
                 fontWeight: 800,
-                padding: '4px 6px',
+                padding: '3px 5px',
                 textAlign: 'center',
                 borderTop: '1px solid #cbd5e1'
               }}
             >
-              EVIDENCIA ÓPTICA{annotatedBoxes.length > 0 ? ` · ${annotatedBoxes.length} ZONA(S) MARCADAS` : ''} · {formattedDate}
+              EVIDENCIA FOTOGRÁFICA{annotatedBoxes.length > 0 ? ` · ${annotatedBoxes.length} ZONA(S) MARCADAS` : ''} · {formattedDate}
             </div>
           </div>
 
           {/* Diagnóstico y Acción Inmediata */}
-          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '8px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '6px' }}>
             <div
               style={{
-                padding: '8px 10px',
-                borderRadius: '6px',
+                padding: '6px 8px',
+                borderRadius: '5px',
                 backgroundColor: '#f8fafc',
                 border: '1px solid #e2e8f0'
               }}
             >
-              <div style={{ fontSize: '0.61rem', fontWeight: 900, color: '#1e40af', textTransform: 'uppercase', marginBottom: '3px' }}>
-                DIAGNÓSTICO TÉCNICO AUTOMATIZADO
+              <div style={{ fontSize: '0.58rem', fontWeight: 900, color: '#0f172a', textTransform: 'uppercase', marginBottom: '2px' }}>
+                DIAGNÓSTICO TÉCNICO
               </div>
-              <p style={{ margin: 0, fontSize: '0.72rem', color: '#1e293b', lineHeight: 1.45 }}>
+              <p style={{ margin: 0, fontSize: '0.67rem', color: '#1e293b', lineHeight: 1.35 }}>
                 {generalAssessmentText}
               </p>
             </div>
 
             <div
               style={{
-                padding: '8px 10px',
-                borderRadius: '6px',
+                padding: '6px 8px',
+                borderRadius: '5px',
                 backgroundColor: isCompliant ? '#f0fdf4' : '#fff1f2',
                 border: `1px solid ${isCompliant ? '#bbf7d0' : '#fecdd3'}`,
                 borderLeft: `4px solid ${isCompliant ? '#16a34a' : '#e11d48'}`
@@ -661,18 +717,18 @@ export default function AiReportPdfGenerator({
             >
               <div
                 style={{
-                  fontSize: '0.61rem',
+                  fontSize: '0.58rem',
                   fontWeight: 900,
                   color: isCompliant ? '#166534' : '#be123c',
                   textTransform: 'uppercase',
-                  marginBottom: '3px'
+                  marginBottom: '2px'
                 }}
               >
                 {isCompliant
                   ? 'MEDIDA DE MANTENIMIENTO PREVENTIVO'
                   : 'ACCIÓN CORRECTIVA INMEDIATA (PLAZO: INMEDIATO / < 24 HS)'}
               </div>
-              <p style={{ margin: 0, fontSize: '0.72rem', fontWeight: 700, color: isCompliant ? '#14532d' : '#881337', lineHeight: 1.4 }}>
+              <p style={{ margin: 0, fontSize: '0.67rem', fontWeight: 700, color: isCompliant ? '#14532d' : '#881337', lineHeight: 1.32 }}>
                 {immediateActionText}
               </p>
             </div>
@@ -680,16 +736,16 @@ export default function AiReportPdfGenerator({
             {(data.notes || data.observations) && (
               <div
                 style={{
-                  padding: '6px 10px',
-                  borderRadius: '6px',
+                  padding: '5px 8px',
+                  borderRadius: '5px',
                   backgroundColor: '#fffbeb',
                   border: '1px solid #fde68a'
                 }}
               >
-                <div style={{ fontSize: '0.59rem', fontWeight: 900, color: '#92400e', textTransform: 'uppercase', marginBottom: '2px' }}>
+                <div style={{ fontSize: '0.56rem', fontWeight: 900, color: '#92400e', textTransform: 'uppercase', marginBottom: '1px' }}>
                   OBSERVACIONES DEL PROFESIONAL ACTUANTE
                 </div>
-                <p style={{ margin: 0, fontSize: '0.7rem', color: '#78350f', lineHeight: 1.35 }}>
+                <p style={{ margin: 0, fontSize: '0.65rem', color: '#78350f', lineHeight: 1.3 }}>
                   {data.notes || data.observations}
                 </p>
               </div>
@@ -699,18 +755,18 @@ export default function AiReportPdfGenerator({
       </div>
 
       {/* 5. SECCIÓN III: MATRIZ TÉCNICA DE EVALUACIÓN (EPP O RIESGOS GENERALES) */}
-      <div className="no-break" style={{ marginBottom: '10px', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
+      <div className="no-break" style={{ marginBottom: '6px', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
         <div
           style={{
             backgroundColor: '#0f172a',
             color: '#ffffff',
-            padding: '5px 10px',
-            fontSize: '0.67rem',
+            padding: '3.5px 8px',
+            fontSize: '0.62rem',
             fontWeight: 900,
             textTransform: 'uppercase',
             letterSpacing: '0.06em',
-            borderTopLeftRadius: '6px',
-            borderTopRightRadius: '6px'
+            borderTopLeftRadius: '5px',
+            borderTopRightRadius: '5px'
           }}
         >
           {isGeneralRisks
@@ -720,14 +776,14 @@ export default function AiReportPdfGenerator({
 
         <div className="ai-table-scroll">
         {!isGeneralRisks ? (
-          <table className="ai-matrix-table" style={{ width: '100%', minWidth: 0, maxWidth: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', fontSize: '0.66rem', border: '1px solid #cbd5e1' }}>
+          <table className="ai-matrix-table" style={{ width: '100%', minWidth: 0, maxWidth: '100%', tableLayout: 'fixed', borderCollapse: 'collapse', fontSize: '0.63rem', border: '1px solid #cbd5e1' }}>
             <thead>
               <tr style={{ backgroundColor: '#f1f5f9', color: '#1e293b', textAlign: 'left' }}>
-                <th style={{ padding: '5px 6px', border: '1px solid #cbd5e1', width: '9%', fontWeight: 900 }}>CÓD.</th>
-                <th style={{ padding: '5px 6px', border: '1px solid #cbd5e1', width: '25%', fontWeight: 900 }}>ELEMENTO DE PROTECCIÓN (EPP)</th>
-                <th style={{ padding: '5px 6px', border: '1px solid #cbd5e1', width: '18%', fontWeight: 900 }}>CERTIFICACIÓN / IRAM</th>
-                <th style={{ padding: '5px 6px', border: '1px solid #cbd5e1', width: '14%', fontWeight: 900, textAlign: 'center' }}>ESTADO IA</th>
-                <th style={{ padding: '5px 6px', border: '1px solid #cbd5e1', width: '34%', fontWeight: 900 }}>PRESCRIPCIÓN TÉCNICA / ACCIÓN</th>
+                <th style={{ padding: '3.5px 5px', border: '1px solid #cbd5e1', width: '9%', fontWeight: 900 }}>CÓD.</th>
+                <th style={{ padding: '3.5px 5px', border: '1px solid #cbd5e1', width: '25%', fontWeight: 900 }}>ELEMENTO DE PROTECCIÓN (EPP)</th>
+                <th style={{ padding: '3.5px 5px', border: '1px solid #cbd5e1', width: '18%', fontWeight: 900 }}>CERTIFICACIÓN / IRAM</th>
+                <th style={{ padding: '3.5px 5px', border: '1px solid #cbd5e1', width: '14%', fontWeight: 900, textAlign: 'center' }}>ESTADO</th>
+                <th style={{ padding: '3.5px 5px', border: '1px solid #cbd5e1', width: '34%', fontWeight: 900 }}>PRESCRIPCIÓN TÉCNICA / ACCIÓN</th>
               </tr>
             </thead>
             <tbody>
@@ -888,33 +944,33 @@ export default function AiReportPdfGenerator({
       </div>
 
       {/* 6. SECCIÓN IV: ENCUADRE LEGAL Y NORMATIVO APLICABLE */}
-      <div className="no-break" style={{ marginBottom: '10px', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
+      <div className="no-break" style={{ marginBottom: '6px', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
         <div
           style={{
             backgroundColor: '#1e293b',
             color: '#ffffff',
-            padding: '4px 10px',
-            fontSize: '0.63rem',
+            padding: '3.5px 8px',
+            fontSize: '0.6rem',
             fontWeight: 900,
             textTransform: 'uppercase',
             letterSpacing: '0.06em',
-            borderTopLeftRadius: '6px',
-            borderTopRightRadius: '6px'
+            borderTopLeftRadius: '5px',
+            borderTopRightRadius: '5px'
           }}
         >
           IV. MARCO NORMATIVO Y REGLAMENTARIO DE REFERENCIA (REPÚBLICA ARGENTINA)
         </div>
         <div
           style={{
-            padding: '7px 10px',
+            padding: '5px 8px',
             border: '1px solid #cbd5e1',
             borderTop: 'none',
             backgroundColor: '#f8fafc',
-            fontSize: '0.66rem',
+            fontSize: '0.62rem',
             color: '#334155'
           }}
         >
-          <ul className="ai-leg-grid" style={{ margin: 0, paddingLeft: '16px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '3px 14px' }}>
+          <ul className="ai-leg-grid" style={{ margin: 0, paddingLeft: '14px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2px 12px' }}>
             {applicableLegislation.map((leg, i) => (
               <li key={i} style={{ fontWeight: 600 }}>
                 {leg}
@@ -924,57 +980,68 @@ export default function AiReportPdfGenerator({
         </div>
       </div>
 
-      {/* 7. FIRMAS Y SELLO PROFESIONAL */}
-      {(showSignatures.operator !== false ||
-        showSignatures.supervisor !== false ||
-        showSignatures.professional !== false) && (
-        <PdfSignatures
-          hideFooter={true}
-          data={{
-            ...data,
-            operatorSignature: data.operatorSignature || null,
-            supervisorSignature: data.supervisorSignature || data.capatazSignature || null,
-            professionalSignature: signature?.signature || data.professionalSignature,
-            professionalStamp: signature?.stamp || data.professionalStamp,
-            professionalName: profName,
-            professionalLicense: profLicense
-          }}
-          box1={
-            showSignatures.operator !== false
-              ? {
-                  title: isGeneralRisks ? 'RESPONSABLE DEL SECTOR' : 'TRABAJADOR / OPERADOR',
-                  subtitle: (workerName || 'Notificado · Firma y Aclaración').toUpperCase(),
-                  signatureUrl: data.operatorSignature || null,
-                  isProfessional: false
-                }
-              : null
-          }
-          box2={
-            showSignatures.supervisor !== false
-              ? {
-                  title: 'SUPERVISOR / EMPLEADOR',
-                  subtitle: (data.supervisorName || 'Toma de Conocimiento').toUpperCase(),
-                  signatureUrl: data.supervisorSignature || data.capatazSignature || null,
-                  isProfessional: false
-                }
-              : null
-          }
-          box3={
-            showSignatures.professional !== false
-              ? {
-                  title: 'PROFESIONAL ACTUANTE',
-                  subtitle: (profName || 'Servicio de Higiene y Seguridad').toUpperCase(),
-                  signatureUrl: signature?.signature || data.professionalSignature || null,
-                  stampUrl: signature?.stamp || data.professionalStamp || null,
-                  isProfessional: true,
-                  license: profLicense
-                }
-              : null
-          }
-        />
-      )}
+      {/* 7. FIRMAS Y AVISO LEGAL (agrupados para no partirse entre páginas) */}
+      <div className="no-break avoid-break" style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}>
+        {(showSignatures.operator !== false ||
+          showSignatures.supervisor !== false ||
+          showSignatures.professional !== false) && (
+          <PdfSignatures
+            hideFooter={true}
+            hideQr={true}
+            compact={true}
+            data={{
+              ...data,
+              operatorSignature: data.operatorSignature || null,
+              supervisorSignature: data.supervisorSignature || data.capatazSignature || null,
+              professionalSignature: signature?.signature || data.professionalSignature,
+              professionalStamp: signature?.stamp || data.professionalStamp,
+              professionalName: profName,
+              professionalLicense: profLicense
+            }}
+            box1={
+              showSignatures.operator !== false
+                ? {
+                    title: isGeneralRisks ? 'RESPONSABLE DEL SECTOR' : 'TRABAJADOR / OPERADOR',
+                    subtitle: cleanWorkerName ? cleanWorkerName.toUpperCase() : 'FIRMA Y ACLARACIÓN',
+                    signatureUrl: data.operatorSignature || null,
+                    isProfessional: false
+                  }
+                : null
+            }
+            box2={
+              showSignatures.supervisor !== false
+                ? {
+                    title: 'SUPERVISOR / EMPLEADOR',
+                    subtitle: (data.supervisorName || '').trim()
+                      ? String(data.supervisorName).trim().toUpperCase()
+                      : 'FIRMA Y ACLARACIÓN',
+                    signatureUrl: data.supervisorSignature || data.capatazSignature || null,
+                    isProfessional: false
+                  }
+                : null
+            }
+            box3={
+              showSignatures.professional !== false
+                ? {
+                    title: 'PROFESIONAL ACTUANTE',
+                    subtitle: (profName || 'Servicio de Higiene y Seguridad').toUpperCase(),
+                    signatureUrl: signature?.signature || data.professionalSignature || null,
+                    stampUrl: signature?.stamp || data.professionalStamp || null,
+                    isProfessional: true,
+                    license: profLicense
+                  }
+                : null
+            }
+          />
+        )}
 
-      <PdfBrandingFooter />
+        <PdfBrandingFooter
+          legalVariant="inspection"
+          compact={true}
+          documentId={`INS-${String(data.id || Date.now()).slice(-6)}`}
+          timestamp={new Date().toLocaleDateString('es-AR')}
+        />
+      </div>
     </div>
   );
 }

@@ -170,8 +170,8 @@ export default function ArcFlashManager(): React.ReactElement | null {
   const exportPDF = (permit: ArcFlashPermitData, downloadOnly: boolean = false) => {
     setTargetPrintPermit(permit);
     setTimeout(async () => {
-      const sanitizedTag = (permit.panelOrEquipmentTag || 'Tablero').replace(/\s+/g, '_');
-      const fileName = `Permiso_Arco_Electrico_${permit.permitNumber}_${sanitizedTag}.pdf`;
+      const fileName = `Permiso_TCT_${permit.permitNumber}.pdf`;
+      const printTitle = `Permiso_TCT_${permit.permitNumber}`;
       const targetId = viewPermit?.id === permit.id && !downloadOnly
         ? 'pdf-content-arc-flash-modal'
         : 'pdf-content-arc-flash-manager';
@@ -187,7 +187,7 @@ export default function ArcFlashManager(): React.ReactElement | null {
           toast.error('Error al generar PDF', { id: loadingToast });
         }
       } else {
-        await printElementAsDocument(targetId, `Permiso de Trabajo con Tensión ${permit.permitNumber}`, false);
+        await printElementAsDocument(targetId, printTitle, false);
       }
     }, 150);
   };

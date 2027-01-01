@@ -21,7 +21,7 @@ import MedicalPdfGenerator from '../components/MedicalPdfGenerator';
 import PdfSignatures from '../components/PdfSignatures';
 import SignatureCanvas from '../components/SignatureCanvas';
 import { printElementAsDocument, generatePdfBlob, deliverPdfBlob } from '../utils/pdfHelper';
-import type { MedicalRecord, MedicalExamType, MedicalFitnessVerdict } from '../types/medical';
+import { normalizeClearanceState, type HighRiskClearanceState, type MedicalRecord, type MedicalExamType, type MedicalFitnessVerdict } from '../types/medical';
 import { 
   evaluateMedicalFitnessCompliance, 
   OFFICIAL_MEDICAL_APTITUDE_REGULATORY_CRITERIA 
@@ -104,11 +104,11 @@ export default function MedicalAptitudes() {
     preexistencias: string;
     restricciones: string;
     notes: string;
-    allowHeight: boolean;
-    allowConfined: boolean;
-    allowMachinery: boolean;
-    allowElectrical: boolean;
-    allowNightShift: boolean;
+    allowHeight: HighRiskClearanceState;
+    allowConfined: HighRiskClearanceState;
+    allowMachinery: HighRiskClearanceState;
+    allowElectrical: HighRiskClearanceState;
+    allowNightShift: HighRiskClearanceState;
     estudiosRealizados: string[];
     certificateAttachment: string;
     operatorSignature: string;
@@ -136,11 +136,11 @@ export default function MedicalAptitudes() {
     preexistencias: '',
     restricciones: '',
     notes: '',
-    allowHeight: false,
-    allowConfined: false,
-    allowMachinery: false,
-    allowElectrical: false,
-    allowNightShift: false,
+    allowHeight: 'na',
+    allowConfined: 'na',
+    allowMachinery: 'na',
+    allowElectrical: 'na',
+    allowNightShift: 'na',
     estudiosRealizados: [],
     certificateAttachment: '',
     operatorSignature: '',
@@ -296,11 +296,11 @@ export default function MedicalAptitudes() {
       preexistencias: item.preexistencias || '',
       restricciones: item.restricciones || '',
       notes: `Renovación del examen realizado el ${item.examDate}.`,
-      allowHeight: Boolean(item.allowHeight),
-      allowConfined: Boolean(item.allowConfined),
-      allowMachinery: Boolean(item.allowMachinery),
-      allowElectrical: Boolean(item.allowElectrical),
-      allowNightShift: Boolean(item.allowNightShift),
+      allowHeight: normalizeClearanceState(item.allowHeight, item.result),
+      allowConfined: normalizeClearanceState(item.allowConfined, item.result),
+      allowMachinery: normalizeClearanceState(item.allowMachinery, item.result),
+      allowElectrical: normalizeClearanceState(item.allowElectrical, item.result),
+      allowNightShift: normalizeClearanceState(item.allowNightShift, item.result),
       estudiosRealizados: item.estudiosRealizados || [],
       certificateAttachment: '',
       operatorSignature: '',
@@ -338,8 +338,13 @@ export default function MedicalAptitudes() {
 
     // Validación normativa Res. SRT 37/10
     const compliance = evaluateMedicalFitnessCompliance(formData);
-    if ((formData.result === 'no_apto' || formData.result === 'no_apto_temporario') && 
-        (formData.allowHeight || formData.allowConfined || formData.allowMachinery || formData.allowElectrical)) {
+    const hasAnyEnabled =
+      normalizeClearanceState(formData.allowHeight, formData.result) === 'si' ||
+      normalizeClearanceState(formData.allowConfined, formData.result) === 'si' ||
+      normalizeClearanceState(formData.allowMachinery, formData.result) === 'si' ||
+      normalizeClearanceState(formData.allowElectrical, formData.result) === 'si' ||
+      normalizeClearanceState(formData.allowNightShift, formData.result) === 'si';
+    if ((formData.result === 'no_apto' || formData.result === 'no_apto_temporario') && hasAnyEnabled) {
       toast.error('Contradicción clínica: No se pueden habilitar tareas de alto riesgo para un operario NO APTO.');
       return;
     }
@@ -406,11 +411,11 @@ export default function MedicalAptitudes() {
       preexistencias: '',
       restricciones: '',
       notes: '',
-      allowHeight: false,
-      allowConfined: false,
-      allowMachinery: false,
-      allowElectrical: false,
-      allowNightShift: false,
+      allowHeight: 'na',
+      allowConfined: 'na',
+      allowMachinery: 'na',
+      allowElectrical: 'na',
+      allowNightShift: 'na',
       estudiosRealizados: [],
       certificateAttachment: '',
       operatorSignature: '',
@@ -558,10 +563,24 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
   };
 
   const exportToCsv = () => {
-    if (!exams.length) {
+    const sourceList = filtered.length > 0 ? filtered : exams;
+    if (!sourceList.length) {
       toast.error('No hay exámenes registrados para exportar.');
       return;
     }
+
+    const fmtDate = (iso?: string) => {
+      if (!iso) return '';
+      const p = String(iso).slice(0, 10).split('-');
+      return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+    };
+
+    const escapeCsv = (val: unknown) => {
+      let s = String(val ?? '').replace(/\r?\n/g, ' ').trim();
+      // Proteger contra CSV Formula Injection en Excel
+      if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+      return `"${s.replace(/"/g, '""')}"`;
+    };
 
     const headers = [
       'ID Registro',
@@ -574,13 +593,16 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
       'Tipo de Examen (Res. 37/10)',
       'Fecha Examen',
       'Fecha Vencimiento',
+      'Días Restantes',
+      'Estado Vigencia',
       'Dictamen Clínico',
-      'Vigencia',
       'Habilitado Altura (>2m)',
       'Habilitado Espacio Confinado',
       'Habilitado Autoelevador/Clark',
       'Habilitado Riesgo Eléctrico',
-      'Preexistencias',
+      'Habilitado Turno Nocturno',
+      'Estudios Realizados',
+      confidentialMode ? 'Preexistencias (Confidencial Ley 26.529)' : 'Preexistencias',
       'Restricciones Operativas',
       'Clínica / Centro Evaluador',
       'Médico Evaluador',
@@ -588,39 +610,52 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
       'Observaciones'
     ];
 
-    const rows = exams.map(e => {
-      const isExp = e.expirationDate && new Date(e.expirationDate) < new Date();
+    const rows = sourceList.map((e) => {
+      const cat = getMedicalStatusCategory(e);
+      const days = getMedicalDaysRemaining(e.expirationDate);
       const tipoLabel = OFFICIAL_MEDICAL_APTITUDE_REGULATORY_CRITERIA.examTypesMap[e.examType as MedicalExamType] || e.examType || '';
       const verdictLabel = OFFICIAL_MEDICAL_APTITUDE_REGULATORY_CRITERIA.verdictsMap[e.result as MedicalFitnessVerdict] || e.result || '';
-      const vigenciaLabel = isExp ? 'VENCIDO' : 'VIGENTE';
+      const vigenciaLabel =
+        cat === 'no_apto'
+          ? 'NO APTO'
+          : cat === 'expired'
+          ? `VENCIDO (${Math.abs(days || 0)} d)`
+          : cat === 'expiring'
+          ? `POR VENCER (${days} d)`
+          : cat === 'preexistencia'
+          ? 'VIGENTE C/ OBS.'
+          : 'VIGENTE';
 
       return [
-        `"${e.id || ''}"`,
-        `"${e.dni || ''}"`,
-        `"${(e.workerName || '').replace(/"/g, '""')}"`,
-        `"${(e.jobTitle || '').replace(/"/g, '""')}"`,
-        `"${(e.company || '').replace(/"/g, '""')}"`,
-        `"${e.cuitEmpresa || ''}"`,
-        `"${(e.artNombre || '').replace(/"/g, '""')}"`,
-        `"${tipoLabel.replace(/"/g, '""')}"`,
-        `"${e.examDate || ''}"`,
-        `"${e.expirationDate || ''}"`,
-        `"${verdictLabel.replace(/"/g, '""')}"`,
-        `"${vigenciaLabel}"`,
-        `"${e.allowHeight ? 'SÍ' : 'NO'}"`,
-        `"${e.allowConfined ? 'SÍ' : 'NO'}"`,
-        `"${e.allowMachinery ? 'SÍ' : 'NO'}"`,
-        `"${e.allowElectrical ? 'SÍ' : 'NO'}"`,
-        `"${(e.preexistencias || '').replace(/"/g, '""')}"`,
-        `"${(e.restricciones || '').replace(/"/g, '""')}"`,
-        `"${(e.clinic || '').replace(/"/g, '""')}"`,
-        `"${(e.doctor || '').replace(/"/g, '""')}"`,
-        `"${e.doctorLicense || ''}"`,
-        `"${(e.notes || '').replace(/"/g, '""')}"`
+        escapeCsv(e.id),
+        escapeCsv(e.dni),
+        escapeCsv(e.workerName),
+        escapeCsv(e.jobTitle),
+        escapeCsv(e.company || activeCompany?.name || ''),
+        escapeCsv(e.cuitEmpresa),
+        escapeCsv(e.artNombre),
+        escapeCsv(tipoLabel),
+        escapeCsv(fmtDate(e.examDate)),
+        escapeCsv(fmtDate(e.expirationDate)),
+        escapeCsv(days !== null ? days : ''),
+        escapeCsv(vigenciaLabel),
+        escapeCsv(verdictLabel),
+        escapeCsv(normalizeClearanceState(e.allowHeight, e.result) === 'si' ? 'SÍ' : normalizeClearanceState(e.allowHeight, e.result) === 'no' ? 'NO' : 'N/A'),
+        escapeCsv(normalizeClearanceState(e.allowConfined, e.result) === 'si' ? 'SÍ' : normalizeClearanceState(e.allowConfined, e.result) === 'no' ? 'NO' : 'N/A'),
+        escapeCsv(normalizeClearanceState(e.allowMachinery, e.result) === 'si' ? 'SÍ' : normalizeClearanceState(e.allowMachinery, e.result) === 'no' ? 'NO' : 'N/A'),
+        escapeCsv(normalizeClearanceState(e.allowElectrical, e.result) === 'si' ? 'SÍ' : normalizeClearanceState(e.allowElectrical, e.result) === 'no' ? 'NO' : 'N/A'),
+        escapeCsv(normalizeClearanceState(e.allowNightShift, e.result) === 'si' ? 'SÍ' : normalizeClearanceState(e.allowNightShift, e.result) === 'no' ? 'NO' : 'N/A'),
+        escapeCsv((e.estudiosRealizados || []).join(', ')),
+        escapeCsv(confidentialMode ? '[CONFIDENCIAL LEY 26.529]' : e.preexistencias || ''),
+        escapeCsv(e.restricciones),
+        escapeCsv(e.clinic),
+        escapeCsv(e.doctor),
+        escapeCsv(e.doctorLicense),
+        escapeCsv(e.notes)
       ].join(';');
     });
 
-    const csvContent = '\uFEFF' + [headers.join(';'), ...rows].join('\n');
+    const csvContent = '\uFEFF' + [headers.map(escapeCsv).join(';'), ...rows].join('\r\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -629,7 +664,8 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    toast.success('Padrón de aptitudes médicas exportado en CSV.');
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    toast.success(`Padrón CSV exportado (${sourceList.length} registros)${confidentialMode ? ' · Modo Confidencial' : ''}`);
   };
 
   const columns = [
@@ -709,36 +745,37 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
       header: 'Habilitaciones',
       accessor: 'clearances',
       render: (item: any) => {
-        const hasAny = item.allowHeight || item.allowConfined || item.allowMachinery || item.allowElectrical || item.allowNightShift;
+        const isYes = (val: any) => normalizeClearanceState(val, item.result) === 'si';
+        const hasAny = isYes(item.allowHeight) || isYes(item.allowConfined) || isYes(item.allowMachinery) || isYes(item.allowElectrical) || isYes(item.allowNightShift);
         if (!hasAny) {
-          return <span className="text-[var(--color-text-muted)] text-[11px] opacity-70">Sin habilitaciones</span>;
+          return <span className="text-[var(--color-text-muted)] text-[11px] opacity-70">Estándar / N/A</span>;
         }
         const chipCls = 'inline-flex items-center gap-1 bg-[var(--color-background)] text-[var(--color-text-muted)] border border-[var(--color-border)] px-1.5 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap';
         return (
           <div className="flex gap-1 flex-wrap max-w-[220px]">
-            {item.allowHeight && (
+            {isYes(item.allowHeight) && (
               <span className={chipCls}>
                 <HardHat size={11} /> Altura
               </span>
             )}
-            {item.allowConfined && (
+            {isYes(item.allowConfined) && (
               <span className={chipCls}>
                 <Shield size={11} /> Confinados
               </span>
             )}
-            {item.allowMachinery && (
+            {isYes(item.allowMachinery) && (
               <span className={chipCls}>
                 <Truck size={11} /> Clark
               </span>
             )}
-            {item.allowElectrical && (
+            {isYes(item.allowElectrical) && (
               <span className={chipCls}>
                 <Zap size={11} /> Eléctrico
               </span>
             )}
-            {item.allowNightShift && (
+            {isYes(item.allowNightShift) && (
               <span className={chipCls}>
-                <Moon size={11} /> Nocturno
+                <Clock size={11} /> Nocturno
               </span>
             )}
           </div>
@@ -810,7 +847,11 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
                   setShowSignatures(item.showSignatures || { operator: true, supervisor: true, professional: true });
                   setFormData({
                     ...item,
-                    allowNightShift: Boolean(item.allowNightShift),
+                    allowHeight: normalizeClearanceState(item.allowHeight, item.result),
+                    allowConfined: normalizeClearanceState(item.allowConfined, item.result),
+                    allowMachinery: normalizeClearanceState(item.allowMachinery, item.result),
+                    allowElectrical: normalizeClearanceState(item.allowElectrical, item.result),
+                    allowNightShift: normalizeClearanceState(item.allowNightShift, item.result),
                     estudiosRealizados: item.estudiosRealizados || [],
                     certificateAttachment: item.certificateAttachment || '',
                     operatorSignature: item.operatorSignature || '',
@@ -1212,10 +1253,11 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
                       return {
                         ...prev,
                         result: nextResult,
-                        allowHeight: isNoApto ? false : prev.allowHeight,
-                        allowConfined: isNoApto ? false : prev.allowConfined,
-                        allowMachinery: isNoApto ? false : prev.allowMachinery,
-                        allowElectrical: isNoApto ? false : prev.allowElectrical
+                        allowHeight: isNoApto ? 'no' : prev.allowHeight,
+                        allowConfined: isNoApto ? 'no' : prev.allowConfined,
+                        allowMachinery: isNoApto ? 'no' : prev.allowMachinery,
+                        allowElectrical: isNoApto ? 'no' : prev.allowElectrical,
+                        allowNightShift: isNoApto ? 'no' : prev.allowNightShift
                       };
                     });
                   }} 
@@ -1340,47 +1382,76 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
                 {[
-                  { key: 'allowHeight' as const, label: 'Trabajo en Altura (>2m)', icon: <HardHat size={16} />, err: 'Contradicción clínica: Operario NO APTO no puede realizar trabajos en altura.' },
-                  { key: 'allowConfined' as const, label: 'Espacios Confinados', icon: <Shield size={16} />, err: 'Contradicción clínica: Operario NO APTO no puede ingresar a espacios confinados.' },
-                  { key: 'allowMachinery' as const, label: 'Maquinaria / Clark', icon: <Truck size={16} />, err: 'Contradicción clínica: Operario NO APTO no puede operar autoelevadores ni maquinaria.' },
-                  { key: 'allowElectrical' as const, label: 'Riesgo Eléctrico', icon: <Zap size={16} />, err: 'Contradicción clínica: Operario NO APTO no puede intervenir instalaciones con tensión.' },
-                  { key: 'allowNightShift' as const, label: 'Turno Nocturno', icon: <Moon size={16} />, err: 'Contradicción clínica: Operario NO APTO no puede habilitarse para turno nocturno.' },
+                  { key: 'allowHeight' as const, label: 'Trabajo en Altura (>2m)', icon: <HardHat size={15} />, err: 'Contradicción clínica: Operario NO APTO no puede realizar trabajos en altura.' },
+                  { key: 'allowConfined' as const, label: 'Espacios Confinados', icon: <Shield size={15} />, err: 'Contradicción clínica: Operario NO APTO no puede ingresar a espacios confinados.' },
+                  { key: 'allowMachinery' as const, label: 'Maquinaria / Clark', icon: <Truck size={15} />, err: 'Contradicción clínica: Operario NO APTO no puede operar autoelevadores ni maquinaria.' },
+                  { key: 'allowElectrical' as const, label: 'Riesgo Eléctrico', icon: <Zap size={15} />, err: 'Contradicción clínica: Operario NO APTO no puede intervenir instalaciones con tensión.' },
+                  { key: 'allowNightShift' as const, label: 'Turno Nocturno', icon: <Clock size={15} />, err: 'Contradicción clínica: Operario NO APTO no puede habilitarse para turno nocturno.' },
                 ].map((h) => {
                   const isNoApto = formData.result === 'no_apto' || formData.result === 'no_apto_temporario';
-                  const active = Boolean(formData[h.key]);
+                  const currentState = normalizeClearanceState(formData[h.key], formData.result);
                   return (
-                    <button
+                    <div
                       key={h.key}
-                      type="button"
-                      onClick={() => {
-                        if (isNoApto) {
-                          toast.error(h.err);
-                          return;
-                        }
-                        setFormData(prev => ({ ...prev, [h.key]: !prev[h.key] }));
-                      }}
-                      className={`px-3 py-2.5 rounded-md border flex items-center justify-between gap-2 text-left transition-colors ${
-                        isNoApto ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
-                      } ${
-                        active
-                          ? 'bg-[var(--color-surface)] border-[#16A34A] text-[var(--color-text)]'
-                          : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text-muted)] hover:border-[var(--color-border-hover)]'
+                      className={`p-2.5 rounded-md border flex flex-col gap-2 bg-[var(--color-surface)] ${
+                        currentState === 'si'
+                          ? 'border-[#16A34A]'
+                          : currentState === 'no'
+                          ? 'border-[#DC2626]'
+                          : 'border-[var(--color-border)]'
                       }`}
                     >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className={active ? 'text-[#16A34A]' : 'text-[var(--color-text-muted)]'}>{h.icon}</span>
-                        <span className="text-xs font-semibold truncate">{h.label}</span>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span
+                          className={
+                            currentState === 'si'
+                              ? 'text-[#16A34A]'
+                              : currentState === 'no'
+                              ? 'text-[#DC2626]'
+                              : 'text-[var(--color-text-muted)]'
+                          }
+                        >
+                          {h.icon}
+                        </span>
+                        <span className="text-xs font-bold text-[var(--color-text)] truncate">{h.label}</span>
                       </div>
-                      <span
-                        className={`w-4 h-4 rounded-sm flex items-center justify-center shrink-0 border ${
-                          active
-                            ? 'bg-[#16A34A] border-[#16A34A] text-white'
-                            : 'bg-transparent border-[var(--color-border)]'
-                        }`}
-                      >
-                        {active && <CheckCircle2 size={11} />}
-                      </span>
-                    </button>
+                      <div className="grid grid-cols-3 gap-1">
+                        {(
+                          [
+                            { id: 'si', label: 'Sí' },
+                            { id: 'no', label: 'No' },
+                            { id: 'na', label: 'N/A' }
+                          ] as const
+                        ).map((opt) => {
+                          const selected = currentState === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => {
+                                if (isNoApto && opt.id === 'si') {
+                                  toast.error(h.err);
+                                  return;
+                                }
+                                setFormData((prev) => ({ ...prev, [h.key]: opt.id }));
+                              }}
+                              style={{ margin: 0, boxShadow: 'none' }}
+                              className={`py-1 rounded text-[10px] font-mono font-bold uppercase border cursor-pointer transition-colors ${
+                                selected
+                                  ? opt.id === 'si'
+                                    ? 'bg-[#16A34A] text-white border-[#16A34A]'
+                                    : opt.id === 'no'
+                                    ? 'bg-[#DC2626] text-white border-[#DC2626]'
+                                    : 'bg-[#F59E0B] text-[#0B0D10] border-[#F59E0B]'
+                                  : 'bg-[var(--color-background)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:text-[var(--color-text)]'
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
                   );
                 })}
               </div>
@@ -1789,7 +1860,11 @@ _Generado con Asistente HYS - Conforme Res. SRT 37/2010 y Confidencialidad Ley 2
                                     preexistencias: item.preexistencias || '',
                                     restricciones: item.restricciones || '',
                                     notes: item.notes || '',
-                                    allowNightShift: Boolean(item.allowNightShift),
+                                    allowHeight: normalizeClearanceState(item.allowHeight, item.result),
+                    allowConfined: normalizeClearanceState(item.allowConfined, item.result),
+                    allowMachinery: normalizeClearanceState(item.allowMachinery, item.result),
+                    allowElectrical: normalizeClearanceState(item.allowElectrical, item.result),
+                    allowNightShift: normalizeClearanceState(item.allowNightShift, item.result),
                                     estudiosRealizados: item.estudiosRealizados || [],
                                     certificateAttachment: item.certificateAttachment || '',
                                     operatorSignature: item.operatorSignature || '',

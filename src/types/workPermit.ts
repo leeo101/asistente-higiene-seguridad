@@ -135,6 +135,8 @@ export interface ATSAuditResult {
   totalSteps: number;
   stepsWithControls: number;
   criticalRisksCount: number;
+  unassignedRiskSteps?: number;
+  maxRiskLevel?: 'Crítico' | 'Alto' | 'Medio' | 'Bajo' | 'Pendiente';
   engineeringControlsCount: number;
   administrativeControlsCount: number;
   ppeControlsCount: number;

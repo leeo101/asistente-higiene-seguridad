@@ -466,7 +466,11 @@ export default function AICameraManager(): React.ReactElement | null {
                           onClick: () => {
                             const fullReportKey = `ai_report_full_${item.id}`;
                             const savedFull = safeGetLocalStorage<any>(fullReportKey, {});
-                            const reportToLoad = { ...item, ...savedFull };
+                            const reportToLoad = {
+                              ...item,
+                              ...savedFull,
+                              image: savedFull?.image || item.image || ''
+                            };
                             localStorage.setItem('current_ai_inspection', JSON.stringify(reportToLoad));
                             navigate('/ai-report');
                           }
@@ -478,7 +482,11 @@ export default function AICameraManager(): React.ReactElement | null {
                           onClick: () => {
                             const fullReportKey = `ai_report_full_${item.id}`;
                             const savedFull = safeGetLocalStorage<any>(fullReportKey, {});
-                            const reportToLoad = { ...item, ...savedFull };
+                            const reportToLoad = {
+                              ...item,
+                              ...savedFull,
+                              image: savedFull?.image || item.image || ''
+                            };
                             setShareItem(reportToLoad);
                           }
                         },

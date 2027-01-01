@@ -131,14 +131,20 @@ export default function AuditPdf({
       ? 'Auditoría Ambiental ISO 14001'
       : 'Auditoría Interna SGSST';
 
-  const statusLabel =
-    data.status === 'completed'
-      ? 'COMPLETADA / CERRADA'
-      : data.status === 'in_progress'
-      ? 'EN EJECUCIÓN'
-      : data.status === 'draft'
-      ? 'BORRADOR'
-      : 'PLANIFICADA';
+  const hasClosingInfo = Boolean(
+    data.closingMeeting?.conclusions?.trim() || data.conclusion?.trim() || data.closingMeeting?.date
+  );
+  const allItemsEvaluated = totalItems > 0 && evaluatedItems === totalItems;
+  const isEffectivelyClosed =
+    data.status === 'completed' || (evaluatedItems > 0 && (allItemsEvaluated || hasClosingInfo));
+
+  const statusLabel = isEffectivelyClosed
+    ? 'FINALIZADA / CERRADA'
+    : data.status === 'in_progress'
+    ? 'EN EJECUCIÓN (INFORME PRELIMINAR)'
+    : data.status === 'draft'
+    ? 'BORRADOR'
+    : 'PLANIFICADA';
 
   const rawDate = data.date || data.scheduledDate;
   const formattedDate = rawDate
@@ -219,8 +225,8 @@ export default function AuditPdf({
         <DualPdfHeader
           title="ACTA E INFORME TÉCNICO DE AUDITORÍA EHS"
           subtitle="Relevamiento de Cumplimiento Legal y Sistema de Gestión (Ley 19.587 / Dec. 351/79 / ISO 45001 / ISO 19011)"
-          normBadge={`${(data.standard || 'LEY 19.587 / ISO 45001').slice(0, 36).toUpperCase()} · ${auditTypeLabel.toUpperCase()}`}
-          normBadgeColor="blue"
+          normBadge={`${(data.standard || 'LEY 19.587 / ISO 45001').toUpperCase()} · ${auditTypeLabel.toUpperCase()}`}
+          normBadgeColor="amber"
           normBadgeIcon={<ClipboardCheck size={12} />}
           documentId={data.id || data.assessmentNumber || 'AUD-EHS-001'}
           establishmentName={
@@ -232,6 +238,7 @@ export default function AuditPdf({
 
         {/* BANNER EJECUTIVO DE CALIFICACIÓN Y DICTAMEN */}
         <div
+          data-blank-hide="true"
           className="avoid-break"
           style={{
             border: `1.5px solid ${dictamenMeta.border}`,
@@ -324,11 +331,35 @@ export default function AuditPdf({
           </div>
         </div>
 
+        {/* TÍTULO DE LA AUDITORÍA (solo visible en modo En blanco cuando se oculta el banner de puntaje) */}
+        <div
+          data-blank-only="true"
+          data-blank-display="block"
+          data-pdf-preserve="true"
+          style={{
+            display: 'none',
+            marginBottom: '8px',
+            padding: '6px 10px',
+            borderRadius: '5px',
+            backgroundColor: '#0f172a',
+            borderLeft: '4px solid #f59e0b',
+            color: '#ffffff'
+          }}
+        >
+          <div style={{ fontSize: '5.8pt', fontWeight: 800, color: '#f59e0b', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+            AUDITORÍA / RELEVAMIENTO PROGRAMADO
+          </div>
+          <div style={{ fontSize: '9.2pt', fontWeight: 900, color: '#ffffff', marginTop: '1px' }}>
+            {data.auditTitle || data.title || 'Auditoría Integral de Higiene y Seguridad en el Trabajo'}
+          </div>
+        </div>
+
         {/* SECCIÓN I: FICHA TÉCNICA DEL ESTABLECIMIENTO Y AUDITORÍA */}
         <div className="avoid-break" style={{ marginBottom: '8px' }}>
           <div
             style={{
               backgroundColor: '#0f172a',
+              borderBottom: '2px solid #f59e0b',
               color: '#ffffff',
               padding: '3.5px 8px',
               fontSize: '6.8pt',
@@ -342,7 +373,7 @@ export default function AuditPdf({
             }}
           >
             <span>SECCIÓN I — FICHA TÉCNICA DEL ESTABLECIMIENTO Y EQUIPO AUDITOR</span>
-            <span>ESTADO: {statusLabel}</span>
+            <span data-blank-hide="true">ESTADO: {statusLabel}</span>
           </div>
 
           <table
@@ -356,6 +387,7 @@ export default function AuditPdf({
             <tbody>
               <tr>
                 <td
+                  data-pdf-preserve="true"
                   style={{
                     width: '18%',
                     backgroundColor: '#f1f5f9',
@@ -381,6 +413,7 @@ export default function AuditPdf({
                   {data.facilityName || data.location || 'Establecimiento Operativo'}
                 </td>
                 <td
+                  data-pdf-preserve="true"
                   style={{
                     width: '18%',
                     backgroundColor: '#f1f5f9',
@@ -409,6 +442,7 @@ export default function AuditPdf({
 
               <tr>
                 <td
+                  data-pdf-preserve="true"
                   style={{
                     backgroundColor: '#f1f5f9',
                     padding: '3.5px 6px',
@@ -432,6 +466,7 @@ export default function AuditPdf({
                   {data.location || 'Planta Principal'}
                 </td>
                 <td
+                  data-pdf-preserve="true"
                   style={{
                     backgroundColor: '#f1f5f9',
                     padding: '3.5px 6px',
@@ -458,6 +493,7 @@ export default function AuditPdf({
 
               <tr>
                 <td
+                  data-pdf-preserve="true"
                   style={{
                     backgroundColor: '#f1f5f9',
                     padding: '3.5px 6px',
@@ -471,16 +507,18 @@ export default function AuditPdf({
                   Norma / Marco Legal
                 </td>
                 <td
+                  data-pdf-preserve="true"
                   style={{
                     padding: '3.5px 6px',
                     fontWeight: 800,
-                    color: '#1e40af',
+                    color: '#0f172a',
                     border: '1px solid #cbd5e1'
                   }}
                 >
                   {data.standard || 'Ley 19.587 / Dec. 351/79 / ISO 45001:2018'}
                 </td>
                 <td
+                  data-pdf-preserve="true"
                   style={{
                     backgroundColor: '#f1f5f9',
                     padding: '3.5px 6px',
@@ -507,6 +545,7 @@ export default function AuditPdf({
 
               <tr>
                 <td
+                  data-pdf-preserve="true"
                   style={{
                     backgroundColor: '#f1f5f9',
                     padding: '3.5px 6px',
@@ -530,6 +569,7 @@ export default function AuditPdf({
                   {actName || 'Profesional EHS'} {actLic ? `• Mat. ${actLic}` : ''}
                 </td>
                 <td
+                  data-pdf-preserve="true"
                   style={{
                     backgroundColor: '#f1f5f9',
                     padding: '3.5px 6px',
@@ -559,6 +599,7 @@ export default function AuditPdf({
 
         {/* INDICADORES CUANTITATIVOS DE LA AUDITORÍA */}
         <div
+          data-blank-hide="true"
           className="avoid-break"
           style={{
             display: 'grid',
@@ -726,7 +767,7 @@ export default function AuditPdf({
 
         {/* SECCIÓN III: RESUMEN EJECUTIVO POR BLOQUE / CATEGORÍA (SI HAY MÁS DE 1 BLOQUE) */}
         {categorySummary.length > 1 && (
-          <div className="avoid-break" style={{ marginBottom: '8px' }}>
+          <div data-blank-hide="true" className="avoid-break" style={{ marginBottom: '8px' }}>
             <div
               style={{
                 backgroundColor: '#0f172a',
@@ -887,10 +928,10 @@ export default function AuditPdf({
             >
               <colgroup>
                 <col style={{ width: '5%' }} />
-                <col style={{ width: '17%' }} />
-                <col style={{ width: '42%' }} />
-                <col style={{ width: '13%' }} />
-                <col style={{ width: '23%' }} />
+                <col style={{ width: '15%' }} />
+                <col style={{ width: '38%' }} />
+                <col style={{ width: '20%' }} />
+                <col style={{ width: '22%' }} />
               </colgroup>
               <thead>
                 <tr style={{ backgroundColor: '#1e293b', color: '#ffffff', fontWeight: 800, fontSize: '6.5pt' }}>
@@ -922,7 +963,7 @@ export default function AuditPdf({
                   return (
                     <React.Fragment key={item.id || idx}>
                       {showCatRow && (
-                        <tr style={{ backgroundColor: '#dbeafe' }}>
+                        <tr style={{ backgroundColor: '#f1f5f9' }}>
                           <td
                             colSpan={5}
                             style={{
@@ -931,8 +972,9 @@ export default function AuditPdf({
                               fontSize: '6.6pt',
                               textTransform: 'uppercase',
                               letterSpacing: '0.4px',
-                              color: '#1e3a8a',
-                              border: '1px solid #93c5fd'
+                              color: '#0f172a',
+                              border: '1px solid #cbd5e1',
+                              borderLeft: '3px solid #f59e0b'
                             }}
                           >
                             ■ {item.category}
@@ -949,6 +991,7 @@ export default function AuditPdf({
                         }}
                       >
                         <td
+                          data-pdf-preserve="true"
                           style={{
                             padding: '3.5px 4px',
                             border: '1px solid #cbd5e1',
@@ -962,6 +1005,7 @@ export default function AuditPdf({
                         </td>
 
                         <td
+                          data-pdf-preserve="true"
                           style={{
                             padding: '3.5px 5px',
                             border: '1px solid #cbd5e1',
@@ -1292,6 +1336,7 @@ export default function AuditPdf({
         ) : (
           evaluatedItems > 0 && (
             <div
+              data-blank-hide="true"
               className="avoid-break"
               style={{
                 marginBottom: '8px',
@@ -1319,7 +1364,7 @@ export default function AuditPdf({
         <div
           className="avoid-break"
           style={{
-            border: '1.5px solid #1e3a8a',
+            border: '1.5px solid #0f172a',
             borderRadius: '5px',
             overflow: 'hidden',
             marginBottom: '10px',
@@ -1328,7 +1373,8 @@ export default function AuditPdf({
         >
           <div
             style={{
-              backgroundColor: '#1e3a8a',
+              backgroundColor: '#0f172a',
+              borderBottom: '2px solid #f59e0b',
               color: '#ffffff',
               padding: '4px 8px',
               fontSize: '6.8pt',
@@ -1341,9 +1387,9 @@ export default function AuditPdf({
             }}
           >
             <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-              <ShieldCheck size={12} /> MINUTA DE REUNIÓN DE CIERRE Y DICTAMEN TÉCNICO DEL AUDITOR
+              <ShieldCheck size={12} color="#f59e0b" /> MINUTA DE REUNIÓN DE CIERRE Y DICTAMEN TÉCNICO DEL AUDITOR
             </span>
-            <span>FECHA DE CIERRE: {closingDate}</span>
+            <span>{isEffectivelyClosed ? `FECHA DE CIERRE: ${closingDate}` : `RELEVAMIENTO: ${formattedDate}`}</span>
           </div>
 
           <div style={{ padding: '7px 10px' }}>
@@ -1357,7 +1403,7 @@ export default function AuditPdf({
                   borderBottom: '1px solid #e2e8f0'
                 }}
               >
-                <strong style={{ textTransform: 'uppercase', color: '#1e3a8a' }}>
+                <strong style={{ textTransform: 'uppercase', color: '#0f172a' }}>
                   Participantes del Cierre:
                 </strong>{' '}
                 <span style={{ fontWeight: 600 }}>
@@ -1395,6 +1441,7 @@ export default function AuditPdf({
             )}
 
             <div
+              data-blank-hide="true"
               style={{
                 fontSize: '7.1pt',
                 color: '#0f172a',
@@ -1406,10 +1453,22 @@ export default function AuditPdf({
                 content={
                   data.closingMeeting?.conclusions ||
                   data.conclusion ||
-                  'La auditoría concluye que el establecimiento mantiene condiciones operativas con adecuada adhesión al Sistema de Gestión de Higiene y Seguridad en el Trabajo, debiendo implementarse las acciones correctivas señaladas dentro de los plazos establecidos.'
+                  (nonConformitiesCount === 0
+                    ? 'La auditoría concluye que el establecimiento mantiene condiciones operativas con adecuada adhesión al Sistema de Gestión de Higiene y Seguridad en el Trabajo, manteniendo los estándares verificados mediante controles periódicos y seguimiento del Sistema de Gestión.'
+                    : 'La auditoría concluye que el establecimiento presenta oportunidades de adecuación normativa, debiendo implementarse las acciones correctivas señaladas dentro de los plazos establecidos.')
                 }
                 isPrint={true}
               />
+            </div>
+
+            {/* Líneas en blanco para dictamen a mano (solo visibles en modo En blanco) */}
+            <div data-blank-only="true" data-blank-display="block" data-pdf-preserve="true" style={{ display: 'none' }}>
+              <div style={{ fontSize: '6.2pt', fontWeight: 800, color: '#475569', textTransform: 'uppercase', marginBottom: '4px' }}>
+                Conclusiones, Observaciones y Plazos de Adecuación (Completar a mano):
+              </div>
+              {Array.from({ length: 5 }).map((_, lineIdx) => (
+                <div key={lineIdx} style={{ borderBottom: '1px dotted #64748b', height: '18px', width: '100%' }} />
+              ))}
             </div>
           </div>
         </div>
@@ -1453,9 +1512,8 @@ export default function AuditPdf({
                 : null
             }
           />
+          <PdfBrandingFooter legalVariant="audit" documentId={data.id || data.assessmentNumber} />
         </div>
-
-        <PdfBrandingFooter />
 
         {/* Pie de página legal */}
         <div

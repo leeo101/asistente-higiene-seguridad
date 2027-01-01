@@ -163,13 +163,16 @@ export function evaluateExtinguisherLifespan(
 export function getExtinguisherCategory(
   ext: any,
   referenceDate: Date = new Date()
-): 'vencidos' | 'porVencer' | 'operativos' {
+): 'vencidos' | 'porVencer' | 'sinDatos' | 'operativos' {
   const carga = evaluateExtinguisherExpiration(ext?.vencimientoRecarga || ext?.ultimaCarga, referenceDate);
   const ph = evaluateExtinguisherExpiration(ext?.vencimientoPH || ext?.ultimaPH, referenceDate);
   const vida = evaluateExtinguisherLifespan(ext?.fechaFabricacion, ext?.tipo, referenceDate);
 
   if (vida.shortText === 'DAR DE BAJA' || carga.text === 'Vencido' || ph.text === 'Vencido') {
     return 'vencidos';
+  }
+  if (carga.text === 'Sin Datos' || ph.text === 'Sin Datos') {
+    return 'sinDatos';
   }
   if (vida.shortText === 'Por vencer' || carga.text === 'Por vencer' || ph.text === 'Por vencer') {
     return 'porVencer';

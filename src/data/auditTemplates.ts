@@ -1,11 +1,11 @@
 export const AUDIT_TYPES = [
-  { id: 'internal', name: 'Auditoría Interna SGSST', icon: '📋' },
-  { id: 'compliance', name: 'Cumplimiento Legal SRT', icon: '⚖️' },
-  { id: 'external', name: 'Auditoría Externa / ART', icon: '🏢' },
-  { id: 'certification', name: 'Auditoría de Certificación', icon: '📜' },
-  { id: 'surveillance', name: 'Auditoría de Seguimiento', icon: '👁️' },
-  { id: 'supplier', name: 'Auditoría a Contratista / Proveedor', icon: '🤝' },
-  { id: 'environmental', name: 'Auditoría Ambiental (ISO 14001)', icon: '🌱' }
+  { id: 'internal', name: 'Auditoría Interna SGSST', icon: '' },
+  { id: 'compliance', name: 'Cumplimiento Legal SRT', icon: '' },
+  { id: 'external', name: 'Auditoría Externa / ART', icon: '' },
+  { id: 'certification', name: 'Auditoría de Certificación', icon: '' },
+  { id: 'surveillance', name: 'Auditoría de Seguimiento', icon: '' },
+  { id: 'supplier', name: 'Auditoría a Contratista / Proveedor', icon: '' },
+  { id: 'environmental', name: 'Auditoría Ambiental (ISO 14001)', icon: '' }
 ];
 
 export const AUDIT_STANDARDS = [
@@ -19,17 +19,17 @@ export const AUDIT_STANDARDS = [
 ];
 
 export const AUDIT_STATUS_OPTIONS = [
-  { id: 'planned', label: '📅 Planificada' },
-  { id: 'in_progress', label: '⏳ En Curso' },
-  { id: 'completed', label: '✅ Completada / Cerrada' },
-  { id: 'draft', label: '📝 Borrador' }
+  { id: 'planned', label: 'Planificada' },
+  { id: 'in_progress', label: 'En Curso' },
+  { id: 'completed', label: 'Completada / Cerrada' },
+  { id: 'draft', label: 'Borrador' }
 ];
 
 export const SEVERITY_OPTIONS = [
-  { id: 'critical', label: '🔴 Crítico (Riesgo Grave / Inminente)', color: '#dc2626' },
-  { id: 'major', label: '🟠 Mayor (Incumplimiento Legal / Normativo)', color: '#ea580c' },
-  { id: 'minor', label: '🟡 Menor (Desvío Puntual / Parcial)', color: '#ca8a04' },
-  { id: 'observation', label: '🔵 Observación / Oportunidad de Mejora', color: '#2563eb' }
+  { id: 'critical', label: 'Crítico (Riesgo Grave / Inminente)', color: '#dc2626' },
+  { id: 'major', label: 'Mayor (Incumplimiento Legal / Normativo)', color: '#d97706' },
+  { id: 'minor', label: 'Menor (Desvío Puntual / Parcial)', color: '#ca8a04' },
+  { id: 'observation', label: 'Observación / Oportunidad de Mejora', color: '#475569' }
 ];
 
 export interface AuditChecklistItem {
@@ -92,7 +92,7 @@ export const CHECKLIST_TEMPLATES: Record<
       {
         id: 'SRT-1.4',
         category: '1. Gestión Legal y ART',
-        legal: 'Res. SRT 70/97 / Ley 16.600',
+        legal: 'Res. SRT 70/97 / Dec. 1567/74',
         question: '¿Se exhibe en lugar visible el Afiche informativo de la ART con teléfonos de emergencia y se cuenta con Seguro de Vida Obligatorio vigente?',
         correctiveAction: 'Colocar cartel oficial de ART en ingreso/comedor y archivar póliza vigente de Seguro de Vida Obligatorio.'
       },

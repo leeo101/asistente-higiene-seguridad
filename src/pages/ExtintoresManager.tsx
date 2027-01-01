@@ -81,7 +81,7 @@ export default function ExtintoresManager() {
   const [extintores, setExtintores] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterEmpresa, setFilterEmpresa] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'vencidos' | 'porVencer' | 'operativos'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'vencidos' | 'porVencer' | 'sinDatos' | 'operativos'>('all');
   const [showForm, setShowForm] = useState(false);
   const [showTools, setShowTools] = useState(false);
   const [expandedExtId, setExpandedExtId] = useState<string | null>(null);
@@ -636,7 +636,7 @@ export default function ExtintoresManager() {
     };
   };
 
-  const getExtStatusCategory = (ext: any): 'vencidos' | 'porVencer' | 'operativos' =>
+  const getExtStatusCategory = (ext: any): 'vencidos' | 'porVencer' | 'sinDatos' | 'operativos' =>
     getExtinguisherCategory(ext);
 
   const companyExtintores = filterExtinguishersByCompany(extintores, activeCompany);
@@ -919,12 +919,13 @@ export default function ExtintoresManager() {
     return st && (st.label.includes('DAR DE BAJA') || st.label.includes('Por vencer vida útil'));
   });
 
-  const stats = { total: baseFiltered.length, vencidos: 0, porVencer: 0, operativos: 0 };
+  const stats = { total: baseFiltered.length, vencidos: 0, porVencer: 0, sinDatos: 0, operativos: 0 };
   baseFiltered.forEach((ext) => {
     const cat = getExtStatusCategory(ext);
     stats[cat]++;
   });
-  const complRate = stats.total > 0 ? Math.round(((stats.total - stats.vencidos) / stats.total) * 100) : 100;
+  const totalOperativosVigentes = stats.operativos + stats.porVencer;
+  const complRate = stats.total > 0 ? Math.round((totalOperativosVigentes / stats.total) * 100) : 100;
 
   const columns = [
     {
@@ -1347,7 +1348,7 @@ export default function ExtintoresManager() {
       />
 
       {!showForm && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5 animate-fade-in">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-5 animate-fade-in">
           <div
             onClick={() => setStatusFilter('all')}
             className="p-4 rounded-lg cursor-pointer transition-colors"
@@ -1381,7 +1382,25 @@ export default function ExtintoresManager() {
               </span>
             </div>
             <div className="text-2xl font-black" style={{ color: '#16A34A' }}>{complRate}%</div>
-            <span className="text-xs block mt-0.5" style={{ color: 'var(--color-text-light)' }}>{stats.operativos} operativos vigentes</span>
+            <span className="text-xs block mt-0.5" style={{ color: 'var(--color-text-light)' }}>{totalOperativosVigentes} operativos vigentes</span>
+          </div>
+
+          <div
+            onClick={() => setStatusFilter('sinDatos')}
+            className="p-4 rounded-lg cursor-pointer transition-colors"
+            style={{
+              backgroundColor: 'var(--color-surface)',
+              border: `1px solid ${statusFilter === 'sinDatos' ? '#F59E0B' : 'var(--color-border)'}`
+            }}
+          >
+            <div className="flex items-center gap-1.5 mb-1.5">
+              <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: '#64748B' }} />
+              <span className="font-mono text-[10px] font-bold uppercase tracking-wider truncate" style={{ color: 'var(--color-text-light)' }}>
+                Sin Datos / Verif.
+              </span>
+            </div>
+            <div className="text-2xl font-black" style={{ color: stats.sinDatos > 0 ? '#475569' : 'var(--color-text-light)' }}>{stats.sinDatos}</div>
+            <span className="text-xs block mt-0.5" style={{ color: 'var(--color-text-light)' }}>Faltan fechas de Carga/PH</span>
           </div>
 
           <div

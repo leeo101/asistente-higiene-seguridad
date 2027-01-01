@@ -172,6 +172,29 @@ export default function ForkliftDailyCheckForm(): React.ReactElement | null {
     [currentVehicle]
   );
 
+  // Validación cruzada de vencimiento del extintor respecto a la fecha del checklist
+  const isExtinguisherExpired = useMemo(() => {
+    const exp = currentVehicle?.fireExtinguisherExpiry?.slice(0, 10);
+    const refDate = (date || new Date().toISOString().split('T')[0]).slice(0, 10);
+    return Boolean(exp && exp < refDate);
+  }, [currentVehicle?.fireExtinguisherExpiry, date]);
+
+  const formatDateArLocal = (iso?: string) => {
+    if (!iso) return '—';
+    const raw = String(iso).slice(0, 10);
+    const parts = raw.split('-');
+    return parts.length === 3 && parts[0].length === 4 ? `${parts[2]}/${parts[1]}/${parts[0]}` : raw;
+  };
+
+  // Si el extintor asignado está vencido, forzar automáticamente ítem 12 (matafuego) a NO CONFORME
+  useEffect(() => {
+    if (isExtinguisherExpired) {
+      setResponses(prev =>
+        prev.matafuego === 'no_conforme' ? prev : { ...prev, matafuego: 'no_conforme' }
+      );
+    }
+  }, [isExtinguisherExpired, currentVehicle?.id]);
+
   // Detección de fallas críticas y cálculo de KPIs
   const kpis = useMemo(() => {
     let conformities = 0;
@@ -181,7 +204,8 @@ export default function ForkliftDailyCheckForm(): React.ReactElement | null {
     const criticalFailures: string[] = [];
 
     DAILY_INSPECTION_ITEMS.forEach(item => {
-      const state = responses[item.id] || 'conforme';
+      const rawState = responses[item.id] || 'conforme';
+      const state = item.id === 'matafuego' && isExtinguisherExpired ? 'no_conforme' : rawState;
       if (state === 'conforme') conformities++;
       else if (state === 'no_conforme') {
         nonConformities++;
@@ -205,21 +229,35 @@ export default function ForkliftDailyCheckForm(): React.ReactElement | null {
       criticalFailures,
       complianceRate
     };
-  }, [responses]);
+  }, [responses, isExtinguisherExpired]);
 
   // Cambio de respuesta para un ítem
   const handleItemChange = (itemId: string, status: 'conforme' | 'no_conforme' | 'no_aplica') => {
+    if (itemId === 'matafuego' && status !== 'no_conforme' && isExtinguisherExpired) {
+      toast.error(
+        `BLOQUEO ART. 6: El extintor (${currentVehicle?.fireExtinguisherNumber || 'asignado'}) venció el ${formatDateArLocal(currentVehicle?.fireExtinguisherExpiry)}. Regularice el vencimiento en la ficha del equipo antes de marcar CONFORME.`,
+        { duration: 5500 }
+      );
+      return;
+    }
     setResponses(prev => ({ ...prev, [itemId]: status }));
   };
 
   // Marcar todos conformes con 1 clic
   const handleMarkAllConforme = () => {
-    const allConforme: { [key: string]: 'conforme' } = {};
+    const allConforme: { [key: string]: 'conforme' | 'no_conforme' } = {};
     DAILY_INSPECTION_ITEMS.forEach(item => {
-      allConforme[item.id] = 'conforme';
+      allConforme[item.id] = item.id === 'matafuego' && isExtinguisherExpired ? 'no_conforme' : 'conforme';
     });
     setResponses(allConforme);
-    toast.success('Todos los puntos de control marcados como CONFORME');
+    if (isExtinguisherExpired) {
+      toast.error(
+        `Se marcaron los demás ítems como CONFORME, pero el ítem 12 (Matafuego) permanece NO CONFORME por extintor vencido el ${formatDateArLocal(currentVehicle?.fireExtinguisherExpiry)}.`,
+        { duration: 5500 }
+      );
+    } else {
+      toast.success('Todos los puntos de control marcados como CONFORME');
+    }
   };
 
   // Guardar check preoperacional
@@ -373,14 +411,14 @@ export default function ForkliftDailyCheckForm(): React.ReactElement | null {
         <ModuleFormDocument>
           {/* Alerta de bloqueo preventivo inmediato si existe falla crítica */}
           {kpis.hasCriticalFailure && (
-            <div className="mb-6 p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border-2 border-rose-500 text-rose-900 dark:text-rose-100 flex items-start gap-3.5 shadow-lg shadow-rose-500/10 animate-pulse">
-              <AlertOctagon size={24} className="text-rose-600 shrink-0 mt-0.5" />
+            <div className="mb-5 p-4 rounded-lg bg-red-500/10 border border-red-500/50 border-l-4 border-l-red-600 text-[var(--color-text)] flex items-start gap-3">
+              <AlertOctagon size={20} className="text-red-600 shrink-0 mt-0.5" />
               <div>
-                <h4 className="font-black text-sm uppercase tracking-wide text-rose-700 dark:text-rose-300">
+                <h4 className="font-mono font-bold text-xs uppercase tracking-wider text-red-600 dark:text-red-400 m-0">
                   INMOVILIZACIÓN OBLIGATORIA DEL EQUIPO (ART. 6 RES. SRT 960/15)
                 </h4>
-                <p className="text-xs mt-1 font-semibold leading-relaxed">
-                  Se ha detectado no conformidad en al menos un componente crítico ({kpis.criticalFailures.join(', ')}).
+                <p className="text-xs mt-1 text-[var(--color-text)] leading-relaxed m-0">
+                  Se detectó no conformidad en componente crítico: <strong>{kpis.criticalFailures.join(', ')}</strong>.
                   El autoelevador no puede ser operado hasta su intervención y liberación por servicio técnico habilitado.
                 </p>
               </div>
@@ -427,11 +465,11 @@ export default function ForkliftDailyCheckForm(): React.ReactElement | null {
                 />
               </div>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50/70 dark:bg-slate-900/40 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-[var(--color-background)] p-4 rounded-lg border border-[var(--color-border)]">
               {/* Autoelevador */}
               <div>
-                <label className="flex items-center gap-1.5 mb-1.5 text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                  <Truck size={14} className="text-amber-500" /> Autoelevador (*)
+                <label className="flex items-center gap-1.5 mb-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+                  <Truck size={13} className="opacity-75" /> Autoelevador *
                 </label>
                 <select
                   value={selectedVehicleId}
@@ -443,7 +481,8 @@ export default function ForkliftDailyCheckForm(): React.ReactElement | null {
                       setSectorLocation(v.sectorLocation || 'Depósito Central');
                     }
                   }}
-                  className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold text-xs text-slate-800 dark:text-white shadow-xs focus:ring-2 focus:ring-amber-500 outline-none"
+                  style={{ marginBottom: 0 }}
+                  className="w-full p-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] font-semibold text-xs text-[var(--color-text)] focus:border-[#F59E0B] outline-none"
                 >
                   {vehicles.map(v => (
                     <option key={v.id} value={v.id}>
@@ -452,21 +491,22 @@ export default function ForkliftDailyCheckForm(): React.ReactElement | null {
                   ))}
                 </select>
                 {currentVehicle && (
-                  <p className="text-[11px] text-slate-500 mt-1 font-medium">
-                    Horómetro registrado: <strong>{currentVehicle.currentHours} hs</strong> | {currentVehicle.sectorLocation}
+                  <p className="font-mono text-[11px] text-[var(--color-text-muted)] mt-1.5">
+                    Horómetro: <strong>{currentVehicle.currentHours} hs</strong> · {currentVehicle.sectorLocation}
                   </p>
                 )}
               </div>
 
               {/* Conductor Habilitado */}
               <div>
-                <label className="flex items-center gap-1.5 mb-1.5 text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                  <User size={14} className="text-blue-500" /> Conductor Habilitado (*)
+                <label className="flex items-center gap-1.5 mb-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+                  <User size={13} className="opacity-75" /> Conductor Habilitado *
                 </label>
                 <select
                   value={selectedDriverId}
                   onChange={(e) => setSelectedDriverId(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold text-xs text-slate-800 dark:text-white shadow-xs focus:ring-2 focus:ring-blue-500 outline-none"
+                  style={{ marginBottom: 0 }}
+                  className="w-full p-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] font-semibold text-xs text-[var(--color-text)] focus:border-[#F59E0B] outline-none"
                 >
                   {drivers.map(d => (
                     <option key={d.id} value={d.id}>
@@ -475,8 +515,8 @@ export default function ForkliftDailyCheckForm(): React.ReactElement | null {
                   ))}
                 </select>
                 {currentDriver && (
-                  <p className="text-[11px] text-slate-500 mt-1 font-medium">
-                    CUIL {currentDriver.cuil} | Carnet: <span className="font-mono text-emerald-600 font-bold">{currentDriver.licenseNumber}</span>
+                  <p className="font-mono text-[11px] text-[var(--color-text-muted)] mt-1.5">
+                    CUIL {currentDriver.cuil} · Carnet: <span className="text-[#16A34A] font-bold">{currentDriver.licenseNumber}</span>
                   </p>
                 )}
               </div>
@@ -484,24 +524,26 @@ export default function ForkliftDailyCheckForm(): React.ReactElement | null {
               {/* Turno, Fecha y Horómetro */}
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block mb-1 text-[11px] font-bold text-slate-600 dark:text-slate-400">
-                    Fecha del Control
+                  <label className="block mb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+                    Fecha
                   </label>
                   <input
                     type="date"
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-white"
+                    style={{ marginBottom: 0 }}
+                    className="w-full p-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-xs font-semibold text-[var(--color-text)] focus:border-[#F59E0B] outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block mb-1 text-[11px] font-bold text-slate-600 dark:text-slate-400">
+                  <label className="block mb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
                     Turno
                   </label>
                   <select
                     value={shift}
                     onChange={(e) => setShift(e.target.value as any)}
-                    className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-white"
+                    style={{ marginBottom: 0 }}
+                    className="w-full p-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-xs font-semibold text-[var(--color-text)] focus:border-[#F59E0B] outline-none"
                   >
                     <option value="manana">Mañana</option>
                     <option value="tarde">Tarde</option>
@@ -509,14 +551,15 @@ export default function ForkliftDailyCheckForm(): React.ReactElement | null {
                   </select>
                 </div>
                 <div className="col-span-2">
-                  <label className="flex items-center gap-1 mb-1 text-[11px] font-bold text-slate-600 dark:text-slate-400">
-                    <Gauge size={12} className="text-amber-500" /> Horómetro Inicio de Turno (hs)
+                  <label className="flex items-center gap-1 mb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
+                    <Gauge size={12} className="opacity-75" /> Horómetro Inicio de Turno (hs)
                   </label>
                   <input
                     type="number"
                     value={startHours}
                     onChange={(e) => setStartHours(Number(e.target.value))}
-                    className="w-full p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-black text-slate-800 dark:text-white"
+                    style={{ marginBottom: 0 }}
+                    className="w-full p-2 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-xs font-mono font-bold text-[var(--color-text)] focus:border-[#F59E0B] outline-none"
                   />
                 </div>
               </div>
@@ -556,16 +599,16 @@ export default function ForkliftDailyCheckForm(): React.ReactElement | null {
             icon={<CheckCircle2 size={18} />}
           >
             {/* Barra de estado y acción rápida */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl mb-4">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 bg-[var(--color-background)] border border-[var(--color-border)] rounded-lg mb-4">
               <div className="flex items-center gap-3">
-                <div className="p-2 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 font-black text-sm">
+                <div className="px-2.5 py-1.5 rounded-md bg-[var(--color-surface)] border border-[#F59E0B] text-[#D97706] dark:text-[#F59E0B] font-mono font-extrabold text-sm">
                   {kpis.complianceRate}%
                 </div>
                 <div>
-                  <span className="text-xs font-black text-slate-900 dark:text-white block">
+                  <span className="text-xs font-bold text-[var(--color-text)] block">
                     Cumplimiento del Checklist: {kpis.conformities} Conformes de {DAILY_INSPECTION_ITEMS.length}
                   </span>
-                  <span className="text-[11px] text-slate-500 font-medium">
+                  <span className="text-[11px] text-[var(--color-text-muted)] font-medium">
                     {kpis.nonConformities > 0 
                       ? `${kpis.nonConformities} desvío(s) detectado(s)` 
                       : 'Todos los ítems verificados conformes'}
@@ -594,60 +637,72 @@ export default function ForkliftDailyCheckForm(): React.ReactElement | null {
                 return (
                   <div
                     key={item.id}
-                    className={`p-3.5 sm:p-4 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                    style={{
+                      borderLeft: `3px solid ${isFail ? '#dc2626' : isNa ? '#64748b' : '#16A34A'}`
+                    }}
+                    className={`p-3.5 rounded-lg border transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                       isFail
-                        ? 'border-rose-400 bg-rose-50/50 dark:bg-rose-950/30 dark:border-rose-800/80 shadow-xs'
-                        : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'
+                        ? 'border-red-500/40 bg-red-500/5'
+                        : 'border-[var(--color-border)] bg-[var(--color-surface)]'
                     }`}
                   >
                     <div className="space-y-1 flex-1 pr-2">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[10px] font-black text-slate-400 font-mono">#{idx + 1}</span>
-                        <span className="font-extrabold text-sm text-slate-900 dark:text-white leading-tight">
+                        <span className="text-[11px] font-bold text-[var(--color-text-muted)] font-mono">#{String(idx + 1).padStart(2, '0')}</span>
+                        <span className="font-bold text-sm text-[var(--color-text)] leading-tight">
                           {item.title}
                         </span>
                         {item.isCritical && (
-                          <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300 border border-rose-300">
-                            Ítem Crítico (Art. 6)
+                          <span className="px-2 py-0.5 rounded font-mono text-[9px] font-extrabold uppercase tracking-wider bg-red-600 text-white border border-red-700">
+                            Crítico (Art. 6)
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-400 leading-snug">
+                      <p className="text-xs text-[var(--color-text-muted)] leading-snug m-0">
                         {item.description}
                       </p>
+                      {item.id === 'matafuego' && isExtinguisherExpired && (
+                        <div className="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-red-600/10 border border-red-500/40 text-red-700 dark:text-red-300 text-[11px] font-bold">
+                          <AlertOctagon size={13} className="shrink-0" />
+                          Extintor {currentVehicle?.fireExtinguisherNumber || ''} vencido el {formatDateArLocal(currentVehicle?.fireExtinguisherExpiry)} — Bloqueo automático Art. 6 (no se puede liberar al 100%).
+                        </div>
+                      )}
                     </div>
 
                     {/* Segmented selector responsive */}
-                    <div className="grid grid-cols-3 sm:flex w-full sm:w-auto bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-1 gap-1 h-fit shrink-0">
+                    <div className="grid grid-cols-3 sm:flex w-full sm:w-auto bg-[var(--color-background)] border border-[var(--color-border)] rounded-md p-1 gap-1 h-fit shrink-0">
                       <button
                         type="button"
                         onClick={() => handleItemChange(item.id, 'conforme')}
-                        className={`flex-1 sm:flex-initial py-2 sm:py-1 px-3 text-center text-[11px] font-black rounded-lg border cursor-pointer uppercase transition-all whitespace-nowrap flex items-center justify-center ${
+                        style={{ boxShadow: 'none', margin: 0 }}
+                        className={`flex-1 sm:flex-initial py-1.5 px-2.5 text-center text-[11px] font-bold rounded border cursor-pointer uppercase transition-colors whitespace-nowrap flex items-center justify-center ${
                           status === 'conforme'
-                            ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
-                            : 'bg-transparent text-slate-600 dark:text-slate-400 border-transparent hover:text-slate-900'
+                            ? 'bg-[#16A34A] text-white border-[#16A34A]'
+                            : 'bg-transparent text-[var(--color-text-muted)] border-transparent hover:text-[var(--color-text)]'
                         }`}
                       >
-                        ✓ CONFORME
+                        ✓ Conforme
                       </button>
                       <button
                         type="button"
                         onClick={() => handleItemChange(item.id, 'no_conforme')}
-                        className={`flex-1 sm:flex-initial py-2 sm:py-1 px-3 text-center text-[11px] font-black rounded-lg border cursor-pointer uppercase transition-all whitespace-nowrap flex items-center justify-center ${
+                        style={{ boxShadow: 'none', margin: 0 }}
+                        className={`flex-1 sm:flex-initial py-1.5 px-2.5 text-center text-[11px] font-bold rounded border cursor-pointer uppercase transition-colors whitespace-nowrap flex items-center justify-center ${
                           status === 'no_conforme'
-                            ? 'bg-rose-600 text-white border-rose-600 shadow-sm'
-                            : 'bg-transparent text-slate-600 dark:text-slate-400 border-transparent hover:text-slate-900'
+                            ? 'bg-red-600 text-white border-red-600'
+                            : 'bg-transparent text-[var(--color-text-muted)] border-transparent hover:text-[var(--color-text)]'
                         }`}
                       >
-                        ✗ DESVÍO
+                        ✗ Desvío
                       </button>
                       <button
                         type="button"
                         onClick={() => handleItemChange(item.id, 'no_aplica')}
-                        className={`flex-1 sm:flex-initial py-2 sm:py-1 px-2.5 text-center text-[11px] font-black rounded-lg border cursor-pointer uppercase transition-all whitespace-nowrap flex items-center justify-center ${
+                        style={{ boxShadow: 'none', margin: 0 }}
+                        className={`flex-1 sm:flex-initial py-1.5 px-2.5 text-center text-[11px] font-bold rounded border cursor-pointer uppercase transition-colors whitespace-nowrap flex items-center justify-center ${
                           status === 'no_aplica'
-                            ? 'bg-slate-700 text-white border-slate-700 shadow-sm'
-                            : 'bg-transparent text-slate-500 border-transparent hover:text-slate-900'
+                            ? 'bg-slate-600 text-white border-slate-600'
+                            : 'bg-transparent text-[var(--color-text-muted)] border-transparent hover:text-[var(--color-text)]'
                         }`}
                       >
                         • N/A
@@ -815,45 +870,47 @@ export default function ForkliftDailyCheckForm(): React.ReactElement | null {
 
       {/* Modal de Previsualización A4 en Vivo */}
       {showPreviewModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in">
-          <div className="relative w-full max-w-[960px] h-[92dvh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-700/80 bg-slate-800/90 select-none shrink-0">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-amber-500/20 text-amber-400 rounded-xl">
-                  <Truck size={20} />
-                </div>
-                <div>
-                  <h2 className="text-base sm:text-lg font-bold text-white leading-tight">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 bg-[#0B0D10]/85">
+          <div className="relative w-full max-w-[960px] h-[92dvh] flex flex-col bg-[#13161B] border border-[#232830] rounded-lg overflow-hidden">
+            <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-[#232830] bg-[#13161B] select-none shrink-0 gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Truck size={17} className="text-[#F59E0B] shrink-0" />
+                <div className="min-w-0">
+                  <h2 className="text-sm font-bold text-[#F8FAFC] leading-tight truncate m-0">
                     Planilla de Control Pre-operacional (Res. SRT 960/15)
                   </h2>
-                  <p className="text-xs text-slate-400">
-                    Formato A4 oficial idéntico al documento final impreso
+                  <p className="font-mono text-[11px] text-[#94A3B8] m-0 truncate">
+                    Formato A4 oficial · {currentVehicle?.internalCode || 'Autoelevador'}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 <button
+                  type="button"
                   onClick={() => {
                     setShowPreviewModal(false);
                     handleDirectPrint();
                   }}
-                  className="flex items-center gap-2 px-4 py-2 text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-xl shadow-lg shadow-amber-500/20 transition-all cursor-pointer"
+                  style={{ margin: 0, boxShadow: 'none' }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#0B0D10] bg-[#F59E0B] hover:bg-[#D97706] border-none rounded-md transition-colors cursor-pointer"
                 >
-                  <Printer size={16} /> Imprimir / PDF
+                  <Printer size={14} /> Imprimir / PDF
                 </button>
                 <button
+                  type="button"
                   onClick={() => setShowPreviewModal(false)}
-                  className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer"
+                  style={{ margin: 0, padding: 0, width: '32px', height: '32px', boxShadow: 'none' }}
+                  className="inline-flex items-center justify-center bg-[#1E242D] text-[#F8FAFC] border border-[#2D3542] rounded-md cursor-pointer"
                   title="Cerrar vista previa"
                 >
-                  <X size={20} />
+                  <X size={16} />
                 </button>
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 sm:p-8 bg-slate-950/70">
-              <div className="mx-auto w-full max-w-[210mm] bg-white rounded-lg shadow-2xl border border-slate-300 h-fit">
+            <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-[#0B0D10]">
+              <div className="mx-auto w-full max-w-[210mm] bg-white rounded-md border border-[#232830] h-fit">
                 <ForkliftInspectionPdf
                   data={pdfPayload}
                   vehicle={currentVehicle}

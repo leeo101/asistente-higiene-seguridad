@@ -108,14 +108,57 @@ export function detectWeatherStopWork(
 }
 
 /**
- * Valida reglas mínimas obligatorias y aptitud médica de la cuadrilla antes de guardar un ATS.
+ * Detecta si en el checklist pre-operativo se marcaron ítems de EPP como CUMPLE/SI.
+ */
+export function hasChecklistEppCompliance(
+  checklist?: Array<{ categoria?: string; pregunta?: string; estado?: string }> | null
+): boolean {
+  if (!Array.isArray(checklist)) return false;
+  return checklist.some((item) => {
+    const est = String(item?.estado || '').trim().toLowerCase();
+    const isCumple = est === 'cumple' || est === 'si' || est === 'sí';
+    if (!isCumple) return false;
+    const text = `${item?.categoria || ''} ${item?.pregunta || ''}`
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    return /\b(epp|calzado|casco|guante|anteojo|arnes|proteccion personal)\b/.test(text);
+  });
+}
+
+/**
+ * Detecta si la fecha de ejecución del ATS es anterior a la fecha de emisión (carga retroactiva).
+ */
+export function isExecutionDateRetroactive(
+  fechaEjecucion?: string | null,
+  emissionDate?: Date
+): { retroactive: boolean; daysBehind: number } {
+  if (!fechaEjecucion || !/^\d{4}-\d{2}-\d{2}/.test(String(fechaEjecucion))) {
+    return { retroactive: false, daysBehind: 0 };
+  }
+  const [y, m, d] = String(fechaEjecucion).slice(0, 10).split('-').map(Number);
+  const execMidnight = new Date(y, m - 1, d);
+  const ref = emissionDate ? new Date(emissionDate) : new Date();
+  const refMidnight = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate());
+  const diffDays = Math.round((refMidnight.getTime() - execMidnight.getTime()) / (1000 * 60 * 60 * 24));
+  return {
+    retroactive: diffDays > 0,
+    daysBehind: diffDays > 0 ? diffDays : 0
+  };
+}
+
+/**
+ * Valida reglas mínimas obligatorias, coherencia de EPP, fechas y aptitud médica antes de guardar un ATS.
  */
 export function validateATSBeforeSave(
   formData: {
     empresa?: string;
     tarea?: string;
     clima?: string;
-    tareas?: { paso?: string; riesgo?: string; control?: string }[];
+    fecha?: string;
+    epps?: string[];
+    checklist?: Array<{ categoria?: string; pregunta?: string; estado?: string }>;
+    tareas?: { paso?: string; riesgo?: string; control?: string; nivelRiesgo?: string }[];
     trabajadores?: { nombre?: string; dni?: string }[];
   },
   checkWorkerMedical?: (query: string) => { status?: string; isValid?: boolean; workerName?: string } | null
@@ -130,9 +173,25 @@ export function validateATSBeforeSave(
     blockingErrors.push('Describí la tarea principal a realizar.');
   }
 
-  const validSteps = (formData.tareas || []).filter((t) => t.paso?.trim() && t.riesgo?.trim());
+  const nonEmptySteps = (formData.tareas || []).filter(
+    (t) => Boolean(t.paso?.trim() || t.riesgo?.trim() || t.control?.trim())
+  );
+  const validSteps = nonEmptySteps.filter((t) => t.paso?.trim() && t.riesgo?.trim());
   if (validSteps.length === 0) {
     blockingErrors.push('Cargá al menos 1 etapa operativa con su paso y riesgo identificado.');
+  }
+
+  if (hasChecklistEppCompliance(formData.checklist) && (!formData.epps || formData.epps.length === 0)) {
+    blockingErrors.push(
+      'COHERENCIA EPP: El checklist pre-operativo marca provisión de EPP como CUMPLE, pero no seleccionaste ningún EPP en el listado principal.'
+    );
+  }
+
+  const dateCheck = isExecutionDateRetroactive(formData.fecha);
+  if (dateCheck.retroactive) {
+    warnings.push(
+      `FECHA RETROACTIVA: La fecha de ejecución (${formData.fecha}) es ${dateCheck.daysBehind} día(s) anterior a la fecha de emisión de hoy.`
+    );
   }
 
   if (checkWorkerMedical && Array.isArray(formData.trabajadores)) {
@@ -152,7 +211,7 @@ export function validateATSBeforeSave(
     }
   }
 
-  const weatherCheck = detectWeatherStopWork(formData.clima, formData.tarea, formData.tareas);
+  const weatherCheck = detectWeatherStopWork(formData.clima, formData.tarea, nonEmptySteps);
   if (weatherCheck.stopWork) {
     warnings.push(`STOP WORK CLIMÁTICO: ${weatherCheck.reason}`);
   }

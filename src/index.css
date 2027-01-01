@@ -1727,8 +1727,8 @@ button[aria-label*="Atrás"],
     color: #000 !important;
   }
 
-  th,
-  td {
+  th:not(.pdf-container *):not(.print-area *),
+  td:not(.pdf-container *):not(.print-area *) {
     border: 1px solid #000 !important;
     padding: 4pt !important;
     word-break: break-word !important;

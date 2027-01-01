@@ -30,11 +30,13 @@ describe('extinguisherHelpers', () => {
   it('categorizes extinguishers and filters by active company', () => {
     const items = [
       { id: '1', companyId: 'c1', empresa: 'Planta Norte', numero: 'EXT-01', vencimientoRecarga: '2026-04-01' },
-      { id: '2', companyId: 'c2', empresa: 'Planta Sur', numero: 'EXT-02', vencimientoRecarga: '2027-01-01' },
+      { id: '2', companyId: 'c2', empresa: 'Planta Sur', numero: 'EXT-02', vencimientoRecarga: '2027-01-01', vencimientoPH: '2029-01-01' },
+      { id: '3', companyId: 'c2', empresa: 'Planta Sur', numero: 'EXT-03' },
     ];
 
     expect(getExtinguisherCategory(items[0], ref)).toBe('vencidos');
     expect(getExtinguisherCategory(items[1], ref)).toBe('operativos');
+    expect(getExtinguisherCategory(items[2], ref)).toBe('sinDatos');
 
     const filtered = filterExtinguishersByCompany(items, { id: 'c1', name: 'Planta Norte' });
     expect(filtered).toHaveLength(1);

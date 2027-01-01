@@ -8,12 +8,14 @@ function AutoCroppedImg({
   src,
   alt,
   maxHeight = 52,
-  maxWidth = 140
+  maxWidth = 140,
+  dataSigImg
 }: {
   src: string;
   alt: string;
   maxHeight?: number;
   maxWidth?: number;
+  dataSigImg?: 'signature' | 'stamp';
 }) {
   const [croppedSrc, setCroppedSrc] = useState<string>(() => croppedCache.get(src) || src);
 
@@ -107,6 +109,7 @@ function AutoCroppedImg({
     <img
       src={croppedSrc}
       alt={alt}
+      data-sig-img={dataSigImg}
       style={{
         maxHeight: `${maxHeight}px`,
         maxWidth: `${maxWidth}px`,
@@ -137,6 +140,8 @@ export interface PdfSignaturesProps {
   box2?: SignatureBoxProps | null;
   box3?: SignatureBoxProps | null;
   hideFooter?: boolean;
+  hideQr?: boolean;
+  showIsoNote?: boolean;
   compact?: boolean;
 }
 
@@ -146,6 +151,8 @@ export default function PdfSignatures({
   box2,
   box3,
   hideFooter = false,
+  hideQr = false,
+  showIsoNote = true,
   compact = false
 }: PdfSignaturesProps) {
   const [, setStorageTick] = useState(0);
@@ -347,6 +354,7 @@ export default function PdfSignatures({
 
   return (
     <div
+      data-pdf-signatures="true"
       style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
       className={`pdf-signatures-wrapper avoid-break avoid-break-strictly break-inside-avoid w-full block ${
         compact ? 'mt-1.5 pt-2 pb-1' : 'mt-4 pt-4 pb-2'
@@ -373,10 +381,16 @@ export default function PdfSignatures({
             typeof box.signatureUrl === 'string' && box.signatureUrl.trim().length > 10;
           const hasStamp =
             typeof box.stampUrl === 'string' && box.stampUrl.trim().length > 10;
+          const sigRole = isPro
+            ? 'professional'
+            : /SUPERVIS|JEFE|DIRECTOR|MÉDICO|MEDICO|EMISOR|AUTORIZANTE|PLANTA|GERENCIA|EMPLEADOR/i.test(box.title || '')
+            ? 'supervisor'
+            : 'operator';
 
           return (
             <div
               key={idx}
+              data-sig-role={sigRole}
               style={{
                 breakInside: 'avoid',
                 pageBreakInside: 'avoid',
@@ -402,6 +416,7 @@ export default function PdfSignatures({
 
               {/* Contenedor centrado de firma e imagen de sello */}
               <div
+                data-sig-img-container="true"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -415,6 +430,7 @@ export default function PdfSignatures({
                   <AutoCroppedImg
                     src={box.signatureUrl!}
                     alt="Firma Profesional"
+                    dataSigImg="signature"
                     maxHeight={compact ? 48 : 56}
                     maxWidth={hasStamp ? 125 : 155}
                   />
@@ -423,6 +439,7 @@ export default function PdfSignatures({
                   <AutoCroppedImg
                     src={box.stampUrl!}
                     alt="Sello Profesional"
+                    dataSigImg="stamp"
                     maxHeight={compact ? 48 : 56}
                     maxWidth={hasSig ? 120 : 150}
                   />
@@ -467,6 +484,7 @@ export default function PdfSignatures({
 
                 {/* NOMBRE Y APELLIDO DEL FIRMANTE / PROFESIONAL */}
                 <div
+                  data-sig-name="true"
                   style={{
                     color: '#0f172a',
                     fontWeight: 800,
@@ -485,6 +503,7 @@ export default function PdfSignatures({
                 {/* MATRÍCULA PROFESIONAL DESTACADA Y CENTRADA */}
                 {box.license && (
                   <div
+                    data-sig-license="true"
                     style={{
                       display: 'flex',
                       justifyContent: 'center',
@@ -519,8 +538,8 @@ export default function PdfSignatures({
         })}
       </div>
 
-      {/* Footer de verificación QR centrado */}
-      {!hideFooter && (
+      {/* Footer de trazabilidad QR (se oculta si hideFooter o hideQr está activo para evitar doble QR) */}
+      {!hideFooter && !hideQr && (
         <div
           style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
           className="mt-3 pt-2 border-t border-dashed border-slate-300 flex items-center justify-between px-2 avoid-break avoid-break-strictly break-inside-avoid"
@@ -539,16 +558,18 @@ export default function PdfSignatures({
             </div>
             <div className="flex flex-col justify-center">
               <div className="text-[10px] font-black text-slate-800 uppercase tracking-wider leading-tight flex items-center gap-1">
-                <span>🔒</span> <span>VERIFICACIÓN DIGITAL H&amp;S</span>
+                <span>TRAZABILIDAD QR · VALIDACIÓN DIGITAL</span>
               </div>
               <div className="text-[9px] text-slate-500 font-bold leading-tight">
-                Escaneá el código QR para validar la autenticidad del documento.
+                Escaneá el código QR para verificar la trazabilidad del registro.
               </div>
             </div>
           </div>
-          <div className="text-right text-[9px] text-slate-500 font-extrabold flex items-center">
-            DOCUMENTO AUDITADO · NORMA ISO 45001
-          </div>
+          {showIsoNote && (
+            <div className="text-right text-[9px] text-slate-500 font-bold flex items-center">
+              Elaborado bajo lineamientos ISO 45001
+            </div>
+          )}
         </div>
       )}
     </div>

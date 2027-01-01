@@ -1,5 +1,6 @@
 import type { jsPDF } from 'jspdf';
 import { formatProfessionTitle, DEFAULT_PROFESSION } from '../data/professionOptions';
+import { getActivePrintOptions } from './printOptions';
 
 export interface JsPdfSignatureBox {
   title: string;
@@ -314,8 +315,31 @@ export function drawJsPdfSignatures(
 
     const sigAreaY = y + 2.5;
     const sigAreaHeight = 15;
-    const hasSig = isValidImageDataUrl(box.signatureUrl);
-    const hasStamp = isValidImageDataUrl(box.stampUrl);
+    const printOpts = getActivePrintOptions();
+    const isBlankSig = printOpts?.signatureMode === 'blank';
+    const isCustomSig = printOpts?.signatureMode === 'custom';
+
+    let effectiveSigUrl = box.signatureUrl;
+    let effectiveStampUrl = box.stampUrl;
+
+    if (isBlankSig) {
+      effectiveSigUrl = null;
+      effectiveStampUrl = null;
+    } else if (isCustomSig) {
+      const isSup = /SUPERVIS|JEFE|DIRECTOR|MÉDICO|MEDICO|EMISOR|AUTORIZANTE|PLANTA|GERENCIA|EMPLEADOR/i.test(box.title || '');
+      if (isPro) {
+        if (printOpts?.includeProfessionalSignature === false) effectiveSigUrl = null;
+        else if (printOpts?.customSignatureDataUrl) effectiveSigUrl = printOpts.customSignatureDataUrl;
+        if (printOpts?.includeProfessionalStamp === false) effectiveStampUrl = null;
+      } else if (isSup) {
+        if (printOpts?.includeSupervisorSignature === false) effectiveSigUrl = null;
+      } else {
+        if (printOpts?.includeOperatorSignature === false) effectiveSigUrl = null;
+      }
+    }
+
+    const hasSig = isValidImageDataUrl(effectiveSigUrl);
+    const hasStamp = isValidImageDataUrl(effectiveStampUrl);
 
     let renderedImage = false;
 
@@ -323,7 +347,7 @@ export function drawJsPdfSignatures(
       try {
         const halfWidth = (boxWidth - 6) / 2;
         doc.addImage(
-          box.signatureUrl!,
+          effectiveSigUrl!,
           'PNG',
           x + 2,
           sigAreaY,
@@ -333,7 +357,7 @@ export function drawJsPdfSignatures(
           'FAST'
         );
         doc.addImage(
-          box.stampUrl!,
+          effectiveStampUrl!,
           'PNG',
           x + 3 + halfWidth,
           sigAreaY,
@@ -351,7 +375,7 @@ export function drawJsPdfSignatures(
         const imgW = Math.min(boxWidth - 8, 42);
         const imgX = x + (boxWidth - imgW) / 2;
         doc.addImage(
-          box.signatureUrl!,
+          effectiveSigUrl!,
           'PNG',
           imgX,
           sigAreaY,
@@ -369,7 +393,7 @@ export function drawJsPdfSignatures(
         const imgW = Math.min(boxWidth - 8, 36);
         const imgX = x + (boxWidth - imgW) / 2;
         doc.addImage(
-          box.stampUrl!,
+          effectiveStampUrl!,
           'PNG',
           imgX,
           sigAreaY,

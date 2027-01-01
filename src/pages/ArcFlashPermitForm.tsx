@@ -111,10 +111,21 @@ export default function ArcFlashPermitForm(): React.ReactElement | null {
     return calculateArcFlash(nominalVoltageV, shortCircuitKa, clearingTimeSeconds, workingDistanceCm, enclosureType);
   }, [nominalVoltageV, shortCircuitKa, clearingTimeSeconds, workingDistanceCm, enclosureType]);
 
-  // Validación de guantes dieléctricos (IRAM 3604 / ASTM D120 + ensayo semestral)
+  // Validación de guantes dieléctricos (IRAM 3604 / ASTM D120 + ensayo semestral respecto a la fecha del permiso)
   const gloveValidation = useMemo(() => {
-    return validateDielectricGlove(gloveClass, nominalVoltageV, gloveLastTestDate);
-  }, [gloveClass, nominalVoltageV, gloveLastTestDate]);
+    return validateDielectricGlove(gloveClass, nominalVoltageV, gloveLastTestDate, date);
+  }, [gloveClass, nominalVoltageV, gloveLastTestDate, date]);
+
+  // Si el ensayo de guantes vence (> 6 meses respecto a la fecha del permiso), desmarcar ítem 4 automáticamente
+  useEffect(() => {
+    if (gloveValidation.isTestExpired || !gloveValidation.isClassValid) {
+      setChecklist(prev =>
+        prev.dielectricGlovesClassVerified
+          ? { ...prev, dielectricGlovesClassVerified: false }
+          : prev
+      );
+    }
+  }, [gloveValidation.isTestExpired, gloveValidation.isClassValid]);
 
   // Cruce automático con Aptitudes Médicas (habilitación eléctrica vigente)
   const electricianMedicalCheck = useMemo(() => {
@@ -155,7 +166,24 @@ export default function ArcFlashPermitForm(): React.ReactElement | null {
   const allCompleted = completedChecks === totalChecks;
 
   const toggleCheck = (key: string) => {
-    setChecklist(prev => ({ ...prev, [key]: !(prev as any)[key] }));
+    const nextVal = !(checklist as any)[key];
+    if (key === 'dielectricGlovesClassVerified' && nextVal) {
+      if (gloveValidation.isTestExpired) {
+        toast.error(
+          `Bloqueo ASTM D120 / Res. 3068/14: El ensayo de laboratorio de los guantes supera los 6 meses (${gloveValidation.daysSinceTest} días respecto a la fecha del permiso). Actualice la fecha de ensayo antes de marcar CUMPLE.`,
+          { duration: 6000 }
+        );
+        return;
+      }
+      if (!gloveValidation.isClassValid) {
+        toast.error(
+          `Bloqueo dieléctrico: Guante Clase ${gloveClass} insuficiente para ${nominalVoltageV} V (mínimo Clase ${gloveValidation.requiredMinClass}).`,
+          { duration: 5500 }
+        );
+        return;
+      }
+    }
+    setChecklist(prev => ({ ...prev, [key]: nextVal }));
   };
 
   const ppeDesc = (PPE_CATEGORY_DESCRIPTIONS as any)[calcResult.category];
@@ -212,8 +240,8 @@ export default function ArcFlashPermitForm(): React.ReactElement | null {
 
   // Función de impresión directa o descarga en PDF oficial de alta definición (estilo ATS)
   const handlePrintPDF = async (downloadOnly: boolean = false) => {
-    const sanitizedTag = (panelOrEquipmentTag || 'Tablero').replace(/\s+/g, '_');
-    const fileName = `Permiso_Arco_Electrico_${permitNumber}_${sanitizedTag}.pdf`;
+    const fileName = `Permiso_TCT_${permitNumber}.pdf`;
+    const printTitle = `Permiso_TCT_${permitNumber}`;
     const targetId = showPreviewModal && !downloadOnly ? 'pdf-content-arc-flash-preview' : 'pdf-content-arc-flash-form';
 
     if (downloadOnly) {
@@ -227,7 +255,7 @@ export default function ArcFlashPermitForm(): React.ReactElement | null {
         toast.error('Error al generar el PDF', { id: loadingToast });
       }
     } else {
-      await printElementAsDocument(targetId, `Permiso de Trabajo con Tensión ${permitNumber}`, false);
+      await printElementAsDocument(targetId, printTitle, false);
     }
   };
 

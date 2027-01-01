@@ -239,6 +239,7 @@ const ClientPortalManager = lazyWithRetry(() => import('./pages/ClientPortalMana
 const ClientPortalPublic = lazyWithRetry(() => import('./pages/ClientPortalPublic'));
 
 import { initMetaPixel, trackMetaPageView } from './utils/metaPixel';
+import { openPrintOptionsModal, applyPrintOptionsToClone } from './utils/printOptions';
 
 function GlobalPrintGuard() {
   const { isPro } = usePaywall();
@@ -267,10 +268,67 @@ function GlobalPrintGuard() {
     }
 
     const originalPrint = typeof window !== 'undefined' ? window.print.bind(window) : null;
-    if (typeof window !== 'undefined' && !isPro && !isPublicQrRoute) {
-      window.print = () => {
-        window.dispatchEvent(new CustomEvent('show-paywall', { detail: { reason: 'print' } }));
-      };
+    if (typeof window !== 'undefined') {
+      if (!isPro && !isPublicQrRoute) {
+        window.print = () => {
+          window.dispatchEvent(new CustomEvent('show-paywall', { detail: { reason: 'print' } }));
+        };
+      } else if (originalPrint) {
+        // Interceptar window.print() en todos los módulos para ofrecer impresión en blanco y selección de firma
+        window.print = () => {
+          void (async () => {
+            const chosen = await openPrintOptionsModal(document.title || 'Documento H&S');
+            if (!chosen) return;
+
+            const needsTransform = chosen.contentMode === 'blank' || chosen.signatureMode !== 'include';
+            if (!needsTransform) {
+              originalPrint();
+              return;
+            }
+
+            // Clonar el contenido principal visible para aplicar modo en blanco/firmas sin alterar React
+            const rootEl =
+              (document.querySelector('.print-area, .pdf-container, main') as HTMLElement | null) ||
+              document.getElementById('root');
+            if (!rootEl) {
+              originalPrint();
+              return;
+            }
+
+            const existingClone = document.getElementById('hys-direct-print-root');
+            if (existingClone) existingClone.remove();
+
+            const cloneWrap = document.createElement('div');
+            cloneWrap.id = 'hys-direct-print-root';
+            const clonedNode = rootEl.cloneNode(true) as HTMLElement;
+            applyPrintOptionsToClone(clonedNode, chosen);
+            cloneWrap.appendChild(clonedNode);
+
+            const styleEl = document.createElement('style');
+            styleEl.id = 'hys-direct-print-style';
+            styleEl.textContent = `
+              #hys-direct-print-root { display: none; }
+              @media print {
+                body > *:not(#hys-direct-print-root) { display: none !important; }
+                #hys-direct-print-root { display: block !important; background: #ffffff !important; color: #0f172a !important; }
+              }
+            `;
+            document.head.appendChild(styleEl);
+            document.body.appendChild(cloneWrap);
+
+            const cleanup = () => {
+              cloneWrap.remove();
+              styleEl.remove();
+              window.removeEventListener('afterprint', cleanup);
+            };
+            window.addEventListener('afterprint', cleanup);
+            setTimeout(() => {
+              originalPrint();
+              setTimeout(cleanup, 60000);
+            }, 60);
+          })();
+        };
+      }
     }
 
     const handleKeyDown = (e: KeyboardEvent) => {

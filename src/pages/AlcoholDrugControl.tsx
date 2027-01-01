@@ -210,16 +210,27 @@ export default function AlcoholDrugControl(): React.ReactElement {
   const [onlyMissingCurrentQ, setOnlyMissingCurrentQ] = useState(false);
 
   const [sgcHeader, setSgcHeader] = useState(() => {
-    try {
-      const saved = localStorage.getItem(SGC_STORAGE_KEY);
-      if (saved) return JSON.parse(saved);
-    } catch {}
-    return {
+    const defaults = {
       code: 'PO-PSA-01',
       revision: '01',
-      date: new Date().toISOString().slice(0, 10)
+      date: new Date().toISOString().slice(0, 10),
+      deviceBrandModel: '',
+      deviceSerial: '',
+      deviceLastCalibration: '',
+      deviceCalibrationExpiry: '',
     };
+    try {
+      const saved = localStorage.getItem(SGC_STORAGE_KEY);
+      if (saved) return { ...defaults, ...JSON.parse(saved) };
+    } catch {}
+    return defaults;
   });
+
+  const isCalibrationExpired = useMemo(() => {
+    const exp = (sgcHeader.deviceCalibrationExpiry || '').slice(0, 10);
+    const todayIso = new Date().toISOString().slice(0, 10);
+    return Boolean(exp && exp < todayIso);
+  }, [sgcHeader.deviceCalibrationExpiry]);
 
   useEffect(() => {
     try {
@@ -501,79 +512,356 @@ export default function AlcoholDrugControl(): React.ReactElement {
     toast.success('Trabajador eliminado de la planilla');
   };
 
-  // ─── EXPORTAR EXCEL (FORMATO CUATRIMESTRAL IDÉNTICO AL CLIENTE) ────────────
+  // ─── EXPORTAR EXCEL PROFESIONAL (2 HOJAS: MATRIZ ANUAL + REGISTRO DETALLADO) ─
   const handleExportExcel = async () => {
     try {
       const wb = new ExcelJS.Workbook();
       wb.creator = 'Asistente HYS';
-      const ws = wb.addWorksheet(`Alcoholemia_PSA_${selectedYear}`);
+      wb.created = new Date();
 
-      // Fila 1: Título
-      ws.mergeCells('A1:P1');
+      const thinBorder: Partial<ExcelJS.Borders> = {
+        top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+        bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+        left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+        right: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+      };
+
+      const darkHeaderBorder: Partial<ExcelJS.Borders> = {
+        top: { style: 'thin', color: { argb: 'FF334155' } },
+        bottom: { style: 'thin', color: { argb: 'FF334155' } },
+        left: { style: 'thin', color: { argb: 'FF334155' } },
+        right: { style: 'thin', color: { argb: 'FF334155' } },
+      };
+
+      // ═══ HOJA 1: MATRIZ ANUAL CUATRIMESTRAL ═══
+      const ws = wb.addWorksheet(`Matriz_PSA_${selectedYear}`, {
+        pageSetup: {
+          paperSize: 9, // A4
+          orientation: 'landscape',
+          fitToPage: true,
+          fitToWidth: 1,
+          fitToHeight: 0,
+          margins: { left: 0.35, right: 0.35, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 },
+        },
+        views: [{ state: 'frozen', xSplit: 2, ySplit: 6 }],
+      });
+
+      const emittedStr = new Date().toLocaleDateString('es-AR');
+
+      // Fila 1: Banner Principal Industrial Técnico (#0F172A + borde inferior ámbar #F59E0B)
+      ws.mergeCells('A1:Q1');
       const titleCell = ws.getCell('A1');
-      titleCell.value = `CONTROL DE ALCOHOLEMIA Y DROGA P.S.A — ${companyName.toUpperCase()} (${selectedYear}) | Cód: ${sgcHeader.code} Rev: ${sgcHeader.revision}`;
-      titleCell.font = { bold: true, size: 12, color: { argb: 'FFFFFFFF' } };
+      titleCell.value = `PLANILLA ANUAL DE CONTROL DE ALCOHOLEMIA Y DROGAS (P.S.A.) — AÑO ${selectedYear}`;
+      titleCell.font = { name: 'Calibri', bold: true, size: 13, color: { argb: 'FFFFFFFF' } };
       titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
-      titleCell.alignment = { horizontal: 'center', vertical: 'middle' };
-      ws.getRow(1).height = 26;
+      titleCell.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
+      titleCell.border = { bottom: { style: 'thick', color: { argb: 'FFF59E0B' } } };
+      ws.getRow(1).height = 28;
 
-      // Fila 2: Cuatrimestres
-      ws.mergeCells('E2:H2');
-      ws.getCell('E2').value = '1° Cuatrimestre';
-      ws.mergeCells('I2:L2');
-      ws.getCell('I2').value = '2° Cuatrimestre';
-      ws.mergeCells('M2:P2');
-      ws.getCell('M2').value = '3° Cuatrimestre';
-      ['E2', 'I2', 'M2'].forEach((ref) => {
-        const c = ws.getCell(ref);
-        c.font = { bold: true, size: 10, color: { argb: 'FF0F172A' } };
-        c.alignment = { horizontal: 'center', vertical: 'middle' };
-        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
-      });
+      // Fila 2: Subtítulo corporativo, normativa y SGC
+      ws.mergeCells('A2:M2');
+      const subCell = ws.getCell('A2');
+      subCell.value = `Empresa: ${companyName.toUpperCase()}  |  Ley 19.587 · Ley 24.449 / Ley 27.714 (Alcohol Cero) · Confidencialidad Ley 26.529`;
+      subCell.font = { name: 'Calibri', size: 9, bold: true, color: { argb: 'FF334155' } };
+      subCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+      subCell.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
 
-      // Fila 3: Encabezados de columnas
-      const headers = ['Apellido y Nombre', 'DNI', 'Resultado', 'Cant.', ...MONTHS.map((m) => m.name)];
-      const headerRow = ws.addRow(headers);
-      headerRow.eachCell((cell) => {
-        cell.font = { bold: true, size: 9, color: { argb: 'FFFFFFFF' } };
-        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF334155' } };
-        cell.alignment = { horizontal: 'center', vertical: 'middle' };
-      });
+      ws.mergeCells('N2:Q2');
+      const sgcCell = ws.getCell('N2');
+      sgcCell.value = `Cód: ${sgcHeader.code} · Rev. ${sgcHeader.revision} · Emisión: ${emittedStr}`;
+      sgcCell.font = { name: 'Calibri', size: 9, bold: true, color: { argb: 'FF0F172A' } };
+      sgcCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF3C7' } };
+      sgcCell.alignment = { horizontal: 'center', vertical: 'middle' };
+      ws.getRow(2).height = 20;
 
+      // Calcular KPIs del año
+      let totalTestsYr = 0;
+      let totalPosYr = 0;
+      let totalNegYr = 0;
+      let coveredWorkers = 0;
       filteredWorkers.forEach((w) => {
+        const yt = w.tests.filter((t) => t.date.startsWith(`${selectedYear}-`));
+        if (yt.length > 0) coveredWorkers += 1;
+        totalTestsYr += yt.length;
+        totalPosYr += yt.filter((t) => t.result === 'positivo').length;
+        totalNegYr += yt.filter((t) => t.result === 'negativo').length;
+      });
+      const covPct = filteredWorkers.length > 0 ? Math.round((coveredWorkers / filteredWorkers.length) * 100) : 0;
+
+      // Fila 3: Strip de KPIs
+      const kpiBlocks = [
+        { range: 'A3:C3', text: `PERSONAL EN NÓMINA: ${filteredWorkers.length}`, bg: 'FFF1F5F9', fg: 'FF0F172A' },
+        { range: 'D3:F3', text: `CONTROLES (${selectedYear}): ${totalTestsYr}`, bg: 'FFEFF6FF', fg: 'FF1D4ED8' },
+        { range: 'G3:J3', text: `NEGATIVOS (APTOS): ${totalNegYr}`, bg: 'FFDCFCE7', fg: 'FF166534' },
+        { range: 'K3:M3', text: `POSITIVOS: ${totalPosYr}`, bg: totalPosYr > 0 ? 'FFFEE2E2' : 'FFF1F5F9', fg: totalPosYr > 0 ? 'FFB91C1C' : 'FF475569' },
+        { range: 'N3:Q3', text: `COBERTURA ANUAL: ${covPct}%`, bg: 'FFFEF3C7', fg: 'FF92400E' },
+      ];
+      kpiBlocks.forEach((kb) => {
+        ws.mergeCells(kb.range);
+        const startRef = kb.range.split(':')[0];
+        const c = ws.getCell(startRef);
+        c.value = kb.text;
+        c.font = { name: 'Calibri', bold: true, size: 9.5, color: { argb: kb.fg } };
+        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: kb.bg } };
+        c.alignment = { horizontal: 'center', vertical: 'middle' };
+        c.border = thinBorder;
+      });
+      ws.getRow(3).height = 22;
+      ws.getRow(4).height = 6; // Separador limpio
+
+      // Filas 5 y 6: Encabezados combinados de la Matriz
+      ws.mergeCells('A5:A6'); ws.getCell('A5').value = 'Apellido y Nombre';
+      ws.mergeCells('B5:B6'); ws.getCell('B5').value = 'DNI';
+      ws.mergeCells('C5:C6'); ws.getCell('C5').value = 'Sector';
+      ws.mergeCells('D5:D6'); ws.getCell('D5').value = 'Resultado';
+      ws.mergeCells('E5:E6'); ws.getCell('E5').value = 'Cant.';
+
+      ws.mergeCells('F5:I5'); ws.getCell('F5').value = '1° Cuatrimestre';
+      ws.mergeCells('J5:M5'); ws.getCell('J5').value = '2° Cuatrimestre';
+      ws.mergeCells('N5:Q5'); ws.getCell('N5').value = '3° Cuatrimestre';
+
+      MONTHS.forEach((m, i) => {
+        ws.getCell(6, 6 + i).value = m.short.toUpperCase();
+      });
+
+      ws.getRow(5).height = 20;
+      ws.getRow(6).height = 19;
+
+      for (let col = 1; col <= 17; col++) {
+        const c5 = ws.getCell(5, col);
+        const c6 = ws.getCell(6, col);
+        const isQuarter = col >= 6;
+        c5.font = { name: 'Calibri', bold: true, size: 9.5, color: { argb: isQuarter ? 'FFF59E0B' : 'FFFFFFFF' } };
+        c5.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: isQuarter ? 'FF1E293B' : 'FF0F172A' } };
+        c5.alignment = { horizontal: col === 1 ? 'left' : 'center', vertical: 'middle' };
+        c5.border = darkHeaderBorder;
+
+        c6.font = { name: 'Calibri', bold: true, size: 8.5, color: { argb: 'FFFFFFFF' } };
+        c6.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: col >= 6 ? 'FF334155' : 'FF0F172A' } };
+        c6.alignment = { horizontal: 'center', vertical: 'middle' };
+        c6.border = darkHeaderBorder;
+      }
+
+      // Filas de datos por trabajador
+      filteredWorkers.forEach((w, idx) => {
         const yearTests = w.tests.filter((t) => t.date.startsWith(`${selectedYear}-`));
         const posTests = yearTests.filter((t) => t.result === 'positivo');
         const negTests = yearTests.filter((t) => t.result === 'negativo');
+        const baseBg = idx % 2 === 0 ? 'FFFFFFFF' : 'FFF8FAFC';
 
         const buildMonthCells = (arr: AlcoholDrugTest[]) =>
           MONTHS.map((m) =>
             arr
               .filter((t) => parseInt(t.date.split('-')[1], 10) - 1 === m.idx)
               .map((t) => formatShortDate(t.date))
-              .join(' - ')
+              .join(' · ')
           );
 
-        const rPos = ws.addRow([w.fullName, w.dni, 'POSITIVO', posTests.length, ...buildMonthCells(posTests)]);
-        const rNeg = ws.addRow(['', '', 'NEGATIVO', negTests.length, ...buildMonthCells(negTests)]);
+        const posMonths = buildMonthCells(posTests);
+        const negMonths = buildMonthCells(negTests);
+
+        const rPos = ws.addRow([w.fullName, w.dni, w.sector || '—', 'POSITIVO', posTests.length, ...posMonths]);
+        const rNeg = ws.addRow(['', '', '', 'NEGATIVO', negTests.length, ...negMonths]);
+        rPos.height = 18;
+        rNeg.height = 18;
 
         ws.mergeCells(`A${rPos.number}:A${rNeg.number}`);
         ws.mergeCells(`B${rPos.number}:B${rNeg.number}`);
+        ws.mergeCells(`C${rPos.number}:C${rNeg.number}`);
 
-        rPos.getCell(3).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF59E0B' } };
-        rPos.getCell(3).font = { bold: true, size: 9 };
-        rNeg.getCell(3).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF84CC16' } };
-        rNeg.getCell(3).font = { bold: true, size: 9 };
+        for (let col = 1; col <= 17; col++) {
+          const cp = rPos.getCell(col);
+          const cn = rNeg.getCell(col);
 
-        rPos.alignment = { vertical: 'middle' };
-        rNeg.alignment = { vertical: 'middle' };
+          cp.font = { name: 'Calibri', size: 8.5, color: { argb: 'FF0F172A' } };
+          cn.font = { name: 'Calibri', size: 8.5, color: { argb: 'FF0F172A' } };
+          cp.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: baseBg } };
+          cn.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: baseBg } };
+          cp.alignment = { horizontal: col === 1 ? 'left' : 'center', vertical: 'middle', wrapText: true };
+          cn.alignment = { horizontal: col === 1 ? 'left' : 'center', vertical: 'middle', wrapText: true };
+          cp.border = thinBorder;
+          cn.border = {
+            ...thinBorder,
+            bottom: { style: 'medium', color: { argb: 'FF94A3B8' } },
+          };
+        }
+
+        // Identificación del trabajador
+        rPos.getCell(1).font = { name: 'Calibri', bold: true, size: 9, color: { argb: 'FF0F172A' } };
+        rPos.getCell(2).font = { name: 'Consolas', bold: true, size: 8.5, color: { argb: 'FF334155' } };
+        rPos.getCell(3).font = { name: 'Calibri', size: 8.5, color: { argb: 'FF475569' } };
+
+        // Badges POSITIVO / NEGATIVO sobrios
+        rPos.getCell(4).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF3C7' } };
+        rPos.getCell(4).font = { name: 'Calibri', bold: true, size: 8, color: { argb: 'FF92400E' } };
+        rNeg.getCell(4).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDCFCE7' } };
+        rNeg.getCell(4).font = { name: 'Calibri', bold: true, size: 8, color: { argb: 'FF166534' } };
+
+        // Totales por fila
+        rPos.getCell(5).font = { name: 'Consolas', bold: true, size: 9, color: { argb: posTests.length > 0 ? 'FFDC2626' : 'FF94A3B8' } };
+        rNeg.getCell(5).font = { name: 'Consolas', bold: true, size: 9, color: { argb: negTests.length > 0 ? 'FF15803D' : 'FF94A3B8' } };
+
+        // Resaltado semántico de meses con controles
+        posMonths.forEach((txt, i) => {
+          if (txt) {
+            const c = rPos.getCell(6 + i);
+            c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEE2E2' } };
+            c.font = { name: 'Consolas', bold: true, size: 8, color: { argb: 'FFB91C1C' } };
+          }
+        });
+        negMonths.forEach((txt, i) => {
+          if (txt) {
+            const c = rNeg.getCell(6 + i);
+            c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF0FDF4' } };
+            c.font = { name: 'Consolas', bold: true, size: 8, color: { argb: 'FF166534' } };
+          }
+        });
+      });
+
+      // Fila de Totales Generales al pie
+      const totRow = ws.addRow([
+        `TOTALES DEL PERÍODO (${filteredWorkers.length} trabajadores)`,
+        '',
+        '',
+        `${totalTestsYr} controles`,
+        totalTestsYr,
+        ...MONTHS.map((m) =>
+          filteredWorkers.reduce(
+            (acc, w) =>
+              acc +
+              w.tests.filter(
+                (t) => t.date.startsWith(`${selectedYear}-`) && parseInt(t.date.split('-')[1], 10) - 1 === m.idx
+              ).length,
+            0
+          )
+        ),
+      ]);
+      ws.mergeCells(`A${totRow.number}:C${totRow.number}`);
+      totRow.height = 22;
+      for (let col = 1; col <= 17; col++) {
+        const c = totRow.getCell(col);
+        c.font = { name: 'Calibri', bold: true, size: 9, color: { argb: 'FFFFFFFF' } };
+        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+        c.alignment = { horizontal: col === 1 ? 'left' : 'center', vertical: 'middle' };
+        c.border = darkHeaderBorder;
+      }
+
+      // Bloque de firmas para impresión en papel
+      const sigRowIdx = totRow.number + 2;
+      ws.mergeCells(`A${sigRowIdx}:E${sigRowIdx}`);
+      ws.getCell(`A${sigRowIdx}`).value = `______________________________\nResponsable Operaciones / RRHH${signatures.operationsName ? ` (${signatures.operationsName})` : ''}`;
+      ws.mergeCells(`G${sigRowIdx}:K${sigRowIdx}`);
+      ws.getCell(`G${sigRowIdx}`).value = `______________________________\nTestigo / Representante${signatures.witnessName ? ` (${signatures.witnessName})` : ''}`;
+      ws.mergeCells(`M${sigRowIdx}:Q${sigRowIdx}`);
+      ws.getCell(`M${sigRowIdx}`).value = '______________________________\nResponsable de Higiene y Seguridad';
+      ws.getRow(sigRowIdx).height = 36;
+      ['A', 'G', 'M'].forEach((colLetter) => {
+        const c = ws.getCell(`${colLetter}${sigRowIdx}`);
+        c.font = { name: 'Calibri', bold: true, size: 8.5, color: { argb: 'FF334155' } };
+        c.alignment = { horizontal: 'center', vertical: 'bottom', wrapText: true };
       });
 
       ws.columns = [
-        { width: 30 },
-        { width: 14 },
-        { width: 12 },
-        { width: 7 },
-        ...MONTHS.map(() => ({ width: 13 }))
+        { width: 28 }, // A: Nombre
+        { width: 13 }, // B: DNI
+        { width: 17 }, // C: Sector
+        { width: 11 }, // D: Resultado
+        { width: 7 },  // E: Cant.
+        ...MONTHS.map(() => ({ width: 11 })),
+      ];
+
+      // ═══ HOJA 2: REGISTRO DETALLADO DE CONTROLES (AUDITORÍA) ═══
+      const wsDet = wb.addWorksheet(`Detalle_${selectedYear}`, {
+        pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
+        views: [{ state: 'frozen', ySplit: 2 }],
+      });
+
+      wsDet.mergeCells('A1:L1');
+      const detTitle = wsDet.getCell('A1');
+      detTitle.value = `REGISTRO DETALLADO DE CONTROLES P.S.A. — ${companyName.toUpperCase()} (${selectedYear})`;
+      detTitle.font = { name: 'Calibri', bold: true, size: 12, color: { argb: 'FFFFFFFF' } };
+      detTitle.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+      detTitle.alignment = { horizontal: 'left', vertical: 'middle', indent: 1 };
+      detTitle.border = { bottom: { style: 'thick', color: { argb: 'FFF59E0B' } } };
+      wsDet.getRow(1).height = 26;
+
+      const detHeaders = [
+        'Fecha', 'Hora', 'Trabajador', 'DNI', 'Sector', 'Tipo de Control',
+        'Resultado', 'Lectura', 'Motivo', 'Equipo / Lote', 'Testigo', 'Observaciones'
+      ];
+      const detHdrRow = wsDet.addRow(detHeaders);
+      detHdrRow.height = 21;
+      detHdrRow.eachCell((cell) => {
+        cell.font = { name: 'Calibri', bold: true, size: 9, color: { argb: 'FFFFFFFF' } };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+        cell.alignment = { horizontal: 'center', vertical: 'middle' };
+        cell.border = darkHeaderBorder;
+      });
+
+      const allYearRecords: Array<{ worker: (typeof filteredWorkers)[number]; test: AlcoholDrugTest }> = [];
+      filteredWorkers.forEach((w) => {
+        w.tests
+          .filter((t) => t.date.startsWith(`${selectedYear}-`))
+          .forEach((t) => allYearRecords.push({ worker: w, test: t }));
+      });
+      allYearRecords.sort((a, b) => b.test.date.localeCompare(a.test.date));
+
+      const reasonMap: Record<string, string> = {
+        aleatorio: 'Aleatorio',
+        pre_ingreso: 'Pre-ingreso',
+        post_accidente: 'Post-Accidente',
+        sospecha: 'Sospecha',
+        seguimiento: 'Seguimiento',
+      };
+      const typeMap: Record<string, string> = {
+        ambos: 'Alcoholemia + Drogas',
+        alcoholemia: 'Alcoholemia',
+        drogas: 'Drogas / P.S.A.',
+      };
+
+      allYearRecords.forEach(({ worker: w, test: t }, i) => {
+        const resLabel =
+          t.result === 'positivo' ? 'POSITIVO' : t.result === 'negativa' ? 'REHUSADO' : 'NEGATIVO';
+        const row = wsDet.addRow([
+          t.date.split('-').reverse().join('/'),
+          t.time || '—',
+          w.fullName,
+          w.dni,
+          w.sector || '—',
+          typeMap[t.type] || t.type,
+          resLabel,
+          t.reading || '—',
+          reasonMap[t.reason || ''] || t.reason || '—',
+          t.deviceId || '—',
+          t.witnessName || '—',
+          t.notes || '',
+        ]);
+        row.height = 19;
+        const rowBg = i % 2 === 0 ? 'FFFFFFFF' : 'FFF8FAFC';
+        row.eachCell((cell, colNumber) => {
+          cell.font = { name: colNumber === 1 || colNumber === 4 ? 'Consolas' : 'Calibri', size: 8.5, color: { argb: 'FF0F172A' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: rowBg } };
+          cell.alignment = { horizontal: colNumber === 3 || colNumber === 12 ? 'left' : 'center', vertical: 'middle', wrapText: true };
+          cell.border = thinBorder;
+        });
+
+        const resCell = row.getCell(7);
+        if (resLabel === 'POSITIVO') {
+          resCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEE2E2' } };
+          resCell.font = { name: 'Calibri', bold: true, size: 8.5, color: { argb: 'FFB91C1C' } };
+        } else if (resLabel === 'REHUSADO') {
+          resCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF3C7' } };
+          resCell.font = { name: 'Calibri', bold: true, size: 8.5, color: { argb: 'FF92400E' } };
+        } else {
+          resCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDCFCE7' } };
+          resCell.font = { name: 'Calibri', bold: true, size: 8.5, color: { argb: 'FF166534' } };
+        }
+      });
+
+      wsDet.autoFilter = { from: 'A2', to: 'L2' };
+      wsDet.columns = [
+        { width: 12 }, { width: 8 }, { width: 26 }, { width: 13 }, { width: 16 }, { width: 20 },
+        { width: 12 }, { width: 13 }, { width: 15 }, { width: 16 }, { width: 18 }, { width: 28 },
       ];
 
       const buffer = await wb.xlsx.writeBuffer();
@@ -586,7 +874,7 @@ export default function AlcoholDrugControl(): React.ReactElement {
       a.download = `Control_Alcoholemia_PSA_${selectedYear}.xlsx`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
-      toast.success('Planilla Excel descargada');
+      toast.success('Planilla Excel profesional descargada (2 hojas)');
     } catch (err) {
       console.error(err);
       toast.error('No se pudo exportar el Excel');
@@ -803,6 +1091,19 @@ export default function AlcoholDrugControl(): React.ReactElement {
               >
                 <UserPlus size={14} className="text-[var(--color-text-muted)]" />
                 <span>Agregar Trabajador</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setPreviewState({ mode: 'matrix' });
+                  setShowSignPanel(true);
+                }}
+                style={{ boxShadow: 'none' }}
+                className="px-3 py-2 rounded-md bg-[var(--color-surface)] hover:border-[#F59E0B] border border-[var(--color-border)] text-[var(--color-text)] font-bold text-xs cursor-pointer inline-flex items-center gap-1.5 transition-colors"
+              >
+                <PenTool size={14} className="text-[#F59E0B]" />
+                <span>Firmas y SGC</span>
               </button>
 
               <button
@@ -1541,14 +1842,14 @@ export default function AlcoholDrugControl(): React.ReactElement {
                   type="button"
                   onClick={() => setShowSignPanel((v) => !v)}
                   style={{ boxShadow: 'none', margin: 0 }}
-                  className={`flex items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-lg border cursor-pointer transition-colors ${
+                  className={`flex items-center gap-1.5 px-3 py-2 text-xs font-black rounded-md border cursor-pointer transition-colors ${
                     showSignPanel
-                      ? 'bg-emerald-600 text-white border-emerald-500'
-                      : 'bg-slate-700/80 hover:bg-slate-700 text-slate-100 border-slate-600'
+                      ? 'bg-[#16A34A] text-white border-[#16A34A]'
+                      : 'bg-[#F59E0B]/15 hover:bg-[#F59E0B]/25 text-[#F59E0B] border-[#F59E0B]/50'
                   }`}
                 >
                   <PenTool size={14} />
-                  <span>{showSignPanel ? 'Ocultar Firmas' : 'Firmas y SGC'}</span>
+                  <span>{showSignPanel ? 'Ocultar Firmas' : 'Agregar / Editar Firmas'}</span>
                 </button>
                 <button
                   type="button"
@@ -1649,6 +1950,68 @@ export default function AlcoholDrugControl(): React.ReactElement {
                       placeholder="Rev."
                       className="w-16 px-2.5 py-1.5 rounded-md bg-slate-900 border border-slate-700 text-xs font-mono text-white text-center outline-none"
                     />
+                  </div>
+                </div>
+
+                {/* Trazabilidad Metrológica del Alcoholímetro */}
+                <div className="pt-2 border-t border-slate-800 space-y-2">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                      Trazabilidad del Alcoholímetro (Respaldo Legal):
+                    </span>
+                    {isCalibrationExpired && (
+                      <span className="px-2 py-0.5 rounded bg-red-600/20 border border-red-500/50 text-red-300 text-[11px] font-bold">
+                        Calibración vencida — Regularizar antes de emitir resultados positivos
+                      </span>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                    <input
+                      type="text"
+                      value={sgcHeader.deviceBrandModel || ''}
+                      onChange={(e) =>
+                        setSgcHeader((prev: any) => ({ ...prev, deviceBrandModel: e.target.value }))
+                      }
+                      placeholder="Marca / Modelo (ej. Dräger Alcotest 5820)"
+                      className="px-2.5 py-1.5 rounded-md bg-slate-900 border border-slate-700 text-xs text-white outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={sgcHeader.deviceSerial || ''}
+                      onChange={(e) =>
+                        setSgcHeader((prev: any) => ({ ...prev, deviceSerial: e.target.value }))
+                      }
+                      placeholder="N° de Serie (ej. ARKM-0412)"
+                      className="px-2.5 py-1.5 rounded-md bg-slate-900 border border-slate-700 text-xs font-mono text-white outline-none"
+                    />
+                    <label className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-900 border border-slate-700 text-[11px] text-slate-400">
+                      <span className="whitespace-nowrap">Últ. Cal.:</span>
+                      <input
+                        type="date"
+                        value={sgcHeader.deviceLastCalibration || ''}
+                        onChange={(e) =>
+                          setSgcHeader((prev: any) => ({ ...prev, deviceLastCalibration: e.target.value }))
+                        }
+                        className="bg-transparent text-xs text-white outline-none w-full"
+                      />
+                    </label>
+                    <label
+                      className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-900 border text-[11px] ${
+                        isCalibrationExpired
+                          ? 'border-red-500 text-red-300'
+                          : 'border-slate-700 text-slate-400'
+                      }`}
+                    >
+                      <span className="whitespace-nowrap">Venc. Cal.:</span>
+                      <input
+                        type="date"
+                        value={sgcHeader.deviceCalibrationExpiry || ''}
+                        onChange={(e) =>
+                          setSgcHeader((prev: any) => ({ ...prev, deviceCalibrationExpiry: e.target.value }))
+                        }
+                        className="bg-transparent text-xs text-white outline-none w-full"
+                      />
+                    </label>
                   </div>
                 </div>
 

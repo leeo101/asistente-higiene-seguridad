@@ -3250,14 +3250,121 @@ export function evaluateWorkPermitCompliance(permit: Partial<WorkPermitData>): W
   };
 }
 
+function stripAccentsLower(value?: string): string {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+/**
+ * Filtra filas completamente vacías de la matriz de pasos del ATS antes de calcular métricas o renderizar el PDF.
+ */
+export function filterNonEmptyATSSteps<T extends { paso?: string; riesgo?: string; control?: string }>(
+  tareas?: T[] | null
+): T[] {
+  if (!Array.isArray(tareas)) return [];
+  return tareas.filter(
+    (t) => Boolean(t?.paso?.trim() || t?.riesgo?.trim() || t?.control?.trim())
+  );
+}
+
+/**
+ * Normaliza el nivel de riesgo de un paso ATS sin forzar 'Bajo' cuando está vacío o sin asignar.
+ */
+export function normalizeATSRiskLevel(
+  nivel?: string | null
+): 'Crítico' | 'Alto' | 'Medio' | 'Bajo' | null {
+  const n = stripAccentsLower(nivel || '');
+  if (!n) return null;
+  if (n === 'critico' || n === 'extremo' || n === 'intolerable') return 'Crítico';
+  if (n === 'alto' || n === 'importante') return 'Alto';
+  if (n === 'medio' || n === 'moderado') return 'Medio';
+  if (n === 'bajo' || n === 'trivial' || n === 'tolerable') return 'Bajo';
+  return null;
+}
+
+/**
+ * Devuelve el nivel de riesgo máximo real entre los pasos cargados (sin forzar 'Bajo' si falta asignar).
+ */
+export function getATSMaxRiskLevel(
+  tareas?: Array<{ paso?: string; riesgo?: string; control?: string; nivelRiesgo?: string }> | null
+): 'Crítico' | 'Alto' | 'Medio' | 'Bajo' | 'Pendiente' {
+  const active = filterNonEmptyATSSteps(tareas);
+  const rank: Record<'Crítico' | 'Alto' | 'Medio' | 'Bajo', number> = {
+    'Crítico': 4,
+    Alto: 3,
+    Medio: 2,
+    Bajo: 1
+  };
+  let best: 'Crítico' | 'Alto' | 'Medio' | 'Bajo' | null = null;
+  for (const t of active) {
+    const norm = normalizeATSRiskLevel(t.nivelRiesgo);
+    if (norm && (!best || rank[norm] > rank[best])) {
+      best = norm;
+    }
+  }
+  return best || 'Pendiente';
+}
+
+/**
+ * Clasifica una medida preventiva según la Jerarquía de Controles ISO 45001 (priorizando el selector explícito
+ * y usando respaldo por palabras clave ampliadas para registros históricos).
+ */
+export function classifyATSControlHierarchy(
+  controlText?: string,
+  explicitHierarchy?: string
+): 'Eliminacion' | 'Sustitucion' | 'Ingenieria' | 'Administrativo' | 'EPP' | null {
+  const jc = stripAccentsLower(explicitHierarchy);
+  if (jc === 'eliminacion') return 'Eliminacion';
+  if (jc === 'sustitucion') return 'Sustitucion';
+  if (jc === 'ingenieria' || jc === 'colectivo' || jc === 'ingenieria/colectivo') return 'Ingenieria';
+  if (jc === 'administrativo' || jc === 'admin') return 'Administrativo';
+  if (jc === 'epp') return 'EPP';
+
+  const cText = stripAccentsLower(controlText);
+  if (!cText) return null;
+
+  if (/\b(eliminaci|suprimir|retirar el peligro|trabajo en frio|sin tension)\b/.test(cText)) {
+    return 'Eliminacion';
+  }
+  if (/\b(sustituci|reemplazar por|menor toxicidad|base acuosa)\b/.test(cText)) {
+    return 'Sustitucion';
+  }
+  if (
+    /(baranda|bloqueo|loto|candado|ventilaci|extractor|insuflador|tripode|malacate|explosimetro|multigas|detector|linea de vida|disyuntor|diferencial|puesta a tierra|entibado|vallado|pantalla|anclaje|durmiente|guarda|carcasa|biombo|manta ignifuga|enclavamiento|pasarela|alfombra|aislante|mbts|24v|12v|brida ciega|apuntalamiento|bandeja colectora|tacos de madera|estabilizador|red de seguridad|salvacaidas|retractil|parada de emergencia|humectacion|contratapa|ip2x|ip67|extintor|sogas? viento|soga de servicio|sensor|alarma|aislamiento)/.test(
+      cText
+    )
+  ) {
+    return 'Ingenieria';
+  }
+  if (
+    /(procedimiento|capacita|senal|senial|inspecc|parada|charla|permiso|vigia|banderillero|rotacion|supervision|plan de rescate|guardia de cenizas|prohibi|verificacion|constancia|plano|comunicacion|delimitacion|conos|cinta de peligro)/.test(
+      cText
+    )
+  ) {
+    return 'Administrativo';
+  }
+  if (
+    /(arnes|guante|casco|gafas|anteojo|antiparra|careta|bota|calzado|chaleco|protector|semimascara|mascara|filtro|traje|tyvek|ropa ignifuga|epp)/.test(
+      cText
+    )
+  ) {
+    return 'EPP';
+  }
+  return null;
+}
+
 export function evaluateATSSafetyCompliance(ats: Partial<ATSSurvey>): ATSAuditResult {
   const alerts: string[] = [];
   const recommendations: string[] = [];
 
-  const tareas = ats.tareas || [];
+  const tareas = filterNonEmptyATSSteps(ats.tareas);
   const totalSteps = tareas.length;
   let stepsWithControls = 0;
   let criticalRisksCount = 0;
+  let unassignedRiskSteps = 0;
   let engineeringControlsCount = 0;
   let administrativeControlsCount = 0;
   let ppeControlsCount = 0;
@@ -3266,23 +3373,24 @@ export function evaluateATSSafetyCompliance(ats: Partial<ATSSurvey>): ATSAuditRe
     const hasControl = Boolean(t.control && t.control.trim() !== '');
     if (hasControl) stepsWithControls++;
 
-    const nivel = (t.nivelRiesgo || '').toLowerCase();
-    if (nivel === 'alto' || nivel === 'crítico' || nivel === 'critico') {
+    const nivel = normalizeATSRiskLevel(t.nivelRiesgo);
+    if (!nivel) {
+      unassignedRiskSteps++;
+    } else if (nivel === 'Alto' || nivel === 'Crítico') {
       criticalRisksCount++;
     }
 
-    const cText = (t.control || '').toLowerCase();
-    const jc = (t.jerarquiaControl || '').toLowerCase();
-
-    if (jc === 'ingenieria' || cText.includes('baranda') || cText.includes('bloqueo') || cText.includes('ventilaci') || cText.includes('pantalla') || cText.includes('anclaje') || cText.includes('durmiente')) {
+    const hierarchy = classifyATSControlHierarchy(t.control, t.jerarquiaControl);
+    if (hierarchy === 'Eliminacion' || hierarchy === 'Sustitucion' || hierarchy === 'Ingenieria') {
       engineeringControlsCount++;
-    } else if (jc === 'administrativo' || cText.includes('procedimiento') || cText.includes('capacita') || cText.includes('señal') || cText.includes('senial') || cText.includes('inspecc') || cText.includes('parada')) {
+    } else if (hierarchy === 'Administrativo') {
       administrativeControlsCount++;
-    } else if (jc === 'epp' || cText.includes('arnés') || cText.includes('arnes') || cText.includes('guante') || cText.includes('casco') || cText.includes('gafas') || cText.includes('careta') || cText.includes('botas')) {
+    } else if (hierarchy === 'EPP') {
       ppeControlsCount++;
     }
   }
 
+  const maxRiskLevel = getATSMaxRiskLevel(tareas);
   const engineeringRatio = totalSteps > 0 ? Math.round((engineeringControlsCount / totalSteps) * 100) : 0;
   const hasSignatures = Boolean(ats.operatorSignature || ats.capatazSignature || ats.professionalSignature);
 
@@ -3292,6 +3400,12 @@ export function evaluateATSSafetyCompliance(ats: Partial<ATSSurvey>): ATSAuditRe
     dictamen = 'NO CONFORME';
     alerts.push('ATS INCOMPLETO: Existen pasos de la tarea sin medidas de control preventivo asignadas.');
     recommendations.push('Detallar controles específicos para cada uno de los riesgos operacionales identificados.');
+  } else if (unassignedRiskSteps > 0) {
+    dictamen = 'NO CONFORME';
+    alerts.push(
+      `NIVEL DE RIESGO PENDIENTE: ${unassignedRiskSteps} paso(s) no tienen nivel de riesgo asignado (Bajo, Medio, Alto o Crítico).`
+    );
+    recommendations.push('Asignar el nivel de riesgo correspondiente a cada etapa operativa antes de emitir el ATS.');
   } else if (criticalRisksCount > 0 && engineeringControlsCount === 0) {
     dictamen = 'OBSERVADO';
     alerts.push('JERARQUÍA DE CONTROL DÉBIL: Se detectaron riesgos críticos mitigados exclusivamente con EPP o controles administrativos.');
@@ -3309,6 +3423,8 @@ export function evaluateATSSafetyCompliance(ats: Partial<ATSSurvey>): ATSAuditRe
     totalSteps,
     stepsWithControls,
     criticalRisksCount,
+    unassignedRiskSteps,
+    maxRiskLevel,
     engineeringControlsCount,
     administrativeControlsCount,
     ppeControlsCount,

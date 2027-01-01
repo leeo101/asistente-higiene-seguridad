@@ -303,15 +303,63 @@ export function generateForkliftInspectionPdf(
   void printOrDownloadJsPdf(doc, `Checklist_Autoelevador_${check.vehicleCode}_${check.date}.pdf`, true);
 }
 
+function formatForkliftDateAr(iso?: string | null): string {
+  if (!iso) return '—';
+  const raw = String(iso).slice(0, 10);
+  const parts = raw.split('-');
+  if (parts.length === 3 && parts[0].length === 4) {
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  }
+  return raw;
+}
+
+function formatPropulsionLabel(type?: string): string {
+  const map: Record<string, string> = {
+    combustion_glp: 'COMBUSTIÓN GLP',
+    combustion_diesel: 'COMBUSTIÓN DIÉSEL',
+    combustion_nafta: 'COMBUSTIÓN NAFTA',
+    electric: 'ELÉCTRICO',
+    electrico_litio: 'ELÉCTRICO (LITIO)',
+    electrico_plomo: 'ELÉCTRICO (PLOMO-ÁCIDO)',
+    electrico: 'ELÉCTRICO',
+    reach_truck: 'APILADOR RETRÁCTIL (ELÉCTRICO)',
+    order_picker: 'PREPARADOR DE PEDIDOS (ELÉCTRICO)',
+    stacker: 'APILADOR ELÉCTRICO'
+  };
+  return map[String(type || '').toLowerCase()] || String(type || '—').replace(/_/g, ' ').toUpperCase();
+}
+
+function formatTireLabel(tireType?: string): string {
+  const map: Record<string, string> = {
+    solidas_macizas: 'MACIZAS',
+    neumaticas: 'NEUMÁTICAS',
+    poliuretano: 'POLIURETANO'
+  };
+  return map[String(tireType || '').toLowerCase()] || String(tireType || '—').replace(/_/g, ' ').toUpperCase();
+}
+
+function formatMastLabel(mastType?: string): string {
+  const map: Record<string, string> = {
+    simplex: 'SÍMPLEX',
+    simple: 'SIMPLE',
+    duplex: 'DÚPLEX',
+    triplex: 'TRÍPLEX',
+    cuadruplex: 'CUÁDRUPLEX'
+  };
+  return map[String(mastType || '').toLowerCase()] || String(mastType || '—').toUpperCase();
+}
+
 /**
  * Genera la Ficha Técnica y Rótulo de Identificación para colocar en el equipo con QR
  */
 export function generateForkliftEquipmentTagPdf(
   vehicle: ForkliftVehicle,
-  companyName: string = 'Establecimiento Industrial'
+  companyName: string = ''
 ) {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
+  const cleanCompany = (companyName || '').trim();
+  const isGenericCompany = !cleanCompany || cleanCompany.toLowerCase() === 'establecimiento industrial';
 
   // Marco de seguridad industrial
   doc.setDrawColor(217, 119, 6);
@@ -339,24 +387,26 @@ export function generateForkliftEquipmentTagPdf(
   doc.setTextColor(71, 85, 105);
   doc.text(`${vehicle.brand} ${vehicle.model} (Año ${vehicle.year})`, pageWidth / 2, 63, { align: 'center' });
 
-  // Datos Técnicos en Tabla
+  // Datos Técnicos Fijos en Tabla (sin datos volátiles diarios)
   autoTable(doc, {
     startY: 70,
     head: [['Parámetro Técnico', 'Especificación']],
     body: [
-      ['Tipo de Propulsión', vehicle.type.replace('_', ' ').toUpperCase()],
+      ['Tipo de Propulsión', formatPropulsionLabel(vehicle.type)],
       ['Capacidad Máxima de Carga', `${vehicle.capacityKg} kg`],
       ['Altura Máxima de Elevación', `${vehicle.maxLiftHeightMeters} metros`],
-      ['Tipo de Mástil', vehicle.mastType.toUpperCase()],
-      ['Rodado / Neumáticos', vehicle.tireType.replace('_', ' ').toUpperCase()],
-      ['Sector Asignado', vehicle.sectorLocation],
-      ['N° de Serie / Chasis', vehicle.serialNumber],
-      ['Extintor Asignado', `${vehicle.fireExtinguisherNumber} (Vence: ${vehicle.fireExtinguisherExpiry})`],
-      ['Horómetro Actual', `${vehicle.currentHours} horas`],
-      ['Próximo Service Programado', `${vehicle.nextServiceHours} horas`]
+      ['Tipo de Mástil', formatMastLabel(vehicle.mastType)],
+      ['Rodado / Neumáticos', formatTireLabel(vehicle.tireType)],
+      ['Sector Asignado', vehicle.sectorLocation || '____________________________'],
+      ['N° de Serie / Chasis', vehicle.serialNumber || '____________________________'],
+      ['Extintor Asignado', vehicle.fireExtinguisherNumber || '____________________________'],
+      [
+        'Mantenimiento y Vencimientos',
+        'Horómetro, próximo service y vencimientos actualizados: consultar en tiempo real vía QR.'
+      ]
     ],
     theme: 'grid',
-    headStyles: { fillColor: [15, 23, 42], fontSize: 10, fontStyle: 'bold' },
+    headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontSize: 10, fontStyle: 'bold' },
     styles: { fontSize: 9, cellPadding: 3 }
   });
 
@@ -385,20 +435,38 @@ export function generateForkliftEquipmentTagPdf(
   const qrBoxY = nextY + 48;
   doc.setFillColor(241, 245, 249);
   doc.setDrawColor(203, 213, 225);
-  doc.roundedRect(16, qrBoxY, pageWidth - 32, 44, 2, 2, 'FD');
+  doc.roundedRect(16, qrBoxY, pageWidth - 32, 46, 2, 2, 'FD');
 
   doc.setTextColor(15, 23, 42);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10);
-  doc.text('ESCANEE PARA REALIZAR EL CHECKLIST DIARIO O CONSULTAR HOJA DE VIDA', pageWidth / 2, qrBoxY + 12, { align: 'center' });
+  doc.text('ESCANEE PARA REALIZAR EL CHECKLIST DIARIO O CONSULTAR HOJA DE VIDA', pageWidth / 2, qrBoxY + 11, { align: 'center' });
   doc.setFontSize(8);
   doc.setFont('helvetica', 'normal');
-  doc.text(`Identificador Único del Equipo: ${vehicle.id}`, pageWidth / 2, qrBoxY + 18, { align: 'center' });
-  doc.text(`Establecimiento: ${companyName}`, pageWidth / 2, qrBoxY + 23, { align: 'center' });
-  doc.setFont('helvetica', 'italic');
+  doc.text(`Código de Equipo: ${vehicle.internalCode}`, pageWidth / 2, qrBoxY + 17, { align: 'center' });
+  doc.text(
+    `Establecimiento: ${isGenericCompany ? '________________________________________' : cleanCompany}`,
+    pageWidth / 2,
+    qrBoxY + 23,
+    { align: 'center' }
+  );
   doc.setFontSize(7.5);
+  doc.setTextColor(71, 85, 105);
+  doc.text(
+    'Horómetro, próximo service y vencimientos actualizados: consultar en tiempo real vía QR.',
+    pageWidth / 2,
+    qrBoxY + 30,
+    { align: 'center' }
+  );
+  doc.setFont('helvetica', 'italic');
+  doc.setFontSize(7.3);
   doc.setTextColor(100, 116, 139);
-  doc.text('(Pegar este rótulo en lugar visible del chasis protegido con mica transparente)', pageWidth / 2, qrBoxY + 32, { align: 'center' });
+  doc.text(
+    `Emisión del rótulo: ${formatForkliftDateAr(new Date().toISOString())} · Pegar en lugar visible del chasis protegido con mica transparente.`,
+    pageWidth / 2,
+    qrBoxY + 38,
+    { align: 'center' }
+  );
 
   void printOrDownloadJsPdf(doc, `Rotulo_Autoelevador_${vehicle.internalCode}.pdf`, true);
 }

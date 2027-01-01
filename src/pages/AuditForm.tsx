@@ -470,6 +470,7 @@ export default function AuditForm(): React.ReactElement | null {
 
     setAudit((prev) => ({
       ...prev,
+      status: si + no > 0 && prev.status === 'in_progress' ? 'completed' : prev.status,
       closingMeeting: {
         ...prev.closingMeeting,
         date: prev.closingMeeting.date || prev.date,
@@ -498,13 +499,16 @@ export default function AuditForm(): React.ReactElement | null {
     const saved = safeGetLocalStorage<any[]>('ehs_audits_db', []);
     const auditId = isEdit ? audit.id : `AUD-${Date.now()}`;
 
+    const allEvaluated = checklistKpis.total > 0 && checklistKpis.evalCount === checklistKpis.total;
+    const hasFinalConclusion = Boolean(audit.closingMeeting?.conclusions?.trim());
     const computedStatus =
-      audit.status ||
-      (audit.closingMeeting?.conclusions?.trim() && checklistKpis.evalCount > 0
+      audit.status === 'draft'
+        ? 'draft'
+        : audit.status === 'completed' || (checklistKpis.evalCount > 0 && (allEvaluated || hasFinalConclusion))
         ? 'completed'
         : checklistKpis.evalCount > 0
         ? 'in_progress'
-        : 'planned');
+        : audit.status || 'planned';
 
     const normalizedAudit = {
       ...audit,
@@ -581,17 +585,18 @@ export default function AuditForm(): React.ReactElement | null {
     navigate('/audit');
   };
 
-  // Estilo común para etiquetas con contraste alto en modo claro y oscuro
+  // Estilo común para etiquetas técnicas monocromáticas (estilo Industrial Técnico)
   const fieldLabelStyle: React.CSSProperties = {
     display: 'flex',
     alignItems: 'center',
     gap: '6px',
     marginBottom: '6px',
-    fontSize: '0.76rem',
-    fontWeight: 800,
+    fontSize: '0.72rem',
+    fontWeight: 700,
+    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
     textTransform: 'uppercase',
-    letterSpacing: '0.3px',
-    color: 'var(--color-text)'
+    letterSpacing: '0.05em',
+    color: 'var(--color-text-muted)'
   };
 
   return (
@@ -626,7 +631,7 @@ export default function AuditForm(): React.ReactElement | null {
                 {/* Título */}
                 <div style={isMobile ? {} : { gridColumn: 'span 2' }}>
                   <label style={fieldLabelStyle}>
-                    <FileText size={14} color="#2563eb" /> Título de la Auditoría *
+                    <FileText size={13} style={{ opacity: 0.75 }} /> Título de la Auditoría *
                   </label>
                   <input
                     type="text"
@@ -651,7 +656,7 @@ export default function AuditForm(): React.ReactElement | null {
                 {/* Estado */}
                 <div>
                   <label style={fieldLabelStyle}>
-                    <Clock size={14} color="#d97706" /> Estado de la Auditoría
+                    <Clock size={13} style={{ opacity: 0.75 }} /> Estado de la Auditoría
                   </label>
                   <select
                     value={audit.status}
@@ -676,7 +681,7 @@ export default function AuditForm(): React.ReactElement | null {
                 {/* Empresa / Establecimiento */}
                 <div>
                   <label style={fieldLabelStyle}>
-                    <Building2 size={14} color="#4f46e5" /> Empresa / Establecimiento
+                    <Building2 size={13} style={{ opacity: 0.75 }} /> Empresa / Establecimiento
                   </label>
                   <input
                     type="text"
@@ -691,7 +696,7 @@ export default function AuditForm(): React.ReactElement | null {
                 {/* CUIT */}
                 <div>
                   <label style={fieldLabelStyle}>
-                    <FileText size={14} color="#64748b" /> CUIT / Identificación
+                    <FileText size={13} style={{ opacity: 0.75 }} /> CUIT / Identificación
                   </label>
                   <input
                     type="text"
@@ -706,7 +711,7 @@ export default function AuditForm(): React.ReactElement | null {
                 {/* Ubicación / Planta */}
                 <div>
                   <label style={fieldLabelStyle}>
-                    <MapPin size={14} color="#e11d48" /> Ubicación / Planta / Obra
+                    <MapPin size={13} style={{ opacity: 0.75 }} /> Ubicación / Planta / Obra
                   </label>
                   <input
                     type="text"
@@ -721,7 +726,7 @@ export default function AuditForm(): React.ReactElement | null {
                 {/* Sector / Proceso */}
                 <div>
                   <label style={fieldLabelStyle}>
-                    <Layers size={14} color="#7c3aed" /> Sector / Área / Proceso
+                    <Layers size={13} style={{ opacity: 0.75 }} /> Sector / Área / Proceso
                   </label>
                   <input
                     type="text"
@@ -736,7 +741,7 @@ export default function AuditForm(): React.ReactElement | null {
                 {/* Tipo de Auditoría */}
                 <div>
                   <label style={fieldLabelStyle}>
-                    <Shield size={14} color="#059669" /> Tipo de Auditoría
+                    <Shield size={13} style={{ opacity: 0.75 }} /> Tipo de Auditoría
                   </label>
                   <select
                     value={audit.auditType}
@@ -752,7 +757,7 @@ export default function AuditForm(): React.ReactElement | null {
                   >
                     {AUDIT_TYPES.map((t) => (
                       <option key={t.id} value={t.id}>
-                        {t.icon} {t.name}
+                        {t.name}
                       </option>
                     ))}
                   </select>
@@ -761,7 +766,7 @@ export default function AuditForm(): React.ReactElement | null {
                 {/* Norma / Marco de Referencia */}
                 <div>
                   <label style={fieldLabelStyle}>
-                    <ClipboardCheck size={14} color="#2563eb" /> Norma / Marco Legal
+                    <ClipboardCheck size={13} style={{ opacity: 0.75 }} /> Norma / Marco Legal
                   </label>
                   <select
                     value={audit.standard}
@@ -786,7 +791,7 @@ export default function AuditForm(): React.ReactElement | null {
                 {/* Fecha */}
                 <div>
                   <label style={fieldLabelStyle}>
-                    <Calendar size={14} color="#0284c7" /> Fecha de Auditoría *
+                    <Calendar size={13} style={{ opacity: 0.75 }} /> Fecha de Auditoría *
                   </label>
                   <input
                     type="date"
@@ -803,7 +808,7 @@ export default function AuditForm(): React.ReactElement | null {
                 {/* Duración */}
                 <div>
                   <label style={fieldLabelStyle}>
-                    <Clock size={14} color="#0284c7" /> Duración / Jornada
+                    <Clock size={13} style={{ opacity: 0.75 }} /> Duración / Jornada
                   </label>
                   <input
                     type="text"
@@ -818,7 +823,7 @@ export default function AuditForm(): React.ReactElement | null {
                 {/* Auditor Líder */}
                 <div>
                   <label style={fieldLabelStyle}>
-                    <User size={14} color="#d97706" /> Auditor Líder Actuante *
+                    <User size={13} style={{ opacity: 0.75 }} /> Auditor Líder Actuante *
                   </label>
                   <input
                     type="text"
@@ -836,7 +841,7 @@ export default function AuditForm(): React.ReactElement | null {
                 {/* Matrícula */}
                 <div>
                   <label style={fieldLabelStyle}>
-                    <Award size={14} color="#d97706" /> Matrícula Profesional
+                    <Award size={13} style={{ opacity: 0.75 }} /> Matrícula Profesional
                   </label>
                   <input
                     type="text"
@@ -851,7 +856,7 @@ export default function AuditForm(): React.ReactElement | null {
                 {/* Persona Auditada / Responsable del Sector */}
                 <div>
                   <label style={fieldLabelStyle}>
-                    <User size={14} color="#059669" /> Responsable Auditado
+                    <User size={13} style={{ opacity: 0.75 }} /> Responsable Auditado
                   </label>
                   <input
                     type="text"
@@ -866,7 +871,7 @@ export default function AuditForm(): React.ReactElement | null {
                 {/* Equipo Auditor / Acompañantes */}
                 <div>
                   <label style={fieldLabelStyle}>
-                    <User size={14} color="#2563eb" /> Equipo / Participantes
+                    <User size={13} style={{ opacity: 0.75 }} /> Equipo / Participantes
                   </label>
                   <input
                     type="text"
@@ -939,17 +944,19 @@ export default function AuditForm(): React.ReactElement | null {
                 <div>
                   <div
                     style={{
-                      fontSize: '0.82rem',
-                      fontWeight: 900,
+                      fontSize: '0.78rem',
+                      fontWeight: 800,
+                      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
                       textTransform: 'uppercase',
-                      letterSpacing: '0.4px',
-                      color: '#2563eb',
+                      letterSpacing: '0.06em',
+                      color: 'var(--color-text)',
                       display: 'flex',
                       alignItems: 'center',
                       gap: '6px'
                     }}
                   >
-                     Plantillas Oficiales de Auditoría (Carga Rápida)
+                    <span style={{ width: '8px', height: '8px', borderRadius: '999px', backgroundColor: '#F59E0B', display: 'inline-block' }} />
+                    Plantillas Oficiales de Auditoría (Carga Rápida)
                   </div>
                   <p
                     style={{
@@ -976,19 +983,19 @@ export default function AuditForm(): React.ReactElement | null {
                     onClick={handleMarkPendingAsConform}
                     style={{
                       margin: 0,
-                      padding: '0.55rem 0.85rem',
-                      borderRadius: '0.65rem',
-                      fontSize: '0.76rem',
-                      fontWeight: 800,
-                      backgroundColor: '#059669',
-                      color: '#ffffff',
-                      border: 'none',
+                      padding: '0.5rem 0.85rem',
+                      borderRadius: '0.45rem',
+                      fontSize: '0.75rem',
+                      fontWeight: 700,
+                      backgroundColor: 'var(--color-surface)',
+                      color: '#16A34A',
+                      border: '1px solid rgba(22, 163, 74, 0.45)',
                       cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       gap: '5px',
-                      boxShadow: '0 2px 6px rgba(5, 150, 105, 0.25)'
+                      boxShadow: 'none'
                     }}
                   >
                     ✓ Todo Conforme
@@ -998,19 +1005,19 @@ export default function AuditForm(): React.ReactElement | null {
                     onClick={() => setShowAddCustomItem(!showAddCustomItem)}
                     style={{
                       margin: 0,
-                      padding: '0.55rem 0.85rem',
-                      borderRadius: '0.65rem',
-                      fontSize: '0.76rem',
+                      padding: '0.5rem 0.85rem',
+                      borderRadius: '0.45rem',
+                      fontSize: '0.75rem',
                       fontWeight: 800,
-                      backgroundColor: '#2563eb',
-                      color: '#ffffff',
+                      backgroundColor: '#F59E0B',
+                      color: '#0B0D10',
                       border: 'none',
                       cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       gap: '5px',
-                      boxShadow: '0 2px 6px rgba(37, 99, 235, 0.25)'
+                      boxShadow: 'none'
                     }}
                   >
                     <Plus size={14} /> Agregar Punto
@@ -1035,12 +1042,12 @@ export default function AuditForm(): React.ReactElement | null {
                       key={key}
                       style={{
                         backgroundColor: isSelected
-                          ? 'rgba(37, 99, 235, 0.1)'
+                          ? 'rgba(245, 158, 11, 0.08)'
                           : 'var(--color-surface)',
                         border: isSelected
-                          ? '2px solid #2563eb'
+                          ? '1.5px solid #F59E0B'
                           : '1px solid var(--color-border)',
-                        borderRadius: '0.85rem',
+                        borderRadius: '0.6rem',
                         padding: '0.85rem',
                         display: 'flex',
                         flexDirection: 'column',
@@ -1052,7 +1059,7 @@ export default function AuditForm(): React.ReactElement | null {
                         <div
                           style={{
                             fontSize: '0.82rem',
-                            fontWeight: 900,
+                            fontWeight: 800,
                             color: 'var(--color-text)',
                             lineHeight: 1.35
                           }}
@@ -1063,12 +1070,14 @@ export default function AuditForm(): React.ReactElement | null {
                           style={{
                             display: 'inline-block',
                             marginTop: '6px',
-                            padding: '2px 9px',
-                            borderRadius: '999px',
-                            fontSize: '0.68rem',
-                            fontWeight: 800,
-                            backgroundColor: isSelected ? '#2563eb' : 'rgba(37, 99, 235, 0.12)',
-                            color: isSelected ? '#ffffff' : '#2563eb'
+                            padding: '2px 8px',
+                            borderRadius: '4px',
+                            fontSize: '0.67rem',
+                            fontWeight: 700,
+                            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                            backgroundColor: isSelected ? '#F59E0B' : 'var(--color-background)',
+                            color: isSelected ? '#0B0D10' : 'var(--color-text-muted)',
+                            border: isSelected ? '1px solid #F59E0B' : '1px solid var(--color-border)'
                           }}
                         >
                           {tpl.badge}
@@ -1082,14 +1091,15 @@ export default function AuditForm(): React.ReactElement | null {
                           style={{
                             margin: 0,
                             flex: 1,
-                            padding: '0.48rem 0.6rem',
-                            borderRadius: '0.55rem',
-                            fontSize: '0.74rem',
+                            padding: '0.45rem 0.6rem',
+                            borderRadius: '0.45rem',
+                            fontSize: '0.73rem',
                             fontWeight: 800,
-                            backgroundColor: '#2563eb',
-                            color: '#ffffff',
-                            border: 'none',
-                            cursor: 'pointer'
+                            backgroundColor: isSelected ? '#F59E0B' : 'var(--color-background)',
+                            color: isSelected ? '#0B0D10' : 'var(--color-text)',
+                            border: isSelected ? 'none' : '1px solid var(--color-border)',
+                            cursor: 'pointer',
+                            boxShadow: 'none'
                           }}
                         >
                           Cargar Plantilla
@@ -1100,14 +1110,15 @@ export default function AuditForm(): React.ReactElement | null {
                           title="Sumar estos puntos al checklist actual"
                           style={{
                             margin: 0,
-                            padding: '0.48rem 0.65rem',
-                            borderRadius: '0.55rem',
-                            fontSize: '0.74rem',
-                            fontWeight: 800,
+                            padding: '0.45rem 0.65rem',
+                            borderRadius: '0.45rem',
+                            fontSize: '0.73rem',
+                            fontWeight: 700,
                             backgroundColor: 'var(--color-background)',
-                            color: 'var(--color-text)',
-                            border: '1.5px solid var(--color-border)',
-                            cursor: 'pointer'
+                            color: 'var(--color-text-muted)',
+                            border: '1px solid var(--color-border)',
+                            cursor: 'pointer',
+                            boxShadow: 'none'
                           }}
                         >
                           + Sumar
@@ -1124,17 +1135,19 @@ export default function AuditForm(): React.ReactElement | null {
                   style={{
                     marginTop: '1rem',
                     padding: isMobile ? '0.9rem' : '1.15rem',
-                    borderRadius: '0.85rem',
+                    borderRadius: '0.65rem',
                     backgroundColor: 'var(--color-surface)',
-                    border: '2px solid #2563eb'
+                    border: '1.5px solid #F59E0B'
                   }}
                 >
                   <div
                     style={{
-                      fontSize: '0.8rem',
-                      fontWeight: 900,
+                      fontSize: '0.76rem',
+                      fontWeight: 800,
+                      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
                       textTransform: 'uppercase',
-                      color: '#2563eb',
+                      letterSpacing: '0.05em',
+                      color: '#F59E0B',
                       marginBottom: '0.75rem'
                     }}
                   >
@@ -1217,13 +1230,14 @@ export default function AuditForm(): React.ReactElement | null {
                       style={{
                         margin: 0,
                         padding: '0.5rem 1rem',
-                        borderRadius: '0.55rem',
-                        fontSize: '0.76rem',
+                        borderRadius: '0.45rem',
+                        fontSize: '0.75rem',
                         fontWeight: 800,
-                        backgroundColor: '#2563eb',
-                        color: '#ffffff',
+                        backgroundColor: '#F59E0B',
+                        color: '#0B0D10',
                         border: 'none',
-                        cursor: 'pointer'
+                        cursor: 'pointer',
+                        boxShadow: 'none'
                       }}
                     >
                       Guardar Punto
@@ -1254,11 +1268,12 @@ export default function AuditForm(): React.ReactElement | null {
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <CheckSquare size={17} color="#2563eb" />
+                    <CheckSquare size={15} color="#F59E0B" />
                     <span
                       style={{
-                        fontSize: '0.78rem',
-                        fontWeight: 900,
+                        fontSize: '0.76rem',
+                        fontWeight: 800,
+                        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
                         textTransform: 'uppercase',
                         color: 'var(--color-text)'
                       }}
@@ -1298,14 +1313,15 @@ export default function AuditForm(): React.ReactElement | null {
                     onClick={() => setStatusFilter('all')}
                     style={{
                       margin: 0,
-                      padding: '0.45rem 0.75rem',
-                      borderRadius: '0.6rem',
-                      fontSize: '0.74rem',
-                      fontWeight: 800,
+                      padding: '0.42rem 0.75rem',
+                      borderRadius: '0.45rem',
+                      fontSize: '0.73rem',
+                      fontWeight: 700,
                       cursor: 'pointer',
-                      backgroundColor: statusFilter === 'all' ? '#2563eb' : 'var(--color-surface)',
-                      color: statusFilter === 'all' ? '#ffffff' : 'var(--color-text)',
-                      border: statusFilter === 'all' ? '1.5px solid #1d4ed8' : '1.5px solid var(--color-border)'
+                      boxShadow: 'none',
+                      backgroundColor: statusFilter === 'all' ? '#F59E0B' : 'var(--color-surface)',
+                      color: statusFilter === 'all' ? '#0B0D10' : 'var(--color-text)',
+                      border: statusFilter === 'all' ? '1px solid #F59E0B' : '1px solid var(--color-border)'
                     }}
                   >
                     Todos ({checklistKpis.total})
@@ -1381,21 +1397,22 @@ export default function AuditForm(): React.ReactElement | null {
                     borderTop: '1px solid var(--color-border)'
                   }}
                 >
-                  <Filter size={14} color="#2563eb" style={{ flexShrink: 0 }} />
+                  <Filter size={13} style={{ flexShrink: 0, color: 'var(--color-text-muted)' }} />
                   <button
                     type="button"
                     onClick={() => setCategoryFilter('all')}
                     style={{
                       margin: 0,
-                      padding: '0.38rem 0.75rem',
-                      borderRadius: '0.55rem',
+                      padding: '0.35rem 0.7rem',
+                      borderRadius: '0.45rem',
                       fontSize: '0.72rem',
-                      fontWeight: 800,
+                      fontWeight: 700,
                       whiteSpace: 'nowrap',
                       cursor: 'pointer',
-                      backgroundColor: categoryFilter === 'all' ? '#2563eb' : 'var(--color-surface)',
-                      color: categoryFilter === 'all' ? '#ffffff' : 'var(--color-text)',
-                      border: categoryFilter === 'all' ? '1.5px solid #1d4ed8' : '1px solid var(--color-border)'
+                      boxShadow: 'none',
+                      backgroundColor: categoryFilter === 'all' ? '#F59E0B' : 'var(--color-surface)',
+                      color: categoryFilter === 'all' ? '#0B0D10' : 'var(--color-text)',
+                      border: categoryFilter === 'all' ? '1px solid #F59E0B' : '1px solid var(--color-border)'
                     }}
                   >
                     Todos los Bloques ({categories.length})
@@ -1407,15 +1424,16 @@ export default function AuditForm(): React.ReactElement | null {
                       onClick={() => setCategoryFilter(cat)}
                       style={{
                         margin: 0,
-                        padding: '0.38rem 0.75rem',
-                        borderRadius: '0.55rem',
+                        padding: '0.35rem 0.7rem',
+                        borderRadius: '0.45rem',
                         fontSize: '0.72rem',
-                        fontWeight: 800,
+                        fontWeight: 700,
                         whiteSpace: 'nowrap',
                         cursor: 'pointer',
-                        backgroundColor: categoryFilter === cat ? '#2563eb' : 'var(--color-surface)',
-                        color: categoryFilter === cat ? '#ffffff' : 'var(--color-text)',
-                        border: categoryFilter === cat ? '1.5px solid #1d4ed8' : '1px solid var(--color-border)'
+                        boxShadow: 'none',
+                        backgroundColor: categoryFilter === cat ? '#F59E0B' : 'var(--color-surface)',
+                        color: categoryFilter === cat ? '#0B0D10' : 'var(--color-text)',
+                        border: categoryFilter === cat ? '1px solid #F59E0B' : '1px solid var(--color-border)'
                       }}
                     >
                       {cat}
@@ -1449,14 +1467,14 @@ export default function AuditForm(): React.ReactElement | null {
                       <div
                         style={{
                           marginTop: '0.4rem',
-                          padding: '0.6rem 0.95rem',
-                          borderRadius: '0.75rem',
-                          backgroundColor: '#1e3a8a',
+                          padding: '0.55rem 0.9rem',
+                          borderRadius: '0.5rem',
+                          backgroundColor: '#0F172A',
+                          borderLeft: '3px solid #F59E0B',
                           color: '#ffffff',
                           display: 'flex',
                           alignItems: 'center',
-                          justifyContent: 'space-between',
-                          boxShadow: '0 2px 6px rgba(30, 58, 138, 0.2)'
+                          justifyContent: 'space-between'
                         }}
                       >
                         <span
@@ -1476,17 +1494,16 @@ export default function AuditForm(): React.ReactElement | null {
                     <div
                       style={{
                         backgroundColor: 'var(--color-surface)',
-                        border: `1.5px solid ${
+                        border: `1px solid ${
                           item.status === 'no'
-                            ? '#ef4444'
+                            ? 'rgba(220, 38, 38, 0.5)'
                             : item.status === 'si'
-                            ? 'rgba(16, 185, 129, 0.5)'
+                            ? 'rgba(22, 163, 74, 0.35)'
                             : 'var(--color-border)'
                         }`,
-                        borderLeft: `6px solid ${accentColor}`,
-                        borderRadius: '0.95rem',
-                        padding: isMobile ? '0.95rem' : '1.15rem 1.25rem',
-                        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)'
+                        borderLeft: `3px solid ${accentColor}`,
+                        borderRadius: '0.6rem',
+                        padding: isMobile ? '0.9rem' : '1rem 1.15rem'
                       }}
                     >
                       {/* Cabecera del Ítem: Norma Legal + Estado + Botón Eliminar */}
@@ -1505,13 +1522,14 @@ export default function AuditForm(): React.ReactElement | null {
                             style={{
                               display: 'inline-flex',
                               alignItems: 'center',
-                              padding: '3px 10px',
-                              borderRadius: '999px',
-                              fontSize: '0.7rem',
-                              fontWeight: 900,
-                              backgroundColor: '#dbeafe',
-                              color: '#1e40af',
-                              border: '1px solid #93c5fd',
+                              padding: '2px 8px',
+                              borderRadius: '4px',
+                              fontSize: '0.68rem',
+                              fontWeight: 700,
+                              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                              backgroundColor: 'var(--color-background)',
+                              color: 'var(--color-text-muted)',
+                              border: '1px solid var(--color-border)',
                               textTransform: 'uppercase'
                             }}
                           >
@@ -1886,19 +1904,24 @@ export default function AuditForm(): React.ReactElement | null {
                 <div>
                   <div
                     style={{
-                      fontSize: '0.82rem',
-                      fontWeight: 900,
+                      fontSize: '0.78rem',
+                      fontWeight: 800,
+                      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
                       textTransform: 'uppercase',
-                      color: '#2563eb'
+                      letterSpacing: '0.05em',
+                      color: 'var(--color-text)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px'
                     }}
                   >
+                    <span style={{ width: '8px', height: '8px', borderRadius: '999px', backgroundColor: '#F59E0B', display: 'inline-block' }} />
                     Síntesis Ejecutiva y Conclusión del Auditor
                   </div>
                   <p
                     style={{
                       fontSize: '0.78rem',
-                      color: 'var(--color-text)',
-                      opacity: 0.85,
+                      color: 'var(--color-text-muted)',
                       margin: '3px 0 0 0'
                     }}
                   >
@@ -1910,22 +1933,22 @@ export default function AuditForm(): React.ReactElement | null {
                   onClick={handleAutoGenerateConclusion}
                   style={{
                     margin: 0,
-                    padding: '0.65rem 1rem',
-                    borderRadius: '0.75rem',
-                    fontSize: '0.78rem',
-                    fontWeight: 900,
-                    background: 'linear-gradient(135deg, #2563eb 0%, #4f46e5 100%)',
-                    color: '#ffffff',
+                    padding: '0.55rem 1rem',
+                    borderRadius: '0.45rem',
+                    fontSize: '0.76rem',
+                    fontWeight: 800,
+                    backgroundColor: '#F59E0B',
+                    color: '#0B0D10',
                     border: 'none',
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '6px',
-                    boxShadow: '0 4px 12px rgba(37, 99, 235, 0.3)'
+                    boxShadow: 'none'
                   }}
                 >
-                   Generar Dictamen Automático
+                  Generar Dictamen Automático
                 </button>
               </div>
 
@@ -1938,7 +1961,7 @@ export default function AuditForm(): React.ReactElement | null {
               >
                 <div>
                   <label style={fieldLabelStyle}>
-                    <User size={14} color="#2563eb" /> Participantes en la Reunión de Cierre
+                    <User size={13} style={{ opacity: 0.75 }} /> Participantes en la Reunión de Cierre
                   </label>
                   <input
                     type="text"
@@ -1956,7 +1979,7 @@ export default function AuditForm(): React.ReactElement | null {
                 </div>
                 <div>
                   <label style={fieldLabelStyle}>
-                    <Calendar size={14} color="#0284c7" /> Fecha de Reunión de Cierre
+                    <Calendar size={13} style={{ opacity: 0.75 }} /> Fecha de Reunión de Cierre
                   </label>
                   <input
                     type="date"
@@ -1973,7 +1996,7 @@ export default function AuditForm(): React.ReactElement | null {
                 </div>
                 <div style={{ gridColumn: isMobile ? 'span 1' : 'span 2' }}>
                   <label style={fieldLabelStyle}>
-                    <CheckCircle2 size={14} color="#059669" /> Fortalezas y Aspectos Positivos Destacados
+                    <CheckCircle2 size={13} style={{ opacity: 0.75 }} /> Fortalezas y Aspectos Positivos Destacados
                   </label>
                   <textarea
                     value={audit.closingMeeting.strengths || ''}
@@ -1991,7 +2014,7 @@ export default function AuditForm(): React.ReactElement | null {
                 </div>
                 <div style={{ gridColumn: isMobile ? 'span 1' : 'span 2' }}>
                   <label style={fieldLabelStyle}>
-                    <Award size={14} color="#d97706" /> Conclusiones Generales y Dictamen Técnico del Auditor
+                    <Award size={13} style={{ opacity: 0.75 }} /> Conclusiones Generales y Dictamen Técnico del Auditor
                   </label>
                   <textarea
                     value={audit.closingMeeting.conclusions}
@@ -2073,13 +2096,13 @@ export default function AuditForm(): React.ReactElement | null {
                           gap: '8px',
                           cursor: 'pointer',
                           userSelect: 'none',
-                          padding: '0.5rem 0.95rem',
-                          borderRadius: '999px',
-                          fontWeight: 800,
-                          fontSize: '0.76rem',
-                          border: isChecked ? '1.5px solid #2563eb' : '1.5px solid var(--color-border)',
-                          backgroundColor: isChecked ? 'rgba(37, 99, 235, 0.12)' : 'var(--color-background)',
-                          color: isChecked ? '#2563eb' : 'var(--color-text)'
+                          padding: '0.45rem 0.9rem',
+                          borderRadius: '0.45rem',
+                          fontWeight: 700,
+                          fontSize: '0.75rem',
+                          border: isChecked ? '1.5px solid #F59E0B' : '1px solid var(--color-border)',
+                          backgroundColor: isChecked ? 'rgba(245, 158, 11, 0.1)' : 'var(--color-background)',
+                          color: 'var(--color-text)'
                         }}
                       >
                         <input
@@ -2095,15 +2118,15 @@ export default function AuditForm(): React.ReactElement | null {
                             width: '16px',
                             height: '16px',
                             borderRadius: '4px',
-                            border: isChecked ? '2px solid #2563eb' : '2px solid #64748b',
-                            backgroundColor: isChecked ? '#2563eb' : 'transparent',
+                            border: isChecked ? '1.5px solid #F59E0B' : '1.5px solid var(--color-border)',
+                            backgroundColor: isChecked ? '#F59E0B' : 'transparent',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
                             flexShrink: 0
                           }}
                         >
-                          {isChecked && <CheckCircle2 size={12} color="white" />}
+                          {isChecked && <CheckCircle2 size={11} color="#0B0D10" />}
                         </div>
                         <span>{sig.label}</span>
                       </label>
@@ -2272,19 +2295,17 @@ export default function AuditForm(): React.ReactElement | null {
 
       {/* Modal de Previsualización A4 en Vivo (Responsivo para Celular y Desktop) */}
       {showPreviewModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/85 backdrop-blur-md animate-fade-in">
-          <div className="relative w-full max-w-[960px] h-[94dvh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-slate-700/80 bg-slate-800/95 select-none gap-2">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-[#0B0D10]/85">
+          <div className="relative w-full max-w-[960px] h-[94dvh] flex flex-col bg-[#13161B] border border-[#232830] rounded-lg overflow-hidden">
+            <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-[#232830] bg-[#13161B] select-none gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="p-2 bg-blue-500/20 text-blue-400 rounded-xl shrink-0">
-                  <ClipboardCheck size={18} />
-                </div>
+                <ClipboardCheck size={17} className="text-[#F59E0B] shrink-0" />
                 <div className="min-w-0">
-                  <h2 className="text-sm sm:text-lg font-bold text-white leading-tight truncate m-0">
+                  <h2 className="text-sm font-bold text-[#F8FAFC] leading-tight truncate m-0">
                     Vista Previa del Informe Oficial de Auditoría
                   </h2>
-                  <p className="text-[11px] text-slate-400 m-0 truncate">
-                    Formato A4 Oficial • Ley 19.587 / ISO 45001:2018
+                  <p className="font-mono text-[11px] text-[#94A3B8] m-0 truncate">
+                    Formato A4 Oficial · Ley 19.587 / ISO 45001:2018
                   </p>
                 </div>
               </div>
@@ -2295,24 +2316,24 @@ export default function AuditForm(): React.ReactElement | null {
                     setShowPreviewModal(false);
                     handleDirectPrint();
                   }}
-                  style={{ margin: 0 }}
-                  className="flex items-center gap-1.5 px-3 sm:px-4 py-2 text-xs font-extrabold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-lg cursor-pointer border-none"
+                  style={{ margin: 0, boxShadow: 'none' }}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#0B0D10] bg-[#F59E0B] hover:bg-[#D97706] rounded-md cursor-pointer border-none transition-colors"
                 >
-                  <Printer size={15} /> <span>Imprimir / PDF</span>
+                  <Printer size={14} /> <span>Imprimir / PDF</span>
                 </button>
                 <button
                   onClick={() => setShowPreviewModal(false)}
-                  style={{ margin: 0 }}
-                  className="p-2 text-slate-300 hover:text-white hover:bg-slate-700/60 rounded-xl transition-colors cursor-pointer bg-transparent border-none"
+                  style={{ margin: 0, padding: 0, width: '32px', height: '32px', boxShadow: 'none' }}
+                  className="inline-flex items-center justify-center bg-[#1E242D] text-[#F8FAFC] border border-[#2D3542] rounded-md cursor-pointer"
                   title="Cerrar vista previa"
                 >
-                  <X size={20} />
+                  <X size={16} />
                 </button>
               </div>
             </div>
 
-            <div className="flex-1 overflow-auto p-2 sm:p-6 bg-slate-950/80 flex justify-center">
-              <div className="w-full max-w-[210mm] bg-white rounded-lg shadow-2xl overflow-x-auto border border-slate-300">
+            <div className="flex-1 overflow-auto p-3 sm:p-6 bg-[#0B0D10] flex justify-center">
+              <div className="w-full max-w-[210mm] bg-white rounded-md border border-[#232830] h-fit">
                 <AuditPdf
                   data={{
                     ...audit,

@@ -8,6 +8,11 @@ import { Share } from '@capacitor/share';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { usePaywall } from '../hooks/usePaywall';
 import { generatePdfBlob, printElementAsDocument, deliverPdfBlob } from '../utils/pdfHelper';
+import {
+  DEFAULT_PRINT_OPTIONS,
+  openPrintOptionsModal,
+  type PrintDocumentOptions
+} from '../utils/printOptions';
 import { auth } from '../firebase';
 import { publishPublicHtmlSnapshot } from '../services/cloudSync';
 import QRModal from './QRModal';
@@ -47,6 +52,7 @@ export default function ShareModal({
   const [pendingShareFile, setPendingShareFile] = useState<File | null>(null);
   const [publicQrUrl, setPublicQrUrl] = useState<string | null>(null);
   const [isGeneratingQr, setIsGeneratingQr] = useState(false);
+  const [printOptions, setPrintOptions] = useState<PrintDocumentOptions>(DEFAULT_PRINT_OPTIONS);
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 768);
@@ -101,7 +107,7 @@ export default function ShareModal({
       toast.loading('Generando PDF para imprimir...', { id: 'pdf-gen' });
       try {
         await new Promise(r => setTimeout(r, 100));
-        const pdfBlob = await generatePdfBlob(elementIdToPrint, isLandscape);
+        const pdfBlob = await generatePdfBlob(elementIdToPrint, isLandscape, { ...printOptions, skipPrompt: true });
         const base64Data = await new Promise<string>((resolve, reject) => {
           const reader = new FileReader();
           reader.onerror = reject;
@@ -130,7 +136,7 @@ export default function ShareModal({
       toast.loading('Preparando impresión...', { id: 'pdf-gen' });
       try {
         await new Promise(r => setTimeout(r, 200));
-        await printElementAsDocument(elementIdToPrint, title, isLandscape);
+        await printElementAsDocument(elementIdToPrint, title, isLandscape, { ...printOptions, skipPrompt: true });
         toast.dismiss('pdf-gen');
         onClose();
       } catch (err) {
@@ -139,7 +145,7 @@ export default function ShareModal({
         toast.error('Error al preparar la impresión. Intentando descarga...');
         // Fallback: descargar/compartir PDF compatible con iOS
         try {
-          const pdfBlob = await generatePdfBlob(elementIdToPrint, isLandscape);
+          const pdfBlob = await generatePdfBlob(elementIdToPrint, isLandscape, { ...printOptions, skipPrompt: true });
           const safeName = propFileName
             ? propFileName.endsWith('.pdf') ? propFileName : `${propFileName}.pdf`
             : `${title.replace(/[^a-z0-9]/gi, '_').toLowerCase() || 'reporte'}.pdf`;
@@ -173,7 +179,7 @@ export default function ShareModal({
       await new Promise((resolve) => setTimeout(resolve, 300));
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
-      const pdfBlob = await generatePdfBlob(elementIdToPrint, isLandscape);
+      const pdfBlob = await generatePdfBlob(elementIdToPrint, isLandscape, { ...printOptions, skipPrompt: true });
 
       const safeName = propFileName ?
       propFileName.endsWith('.pdf') ? propFileName : `${propFileName}.pdf` :
@@ -278,7 +284,7 @@ export default function ShareModal({
       await new Promise((resolve) => setTimeout(resolve, 300));
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
-      const pdfBlob = await generatePdfBlob(elementIdToPrint, isLandscape);
+      const pdfBlob = await generatePdfBlob(elementIdToPrint, isLandscape, { ...printOptions, skipPrompt: true });
 
       const safeName = propFileName ?
         (propFileName.endsWith('.pdf') ? propFileName : `${propFileName}.pdf`) :
@@ -475,6 +481,127 @@ export default function ShareModal({
                             {title}
                         </p>
                     </div>
+
+                    {elementIdToPrint && (
+                      <div
+                        style={{
+                          background: 'var(--color-background)',
+                          border: '1px solid var(--color-border)',
+                          borderRadius: '10px',
+                          padding: '10px 12px',
+                          marginBottom: '12px',
+                          textAlign: 'left',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '8px'
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: '10px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--color-text-muted)' }}>
+                            Contenido PDF
+                          </span>
+                          <div style={{ display: 'flex', gap: '6px' }}>
+                            <button
+                              type="button"
+                              onClick={() => setPrintOptions((p) => ({ ...p, contentMode: 'filled' }))}
+                              style={{
+                                padding: '4px 9px',
+                                borderRadius: '6px',
+                                fontSize: '11px',
+                                fontWeight: 800,
+                                cursor: 'pointer',
+                                border: printOptions.contentMode === 'filled' ? '1px solid #F59E0B' : '1px solid var(--color-border)',
+                                background: printOptions.contentMode === 'filled' ? '#F59E0B' : 'var(--color-surface)',
+                                color: printOptions.contentMode === 'filled' ? '#0B0D10' : 'var(--color-text-muted)'
+                              }}
+                            >
+                              Con datos
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPrintOptions((p) => ({
+                                  ...p,
+                                  contentMode: 'blank',
+                                  signatureMode: p.signatureMode === 'include' ? 'blank' : p.signatureMode
+                                }))
+                              }
+                              style={{
+                                padding: '4px 9px',
+                                borderRadius: '6px',
+                                fontSize: '11px',
+                                fontWeight: 800,
+                                cursor: 'pointer',
+                                border: printOptions.contentMode === 'blank' ? '1px solid #F59E0B' : '1px solid var(--color-border)',
+                                background: printOptions.contentMode === 'blank' ? '#F59E0B' : 'var(--color-surface)',
+                                color: printOptions.contentMode === 'blank' ? '#0B0D10' : 'var(--color-text-muted)'
+                              }}
+                            >
+                              En blanco (a mano)
+                            </button>
+                          </div>
+                        </div>
+
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: '10px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--color-text-muted)' }}>
+                            Firmas
+                          </span>
+                          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                            <button
+                              type="button"
+                              onClick={() => setPrintOptions((p) => ({ ...p, signatureMode: 'include' }))}
+                              style={{
+                                padding: '4px 8px',
+                                borderRadius: '6px',
+                                fontSize: '11px',
+                                fontWeight: 800,
+                                cursor: 'pointer',
+                                border: printOptions.signatureMode === 'include' ? '1px solid #F59E0B' : '1px solid var(--color-border)',
+                                background: printOptions.signatureMode === 'include' ? '#F59E0B' : 'var(--color-surface)',
+                                color: printOptions.signatureMode === 'include' ? '#0B0D10' : 'var(--color-text-muted)'
+                              }}
+                            >
+                              Guardada
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setPrintOptions((p) => ({ ...p, signatureMode: 'blank' }))}
+                              style={{
+                                padding: '4px 8px',
+                                borderRadius: '6px',
+                                fontSize: '11px',
+                                fontWeight: 800,
+                                cursor: 'pointer',
+                                border: printOptions.signatureMode === 'blank' ? '1px solid #F59E0B' : '1px solid var(--color-border)',
+                                background: printOptions.signatureMode === 'blank' ? '#F59E0B' : 'var(--color-surface)',
+                                color: printOptions.signatureMode === 'blank' ? '#0B0D10' : 'var(--color-text-muted)'
+                              }}
+                            >
+                              En blanco
+                            </button>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const chosen = await openPrintOptionsModal(title, { ...printOptions, signatureMode: 'custom' });
+                                if (chosen) setPrintOptions(chosen);
+                              }}
+                              style={{
+                                padding: '4px 8px',
+                                borderRadius: '6px',
+                                fontSize: '11px',
+                                fontWeight: 800,
+                                cursor: 'pointer',
+                                border: printOptions.signatureMode === 'custom' ? '1px solid #F59E0B' : '1px solid var(--color-border)',
+                                background: printOptions.signatureMode === 'custom' ? '#F59E0B' : 'var(--color-surface)',
+                                color: printOptions.signatureMode === 'custom' ? '#0B0D10' : 'var(--color-text-muted)'
+                              }}
+                            >
+                              Elegir / Dibujar
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
 
                     <div className="m-[0.75rem_0] text-center">
                         <p className="m-[0_0_0.6rem] text-[0.75rem] font-[800] text-[var(--color-text)]">

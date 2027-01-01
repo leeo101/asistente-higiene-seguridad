@@ -259,5 +259,66 @@ describe('Módulo 15 — Permisos de Trabajo (PT) y Análisis de Trabajo Seguro 
       expect(result.dictamen).toBe('OBSERVADO');
       expect(result.alerts.some(a => a.includes('JERARQUÍA DE CONTROL DÉBIL'))).toBe(true);
     });
+
+    it('filtra filas completamente vacías antes de calcular Pasos Controlados y dictamen IPERC', () => {
+      const ats: Partial<ATSSurvey> = {
+        tarea: 'Espacio confinado',
+        tareas: [
+          {
+            paso: 'Medición de gases previa',
+            riesgo: 'Asfixia / Explosión',
+            control: 'Uso de explosímetro calibrado multigas',
+            nivelRiesgo: 'Crítico'
+          },
+          {
+            paso: 'Ventilación mecánica',
+            riesgo: 'Acumulación de vapores',
+            control: 'Extractor/Insuflador portátil continuo',
+            nivelRiesgo: 'Alto'
+          },
+          {
+            paso: 'Ingreso supervisado',
+            riesgo: 'Atrapamiento / Desvanecimiento',
+            control: 'Vigía permanente en boca de hombre y trípode de rescate',
+            nivelRiesgo: 'Crítico'
+          },
+          {
+            paso: '   ',
+            riesgo: '',
+            control: ''
+          }
+        ],
+        operatorSignature: 'data:sig-op'
+      };
+
+      const result = evaluateATSSafetyCompliance(ats);
+      expect(result.totalSteps).toBe(3);
+      expect(result.stepsWithControls).toBe(3);
+      expect(result.engineeringControlsCount).toBe(3);
+      expect(result.engineeringRatio).toBe(100);
+      expect(result.maxRiskLevel).toBe('Crítico');
+      expect(result.dictamen).toBe('CONFORME');
+    });
+
+    it('marca NO CONFORME y maxRiskLevel Pendiente si hay pasos sin nivel de riesgo asignado', () => {
+      const ats: Partial<ATSSurvey> = {
+        tarea: 'Mantenimiento',
+        tareas: [
+          {
+            paso: 'Bloqueo de tablero',
+            riesgo: 'Electrocución',
+            control: 'Candado LOTO personal',
+            nivelRiesgo: ''
+          }
+        ],
+        operatorSignature: 'data:sig-op'
+      };
+
+      const result = evaluateATSSafetyCompliance(ats);
+      expect(result.unassignedRiskSteps).toBe(1);
+      expect(result.maxRiskLevel).toBe('Pendiente');
+      expect(result.dictamen).toBe('NO CONFORME');
+      expect(result.alerts.some((a) => a.includes('NIVEL DE RIESGO PENDIENTE'))).toBe(true);
+    });
   });
 });

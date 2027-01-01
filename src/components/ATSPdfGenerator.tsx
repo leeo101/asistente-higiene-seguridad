@@ -2,7 +2,14 @@ import React from 'react';
 import PdfSignatures from './PdfSignatures';
 import DualPdfHeader from './DualPdfHeader';
 import PdfBrandingFooter from './PdfBrandingFooter';
-import { evaluateATSSafetyCompliance } from '../utils/srtProtocols';
+import {
+  evaluateATSSafetyCompliance,
+  filterNonEmptyATSSteps,
+  normalizeATSRiskLevel,
+  getATSMaxRiskLevel,
+  classifyATSControlHierarchy
+} from '../utils/srtProtocols';
+import { hasChecklistEppCompliance } from '../utils/atsSafetyHelpers';
 import ReportContentRenderer from './reports/ReportContentRenderer';
 
 interface ChecklistItem {
@@ -19,6 +26,7 @@ interface TareaItem {
   riesgo: string;
   control: string;
   nivelRiesgo?: string;
+  jerarquiaControl?: string;
   normativa?: string;
   realizado?: boolean;
 }
@@ -123,10 +131,23 @@ const secNum: React.CSSProperties = {
   flexShrink: 0
 };
 
-function riskStyle(nivel?: string): React.CSSProperties {
-  const c = nivel === 'Crítico';
-  const a = nivel === 'Alto';
-  const m = nivel === 'Medio';
+function riskStyle(nivel?: string | null): React.CSSProperties {
+  const norm = normalizeATSRiskLevel(nivel);
+  if (!norm) {
+    return {
+      ...B,
+      padding: '4px 10px',
+      borderRadius: '999px',
+      fontSize: '9px',
+      minWidth: '58px',
+      border: '1px dashed #94a3b8',
+      backgroundColor: '#f8fafc',
+      color: '#475569'
+    };
+  }
+  const c = norm === 'Crítico';
+  const a = norm === 'Alto';
+  const m = norm === 'Medio';
   return {
     ...B,
     padding: '4px 10px',
@@ -162,7 +183,7 @@ export default function ATSPdfGenerator({
   const data = atsData;
   const showSignatures = data.showSignatures || { operator: true, supervisor: true, professional: true };
   const { actSignature, actName, actLic } = resolveProfessional(data);
-  const tareas = data.tareas || [];
+  const tareas = filterNonEmptyATSSteps(data.tareas);
   const checklist = data.checklist || [];
   const epps = data.epps || [];
   const fotos = data.fotos || [];
@@ -172,9 +193,12 @@ export default function ATSPdfGenerator({
   const categories = [...new Set(checklist.map((item) => item.categoria))];
   const docId = data.id ? String(data.id).slice(-8).toUpperCase() : 'ATS-001';
 
-  const hasCritRisk = tareas.some((t: any) => t.nivelRiesgo === 'Crítico');
-  const hasHighRisk = tareas.some((t: any) => t.nivelRiesgo === 'Alto');
-  const hasMedRisk = tareas.some((t: any) => t.nivelRiesgo === 'Medio');
+  const maxRisk = getATSMaxRiskLevel(tareas);
+  const hasCritRisk = maxRisk === 'Crítico';
+  const hasHighRisk = maxRisk === 'Alto';
+  const hasMedRisk = maxRisk === 'Medio';
+  const isPendingRisk = maxRisk === 'Pendiente';
+  const eppMismatch = epps.length === 0 && hasChecklistEppCompliance(checklist);
 
   const keywords = [
     'altura',
@@ -198,13 +222,23 @@ export default function ATSPdfGenerator({
   );
   const requiresPT = hasCritRisk || hasHighRisk || matchesKeyword;
 
-  const riskBg = hasCritRisk ? '#881337' : hasHighRisk ? '#b91c1c' : hasMedRisk ? '#d97706' : '#16a34a';
+  const riskBg = hasCritRisk
+    ? '#881337'
+    : hasHighRisk
+    ? '#b91c1c'
+    : hasMedRisk
+    ? '#d97706'
+    : isPendingRisk
+    ? '#475569'
+    : '#16a34a';
   const riskLabel = hasCritRisk
     ? 'RIESGO CRÍTICO (REQUIERE PTAR)'
     : hasHighRisk
     ? 'RIESGO ALTO (REQUIERE PTAR)'
     : hasMedRisk
     ? 'RIESGO MEDIO'
+    : isPendingRisk
+    ? 'RIESGO PENDIENTE'
     : 'RIESGO BAJO';
 
   let n = 1;
@@ -260,8 +294,28 @@ export default function ATSPdfGenerator({
           date={formatDate(atsData?.fecha)}
         />
 
+        {/* Nombre / Título de la Tarea del ATS (se preserva siempre, incluso en modo en blanco) */}
+        {data.tarea && (
+          <div
+            data-pdf-preserve="true"
+            style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
+            className="mb-3 px-3.5 py-2 rounded-lg bg-slate-900 text-white border-l-4 border-amber-500"
+          >
+            <div className="text-[8px] font-black uppercase tracking-widest text-amber-400">
+              ACTIVIDAD / TAREA DEL ATS
+            </div>
+            <div className="text-xs font-black text-white leading-snug mt-0.5">
+              {data.tarea}
+            </div>
+          </div>
+        )}
+
         {/* Resumen Ejecutivo / Métricas de Control (KPIs) */}
-        <div style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }} className="grid grid-cols-4 gap-2 mb-4">
+        <div
+          data-blank-hide="true"
+          style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
+          className="grid grid-cols-4 gap-2 mb-4"
+        >
           <div className="bg-slate-50 border border-slate-200 rounded-md p-2.5">
             <div className="font-mono text-[8.5px] font-bold text-slate-500 uppercase tracking-wider">Secuencia</div>
             <div className="text-sm font-black text-slate-900 mt-0.5">{tareas.length} Pasos</div>
@@ -279,16 +333,34 @@ export default function ATSPdfGenerator({
             <div className="font-mono text-[8.5px] font-bold text-slate-500 uppercase tracking-wider">Nivel Máximo</div>
             <div
               className={`text-sm font-black mt-0.5 ${
-                hasCritRisk ? 'text-rose-800' : hasHighRisk ? 'text-amber-800' : 'text-emerald-700'
+                hasCritRisk
+                  ? 'text-rose-800'
+                  : hasHighRisk
+                  ? 'text-amber-800'
+                  : isPendingRisk
+                  ? 'text-slate-600'
+                  : hasMedRisk
+                  ? 'text-amber-700'
+                  : 'text-emerald-700'
               }`}
             >
-              {hasCritRisk ? 'Crítico (PTAR)' : hasHighRisk ? 'Alto Riesgo' : hasMedRisk ? 'Medio' : 'Bajo'}
+              {hasCritRisk
+                ? 'Crítico (PTAR)'
+                : hasHighRisk
+                ? 'Alto Riesgo'
+                : hasMedRisk
+                ? 'Medio'
+                : isPendingRisk
+                ? 'Pendiente'
+                : 'Bajo'}
             </div>
           </div>
 
-          <div className="bg-slate-50 border border-slate-200 rounded-md p-2.5">
+          <div className={`border rounded-md p-2.5 ${eppMismatch ? 'bg-amber-50 border-amber-300' : 'bg-slate-50 border-slate-200'}`}>
             <div className="font-mono text-[8.5px] font-bold text-slate-500 uppercase tracking-wider">EPPs Exigidos</div>
-            <div className="text-sm font-black text-slate-900 mt-0.5">{epps.length} Elementos</div>
+            <div className={`text-sm font-black mt-0.5 ${eppMismatch ? 'text-amber-800' : 'text-slate-900'}`}>
+              {eppMismatch ? 'Verificar EPP' : `${epps.length} Elementos`}
+            </div>
           </div>
 
           <div className="bg-slate-50 border border-slate-200 rounded-md p-2.5">
@@ -338,7 +410,7 @@ export default function ATSPdfGenerator({
               </span>
             </div>
           </div>
-          <div className="p-2.5 bg-white">
+          <div className="p-2.5 bg-white" data-pdf-preserve={data.tarea ? 'true' : undefined}>
             <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider block mb-1">
               DESCRIPCIÓN DETALLADA DE LA TAREA A EJECUTAR
             </span>
@@ -350,6 +422,7 @@ export default function ATSPdfGenerator({
 
         {/* Dictamen Técnico de Auditoría y Jerarquía de Controles */}
         <div
+          data-blank-hide="true"
           style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
           className="mb-4 p-2.5 rounded-xl border border-slate-300 bg-slate-50 flex items-center justify-between gap-2 flex-wrap"
         >
@@ -413,6 +486,7 @@ export default function ATSPdfGenerator({
         {/* Advertencia PT */}
         {requiresPT && (
           <div
+            data-blank-hide="true"
             style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
             className="mb-4 p-2.5 bg-rose-700 text-white font-black text-[10.5px] rounded-md text-center uppercase tracking-wider border border-rose-900"
           >
@@ -422,15 +496,15 @@ export default function ATSPdfGenerator({
 
         {/* 1. EPPs Exigidos */}
         {epps.length > 0 && (
-          <div style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }} className="mb-5">
-            <div className="flex items-center justify-between gap-2 mb-2 pb-1 border-b-2 border-slate-800">
+          <div style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }} className="mb-3.5">
+            <div className="flex items-center justify-between gap-2 mb-1.5 pb-1 border-b-2 border-slate-800">
               <div className="flex items-center gap-2">
-                <span style={secNum}>{nEpps}</span>
+                <span data-pdf-preserve="true" style={secNum}>{nEpps}</span>
                 <h3 className="text-xs font-black text-slate-900 m-0 uppercase tracking-wider">
                   EQUIPOS DE PROTECCIÓN PERSONAL (EPP) OBLIGATORIOS · RES. SRT 299/11
                 </h3>
               </div>
-              <span className="text-[9px] font-extrabold text-slate-500 uppercase">Certificación Sello &quot;S&quot;</span>
+              <span className="text-[9px] font-extrabold text-slate-500 uppercase">CERTIFICACIÓN SELLO &quot;S&quot;</span>
             </div>
             <div className="grid grid-cols-4 gap-2 p-2.5 bg-slate-50 border border-slate-300 rounded-md">
               {epps.map((epp, idx) => {
@@ -455,98 +529,247 @@ export default function ATSPdfGenerator({
 
         {/* 2. Secuencia Operativa de Tareas */}
         {tareas.length > 0 && (
-          <div className="mb-5">
+          <div
+            style={
+              tareas.length <= 5
+                ? { breakInside: 'avoid', pageBreakInside: 'avoid' }
+                : undefined
+            }
+            className={`mb-3.5 ${tareas.length <= 5 ? 'avoid-break' : ''}`}
+          >
             <div
               data-avoid-break="true"
               style={{ breakInside: 'avoid', pageBreakInside: 'avoid', breakAfter: 'avoid', pageBreakAfter: 'avoid' }}
               className="flex items-center justify-between gap-2 mb-2 pb-1 border-b-2 border-slate-800 avoid-break"
             >
               <div className="flex items-center gap-2">
-                <span style={secNum}>{nTareas}</span>
+                <span data-pdf-preserve="true" style={secNum}>{nTareas}</span>
                 <h3 className="text-xs font-black text-slate-900 m-0 uppercase tracking-wider">
                   SECUENCIA DE TAREAS, PELIGROS Y MATRIZ DE CONTROLES PREVENTIVOS
                 </h3>
               </div>
-              <span className="text-[9px] font-extrabold text-slate-500 uppercase">
+              <span data-blank-hide="true" className="text-[9px] font-extrabold text-slate-500 uppercase">
                 {tareas.length} Etapas Evaluadas
               </span>
             </div>
-            <div className="border border-slate-300 rounded-xl overflow-hidden">
-              <div
-                data-avoid-break="true"
-                style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
-                className="grid grid-cols-[44px_1.9fr_1.8fr_2.3fr_86px] bg-slate-900 text-white p-2.5 border-b border-slate-800 font-black text-[10px] uppercase tracking-wider items-center"
+            <div className="border border-slate-300 rounded-lg overflow-hidden">
+              <table
+                style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}
+                className="w-full"
               >
-                <div style={{ textAlign: 'center' }}>PASO</div>
-                <div>1. ETAPA / SECUENCIA</div>
-                <div>2. RIESGOS Y PELIGROS</div>
-                <div>3. MEDIDAS PREVENTIVAS Y NORMA</div>
-                <div style={{ textAlign: 'center' }}>4. RIESGO</div>
-              </div>
-              {tareas.map((t, idx) => {
-                const rowAccent =
-                  t.nivelRiesgo === 'Crítico'
-                    ? '#881337'
-                    : t.nivelRiesgo === 'Alto'
-                    ? '#dc2626'
-                    : t.nivelRiesgo === 'Medio'
-                    ? '#d97706'
-                    : '#059669';
-                return (
-                  <div
-                    key={t.id || idx}
-                    data-avoid-break="true"
-                    style={{
-                      breakInside: 'avoid',
-                      pageBreakInside: 'avoid',
-                      borderLeft: `4px solid ${rowAccent}`
-                    }}
-                    className={`grid grid-cols-[44px_1.9fr_1.8fr_2.3fr_86px] gap-2 p-2.5 items-center border-b border-slate-200 ${
-                      idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'
-                    }`}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <span
+                <colgroup>
+                  <col style={{ width: '44px' }} />
+                  <col style={{ width: '25%' }} />
+                  <col style={{ width: '23%' }} />
+                  <col style={{ width: '32%' }} />
+                  <col style={{ width: '136px' }} />
+                </colgroup>
+                <thead style={{ display: 'table-header-group' }}>
+                  <tr style={{ backgroundColor: '#0f172a', color: '#ffffff' }}>
+                    <th style={{ color: '#ffffff', padding: '8px 6px', textAlign: 'center', fontSize: '9.5px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.04em' }}>PASO</th>
+                    <th style={{ color: '#ffffff', padding: '8px 8px', textAlign: 'left', fontSize: '9.5px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.04em' }}>1. ETAPA / SECUENCIA</th>
+                    <th style={{ color: '#ffffff', padding: '8px 8px', textAlign: 'left', fontSize: '9.5px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.04em' }}>2. RIESGOS Y PELIGROS</th>
+                    <th style={{ color: '#ffffff', padding: '8px 8px', textAlign: 'left', fontSize: '9.5px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.04em' }}>3. MEDIDAS PREVENTIVAS Y NORMA</th>
+                    <th style={{ color: '#ffffff', padding: '8px 6px', textAlign: 'center', fontSize: '9.5px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.04em' }}>4. RIESGO</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {tareas.map((t, idx) => {
+                    const normRisk = normalizeATSRiskLevel(t.nivelRiesgo);
+                    const hierarchy = classifyATSControlHierarchy(t.control, t.jerarquiaControl);
+                    const hierarchyLabel =
+                      hierarchy === 'Eliminacion'
+                        ? 'ELIMINACIÓN'
+                        : hierarchy === 'Sustitucion'
+                        ? 'SUSTITUCIÓN'
+                        : hierarchy === 'Ingenieria'
+                        ? 'INGENIERÍA'
+                        : hierarchy === 'Administrativo'
+                        ? 'ADMIN.'
+                        : hierarchy === 'EPP'
+                        ? 'EPP'
+                        : null;
+                    const rowAccent =
+                      normRisk === 'Crítico'
+                        ? '#881337'
+                        : normRisk === 'Alto'
+                        ? '#dc2626'
+                        : normRisk === 'Medio'
+                        ? '#d97706'
+                        : normRisk === 'Bajo'
+                        ? '#059669'
+                        : '#94a3b8';
+                    return (
+                      <tr
+                        key={t.id || idx}
+                        data-avoid-break="true"
                         style={{
-                          ...B,
-                          width: '24px',
-                          height: '24px',
-                          borderRadius: '6px',
-                          backgroundColor: '#f1f5f9',
-                          border: '1px solid #cbd5e1',
-                          color: '#0f172a',
-                          fontSize: '10px'
+                          breakInside: 'avoid',
+                          pageBreakInside: 'avoid',
+                          backgroundColor: idx % 2 === 0 ? '#ffffff' : '#f8fafc',
+                          borderBottom: '1px solid #e2e8f0'
                         }}
                       >
-                        {String(idx + 1).padStart(2, '0')}
-                      </span>
-                    </div>
-                    <div className="font-extrabold text-xs text-slate-900 leading-snug">{t.paso || '—'}</div>
-                    <div className="text-xs font-semibold text-slate-700 leading-snug">{t.riesgo || '—'}</div>
-                    <div className="text-xs font-bold text-slate-800 leading-snug">
-                      <div>{t.control || '—'}</div>
-                      {t.normativa && (
-                        <div className="text-[9.5px] font-bold text-slate-700 mt-1 flex items-center gap-1">
-                          <span className="bg-slate-100 border border-slate-300 text-slate-800 px-1.5 py-0.5 rounded font-mono text-[8px] font-bold uppercase tracking-wider">
-                            NORMA
+                        <td
+                          data-pdf-preserve="true"
+                          style={{
+                            borderLeft: `4px solid ${rowAccent}`,
+                            padding: '8px 6px',
+                            textAlign: 'center',
+                            verticalAlign: 'middle'
+                          }}
+                        >
+                          <span
+                            style={{
+                              ...B,
+                              width: '24px',
+                              height: '24px',
+                              borderRadius: '6px',
+                              backgroundColor: '#f1f5f9',
+                              border: '1px solid #cbd5e1',
+                              color: '#0f172a',
+                              fontSize: '10px'
+                            }}
+                          >
+                            {String(idx + 1).padStart(2, '0')}
                           </span>
-                          <span>{t.normativa}</span>
-                        </div>
-                      )}
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <span style={riskStyle(t.nivelRiesgo)}>{t.nivelRiesgo || 'Bajo'}</span>
-                    </div>
-                  </div>
-                );
-              })}
+                        </td>
+                        <td
+                          data-pdf-preserve="true"
+                          style={{ padding: '8px 8px', verticalAlign: 'middle' }}
+                          className="font-extrabold text-xs text-slate-900 leading-snug"
+                        >
+                          {t.paso || '—'}
+                        </td>
+                        <td
+                          data-pdf-preserve="true"
+                          style={{ padding: '8px 8px', verticalAlign: 'middle' }}
+                          className="text-xs font-semibold text-slate-700 leading-snug"
+                        >
+                          {t.riesgo || '—'}
+                        </td>
+                        <td
+                          data-pdf-preserve="true"
+                          style={{ padding: '8px 8px', verticalAlign: 'middle' }}
+                          className="text-xs font-bold text-slate-800 leading-snug"
+                        >
+                          <div>{t.control || '—'}</div>
+                          {(t.normativa || hierarchyLabel) && (
+                            <div className="text-[9.5px] font-bold text-slate-700 mt-1 flex items-center gap-1.5 flex-wrap">
+                              {hierarchyLabel && (
+                                <span
+                                  data-blank-hide="true"
+                                  className="bg-amber-50 border border-amber-300 text-amber-900 px-1.5 py-0.5 rounded font-mono text-[8px] font-bold uppercase tracking-wider shrink-0"
+                                >
+                                  {hierarchyLabel}
+                                </span>
+                              )}
+                              {t.normativa && (
+                                <span className="inline-flex items-center gap-1 flex-wrap">
+                                  <span className="bg-slate-100 border border-slate-300 text-slate-800 px-1.5 py-0.5 rounded font-mono text-[8px] font-bold uppercase tracking-wider shrink-0">
+                                    NORMA
+                                  </span>
+                                  <span>{t.normativa}</span>
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </td>
+                        <td style={{ padding: '8px 6px', textAlign: 'center', verticalAlign: 'middle' }}>
+                          <span style={riskStyle(normRisk)}>{normRisk || 'Pendiente'}</span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {/* Renglones adicionales en blanco para completar a mano en campo (solo visibles en modo En blanco) */}
+                  {Array.from({ length: 5 }).map((_, extraIdx) => {
+                    const stepNum = tareas.length + extraIdx + 1;
+                    return (
+                      <tr
+                        key={`blank-step-${extraIdx}`}
+                        data-blank-only="true"
+                        data-blank-display="table-row"
+                        data-pdf-preserve="true"
+                        data-avoid-break="true"
+                        style={{
+                          display: 'none',
+                          breakInside: 'avoid',
+                          pageBreakInside: 'avoid',
+                          backgroundColor: stepNum % 2 === 0 ? '#f8fafc' : '#ffffff',
+                          borderBottom: '1px solid #e2e8f0'
+                        }}
+                      >
+                        <td
+                          style={{
+                            borderLeft: '4px solid #cbd5e1',
+                            padding: '10px 6px',
+                            textAlign: 'center',
+                            verticalAlign: 'middle'
+                          }}
+                        >
+                          <span
+                            style={{
+                              ...B,
+                              width: '24px',
+                              height: '24px',
+                              borderRadius: '6px',
+                              backgroundColor: '#f1f5f9',
+                              border: '1px solid #cbd5e1',
+                              color: '#0f172a',
+                              fontSize: '10px'
+                            }}
+                          >
+                            {String(stepNum).padStart(2, '0')}
+                          </span>
+                        </td>
+                        <td style={{ padding: '10px 8px', verticalAlign: 'middle' }}>
+                          <div style={{ borderBottom: '1px dotted #94a3b8', height: '18px' }} />
+                        </td>
+                        <td style={{ padding: '10px 8px', verticalAlign: 'middle' }}>
+                          <div style={{ borderBottom: '1px dotted #94a3b8', height: '18px' }} />
+                        </td>
+                        <td style={{ padding: '10px 8px', verticalAlign: 'middle' }}>
+                          <div style={{ borderBottom: '1px dotted #94a3b8', height: '18px' }} />
+                        </td>
+                        <td style={{ padding: '10px 6px', textAlign: 'center', verticalAlign: 'middle' }}>
+                          <div
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '6px',
+                              fontSize: '8px',
+                              fontWeight: 700,
+                              color: '#0f172a',
+                              whiteSpace: 'nowrap'
+                            }}
+                          >
+                            <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+                              <span style={{ display: 'inline-block', width: '10px', height: '10px', border: '1.3px solid #334155', borderRadius: '2px', marginRight: '3px', background: '#fff' }} />
+                              Bajo
+                            </span>
+                            <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+                              <span style={{ display: 'inline-block', width: '10px', height: '10px', border: '1.3px solid #334155', borderRadius: '2px', marginRight: '3px', background: '#fff' }} />
+                              Medio
+                            </span>
+                            <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+                              <span style={{ display: 'inline-block', width: '10px', height: '10px', border: '1.3px solid #334155', borderRadius: '2px', marginRight: '3px', background: '#fff' }} />
+                              Alto
+                            </span>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           </div>
         )}
 
         {/* 3. Checklist Pre-operativo */}
         {categories.length > 0 && (
-          <div className="mb-5">
+          <div className="mb-3.5">
             {categories.map((cat, catIdx) => {
               const catItems = checklist.filter((item) => item.categoria === cat);
               const keepWholeCard = catItems.length <= 8;
@@ -555,7 +778,7 @@ export default function ATSPdfGenerator({
                   key={catIdx}
                   data-avoid-break={keepWholeCard ? 'true' : undefined}
                   style={keepWholeCard ? { breakInside: 'avoid', pageBreakInside: 'avoid' } : undefined}
-                  className={`mb-4 ${keepWholeCard ? 'avoid-break' : ''}`}
+                  className={`mb-2.5 ${keepWholeCard ? 'avoid-break' : ''}`}
                 >
                   {catIdx === 0 && (
                     <div
@@ -566,15 +789,15 @@ export default function ATSPdfGenerator({
                         breakAfter: 'avoid',
                         pageBreakAfter: 'avoid'
                       }}
-                      className="flex items-center justify-between gap-2 mb-2 pb-1 border-b-2 border-slate-800 avoid-break"
+                      className="flex items-center justify-between gap-2 mb-1.5 pb-1 border-b-2 border-slate-800 avoid-break"
                     >
                       <div className="flex items-center gap-2">
-                        <span style={secNum}>{nChecklist}</span>
+                        <span data-pdf-preserve="true" style={secNum}>{nChecklist}</span>
                         <h3 className="text-xs font-black text-slate-900 m-0 uppercase tracking-wider">
                           LISTA DE VERIFICACIÓN DE SEGURIDAD PRE-OPERATIVA EN CAMPO
                         </h3>
                       </div>
-                      <div className="flex items-center gap-1.5 text-[9px] font-black">
+                      <div data-blank-hide="true" className="flex items-center gap-1.5 text-[9px] font-black">
                         <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
                           ✓ {checklistCumpleCount} CUMPLE
                         </span>
@@ -595,20 +818,20 @@ export default function ATSPdfGenerator({
                   <div
                     data-avoid-break={keepWholeCard ? 'true' : undefined}
                     style={keepWholeCard ? { breakInside: 'avoid', pageBreakInside: 'avoid' } : undefined}
-                    className={`border border-slate-300 rounded-xl overflow-hidden shadow-xs ${keepWholeCard ? 'avoid-break' : ''}`}
+                    className={`border border-slate-300 rounded-lg overflow-hidden shadow-xs ${keepWholeCard ? 'avoid-break' : ''}`}
                   >
                     <div
                       style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}
-                      className="bg-slate-900 text-white px-3 py-1.5 text-[10.5px] font-black uppercase tracking-wider flex items-center justify-between"
+                      className="bg-slate-900 text-white px-3 py-1 text-[10px] font-black uppercase tracking-wider flex items-center justify-between"
                     >
                       <span className="flex items-center gap-2">
-                        <span className="text-blue-400">■</span> {cat}
+                        <span className="text-amber-400">■</span> {cat}
                       </span>
-                      <span className="text-[9px] text-slate-300">{catItems.length} ítems</span>
+                      <span className="text-[9px] text-slate-300">{catItems.length} ÍTEMS</span>
                     </div>
                     <div
-                      style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}
-                      className="grid grid-cols-[3.2fr_100px_1.8fr] bg-slate-100 px-2.5 py-1.5 border-b border-slate-300 font-black text-[9.5px] text-slate-700 uppercase tracking-wider items-center"
+                      style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid', textTransform: 'uppercase' }}
+                      className="grid grid-cols-[3fr_146px_1.6fr] gap-3 bg-slate-100 px-2.5 py-1 border-b border-slate-300 font-black text-[9px] text-slate-700 uppercase tracking-wider items-center"
                     >
                       <div>PUNTO DE VERIFICACIÓN PREVENTIVA</div>
                       <div style={{ textAlign: 'center' }}>DICTAMEN</div>
@@ -623,7 +846,7 @@ export default function ATSPdfGenerator({
                           key={item.id || itemIdx}
                           data-avoid-break="true"
                           style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
-                          className={`grid grid-cols-[3.2fr_100px_1.8fr] gap-3 items-center px-2.5 py-1.5 avoid-break ${
+                          className={`grid grid-cols-[3fr_146px_1.6fr] gap-3 items-center px-2.5 py-1 avoid-break ${
                             !isLast ? 'border-b border-slate-200' : ''
                           } ${itemIdx % 2 === 0 ? 'bg-white' : 'bg-slate-50/60'}`}
                         >
@@ -648,7 +871,7 @@ export default function ATSPdfGenerator({
         {fotos.length > 0 && (
           <div style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }} className="mb-5">
             <div className="flex items-center gap-2 mb-2 pb-1 border-b-2 border-slate-800">
-              <span style={secNum}>{nFotos}</span>
+              <span data-pdf-preserve="true" style={secNum}>{nFotos}</span>
               <h3 className="text-xs font-black text-slate-900 m-0 uppercase tracking-wider">
                 REGISTRO FOTOGRÁFICO DEL ENTORNO Y MEDIDAS DE CONTROL
               </h3>
@@ -676,7 +899,7 @@ export default function ATSPdfGenerator({
         {equiposEmergencia.length > 0 && (
           <div style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }} className="mb-5">
             <div className="flex items-center gap-2 mb-2 pb-1 border-b-2 border-slate-800">
-              <span style={{ ...secNum, backgroundColor: '#b91c1c', color: '#ffffff' }}>{nEmerg || 'E'}</span>
+              <span data-pdf-preserve="true" style={{ ...secNum, backgroundColor: '#b91c1c', color: '#ffffff' }}>{nEmerg || 'E'}</span>
               <h3 className="text-xs font-black text-slate-900 m-0 uppercase tracking-wider">
                 EQUIPOS DE EMERGENCIA, CONTENCIÓN Y RESPUESTA EN ZONA
               </h3>
@@ -708,7 +931,7 @@ export default function ATSPdfGenerator({
           <div style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }} className="mt-5 mb-5">
             <div className="flex items-center justify-between gap-2 mb-2 pb-1 border-b-2 border-slate-800">
               <div className="flex items-center gap-2">
-                <span style={secNum}>{nWorkers || 'N'}</span>
+                <span data-pdf-preserve="true" style={secNum}>{nWorkers || 'N'}</span>
                 <h3 className="text-xs font-black text-slate-900 m-0 uppercase tracking-wider">
                   NÓMINA DE CUADRILLA NOTIFICADA Y AUTORIZADA (CHARLA PREVIA 5 MIN)
                 </h3>
@@ -734,6 +957,7 @@ export default function ATSPdfGenerator({
                   }`}
                 >
                   <div
+                    data-pdf-preserve="true"
                     style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -758,12 +982,14 @@ export default function ATSPdfGenerator({
           </div>
         )}
 
-        {/* 7. Cuadro de Firmas de Liberación */}
+        {/* 7. Cuadro de Firmas de Liberación + Aviso Legal agrupados para evitar página huérfana */}
         <div
           style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
-          className="mt-6 avoid-break pdf-signatures-wrapper"
+          className="mt-3 avoid-break pdf-signatures-wrapper"
         >
           <PdfSignatures
+            compact={true}
+            hideQr={true}
             data={data}
             box1={
               showSignatures?.operator
@@ -797,9 +1023,8 @@ export default function ATSPdfGenerator({
                 : null
             }
           />
+          <PdfBrandingFooter />
         </div>
-
-        <PdfBrandingFooter />
       </div>
     </div>
   );

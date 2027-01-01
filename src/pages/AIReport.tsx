@@ -16,8 +16,10 @@ import {
   ClipboardCheck
 } from 'lucide-react';
 import ShareModal from '../components/ShareModal';
+import ConfirmModal from '../components/ConfirmModal';
 import SignatureCanvas from '../components/SignatureCanvas';
 import { usePaywall } from '../hooks/usePaywall';
+import { useCompany } from '../contexts/CompanyContext';
 import { useSync } from '../contexts/SyncContext';
 import AiReportPdfGenerator from '../components/AiReportPdfGenerator';
 import { toast } from 'react-hot-toast';
@@ -27,7 +29,10 @@ import { safeGetLocalStorage } from '../utils/storageHelper';
 export default function AIReport(): React.ReactElement | null {
   const { requirePro, isPro, loading } = usePaywall();
   const navigate = useNavigate();
+  const { activeCompany } = useCompany();
   const { syncCollection } = useSync();
+
+  const [pendingExportAction, setPendingExportAction] = useState<'print' | 'pdf' | null>(null);
 
   const [data, setData] = useState<any>(null);
   const [company, setCompany] = useState('');
@@ -66,49 +71,62 @@ export default function AIReport(): React.ReactElement | null {
     if (loading || !isPro) return;
     const parsedData = safeGetLocalStorage<any>('current_ai_inspection', null);
     if (parsedData) {
-      setData(parsedData);
-      setCompany(parsedData.company || 'Empresa Local');
-      setLocation(parsedData.location || 'Planta Principal');
-      setWorkerName(
-        parsedData.workerName ||
-          parsedData.operator ||
-          (parsedData.type === 'general_risks' ? 'Responsable del Sector' : 'Operario en Puesto')
-      );
+      const fullCached = parsedData.id
+        ? safeGetLocalStorage<any>(`ai_report_full_${parsedData.id}`, null)
+        : null;
+      const hydrated = {
+        ...(fullCached || {}),
+        ...parsedData,
+        image: parsedData.image || fullCached?.image || ''
+      };
+      setData(hydrated);
+      const rawComp = (hydrated.company || '').trim();
+      const isGenericComp = !rawComp || rawComp.toLowerCase() === 'empresa local';
+      setCompany(isGenericComp ? (activeCompany?.name || '') : rawComp);
+      setLocation(hydrated.location || activeCompany?.establishment || '');
+      const rawWorker = (hydrated.workerName || hydrated.operator || '').trim();
+      const isGenericWorker =
+        !rawWorker ||
+        rawWorker.toLowerCase() === 'responsable del sector' ||
+        rawWorker.toLowerCase() === 'responsable de sector' ||
+        rawWorker.toLowerCase() === 'operario en puesto' ||
+        rawWorker.toLowerCase() === 'operario auditado';
+      setWorkerName(isGenericWorker ? '' : rawWorker);
       setTaskDescription(
-        parsedData.taskDescription ||
-          (parsedData.type === 'general_risks'
-            ? 'Inspección general de condiciones y medio ambiente de trabajo (CyMAT)'
+        hydrated.taskDescription ||
+          (hydrated.type === 'general_risks'
+            ? 'Inspección ocular general de condiciones y medio ambiente de trabajo (CyMAT)'
             : 'Verificación en puesto de uso obligatorio de Elementos de Protección Personal')
       );
-      setNotes(parsedData.notes || parsedData.observations || '');
-      setImmediateAction(parsedData.analysis?.immediateAction || '');
-      setRiskLevel(parsedData.analysis?.riskLevel || (parsedData.analysis?.ppeComplete ? 'Bajo' : 'Alto'));
-      setOperatorSignature(parsedData.operatorSignature || '');
-      setSupervisorSignature(parsedData.supervisorSignature || parsedData.capatazSignature || '');
-      setSupervisorName(parsedData.supervisorName || '');
-      if (parsedData.showSignatures && typeof parsedData.showSignatures === 'object') {
+      setNotes(hydrated.notes || hydrated.observations || '');
+      setImmediateAction(hydrated.analysis?.immediateAction || '');
+      setRiskLevel(hydrated.analysis?.riskLevel || (hydrated.analysis?.ppeComplete ? 'Bajo' : 'Alto'));
+      setOperatorSignature(hydrated.operatorSignature || '');
+      setSupervisorSignature(hydrated.supervisorSignature || hydrated.capatazSignature || '');
+      setSupervisorName(hydrated.supervisorName || '');
+      if (hydrated.showSignatures && typeof hydrated.showSignatures === 'object') {
         setShowSignatures({
-          operator: parsedData.showSignatures.operator !== false,
-          supervisor: parsedData.showSignatures.supervisor !== false,
-          professional: parsedData.showSignatures.professional !== false
+          operator: hydrated.showSignatures.operator !== false,
+          supervisor: hydrated.showSignatures.supervisor !== false,
+          professional: hydrated.showSignatures.professional !== false
         });
       }
       setPpeOverrides({
-        helmetUsed: Boolean(parsedData.analysis?.helmetUsed),
-        shoesUsed: Boolean(parsedData.analysis?.shoesUsed),
-        glovesUsed: Boolean(parsedData.analysis?.glovesUsed),
-        clothingUsed: Boolean(parsedData.analysis?.clothingUsed),
+        helmetUsed: Boolean(hydrated.analysis?.helmetUsed),
+        shoesUsed: Boolean(hydrated.analysis?.shoesUsed),
+        glovesUsed: Boolean(hydrated.analysis?.glovesUsed),
+        clothingUsed: Boolean(hydrated.analysis?.clothingUsed),
         glassesUsed:
-          parsedData.analysis?.glassesUsed !== undefined
-            ? Boolean(parsedData.analysis.glassesUsed)
-            : Boolean(parsedData.analysis?.ppeComplete),
+          hydrated.analysis?.glassesUsed !== undefined
+            ? Boolean(hydrated.analysis.glassesUsed)
+            : Boolean(hydrated.analysis?.ppeComplete),
         hearingUsed:
-          parsedData.analysis?.hearingUsed !== undefined
-            ? Boolean(parsedData.analysis.hearingUsed)
-            : Boolean(parsedData.analysis?.ppeComplete)
+          hydrated.analysis?.hearingUsed !== undefined
+            ? Boolean(hydrated.analysis.hearingUsed)
+            : Boolean(hydrated.analysis?.ppeComplete)
       });
     }
-  }, [isPro, loading]);
+  }, [isPro, loading, activeCompany?.name, activeCompany?.establishment]);
 
   if (loading) {
     return (
@@ -187,44 +205,71 @@ export default function AIReport(): React.ReactElement | null {
     }
   };
 
+  const missingRecommendedFields = [
+    !company.trim() || company.trim().toLowerCase() === 'empresa local' ? 'Empresa / Cliente' : null,
+    !workerName.trim() ||
+    workerName.trim().toLowerCase() === 'responsable del sector' ||
+    workerName.trim().toLowerCase() === 'responsable de sector'
+      ? isGeneralRisks
+        ? 'Responsable del Sector'
+        : 'Operario Auditado'
+      : null
+  ].filter(Boolean) as string[];
+
+  const executePrint = async () => {
+    handleSaveChanges();
+    try {
+      toast.loading('Preparando documento A4...', { id: 'pdf-print' });
+      await printElementAsDocument('pdf-content', `Informe Inspección Ocular – ${company || 'Seguridad'}`);
+      toast.dismiss('pdf-print');
+    } catch (err) {
+      toast.dismiss('pdf-print');
+      console.error('Error al imprimir con iframe, usando fallback nativo:', err);
+      const el = document.getElementById('pdf-content');
+      if (el) {
+        document.body.classList.add('printing-isolated');
+        el.classList.add('isolated-print-target');
+      }
+      window.print();
+      setTimeout(() => {
+        document.body.classList.remove('printing-isolated');
+        if (el) el.classList.remove('isolated-print-target');
+      }, 1000);
+    }
+  };
+
+  const executeDownloadDirectPdf = async () => {
+    handleSaveChanges();
+    const toastId = toast.loading('Generando PDF oficial A4...');
+    try {
+      await new Promise((r) => setTimeout(r, 150));
+      const blob = await generatePdfBlob('pdf-content', false);
+      const slug = (company || 'Inspeccion').replace(/\s+/g, '_').slice(0, 30);
+      const isoDate = new Date().toISOString().split('T')[0];
+      await deliverPdfBlob(blob, `Informe_Inspeccion_Ocular_${slug}_${isoDate}.pdf`);
+      toast.success('PDF descargado correctamente', { id: toastId });
+    } catch (err) {
+      console.error('[AIReport] Error generando PDF directo:', err);
+      toast.error('No se pudo generar el PDF directo; probá con Imprimir A4.', { id: toastId });
+    }
+  };
+
   const handlePrint = () =>
     requirePro(async () => {
-      handleSaveChanges();
-      try {
-        toast.loading('Preparando documento A4...', { id: 'pdf-print' });
-        await printElementAsDocument('pdf-content', `Informe IA – ${company || 'Seguridad'}`);
-        toast.dismiss('pdf-print');
-      } catch (err) {
-        toast.dismiss('pdf-print');
-        console.error('Error al imprimir con iframe, usando fallback nativo:', err);
-        const el = document.getElementById('pdf-content');
-        if (el) {
-          document.body.classList.add('printing-isolated');
-          el.classList.add('isolated-print-target');
-        }
-        window.print();
-        setTimeout(() => {
-          document.body.classList.remove('printing-isolated');
-          if (el) el.classList.remove('isolated-print-target');
-        }, 1000);
+      if (missingRecommendedFields.length > 0) {
+        setPendingExportAction('print');
+        return;
       }
+      await executePrint();
     });
 
   const handleDownloadDirectPdf = () =>
     requirePro(async () => {
-      handleSaveChanges();
-      const toastId = toast.loading('Generando PDF oficial A4...');
-      try {
-        await new Promise((r) => setTimeout(r, 150));
-        const blob = await generatePdfBlob('pdf-content', false);
-        const slug = (company || 'Inspeccion').replace(/\s+/g, '_').slice(0, 30);
-        const isoDate = new Date().toISOString().split('T')[0];
-        await deliverPdfBlob(blob, `Informe_CamaraIA_${slug}_${isoDate}.pdf`);
-        toast.success('PDF descargado correctamente', { id: toastId });
-      } catch (err) {
-        console.error('[AIReport] Error generando PDF directo:', err);
-        toast.error('No se pudo generar el PDF directo; probá con Imprimir A4.', { id: toastId });
+      if (missingRecommendedFields.length > 0) {
+        setPendingExportAction('pdf');
+        return;
       }
+      await executeDownloadDirectPdf();
     });
 
   const handleCreateCapaFromReport = () => {
@@ -617,121 +662,6 @@ export default function AIReport(): React.ReactElement | null {
             </div>
           </div>
         )}
-
-        {/* Configuración de Firmas y Captura Digital (igual que en ATS) */}
-        <div
-          className="pt-3.5 border-t space-y-4"
-          style={{ borderColor: 'var(--color-border)' }}
-        >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <span
-              className="text-[11px] font-mono font-bold uppercase tracking-wider"
-              style={{ color: 'var(--color-text-muted)' }}
-            >
-              Incluir Firmas en el PDF A4:
-            </span>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 w-full sm:w-auto">
-              {[
-                { key: 'operator', label: isGeneralRisks ? 'Resp. Sector' : 'Operador' },
-                { key: 'supervisor', label: 'Supervisor' },
-                { key: 'professional', label: 'Profesional H&S' }
-              ].map((sig) => {
-                const checked = Boolean((showSignatures as any)[sig.key]);
-                return (
-                  <button
-                    key={sig.key}
-                    type="button"
-                    onClick={() =>
-                      setShowSignatures((prev) => ({
-                        ...prev,
-                        [sig.key]: !(prev as any)[sig.key]
-                      }))
-                    }
-                    style={{
-                      margin: 0,
-                      padding: '0 12px',
-                      height: '34px',
-                      fontSize: '0.74rem',
-                      backgroundColor: checked ? '#F59E0B' : 'var(--color-background)',
-                      color: checked ? '#0B0D10' : 'var(--color-text-muted)',
-                      border: `1px solid ${checked ? '#F59E0B' : 'var(--color-border)'}`,
-                      boxShadow: 'none'
-                    }}
-                    className="rounded-md font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
-                  >
-                    <CheckCircle2 size={13} />
-                    <span>{sig.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Captura de Firmas Digitales en Pantalla */}
-          {(showSignatures.operator || showSignatures.supervisor) && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-              {showSignatures.operator && (
-                <div
-                  className="p-3.5 rounded-lg"
-                  style={{
-                    backgroundColor: 'var(--color-background)',
-                    border: '1px solid var(--color-border)'
-                  }}
-                >
-                  <SignatureCanvas
-                    onSave={(sig) => setOperatorSignature(sig || '')}
-                    initialImage={operatorSignature}
-                    label={
-                      isGeneralRisks
-                        ? 'Firma Digital — Responsable del Sector'
-                        : 'Firma Digital — Trabajador / Operador'
-                    }
-                  />
-                </div>
-              )}
-
-              {showSignatures.supervisor && (
-                <div
-                  className="p-3.5 rounded-lg space-y-2.5"
-                  style={{
-                    backgroundColor: 'var(--color-background)',
-                    border: '1px solid var(--color-border)'
-                  }}
-                >
-                  <div>
-                    <label
-                      style={{ margin: '0 0 4px 0', fontSize: '0.7rem', fontWeight: 700 }}
-                      className="uppercase block font-mono"
-                    >
-                      Nombre del Supervisor / Empleador (opcional)
-                    </label>
-                    <input
-                      type="text"
-                      value={supervisorName}
-                      onChange={(e) => setSupervisorName(e.target.value)}
-                      placeholder="Ej: Jefe de Planta / Supervisor de Turno"
-                      style={{
-                        margin: 0,
-                        padding: '0.45rem 0.7rem',
-                        height: '34px',
-                        fontSize: '0.8rem',
-                        backgroundColor: 'var(--color-surface)',
-                        color: 'var(--color-text)',
-                        border: '1px solid var(--color-border)'
-                      }}
-                      className="w-full rounded-md font-medium"
-                    />
-                  </div>
-                  <SignatureCanvas
-                    onSave={(sig) => setSupervisorSignature(sig || '')}
-                    initialImage={supervisorSignature}
-                    label="Firma Digital — Supervisor / Empleador"
-                  />
-                </div>
-              )}
-            </div>
-          )}
-        </div>
       </div>
 
       {/* VISTA PREVIA Y DOCUMENTO IMPRIMIBLE A4 */}
@@ -741,6 +671,140 @@ export default function AIReport(): React.ReactElement | null {
       >
         <AiReportPdfGenerator data={mergedReportData} showSignatures={showSignatures} />
       </div>
+
+      {/* Configuración de Firmas y Captura Digital (al final, debajo del PDF) */}
+      <div
+        className="no-print rounded-lg p-4 sm:p-5 space-y-4"
+        style={{
+          backgroundColor: 'var(--color-surface)',
+          border: '1px solid var(--color-border)'
+        }}
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <span
+            className="text-[11px] font-mono font-bold uppercase tracking-wider"
+            style={{ color: 'var(--color-text-muted)' }}
+          >
+            Incluir Firmas en el PDF A4:
+          </span>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 w-full sm:w-auto">
+            {[
+              { key: 'operator', label: isGeneralRisks ? 'Resp. Sector' : 'Operador' },
+              { key: 'supervisor', label: 'Supervisor' },
+              { key: 'professional', label: 'Profesional H&S' }
+            ].map((sig) => {
+              const checked = Boolean((showSignatures as any)[sig.key]);
+              return (
+                <button
+                  key={sig.key}
+                  type="button"
+                  onClick={() =>
+                    setShowSignatures((prev) => ({
+                      ...prev,
+                      [sig.key]: !(prev as any)[sig.key]
+                    }))
+                  }
+                  style={{
+                    margin: 0,
+                    padding: '0 12px',
+                    height: '34px',
+                    fontSize: '0.74rem',
+                    backgroundColor: checked ? '#F59E0B' : 'var(--color-background)',
+                    color: checked ? '#0B0D10' : 'var(--color-text-muted)',
+                    border: `1px solid ${checked ? '#F59E0B' : 'var(--color-border)'}`,
+                    boxShadow: 'none'
+                  }}
+                  className="rounded-md font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <CheckCircle2 size={13} />
+                  <span>{sig.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Captura de Firmas Digitales en Pantalla */}
+        {(showSignatures.operator || showSignatures.supervisor) && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t" style={{ borderColor: 'var(--color-border)' }}>
+            {showSignatures.operator && (
+              <div
+                className="p-3.5 rounded-lg"
+                style={{
+                  backgroundColor: 'var(--color-background)',
+                  border: '1px solid var(--color-border)'
+                }}
+              >
+                <SignatureCanvas
+                  onSave={(sig) => setOperatorSignature(sig || '')}
+                  initialImage={operatorSignature}
+                  label={
+                    isGeneralRisks
+                      ? 'Firma Digital — Responsable del Sector'
+                      : 'Firma Digital — Trabajador / Operador'
+                  }
+                />
+              </div>
+            )}
+
+            {showSignatures.supervisor && (
+              <div
+                className="p-3.5 rounded-lg space-y-2.5"
+                style={{
+                  backgroundColor: 'var(--color-background)',
+                  border: '1px solid var(--color-border)'
+                }}
+              >
+                <div>
+                  <label
+                    style={{ margin: '0 0 4px 0', fontSize: '0.7rem', fontWeight: 700 }}
+                    className="uppercase block font-mono"
+                  >
+                    Nombre del Supervisor / Empleador (opcional)
+                  </label>
+                  <input
+                    type="text"
+                    value={supervisorName}
+                    onChange={(e) => setSupervisorName(e.target.value)}
+                    placeholder="Ej: Jefe de Planta / Supervisor de Turno"
+                    style={{
+                      margin: 0,
+                      padding: '0.45rem 0.7rem',
+                      height: '34px',
+                      fontSize: '0.8rem',
+                      backgroundColor: 'var(--color-surface)',
+                      color: 'var(--color-text)',
+                      border: '1px solid var(--color-border)'
+                    }}
+                    className="w-full rounded-md font-medium"
+                  />
+                </div>
+                <SignatureCanvas
+                  onSave={(sig) => setSupervisorSignature(sig || '')}
+                  initialImage={supervisorSignature}
+                  label="Firma Digital — Supervisor / Empleador"
+                />
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      <ConfirmModal
+        isOpen={pendingExportAction !== null}
+        type="warning"
+        title="Campos sin completar antes de exportar"
+        message={`Los siguientes datos quedaron vacíos o con texto genérico: ${missingRecommendedFields.join(', ')}.\n\nSi continuás, esos campos se imprimirán con una línea en blanco para completar a mano. ¿Deseás exportar el PDF igualmente?`}
+        confirmText="Exportar igualmente"
+        cancelText="Completar datos"
+        onConfirm={async () => {
+          const action = pendingExportAction;
+          setPendingExportAction(null);
+          if (action === 'print') await executePrint();
+          else if (action === 'pdf') await executeDownloadDirectPdf();
+        }}
+        onClose={() => setPendingExportAction(null)}
+      />
     </div>
   );
 }

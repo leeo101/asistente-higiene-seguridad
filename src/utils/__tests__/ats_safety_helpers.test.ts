@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
   detectRequiredSpecificPermits,
   detectWeatherStopWork,
+  hasChecklistEppCompliance,
+  isExecutionDateRetroactive,
   validateATSBeforeSave
 } from '../atsSafetyHelpers';
 
@@ -58,5 +60,29 @@ describe('ATS — Permisos Específicos, Stop Work Climático y Validaciones de 
     );
     expect(validWithWarning.canSave).toBe(true);
     expect(validWithWarning.warnings.length).toBe(2);
+  });
+
+  it('exige coherencia de EPP si el checklist marca CUMPLE en EPP pero el listado principal está vacío', () => {
+    const checklist = [
+      { categoria: 'EPP Y CALZADO', pregunta: '¿Se dispone de los EPP necesarios?', estado: 'Cumple' }
+    ];
+    expect(hasChecklistEppCompliance(checklist)).toBe(true);
+
+    const res = validateATSBeforeSave({
+      empresa: 'Planta Industrial S.A.',
+      tarea: 'Soldadura',
+      epps: [],
+      checklist,
+      tareas: [{ paso: 'Soldar', riesgo: 'Chispas', control: 'Biombo ignífugo' }]
+    });
+    expect(res.canSave).toBe(false);
+    expect(res.blockingErrors.some((e) => e.includes('COHERENCIA EPP'))).toBe(true);
+  });
+
+  it('detecta fecha de ejecución retroactiva respecto a la fecha de emisión', () => {
+    const refDate = new Date(2026, 11, 31); // 2026-12-31
+    expect(isExecutionDateRetroactive('2026-12-28', refDate)).toEqual({ retroactive: true, daysBehind: 3 });
+    expect(isExecutionDateRetroactive('2026-12-31', refDate)).toEqual({ retroactive: false, daysBehind: 0 });
+    expect(isExecutionDateRetroactive('2027-01-05', refDate)).toEqual({ retroactive: false, daysBehind: 0 });
   });
 });

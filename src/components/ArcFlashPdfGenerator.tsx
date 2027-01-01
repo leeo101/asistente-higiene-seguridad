@@ -1,18 +1,14 @@
 import React from 'react';
 import {
-  Zap,
-  ShieldCheck,
-  AlertTriangle,
   Flame,
   CheckCircle2,
   XCircle,
-  Activity,
-  Lock
+  Activity
 } from 'lucide-react';
 import CompanyLogo from './CompanyLogo';
 import PdfBrandingFooter from './PdfBrandingFooter';
 import PdfSignatures from './PdfSignatures';
-import { ArcFlashPermitData, PPE_CATEGORY_DESCRIPTIONS } from '../data/arcFlashData';
+import { ArcFlashPermitData, PPE_CATEGORY_DESCRIPTIONS, validateDielectricGlove } from '../data/arcFlashData';
 
 interface ArcFlashPdfGeneratorProps {
   permit: ArcFlashPermitData;
@@ -97,7 +93,7 @@ export const ArcFlashPdfGenerator: React.FC<ArcFlashPdfGeneratorProps> = ({
         border: '#f43f5e',
         badgeBg: '#e11d48',
         text: '#881337',
-        label: 'EPP CATEGORÍA 4 — RIESGO EXTREMO (≤ 40 cal/cm²)'
+        label: 'EPP CATEGORÍA 4 — RIESGO EXTREMO (hasta 40 cal/cm²)'
       };
     }
     if (ppeCat === 3) {
@@ -106,7 +102,7 @@ export const ArcFlashPdfGenerator: React.FC<ArcFlashPdfGeneratorProps> = ({
         border: '#f59e0b',
         badgeBg: '#d97706',
         text: '#78350f',
-        label: 'EPP CATEGORÍA 3 — RIESGO ALTO (≤ 25 cal/cm²)'
+        label: 'EPP CATEGORÍA 3 — RIESGO ALTO (hasta 25 cal/cm²)'
       };
     }
     if (ppeCat === 2) {
@@ -115,7 +111,7 @@ export const ArcFlashPdfGenerator: React.FC<ArcFlashPdfGeneratorProps> = ({
         border: '#3b82f6',
         badgeBg: '#2563eb',
         text: '#1e3a8a',
-        label: 'EPP CATEGORÍA 2 — RIESGO MODERADO (≤ 8 cal/cm²)'
+        label: 'EPP CATEGORÍA 2 — RIESGO MODERADO (hasta 8 cal/cm²)'
       };
     }
     return {
@@ -123,11 +119,21 @@ export const ArcFlashPdfGenerator: React.FC<ArcFlashPdfGeneratorProps> = ({
       border: '#10b981',
       badgeBg: '#059669',
       text: '#065f46',
-      label: 'EPP CATEGORÍA 1 — RIESGO BAJO (≤ 4 cal/cm²)'
+      label: 'EPP CATEGORÍA 1 — RIESGO BAJO (hasta 4 cal/cm²)'
     };
   };
 
   const ppeTheme = getPpeTheme();
+  const gloveCheck = validateDielectricGlove(
+    permit.gloveClass,
+    permit.nominalVoltageV,
+    permit.gloveLastTestDate,
+    permit.date
+  );
+  const cleanCompanyName =
+    companyName && companyName.trim().toLowerCase() !== 'establecimiento industrial'
+      ? companyName.trim()
+      : '';
 
   const checkedCount = Object.values(permit.checklist || {}).filter(Boolean).length;
 
@@ -238,12 +244,12 @@ export const ArcFlashPdfGenerator: React.FC<ArcFlashPdfGeneratorProps> = ({
                 fontSize: '6.5pt',
                 fontWeight: 900,
                 textTransform: 'uppercase',
-                letterSpacing: '0.1em',
+                letterSpacing: '0.08em',
                 color: '#d97706',
                 marginBottom: '2px'
               }}
             >
-              <Zap size={10} /> Seguridad Eléctrica · Res. S.R.T. N° 3068/14 · NFPA 70E · IEEE 1584
+              SEGURIDAD ELÉCTRICA · RES. S.R.T. N° 3068/14 · NFPA 70E · IEEE 1584
             </div>
             <h1
               style={{
@@ -440,23 +446,26 @@ export const ArcFlashPdfGenerator: React.FC<ArcFlashPdfGeneratorProps> = ({
           style={{
             background: '#0f172a',
             color: '#ffffff',
-            padding: '3.5px 9px',
+            padding: '4px 9px',
             borderRadius: '4px 4px 0 0',
-            fontSize: '7.5pt',
+            fontSize: '7.2pt',
             fontWeight: 900,
             textTransform: 'uppercase',
-            letterSpacing: '0.06em',
+            letterSpacing: '0.05em',
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'space-between'
+            justifyContent: 'space-between',
+            gap: '12px'
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '5px', color: '#ffffff' }}>
-            <Zap size={11} /> 1. Identificación de Instalación, Parámetros de Cortocircuito y Protección Dieléctrica
+          <div style={{ color: '#ffffff', minWidth: 0 }}>
+            1. IDENTIFICACIÓN DE INSTALACIÓN, PARÁMETROS DE CORTOCIRCUITO Y PROTECCIÓN DIELÉCTRICA
           </div>
-          <div style={{ fontSize: '6.5pt', color: '#cbd5e1', fontWeight: 700 }}>
-            EMPRESA / PLANTA: {(companyName || 'ESTABLECIMIENTO INDUSTRIAL').toUpperCase()}
-          </div>
+          {cleanCompanyName && (
+            <div style={{ fontSize: '6.3pt', color: '#fbbf24', fontWeight: 800, flexShrink: 0, whiteSpace: 'nowrap' }}>
+              PLANTA: {cleanCompanyName.toUpperCase()}
+            </div>
+          )}
         </div>
         <div
           style={{
@@ -521,9 +530,10 @@ export const ArcFlashPdfGenerator: React.FC<ArcFlashPdfGeneratorProps> = ({
             <div style={{ fontSize: '6.5pt', color: '#64748b', fontWeight: 800, textTransform: 'uppercase' }}>
               Guantes Dieléctricos (IEC 60903)
             </div>
-            <div style={{ fontSize: '8pt', fontWeight: 900, color: '#047857' }}>
+            <div style={{ fontSize: '7.8pt', fontWeight: 900, color: gloveCheck.isTestExpired || !gloveCheck.isClassValid ? '#dc2626' : '#047857' }}>
               Clase {permit.gloveClass} ({GLOVE_VOLTAGE_MAP[permit.gloveClass] || 'Certificado'}) · Lab:{' '}
-              {permit.gloveLastTestDate ? new Date(permit.gloveLastTestDate + 'T12:00:00').toLocaleDateString('es-AR') : 'Vigente'}
+              {permit.gloveLastTestDate ? new Date(permit.gloveLastTestDate + 'T12:00:00').toLocaleDateString('es-AR') : 'Sin fecha'}
+              {gloveCheck.isTestExpired ? ' (VENCIDO > 6 MESES)' : ''}
             </div>
           </div>
         </div>
@@ -535,25 +545,28 @@ export const ArcFlashPdfGenerator: React.FC<ArcFlashPdfGeneratorProps> = ({
           style={{
             background: '#0f172a',
             color: '#ffffff',
-            padding: '3.5px 9px',
+            padding: '4px 9px',
             borderRadius: '4px 4px 0 0',
-            fontSize: '7.5pt',
+            fontSize: '7.2pt',
             fontWeight: 900,
             textTransform: 'uppercase',
-            letterSpacing: '0.06em',
+            letterSpacing: '0.05em',
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'space-between'
+            justifyContent: 'space-between',
+            gap: '10px'
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '5px', color: '#ffffff' }}>
-            <ShieldCheck size={11} /> 2. Lista de Verificación de Seguridad Eléctrica Pre-Maniobra (Res. SRT 3068/14)
+          <div style={{ color: '#ffffff', minWidth: 0 }}>
+            2. LISTA DE VERIFICACIÓN DE SEGURIDAD ELÉCTRICA PRE-MANIOBRA (RES. S.R.T. N° 3068/14)
           </div>
           <div
             style={{
               fontSize: '6.5pt',
               fontWeight: 900,
-              color: checkedCount === 8 ? '#6ee7b7' : '#fde047'
+              color: checkedCount === 8 ? '#6ee7b7' : '#fde047',
+              flexShrink: 0,
+              whiteSpace: 'nowrap'
             }}
           >
             CUMPLIMIENTO: {checkedCount} / 8 PUNTOS VERIFICADOS
@@ -631,18 +644,15 @@ export const ArcFlashPdfGenerator: React.FC<ArcFlashPdfGeneratorProps> = ({
           style={{
             background: '#0f172a',
             color: '#ffffff',
-            padding: '3.5px 9px',
+            padding: '4px 9px',
             borderRadius: '4px 4px 0 0',
-            fontSize: '7.5pt',
+            fontSize: '7.2pt',
             fontWeight: 900,
             textTransform: 'uppercase',
-            letterSpacing: '0.06em',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '5px'
+            letterSpacing: '0.05em'
           }}
         >
-          <Lock size={11} /> 3. Secuencia de Maniobra, LOTO y Precauciones Especiales en el Punto de Trabajo
+          3. SECUENCIA DE MANIOBRA, LOTO Y PRECAUCIONES ESPECIALES EN EL PUNTO DE TRABAJO
         </div>
         <div
           style={{
@@ -689,7 +699,7 @@ export const ArcFlashPdfGenerator: React.FC<ArcFlashPdfGeneratorProps> = ({
       </div>
 
       {/* BLOQUE DE FIRMAS DIGITALIZADAS ESTILO ATS + PIE DE PÁGINA OFICIAL */}
-      <div style={{ marginTop: '4px' }}>
+      <div className="avoid-break" style={{ marginTop: '4px', breakInside: 'avoid', pageBreakInside: 'avoid' }}>
         <PdfSignatures
           data={{
             ...permit,
@@ -709,8 +719,12 @@ export const ArcFlashPdfGenerator: React.FC<ArcFlashPdfGeneratorProps> = ({
           box3={box3}
           compact={true}
           hideFooter={true}
+          hideQr={true}
         />
-        <PdfBrandingFooter />
+        <PdfBrandingFooter
+          compact={true}
+          documentId={`TCT-${permit.permitNumber}`}
+        />
       </div>
     </div>
   );

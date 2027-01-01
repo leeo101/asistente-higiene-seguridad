@@ -181,6 +181,7 @@ export default function TrainingManagement(): React.ReactElement | null {
   const [selectedTipoFilter, setSelectedTipoFilter] = useState<string>('todos');
   const [showAiExamModal, setShowAiExamModal] = useState(false);
   const [aiExamTopic, setAiExamTopic] = useState('');
+  const [aiExamTarget, setAiExamTarget] = useState<any>(null);
 
   const initialFormState = {
     tema: '',
@@ -639,8 +640,9 @@ export default function TrainingManagement(): React.ReactElement | null {
             label: 'Generar Examen IA',
             icon: <Sparkles size={15} />,
             onClick: () => {
+              setSelectedTraining(null);
               setAiExamTopic(item.tema);
-              setSelectedTraining(item);
+              setAiExamTarget(item);
               setShowAiExamModal(true);
             },
             highlight: true
@@ -1353,20 +1355,39 @@ export default function TrainingManagement(): React.ReactElement | null {
 
       <TrainingExamAiGeneratorModal
         isOpen={showAiExamModal}
-        onClose={() => setShowAiExamModal(false)}
+        onClose={() => {
+          setShowAiExamModal(false);
+          setAiExamTarget(null);
+        }}
         initialTopic={aiExamTopic || formData.tema}
-        initialObjective={formData.objetivo}
+        initialObjective={aiExamTarget?.objetivo || formData.objetivo}
+        trainingContext={aiExamTarget || (showForm || showExamForm ? formData : null)}
         onSaveExam={(exam) => {
+          const mappedPreguntas = exam.questions.map((q) => ({
+            texto: q.question,
+            opciones: q.options,
+            respuestaCorrecta: q.correctAnswerIndex,
+            justificacion: q.justification
+          }));
+
           setFormData((prev: any) => ({
             ...prev,
-            preguntas: exam.questions.map(q => ({
-              texto: q.question,
-              opciones: q.options,
-              respuestaCorrecta: q.correctAnswerIndex,
-              justificacion: q.justification
-            }))
+            tema: prev.tema || exam.topic,
+            preguntas: mappedPreguntas
           }));
-          toast.success(`Examen de ${exam.questions.length} preguntas asignado a la capacitación`);
+
+          if (aiExamTarget?.id) {
+            const updatedHistory = history.map((h: any) =>
+              h.id === aiExamTarget.id
+                ? { ...h, preguntas: mappedPreguntas, examDifficulty: exam.difficulty }
+                : h
+            );
+            setHistory(updatedHistory);
+            localStorage.setItem('training_history', JSON.stringify(updatedHistory));
+            syncCollection('training_history', updatedHistory);
+          }
+
+          toast.success(`Examen de ${exam.questions.length} preguntas guardado en la capacitación`);
         }}
       />
     </AnimatedPage>

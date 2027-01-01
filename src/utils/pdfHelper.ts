@@ -1,4 +1,9 @@
 import type { jsPDF } from 'jspdf';
+import {
+  openPrintOptionsModal,
+  applyPrintOptionsToClone,
+  type PrintDocumentOptions
+} from './printOptions';
 
 /**
  * Convierte un color oklch(L C H) / oklab a un valor rgb() sRGB compatible con Canvas.
@@ -379,17 +384,26 @@ export async function printOrDownloadJsPdf(
 export async function printElementAsDocument(
   elementId: string,
   title: string = 'Documento',
-  isLandscape: boolean = false
+  isLandscape: boolean = false,
+  options?: PrintDocumentOptions
 ): Promise<void> {
   if (isPrintBlockedForFreeUser()) {
     triggerPrintPaywall();
     return;
   }
 
+  let effectiveOptions: PrintDocumentOptions | undefined = options;
+  if (!options?.skipPrompt) {
+    const chosen = await openPrintOptionsModal(title, options);
+    if (!chosen) return; // Usuario canceló
+    effectiveOptions = chosen;
+  }
+
   // En iPhone / iPad (Safari y PWA standalone), iframe.contentWindow.print() falla o imprime vacío.
   if (isIOSDevice()) {
-    const pdfBlob = await generatePdfBlob(elementId, isLandscape);
-    const safeName = `${String(title || 'documento_hys').replace(/[^a-z0-9]/gi, '_').toLowerCase()}.pdf`;
+    const pdfBlob = await generatePdfBlob(elementId, isLandscape, effectiveOptions);
+    const suffix = effectiveOptions?.contentMode === 'blank' ? '_en_blanco' : '';
+    const safeName = `${String(title || 'documento_hys').replace(/[^a-z0-9]/gi, '_').toLowerCase()}${suffix}.pdf`;
     await deliverPdfBlob(pdfBlob, safeName, { title, preferShare: true });
     return;
   }
@@ -437,7 +451,11 @@ export async function printElementAsDocument(
   });
   const pageCss = `${importRules.join('\n')}\n${bodyCss}`;
 
-  const printHtml = el.outerHTML;
+  const clonedEl = el.cloneNode(true) as HTMLElement;
+  if (effectiveOptions) {
+    applyPrintOptionsToClone(clonedEl, effectiveOptions);
+  }
+  const printHtml = clonedEl.outerHTML;
 
   const originUrl = typeof window !== 'undefined' && window.location.origin ? window.location.origin : '';
 
@@ -652,7 +670,11 @@ export async function printElementAsDocument(
  *  - Escala dinámica inteligente para no exceder el límite de Canvas (~16.8K × 16.8K px)
  *  - Timeout de 35s con limpieza garantizada del DOM
  */
-export async function generatePdfBlob(elementId: string, isLandscape: boolean = false): Promise<Blob> {
+export async function generatePdfBlob(
+  elementId: string,
+  isLandscape: boolean = false,
+  options?: PrintDocumentOptions
+): Promise<Blob> {
   if (isPrintBlockedForFreeUser()) {
     triggerPrintPaywall();
     throw new Error('PRO_PRINT_REQUIRED');
@@ -714,6 +736,9 @@ export async function generatePdfBlob(elementId: string, isLandscape: boolean = 
     ].join('; ');
 
     const clone = originalElement.cloneNode(true) as HTMLElement;
+    if (options) {
+      applyPrintOptionsToClone(clone, options);
+    }
     clone.style.cssText += [
       `; width: ${targetWidth}px !important`,
       `max-width: ${targetWidth}px !important`,
@@ -1061,7 +1086,7 @@ export async function generatePdfBlob(elementId: string, isLandscape: boolean = 
           pdf.setFontSize(7);
           pdf.setTextColor(150, 163, 184);
           pdf.text(
-            'Generado con Asistente HYS — La plataforma de Higiene y Seguridad con IA',
+            'Asistente HYS · Sistema de Gestión EHS',
             pageWidth / 2,
             pageHeight - 5,
             { align: 'center' }

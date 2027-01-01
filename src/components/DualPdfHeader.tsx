@@ -145,10 +145,10 @@ export default function DualPdfHeader({
         <div className="flex-1 text-center px-2">
           {normBadge && (
             <div
-              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[7.5pt] font-black tracking-wider uppercase mb-1 shadow-sm ${badgeClass}`}
+              className={`inline-flex flex-wrap items-center justify-center gap-1 px-2.5 py-0.5 rounded-md border text-[6.8pt] font-black tracking-wide uppercase mb-1 leading-tight text-center ${badgeClass}`}
             >
-              {normBadgeIcon || <CheckCircle2 size={11} />}
-              <span>{normBadge}</span>
+              {normBadgeIcon || <CheckCircle2 size={11} className="shrink-0" />}
+              <span className="break-words">{normBadge}</span>
             </div>
           )}
           <h1 className="m-0 text-[1.15rem] sm:text-[1.25rem] font-black tracking-tight text-slate-900 leading-tight uppercase">
@@ -169,19 +169,31 @@ export default function DualPdfHeader({
               style={{ maxHeight: '46px', maxWidth: '130px', objectFit: 'contain' }}
             />
           ) : establishmentName ? (
-            <div className="p-1.5 rounded-lg bg-slate-50 border border-slate-200 text-right w-full">
-              <span className="block text-[7.5pt] font-black uppercase text-slate-800 truncate">
-                {establishmentName}
-              </span>
-              {establishmentCuit && (
-                <span className="block text-[6.5pt] font-mono font-semibold text-slate-600">
-                  CUIT: {establishmentCuit}
+            <>
+              <div data-blank-hide="true" className="p-1.5 rounded-md bg-slate-50 border border-slate-200 text-right w-full">
+                <span className="block text-[7pt] font-black uppercase text-slate-800 leading-tight break-words whitespace-normal">
+                  {establishmentName}
                 </span>
-              )}
-              {establishmentAddress && (
-                <span className="block text-[6pt] text-slate-500 truncate">{establishmentAddress}</span>
-              )}
-            </div>
+                {establishmentCuit && (
+                  <span className="block text-[6.5pt] font-mono font-semibold text-slate-600">
+                    CUIT: {establishmentCuit}
+                  </span>
+                )}
+                {establishmentAddress && (
+                  <span className="block text-[6pt] text-slate-500 leading-tight break-words whitespace-normal">{establishmentAddress}</span>
+                )}
+              </div>
+              <div
+                data-blank-only="true"
+                data-blank-display="block"
+                data-pdf-preserve="true"
+                style={{ display: 'none' }}
+                className="p-1.5 rounded-md bg-slate-50 border border-slate-300 text-left w-full text-[6.2pt] text-slate-600 font-bold space-y-1"
+              >
+                <div>Establecimiento: ________________</div>
+                <div>Sector / CUIT: __________________</div>
+              </div>
+            </>
           ) : (
             <div className="flex items-center gap-1.5 text-slate-400">
               <Building2 size={20} />
@@ -189,13 +201,23 @@ export default function DualPdfHeader({
             </div>
           )}
 
-          <div className="flex items-center gap-2 mt-1">
+          <div data-blank-hide="true" className="flex items-center gap-2 mt-1">
             {documentId && (
               <span className="text-[6.5pt] font-mono font-bold text-slate-500">
                 DOC: {documentId.slice(0, 10)}
               </span>
             )}
             {date && <span className="text-[6.5pt] font-semibold text-slate-500">{date}</span>}
+          </div>
+          <div
+            data-blank-only="true"
+            data-blank-display="flex"
+            data-pdf-preserve="true"
+            style={{ display: 'none' }}
+            className="items-center gap-2 mt-1 text-[6.2pt] font-mono font-bold text-slate-600"
+          >
+            <span>DOC: __________</span>
+            <span>Fecha: ___/___/_____</span>
           </div>
         </div>
       </div>

@@ -132,6 +132,45 @@ export default function ForkliftSrt960Manager(): React.ReactElement | null {
 
   const [qrModalVehicle, setQrModalVehicle] = useState<ForkliftVehicle | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{ type: 'vehicle' | 'driver' | 'check' | 'maintenance'; id: string } | null>(null);
+  const [tagWarningTarget, setTagWarningTarget] = useState<{ vehicle: ForkliftVehicle; warnings: string[] } | null>(null);
+
+  const formatDateArLocal = (iso?: string) => {
+    if (!iso) return '—';
+    const raw = String(iso).slice(0, 10);
+    const parts = raw.split('-');
+    return parts.length === 3 && parts[0].length === 4 ? `${parts[2]}/${parts[1]}/${parts[0]}` : raw;
+  };
+
+  const handleDownloadEquipmentTag = (vehicle: ForkliftVehicle) => {
+    const warnings: string[] = [];
+    const todayIso = new Date().toISOString().split('T')[0];
+
+    if (vehicle.fireExtinguisherExpiry && vehicle.fireExtinguisherExpiry.slice(0, 10) < todayIso) {
+      warnings.push(
+        `• Extintor asignado (${vehicle.fireExtinguisherNumber || 'Sin código'}) vencido el ${formatDateArLocal(vehicle.fireExtinguisherExpiry)}.`
+      );
+    }
+    if (vehicle.nextServiceHours > 0 && vehicle.currentHours >= vehicle.nextServiceHours) {
+      warnings.push(
+        `• Service preventivo vencido (${vehicle.currentHours} hs registradas vs. próximo service a las ${vehicle.nextServiceHours} hs).`
+      );
+    }
+    if (vehicle.status === 'fuera_de_servicio') {
+      warnings.push('• El equipo figura actualmente FUERA DE SERVICIO.');
+    }
+
+    const companyNameClean = (activeCompany?.name || '').trim();
+    if (!companyNameClean || companyNameClean.toLowerCase() === 'establecimiento industrial') {
+      warnings.push('• No hay una empresa/planta activa seleccionada: el campo de establecimiento saldrá en blanco para completar manualmente.');
+    }
+
+    if (warnings.length > 0) {
+      setTagWarningTarget({ vehicle, warnings });
+      return;
+    }
+
+    generateForkliftEquipmentTagPdf(vehicle, companyNameClean);
+  };
 
   // Carga inicial
   useEffect(() => {
@@ -877,7 +916,7 @@ export default function ForkliftSrt960Manager(): React.ReactElement | null {
                                   id: 'tag',
                                   icon: <Printer size={15} />,
                                   label: 'Descargar Rótulo A4',
-                                  onClick: () => generateForkliftEquipmentTagPdf(veh, activeCompany?.name)
+                                  onClick: () => handleDownloadEquipmentTag(veh)
                                 },
                                 {
                                   id: 'edit',
@@ -2046,7 +2085,7 @@ export default function ForkliftSrt960Manager(): React.ReactElement | null {
 
               <div className="pt-2 flex flex-col gap-2">
                 <button
-                  onClick={() => generateForkliftEquipmentTagPdf(qrModalVehicle, activeCompany?.name)}
+                  onClick={() => handleDownloadEquipmentTag(qrModalVehicle)}
                   className="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md"
                 >
                   <Printer className="w-4 h-4" />
@@ -2056,6 +2095,27 @@ export default function ForkliftSrt960Manager(): React.ReactElement | null {
             </div>
           </div>
         )}
+
+        {/* Modal de advertencia previa a exportar Rótulo A4 */}
+        <ConfirmModal
+          isOpen={!!tagWarningTarget}
+          type="warning"
+          title="Advertencias antes de emitir el Rótulo A4"
+          message={
+            tagWarningTarget
+              ? `Se detectaron las siguientes observaciones en ${tagWarningTarget.vehicle.internalCode}:\n\n${tagWarningTarget.warnings.join('\n')}\n\n¿Deseás generar el rótulo PDF de todas formas?`
+              : ''
+          }
+          confirmText="Generar Rótulo igualmente"
+          cancelText="Revisar antes"
+          onConfirm={() => {
+            if (tagWarningTarget) {
+              generateForkliftEquipmentTagPdf(tagWarningTarget.vehicle, activeCompany?.name || '');
+            }
+            setTagWarningTarget(null);
+          }}
+          onClose={() => setTagWarningTarget(null)}
+        />
 
         {/* Modal de confirmación para eliminar */}
         <ConfirmModal

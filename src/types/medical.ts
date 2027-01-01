@@ -17,12 +17,32 @@ export type MedicalFitnessVerdict =
   | 'no_apto'                   // No reúne las condiciones psicofísicas requeridas
   | 'no_apto_temporario';       // Cuadro agudo reversible que posterga el dictamen final
 
+export type HighRiskClearanceState = 'si' | 'no' | 'na' | boolean;
+
 export interface HighRiskClearance {
-  allowHeight: boolean;         // Habilitado para Trabajo en Altura (> 2 m - Res. SRT 61/23)
-  allowConfined: boolean;       // Habilitado para Espacios Confinados (Res. SRT 953/10)
-  allowMachinery: boolean;      // Habilitado para Autoelevadores / Maquinaria Pesada / Clark (Dec. 351/79)
-  allowElectrical: boolean;     // Habilitado para Trabajos con Tensión / Riesgo Eléctrico (Dec. 351/79 Cap. 14)
-  allowNightShift?: boolean;    // Habilitado para Turnos Nocturnos y Trabajo Solitario
+  allowHeight: HighRiskClearanceState;         // Habilitado para Trabajo en Altura (> 2 m - Res. SRT 61/23)
+  allowConfined: HighRiskClearanceState;       // Habilitado para Espacios Confinados (Res. SRT 953/10)
+  allowMachinery: HighRiskClearanceState;      // Habilitado para Autoelevadores / Maquinaria Pesada / Clark (Dec. 351/79)
+  allowElectrical: HighRiskClearanceState;     // Habilitado para Trabajos con Tensión / Riesgo Eléctrico (Dec. 351/79 Cap. 14)
+  allowNightShift?: HighRiskClearanceState;    // Habilitado para Turnos Nocturnos y Trabajo Solitario
+}
+
+/**
+ * Normaliza el estado de habilitación de tareas de alto riesgo a 'si' | 'no' | 'na'.
+ * Para registros legados booleanos: `true` -> 'si'; `false` -> 'no' si hay dictamen no_apto o con restricciones, si no 'na'.
+ */
+export function normalizeClearanceState(
+  value: HighRiskClearanceState | undefined | null,
+  verdict?: string
+): 'si' | 'no' | 'na' {
+  if (value === 'si' || value === true) return 'si';
+  if (value === 'no') return 'no';
+  if (value === 'na' || value === undefined || value === null) return 'na';
+  // Legacy boolean false: solo marcar NO HABILITADO si el dictamen indica no apto o restricciones
+  if (verdict === 'no_apto' || verdict === 'no_apto_temporario' || verdict === 'apto_con_restricciones') {
+    return 'no';
+  }
+  return 'na';
 }
 
 export interface MedicalRecord extends HighRiskClearance {

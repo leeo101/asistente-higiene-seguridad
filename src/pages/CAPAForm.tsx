@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft, Save, RefreshCw, Shield, AlertTriangle, Clock, CheckCircle2, User, Calendar, FileText, Target, Info, Eye, Printer, Share2, Pencil } from 'lucide-react';
+import { ArrowLeft, Save, RefreshCw, Shield, AlertTriangle, Clock, CheckCircle2, User, Calendar, FileText, Target, Info, Eye, Printer, Share2, Pencil, X } from 'lucide-react';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useSync } from '../contexts/SyncContext';
 import { toast } from 'react-hot-toast';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import ShareModal from '../components/ShareModal';
@@ -35,17 +36,19 @@ const PRIORITY = {
   low: { label: 'BAJA', color: '#16a34a', days: 30 }
 };
 
-const labelStyle = {
+const labelStyle: React.CSSProperties = {
   display: 'block',
-  fontSize: '0.85rem',
-  fontWeight: 800,
-  color: 'var(--color-text)',
-  marginBottom: '0.5rem',
+  fontSize: '0.72rem',
+  fontWeight: 700,
+  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+  color: 'var(--color-text-muted)',
+  marginBottom: '0.45rem',
   textTransform: 'uppercase',
-  letterSpacing: '0.5px'
+  letterSpacing: '0.05em'
 };
 export default function CAPAForm(): React.ReactElement | null {
   const { requirePro } = usePaywall();
+  const { syncCollection } = useSync();
   const navigate = useNavigate();
   const location = useLocation();
   const [isMobile, setIsMobile] = useState(false);
@@ -213,6 +216,7 @@ export default function CAPAForm(): React.ReactElement | null {
     }
 
     localStorage.setItem('ehs_capa_db', JSON.stringify(updated));
+    syncCollection('ehs_capa_db', updated);
     navigate('/capa');
   };
 
@@ -320,7 +324,7 @@ export default function CAPAForm(): React.ReactElement | null {
                         </div>
                         <div>
                             <div className="flex items-center gap-[0.5rem] mb-[0.5rem]">
-                                <User size={16} className="text-[var(--color-primary-light)]" />
+                                <User size={14} className="text-[var(--color-text-muted)]" />
                                 <label style={{ ...labelStyle }} className="m-[0]">Responsable</label>
                             </div>
                             <input
@@ -333,7 +337,7 @@ export default function CAPAForm(): React.ReactElement | null {
                         </div>
                         <div>
                             <div className="flex items-center gap-[0.5rem] mb-[0.5rem]">
-                                <Calendar size={16} className="text-[var(--color-primary-light)]" />
+                                <Calendar size={14} className="text-[var(--color-text-muted)]" />
                                 <label style={{ ...labelStyle }} className="m-[0]">Fecha Límite</label>
                             </div>
                             <input
@@ -345,9 +349,9 @@ export default function CAPAForm(): React.ReactElement | null {
                         </div>
                     </div>
 
-                    <div className="mt-8">
+                    <div className="mt-6">
                         <div className="flex items-center gap-[0.5rem] mb-[0.5rem]">
-                            <Info size={16} className="text-[var(--color-primary-light)]" />
+                            <Info size={14} className="text-[var(--color-text-muted)]" />
                             <label style={{ ...labelStyle }} className="m-[0]">Descripción del Problema / No Conformidad *</label>
                         </div>
                         <textarea
@@ -412,10 +416,10 @@ export default function CAPAForm(): React.ReactElement | null {
                         />
                     </div>
                         
-                        <div className="capa-why-node capa-why-final-container mt-[1.5rem] p-[1.25rem]">
-                            <div className="flex items-center gap-[0.5rem] mb-[0.75rem]">
-                                <Target size={18} className="text-[#10b981]" />
-                                <label style={{ ...labelStyle }} className="m-[0] text-[#10b981]">Causa Raíz Final Identificada</label>
+                        <div className="mt-5 p-4 rounded-lg border border-[var(--color-border)] border-l-4 border-l-[#F59E0B] bg-[var(--color-background)]">
+                            <div className="flex items-center gap-2 mb-2">
+                                <Target size={15} className="text-[#F59E0B]" />
+                                <label style={{ ...labelStyle }} className="m-0">Causa Raíz Final Identificada</label>
                             </div>
                             <input
                 type="text"
@@ -430,7 +434,7 @@ export default function CAPAForm(): React.ReactElement | null {
             <ModuleFormSection title="Plan de Acción y Verificación" icon={<Target />}>
                     <div className="mb-6">
                         <div className="flex items-center gap-[0.5rem] mb-[0.5rem]">
-                            <FileText size={16} className="text-[var(--color-primary-light)]" />
+                            <FileText size={14} className="text-[var(--color-text-muted)]" />
                             <label style={{ ...labelStyle }} className="m-[0]">Acciones Correctivas / Preventivas Detalladas</label>
                         </div>
                         <textarea
@@ -442,29 +446,35 @@ export default function CAPAForm(): React.ReactElement | null {
             
                     </div>
                     
-                    <div style={{ gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: isMobile ? '1rem' : '1.5rem', padding: isMobile ? '1rem' : '1.5rem', borderRadius: isMobile ? '1rem' : 'var(--radius-xl)' }} className="grid bg-[var(--color-background)] border border-[var(--color-border)]">
-                        <div className="capa-verify-pill-group">
+                    <div style={{ gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: isMobile ? '1rem' : '1.25rem' }} className="grid p-4 rounded-lg bg-[var(--color-background)] border border-[var(--color-border)]">
+                        <div className="flex flex-col gap-2.5 justify-center">
                             <button
               type="button"
               onClick={() => setCapa({ ...capa, verification: { effective: false, comments: '', ...(capa.verification || {}), implemented: !capa.verification?.implemented } })}
-              className={`capa-verify-pill  border-[1px_solid_var(--glass-border)] ${capa.verification?.implemented ? 'capa-verify-pill-active-imp' : ''}`}>
-
-              
-                                <CheckCircle2 size={18} style={{ color: capa.verification?.implemented ? '#10b981' : 'var(--color-text-muted)' }} />
+              style={{ boxShadow: 'none', margin: 0 }}
+              className={`w-full px-3.5 py-2.5 rounded-md border text-xs font-bold flex items-center gap-2.5 cursor-pointer transition-colors ${
+                capa.verification?.implemented
+                  ? 'bg-emerald-500/10 border-[#16A34A] text-[#16A34A]'
+                  : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text)] hover:border-[#F59E0B]'
+              }`}>
+                                <CheckCircle2 size={16} />
                                 <span>Implementación Verificada</span>
                             </button>
                             <button
               type="button"
               onClick={() => setCapa({ ...capa, verification: { implemented: false, comments: '', ...(capa.verification || {}), effective: !capa.verification?.effective } })}
-              className={`capa-verify-pill  border-[1px_solid_var(--glass-border)] ${capa.verification?.effective ? 'capa-verify-pill-active-eff' : ''}`}>
-
-              
-                                <CheckCircle2 size={18} style={{ color: capa.verification?.effective ? '#3b82f6' : 'var(--color-text-muted)' }} />
-                                <span>Eficacia Comprobada</span>
+              style={{ boxShadow: 'none', margin: 0 }}
+              className={`w-full px-3.5 py-2.5 rounded-md border text-xs font-bold flex items-center gap-2.5 cursor-pointer transition-colors ${
+                capa.verification?.effective
+                  ? 'bg-[#F59E0B]/15 border-[#F59E0B] text-[var(--color-text)]'
+                  : 'bg-[var(--color-surface)] border-[var(--color-border)] text-[var(--color-text)] hover:border-[#F59E0B]'
+              }`}>
+                                <CheckCircle2 size={16} className={capa.verification?.effective ? 'text-[#F59E0B]' : ''} />
+                                <span>Eficacia Comprobada (ISO 45001 10.2)</span>
                             </button>
                         </div>
                         <div>
-                            <label className="block mb-2 text-sm font-semibold text-slate-400">Comentarios de Verificación</label>
+                            <label style={{ ...labelStyle }}>Comentarios de Verificación</label>
                             <textarea
               value={capa.verification?.comments || ''}
               onChange={(e) => setCapa({ ...capa, verification: { implemented: false, effective: false, ...(capa.verification || {}), comments: e.target.value } })}
@@ -591,11 +601,62 @@ export default function CAPAForm(): React.ReactElement | null {
               onNext={() => {}}
               finalActions={[
                 { id: 'clear', label: 'Cancelar', icon: <ArrowLeft size={18} />, variant: 'danger', onClick: () => navigate('/capa') },
+                { id: 'preview', label: 'Previsualizar A4', icon: <Eye size={18} />, variant: 'secondary', onClick: () => setPreviewModalOpen(true) },
                 { id: 'print', label: 'Imprimir', icon: <Printer size={18} />, variant: 'warning', onClick: () => requirePro(() => printElementAsDocument('pdf-content', 'Acción Correctiva CAPA', false)) },
                 { id: 'share', label: 'Compartir', icon: <Share2 size={18} />, variant: 'info', onClick: () => requirePro(() => setShowShareModal(true)) },
                 { id: 'save', label: 'Guardar CAPA', icon: <Save size={18} />, variant: 'primary', onClick: (e) => { e?.preventDefault(); requirePro(handleSave); } }
               ]}
             />
+
+            {previewModalOpen && (
+              <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 bg-[#0B0D10]/85">
+                <div className="relative w-full max-w-[960px] h-[92dvh] flex flex-col bg-[#13161B] border border-[#232830] rounded-lg overflow-hidden">
+                  <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-[#232830] bg-[#13161B] select-none shrink-0 gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Shield size={17} className="text-[#F59E0B] shrink-0" />
+                      <div className="min-w-0">
+                        <h2 className="text-sm font-bold text-[#F8FAFC] leading-tight truncate m-0">
+                          Vista Previa A4 — Plan de Acción CAPA
+                        </h2>
+                        <p className="font-mono text-[11px] text-[#94A3B8] m-0 truncate">
+                          ISO 45001 (Cláusula 10.2) · {capa.title || 'Nueva Acción CAPA'}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPreviewModalOpen(false);
+                          requirePro(() => printElementAsDocument('pdf-content', 'Acción Correctiva CAPA', false));
+                        }}
+                        style={{ margin: 0, boxShadow: 'none' }}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#0B0D10] bg-[#F59E0B] hover:bg-[#D97706] border-none rounded-md cursor-pointer transition-colors"
+                      >
+                        <Printer size={14} /> Imprimir / PDF
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPreviewModalOpen(false)}
+                        style={{ margin: 0, padding: 0, width: '32px', height: '32px', boxShadow: 'none' }}
+                        className="inline-flex items-center justify-center bg-[#1E242D] text-[#F8FAFC] border border-[#2D3542] rounded-md cursor-pointer"
+                        title="Cerrar vista previa"
+                      >
+                        <X size={16} />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-[#0B0D10]">
+                    <div className="mx-auto w-full max-w-[210mm] bg-white rounded-md border border-[#232830] h-fit">
+                      <CAPAPdf
+                        data={{ ...capa, showSignatures, createdAt: capa.createdAt || new Date().toISOString() }}
+                        customId="pdf-preview-capa"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
 
             <ShareModal
         isOpen={showShareModal}

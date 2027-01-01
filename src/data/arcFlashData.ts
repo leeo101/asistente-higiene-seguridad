@@ -85,7 +85,8 @@ export interface GloveValidationResult {
 export function validateDielectricGlove(
   gloveClass: DielectricGloveClass,
   nominalVoltageV: number,
-  lastTestDate?: string
+  lastTestDate?: string,
+  referenceDate?: string
 ): GloveValidationResult {
   const maxVoltageForClass = GLOVE_CLASS_MAX_VOLTAGE[gloveClass] ?? 1000;
   const voltage = Math.max(0, Number(nominalVoltageV) || 0);
@@ -103,9 +104,12 @@ export function validateDielectricGlove(
   let isTestExpired = false;
 
   if (lastTestDate) {
-    const d = new Date(lastTestDate + 'T12:00:00Z');
-    if (!isNaN(d.getTime())) {
-      daysSinceTest = Math.floor((Date.now() - d.getTime()) / (1000 * 60 * 60 * 24));
+    const d = new Date(lastTestDate.slice(0, 10) + 'T12:00:00Z');
+    const refMs = referenceDate
+      ? new Date(referenceDate.slice(0, 10) + 'T12:00:00Z').getTime()
+      : Date.now();
+    if (!isNaN(d.getTime()) && !isNaN(refMs)) {
+      daysSinceTest = Math.floor((refMs - d.getTime()) / (1000 * 60 * 60 * 24));
       isTestExpired = daysSinceTest > 180;
     }
   }

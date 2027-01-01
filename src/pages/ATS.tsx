@@ -1,6 +1,10 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { evaluateATSSafetyCompliance } from '../utils/srtProtocols';
+import {
+  evaluateATSSafetyCompliance,
+  filterNonEmptyATSSteps,
+  normalizeATSRiskLevel
+} from '../utils/srtProtocols';
 import type { ATSAuditResult } from '../types/workPermit';
 import {
   Save,
@@ -65,6 +69,8 @@ import { validateWorkerMedicalStatus } from '../utils/workerValidation';
 import {
   detectRequiredSpecificPermits,
   detectWeatherStopWork,
+  hasChecklistEppCompliance,
+  isExecutionDateRetroactive,
   validateATSBeforeSave,
   type ATSStatus
 } from '../utils/atsSafetyHelpers';
@@ -151,7 +157,7 @@ export default function ATS(): React.ReactElement | null {
   const [previewATS, setPreviewATS] = useState<any | null>(null);
   const [printATS, setPrintATS] = useState<any | null>(null);
 
-  const handleDirectPrintATS = async (atsItem: any) => {
+  const executeDirectPrintATS = async (atsItem: any) => {
     setPrintATS(atsItem);
     const toastId = toast.loading('Preparando impresión del ATS...');
     try {
@@ -167,6 +173,41 @@ export default function ATS(): React.ReactElement | null {
     } finally {
       setTimeout(() => setPrintATS(null), 1500);
     }
+  };
+
+  const buildPreExportIssues = (target: any): string[] => {
+    const issues: string[] = [];
+    const comp = evaluateATSSafetyCompliance(target || {});
+    if (comp.dictamen === 'NO CONFORME') {
+      issues.push(
+        `El ATS figura en estado NO CONFORME (${comp.alerts[0] || 'faltan controles o niveles de riesgo'}).`
+      );
+    }
+    if (hasChecklistEppCompliance(target?.checklist) && (!target?.epps || target.epps.length === 0)) {
+      issues.push(
+        'El checklist pre-operativo marca provisión de EPP como CUMPLE, pero el listado de EPPs exigidos tiene 0 elementos.'
+      );
+    }
+    const dateInfo = isExecutionDateRetroactive(target?.fecha);
+    if (dateInfo.retroactive) {
+      issues.push(
+        `La Fecha de Ejecución (${target.fecha}) es ${dateInfo.daysBehind} día(s) anterior a la fecha de emisión actual (carga retroactiva).`
+      );
+    }
+    return issues;
+  };
+
+  const handleDirectPrintATS = (atsItem: any) => {
+    const issues = buildPreExportIssues(atsItem);
+    if (issues.length > 0) {
+      setConfirmModal({
+        isOpen: true,
+        type: 'direct_print_confirm',
+        payload: { atsItem, issues }
+      });
+      return;
+    }
+    executeDirectPrintATS(atsItem);
   };
 
   // Form State
@@ -207,6 +248,7 @@ export default function ATS(): React.ReactElement | null {
       riesgo: string;
       control: string;
       nivelRiesgo: string;
+      jerarquiaControl?: string;
       normativa?: string;
       realizado: boolean;
     }[],
@@ -560,7 +602,8 @@ export default function ATS(): React.ReactElement | null {
         paso: '',
         riesgo: '',
         control: '',
-        nivelRiesgo: 'Medio',
+        nivelRiesgo: '',
+        jerarquiaControl: '',
         normativa: 'Dec. 911/96 / Dec. 351/79',
         realizado: false
       };
@@ -611,20 +654,13 @@ export default function ATS(): React.ReactElement | null {
     }));
   };
 
-  const handleSave = async () => {
-    const validation = validateATSBeforeSave(formData, validateWorkerMedicalStatus);
-    if (!validation.canSave) {
-      toast.error(validation.blockingErrors[0], { duration: 5000 });
-      return;
-    }
-    if (validation.warnings.length > 0) {
-      toast(validation.warnings[0], { icon: '⚠️', duration: 4500 });
-    }
-
+  const executeSaveATS = async () => {
+    const cleanedTareas = filterNonEmptyATSSteps(formData.tareas);
     const savedHistory = safeGetLocalStorage<any[]>('ats_history', []);
     const entryId = formData.id || Date.now().toString();
     const newEntry = {
       ...formData,
+      tareas: cleanedTareas,
       id: entryId,
       status: ((formData as any).status || 'active') as ATSStatus,
       showSignatures: showSignatures,
@@ -646,6 +682,27 @@ export default function ATS(): React.ReactElement | null {
     toast.success('Análisis de Trabajo Seguro guardado con éxito ✅');
     setShowForm(false);
     navigate('/ats');
+  };
+
+  const handleSave = async () => {
+    const validation = validateATSBeforeSave(formData, validateWorkerMedicalStatus);
+    if (!validation.canSave) {
+      toast.error(validation.blockingErrors[0], { duration: 5000 });
+      return;
+    }
+    const dateInfo = isExecutionDateRetroactive(formData.fecha);
+    if (dateInfo.retroactive) {
+      setConfirmModal({
+        isOpen: true,
+        type: 'retroactive_save',
+        payload: { fecha: formData.fecha, daysBehind: dateInfo.daysBehind }
+      });
+      return;
+    }
+    if (validation.warnings.length > 0) {
+      toast(validation.warnings[0], { icon: '⚠️', duration: 4500 });
+    }
+    await executeSaveATS();
   };
 
   const handleUpdateATSStatus = async (atsId: string, newStatus: ATSStatus) => {
@@ -684,18 +741,31 @@ export default function ATS(): React.ReactElement | null {
   };
 
   const handleShare = () => requirePro(() => setShowShare(true));
+  const executePrintForm = async () => {
+    const element = document.getElementById('pdf-content');
+    if (!element) {
+      toast.error('No se pudo generar el documento para imprimir.');
+      return;
+    }
+    try {
+      await printElementAsDocument('pdf-content', `ATS - ${formData.empresa || 'Reporte'}`, false);
+    } catch {
+      window.print();
+    }
+  };
+
   const handlePrint = () => {
     requirePro(async () => {
-      const element = document.getElementById('pdf-content');
-      if (!element) {
-        toast.error('No se pudo generar el documento para imprimir.');
+      const issues = buildPreExportIssues(formData);
+      if (issues.length > 0) {
+        setConfirmModal({
+          isOpen: true,
+          type: 'print_confirm',
+          payload: { issues }
+        });
         return;
       }
-      try {
-        await printElementAsDocument('pdf-content', `ATS - ${formData.empresa || 'Reporte'}`, false);
-      } catch {
-        window.print();
-      }
+      await executePrintForm();
     });
   };
 
@@ -724,21 +794,29 @@ export default function ATS(): React.ReactElement | null {
       ? 'En progreso'
       : 'Pendiente';
   const progressColor =
-    progressPct === 100 ? '#10b981' : progressPct >= 66 ? '#f59e0b' : progressPct >= 33 ? '#3b82f6' : '#94a3b8';
+    progressPct === 100 ? '#16a34a' : progressPct >= 66 ? '#f59e0b' : progressPct >= 33 ? '#d97706' : '#94a3b8';
 
   const executeConfirmAction = () => {
-    if (confirmModal.type === 'delete') {
-      const updated = history.filter((item: any) => item.id !== confirmModal.payload);
+    const { type, payload } = confirmModal;
+    setConfirmModal({ isOpen: false, type: '', payload: null });
+
+    if (type === 'delete') {
+      const updated = history.filter((item: any) => item.id !== payload);
       setHistory(updated);
       localStorage.setItem('ats_history', JSON.stringify(updated));
       syncCollection('ats_history', updated);
       toast.success('ATS eliminado del historial');
-    } else if (confirmModal.type === 'template') {
-      applyPresetTasks(confirmModal.payload);
-    } else if (confirmModal.type === 'clear') {
+    } else if (type === 'template') {
+      applyPresetTasks(payload);
+    } else if (type === 'clear') {
       executeClearForm();
+    } else if (type === 'retroactive_save') {
+      executeSaveATS();
+    } else if (type === 'print_confirm') {
+      executePrintForm();
+    } else if (type === 'direct_print_confirm' && payload?.atsItem) {
+      executeDirectPrintATS(payload.atsItem);
     }
-    setConfirmModal({ isOpen: false, type: '', payload: null });
   };
 
   const handleExportCSV = () => {
@@ -1284,27 +1362,6 @@ export default function ATS(): React.ReactElement | null {
 
             {qrTarget && <QRModal text={qrTarget.text} title={qrTarget.title} onClose={() => setQrTarget(null)} />}
 
-            <ConfirmModal
-              isOpen={confirmModal.isOpen}
-              onClose={() => setConfirmModal({ isOpen: false, type: '', payload: null })}
-              onConfirm={executeConfirmAction}
-              title={
-                confirmModal.type === 'delete'
-                  ? '¿Eliminar ATS?'
-                  : confirmModal.type === 'template'
-                  ? '¿Reemplazar tareas?'
-                  : '¿Reiniciar formulario?'
-              }
-              message={
-                confirmModal.type === 'delete'
-                  ? 'Esta acción no se puede deshacer.'
-                  : confirmModal.type === 'template'
-                  ? 'Se reemplazarán los pasos actuales por los de la plantilla seleccionada.'
-                  : 'Se perderán todos los datos y tareas que no hayas guardado.'
-              }
-              type={confirmModal.type === 'delete' ? 'danger' : 'warning'}
-            />
-
             <ShareModal
               isOpen={!!shareItem}
               open={!!shareItem}
@@ -1348,7 +1405,7 @@ export default function ATS(): React.ReactElement | null {
               <ModuleFormToolbar
                 title={editData ? 'Editar ATS' : 'Análisis de Trabajo Seguro'}
                 subtitle="Control HYS"
-                icon={<ShieldCheck className="text-blue-600" size={28} />}
+                icon={<ShieldCheck className="text-[#F59E0B]" size={24} />}
                 progress={{ percent: progressPct, label: progressLabel, color: progressColor }}
                 steps={ATS_WIZARD_STEPS}
                 currentStep={currentStep}
@@ -1484,24 +1541,24 @@ export default function ATS(): React.ReactElement | null {
 
                   <div className="flex items-center gap-2 self-end sm:self-auto text-xs font-bold flex-wrap">
                     <span
-                      className="px-2.5 py-1.5 rounded-lg"
+                      className="px-2.5 py-1.5 rounded-md font-mono text-[11px]"
                       style={{
                         backgroundColor: 'var(--color-surface)',
                         border: '1px solid var(--color-border)',
                         color: 'var(--color-text)'
                       }}
                     >
-                      🏗️ Ingeniería: <strong style={{ color: '#2563eb' }}>{atsCompliance.engineeringRatio}%</strong>
+                      Ingeniería: <strong style={{ color: '#F59E0B' }}>{atsCompliance.engineeringRatio}%</strong>
                     </span>
                     <span
-                      className="px-2.5 py-1.5 rounded-lg"
+                      className="px-2.5 py-1.5 rounded-md font-mono text-[11px]"
                       style={{
                         backgroundColor: 'var(--color-surface)',
                         border: '1px solid var(--color-border)',
                         color: 'var(--color-text)'
                       }}
                     >
-                      📋 Pasos: <strong>{atsCompliance.stepsWithControls}/{atsCompliance.totalSteps}</strong>
+                      Pasos: <strong>{atsCompliance.stepsWithControls}/{atsCompliance.totalSteps}</strong>
                     </span>
                   </div>
                 </div>
@@ -1544,30 +1601,22 @@ export default function ATS(): React.ReactElement | null {
                         <>
                           {weatherAlert.stopWork && (
                             <div
-                              className="mb-4 p-4 rounded-2xl shadow-md flex flex-col gap-1.5 border-2 border-amber-300"
-                              style={{
-                                background: 'linear-gradient(135deg, #b45309 0%, #92400e 100%)',
-                                color: '#ffffff'
-                              }}
+                              className="mb-4 p-4 rounded-lg flex flex-col gap-1.5 border border-amber-500/50 border-l-4 border-l-amber-500 bg-amber-500/10 text-[var(--color-text)]"
                             >
-                              <div className="text-xs sm:text-sm font-black uppercase tracking-wide flex items-center gap-2">
-                                <AlertTriangle size={16} /> STOP WORK CLIMÁTICO — CONDICIÓN METEOROLÓGICA ADVERSA ({formData.clima})
+                              <div className="font-mono text-xs font-bold uppercase tracking-wider flex items-center gap-2 text-amber-600 dark:text-amber-400">
+                                <AlertTriangle size={15} /> STOP WORK CLIMÁTICO — CONDICIÓN ADVERSA ({formData.clima})
                               </div>
-                              <div className="text-xs font-semibold opacity-95">{weatherAlert.reason}</div>
-                              <div className="text-[11px] font-bold opacity-85">Ref.: {weatherAlert.regulation}</div>
+                              <div className="text-xs font-semibold">{weatherAlert.reason}</div>
+                              <div className="font-mono text-[11px] text-[var(--color-text-muted)]">Ref.: {weatherAlert.regulation}</div>
                             </div>
                           )}
 
                           {requiresPT ? (
                             <div
-                              className="mb-6 p-4 rounded-2xl shadow-md flex flex-col gap-3"
-                              style={{
-                                background: 'linear-gradient(135deg, #e11d48 0%, #be123c 100%)',
-                                color: '#ffffff'
-                              }}
+                              className="mb-5 p-4 rounded-lg flex flex-col gap-3 border border-red-500/45 border-l-4 border-l-red-600 bg-red-500/10 text-[var(--color-text)]"
                             >
-                              <div className="text-xs sm:text-sm font-black uppercase tracking-wide text-center sm:text-left">
-                                🛑 TRABAJO DE ALTO RIESGO DETECTADO — REQUIERE PERMISO DE TRABAJO (PTAR) ADJUNTO
+                              <div className="font-mono text-xs font-bold uppercase tracking-wider flex items-center gap-2 text-red-600 dark:text-red-400">
+                                <ShieldAlert size={15} /> TRABAJO DE ALTO RIESGO — REQUIERE PERMISO DE TRABAJO (PTAR) ADJUNTO
                               </div>
                               <div className="flex flex-wrap items-center gap-2">
                                 {specificPermits.map((sp) => (
@@ -1683,6 +1732,14 @@ export default function ATS(): React.ReactElement | null {
                             onChange={(e) => setFormData({ ...formData, fecha: e.target.value })}
                             className="module-form-input"
                           />
+                          {isExecutionDateRetroactive(formData.fecha).retroactive && (
+                            <div className="mt-1 px-2.5 py-1.5 rounded-md bg-amber-500/10 border border-amber-500/40 text-amber-700 dark:text-amber-400 text-[11px] font-semibold flex items-center gap-1.5">
+                              <AlertTriangle size={13} className="shrink-0" />
+                              <span>
+                                Fecha anterior a la emisión de hoy ({isExecutionDateRetroactive(formData.fecha).daysBehind}d). Se pedirá confirmación de carga retroactiva.
+                              </span>
+                            </div>
+                          )}
                         </div>
 
                         <div className="flex flex-col gap-1.5 lg:col-span-3">
@@ -1741,10 +1798,9 @@ export default function ATS(): React.ReactElement | null {
                         {/* Condición Climática / Entorno Operativo */}
                         <div className="flex flex-col gap-2 lg:col-span-3">
                           <label
-                            className="text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5"
-                            style={{ color: 'var(--color-text-light)' }}
+                            className="font-mono text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 text-[var(--color-text-muted)]"
                           >
-                            <CloudSun size={14} color="#0284c7" /> Condiciones Climáticas y del Entorno en Obra
+                            <CloudSun size={13} className="opacity-75" /> Condiciones Climáticas y del Entorno en Obra
                           </label>
                           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
                             {WEATHER_OPTIONS.map((w) => {
@@ -1756,25 +1812,20 @@ export default function ATS(): React.ReactElement | null {
                                   onClick={() => setFormData({ ...formData, clima: w.id })}
                                   style={{
                                     marginBottom: 0,
-                                    padding: '0.55rem 0.65rem',
-                                    borderRadius: '0.85rem',
+                                    padding: '0.5rem 0.65rem',
+                                    borderRadius: '0.45rem',
                                     backgroundColor: selected
-                                      ? w.alert
-                                        ? 'rgba(245, 158, 11, 0.16)'
-                                        : 'rgba(37, 99, 235, 0.12)'
+                                      ? 'rgba(245, 158, 11, 0.14)'
                                       : 'var(--color-background)',
                                     border: `1.5px solid ${
-                                      selected ? (w.alert ? '#f59e0b' : '#2563eb') : 'var(--color-border)'
+                                      selected ? '#F59E0B' : 'var(--color-border)'
                                     }`,
-                                    color: selected
-                                      ? w.alert
-                                        ? '#d97706'
-                                        : '#2563eb'
-                                      : 'var(--color-text)',
-                                    fontWeight: 800,
+                                    color: 'var(--color-text)',
+                                    fontWeight: 700,
                                     fontSize: '0.73rem',
                                     cursor: 'pointer',
-                                    textAlign: 'center'
+                                    textAlign: 'center',
+                                    boxShadow: 'none'
                                   }}
                                 >
                                   {w.label}
@@ -1825,41 +1876,40 @@ export default function ATS(): React.ReactElement | null {
                       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
                         <div>
                           <h3
-                            className="m-0 flex items-center gap-2 font-black text-base sm:text-lg uppercase tracking-wide"
-                            style={{ color: 'var(--color-text)' }}
+                            className="m-0 flex items-center gap-2 font-bold text-sm sm:text-base uppercase tracking-wide text-[var(--color-text)]"
                           >
-                            <Pencil size={20} color="#2563eb" /> Secuencia Operativa de Tareas ({formData.tareas.length}{' '}
+                            <Pencil size={17} className="text-[#F59E0B]" /> Secuencia Operativa de Tareas ({formData.tareas.length}{' '}
                             pasos)
                           </h3>
-                          <p className="text-xs m-0 mt-0.5" style={{ color: 'var(--color-text-light)' }}>
-                            Elegí una plantilla rápida abajo, usá IA Mágica o editá cada paso con su nivel de riesgo
+                          <p className="text-xs m-0 mt-0.5 text-[var(--color-text-muted)]">
+                            Elegí una plantilla rápida abajo, generá con IA o editá cada paso con su jerarquía y nivel de riesgo
                           </p>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                           <button
                             type="button"
                             onClick={handleGenerateAI}
                             disabled={isGeneratingATS || isVisionATS}
                             style={{
                               marginBottom: 0,
-                              padding: '0.7rem 1.1rem',
-                              borderRadius: '0.9rem',
-                              background: 'linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%)',
-                              color: '#ffffff',
-                              border: 'none',
-                              fontWeight: 900,
-                              fontSize: '0.78rem',
+                              padding: '0.55rem 0.95rem',
+                              borderRadius: '0.45rem',
+                              backgroundColor: 'var(--color-surface)',
+                              color: 'var(--color-text)',
+                              border: '1px solid var(--color-border)',
+                              fontWeight: 700,
+                              fontSize: '0.75rem',
                               display: 'inline-flex',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              gap: '0.45rem',
+                              gap: '0.4rem',
                               cursor: isGeneratingATS || isVisionATS ? 'wait' : 'pointer',
-                              boxShadow: '0 6px 16px rgba(139, 92, 246, 0.3)'
+                              boxShadow: 'none'
                             }}
                           >
-                            {isGeneratingATS ? <Loader2 size={15} className="animate-spin" /> : null}
-                            {isGeneratingATS ? 'PENSANDO...' : 'IA MÁGICA'}
+                            {isGeneratingATS ? <Loader2 size={14} className="animate-spin text-[#F59E0B]" /> : <Sparkles size={14} className="text-[#F59E0B]" />}
+                            {isGeneratingATS ? 'Generando...' : 'Generar con IA'}
                           </button>
 
                           <input
@@ -1876,23 +1926,23 @@ export default function ATS(): React.ReactElement | null {
                             disabled={isGeneratingATS || isVisionATS}
                             style={{
                               marginBottom: 0,
-                              padding: '0.7rem 1.1rem',
-                              borderRadius: '0.9rem',
-                              background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
-                              color: '#ffffff',
-                              border: 'none',
-                              fontWeight: 900,
-                              fontSize: '0.78rem',
+                              padding: '0.55rem 0.95rem',
+                              borderRadius: '0.45rem',
+                              backgroundColor: 'var(--color-surface)',
+                              color: 'var(--color-text)',
+                              border: '1px solid var(--color-border)',
+                              fontWeight: 700,
+                              fontSize: '0.75rem',
                               display: 'inline-flex',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              gap: '0.45rem',
+                              gap: '0.4rem',
                               cursor: isGeneratingATS || isVisionATS ? 'wait' : 'pointer',
-                              boxShadow: '0 6px 16px rgba(37, 99, 235, 0.28)'
+                              boxShadow: 'none'
                             }}
                           >
-                            {isVisionATS ? <Loader2 size={15} className="animate-spin" /> : <CameraIcon size={15} />}
-                            {isVisionATS ? 'ANALIZANDO...' : 'DESDE FOTO'}
+                            {isVisionATS ? <Loader2 size={14} className="animate-spin text-[#F59E0B]" /> : <CameraIcon size={14} className="text-[var(--color-text-muted)]" />}
+                            {isVisionATS ? 'Analizando...' : 'Desde Foto'}
                           </button>
 
                           <button
@@ -1900,22 +1950,22 @@ export default function ATS(): React.ReactElement | null {
                             onClick={addTask}
                             style={{
                               marginBottom: 0,
-                              padding: '0.7rem 1.1rem',
-                              borderRadius: '0.9rem',
-                              background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                              color: '#ffffff',
+                              padding: '0.55rem 0.95rem',
+                              borderRadius: '0.45rem',
+                              backgroundColor: '#F59E0B',
+                              color: '#0B0D10',
                               border: 'none',
-                              fontWeight: 900,
-                              fontSize: '0.78rem',
+                              fontWeight: 800,
+                              fontSize: '0.75rem',
                               display: 'inline-flex',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              gap: '0.45rem',
+                              gap: '0.4rem',
                               cursor: 'pointer',
-                              boxShadow: '0 6px 16px rgba(16, 185, 129, 0.28)'
+                              boxShadow: 'none'
                             }}
                           >
-                            <Plus size={16} /> AGREGAR PASO
+                            <Plus size={15} /> Agregar Paso
                           </button>
                         </div>
                       </div>
@@ -1970,13 +2020,14 @@ export default function ATS(): React.ReactElement | null {
                                 style={{
                                   marginBottom: 0,
                                   padding: '0.35rem 0.75rem',
-                                  borderRadius: '9999px',
-                                  backgroundColor: active ? '#2563eb' : 'var(--color-surface)',
-                                  color: active ? '#ffffff' : 'var(--color-text)',
-                                  border: `1px solid ${active ? '#2563eb' : 'var(--color-border)'}`,
-                                  fontWeight: 800,
+                                  borderRadius: '0.4rem',
+                                  backgroundColor: active ? '#F59E0B' : 'var(--color-surface)',
+                                  color: active ? '#0B0D10' : 'var(--color-text-muted)',
+                                  border: `1px solid ${active ? '#F59E0B' : 'var(--color-border)'}`,
+                                  fontWeight: 700,
                                   fontSize: '0.72rem',
-                                  cursor: 'pointer'
+                                  cursor: 'pointer',
+                                  boxShadow: 'none'
                                 }}
                               >
                                 {cat}
@@ -2022,14 +2073,15 @@ export default function ATS(): React.ReactElement | null {
                                   <div className="flex items-start gap-2.5 min-w-0 flex-1">
                                     <span
                                       style={{
-                                        width: '32px',
-                                        height: '32px',
-                                        borderRadius: '9px',
-                                        backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                                        width: '30px',
+                                        height: '30px',
+                                        borderRadius: '6px',
+                                        backgroundColor: 'var(--color-background)',
+                                        border: '1px solid var(--color-border)',
                                         display: 'inline-flex',
                                         alignItems: 'center',
                                         justifyContent: 'center',
-                                        fontSize: '1.05rem',
+                                        fontSize: '0.95rem',
                                         flexShrink: 0
                                       }}
                                     >
@@ -2040,7 +2092,7 @@ export default function ATS(): React.ReactElement | null {
                                         style={{
                                           color: 'var(--color-text)',
                                           fontSize: '0.8rem',
-                                          fontWeight: 900,
+                                          fontWeight: 800,
                                           lineHeight: 1.3,
                                           display: 'block',
                                           whiteSpace: 'normal',
@@ -2053,11 +2105,11 @@ export default function ATS(): React.ReactElement | null {
                                   </div>
 
                                   <span
-                                    className="text-[9px] font-black uppercase px-2 py-0.5 rounded-md shrink-0"
+                                    className="font-mono text-[9px] font-bold uppercase px-2 py-0.5 rounded shrink-0"
                                     style={{
-                                      backgroundColor: 'rgba(37, 99, 235, 0.12)',
-                                      color: '#2563eb',
-                                      border: '1px solid rgba(37, 99, 235, 0.22)'
+                                      backgroundColor: 'var(--color-background)',
+                                      color: 'var(--color-text-muted)',
+                                      border: '1px solid var(--color-border)'
                                     }}
                                   >
                                     {catShort}
@@ -2066,23 +2118,23 @@ export default function ATS(): React.ReactElement | null {
 
                                 {/* Fila 2: Carrusel / Marquesina de Pasos y Normativa al pasar el mouse */}
                                 <div
-                                  className="ats-preset-ticker-wrap rounded-lg px-2 py-1"
+                                  className="ats-preset-ticker-wrap rounded px-2 py-1"
                                   style={{
                                     backgroundColor: 'var(--color-background)',
                                     border: '1px solid var(--color-border)'
                                   }}
                                 >
                                   <div
-                                    className="ats-preset-ticker-track text-[10px] font-bold"
-                                    style={{ color: 'var(--color-text-light)' }}
+                                    className="ats-preset-ticker-track text-[10px] font-semibold"
+                                    style={{ color: 'var(--color-text-muted)' }}
                                   >
-                                    <span style={{ color: '#2563eb', fontWeight: 900 }}>
-                                      ⚡ {name} ({p.tasks.length} pasos):{' '}
+                                    <span style={{ color: '#F59E0B', fontWeight: 800 }}>
+                                      {name} ({p.tasks.length} pasos):{' '}
                                     </span>
                                     {stepsPreview}
                                     {'     •     '}
-                                    <span style={{ color: '#2563eb', fontWeight: 900 }}>
-                                      ⚡ {name}:{' '}
+                                    <span style={{ color: '#F59E0B', fontWeight: 800 }}>
+                                      {name}:{' '}
                                     </span>
                                     {stepsPreview}
                                   </div>
@@ -2216,8 +2268,41 @@ export default function ATS(): React.ReactElement | null {
                                 </div>
                               </div>
 
-                              {/* Derecha: Selector Nivel de Riesgo Bien Visible + Matriz PxS + Eliminar */}
+                              {/* Derecha: Jerarquía de Control + Selector Nivel de Riesgo + Matriz PxS + Eliminar */}
                               <div className="no-print flex items-center gap-2 flex-wrap">
+                                <div className="flex items-center gap-1.5">
+                                  <span
+                                    className="text-[11px] font-black uppercase"
+                                    style={{ color: 'var(--color-text-light)' }}
+                                  >
+                                    Jerarquía:
+                                  </span>
+                                  <select
+                                    value={t.jerarquiaControl || ''}
+                                    onChange={(e) => updateTask(t.id, 'jerarquiaControl', e.target.value)}
+                                    style={{
+                                      marginBottom: 0,
+                                      minWidth: '148px',
+                                      padding: '0.45rem 0.65rem',
+                                      borderRadius: '0.5rem',
+                                      fontWeight: 700,
+                                      fontSize: '0.75rem',
+                                      cursor: 'pointer',
+                                      backgroundColor: 'var(--color-surface)',
+                                      color: 'var(--color-text)',
+                                      border: '1px solid var(--color-border)',
+                                      outline: 'none'
+                                    }}
+                                  >
+                                    <option value="">Auto (detectar)</option>
+                                    <option value="Eliminacion">1. Eliminación</option>
+                                    <option value="Sustitucion">2. Sustitución</option>
+                                    <option value="Ingenieria">3. Ingeniería / Colectivo</option>
+                                    <option value="Administrativo">4. Administrativo</option>
+                                    <option value="EPP">5. EPP</option>
+                                  </select>
+                                </div>
+
                                 <div className="flex items-center gap-1.5">
                                   <span
                                     className="text-[11px] font-black uppercase"
@@ -2226,40 +2311,47 @@ export default function ATS(): React.ReactElement | null {
                                     4. Riesgo:
                                   </span>
                                   <select
-                                    value={t.nivelRiesgo || 'Bajo'}
+                                    value={normalizeATSRiskLevel(t.nivelRiesgo) || ''}
                                     onChange={(e) => updateTask(t.id, 'nivelRiesgo', e.target.value)}
                                     style={{
                                       marginBottom: 0,
-                                      minWidth: '140px',
+                                      minWidth: '145px',
                                       padding: '0.45rem 0.75rem',
-                                      borderRadius: '0.65rem',
-                                      fontWeight: 900,
-                                      fontSize: '0.78rem',
+                                      borderRadius: '0.5rem',
+                                      fontWeight: 800,
+                                      fontSize: '0.76rem',
                                       cursor: 'pointer',
                                       backgroundColor:
-                                        t.nivelRiesgo === 'Crítico'
+                                        normalizeATSRiskLevel(t.nivelRiesgo) === 'Crítico'
                                           ? '#881337'
-                                          : t.nivelRiesgo === 'Alto'
+                                          : normalizeATSRiskLevel(t.nivelRiesgo) === 'Alto'
                                           ? '#fee2e2'
-                                          : t.nivelRiesgo === 'Medio'
+                                          : normalizeATSRiskLevel(t.nivelRiesgo) === 'Medio'
                                           ? '#fef3c7'
-                                          : '#dcfce7',
+                                          : normalizeATSRiskLevel(t.nivelRiesgo) === 'Bajo'
+                                          ? '#dcfce7'
+                                          : 'var(--color-surface)',
                                       color:
-                                        t.nivelRiesgo === 'Crítico'
+                                        normalizeATSRiskLevel(t.nivelRiesgo) === 'Crítico'
                                           ? '#ffffff'
-                                          : t.nivelRiesgo === 'Alto'
+                                          : normalizeATSRiskLevel(t.nivelRiesgo) === 'Alto'
                                           ? '#dc2626'
-                                          : t.nivelRiesgo === 'Medio'
+                                          : normalizeATSRiskLevel(t.nivelRiesgo) === 'Medio'
                                           ? '#b45309'
-                                          : '#15803d',
-                                      border: `1.5px solid ${riskBg}`,
+                                          : normalizeATSRiskLevel(t.nivelRiesgo) === 'Bajo'
+                                          ? '#15803d'
+                                          : 'var(--color-text-muted)',
+                                      border: normalizeATSRiskLevel(t.nivelRiesgo)
+                                        ? `1.5px solid ${riskBg}`
+                                        : '1.5px dashed #f59e0b',
                                       outline: 'none'
                                     }}
                                   >
-                                    <option value="Bajo">🟢 Riesgo Bajo</option>
-                                    <option value="Medio">🟡 Riesgo Medio</option>
-                                    <option value="Alto">🟠 Riesgo Alto</option>
-                                    <option value="Crítico">🔴 Riesgo Crítico</option>
+                                    <option value="">-- Seleccionar riesgo * --</option>
+                                    <option value="Bajo">Riesgo Bajo</option>
+                                    <option value="Medio">Riesgo Medio</option>
+                                    <option value="Alto">Riesgo Alto</option>
+                                    <option value="Crítico">Riesgo Crítico</option>
                                   </select>
                                 </div>
 
@@ -2272,19 +2364,20 @@ export default function ATS(): React.ReactElement | null {
                                     padding: '0.45rem 0.75rem',
                                     width: 'auto',
                                     height: 'auto',
-                                    borderRadius: '0.65rem',
-                                    backgroundColor: 'rgba(37, 99, 235, 0.12)',
-                                    color: '#2563eb',
-                                    border: '1px solid rgba(37, 99, 235, 0.3)',
-                                    fontWeight: 900,
+                                    borderRadius: '0.45rem',
+                                    backgroundColor: 'var(--color-background)',
+                                    color: 'var(--color-text)',
+                                    border: '1px solid var(--color-border)',
+                                    fontWeight: 700,
                                     fontSize: '0.74rem',
                                     display: 'inline-flex',
                                     alignItems: 'center',
                                     gap: '0.35rem',
-                                    cursor: 'pointer'
+                                    cursor: 'pointer',
+                                    boxShadow: 'none'
                                   }}
                                 >
-                                  <Activity size={13} style={{ flexShrink: 0 }} /> Matriz P×S
+                                  <Activity size={13} style={{ flexShrink: 0, color: '#F59E0B' }} /> Matriz P×S
                                 </button>
 
                                 <button
@@ -2293,21 +2386,21 @@ export default function ATS(): React.ReactElement | null {
                                   title="Eliminar paso"
                                   style={{
                                     marginBottom: 0,
-                                    padding: '0.45rem 0.8rem',
+                                    padding: '0.45rem 0.75rem',
                                     width: 'auto',
                                     height: 'auto',
-                                    borderRadius: '0.65rem',
-                                    background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
-                                    color: '#ffffff',
-                                    border: 'none',
-                                    fontWeight: 800,
+                                    borderRadius: '0.45rem',
+                                    backgroundColor: 'transparent',
+                                    color: '#dc2626',
+                                    border: '1px solid rgba(220, 38, 38, 0.35)',
+                                    fontWeight: 700,
                                     fontSize: '0.74rem',
                                     display: 'inline-flex',
                                     alignItems: 'center',
                                     justifyContent: 'center',
                                     gap: '0.35rem',
                                     cursor: 'pointer',
-                                    boxShadow: '0 3px 10px rgba(239, 68, 68, 0.25)'
+                                    boxShadow: 'none'
                                   }}
                                 >
                                   <Trash2 size={14} style={{ flexShrink: 0 }} /> Eliminar
@@ -2320,8 +2413,7 @@ export default function ATS(): React.ReactElement | null {
                               {/* Columna 1: Paso a seguir */}
                               <div className="flex flex-col gap-1.5">
                                 <label
-                                  className="text-[11px] font-black uppercase tracking-wider"
-                                  style={{ color: '#2563eb' }}
+                                  className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]"
                                 >
                                   1. Paso a Seguir (Secuencia)
                                 </label>
@@ -2405,10 +2497,9 @@ export default function ATS(): React.ReactElement | null {
 
                                 <div className="flex items-center gap-1.5 mt-0.5">
                                   <span
-                                    className="text-[10px] font-black uppercase shrink-0"
-                                    style={{ color: '#2563eb' }}
+                                    className="font-mono text-[10px] font-bold uppercase shrink-0 text-[var(--color-text-muted)]"
                                   >
-                                    ⚖️ Norma:
+                                    Norma:
                                   </span>
                                   <input
                                     type="text"
@@ -2503,19 +2594,20 @@ export default function ATS(): React.ReactElement | null {
                                   }}
                                   style={{
                                     marginBottom: 0,
-                                    padding: '0.6rem 0.9rem',
-                                    borderRadius: '0.8rem',
+                                    padding: '0.55rem 0.85rem',
+                                    borderRadius: '0.45rem',
                                     display: 'inline-flex',
                                     alignItems: 'center',
                                     gap: '0.45rem',
                                     cursor: 'pointer',
-                                    fontWeight: 800,
-                                    fontSize: '0.78rem',
-                                    background: isSelected
-                                      ? 'linear-gradient(135deg, #2563eb, #1d4ed8)'
+                                    fontWeight: 700,
+                                    fontSize: '0.76rem',
+                                    backgroundColor: isSelected
+                                      ? '#F59E0B'
                                       : 'var(--color-background)',
-                                    color: isSelected ? '#ffffff' : 'var(--color-text)',
-                                    border: `1.5px solid ${isSelected ? '#2563eb' : 'var(--color-border)'}`
+                                    color: isSelected ? '#0B0D10' : 'var(--color-text)',
+                                    border: `1px solid ${isSelected ? '#F59E0B' : 'var(--color-border)'}`,
+                                    boxShadow: 'none'
                                   }}
                                 >
                                   <Icon size={16} />
@@ -2721,16 +2813,17 @@ export default function ATS(): React.ReactElement | null {
                                   }}
                                   style={{
                                     marginBottom: 0,
-                                    padding: '0.6rem 0.9rem',
-                                    borderRadius: '0.8rem',
+                                    padding: '0.55rem 0.85rem',
+                                    borderRadius: '0.45rem',
                                     cursor: 'pointer',
-                                    fontWeight: 800,
-                                    fontSize: '0.78rem',
-                                    background: isSelected
-                                      ? 'linear-gradient(135deg, #dc2626, #b91c1c)'
+                                    fontWeight: 700,
+                                    fontSize: '0.76rem',
+                                    backgroundColor: isSelected
+                                      ? '#F59E0B'
                                       : 'var(--color-background)',
-                                    color: isSelected ? '#ffffff' : 'var(--color-text)',
-                                    border: `1.5px solid ${isSelected ? '#dc2626' : 'var(--color-border)'}`
+                                    color: isSelected ? '#0B0D10' : 'var(--color-text)',
+                                    border: `1px solid ${isSelected ? '#F59E0B' : 'var(--color-border)'}`,
+                                    boxShadow: 'none'
                                   }}
                                 >
                                   {eq.label}
@@ -2763,10 +2856,9 @@ export default function ATS(): React.ReactElement | null {
                               style={{ borderColor: 'var(--color-border)' }}
                             >
                               <h4
-                                className="m-0 font-black text-xs sm:text-sm uppercase tracking-wider flex items-center gap-2"
-                                style={{ color: '#2563eb' }}
+                                className="m-0 font-mono font-bold text-xs uppercase tracking-wider flex items-center gap-2 text-[var(--color-text)]"
                               >
-                                <Info size={16} style={{ flexShrink: 0 }} />
+                                <span className="w-2 h-2 rounded-full bg-[#F59E0B] shrink-0" />
                                 <span
                                   contentEditable
                                   suppressContentEditableWarning
@@ -2782,22 +2874,23 @@ export default function ATS(): React.ReactElement | null {
                                   onClick={() => addQuestion(cat)}
                                   style={{
                                     marginBottom: 0,
-                                    padding: '0.4rem 0.85rem',
+                                    padding: '0.38rem 0.75rem',
                                     width: 'auto',
                                     height: 'auto',
-                                    borderRadius: '0.65rem',
-                                    background: 'linear-gradient(135deg, #10b981, #059669)',
-                                    color: '#ffffff',
+                                    borderRadius: '0.45rem',
+                                    backgroundColor: '#F59E0B',
+                                    color: '#0B0D10',
                                     border: 'none',
                                     fontWeight: 800,
                                     fontSize: '0.72rem',
                                     display: 'inline-flex',
                                     alignItems: 'center',
                                     gap: '0.3rem',
-                                    cursor: 'pointer'
+                                    cursor: 'pointer',
+                                    boxShadow: 'none'
                                   }}
                                 >
-                                  <Plus size={13} style={{ flexShrink: 0 }} /> AGREGAR ÍTEM
+                                  <Plus size={13} style={{ flexShrink: 0 }} /> Agregar Ítem
                                 </button>
                                 {categories.length > 1 && (
                                   <button
@@ -2811,19 +2904,20 @@ export default function ATS(): React.ReactElement | null {
                                     title={`Eliminar sección ${cat}`}
                                     style={{
                                       marginBottom: 0,
-                                      padding: '0.4rem 0.8rem',
+                                      padding: '0.38rem 0.75rem',
                                       width: 'auto',
                                       height: 'auto',
-                                      borderRadius: '0.65rem',
-                                      background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
-                                      color: '#ffffff',
-                                      border: 'none',
-                                      fontWeight: 800,
+                                      borderRadius: '0.45rem',
+                                      backgroundColor: 'transparent',
+                                      color: '#dc2626',
+                                      border: '1px solid rgba(220, 38, 38, 0.35)',
+                                      fontWeight: 700,
                                       fontSize: '0.72rem',
                                       display: 'inline-flex',
                                       alignItems: 'center',
                                       gap: '0.3rem',
-                                      cursor: 'pointer'
+                                      cursor: 'pointer',
+                                      boxShadow: 'none'
                                     }}
                                   >
                                     <Trash2 size={13} style={{ flexShrink: 0 }} /> Eliminar Sección
@@ -2883,20 +2977,19 @@ export default function ATS(): React.ReactElement | null {
                                             onClick={() => updateChecklist(item.id, 'estado', 'Cumple')}
                                             style={{
                                               marginBottom: 0,
-                                              background: isSI
-                                                ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)'
-                                                : 'rgba(16, 185, 129, 0.12)',
-                                              color: isSI ? '#ffffff' : '#059669',
-                                              border: isSI ? 'none' : '1px solid rgba(16, 185, 129, 0.3)',
+                                              backgroundColor: isSI ? '#16a34a' : 'var(--color-surface)',
+                                              color: isSI ? '#ffffff' : 'var(--color-text-muted)',
+                                              border: isSI ? '1px solid #16a34a' : '1px solid var(--color-border)',
                                               height: '28px',
-                                              padding: '0 12px',
-                                              fontSize: '0.73rem',
-                                              fontWeight: 800,
-                                              borderRadius: '7px',
+                                              padding: '0 10px',
+                                              fontSize: '0.72rem',
+                                              fontWeight: 700,
+                                              borderRadius: '5px',
                                               display: 'inline-flex',
                                               alignItems: 'center',
                                               gap: '4px',
-                                              cursor: 'pointer'
+                                              cursor: 'pointer',
+                                              boxShadow: 'none'
                                             }}
                                           >
                                             {isSI && <CheckCircle2 size={12} />} CUMPLE
@@ -2907,20 +3000,19 @@ export default function ATS(): React.ReactElement | null {
                                             onClick={() => updateChecklist(item.id, 'estado', 'No Cumple')}
                                             style={{
                                               marginBottom: 0,
-                                              background: isNO
-                                                ? 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)'
-                                                : 'rgba(239, 68, 68, 0.12)',
-                                              color: isNO ? '#ffffff' : '#dc2626',
-                                              border: isNO ? 'none' : '1px solid rgba(239, 68, 68, 0.3)',
+                                              backgroundColor: isNO ? '#dc2626' : 'var(--color-surface)',
+                                              color: isNO ? '#ffffff' : 'var(--color-text-muted)',
+                                              border: isNO ? '1px solid #dc2626' : '1px solid var(--color-border)',
                                               height: '28px',
-                                              padding: '0 12px',
-                                              fontSize: '0.73rem',
-                                              fontWeight: 800,
-                                              borderRadius: '7px',
+                                              padding: '0 10px',
+                                              fontSize: '0.72rem',
+                                              fontWeight: 700,
+                                              borderRadius: '5px',
                                               display: 'inline-flex',
                                               alignItems: 'center',
                                               gap: '4px',
-                                              cursor: 'pointer'
+                                              cursor: 'pointer',
+                                              boxShadow: 'none'
                                             }}
                                           >
                                             {isNO && <AlertCircle size={12} />} NO CUMPLE
@@ -2931,20 +3023,19 @@ export default function ATS(): React.ReactElement | null {
                                             onClick={() => updateChecklist(item.id, 'estado', 'N/A')}
                                             style={{
                                               marginBottom: 0,
-                                              background: isNA
-                                                ? 'linear-gradient(135deg, #64748b 0%, #475569 100%)'
-                                                : 'rgba(100, 116, 139, 0.12)',
-                                              color: isNA ? '#ffffff' : '#475569',
-                                              border: isNA ? 'none' : '1px solid rgba(100, 116, 139, 0.3)',
+                                              backgroundColor: isNA ? '#475569' : 'var(--color-surface)',
+                                              color: isNA ? '#ffffff' : 'var(--color-text-muted)',
+                                              border: isNA ? '1px solid #475569' : '1px solid var(--color-border)',
                                               height: '28px',
-                                              padding: '0 12px',
-                                              fontSize: '0.73rem',
-                                              fontWeight: 800,
-                                              borderRadius: '7px',
+                                              padding: '0 10px',
+                                              fontSize: '0.72rem',
+                                              fontWeight: 700,
+                                              borderRadius: '5px',
                                               display: 'inline-flex',
                                               alignItems: 'center',
                                               gap: '4px',
-                                              cursor: 'pointer'
+                                              cursor: 'pointer',
+                                              boxShadow: 'none'
                                             }}
                                           >
                                             {isNA && <HelpCircle size={12} />} N/A
@@ -2957,20 +3048,21 @@ export default function ATS(): React.ReactElement | null {
                                           title="Eliminar pregunta"
                                           style={{
                                             marginBottom: 0,
-                                            padding: '0.35rem 0.75rem',
+                                            padding: '0.32rem 0.65rem',
                                             width: 'auto',
                                             height: 'auto',
-                                            background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
-                                            color: '#ffffff',
-                                            borderRadius: '7px',
+                                            backgroundColor: 'transparent',
+                                            color: '#dc2626',
+                                            borderRadius: '5px',
                                             fontSize: '0.72rem',
-                                            fontWeight: 800,
+                                            fontWeight: 700,
                                             display: 'inline-flex',
                                             alignItems: 'center',
                                             justifyContent: 'center',
                                             gap: '0.3rem',
-                                            border: 'none',
-                                            cursor: 'pointer'
+                                            border: '1px solid rgba(220, 38, 38, 0.35)',
+                                            cursor: 'pointer',
+                                            boxShadow: 'none'
                                           }}
                                         >
                                           <Trash2 size={13} style={{ flexShrink: 0 }} /> Eliminar
@@ -3002,10 +3094,9 @@ export default function ATS(): React.ReactElement | null {
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-2.5">
                           <div>
                             <h4
-                              className="m-0 font-black text-xs sm:text-sm uppercase flex items-center gap-2"
-                              style={{ color: 'var(--color-text)' }}
+                              className="m-0 font-mono font-bold text-xs uppercase tracking-wider flex items-center gap-2 text-[var(--color-text)]"
                             >
-                              <Users size={18} color="#2563eb" /> Nómina de Trabajadores Autorizados (Cuadrilla)
+                              <Users size={15} className="text-[#F59E0B]" /> Nómina de Trabajadores Autorizados (Cuadrilla)
                             </h4>
                             <p className="m-0 text-xs mt-0.5" style={{ color: 'var(--color-text-light)' }}>
                               Registrá a los operarios intervinientes y verificá su aptitud médica en tiempo real.
@@ -3070,17 +3161,18 @@ export default function ATS(): React.ReactElement | null {
                               }}
                               style={{
                                 marginBottom: 0,
-                                padding: '0.55rem 0.95rem',
-                                borderRadius: '0.75rem',
-                                backgroundColor: '#2563eb',
-                                color: '#ffffff',
+                                padding: '0.5rem 0.9rem',
+                                borderRadius: '0.45rem',
+                                backgroundColor: '#F59E0B',
+                                color: '#0B0D10',
                                 border: 'none',
                                 fontWeight: 800,
-                                fontSize: '0.76rem',
+                                fontSize: '0.75rem',
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: '0.35rem',
-                                cursor: 'pointer'
+                                cursor: 'pointer',
+                                boxShadow: 'none'
                               }}
                             >
                               <Plus size={14} /> Agregar Trabajador
@@ -3279,17 +3371,18 @@ export default function ATS(): React.ReactElement | null {
                                 }
                                 style={{
                                   marginBottom: 0,
-                                  padding: '0.45rem 0.9rem',
-                                  borderRadius: '9999px',
-                                  backgroundColor: isChecked ? 'rgba(37, 99, 235, 0.12)' : 'var(--color-surface)',
-                                  color: isChecked ? '#2563eb' : 'var(--color-text-light)',
-                                  border: `1.5px solid ${isChecked ? '#2563eb' : 'var(--color-border)'}`,
-                                  fontWeight: 800,
-                                  fontSize: '0.76rem',
+                                  padding: '0.42rem 0.85rem',
+                                  borderRadius: '0.45rem',
+                                  backgroundColor: isChecked ? 'rgba(245, 158, 11, 0.14)' : 'var(--color-surface)',
+                                  color: 'var(--color-text)',
+                                  border: `1.5px solid ${isChecked ? '#F59E0B' : 'var(--color-border)'}`,
+                                  fontWeight: 700,
+                                  fontSize: '0.75rem',
                                   display: 'inline-flex',
                                   alignItems: 'center',
                                   gap: '0.4rem',
-                                  cursor: 'pointer'
+                                  cursor: 'pointer',
+                                  boxShadow: 'none'
                                 }}
                               >
                                 {isChecked && <CheckCircle2 size={14} />}
@@ -3460,25 +3553,27 @@ export default function ATS(): React.ReactElement | null {
               width: '100%',
               maxWidth: '460px',
               backgroundColor: 'var(--color-surface)',
-              border: '2px solid rgba(168, 85, 247, 0.45)',
-              borderRadius: '24px',
-              padding: '1.75rem',
-              boxShadow: '0 25px 60px rgba(0, 0, 0, 0.45)'
+              border: '1px solid var(--color-border)',
+              borderTop: '3px solid #F59E0B',
+              borderRadius: '10px',
+              padding: '1.5rem'
             }}
           >
             <div className="flex items-center gap-3 mb-4">
               <div
                 style={{
-                  background: 'linear-gradient(135deg, #a855f7, #ec4899)',
-                  borderRadius: '14px',
-                  width: '44px',
-                  height: '44px',
+                  backgroundColor: '#F59E0B',
+                  color: '#0B0D10',
+                  borderRadius: '8px',
+                  width: '38px',
+                  height: '38px',
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'center'
+                  justifyContent: 'center',
+                  flexShrink: 0
                 }}
               >
-                
+                <Sparkles size={18} />
               </div>
               <div>
                 <h2 className="m-0 text-lg font-black" style={{ color: 'var(--color-text)' }}>
@@ -3880,6 +3975,34 @@ export default function ATS(): React.ReactElement | null {
           </div>
         </div>
       )}
+      <ConfirmModal
+        isOpen={confirmModal.isOpen}
+        onClose={() => setConfirmModal({ isOpen: false, type: '', payload: null })}
+        onConfirm={executeConfirmAction}
+        title={
+          confirmModal.type === 'delete'
+            ? '¿Eliminar ATS?'
+            : confirmModal.type === 'template'
+            ? '¿Reemplazar tareas?'
+            : confirmModal.type === 'retroactive_save'
+            ? 'Confirmar carga retroactiva'
+            : confirmModal.type === 'print_confirm' || confirmModal.type === 'direct_print_confirm'
+            ? 'Observaciones antes de exportar PDF'
+            : '¿Reiniciar formulario?'
+        }
+        message={
+          confirmModal.type === 'delete'
+            ? 'Esta acción no se puede deshacer.'
+            : confirmModal.type === 'template'
+            ? 'Se reemplazarán los pasos actuales por los de la plantilla seleccionada.'
+            : confirmModal.type === 'retroactive_save'
+            ? `La fecha de ejecución (${confirmModal.payload?.fecha}) es ${confirmModal.payload?.daysBehind} día(s) anterior a hoy. ¿Confirmás que se trata de una carga retroactiva?`
+            : confirmModal.type === 'print_confirm' || confirmModal.type === 'direct_print_confirm'
+            ? `Se detectaron observaciones que pueden generar hallazgos en auditoría:\n• ${(confirmModal.payload?.issues || []).join('\n• ')}\n\n¿Deseás exportar el PDF de todas formas?`
+            : 'Se perderán todos los datos y tareas que no hayas guardado.'
+        }
+        type={confirmModal.type === 'delete' ? 'danger' : 'warning'}
+      />
     </>
   );
 }
