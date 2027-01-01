@@ -175,7 +175,7 @@ export function DataTable<T extends Record<string, any>>({
             justifyContent: isMobile ? 'flex-end' : 'flex-start'
           }} className="flex items-center gap-[0.45rem] text-[var(--color-text-muted)] font-mono font-bold text-[11px] uppercase">
             <Funnel size={14} />
-            <span>{processedData.length} resultados</span>
+            <span>{processedData.length} {processedData.length === 1 ? 'resultado' : 'resultados'}</span>
           </div>
         </div>
       )}

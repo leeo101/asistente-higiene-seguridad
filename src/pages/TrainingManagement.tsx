@@ -15,7 +15,7 @@ import {
   Sparkles, Camera, ScanLine, Copy, RotateCcw
 } from 'lucide-react';
 import ShareModal from '../components/ShareModal';
-import TrainingPdfGenerator from '../components/TrainingPdfGenerator';
+import TrainingPdfGenerator, { buildTrainingPdfFileName } from '../components/TrainingPdfGenerator';
 import TrainingExamPdfGenerator from '../components/TrainingExamPdfGenerator';
 import TrainingScannerModal, { ExtractedTrainingData } from '../components/TrainingScannerModal';
 import TrainingExamAiGeneratorModal, { GeneratedExamData } from '../components/TrainingExamAiGeneratorModal';
@@ -183,15 +183,28 @@ export default function TrainingManagement(): React.ReactElement | null {
   const [aiExamTopic, setAiExamTopic] = useState('');
   const [aiExamTarget, setAiExamTarget] = useState<any>(null);
 
+  const savedProfile = (() => {
+    try {
+      const raw = localStorage.getItem('personalData');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  })();
+
   const initialFormState = {
     tema: '',
     tipoCapacitacion: 'Seguridad e Higiene',
-    expositor: currentUser?.displayName || '',
-    matriculaExpositor: '',
+    expositor: savedProfile?.fullName || savedProfile?.name || currentUser?.displayName || '',
+    matriculaExpositor: savedProfile?.matricula || savedProfile?.license || '',
     fecha: new Date().toISOString().split('T')[0],
     duracion: '1',
     empresa: '',
     ubicacion: '',
+    temario: '',
+    modalidad: 'Teórico-Práctica',
+    materialDidactico: 'Sí',
+    materialDetalle: '',
     objetivo: '',
     observaciones: '',
     preguntas: [
@@ -384,13 +397,22 @@ export default function TrainingManagement(): React.ReactElement | null {
 
   const handlePrint = (type: 'asistencia' | 'examen' = 'asistencia') =>
     requirePro(async () => {
+      if (type === 'asistencia') {
+        const missing: string[] = [];
+        if (!(formData.temario || formData.objetivo || '').trim()) missing.push('Temario / Contenidos');
+        const hasAnyScore = (formData.asistentes || []).some((a: any) => String(a?.nota || '').trim() !== '');
+        if (!hasAnyScore && (formData.asistentes || []).length > 0) missing.push('Notas de evaluación');
+        if (missing.length > 0) {
+          toast(`Aviso SRT 905/15: faltan cargar ${missing.join(' y ')} (el PDF saldrá limpio).`, { icon: '⚠️', duration: 4500 });
+        }
+      }
       setPrintType(type);
       await new Promise((r) => setTimeout(r, 120));
       const targetId = 'pdf-content';
       const title =
         type === 'examen'
-          ? `Examen_${formData.tema || 'Capacitacion'}`
-          : `Planilla_Capacitacion_${formData.tema || 'EHS'}`;
+          ? `Examen_${(formData.tema || 'Capacitacion').replace(/\s+/g, '_')}`
+          : buildTrainingPdfFileName(formData);
       try {
         await printElementAsDocument(targetId, title, false);
       } catch {
@@ -763,7 +785,7 @@ export default function TrainingManagement(): React.ReactElement | null {
           text={`Capacitación\nTema: ${shareItem.tema}\nExpositor: ${shareItem.expositor}\nFecha: ${shareItem.fecha}\nAsistentes: ${shareItem.asistentes?.length || 0}`}
           rawMessage={''}
           elementIdToPrint="pdf-content-share"
-          fileName={`Capacitacion_${shareItem?.tema || 'registro'}.pdf`}
+          fileName={`${buildTrainingPdfFileName(shareItem)}.pdf`}
         />
       )}
 
@@ -1131,6 +1153,54 @@ export default function TrainingManagement(): React.ReactElement | null {
                         <div className="col-span-full flex flex-col gap-1.5">
                           <label className={labelBaseClass}><FileText size={13} /> Empresa / Contratista (Opcional)</label>
                           <input type="text" placeholder="Si aplica a una subcontratista específica" value={formData.empresa} onChange={(e) => handleInputChange('empresa', e.target.value)} className={inputBaseClass} />
+                        </div>
+
+                        <div className="col-span-full flex flex-col gap-1.5">
+                          <label className={labelBaseClass}><BookOpen size={13} /> Temario / Contenidos Desarrollados (Cap. 21 / Res. 905/15)</label>
+                          <textarea
+                            rows={2}
+                            placeholder="Ej. 1) Identificación de riesgos eléctricos; 2) Uso y inspección de EPP; 3) Protocolo de actuación ante emergencias."
+                            value={(formData as any).temario || ''}
+                            onChange={(e) => handleInputChange('temario', e.target.value)}
+                            className={inputBaseClass}
+                          />
+                        </div>
+
+                        <div className="flex flex-col gap-1.5">
+                          <label className={labelBaseClass}><Filter size={13} /> Modalidad</label>
+                          <select
+                            value={(formData as any).modalidad || 'Teórico-Práctica'}
+                            onChange={(e) => handleInputChange('modalidad', e.target.value)}
+                            className={inputBaseClass}
+                          >
+                            <option value="Teórica">Teórica</option>
+                            <option value="Práctica">Práctica</option>
+                            <option value="Teórico-Práctica">Teórico-Práctica</option>
+                          </select>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div className="flex flex-col gap-1.5">
+                            <label className={labelBaseClass}><FileText size={13} /> Material Didáctico Entregado</label>
+                            <select
+                              value={(formData as any).materialDidactico || 'Sí'}
+                              onChange={(e) => handleInputChange('materialDidactico', e.target.value)}
+                              className={inputBaseClass}
+                            >
+                              <option value="Sí">Sí</option>
+                              <option value="No">No</option>
+                            </select>
+                          </div>
+                          <div className="flex flex-col gap-1.5">
+                            <label className={labelBaseClass}>Detalle Material (Opcional)</label>
+                            <input
+                              type="text"
+                              placeholder="Ej. Folleto, Manual PDF"
+                              value={(formData as any).materialDetalle || ''}
+                              onChange={(e) => handleInputChange('materialDetalle', e.target.value)}
+                              className={inputBaseClass}
+                            />
+                          </div>
                         </div>
                       </div>
                     </div>

@@ -22,7 +22,7 @@ import { useCompany } from '../contexts/CompanyContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import ShareModal from '../components/ShareModal';
 import CompanyLogo from '../components/CompanyLogo';
-import ChecklistPdfGenerator from '../components/ChecklistPdfGenerator';
+import ChecklistPdfGenerator, { buildChecklistPdfFileName } from '../components/ChecklistPdfGenerator';
 import { usePaywall } from '../hooks/usePaywall';
 import toast from 'react-hot-toast';
 import SignatureCanvas from '../components/SignatureCanvas';
@@ -76,10 +76,12 @@ const DEFAULT_TEMPLATES: Record<string, DefaultTemplateItem> = {
     icon: <Wrench size={18} />,
     items: [
       'Resguardo retráctil o capota basculante cubre el disco y funciona suavemente',
-      'Hoja de sierra sin dientes rotos, con filo adecuado y compatible con las RPM nominales',
+      'Hoja de sierra sin dientes rotos, con filo adecuado y compatible con las RPM de la máquina',
       'Cuchillo divisor alineado detrás del disco y firmemente sujeto para evitar rechazos (kickback)',
       'Empujador de madera o polímero disponible para corte de piezas estrechas',
-      'Botón de parada de emergencia tipo golpe de puño accesible y operable'
+      'Botón de bloqueo y parada de emergencia accesibles y operables',
+      'Cable de alimentación, ficha y carcasa de doble aislación íntegros (sin empalmes ni peladuras)',
+      'Operador equipado con EPP específico (protección ocular/facial, auditiva y calzado de seguridad)'
     ]
   },
   'trabajos_altura': {
@@ -694,8 +696,9 @@ export default function ChecklistManager(): React.ReactElement | null {
     requirePro(() => {
       let parsed = safeGetLocalStorage('checklist_' + item.id, item);
       setDirectPrintItem(parsed);
+      const printTitle = buildChecklistPdfFileName(parsed);
       setTimeout(() => {
-        printElementAsDocument('checklist-direct-print');
+        printElementAsDocument('checklist-direct-print', printTitle, false);
       }, 120);
     });
   };
@@ -703,15 +706,18 @@ export default function ChecklistManager(): React.ReactElement | null {
   const handleDownloadFromPreview = async (targetElementId: string, nameHint?: string) => {
     requirePro(async () => {
       const toastId = toast.loading('Generando archivo PDF...');
+      const baseName = buildChecklistPdfFileName({
+        checklistTitle: nameHint || checklistTitle,
+        inspectionInfo
+      });
       try {
         const blob = await generatePdfBlob(targetElementId, false);
-        const safeName = `Checklist_${String(nameHint || checklistTitle || 'Inspeccion').replace(/[^a-z0-9]/gi, '_')}.pdf`;
-        await deliverPdfBlob(blob, safeName);
+        await deliverPdfBlob(blob, `${baseName}.pdf`);
         toast.success('¡PDF descargado con éxito!', { id: toastId });
       } catch (err) {
         console.error('Error al descargar PDF de checklist:', err);
         toast.dismiss(toastId);
-        printElementAsDocument(targetElementId);
+        printElementAsDocument(targetElementId, baseName, false);
       }
     });
   };
@@ -1943,7 +1949,7 @@ export default function ChecklistManager(): React.ReactElement | null {
           text={`📋 Checklist de Inspección\n🏗️ Empresa: ${companyInfo?.name || '-'}\n📍 Ubicación: ${companyInfo?.address || '-'}\n👷 Responsable: ${companyInfo?.responsable || '-'}\n\nGenerado con Asistente HYS`}
           rawMessage={`📋 Checklist de Inspección\n🏗️ Empresa: ${companyInfo?.name || '-'}\n📍 Ubicación: ${companyInfo?.address || '-'}\n👷 Responsable: ${companyInfo?.responsable || '-'}\n\nGenerado con Asistente HYS`}
           elementIdToPrint="pdf-content-editor"
-          fileName={`Checklist_${companyInfo?.name || 'Reporte'}.pdf`} />
+          fileName={`${buildChecklistPdfFileName({ checklistTitle, inspectionInfo })}.pdf`} />
         
             {/* PDF Generator offscreen para el editor — capturado al compartir */}
             <div className="ats-pdf-offscreen" style={{ zIndex: -9999 }}>
@@ -2464,11 +2470,13 @@ export default function ChecklistManager(): React.ReactElement | null {
                               onChange={(e) => updateSectionCode(section.id, e.target.value.toUpperCase())}
                               title="Código SGC editable de la sección (ej: HHPG-01-S01)"
                               placeholder="CÓD. SECCIÓN"
-                              className="w-28 sm:w-32 shrink-0 font-mono font-black text-xs uppercase bg-blue-600/30 hover:bg-blue-600/40 focus:bg-blue-600/50 border border-blue-400/40 outline-none rounded-xl px-2.5 py-1.5 text-blue-200 text-center"
+                              style={{ width: '132px', flexShrink: 0, margin: 0 }}
+                              className="shrink-0 font-mono font-black text-xs uppercase bg-blue-600/30 hover:bg-blue-600/40 focus:bg-blue-600/50 border border-blue-400/40 outline-none rounded-xl px-2.5 py-1.5 text-blue-200 text-center"
                             />
                           )}
                           <input
-                            className="font-black text-sm sm:text-base uppercase tracking-tight bg-white/10 hover:bg-white/15 focus:bg-white/20 border border-white/20 outline-none w-full rounded-xl px-3 py-1.5 text-white placeholder:text-slate-400"
+                            style={{ flex: 1, minWidth: 0, margin: 0 }}
+                            className="font-black text-sm sm:text-base uppercase tracking-tight bg-white/10 hover:bg-white/15 focus:bg-white/20 border border-white/20 outline-none rounded-xl px-3 py-1.5 text-white placeholder:text-slate-400"
                             value={section.title}
                             onChange={(e) => updateSectionTitle(section.id, e.target.value)}
                             title="Editar nombre de la sección"
@@ -2499,7 +2507,7 @@ export default function ChecklistManager(): React.ReactElement | null {
                             onClick={() => addItem(section.id)}
                             className="px-3 py-1.5 text-[11px] font-black uppercase bg-blue-600 hover:bg-blue-500 text-white border-none rounded-xl cursor-pointer flex items-center gap-1"
                           >
-                            <Plus size={13} /> + Punto
+                            <Plus size={13} /> Punto
                           </button>
                           <button
                             type="button"
@@ -2548,7 +2556,8 @@ export default function ChecklistManager(): React.ReactElement | null {
                                       onChange={(e) => updateItem(section.id, idx, 'code', e.target.value.toUpperCase())}
                                       title="Código SGC editable del punto (ej: HHPG-01-01)"
                                       placeholder="CÓDIGO"
-                                      className="w-24 sm:w-28 shrink-0 px-2 py-1.5 mt-0.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 font-mono font-black text-xs text-blue-700 dark:text-blue-300 uppercase outline-none focus:border-blue-500 text-center"
+                                      style={{ width: '120px', flexShrink: 0, margin: 0 }}
+                                      className="shrink-0 px-2 py-1.5 mt-0.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 font-mono font-black text-xs text-blue-700 dark:text-blue-300 uppercase outline-none focus:border-blue-500 text-center"
                                     />
                                   )}
                                   <textarea
@@ -2560,7 +2569,8 @@ export default function ChecklistManager(): React.ReactElement | null {
                                       target.style.height = target.scrollHeight + 'px';
                                     }}
                                     onChange={(e) => updateItem(section.id, idx, 'text', e.target.value)}
-                                    className="flex-1 w-full px-2.5 py-1.5 font-bold text-sm outline-none bg-[var(--color-background)] border border-[var(--color-border)] focus:border-blue-500 resize-none rounded-xl text-[var(--color-text)]"
+                                    style={{ flex: 1, minWidth: 0, margin: 0 }}
+                                    className="flex-1 px-2.5 py-1.5 font-bold text-sm outline-none bg-[var(--color-background)] border border-[var(--color-border)] focus:border-blue-500 resize-none rounded-xl text-[var(--color-text)]"
                                   />
                                 </div>
 

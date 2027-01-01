@@ -86,6 +86,28 @@ function formatDateAr(raw?: string): string {
   }
 }
 
+export function buildChecklistPdfFileName(data: any): string {
+  const titleRaw = data?.checklistTitle || data?.title || 'Inspeccion';
+  const slugTitle = String(titleRaw)
+    .trim()
+    .replace(/[^\w\s-áéíóúñÁÉÍÓÚÑ]/g, '')
+    .replace(/\s+/g, '_')
+    .slice(0, 32) || 'Inspeccion';
+  const codeRaw = data?.inspectionInfo?.sgcCode || data?.sgcCode || 'HHPG-01-01';
+  const slugCode = String(codeRaw).replace(/[^\w-]/g, '').slice(0, 16) || 'CHK';
+  const rawDate = data?.inspectionInfo?.date || data?.fecha || new Date().toISOString().slice(0, 10);
+  const datePart = String(rawDate).slice(0, 10);
+  return `Checklist_${slugTitle}_${slugCode}_${datePart}`;
+}
+
+function fixChecklistItemTypos(text?: string): string {
+  if (!text) return '';
+  return String(text)
+    .replace(/\bResguardo retractil\b/gi, 'Resguardo retráctil')
+    .replace(/\bBoton de bloqueo\b/gi, 'Botón de bloqueo')
+    .replace(/\bRPM de la maquina\b/gi, 'RPM de la máquina');
+}
+
 export default function ChecklistPdfGenerator({
   checklistData,
   showSignatures = { operator: true, supervisor: true, professional: true },
@@ -230,7 +252,7 @@ export default function ChecklistPdfGenerator({
       }
     : {
         label: 'APROBADO SIN DESVÍOS — CONDICIONES OPERATIVAS CONFORMES',
-        shortBadge: 'APROBADO (100% OK)',
+        shortBadge: 'APROBADO (100%)',
         border: '#059669',
         bg: '#ecfdf5',
         headerBg: '#065f46',
@@ -249,31 +271,39 @@ export default function ChecklistPdfGenerator({
   return (
     <div
       id={targetId}
-      className="pdf-container print-area w-full max-w-[210mm] bg-white text-slate-900 p-[6mm_8mm] box-border mx-auto font-sans"
+      className="pdf-container print-area checklist-pdf-root w-full max-w-[210mm] bg-white text-slate-900 p-[10mm_12mm] box-border mx-auto font-sans"
       style={{
         backgroundColor: '#ffffff',
         color: '#0f172a',
-        fontSize: '8pt',
-        lineHeight: 1.35,
+        fontSize: '7.8pt',
+        lineHeight: 1.3,
         boxSizing: 'border-box'
       }}
     >
       <style type="text/css" media="print">
         {`
-          @page { size: A4 portrait; margin: 8mm; }
+          @page { size: A4 portrait; margin: 0; }
           html, body {
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
+            color-adjust: exact !important;
             color: #0f172a !important;
             background: #ffffff !important;
             margin: 0 !important;
             padding: 0 !important;
           }
+          #${targetId}.checklist-pdf-root,
+          #${targetId}.checklist-pdf-root * {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+            color-adjust: exact !important;
+            box-sizing: border-box !important;
+          }
           .no-print { display: none !important; }
-          .print-area {
+          #${targetId}.pdf-container.print-area.checklist-pdf-root {
             box-shadow: none !important;
-            margin: 0 auto !important;
-            padding: 4mm !important;
+            margin: 0 !important;
+            padding: 10mm 12mm !important;
             width: 100% !important;
             max-width: 100% !important;
             border-radius: 0 !important;
@@ -290,16 +320,16 @@ export default function ChecklistPdfGenerator({
         `}
       </style>
 
-      {/* MARGEN SUPERIOR DE CONTROL DOCUMENTAL SGC (ISO 9001 / ISO 45001) */}
-      {showSgcCoding && (
+      {/* ENCABEZADO TÉCNICO UNIFICADO ESTILO GRILLA ISO */}
       <table
+        data-pdf-preserve="true"
         style={{
           width: '100%',
           borderCollapse: 'collapse',
-          marginBottom: '6px',
+          marginBottom: '7px',
           border: '1.5px solid #0f172a',
           fontSize: '6.8pt',
-          backgroundColor: '#f8fafc',
+          backgroundColor: '#ffffff',
           breakInside: 'avoid',
           pageBreakInside: 'avoid'
         }}
@@ -309,170 +339,65 @@ export default function ChecklistPdfGenerator({
             <td
               rowSpan={2}
               style={{
-                width: '18%',
+                width: '20%',
                 border: '1px solid #94a3b8',
-                padding: '4px 6px',
+                padding: '5px 6px',
                 textAlign: 'center',
+                verticalAlign: 'middle',
                 backgroundColor: '#ffffff'
               }}
             >
-              <CompanyLogo style={{ maxHeight: '30px', maxWidth: '105px', objectFit: 'contain', margin: '0 auto' }} />
+              <CompanyLogo style={{ maxHeight: '34px', maxWidth: '100px', objectFit: 'contain', margin: '0 auto' }} />
             </td>
             <td
               rowSpan={2}
               style={{
-                width: '46%',
+                width: '48%',
                 border: '1px solid #94a3b8',
-                padding: '4px 8px',
-                textAlign: 'center'
+                padding: '5px 8px',
+                textAlign: 'center',
+                verticalAlign: 'middle'
               }}
             >
-              <div style={{ fontSize: '5.8pt', fontWeight: 900, color: '#1e40af', letterSpacing: '0.06em' }}>
-                SISTEMA DE GESTIÓN DE CALIDAD, HIGIENE Y SEGURIDAD (ISO 9001 · ISO 45001)
+              <div style={{ fontSize: '5.5pt', fontWeight: 800, color: '#475569', letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+                SISTEMA DE GESTIÓN HYS · LEY 19.587 · DEC. 351/79 · DEC. 911/96 · ISO 45001
               </div>
-              <div style={{ fontSize: '9.5pt', fontWeight: 900, color: '#0f172a', marginTop: '1px' }}>{docTitle}</div>
-              <div style={{ fontSize: '6.3pt', fontWeight: 700, color: '#475569' }}>{sgcProcedure}</div>
+              <h1 style={{ margin: '2px 0', fontSize: '10.5pt', fontWeight: 900, color: '#0f172a', lineHeight: 1.15, textTransform: 'uppercase' }}>
+                {docTitle}
+              </h1>
+              <div style={{ fontSize: '6.2pt', fontWeight: 700, color: '#475569' }}>
+                {showSgcCoding ? sgcProcedure : 'Acta de Verificación Técnica y Control Preventivo de Campo'}
+              </div>
             </td>
-            <td style={{ width: '18%', border: '1px solid #94a3b8', padding: '2.5px 6px' }}>
-              <span style={{ fontSize: '5.3pt', fontWeight: 800, color: '#64748b', display: 'block' }}>
-                CÓDIGO DE REGISTRO
-              </span>
-              <strong style={{ fontFamily: 'monospace', fontSize: '8pt', fontWeight: 900, color: '#0f172a' }}>
-                {sgcCode}
+            <td style={{ width: '16%', border: '1px solid #94a3b8', padding: '3px 6px', backgroundColor: '#f8fafc' }}>
+              <span style={{ fontSize: '5.2pt', fontWeight: 800, color: '#64748b', display: 'block' }}>CÓDIGO</span>
+              <strong style={{ fontFamily: 'monospace', fontSize: '7.5pt', fontWeight: 900, color: '#0f172a' }}>
+                {docCode}
               </strong>
             </td>
-            <td style={{ width: '18%', border: '1px solid #94a3b8', padding: '2.5px 6px' }}>
-              <span style={{ fontSize: '5.3pt', fontWeight: 800, color: '#64748b', display: 'block' }}>
-                REVISIÓN / VERSIÓN
-              </span>
-              <strong style={{ fontFamily: 'monospace', fontSize: '8pt', fontWeight: 900, color: '#0f172a' }}>
+            <td style={{ width: '16%', border: '1px solid #94a3b8', padding: '3px 6px', backgroundColor: '#f8fafc' }}>
+              <span style={{ fontSize: '5.2pt', fontWeight: 800, color: '#64748b', display: 'block' }}>REVISIÓN</span>
+              <strong style={{ fontFamily: 'monospace', fontSize: '7.5pt', fontWeight: 900, color: '#0f172a' }}>
                 Rev. {sgcRevision}
               </strong>
             </td>
           </tr>
           <tr>
-            <td style={{ border: '1px solid #94a3b8', padding: '2.5px 6px' }}>
-              <span style={{ fontSize: '5.3pt', fontWeight: 800, color: '#64748b', display: 'block' }}>
-                FECHA DE VIGENCIA
-              </span>
-              <strong style={{ fontSize: '7pt', fontWeight: 800, color: '#0f172a' }}>
+            <td style={{ border: '1px solid #94a3b8', padding: '3px 6px', backgroundColor: '#f8fafc' }}>
+              <span style={{ fontSize: '5.2pt', fontWeight: 800, color: '#64748b', display: 'block' }}>VIGENCIA</span>
+              <strong style={{ fontFamily: 'monospace', fontSize: '6.8pt', fontWeight: 800, color: '#0f172a' }}>
                 {formatDateAr(sgcValidityDate)}
               </strong>
             </td>
-            <td style={{ border: '1px solid #94a3b8', padding: '2.5px 6px' }}>
-              <span style={{ fontSize: '5.3pt', fontWeight: 800, color: '#64748b', display: 'block' }}>
-                FECHA INSPECCIÓN
-              </span>
-              <strong style={{ fontSize: '7pt', fontWeight: 800, color: '#1e40af' }}>
+            <td style={{ border: '1px solid #94a3b8', padding: '3px 6px', backgroundColor: '#f8fafc' }}>
+              <span style={{ fontSize: '5.2pt', fontWeight: 800, color: '#64748b', display: 'block' }}>FECHA INSP.</span>
+              <strong style={{ fontFamily: 'monospace', fontSize: '6.8pt', fontWeight: 800, color: '#0f172a' }}>
                 {formatDateAr(inspInfo.date || fullData.fecha)}
               </strong>
             </td>
           </tr>
         </tbody>
       </table>
-      )}
-
-      {/* Franja Institucional Superior */}
-      <div
-        style={{
-          height: '6px',
-          width: '100%',
-          background: `linear-gradient(90deg, #0f172a 0%, #1e40af 50%, ${verdictConfig.pillBg} 100%)`,
-          borderRadius: '4px 4px 0 0',
-          marginBottom: '8px'
-        }}
-      />
-
-      {/* Encabezado Oficial Ejecutivo */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          gap: '12px',
-          border: '1.5px solid #0f172a',
-          borderRadius: '8px',
-          padding: '8px 12px',
-          marginBottom: '8px',
-          backgroundColor: '#f8fafc',
-          breakInside: 'avoid',
-          pageBreakInside: 'avoid'
-        }}
-      >
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginBottom: '4px' }}>
-            <span
-              style={{
-                backgroundColor: '#0f172a',
-                color: '#ffffff',
-                fontSize: '6pt',
-                fontWeight: 900,
-                padding: '2px 6px',
-                borderRadius: '3px',
-                letterSpacing: '0.05em',
-                textTransform: 'uppercase'
-              }}
-            >
-              SISTEMA DE GESTIÓN HYS
-            </span>
-            <span
-              style={{
-                backgroundColor: '#dbeafe',
-                color: '#1e40af',
-                border: '1px solid #93c5fd',
-                fontSize: '6pt',
-                fontWeight: 800,
-                padding: '2px 6px',
-                borderRadius: '3px',
-                textTransform: 'uppercase'
-              }}
-            >
-              LEY 19.587 · DEC. 351/79 · DEC. 911/96 · ISO 45001
-            </span>
-          </div>
-          <h1
-            style={{
-              margin: '0 0 2px 0',
-              fontSize: '12pt',
-              fontWeight: 900,
-              color: '#0f172a',
-              letterSpacing: '-0.02em',
-              lineHeight: 1.15,
-              textTransform: 'uppercase'
-            }}
-          >
-            {docTitle}
-          </h1>
-          <div style={{ fontSize: '7pt', fontWeight: 700, color: '#475569' }}>
-            Acta de Relevamiento Técnico, Verificación de Condiciones Operativas y Control Preventivo de Campo
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px', flexShrink: 0 }}>
-          <CompanyLogo style={{ maxHeight: '34px', maxWidth: '125px', objectFit: 'contain' }} />
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              backgroundColor: '#ffffff',
-              border: '1px solid #cbd5e1',
-              borderRadius: '6px',
-              padding: '3px 8px'
-            }}
-          >
-            <div style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: '5.5pt', fontWeight: 900, color: '#64748b', textTransform: 'uppercase' }}>CÓDIGO / REF</div>
-              <div style={{ fontSize: '8pt', fontWeight: 900, color: '#0f172a', fontFamily: 'monospace' }}>{docCode}</div>
-            </div>
-            <div style={{ width: '1px', height: '20px', backgroundColor: '#cbd5e1' }} />
-            <div style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: '5.5pt', fontWeight: 900, color: '#64748b', textTransform: 'uppercase' }}>FECHA</div>
-              <div style={{ fontSize: '8pt', fontWeight: 900, color: '#1e40af' }}>{formatDateAr(inspInfo.date || fullData.fecha)}</div>
-            </div>
-          </div>
-        </div>
-      </div>
 
       {/* Dictamen Técnico y KPIs en Vivo */}
       <div
@@ -481,76 +406,78 @@ export default function ChecklistPdfGenerator({
         style={{
           border: `1.5px solid ${verdictConfig.border}`,
           backgroundColor: verdictConfig.bg,
-          borderRadius: '8px',
-          padding: '6px 10px',
-          marginBottom: '8px',
+          borderRadius: '6px',
+          padding: '5px 9px',
+          marginBottom: '7px',
           breakInside: 'avoid',
           pageBreakInside: 'avoid'
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '5px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
             <span
               style={{
                 backgroundColor: verdictConfig.pillBg,
                 color: '#ffffff',
-                fontSize: '6.5pt',
+                fontSize: '6.2pt',
                 fontWeight: 900,
-                padding: '2px 8px',
+                padding: '2px 7px',
                 borderRadius: '999px',
-                letterSpacing: '0.04em',
-                textTransform: 'uppercase'
+                letterSpacing: '0.03em',
+                textTransform: 'uppercase',
+                whiteSpace: 'nowrap',
+                flexShrink: 0
               }}
             >
               DICTAMEN: {verdictConfig.shortBadge}
             </span>
-            <span style={{ fontSize: '7.5pt', fontWeight: 900, color: verdictConfig.text }}>
+            <span style={{ fontSize: '7.2pt', fontWeight: 900, color: verdictConfig.text }}>
               {verdictConfig.label}
             </span>
           </div>
-          <span style={{ fontSize: '7.5pt', fontWeight: 900, color: verdictConfig.text }}>
+          <span style={{ fontSize: '7.2pt', fontWeight: 900, color: verdictConfig.text, whiteSpace: 'nowrap', flexShrink: 0 }}>
             Conformidad: {okPercent}% ({okCount}/{evaluatedEligible || totalItems})
           </span>
         </div>
 
-        {/* Barra de progreso + 4 KPIs compactos */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px', marginBottom: '5px' }}>
-          <div style={{ backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '4px 8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div>
-              <div style={{ fontSize: '5.5pt', fontWeight: 800, color: '#64748b', textTransform: 'uppercase' }}>TOTAL PUNTOS</div>
-              <div style={{ fontSize: '10pt', fontWeight: 900, color: '#0f172a' }}>{totalItems}</div>
+        {/* 4 KPIs compactos con alineación fija */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '5px', marginBottom: '4px' }}>
+          <div style={{ backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '5px', padding: '3.5px 6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '4px', minWidth: 0, overflow: 'hidden' }}>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: '5.2pt', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>TOTAL PUNTOS</div>
+              <div style={{ fontSize: '9.5pt', fontWeight: 900, color: '#0f172a', lineHeight: 1.1 }}>{totalItems}</div>
             </div>
-            <span style={{ fontSize: '6pt', fontWeight: 800, color: '#475569', backgroundColor: '#f1f5f9', padding: '2px 5px', borderRadius: '4px' }}>
+            <span style={{ fontSize: '5.8pt', fontWeight: 800, color: '#475569', backgroundColor: '#f1f5f9', padding: '1.5px 4px', borderRadius: '3px', whiteSpace: 'nowrap', flexShrink: 0 }}>
               {sections.length} Secc.
             </span>
           </div>
 
-          <div style={{ backgroundColor: '#ffffff', border: '1px solid #86efac', borderRadius: '6px', padding: '4px 8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div>
-              <div style={{ fontSize: '5.5pt', fontWeight: 800, color: '#166534', textTransform: 'uppercase' }}>CONFORME (C)</div>
-              <div style={{ fontSize: '10pt', fontWeight: 900, color: '#15803d' }}>{okCount}</div>
+          <div style={{ backgroundColor: '#ffffff', border: '1px solid #86efac', borderRadius: '5px', padding: '3.5px 6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '4px', minWidth: 0, overflow: 'hidden' }}>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: '5.2pt', fontWeight: 800, color: '#166534', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>CONFORME (C)</div>
+              <div style={{ fontSize: '9.5pt', fontWeight: 900, color: '#15803d', lineHeight: 1.1 }}>{okCount}</div>
             </div>
-            <span style={{ fontSize: '6.5pt', fontWeight: 900, color: '#ffffff', backgroundColor: '#16a34a', padding: '2px 6px', borderRadius: '4px' }}>
+            <span style={{ fontSize: '6pt', fontWeight: 900, color: '#ffffff', backgroundColor: '#16a34a', padding: '1.5px 5px', borderRadius: '3px', whiteSpace: 'nowrap', flexShrink: 0 }}>
               {okPercent}%
             </span>
           </div>
 
-          <div style={{ backgroundColor: '#ffffff', border: '1px solid #fca5a5', borderRadius: '6px', padding: '4px 8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div>
-              <div style={{ fontSize: '5.5pt', fontWeight: 800, color: '#991b1b', textTransform: 'uppercase' }}>NO CONFORME (NC)</div>
-              <div style={{ fontSize: '10pt', fontWeight: 900, color: '#dc2626' }}>{failCount}</div>
+          <div style={{ backgroundColor: '#ffffff', border: '1px solid #fca5a5', borderRadius: '5px', padding: '3.5px 6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '4px', minWidth: 0, overflow: 'hidden' }}>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: '5.2pt', fontWeight: 800, color: '#991b1b', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>NO CONFORME (NC)</div>
+              <div style={{ fontSize: '9.5pt', fontWeight: 900, color: '#dc2626', lineHeight: 1.1 }}>{failCount}</div>
             </div>
-            <span style={{ fontSize: '6.5pt', fontWeight: 900, color: '#ffffff', backgroundColor: '#dc2626', padding: '2px 6px', borderRadius: '4px' }}>
+            <span style={{ fontSize: '6pt', fontWeight: 900, color: '#ffffff', backgroundColor: '#dc2626', padding: '1.5px 5px', borderRadius: '3px', whiteSpace: 'nowrap', flexShrink: 0 }}>
               {failPercent}%
             </span>
           </div>
 
-          <div style={{ backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '4px 8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div>
-              <div style={{ fontSize: '5.5pt', fontWeight: 800, color: '#475569', textTransform: 'uppercase' }}>NO APLICA (N/A)</div>
-              <div style={{ fontSize: '10pt', fontWeight: 900, color: '#475569' }}>{naCount}</div>
+          <div style={{ backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '5px', padding: '3.5px 6px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '4px', minWidth: 0, overflow: 'hidden' }}>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: '5.2pt', fontWeight: 800, color: '#475569', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>NO APLICA (N/A)</div>
+              <div style={{ fontSize: '9.5pt', fontWeight: 900, color: '#475569', lineHeight: 1.1 }}>{naCount}</div>
             </div>
-            <span style={{ fontSize: '6.5pt', fontWeight: 900, color: '#ffffff', backgroundColor: '#64748b', padding: '2px 6px', borderRadius: '4px' }}>
+            <span style={{ fontSize: '6pt', fontWeight: 900, color: '#ffffff', backgroundColor: '#64748b', padding: '1.5px 5px', borderRadius: '3px', whiteSpace: 'nowrap', flexShrink: 0 }}>
               {naPercent}%
             </span>
           </div>
@@ -612,7 +539,11 @@ export default function ChecklistPdfGenerator({
                 UBICACIÓN / OBRA:
               </td>
               <td style={{ padding: '4px 8px', borderBottom: '1px solid #e2e8f0', width: '34%', fontWeight: 800, color: '#1e293b' }}>
-                {compInfo.address || compInfo.location || 'Planta Principal'}
+                {compInfo.address && compInfo.address.trim().toLowerCase() !== 'planta principal'
+                  ? compInfo.address
+                  : compInfo.location && compInfo.location.trim().toLowerCase() !== 'planta principal'
+                  ? compInfo.location
+                  : '—'}
               </td>
             </tr>
             <tr>
@@ -640,7 +571,11 @@ export default function ChecklistPdfGenerator({
                 RESPONSABLE SECTOR:
               </td>
               <td style={{ padding: '4px 8px', fontWeight: 800, color: '#0f172a', borderBottom: (hasVehicles || hasTools || hasHeavy || hasPermits) ? '1px solid #e2e8f0' : 'none' }}>
-                {inspInfo.responsableArea || compInfo.responsable || 'Supervisión Operativa'}
+                {inspInfo.responsableArea && inspInfo.responsableArea.trim().toLowerCase() !== 'supervisión operativa'
+                  ? inspInfo.responsableArea
+                  : compInfo.responsable && compInfo.responsable.trim().toLowerCase() !== 'supervisión operativa'
+                  ? compInfo.responsable
+                  : '—'}
               </td>
             </tr>
 
@@ -899,7 +834,7 @@ export default function ChecklistPdfGenerator({
                               {item.code}
                             </span>
                           )}
-                          {item.text || item.pregunta || item.check}
+                          {fixChecklistItemTypos(item.text || item.pregunta || item.check)}
                         </td>
                         <td style={{ textAlign: 'center', padding: '3px 4px' }}>
                           {isOk ? (
@@ -1183,11 +1118,17 @@ export default function ChecklistPdfGenerator({
           data={fullData}
           compact={true}
           hideFooter={true}
+          hideQr={true}
           box1={
             sigConfig?.operator
               ? {
                   title: 'RESPONSABLE / OPERADOR',
-                  subtitle: inspInfo.responsableArea || compInfo.responsable || 'Control Operativo',
+                  subtitle:
+                    inspInfo.responsableArea && inspInfo.responsableArea.trim().toLowerCase() !== 'supervisión operativa'
+                      ? inspInfo.responsableArea
+                      : compInfo.responsable && compInfo.responsable.trim().toLowerCase() !== 'supervisión operativa'
+                      ? compInfo.responsable
+                      : 'FIRMA Y ACLARACIÓN',
                   signatureUrl: fullData.operatorSignature || null,
                   isProfessional: false
                 }
@@ -1219,6 +1160,8 @@ export default function ChecklistPdfGenerator({
 
         {fullData.showFooter !== false && (
           <PdfBrandingFooter
+            legalVariant="checklist"
+            compact={true}
             documentId={docCode}
             documentType="CHECKLIST-HYS"
             signedBy={actName || compInfo.inspector || undefined}

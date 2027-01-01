@@ -10,6 +10,7 @@ import {
   Printer,
   Share2,
   AlertOctagon,
+  AlertTriangle,
   Wind,
   Activity,
   ShieldCheck,
@@ -34,7 +35,12 @@ import PdfSignatures from '../components/PdfSignatures';
 import ModuleHeader from '../components/ModuleHeader';
 import AnimatedPage from '../components/AnimatedPage';
 import WorkerMedicalChecker from '../components/WorkerMedicalChecker';
-import { evaluateAtmosphericConditions } from '../utils/srtProtocols';
+import {
+  evaluateStratifiedAtmosphere,
+  validateConfinedPermitForEmission,
+  generateSequentialPtsecCode,
+  buildPtsecPdfFileName,
+} from '../utils/confinedSpaceHelpers';
 import type { GasStratum } from '../types/confinedSpace';
 
 const CONFINED_SPACE_TYPES = [
@@ -59,13 +65,6 @@ const POTENTIAL_HAZARDS = [
   { id: 'fall', name: 'Caída / Desnivel' },
   { id: 'chemical', name: 'Químico / Corrosivo' },
   { id: 'biological', name: 'Agentes Biológicos' },
-];
-
-const STRATA_OPTIONS: { id: GasStratum; label: string }[] = [
-  { id: 'general', label: 'General (Múltiple)' },
-  { id: 'piso', label: 'Piso / Fondo (H₂S)' },
-  { id: 'medio', label: 'Centro (CO)' },
-  { id: 'techo', label: 'Techo (CH₄ / Metano)' },
 ];
 
 const ISOLATION_ITEMS = [
@@ -98,7 +97,7 @@ const labelClass =
 
 export default function ConfinedSpaceForm(): React.ReactElement | null {
   const { requirePro } = usePaywall();
-  const { activeCompany } = useCompany();
+  const { companies, activeCompany, isAllCompanies } = useCompany();
   const { syncCollection } = useSync();
   const navigate = useNavigate();
   const location = useLocation();
@@ -116,23 +115,17 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
     const clone = location.state?.cloneData;
     if (clone) return clone;
 
-    let defaultEmpresa = activeCompany?.name || '';
-    let defaultCuit = activeCompany?.cuit || '';
-    let defaultAddress = activeCompany?.address || activeCompany?.establishment || '';
-    let defaultArt = activeCompany?.art || '';
-    try {
-      const savedPersonal = localStorage.getItem('personalData');
-      if (savedPersonal) {
-        const pd = JSON.parse(savedPersonal);
-        if (!defaultEmpresa) defaultEmpresa = pd.companyName || pd.empresa || '';
-        if (!defaultCuit) defaultCuit = pd.cuit || '';
-        if (!defaultAddress) defaultAddress = pd.address || pd.domicilio || '';
-        if (!defaultArt) defaultArt = pd.art || '';
-      }
-    } catch {}
+    const defaultEmpresa = activeCompany && !isAllCompanies ? activeCompany.name || '' : '';
+    const defaultCuit = activeCompany && !isAllCompanies ? activeCompany.cuit || '' : '';
+    const defaultAddress = activeCompany && !isAllCompanies ? activeCompany.address || activeCompany.establishment || '' : '';
+    const defaultArt = activeCompany && !isAllCompanies ? activeCompany.art || '' : '';
+
+    const emptyStratum = { o2: '', lel: '', co: '', h2s: '', time: '' };
 
     return {
       id: '',
+      permitCode: '',
+      companyId: activeCompany && !isAllCompanies ? activeCompany.id : '',
       cuit: defaultCuit,
       companyName: defaultEmpresa,
       establishmentAddress: defaultAddress,
@@ -145,48 +138,55 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
       department: '',
       description: '',
       duration: 'Jornada Continua (Máx. 8 horas)',
+      hotWorkInside: false,
       createdAt: new Date().toISOString(),
       hazards: ['atmospheric'],
       team: {
         entrants: [],
         attendant: '',
         supervisor: '',
-        rescue: 'Servicio de Intervención Rápida Interno',
+        rescue: '',
       },
       instrument: {
-        brand: 'Industrial Scientific / RAE',
-        model: 'Ventis Pro 5 / QRAE 3',
-        serialNumber: 'SN-2024-',
-        calibrationDate: new Date().toISOString().split('T')[0],
-        bumpTestVerified: true,
+        brand: '',
+        model: '',
+        serialNumber: '',
+        calibrationDate: '',
+        calibrationDueDate: '',
+        bumpTestVerified: false,
+      },
+      gasStrata: {
+        techo: { ...emptyStratum },
+        medio: { ...emptyStratum },
+        piso: { ...emptyStratum },
       },
       gasMonitoring: {
-        o2: '20.9',
-        lel: '0',
-        co: '0',
-        h2s: '0',
-        time: new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }),
+        o2: '',
+        lel: '',
+        co: '',
+        h2s: '',
+        time: '',
         stratum: 'general' as GasStratum,
       },
       isolation: {
-        valvesClosedAndLocked: true,
-        blindFlangesInstalled: true,
-        electricalLockoutApplied: true,
-        linesPurgedAndCleaned: true,
-        mechanicalDrivesDeenergized: true,
+        valvesClosedAndLocked: false,
+        blindFlangesInstalled: false,
+        electricalLockoutApplied: false,
+        linesPurgedAndCleaned: false,
+        mechanicalDrivesDeenergized: false,
       },
       ventilation: {
         natural: false,
-        forced: true,
+        forced: false,
         extractive: false,
-        continuous: true,
+        continuous: false,
       },
       rescue: {
-        tripodAndWinchAvailable: true,
-        fullBodyHarnessClassAorE: true,
-        retractableLifeline: true,
-        standbySCBAAvailable: true,
-        directCommunicationTested: true,
+        tripodAndWinchAvailable: false,
+        fullBodyHarnessClassAorE: false,
+        retractableLifeline: false,
+        standbySCBAAvailable: false,
+        directCommunicationTested: false,
       },
       observations: '',
       operatorName: '',
@@ -248,13 +248,26 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
     }
   }, [location.state]);
 
-  const currentAtmosphericEvaluation = evaluateAtmosphericConditions({
-    o2: parseFloat(permit.gasMonitoring?.o2) || 0,
-    lel: parseFloat(permit.gasMonitoring?.lel) || 0,
-    co: parseFloat(permit.gasMonitoring?.co) || 0,
-    h2s: parseFloat(permit.gasMonitoring?.h2s) || 0,
-    stratum: permit.gasMonitoring?.stratum || 'general',
-  });
+  const currentAtmosphericEvaluation = evaluateStratifiedAtmosphere(permit);
+
+  const updateStratumField = (stratum: 'techo' | 'medio' | 'piso', field: string, value: string) => {
+    setPermit((prev: any) => {
+      const currentStrata = prev.gasStrata || {
+        techo: { o2: '', lel: '', co: '', h2s: '', time: '' },
+        medio: { o2: '', lel: '', co: '', h2s: '', time: '' },
+        piso: { o2: '', lel: '', co: '', h2s: '', time: '' },
+      };
+      const updatedStrata = {
+        ...currentStrata,
+        [stratum]: { ...(currentStrata[stratum] || {}), [field]: value },
+      };
+      return {
+        ...prev,
+        gasStrata: updatedStrata,
+        gasMonitoring: updatedStrata.medio.o2 !== '' ? { ...updatedStrata.medio, stratum: 'medio' } : prev.gasMonitoring,
+      };
+    });
+  };
 
   const toggleHazard = (hazardId: string) => {
     const current = Array.isArray(permit.hazards) ? permit.hazards : [];
@@ -291,28 +304,31 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
     setIsGeneratingAi(true);
     setTimeout(() => {
       const isAtmSafe = currentAtmosphericEvaluation.isSafeToEnter;
-      const gas = permit.gasMonitoring || {};
+      const strata = permit.gasStrata || {};
       const spaceName = permit.spaceName || 'recinto confinado';
 
       let text = `DICTAMEN TÉCNICO DE HABILITACIÓN PARA ESPACIOS CONFINADOS (RES. S.R.T. N° 953/10):\n\n`;
 
-      if (isAtmSafe) {
-        text += `1. EVALUACIÓN ATMOSFÉRICA PRE-INGRESO: APROBADA Y SEGURA.\n`;
-        text += `Parámetros medidos in-situ: O2 ${gas.o2}%, LEL ${gas.lel}%, CO ${gas.co} ppm (CMP ≤ 25 ppm Res. 295/03), H2S ${gas.h2s} ppm (CMP ≤ 10 ppm Res. 295/03) en estrato ${String(gas.stratum || 'GENERAL').toUpperCase()}.\n\n`;
+      if (currentAtmosphericEvaluation.status === 'pending') {
+        text += `1. EVALUACIÓN ATMOSFÉRICA PRE-INGRESO: PENDIENTE DE MEDICIÓN EN LOS 3 ESTRATOS (Techo, Centro y Fondo).\n`;
+        text += `No se autoriza el ingreso hasta completar las mediciones y verificar Bump Test del detector multigás.\n`;
+      } else if (isAtmSafe) {
+        text += `1. EVALUACIÓN ATMOSFÉRICA PRE-INGRESO: APROBADA Y SEGURA EN LOS 3 ESTRATOS.\n`;
+        text += `- Techo: O2 ${strata.techo?.o2 ?? '-'}%, LEL ${strata.techo?.lel ?? '-'}%, CO ${strata.techo?.co ?? '-'} ppm, H2S ${strata.techo?.h2s ?? '-'} ppm.\n`;
+        text += `- Centro: O2 ${strata.medio?.o2 ?? '-'}%, LEL ${strata.medio?.lel ?? '-'}%, CO ${strata.medio?.co ?? '-'} ppm, H2S ${strata.medio?.h2s ?? '-'} ppm.\n`;
+        text += `- Fondo: O2 ${strata.piso?.o2 ?? '-'}%, LEL ${strata.piso?.lel ?? '-'}%, CO ${strata.piso?.co ?? '-'} ppm, H2S ${strata.piso?.h2s ?? '-'} ppm.\n\n`;
         text += `2. CONDICIONES OPERATIVAS Y MEDIDAS DE CONTROL:\n`;
         text += `- Enclavamiento y bloqueo LOTO verificado en ${spaceName}.\n`;
-        text += `- Ventilación mecánica y monitoreo continuo activos durante toda la permanencia.\n`;
-        text += `- Vigía exterior permanente (${permit.team?.attendant || 'designado'}) en boca de acceso con comunicación radial.\n`;
-        text += `- Sistema de rescate exterior listo (trípode, malacate y arnés integral).\n\n`;
-        text += `CONCLUSIÓN: Se autoriza el ingreso de los trabajadores habilitados para el presente turno.`;
+        text += `- Ventilación y monitoreo continuo activos durante toda la permanencia.\n`;
+        text += `- Vigía exterior permanente (${permit.team?.attendant || 'designado'}) en boca de acceso con comunicación radial.\n\n`;
+        text += `CONCLUSIÓN: Se autoriza el ingreso de los trabajadores habilitados para el presente turno (máx. 8 hs).`;
       } else {
         text += `1. EVALUACIÓN ATMOSFÉRICA PRE-INGRESO: NO CONFORME / PROHIBICIÓN DE INGRESO.\n`;
-        text += `Parámetros medidos: O2 ${gas.o2}%, LEL ${gas.lel}%, CO ${gas.co} ppm, H2S ${gas.h2s} ppm.\n`;
-        currentAtmosphericEvaluation.warnings.forEach((w) => {
+        currentAtmosphericEvaluation.reasons.forEach((w) => {
           text += `- ALERTA CRÍTICA: ${w}\n`;
         });
         text += `\nACCIONES CORRECTIVAS INMEDIATAS:\n`;
-        text += `- Forzar ventilación mecánica continua durante 30 minutos y reevaluar estratos (piso, centro y techo).\n`;
+        text += `- Forzar ventilación mecánica continua y reevaluar los 3 estratos (techo, centro y fondo).\n`;
         text += `- Prohibido el ingreso bajo las condiciones actuales (Res. SRT 953/10).`;
       }
 
@@ -323,20 +339,23 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
   };
 
   const handleSave = () => {
-    if (!permit.spaceName || !permit.team?.attendant || !permit.team?.supervisor) {
-      toast.error('Complete los campos obligatorios (*): Nombre del recinto, Vigía exterior y Supervisor.');
+    const missing = validateConfinedPermitForEmission(permit);
+    if (missing.length > 0) {
+      toast.error(`No se puede emitir el PTSEC. Faltan datos obligatorios: ${missing.join(', ')}.`);
       return;
     }
 
     const saved = safeGetLocalStorage<any[]>('confined_space_permits_db', []);
     let updated;
+    const permitCode = permit.permitCode || generateSequentialPtsecCode(saved);
 
     const saveObj = {
       ...permit,
-      companyId: permit.companyId || activeCompany?.id,
+      permitCode,
+      companyId: permit.companyId || (activeCompany && !isAllCompanies ? activeCompany.id : ''),
       cuit: permit.cuit || '',
-      companyName: permit.companyName || activeCompany?.name || '',
-      establishmentAddress: permit.establishmentAddress || permit.location || '',
+      companyName: permit.companyName || '',
+      establishmentAddress: permit.establishmentAddress || '',
       art: permit.art || '',
       signature: permit.supervisorSignature || permit.signature || '',
       supervisorSignature: permit.supervisorSignature || permit.signature || '',
@@ -375,8 +394,8 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
 
       toast.success(
         isSafe
-          ? 'Permiso PTSEC generado y activado con éxito'
-          : 'Permiso PTSEC guardado en PENDIENTE (atmósfera no apta para ingreso)'
+          ? `Permiso ${permitCode} habilitado y activado con éxito`
+          : `Permiso ${permitCode} guardado en PENDIENTE (atmósfera no apta para ingreso)`
       );
     }
 
@@ -394,7 +413,7 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
     professionalLicense: permit.professionalLicense || professional.license,
   };
 
-  const printDocTitle = `PTSEC_Confinado_${(permit.spaceName || 'Recinto').replace(/\s+/g, '_')}`;
+  const printDocTitle = buildPtsecPdfFileName(pdfPayload).replace(/\.pdf$/i, '');
 
   const gasBoxTone = (key: string, val: string) => {
     const v = parseFloat(val);
@@ -469,7 +488,26 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
           }}
         >
           {/* Banner de Auditoría Atmosférica en Vivo */}
-          {!currentAtmosphericEvaluation.isSafeToEnter ? (
+          {currentAtmosphericEvaluation.status === 'pending' ? (
+            <div
+              className="p-3.5 rounded-lg flex items-center justify-between flex-wrap gap-2 text-xs font-semibold"
+              style={{
+                background: 'rgba(245, 158, 11, 0.08)',
+                border: '1px solid rgba(245, 158, 11, 0.35)',
+                color: '#B45309'
+              }}
+            >
+              <div className="flex items-center gap-2">
+                <AlertTriangle size={15} className="shrink-0" />
+                <span>
+                  Pendiente de medición atmosférica en 3 estratos (Techo, Medio y Fondo) conforme a Res. S.R.T. N° 953/10 e IRAM 3625. Cargá las lecturas reales del detector multigás para evaluar aptitud de ingreso.
+                </span>
+              </div>
+              <span className="px-2 py-0.5 rounded bg-amber-600 text-white text-[10px] font-mono font-bold uppercase">
+                PENDIENTE DE MEDICIÓN
+              </span>
+            </div>
+          ) : !currentAtmosphericEvaluation.isSafeToEnter ? (
             <div
               className="p-3.5 rounded-lg space-y-2"
               style={{
@@ -486,8 +524,8 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
                 </span>
               </div>
               <ul className="m-0 pl-4 space-y-1 text-xs text-red-700 dark:text-red-300 font-medium list-disc">
-                {currentAtmosphericEvaluation.warnings.map((w, idx) => (
-                  <li key={idx}>{w}</li>
+                {currentAtmosphericEvaluation.reasons.map((r, idx) => (
+                  <li key={idx}>{r}</li>
                 ))}
               </ul>
             </div>
@@ -555,7 +593,36 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
             </div>
 
             <div>
-              <label className={labelClass}>Razón Social Empleador</label>
+              <label className={labelClass}>Razón Social Empleador *</label>
+              {companies && companies.length > 0 && (
+                <select
+                  className={`${inputClass} cursor-pointer mb-1.5`}
+                  style={{ marginBottom: '6px' }}
+                  value={permit.companyId || ''}
+                  onChange={(e) => {
+                    const selected = companies.find((c: any) => c.id === e.target.value);
+                    if (selected) {
+                      setPermit((prev: any) => ({
+                        ...prev,
+                        companyId: selected.id,
+                        companyName: selected.name || prev.companyName,
+                        cuit: selected.cuit || prev.cuit || '',
+                        art: selected.art || prev.art || '',
+                        establishmentAddress: selected.address || prev.establishmentAddress || '',
+                      }));
+                    } else {
+                      setPermit((prev: any) => ({ ...prev, companyId: '' }));
+                    }
+                  }}
+                >
+                  <option value="">-- Seleccionar empresa cliente --</option>
+                  {companies.map((c: any) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}{c.cuit ? ` (${c.cuit})` : ''}
+                    </option>
+                  ))}
+                </select>
+              )}
               <input
                 type="text"
                 className={inputClass}
@@ -615,7 +682,7 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
             </div>
 
             <div>
-              <label className={labelClass}>Detector Multigás (Marca / Serie)</label>
+              <label className={labelClass}>Detector Multigás (Marca / Modelo / Serie)</label>
               <input
                 type="text"
                 className={inputClass}
@@ -627,12 +694,61 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
                     instrument: { ...permit.instrument, brand: e.target.value },
                   })
                 }
-                placeholder="Ej. Ventis Pro 5 / SN-2024"
+                placeholder="Ej. MSA Altair 4XR / S/N 2026-041"
               />
+            </div>
+
+            <div>
+              <label className={labelClass}>Última Calibración Detector</label>
+              <input
+                type="date"
+                className={inputClass}
+                style={{ marginBottom: 0 }}
+                value={permit.instrument?.calibrationDate || ''}
+                onChange={(e) =>
+                  setPermit({
+                    ...permit,
+                    instrument: { ...permit.instrument, calibrationDate: e.target.value },
+                  })
+                }
+              />
+            </div>
+
+            <div>
+              <label className={labelClass}>Vigencia Calibración</label>
+              <input
+                type="date"
+                className={inputClass}
+                style={{ marginBottom: 0 }}
+                value={permit.instrument?.calibrationDueDate || ''}
+                onChange={(e) =>
+                  setPermit({
+                    ...permit,
+                    instrument: { ...permit.instrument, calibrationDueDate: e.target.value },
+                  })
+                }
+              />
+            </div>
+
+            <div className="flex items-end">
+              <label className="w-full h-[42px] px-3 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] flex items-center gap-2.5 cursor-pointer text-xs font-bold text-[var(--color-text)]">
+                <input
+                  type="checkbox"
+                  checked={Boolean(permit.instrument?.bumpTestVerified)}
+                  onChange={(e) =>
+                    setPermit({
+                      ...permit,
+                      instrument: { ...permit.instrument, bumpTestVerified: e.target.checked },
+                    })
+                  }
+                  className="accent-[#F59E0B] w-4 h-4 shrink-0"
+                />
+                <span>Bump Test / Prueba funcional OK *</span>
+              </label>
             </div>
           </div>
 
-          {/* Bloque 2: Monitoreo Atmosférico Estratificado */}
+          {/* Bloque 2: Monitoreo Atmosférico Estratificado (3 Estratos Obligatorios) */}
           <div
             className="p-4 rounded-lg space-y-4"
             style={{
@@ -643,106 +759,90 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
             <div className="flex items-center justify-between flex-wrap gap-2">
               <span className="text-[11px] font-mono font-bold text-[var(--color-text)] uppercase tracking-wider flex items-center gap-2">
                 <Activity size={15} style={{ color: 'var(--color-text-muted)' }} />
-                Monitoreo Atmosférico Estratificado (Res. SRT 953/10 &amp; Res. 295/03)
+                Monitoreo Atmosférico Estratificado — 3 Estratos (Res. SRT 953/10 · IRAM 3625)
               </span>
               <span
                 className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded"
                 style={
-                  currentAtmosphericEvaluation.isSafeToEnter
-                    ? { background: 'rgba(22, 163, 74, 0.1)', color: '#16A34A', border: '1px solid rgba(22, 163, 74, 0.3)' }
-                    : { background: 'rgba(220, 38, 38, 0.1)', color: '#DC2626', border: '1px solid rgba(220, 38, 38, 0.3)' }
+                  currentAtmosphericEvaluation.status === 'danger'
+                    ? { background: 'rgba(220, 38, 38, 0.1)', color: '#DC2626', border: '1px solid rgba(220, 38, 38, 0.3)' }
+                    : currentAtmosphericEvaluation.status === 'pending'
+                    ? { background: 'rgba(100, 116, 139, 0.12)', color: '#475569', border: '1px solid rgba(100, 116, 139, 0.3)' }
+                    : { background: 'rgba(22, 163, 74, 0.1)', color: '#16A34A', border: '1px solid rgba(22, 163, 74, 0.3)' }
                 }
               >
-                {currentAtmosphericEvaluation.isSafeToEnter ? 'Atmósfera Segura' : 'Condición Peligrosa'}
+                {currentAtmosphericEvaluation.status === 'danger'
+                  ? 'Condición Peligrosa — Prohibido Ingreso'
+                  : currentAtmosphericEvaluation.status === 'pending'
+                  ? 'Pendiente de Medición'
+                  : 'Atmósfera Segura'}
               </span>
             </div>
 
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-              {STRATA_OPTIONS.map((st) => {
-                const active = (permit.gasMonitoring?.stratum || 'general') === st.id;
-                return (
-                  <button
-                    key={st.id}
-                    type="button"
-                    onClick={() =>
-                      setPermit({
-                        ...permit,
-                        gasMonitoring: { ...permit.gasMonitoring, stratum: st.id },
-                      })
-                    }
-                    style={{
-                      padding: '8px 10px',
-                      minHeight: 'unset',
-                      background: active ? '#F59E0B' : 'var(--color-surface)',
-                      color: active ? '#0B0D10' : 'var(--color-text-muted)',
-                      border: active ? '1px solid #D97706' : '1px solid var(--color-border)',
-                      borderRadius: '6px',
-                      boxShadow: 'none',
-                      marginBottom: 0
-                    }}
-                    className="text-xs font-bold cursor-pointer transition-colors"
-                  >
-                    {st.label}
-                  </button>
-                );
-              })}
-            </div>
+            <label className="flex items-center gap-2 text-xs font-semibold text-[var(--color-text)] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={Boolean(permit.hotWorkInside)}
+                onChange={(e) => setPermit({ ...permit, hotWorkInside: e.target.checked })}
+                className="accent-[#DC2626] w-4 h-4 shrink-0"
+              />
+              <span>Incluye Trabajo en Caliente dentro del recinto (exige <strong>0% LEL</strong> estricto)</span>
+            </label>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-              {[
-                { key: 'o2', label: 'O₂ (%)', hint: '19.5 – 23.5%' },
-                { key: 'lel', label: 'LEL (%)', hint: '≤ 10% LEL' },
-                { key: 'co', label: 'CO (ppm)', hint: '≤ 25 ppm' },
-                { key: 'h2s', label: 'H₂S (ppm)', hint: '≤ 10 ppm' },
-              ].map((g) => (
-                <div
-                  key={g.key}
-                  className={`p-3 rounded-lg border transition-colors ${gasBoxTone(g.key, permit.gasMonitoring?.[g.key] ?? '')}`}
-                >
-                  <label className="block text-[10px] font-mono font-bold text-[var(--color-text)] uppercase mb-1">
-                    {g.label}
-                  </label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    className="w-full p-2 rounded-md bg-[var(--color-surface)] border border-[var(--color-border)] font-bold text-base text-[var(--color-text)] outline-none"
-                    style={{ marginBottom: 0 }}
-                    value={permit.gasMonitoring?.[g.key] ?? ''}
-                    onChange={(e) =>
-                      setPermit({
-                        ...permit,
-                        gasMonitoring: { ...permit.gasMonitoring, [g.key]: e.target.value },
-                      })
-                    }
-                  />
-                  <span className="text-[10px] font-mono text-[var(--color-text-muted)] block mt-1">{g.hint}</span>
-                </div>
-              ))}
-
-              <div
-                className="p-3 rounded-lg col-span-2 sm:col-span-1"
-                style={{
-                  background: 'var(--color-surface)',
-                  border: '1px solid var(--color-border)'
-                }}
-              >
-                <label className="block text-[10px] font-mono font-bold text-[var(--color-text)] uppercase mb-1">
-                  Hora Control
-                </label>
-                <input
-                  type="time"
-                  className="w-full p-2 rounded-md bg-[var(--color-background)] border border-[var(--color-border)] font-bold text-sm text-[var(--color-text)] outline-none"
-                  style={{ marginBottom: 0 }}
-                  value={permit.gasMonitoring?.time || ''}
-                  onChange={(e) =>
-                    setPermit({
-                      ...permit,
-                      gasMonitoring: { ...permit.gasMonitoring, time: e.target.value },
-                    })
-                  }
-                />
-                <span className="text-[10px] font-mono text-[var(--color-text-muted)] block mt-1">Monitoreo continuo</span>
-              </div>
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-[var(--color-border)] text-[10px] font-mono uppercase text-[var(--color-text-muted)]">
+                    <th className="py-2 pr-2 text-left">Estrato Obligatorio</th>
+                    <th className="py-2 px-1.5 text-center">O₂ (%)<div className="font-normal">19.5–23.5</div></th>
+                    <th className="py-2 px-1.5 text-center">LEL (%)<div className="font-normal">{permit.hotWorkInside ? '0% Máx.' : '≤ 10%'}</div></th>
+                    <th className="py-2 px-1.5 text-center">CO (ppm)<div className="font-normal">≤ 25</div></th>
+                    <th className="py-2 px-1.5 text-center">H₂S (ppm)<div className="font-normal">≤ 10</div></th>
+                    <th className="py-2 pl-1.5 text-center">Hora</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--color-border)]">
+                  {(
+                    [
+                      { key: 'techo', label: 'Superior / Techo', hint: 'Gases livianos (CH₄)' },
+                      { key: 'medio', label: 'Medio / Centro', hint: 'Zona respiratoria (CO)' },
+                      { key: 'piso', label: 'Inferior / Fondo', hint: 'Gases pesados (H₂S)' },
+                    ] as const
+                  ).map((st) => {
+                    const row = permit.gasStrata?.[st.key] || { o2: '', lel: '', co: '', h2s: '', time: '' };
+                    return (
+                      <tr key={st.key}>
+                        <td className="py-2 pr-2">
+                          <div className="font-bold text-[var(--color-text)]">{st.label}</div>
+                          <div className="text-[10px] text-[var(--color-text-muted)]">{st.hint}</div>
+                        </td>
+                        {(['o2', 'lel', 'co', 'h2s'] as const).map((field) => (
+                          <td key={field} className="py-1.5 px-1">
+                            <input
+                              type="number"
+                              step="0.1"
+                              placeholder="—"
+                              value={row[field] ?? ''}
+                              onChange={(e) => updateStratumField(st.key, field, e.target.value)}
+                              className={`w-full min-w-[68px] p-1.5 rounded border text-center font-bold text-sm text-[var(--color-text)] outline-none ${gasBoxTone(field, String(row[field] ?? ''))}`}
+                              style={{ marginBottom: 0 }}
+                            />
+                          </td>
+                        ))}
+                        <td className="py-1.5 pl-1">
+                          <input
+                            type="time"
+                            value={row.time || ''}
+                            onChange={(e) => updateStratumField(st.key, 'time', e.target.value)}
+                            className="w-full min-w-[92px] p-1.5 rounded border border-[var(--color-border)] bg-[var(--color-surface)] text-xs font-mono text-[var(--color-text)] outline-none"
+                            style={{ marginBottom: 0 }}
+                          />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           </div>
 
@@ -792,7 +892,7 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                 {ISOLATION_ITEMS.map((item) => {
-                  const ok = permit.isolation?.[item.key] !== false;
+                  const ok = Boolean(permit.isolation?.[item.key]);
                   return (
                     <div
                       key={item.key}
@@ -903,7 +1003,7 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                 {RESCUE_ITEMS.map((item) => {
-                  const ok = permit.rescue?.[item.key] !== false;
+                  const ok = Boolean(permit.rescue?.[item.key]);
                   return (
                     <div
                       key={item.key}
@@ -1214,7 +1314,7 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
                   <SignatureCanvas
                     onSave={(sig) => setPermit((prev: any) => ({ ...prev, operatorSignature: sig || '' }))}
                     initialImage={permit.operatorSignature}
-                    label="Firma del Vigía Exterior (Opcional)"
+                    label="Firma del Vigía Exterior (Obligatoria)"
                   />
                 </div>
               )}
@@ -1227,7 +1327,7 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
                   <SignatureCanvas
                     onSave={(sig) => setPermit((prev: any) => ({ ...prev, professionalSignature: sig || '' }))}
                     initialImage={permit.professionalSignature || professional.signature || ''}
-                    label={`Firma Profesional HyS (${professional.name || 'Actuante'})`}
+                    label={`Firma Profesional HyS (${(professional.name || 'Actuante').trim()})`}
                   />
                 </div>
               )}
@@ -1240,7 +1340,7 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
                   <SignatureCanvas
                     onSave={(sig) => setPermit((prev: any) => ({ ...prev, supervisorSignature: sig || '' }))}
                     initialImage={permit.supervisorSignature}
-                    label="Firma del Supervisor (Opcional)"
+                    label="Firma del Supervisor de Entrada (Obligatoria)"
                   />
                 </div>
               )}
@@ -1376,7 +1476,16 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   onClick={() =>
-                    requirePro(() => printElementAsDocument('confined-space-preview-modal', printDocTitle, false))
+                    requirePro(() => {
+                      const missing = validateConfinedPermitForEmission(permit);
+                      if (missing.length > 0) {
+                        toast.error(
+                          `No se puede emitir el PDF habilitado. Faltan: ${missing.join(', ')}.`
+                        );
+                        return;
+                      }
+                      printElementAsDocument('confined-space-preview-modal', printDocTitle, false);
+                    })
                   }
                   style={{
                     padding: '8px 14px',
@@ -1452,7 +1561,7 @@ export default function ConfinedSpaceForm(): React.ReactElement | null {
         title="Permiso de Espacio Confinado (PTSEC)"
         text={`Permiso PTSEC Res. SRT 953/10: ${permit.spaceName || 'Recinto'}`}
         rawMessage={`Permiso PTSEC Res. SRT 953/10: ${permit.spaceName || 'Recinto'}`}
-        fileName={`Permiso_PTSEC_${permit.spaceName ? permit.spaceName.replace(/\s+/g, '_') : 'Confinado'}.pdf`}
+        fileName={`${printDocTitle}.pdf`}
       />
 
       <div className="ats-pdf-offscreen" id="confined-space-form-print" aria-hidden="true">

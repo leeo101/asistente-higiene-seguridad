@@ -10,12 +10,22 @@ import {
   RIGGING_TYPE_LABELS,
   INSTRUMENT_TYPE_LABELS,
   computeExpiryStatus,
-  computeCisternStatus
+  computeCisternStatus,
+  formatOpsArgDate,
+  buildDriverAuthorizedEquipment,
 } from '../data/operationsControlData';
 import { drawJsPdfSignatures, getSavedProfessionalData } from './jsPdfSignatureHelper';
 
 const statusText = (s: string) =>
-  s === 'vigente' ? 'VIGENTE' : s === 'por_vencer' ? 'POR VENCER (<30d)' : s === 'baja' ? 'BAJA / DESCARTE' : 'VENCIDO';
+  s === 'vigente'
+    ? 'VIGENTE'
+    : s === 'por_vencer'
+    ? 'POR VENCER (<30d)'
+    : s === 'pendiente'
+    ? 'PENDIENTE'
+    : s === 'baja'
+    ? 'BAJA / DESCARTE'
+    : 'VENCIDO';
 
 /**
  * 1. Genera el Carnet / Credencial Habilitante de Chofer de Hidrogrúa y Cargas (Frente y Dorso CR80)
@@ -69,25 +79,29 @@ export function generateHydroDriverCredentialPdf(
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(5.5);
   doc.text(`DNI: ${driver.dni}  |  CUIL: ${driver.cuil}  |  Sangre: ${driver.bloodType || '0 Rh+'}`, 24, 21.3);
-  doc.text(`Credencial N°: ${driver.credentialNumber}  |  Empresa: ${companyName.slice(0, 24)}`, 24, 24.5);
-  doc.text(`Cert. Hidrogrúa: ${driver.hydroCertEntity.slice(0, 24)} (${driver.hydroCertNumber})`, 24, 27.7);
+  doc.text(`Credencial N°: ${driver.credentialNumber || '-'}  |  Empresa: ${companyName || '-'}`, 24, 24.5, { maxWidth: 58 });
+  doc.text(`Cert. Hidrogrúa: ${driver.hydroCertEntity || '-'} (${driver.hydroCertNumber || '-'})`, 24, 27.7, { maxWidth: 58 });
   doc.text(`Unidad Asignada: ${driver.assignedVehiclePlate || '-'}`, 24, 30.8);
 
   // Semáforo
   const rgb: [number, number, number] =
-    status === 'vigente' ? [16, 185, 129] : status === 'por_vencer' ? [217, 119, 6] : [220, 38, 38];
+    status === 'vigente'
+      ? [16, 185, 129]
+      : status === 'por_vencer' || status === 'pendiente'
+      ? [217, 119, 6]
+      : [220, 38, 38];
   doc.setFillColor(rgb[0], rgb[1], rgb[2]);
   doc.roundedRect(24, 32.8, 58, 5.5, 1, 1, 'F');
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(5.3);
-  doc.text(`ESTADO: ${statusText(status)} · PRÓX. VTO: ${earliestDate}`, 53, 36.4, { align: 'center' });
+  doc.text(`ESTADO: ${statusText(status)} · PRÓX. VTO: ${formatOpsArgDate(earliestDate)}`, 53, 36.4, { align: 'center' });
 
   // Grilla de 4 vencimientos abajo
   doc.setTextColor(30, 41, 59);
-  doc.setFontSize(4.8);
+  doc.setFontSize(4.6);
   doc.text(
-    `Vto. Hidrogrúa: ${driver.hydroExpiryDate}  |  Vto. LINTI: ${driver.lintiExpiryDate}  |  Man. Defensivo: ${driver.defensiveDrivingExpiry}  |  Apto Méd.: ${driver.medicalFitExpiry}`,
+    `Hidrogrúa: ${formatOpsArgDate(driver.hydroExpiryDate)} | LINTI: ${formatOpsArgDate(driver.lintiExpiryDate)} | Man. Def.: ${formatOpsArgDate(driver.defensiveDrivingExpiry)} | Apto Méd.: ${formatOpsArgDate(driver.medicalFitExpiry)}`,
     42.8,
     43,
     { align: 'center' }
@@ -115,7 +129,7 @@ export function generateHydroDriverCredentialPdf(
   doc.setFontSize(5.2);
   doc.text('Equipos y Cargas Autorizadas:', 4, 12);
   doc.setFont('helvetica', 'normal');
-  driver.authorizedEquipment.slice(0, 3).forEach((eq, i) => {
+  buildDriverAuthorizedEquipment(driver).slice(0, 3).forEach((eq, i) => {
     doc.text(`• ${eq.slice(0, 62)}`, 5, 15.5 + i * 3.4);
   });
 
@@ -145,7 +159,7 @@ export function generateHydroDriverCredentialPdf(
   doc.setFont('helvetica', 'italic');
   doc.setFontSize(4);
   doc.setTextColor(148, 163, 184);
-  doc.text(`Asistente HYS · CUIT: ${companyCuit}`, 42.8, 51.5, { align: 'center' });
+  doc.text(`${companyName || 'Empresa Cliente'}${companyCuit ? ` · CUIT: ${companyCuit}` : ''} · Plataforma Asistente HYS`, 42.8, 51.5, { align: 'center' });
 
   void printOrDownloadJsPdf(doc, `Carnet_Hidrogrua_${driver.dni.replace(/[^0-9]/g, '')}.pdf`, true);
 }

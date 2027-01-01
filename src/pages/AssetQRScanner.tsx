@@ -44,22 +44,40 @@ import {
   resolveScannedQRCode,
   mergeRealEquipmentIntoAssets,
   buildAssetCapaPayload,
+  buildAssetQrUrl,
+  formatAssetArgDate,
+  calculateNextInspectionDate,
+  getAssetInspectionDueStatus,
+  buildAssetPngFileName,
+  buildAssetBatchPdfFileName,
 } from '../utils/assetQrHelpers';
 
 export type AssetCategory = 'Extintor' | 'Tablero Eléctrico' | 'Maquinaria' | 'EPP / Arnés' | 'Vehículo';
 export type AssetStatus = 'Operativo' | 'Requiere Mantenimiento' | 'Fuera de Servicio';
+export type InspectionFrequency = 'Mensual' | 'Trimestral' | 'Semestral' | 'Anual' | 'Personalizada';
 
 export interface Asset {
   id: string;
+  company?: string;
   name: string;
   category: AssetCategory;
   location: string;
   serialNumber: string;
   lastInspection: string;
+  inspectionFrequency?: InspectionFrequency;
+  nextInspection?: string;
   status: AssetStatus;
   notes?: string;
   inspector?: string;
 }
+
+const INSPECTION_FREQUENCIES: InspectionFrequency[] = [
+  'Mensual',
+  'Trimestral',
+  'Semestral',
+  'Anual',
+  'Personalizada'
+];
 
 const DEFAULT_ASSETS: Asset[] = [
   {
@@ -109,7 +127,7 @@ export default function AssetQRScanner() {
   const navigate = useNavigate();
   const { isPro, loading } = usePaywall();
   const { syncCollection, syncPulse } = useSync();
-  const { activeCompany } = useCompany();
+  const { companies, activeCompany, isAllCompanies } = useCompany();
 
   const defaultInspector = useMemo(() => {
     try {
@@ -157,25 +175,37 @@ export default function AssetQRScanner() {
   const [selectedAssetId, setSelectedAssetId] = useState<string>(assets[0]?.id || '');
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const [createCapaOnInspect, setCreateCapaOnInspect] = useState(true);
+  const [includeTempStatusOnTag, setIncludeTempStatusOnTag] = useState(false);
+
+  // Filtrado por empresa activa seleccionada en la barra superior
+  const companyAssets = useMemo(() => {
+    if (!activeCompany || isAllCompanies) return assets;
+    const key = activeCompany.name.trim().toLowerCase();
+    return assets.filter((a) => !a.company || a.company.trim().toLowerCase() === key);
+  }, [assets, activeCompany, isAllCompanies]);
+
   const selectedAsset = useMemo(
-    () => assets.find((a) => a.id === selectedAssetId) || assets[0] || null,
-    [assets, selectedAssetId]
+    () => companyAssets.find((a) => a.id === selectedAssetId) || companyAssets[0] || null,
+    [companyAssets, selectedAssetId]
   );
 
   // Filtros de búsqueda, estado y categoría
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | AssetStatus>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'due' | AssetStatus>('all');
   const [categoryFilter, setCategoryFilter] = useState<'all' | AssetCategory>('all');
 
   // Modal Crear / Editar Activo
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formData, setFormData] = useState<Partial<Asset>>({
+    company: '',
     name: '',
     category: 'Extintor',
     location: '',
     serialNumber: '',
     lastInspection: new Date().toISOString().slice(0, 10),
+    inspectionFrequency: 'Trimestral',
+    nextInspection: calculateNextInspectionDate(new Date().toISOString().slice(0, 10), 'Trimestral'),
     status: 'Operativo',
     notes: '',
     inspector: ''
@@ -212,17 +242,24 @@ export default function AssetQRScanner() {
     }
   }, [isScannerOpen]);
 
-  // Métricas KPI
+  // Métricas KPI (incluyendo inspecciones vencidas / próximas a vencer)
   const metrics = useMemo(() => {
-    const total = assets.length;
-    const operativos = assets.filter((a) => a.status === 'Operativo').length;
-    const mantenimiento = assets.filter((a) => a.status === 'Requiere Mantenimiento').length;
-    const fueraServicio = assets.filter((a) => a.status === 'Fuera de Servicio').length;
-    return { total, operativos, mantenimiento, fueraServicio };
-  }, [assets]);
+    const total = companyAssets.length;
+    const operativos = companyAssets.filter((a) => a.status === 'Operativo').length;
+    const mantenimiento = companyAssets.filter((a) => a.status === 'Requiere Mantenimiento').length;
+    const fueraServicio = companyAssets.filter((a) => a.status === 'Fuera de Servicio').length;
+    const dueOrOverdue = companyAssets.filter((a) => {
+      const info = getAssetInspectionDueStatus(a.nextInspection);
+      return info.status === 'vencida' || info.status === 'proxima';
+    }).length;
+    return { total, operativos, mantenimiento, fueraServicio, dueOrOverdue };
+  }, [companyAssets]);
 
-  // Construir URL pública con parámetros para que funcione incluso escaneando desde otro dispositivo
-  const buildAssetPublicUrl = (asset: Asset) => {
+  // URL corta de producción para el código QR (liviana y escaneable en terreno, nunca localhost)
+  const buildAssetPublicUrl = (asset: Asset) => buildAssetQrUrl(asset.id);
+
+  // Ruta interna para previsualizar la ficha pública dentro de la app
+  const buildAssetPreviewRoute = (asset: Asset) => {
     const params = new URLSearchParams({
       name: asset.name,
       category: asset.category,
@@ -230,19 +267,25 @@ export default function AssetQRScanner() {
       serial: asset.serialNumber,
       status: asset.status,
       lastInspection: asset.lastInspection,
+      ...(asset.company ? { company: asset.company } : {}),
+      ...(asset.nextInspection ? { nextInspection: asset.nextInspection } : {}),
       ...(asset.notes ? { notes: asset.notes } : {})
     });
-    return `${window.location.origin}/v/guest/asset/${encodeURIComponent(asset.id)}?${params.toString()}`;
+    return `/v/guest/asset/${encodeURIComponent(asset.id)}?${params.toString()}`;
   };
 
   const openCreateModal = () => {
+    const today = new Date().toISOString().slice(0, 10);
     setEditingId(null);
     setFormData({
+      company: activeCompany && !isAllCompanies ? activeCompany.name : '',
       name: '',
       category: 'Extintor',
       location: '',
       serialNumber: '',
-      lastInspection: new Date().toISOString().slice(0, 10),
+      lastInspection: today,
+      inspectionFrequency: 'Trimestral',
+      nextInspection: calculateNextInspectionDate(today, 'Trimestral'),
       status: 'Operativo',
       notes: '',
       inspector: defaultInspector
@@ -251,13 +294,17 @@ export default function AssetQRScanner() {
   };
 
   const openEditModal = (asset: Asset) => {
+    const freq: InspectionFrequency = asset.inspectionFrequency || 'Trimestral';
     setEditingId(asset.id);
     setFormData({
+      company: asset.company || (activeCompany && !isAllCompanies ? activeCompany.name : ''),
       name: asset.name,
       category: asset.category,
       location: asset.location,
       serialNumber: asset.serialNumber,
       lastInspection: asset.lastInspection,
+      inspectionFrequency: freq,
+      nextInspection: asset.nextInspection || calculateNextInspectionDate(asset.lastInspection, freq),
       status: asset.status,
       notes: asset.notes || '',
       inspector: asset.inspector || defaultInspector
@@ -272,16 +319,25 @@ export default function AssetQRScanner() {
       return;
     }
 
+    const lastInsp = formData.lastInspection || new Date().toISOString().slice(0, 10);
+    const freq: InspectionFrequency = formData.inspectionFrequency || 'Trimestral';
+    const nextInsp =
+      formData.nextInspection?.trim() ||
+      (freq !== 'Personalizada' ? calculateNextInspectionDate(lastInsp, freq) : '');
+
     if (editingId) {
       const updated = assets.map((a) =>
         a.id === editingId
           ? {
               ...a,
+              company: formData.company?.trim() || '',
               name: formData.name!.trim(),
               category: (formData.category as AssetCategory) || 'Extintor',
               location: formData.location!.trim(),
               serialNumber: formData.serialNumber?.trim() || a.serialNumber,
-              lastInspection: formData.lastInspection || a.lastInspection,
+              lastInspection: lastInsp,
+              inspectionFrequency: freq,
+              nextInspection: nextInsp,
               status: (formData.status as AssetStatus) || 'Operativo',
               notes: formData.notes?.trim() || '',
               inspector: formData.inspector?.trim() || a.inspector || defaultInspector
@@ -294,13 +350,16 @@ export default function AssetQRScanner() {
     } else {
       const created: Asset = {
         id: `AST-${Math.floor(1000 + Math.random() * 9000)}`,
+        company: formData.company?.trim() || (activeCompany && !isAllCompanies ? activeCompany.name : ''),
         name: formData.name.trim(),
         category: (formData.category as AssetCategory) || 'Extintor',
         location: formData.location.trim(),
         serialNumber:
           formData.serialNumber?.trim() ||
           `SN-${Math.random().toString(36).substring(2, 7).toUpperCase()}`,
-        lastInspection: formData.lastInspection || new Date().toISOString().slice(0, 10),
+        lastInspection: lastInsp,
+        inspectionFrequency: freq,
+        nextInspection: nextInsp,
         status: (formData.status as AssetStatus) || 'Operativo',
         notes: formData.notes?.trim() || '',
         inspector: formData.inspector?.trim() || defaultInspector
@@ -337,6 +396,7 @@ export default function AssetQRScanner() {
       extinguishers,
       forklifts,
       defaultInspector,
+      defaultCompany: activeCompany && !isAllCompanies ? activeCompany.name : '',
     });
     if (addedCount === 0) {
       toast('Todos los extintores y autoelevadores ya estaban importados (o no hay equipos cargados).');
@@ -372,10 +432,15 @@ export default function AssetQRScanner() {
     e.preventDefault();
     if (!inspectingAsset) return;
     const today = new Date().toISOString().slice(0, 10);
+    const freq: InspectionFrequency = inspectingAsset.inspectionFrequency || 'Trimestral';
     const updatedAsset: Asset = {
       ...inspectingAsset,
       status: inspectionStatus,
       lastInspection: today,
+      nextInspection:
+        freq !== 'Personalizada'
+          ? calculateNextInspectionDate(today, freq)
+          : inspectingAsset.nextInspection,
       notes: inspectionNotes.trim(),
       inspector: inspectionInspector.trim() || defaultInspector
     };
@@ -437,22 +502,34 @@ export default function AssetQRScanner() {
 
       const cardsHtml = await Promise.all(
         targetAssets.map(async (asset) => {
-          const qrUrl = await QRCode.toDataURL(buildAssetPublicUrl(asset), { width: 180, margin: 1 });
+          const qrUrl = await QRCode.toDataURL(buildAssetPublicUrl(asset), {
+            width: 180,
+            margin: 2,
+            errorCorrectionLevel: 'M'
+          });
           const statusBg =
             asset.status === 'Operativo'
               ? '#16A34A'
               : asset.status === 'Requiere Mantenimiento'
               ? '#D97706'
               : '#DC2626';
+          const tempStatusHtml = includeTempStatusOnTag
+            ? `<div class="tag-insp">Últ. Insp.: ${esc(formatAssetArgDate(asset.lastInspection))}</div>
+               <div class="tag-status" style="background:${statusBg}">${esc(asset.status)}</div>`
+            : `<div class="tag-foot">Escaneá para ver estado vigente e historial</div>`;
+          const companyHtml = asset.company
+            ? `<div class="tag-company">${esc(asset.company)}</div>`
+            : '';
           return `
             <div class="tag">
-              <div class="tag-header">ASISTENTE H&amp;S &middot; ${esc(asset.category)}</div>
+              <div class="tag-header">ASISTENTE HYS &middot; ETIQUETA DE ACTIVO</div>
               <div class="tag-body">
                 <img src="${qrUrl}" alt="QR ${esc(asset.id)}" />
+                ${companyHtml}
                 <div class="tag-name">${esc(asset.name)}</div>
                 <div class="tag-meta">${esc(asset.id)} &middot; Serie: ${esc(asset.serialNumber)}</div>
                 <div class="tag-loc">${esc(asset.location)}</div>
-                <div class="tag-status" style="background:${statusBg}">${esc(asset.status)}</div>
+                ${tempStatusHtml}
               </div>
             </div>
           `;
@@ -465,27 +542,36 @@ export default function AssetQRScanner() {
         return;
       }
 
+      const batchTitle = buildAssetBatchPdfFileName(
+        activeCompany && !isAllCompanies ? activeCompany.name : 'General'
+      ).replace(/\.pdf$/i, '');
+
       printWindow.document.write(`
         <!DOCTYPE html>
         <html>
           <head>
-            <title>Plancha A4 Etiquetas QR (${targetAssets.length})</title>
+            <title>${esc(batchTitle)}</title>
             <style>
-              @page { size: A4 portrait; margin: 8mm; }
-              body { font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 0; background: #fff; color: #0F172A; }
-              .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8mm; }
-              .tag { border: 2px solid #0F172A; border-radius: 6px; overflow: hidden; text-align: center; page-break-inside: avoid; break-inside: avoid; }
-              .tag-header { background: #0F172A; color: #FFFFFF; border-bottom: 3px solid #F59E0B; font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; padding: 5px 8px; }
-              .tag-body { padding: 8px; }
-              .tag img { width: 115px; height: 115px; display: block; margin: 4px auto; }
-              .tag-name { font-size: 12px; font-weight: 800; margin-top: 4px; line-height: 1.2; color: #0F172A; }
-              .tag-meta { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; font-weight: 700; color: #475569; margin-top: 2px; }
-              .tag-loc { font-size: 10px; font-weight: 700; color: #334155; margin-top: 2px; }
-              .tag-status { display: inline-block; margin-top: 6px; padding: 2px 10px; border-radius: 4px; color: #FFFFFF; font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; }
+              @page { size: A4 portrait; margin: 0; }
+              * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+              html, body { font-family: 'Segoe UI', system-ui, sans-serif; margin: 0; padding: 0; background: #fff; color: #0F172A; }
+              .sheet { padding: 8mm 10mm; width: 100%; }
+              .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; }
+              .tag { border: 1px dashed #94A3B8; border-radius: 5px; overflow: hidden; text-align: center; page-break-inside: avoid; break-inside: avoid; background: #fff; }
+              .tag-header { background: #0F172A; color: #FFFFFF; border-bottom: 2.5px solid #F59E0B; font-size: 7.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; padding: 4px 5px; }
+              .tag-body { padding: 5px 6px 6px; }
+              .tag img { width: 88px; height: 88px; display: block; margin: 2px auto 3px; }
+              .tag-company { font-size: 7.5px; font-weight: 800; color: #475569; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+              .tag-name { font-size: 9.5px; font-weight: 800; margin-top: 2px; line-height: 1.15; color: #0F172A; }
+              .tag-meta { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8px; font-weight: 700; color: #334155; margin-top: 2px; }
+              .tag-loc { font-size: 8px; font-weight: 600; color: #475569; margin-top: 1px; }
+              .tag-insp { font-size: 7.5px; color: #64748B; margin-top: 2px; }
+              .tag-status { display: inline-block; margin-top: 3px; padding: 1.5px 7px; border-radius: 3px; color: #FFFFFF; font-size: 7.5px; font-weight: 800; text-transform: uppercase; }
+              .tag-foot { font-size: 7px; font-weight: 600; color: #64748B; margin-top: 4px; padding-top: 3px; border-top: 1px solid #E2E8F0; }
             </style>
           </head>
           <body>
-            <div class="grid">${cardsHtml.join('')}</div>
+            <div class="sheet"><div class="grid">${cardsHtml.join('')}</div></div>
             <script>setTimeout(() => { window.print(); }, 350);</script>
           </body>
         </html>
@@ -568,25 +654,31 @@ export default function AssetQRScanner() {
     }
     const headers = [
       'ID Activo',
+      'Empresa / Cliente',
       'Nombre / Descripción',
       'Categoría',
       'Ubicación Física / Sector',
       'Nº de Serie',
       'Estado Actual',
       'Última Inspección',
+      'Frecuencia',
+      'Próxima Inspección',
       'Inspector',
       'Observaciones',
       'Enlace QR Verificación'
     ];
-    const rows = assets.map((a) =>
+    const rows = companyAssets.map((a) =>
       [
         `"${a.id}"`,
+        `"${(a.company || '').replace(/"/g, '""')}"`,
         `"${(a.name || '').replace(/"/g, '""')}"`,
         `"${a.category}"`,
         `"${(a.location || '').replace(/"/g, '""')}"`,
         `"${(a.serialNumber || '').replace(/"/g, '""')}"`,
         `"${a.status}"`,
-        `"${a.lastInspection}"`,
+        `"${formatAssetArgDate(a.lastInspection)}"`,
+        `"${a.inspectionFrequency || 'Trimestral'}"`,
+        `"${formatAssetArgDate(a.nextInspection)}"`,
         `"${(a.inspector || 'Servicio H&S').replace(/"/g, '""')}"`,
         `"${(a.notes || '').replace(/"/g, '""')}"`,
         `"${buildAssetPublicUrl(a)}"`
@@ -637,17 +729,26 @@ export default function AssetQRScanner() {
         .replace(/'/g, '&#39;');
     const safeQrSrc = qrDataUrl.startsWith('data:image/') ? qrDataUrl : '';
 
+    const tempBlockHtml = includeTempStatusOnTag
+      ? `<div class="insp">Últ. Inspección: ${esc(formatAssetArgDate(selectedAsset.lastInspection))}</div>
+         <div class="status">ESTADO: ${esc(selectedAsset.status)}</div>`
+      : '';
+    const companyLineHtml = selectedAsset.company
+      ? `<div class="company">${esc(selectedAsset.company)}</div>`
+      : '';
+
     printWindow.document.write(`
       <!DOCTYPE html>
       <html>
         <head>
-          <title>Etiqueta QR — ${esc(selectedAsset.name)}</title>
+          <title>Etiqueta_QR_${esc(selectedAsset.id)}</title>
           <style>
-            @page { size: A6 portrait; margin: 5mm; }
-            body {
+            @page { size: A6 portrait; margin: 0; }
+            * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            html, body {
               font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
               margin: 0;
-              padding: 16px;
+              padding: 8mm 10mm;
               display: flex;
               flex-direction: column;
               align-items: center;
@@ -662,7 +763,6 @@ export default function AssetQRScanner() {
               overflow: hidden;
               max-width: 330px;
               width: 100%;
-              box-sizing: border-box;
             }
             .card-header {
               background: #0F172A;
@@ -674,9 +774,7 @@ export default function AssetQRScanner() {
               text-transform: uppercase;
               letter-spacing: 0.8px;
             }
-            .card-body {
-              padding: 16px 18px 18px;
-            }
+            .card-body { padding: 14px 16px 16px; }
             .qr-box {
               background: #ffffff;
               padding: 10px;
@@ -685,40 +783,15 @@ export default function AssetQRScanner() {
               display: inline-block;
               margin: 4px 0 8px;
             }
-            .qr-box img {
-              width: 185px;
-              height: 185px;
-              display: block;
-            }
-            .title {
-              font-size: 16px;
-              font-weight: 800;
-              color: #0F172A;
-              margin: 6px 0 4px 0;
-              line-height: 1.25;
-            }
-            .meta {
-              font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-              font-size: 11px;
-              font-weight: 700;
-              color: #334155;
-              margin-bottom: 4px;
-            }
-            .location {
-              font-size: 12px;
-              font-weight: 700;
-              color: #0F172A;
-              margin-top: 4px;
-            }
-            .insp {
-              font-size: 11px;
-              font-weight: 600;
-              color: #64748B;
-              margin-top: 4px;
-            }
+            .qr-box img { width: 180px; height: 180px; display: block; }
+            .company { font-size: 10px; font-weight: 800; color: #475569; text-transform: uppercase; letter-spacing: 0.4px; margin-top: 2px; }
+            .title { font-size: 15px; font-weight: 800; color: #0F172A; margin: 5px 0 4px 0; line-height: 1.25; }
+            .meta { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; font-weight: 700; color: #334155; margin-bottom: 4px; }
+            .location { font-size: 12px; font-weight: 700; color: #0F172A; margin-top: 4px; }
+            .insp { font-size: 11px; font-weight: 600; color: #64748B; margin-top: 6px; }
             .status {
               display: inline-block;
-              margin-top: 10px;
+              margin-top: 8px;
               padding: 5px 14px;
               border-radius: 4px;
               font-size: 11px;
@@ -732,7 +805,7 @@ export default function AssetQRScanner() {
               font-size: 10px;
               font-weight: 600;
               color: #64748B;
-              margin-top: 14px;
+              margin-top: 12px;
               border-top: 1px solid #E2E8F0;
               padding-top: 8px;
             }
@@ -740,18 +813,17 @@ export default function AssetQRScanner() {
         </head>
         <body>
           <div class="card">
-            <div class="card-header">ASISTENTE H&amp;S &middot; CONTROL DE ACTIVO</div>
+            <div class="card-header">ASISTENTE HYS &middot; ETIQUETA DE ACTIVO</div>
             <div class="card-body">
               <div class="qr-box">
                 <img src="${safeQrSrc}" alt="QR Code" />
               </div>
+              ${companyLineHtml}
               <div class="title">${esc(selectedAsset.name)}</div>
               <div class="meta">ID: ${esc(selectedAsset.id)} &middot; Serie: ${esc(selectedAsset.serialNumber)}</div>
-              <div class="meta">Categoría: ${esc(selectedAsset.category)}</div>
-              <div class="location">Ubicación: ${esc(selectedAsset.location)}</div>
-              <div class="insp">Últ. Inspección: ${esc(selectedAsset.lastInspection)}</div>
-              <div class="status">ESTADO: ${esc(selectedAsset.status)}</div>
-              <div class="footer">Escaneá este código QR en terreno para auditar e inspeccionar el activo</div>
+              <div class="location">${esc(selectedAsset.location)}</div>
+              ${tempBlockHtml}
+              <div class="footer">Escaneá para ver estado vigente e historial</div>
             </div>
           </div>
           <script>
@@ -803,49 +875,70 @@ export default function AssetQRScanner() {
         ctx.fillStyle = '#FFFFFF';
         ctx.font = 'bold 12px Segoe UI, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('ASISTENTE H&S · ETIQUETA QR DE ACTIVO', canvas.width / 2, 37);
+        ctx.fillText('ASISTENTE HYS · ETIQUETA DE ACTIVO', canvas.width / 2, 37);
 
         // Dibujar QR centrado
-        const qrSize = 236;
-        ctx.drawImage(img, (canvas.width - qrSize) / 2, 74, qrSize, qrSize);
+        const qrSize = 232;
+        ctx.drawImage(img, (canvas.width - qrSize) / 2, 70, qrSize, qrSize);
 
         // Textos del activo
+        let textY = 326;
+        if (selectedAsset.company) {
+          ctx.fillStyle = '#475569';
+          ctx.font = 'bold 11px Segoe UI, sans-serif';
+          ctx.fillText(selectedAsset.company.toUpperCase().slice(0, 40), canvas.width / 2, textY);
+          textY += 20;
+        }
+
         ctx.fillStyle = '#0F172A';
-        ctx.font = 'bold 17px Segoe UI, sans-serif';
-        ctx.fillText(selectedAsset.name.slice(0, 34), canvas.width / 2, 344);
+        ctx.font = 'bold 16px Segoe UI, sans-serif';
+        ctx.fillText(selectedAsset.name.slice(0, 34), canvas.width / 2, textY);
+        textY += 24;
 
         ctx.fillStyle = '#475569';
         ctx.font = 'bold 12px Consolas, monospace';
         ctx.fillText(
           `ID: ${selectedAsset.id}  ·  Serie: ${selectedAsset.serialNumber}`,
           canvas.width / 2,
-          370
+          textY
         );
+        textY += 24;
 
         ctx.fillStyle = '#0F172A';
         ctx.font = 'bold 13px Segoe UI, sans-serif';
-        ctx.fillText(`Ubicación: ${selectedAsset.location.slice(0, 38)}`, canvas.width / 2, 396);
+        ctx.fillText(`Ubicación: ${selectedAsset.location.slice(0, 38)}`, canvas.width / 2, textY);
+        textY += 24;
 
-        ctx.fillStyle = '#64748B';
-        ctx.font = 'bold 12px Segoe UI, sans-serif';
-        ctx.fillText(`Últ. Inspección: ${selectedAsset.lastInspection}`, canvas.width / 2, 420);
-
-        // Barra de estado
-        ctx.fillStyle =
-          selectedAsset.status === 'Operativo'
-            ? '#16A34A'
-            : selectedAsset.status === 'Requiere Mantenimiento'
-            ? '#D97706'
-            : '#DC2626';
-        ctx.fillRect(72, 442, canvas.width - 144, 34);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = 'bold 12px Segoe UI, sans-serif';
-        ctx.fillText(`ESTADO: ${selectedAsset.status.toUpperCase()}`, canvas.width / 2, 463);
+        if (includeTempStatusOnTag) {
+          ctx.fillStyle = '#64748B';
+          ctx.font = 'bold 11px Segoe UI, sans-serif';
+          ctx.fillText(`Últ. Inspección: ${formatAssetArgDate(selectedAsset.lastInspection)}`, canvas.width / 2, textY);
+          ctx.fillStyle =
+            selectedAsset.status === 'Operativo'
+              ? '#16A34A'
+              : selectedAsset.status === 'Requiere Mantenimiento'
+              ? '#D97706'
+              : '#DC2626';
+          ctx.fillRect(72, textY + 12, canvas.width - 144, 30);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = 'bold 11px Segoe UI, sans-serif';
+          ctx.fillText(`ESTADO: ${selectedAsset.status.toUpperCase()}`, canvas.width / 2, textY + 31);
+        } else {
+          ctx.strokeStyle = '#E2E8F0';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(36, 466);
+          ctx.lineTo(canvas.width - 36, 466);
+          ctx.stroke();
+          ctx.fillStyle = '#64748B';
+          ctx.font = 'bold 11px Segoe UI, sans-serif';
+          ctx.fillText('Escaneá para ver estado vigente e historial', canvas.width / 2, 488);
+        }
 
         const pngUrl = canvas.toDataURL('image/png');
         const downloadLink = document.createElement('a');
         downloadLink.href = pngUrl;
-        downloadLink.download = `Etiqueta_QR_${selectedAsset.id}_${selectedAsset.name.replace(/\s+/g, '_')}.png`;
+        downloadLink.download = buildAssetPngFileName(selectedAsset.id);
         document.body.appendChild(downloadLink);
         downloadLink.click();
         document.body.removeChild(downloadLink);
@@ -855,10 +948,15 @@ export default function AssetQRScanner() {
     img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
   };
 
-  // Filtrar activos por búsqueda, estado y categoría
+  // Filtrar activos por empresa, búsqueda, estado/vencimiento y categoría
   const filteredAssets = useMemo(() => {
-    return assets.filter((a) => {
-      if (statusFilter !== 'all' && a.status !== statusFilter) return false;
+    return companyAssets.filter((a) => {
+      if (statusFilter === 'due') {
+        const info = getAssetInspectionDueStatus(a.nextInspection);
+        if (info.status !== 'vencida' && info.status !== 'proxima') return false;
+      } else if (statusFilter !== 'all' && a.status !== statusFilter) {
+        return false;
+      }
       if (categoryFilter !== 'all' && a.category !== categoryFilter) return false;
 
       const q = searchQuery.toLowerCase().trim();
@@ -866,13 +964,14 @@ export default function AssetQRScanner() {
       return (
         a.name.toLowerCase().includes(q) ||
         a.id.toLowerCase().includes(q) ||
+        (a.company || '').toLowerCase().includes(q) ||
         a.category.toLowerCase().includes(q) ||
         a.location.toLowerCase().includes(q) ||
         a.serialNumber.toLowerCase().includes(q) ||
         (a.notes || '').toLowerCase().includes(q)
       );
     });
-  }, [assets, statusFilter, categoryFilter, searchQuery]);
+  }, [companyAssets, statusFilter, categoryFilter, searchQuery]);
 
   const getCategoryMeta = (category: string) => {
     const iconColor = 'var(--color-text-muted)';
@@ -944,7 +1043,7 @@ export default function AssetQRScanner() {
             { label: 'Escáner QR de Activos' }
           ]}
           title="Escáner e Inventario QR"
-          subtitle="Etiquetado QR/NFC, auditoría en terreno y trazabilidad de inspecciones · ISO 55001 / Ley 19.587"
+          subtitle="Etiquetado QR, auditoría en terreno y trazabilidad de inspecciones · ISO 55001 / Ley 19.587"
           action={
             <button
               type="button"
@@ -1005,12 +1104,12 @@ export default function AssetQRScanner() {
                 icon: <Warning size={16} weight="regular" style={{ color: 'var(--color-text-muted)' }} />
               },
               {
-                key: 'Fuera de Servicio' as const,
-                label: 'Fuera de Servicio',
-                value: metrics.fueraServicio,
-                desc: 'Bloqueados / Baja',
+                key: 'due' as const,
+                label: 'Insp. Vencidas / Próx.',
+                value: metrics.dueOrOverdue,
+                desc: 'Vencidas o ≤ 30 días',
                 dot: '#DC2626',
-                numColor: '#DC2626',
+                numColor: metrics.dueOrOverdue > 0 ? '#DC2626' : 'var(--color-text)',
                 icon: <XCircle size={16} weight="regular" style={{ color: 'var(--color-text-muted)' }} />
               }
             ] as const
@@ -1547,8 +1646,42 @@ export default function AssetQRScanner() {
                             >
                               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                                 <CalendarBlank size={13} weight="regular" />
-                                Últ. Inspección: <strong style={{ color: 'var(--color-text)' }}>{asset.lastInspection}</strong>
+                                Últ. Insp.: <strong style={{ color: 'var(--color-text)' }}>{formatAssetArgDate(asset.lastInspection)}</strong>
                               </span>
+                              {asset.nextInspection && (() => {
+                                const due = getAssetInspectionDueStatus(asset.nextInspection);
+                                const dueColor =
+                                  due.status === 'vencida'
+                                    ? '#DC2626'
+                                    : due.status === 'proxima'
+                                    ? '#D97706'
+                                    : '#16A34A';
+                                return (
+                                  <span
+                                    style={{
+                                      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                                      fontSize: '0.66rem',
+                                      fontWeight: 700,
+                                      padding: '1px 6px',
+                                      borderRadius: '4px',
+                                      color: dueColor,
+                                      backgroundColor:
+                                        due.status === 'vencida'
+                                          ? 'rgba(220,38,38,0.1)'
+                                          : due.status === 'proxima'
+                                          ? 'rgba(217,119,6,0.12)'
+                                          : 'rgba(22,163,74,0.1)'
+                                    }}
+                                  >
+                                    Próx.: {formatAssetArgDate(asset.nextInspection)} ({due.label})
+                                  </span>
+                                );
+                              })()}
+                              {asset.company && (
+                                <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--color-text)' }}>
+                                  · {asset.company}
+                                </span>
+                              )}
                               {asset.notes && (
                                 <span
                                   style={{
@@ -1800,7 +1933,7 @@ export default function AssetQRScanner() {
                         letterSpacing: '0.06em'
                       }}
                     >
-                      ASISTENTE H&amp;S · TAG DE ACTIVO
+                      ASISTENTE HYS · ETIQUETA DE ACTIVO
                     </div>
 
                     <div style={{ padding: '1rem 1rem 1.1rem' }}>
@@ -1817,11 +1950,26 @@ export default function AssetQRScanner() {
                           id="asset-qr-svg"
                           value={buildAssetPublicUrl(selectedAsset)}
                           size={172}
-                          level="H"
+                          level="M"
+                          includeMargin={true}
                         />
                       </div>
 
                       <div style={{ marginTop: '10px' }}>
+                        {selectedAsset.company && (
+                          <div
+                            style={{
+                              fontSize: '0.68rem',
+                              fontWeight: 800,
+                              color: '#475569',
+                              textTransform: 'uppercase',
+                              letterSpacing: '0.04em',
+                              marginBottom: '2px'
+                            }}
+                          >
+                            {selectedAsset.company}
+                          </div>
+                        )}
                         <div
                           style={{
                             fontWeight: 800,
@@ -1853,42 +2001,83 @@ export default function AssetQRScanner() {
                         >
                           {selectedAsset.location}
                         </div>
-                        <div
-                          style={{
-                            fontSize: '0.7rem',
-                            fontWeight: 500,
-                            color: '#64748B',
-                            marginTop: '3px'
-                          }}
-                        >
-                          Últ. Inspección: {selectedAsset.lastInspection}
-                        </div>
 
-                        <div
-                          style={{
-                            display: 'inline-block',
-                            marginTop: '10px',
-                            padding: '4px 12px',
-                            borderRadius: '4px',
-                            fontSize: '0.67rem',
-                            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-                            fontWeight: 700,
-                            textTransform: 'uppercase',
-                            letterSpacing: '0.04em',
-                            backgroundColor:
-                              selectedAsset.status === 'Operativo'
-                                ? '#16A34A'
-                                : selectedAsset.status === 'Requiere Mantenimiento'
-                                ? '#D97706'
-                                : '#DC2626',
-                            color: '#FFFFFF'
-                          }}
-                        >
-                          ESTADO: {selectedAsset.status}
-                        </div>
+                        {includeTempStatusOnTag ? (
+                          <>
+                            <div
+                              style={{
+                                fontSize: '0.7rem',
+                                fontWeight: 500,
+                                color: '#64748B',
+                                marginTop: '4px'
+                              }}
+                            >
+                              Últ. Inspección: {formatAssetArgDate(selectedAsset.lastInspection)}
+                            </div>
+                            <div
+                              style={{
+                                display: 'inline-block',
+                                marginTop: '8px',
+                                padding: '4px 12px',
+                                borderRadius: '4px',
+                                fontSize: '0.67rem',
+                                fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                                fontWeight: 700,
+                                textTransform: 'uppercase',
+                                letterSpacing: '0.04em',
+                                backgroundColor:
+                                  selectedAsset.status === 'Operativo'
+                                    ? '#16A34A'
+                                    : selectedAsset.status === 'Requiere Mantenimiento'
+                                    ? '#D97706'
+                                    : '#DC2626',
+                                color: '#FFFFFF'
+                              }}
+                            >
+                              ESTADO: {selectedAsset.status}
+                            </div>
+                          </>
+                        ) : (
+                          <div
+                            style={{
+                              fontSize: '0.68rem',
+                              fontWeight: 600,
+                              color: '#64748B',
+                              marginTop: '10px',
+                              paddingTop: '7px',
+                              borderTop: '1px solid #E2E8F0'
+                            }}
+                          >
+                            Escaneá para ver estado vigente e historial
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
+
+                  {/* Toggle opcional de marbete temporal */}
+                  <label
+                    style={{
+                      width: '100%',
+                      maxWidth: '320px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      textAlign: 'left',
+                      fontSize: '0.71rem',
+                      color: 'var(--color-text-muted)',
+                      marginBottom: '12px',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={includeTempStatusOnTag}
+                      onChange={(e) => setIncludeTempStatusOnTag(e.target.checked)}
+                      style={{ accentColor: '#F59E0B', width: '15px', height: '15px', flexShrink: 0 }}
+                    />
+                    <span>Incluir estado y última inspección en la etiqueta (marbete temporal)</span>
+                  </label>
 
                   {/* Botones de Acción del QR */}
                   <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -2001,8 +2190,7 @@ export default function AssetQRScanner() {
                       <button
                         type="button"
                         onClick={() => {
-                          const url = buildAssetPublicUrl(selectedAsset).replace(window.location.origin, '');
-                          navigate(url);
+                          navigate(buildAssetPreviewRoute(selectedAsset));
                         }}
                         style={{
                           flex: 1,
@@ -2130,6 +2318,45 @@ export default function AssetQRScanner() {
               </div>
 
               <div className="space-y-3">
+                <div>
+                  <label
+                    style={{
+                      display: 'block',
+                      fontSize: '0.7rem',
+                      fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                      fontWeight: 700,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.03em',
+                      color: 'var(--color-text-muted)',
+                      marginBottom: '5px'
+                    }}
+                  >
+                    Empresa / Cliente
+                  </label>
+                  <select
+                    value={formData.company || ''}
+                    onChange={(e) => setFormData({ ...formData, company: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      marginBottom: 0,
+                      borderRadius: '6px',
+                      background: 'var(--color-background)',
+                      border: '1px solid var(--color-border)',
+                      color: 'var(--color-text)',
+                      fontSize: '0.84rem',
+                      fontWeight: 600
+                    }}
+                  >
+                    <option value="">— Sin empresa asignada —</option>
+                    {companies.map((c) => (
+                      <option key={c.id} value={c.name}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
                 <div>
                   <label
                     style={{
@@ -2329,7 +2556,101 @@ export default function AssetQRScanner() {
                     <input
                       type="date"
                       value={formData.lastInspection || ''}
-                      onChange={(e) => setFormData({ ...formData, lastInspection: e.target.value })}
+                      onChange={(e) => {
+                        const nextLast = e.target.value;
+                        const freq = formData.inspectionFrequency || 'Trimestral';
+                        setFormData({
+                          ...formData,
+                          lastInspection: nextLast,
+                          nextInspection:
+                            freq !== 'Personalizada'
+                              ? calculateNextInspectionDate(nextLast, freq)
+                              : formData.nextInspection
+                        });
+                      }}
+                      style={{
+                        width: '100%',
+                        padding: '9px 12px',
+                        marginBottom: 0,
+                        borderRadius: '6px',
+                        background: 'var(--color-background)',
+                        border: '1px solid var(--color-border)',
+                        color: 'var(--color-text)',
+                        fontSize: '0.84rem',
+                        fontWeight: 500
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      style={{
+                        display: 'block',
+                        fontSize: '0.7rem',
+                        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.03em',
+                        color: 'var(--color-text-muted)',
+                        marginBottom: '5px'
+                      }}
+                    >
+                      Frecuencia de Inspección
+                    </label>
+                    <select
+                      value={formData.inspectionFrequency || 'Trimestral'}
+                      onChange={(e) => {
+                        const freq = e.target.value as InspectionFrequency;
+                        setFormData({
+                          ...formData,
+                          inspectionFrequency: freq,
+                          nextInspection:
+                            freq !== 'Personalizada' && formData.lastInspection
+                              ? calculateNextInspectionDate(formData.lastInspection, freq)
+                              : formData.nextInspection
+                        });
+                      }}
+                      style={{
+                        width: '100%',
+                        padding: '9px 12px',
+                        marginBottom: 0,
+                        borderRadius: '6px',
+                        background: 'var(--color-background)',
+                        border: '1px solid var(--color-border)',
+                        color: 'var(--color-text)',
+                        fontSize: '0.84rem',
+                        fontWeight: 600
+                      }}
+                    >
+                      {INSPECTION_FREQUENCIES.map((f) => (
+                        <option key={f} value={f}>
+                          {f}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      style={{
+                        display: 'block',
+                        fontSize: '0.7rem',
+                        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.03em',
+                        color: 'var(--color-text-muted)',
+                        marginBottom: '5px'
+                      }}
+                    >
+                      Próxima Inspección
+                    </label>
+                    <input
+                      type="date"
+                      value={formData.nextInspection || ''}
+                      onChange={(e) => setFormData({ ...formData, nextInspection: e.target.value })}
                       style={{
                         width: '100%',
                         padding: '9px 12px',

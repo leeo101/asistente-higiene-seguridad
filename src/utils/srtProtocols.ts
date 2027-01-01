@@ -840,12 +840,19 @@ export function evaluateFullThermalStressProtocol(
   else if (limiteExcedido) tasaHidratacionMlPorHora = 1000;
   else if (nivelAccionAlcanzado) tasaHidratacionMlPorHora = 750;
 
-  // 7. Calibración del Instrumental (vigencia 12 meses)
+  // 7. Calibración del Instrumental (vigencia anual 12 meses respecto a fecha del relevamiento u hoy)
   let calibracionLaboratorioVencida = false;
   if (inst?.fechaCalibracionLaboratorio) {
-    const fechaCal = new Date(inst.fechaCalibracionLaboratorio);
-    const ahora = new Date();
-    const difDias = (ahora.getTime() - fechaCal.getTime()) / (1000 * 60 * 60 * 24);
+    const parseSafeMs = (d?: string) => {
+      if (!d) return NaN;
+      const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d.trim());
+      if (iso) return Date.UTC(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]), 12, 0, 0);
+      return Date.parse(d);
+    };
+    const fechaCalMs = parseSafeMs(inst.fechaCalibracionLaboratorio);
+    const refMs = protocol.fecha ? parseSafeMs(protocol.fecha) : Date.now();
+    const effectiveRefMs = Number.isNaN(refMs) ? Date.now() : refMs;
+    const difDias = (effectiveRefMs - fechaCalMs) / (1000 * 60 * 60 * 24);
     if (!isNaN(difDias) && difDias > 365) calibracionLaboratorioVencida = true;
   }
 
@@ -892,7 +899,7 @@ export function evaluateFullThermalStressProtocol(
   }
 
   if (calibracionLaboratorioVencida) {
-    recomendaciones.push('⚠️ CALIBRACIÓN: El certificado de calibración en laboratorio del equipo TGBH tiene más de 24 meses de antigüedad. Se requiere re-calibración trazable.');
+    recomendaciones.push('⚠️ CALIBRACIÓN VENCIDA: El certificado de calibración en laboratorio del equipo TGBH supera los 12 meses de vigencia a la fecha del relevamiento. Se requiere recalibración trazable (INTI/SAC) para plena validez legal.');
   }
 
   return {
@@ -1167,6 +1174,7 @@ export const OFFICIAL_PLANILLA1_FACTORS: Planilla1Item[] = [
   {
     id: '1_levantamiento',
     numero: 1,
+    letra: 'A',
     nombre: 'Levantamiento y/o descenso manual de cargas sin transporte',
     planillaDerivada: 'Planilla 2.A',
     presente: false,
@@ -1176,6 +1184,7 @@ export const OFFICIAL_PLANILLA1_FACTORS: Planilla1Item[] = [
   {
     id: '2_empuje',
     numero: 2,
+    letra: 'B',
     nombre: 'Empuje y/o tracción manual de cargas',
     planillaDerivada: 'Planilla 2.B',
     presente: false,
@@ -1185,6 +1194,7 @@ export const OFFICIAL_PLANILLA1_FACTORS: Planilla1Item[] = [
   {
     id: '3_transporte',
     numero: 3,
+    letra: 'C',
     nombre: 'Transporte manual de cargas con desplazamiento',
     planillaDerivada: 'Planilla 2.C',
     presente: false,
@@ -1194,7 +1204,8 @@ export const OFFICIAL_PLANILLA1_FACTORS: Planilla1Item[] = [
   {
     id: '4_bipedestacion',
     numero: 4,
-    nombre: 'Bipedestación estática o dinámica prolongada',
+    letra: 'D',
+    nombre: 'Bipedestación prolongada',
     planillaDerivada: 'Planilla 2.D',
     presente: false,
     requierePlanilla2: true,
@@ -1203,6 +1214,7 @@ export const OFFICIAL_PLANILLA1_FACTORS: Planilla1Item[] = [
   {
     id: '5_movimientos_repetitivos',
     numero: 5,
+    letra: 'E',
     nombre: 'Movimientos repetitivos de miembros superiores',
     planillaDerivada: 'Planilla 2.E',
     presente: false,
@@ -1212,49 +1224,73 @@ export const OFFICIAL_PLANILLA1_FACTORS: Planilla1Item[] = [
   {
     id: '6_posturas_forzadas',
     numero: 6,
-    nombre: 'Posturas forzadas de tronco, cuello y extremidades',
+    letra: 'F',
+    nombre: 'Posturas forzadas',
     planillaDerivada: 'Planilla 2.F',
     presente: false,
     requierePlanilla2: true,
     criterioSrt: 'Inclinación de tronco > 20°, brazos por encima del nivel de hombros o cuclillas prolongadas.'
   },
   {
-    id: '7_vibraciones_mano_brazo',
+    id: '7_vibraciones',
     numero: 7,
-    nombre: 'Vibraciones transmitidas a la mano y al brazo',
+    letra: 'G',
+    nombre: 'Vibraciones (mano-brazo y cuerpo entero)',
     planillaDerivada: 'Planilla 2.G',
     presente: false,
     requierePlanilla2: true,
-    criterioSrt: 'Uso continuado de herramientas neumáticas, rotopercutoras, amoladoras o motosierras.'
+    criterioSrt: 'Uso continuado de herramientas vibrantes (mano-brazo) o conducción de maquinaria/autoelevadores (cuerpo entero).'
   },
   {
-    id: '8_vibraciones_cuerpo_entero',
+    id: '8_confort_termico',
     numero: 8,
-    nombre: 'Vibraciones de cuerpo entero',
+    letra: 'H',
+    nombre: 'Confort / Estrés térmico',
     planillaDerivada: 'Planilla 2.H',
     presente: false,
     requierePlanilla2: true,
-    criterioSrt: 'Conducción de autoelevadores, camiones pesados, tractores o maquinaria sobre suelo irregular.'
+    criterioSrt: 'Exposición a temperaturas extremas de frío (< 16 °C) o sobrecarga térmica por calor (Res. MTESS 295/03 Anexo II).'
   },
   {
-    id: '9_confort_termico',
+    id: '9_estres_contacto',
     numero: 9,
-    nombre: 'Estrés térmico o disconfort térmico ambiental',
-    planillaDerivada: 'Res. 295/03 Anexo II',
+    letra: 'I',
+    nombre: 'Estrés de contacto',
+    planillaDerivada: 'Planilla 2.I',
     presente: false,
-    requierePlanilla2: false,
-    criterioSrt: 'Exposición a temperaturas extremas de frío (< 16°C) o sobrecarga térmica por calor.'
-  },
-  {
-    id: '10_estres_contacto',
-    numero: 10,
-    nombre: 'Estrés de contacto o impacto repetido',
-    planillaDerivada: 'Evaluación Técnica',
-    presente: false,
-    requierePlanilla2: false,
-    criterioSrt: 'Presión continua de bordes duros sobre palma, muñeca, antebrazo o muslos, o uso de la mano como martillo.'
+    requierePlanilla2: true,
+    criterioSrt: 'Presión continua de bordes duros sobre palma, muñeca, antebrazo o muslos, o uso de la mano como herramienta de impacto.'
   }
 ];
+
+export function isPlanilla1FactorActive(
+  p1: Record<string, any> | undefined,
+  factorId: string
+): boolean {
+  if (!p1) return false;
+  if (p1[factorId] !== undefined) return Boolean(p1[factorId]);
+  if (factorId === '1_levantamiento') return Boolean(p1['levantamientoCarga']);
+  if (factorId === '2_empuje') return Boolean(p1['empujeArrastre']);
+  if (factorId === '3_transporte') return Boolean(p1['transporteCargas']);
+  if (factorId === '4_bipedestacion') return Boolean(p1['bipedestacion']);
+  if (factorId === '5_movimientos_repetitivos') return Boolean(p1['movimientosRepetitivos']);
+  if (factorId === '6_posturas_forzadas') return Boolean(p1['posturasForzadas']);
+  if (factorId === '7_vibraciones') {
+    return Boolean(
+      p1['7_vibraciones_mano_brazo'] ||
+      p1['8_vibraciones_cuerpo_entero'] ||
+      p1['vibracionesManoBrazo'] ||
+      p1['vibracionesCuerpoEntero']
+    );
+  }
+  if (factorId === '8_confort_termico') {
+    return Boolean(p1['9_confort_termico'] || p1['estresTermico']);
+  }
+  if (factorId === '9_estres_contacto') {
+    return Boolean(p1['10_estres_contacto'] || p1['estresContacto']);
+  }
+  return false;
+}
 
 /**
  * Cálculo del Límite de Peso Recomendado (LPR) e Índice de Levantamiento (IL)
@@ -1262,6 +1298,7 @@ export const OFFICIAL_PLANILLA1_FACTORS: Planilla1Item[] = [
  */
 export function calculateNioshSrt886(input: {
   pesoCargaKg: number;
+  constanteCargaKg?: 23 | 25;
   distanciaHCm: number;
   distanciaVCm: number;
   desplazamientoDCm?: number;
@@ -1270,7 +1307,7 @@ export function calculateNioshSrt886(input: {
   duracionHoras?: number;
   calidadAgarre?: 'Bueno' | 'Regular' | 'Malo';
 }): Planilla2NioshData {
-  const LC = 25; // Constante de Carga Estándar Res. SRT 886/15 (25 kg)
+  const LC: 23 | 25 = input.constanteCargaKg === 23 ? 23 : 25; // LC = 25 kg (Res. MTESS 295/03 / ISO 11228-1) o 23 kg (NIOSH 1991)
 
   // 1. Factor de Distancia Horizontal: HM = 25 / H (25 cm <= H <= 63 cm)
   const hClamped = Math.max(25, Math.min(63, input.distanciaHCm || 25));
@@ -1323,6 +1360,7 @@ export function calculateNioshSrt886(input: {
 
   return {
     pesoCargaKg: peso,
+    constanteCargaKg: LC,
     distanciaHCm: hClamped,
     distanciaVCm: vClamped,
     desplazamientoDCm: dClamped,
@@ -1350,18 +1388,21 @@ export function evaluateFullErgonomicsProtocol(
   medidasSugeridas: Planilla3ActionMeasure[];
   conclusionesAutomaticas: string[];
 } {
-  const p1 = protocol.planilla1 || ({} as Record<ErgonomicsRiskFactorKey, boolean>);
-  
-  // 1. Contar factores identificados
-  const activeKeys = Object.entries(p1)
-    .filter(([_, val]) => Boolean(val))
-    .map(([key]) => key as ErgonomicsRiskFactorKey);
+  const p1 = (protocol.planilla1 || {}) as Record<string, boolean>;
 
-  const factoresIdentificadosCount = activeKeys.length;
+  const activeFactors = OFFICIAL_PLANILLA1_FACTORS.filter((f) => isPlanilla1FactorActive(p1, f.id));
+  const factoresIdentificadosCount = activeFactors.length;
+  const factoresRequierenPlanilla2 = activeFactors.map((f) => f.nombre);
 
-  const factoresRequierenPlanilla2 = OFFICIAL_PLANILLA1_FACTORS
-    .filter(f => p1[f.id] && f.requierePlanilla2)
-    .map(f => f.nombre);
+  const hasLev = isPlanilla1FactorActive(p1, '1_levantamiento');
+  const hasEmpuje = isPlanilla1FactorActive(p1, '2_empuje');
+  const hasTransp = isPlanilla1FactorActive(p1, '3_transporte');
+  const hasBip = isPlanilla1FactorActive(p1, '4_bipedestacion');
+  const hasRep = isPlanilla1FactorActive(p1, '5_movimientos_repetitivos');
+  const hasPost = isPlanilla1FactorActive(p1, '6_posturas_forzadas');
+  const hasVib = isPlanilla1FactorActive(p1, '7_vibraciones');
+  const hasTerm = isPlanilla1FactorActive(p1, '8_confort_termico');
+  const hasCont = isPlanilla1FactorActive(p1, '9_estres_contacto');
 
   // 2. Evaluar Levantamiento si está activo
   const nioshData = protocol.calculoLevantamiento
@@ -1372,14 +1413,14 @@ export function evaluateFullErgonomicsProtocol(
   let nivelRiesgoGlobal: ErgonomicsRiskLevel = 'Nivel 1 (Aceptable)';
   let riesgoRetro: 'Tolerable' | 'Moderado' | 'Alto' = 'Tolerable';
 
-  if (p1['1_levantamiento'] && nioshData.nivelRiesgo === 'Nivel 3 (No Aceptable)') {
+  if (hasLev && nioshData.nivelRiesgo === 'Nivel 3 (No Aceptable)') {
     nivelRiesgoGlobal = 'Nivel 3 (No Aceptable)';
     riesgoRetro = 'Alto';
   } else if (
     factoresIdentificadosCount >= 4 ||
-    (p1['1_levantamiento'] && nioshData.nivelRiesgo === 'Nivel 2 (Moderado)') ||
-    (p1['5_movimientos_repetitivos'] && protocol.repetitivos?.nivelRiesgo === 'Nivel 3 (No Aceptable)') ||
-    (p1['6_posturas_forzadas'] && protocol.posturas?.nivelRiesgo === 'Nivel 3 (No Aceptable)')
+    (hasLev && nioshData.nivelRiesgo === 'Nivel 2 (Moderado)') ||
+    (hasRep && protocol.repetitivos?.nivelRiesgo === 'Nivel 3 (No Aceptable)') ||
+    (hasPost && protocol.posturas?.nivelRiesgo === 'Nivel 3 (No Aceptable)')
   ) {
     nivelRiesgoGlobal = 'Nivel 2 (Moderado)';
     riesgoRetro = 'Moderado';
@@ -1388,38 +1429,72 @@ export function evaluateFullErgonomicsProtocol(
     riesgoRetro = 'Moderado';
   }
 
-  // 4. Medidas sugeridas para Planilla 3
+  // 4. Medidas sugeridas concretas para Planilla 3 según cada factor marcado en "Sí"
   const medidasSugeridas: Planilla3ActionMeasure[] = [];
 
-  if (p1['1_levantamiento']) {
+  if (hasLev) {
     if (nioshData.pesoCargaKg > 25) {
       medidasSugeridas.push({
         id: 'med_lev_1',
-        factorRiesgo: 'Levantamiento de Cargas',
-        medidaPropuesta: 'Fraccionar la carga en unidades ≤ 25 kg o implementar manipulador mecánico / autoelevador.',
+        factorRiesgo: 'Levantamiento de Cargas (2.A)',
+        medidaPropuesta: 'Fraccionar la carga en unidades ≤ 25 kg o incorporar ayuda mecánica (zorra hidráulica, aparejo o mesa elevadora).',
         tipoMedida: 'Ingeniería',
-        plazo: 'Inmediato (30 días)',
-        responsable: 'Jefatura de Operaciones / Mantenimiento',
+        plazo: '30 días',
+        responsable: 'Operaciones / Mantenimiento',
         estado: 'Pendiente'
       });
     } else if (nioshData.indiceLevantamiento > 1.0) {
       medidasSugeridas.push({
         id: 'med_lev_2',
-        factorRiesgo: 'Levantamiento de Cargas',
-        medidaPropuesta: 'Acercar el plano de carga al cuerpo (reducir distancia horizontal H) y ubicar pallets a altura de cintura.',
+        factorRiesgo: 'Levantamiento de Cargas (2.A)',
+        medidaPropuesta: 'Reducir la distancia horizontal H acercando la carga al cuerpo y ubicar pallets a altura de cintura (≈ 75 cm).',
         tipoMedida: 'Ingeniería',
         plazo: '60 días',
         responsable: 'Higiene y Seguridad / Logística',
         estado: 'Pendiente'
       });
+    } else {
+      medidasSugeridas.push({
+        id: 'med_lev_ok',
+        factorRiesgo: 'Levantamiento de Cargas (2.A)',
+        medidaPropuesta: 'Mantener el peso manipulado por debajo del LPR calculado y reforzar la técnica segura de levantamiento sin torsión de tronco.',
+        tipoMedida: 'Administrativa / Organizacional',
+        plazo: 'Permanente',
+        responsable: 'Supervisión de Sector',
+        estado: 'Pendiente'
+      });
     }
   }
 
-  if (p1['4_bipedestacion']) {
+  if (hasEmpuje) {
+    medidasSugeridas.push({
+      id: 'med_emp_1',
+      factorRiesgo: 'Empuje y Tracción (2.B)',
+      medidaPropuesta: 'Realizar mantenimiento preventivo de ruedas/rodamientos de carros y asegurar pisos nivelados para reducir la fuerza inicial.',
+      tipoMedida: 'Ingeniería',
+      plazo: '45 días',
+      responsable: 'Mantenimiento',
+      estado: 'Pendiente'
+    });
+  }
+
+  if (hasTransp) {
+    medidasSugeridas.push({
+      id: 'med_tra_1',
+      factorRiesgo: 'Transporte Manual (2.C)',
+      medidaPropuesta: 'Incorporar carros de transporte o reducir distancias de acarreo manual por debajo de 10 m con pasillos despejados.',
+      tipoMedida: 'Ingeniería',
+      plazo: '45 días',
+      responsable: 'Logística / Operaciones',
+      estado: 'Pendiente'
+    });
+  }
+
+  if (hasBip) {
     medidasSugeridas.push({
       id: 'med_bip_1',
-      factorRiesgo: 'Bipedestación Prolongada',
-      medidaPropuesta: 'Proveer alfombras o tapetes antifatiga de poliuretano y banqueta ergonómica semi-sentado / alternancia postural.',
+      factorRiesgo: 'Bipedestación Prolongada (2.D)',
+      medidaPropuesta: 'Proveer alfombras antifatiga, apoyapiés o banqueta de apoyo semi-sentado y establecer pausas de alternancia postural.',
       tipoMedida: 'Ingeniería',
       plazo: '45 días',
       responsable: 'Servicio de Higiene y Seguridad',
@@ -1427,26 +1502,62 @@ export function evaluateFullErgonomicsProtocol(
     });
   }
 
-  if (p1['5_movimientos_repetitivos']) {
+  if (hasRep) {
     medidasSugeridas.push({
       id: 'med_rep_1',
-      factorRiesgo: 'Movimientos Repetitivos',
-      medidaPropuesta: 'Implementar programa de micropausas activas y rotación programada de puestos cada 2 horas.',
+      factorRiesgo: 'Movimientos Repetitivos (2.E)',
+      medidaPropuesta: 'Implementar micropausas activas cada hora y rotación programada de tareas cada 2 horas para alternar grupos musculares.',
       tipoMedida: 'Administrativa / Organizacional',
       plazo: '30 días',
-      responsable: 'Recursos Humanos / Producción',
+      responsable: 'Producción / RR.HH.',
       estado: 'Pendiente'
     });
   }
 
-  if (p1['6_posturas_forzadas']) {
+  if (hasPost) {
     medidasSugeridas.push({
       id: 'med_pos_1',
-      factorRiesgo: 'Posturas Forzadas',
-      medidaPropuesta: 'Ajustar la altura de las superficies de trabajo para evitar flexión de tronco > 20° y elevación excesiva de brazos.',
+      factorRiesgo: 'Posturas Forzadas (2.F)',
+      medidaPropuesta: 'Regular la altura de planos de trabajo y acercar herramientas al alcance confortable para evitar flexión de tronco > 20°.',
       tipoMedida: 'Ingeniería',
       plazo: '60 días',
-      responsable: 'Mantenimiento / Ingeniería de Procesos',
+      responsable: 'Mantenimiento / Ingeniería',
+      estado: 'Pendiente'
+    });
+  }
+
+  if (hasVib) {
+    medidasSugeridas.push({
+      id: 'med_vib_1',
+      factorRiesgo: 'Vibraciones (2.G)',
+      medidaPropuesta: 'Utilizar herramientas con empuñaduras amortiguadas, asientos con suspensión regulable y limitar el tiempo de exposición continua.',
+      tipoMedida: 'Ingeniería',
+      plazo: '60 días',
+      responsable: 'Mantenimiento / HyS',
+      estado: 'Pendiente'
+    });
+  }
+
+  if (hasTerm) {
+    medidasSugeridas.push({
+      id: 'med_ter_1',
+      factorRiesgo: 'Confort / Estrés Térmico (2.H)',
+      medidaPropuesta: 'Evaluar régimen de trabajo-descanso (Res. MTESS 295/03 Anexo II), asegurar hidratación fresca y ventilación localizada.',
+      tipoMedida: 'Administrativa / Organizacional',
+      plazo: '30 días',
+      responsable: 'Servicio de Higiene y Seguridad',
+      estado: 'Pendiente'
+    });
+  }
+
+  if (hasCont) {
+    medidasSugeridas.push({
+      id: 'med_con_1',
+      factorRiesgo: 'Estrés de Contacto (2.I)',
+      medidaPropuesta: 'Redondear o acolchar bordes rígidos de mesadas/herramientas y evitar el uso de la mano como elemento de percusión.',
+      tipoMedida: 'Ingeniería',
+      plazo: '45 días',
+      responsable: 'Mantenimiento / Producción',
       estado: 'Pendiente'
     });
   }
@@ -1455,33 +1566,32 @@ export function evaluateFullErgonomicsProtocol(
   if (factoresIdentificadosCount > 0) {
     medidasSugeridas.push({
       id: 'med_cap_1',
-      factorRiesgo: 'Capacitación en Ergonomía',
-      medidaPropuesta: 'Capacitar a los trabajadores en técnicas seguras de manipulación manual de cargas y pausas saludables (Res. SRT 886/15).',
+      factorRiesgo: 'Capacitación Ergonómica',
+      medidaPropuesta: 'Capacitar al personal en higiene postural, manipulación segura de cargas y pausas activas conforme a la Res. SRT 886/15.',
       tipoMedida: 'Capacitación',
-      plazo: '90 días',
-      responsable: 'Servicio de Higiene y Seguridad Laboral',
+      plazo: '60 días',
+      responsable: 'Servicio de Higiene y Seguridad',
       estado: 'Pendiente'
     });
   }
 
-  // 5. Conclusiones técnicas automáticas
+  // 5. Conclusiones técnicas automáticas (sobrias, sin emojis, 100% coherentes)
   const conclusionesAutomaticas: string[] = [
-    `El relevamiento ergonómico inicial conforme a la Planilla 1 (Res. SRT 886/15) identificó ${factoresIdentificadosCount} factor(es) de riesgo en el puesto.`,
-    `Nivel de Riesgo Global Dictaminado: ${nivelRiesgoGlobal}.`
+    `El relevamiento ergonómico inicial conforme a la Planilla 1 (Anexo I Res. SRT N° 886/15) identificó ${factoresIdentificadosCount} factor(es) de riesgo en el puesto evaluado. Nivel de Riesgo Global dictaminado: ${nivelRiesgoGlobal}.`
   ];
 
-  if (p1['1_levantamiento']) {
+  if (hasLev) {
     conclusionesAutomaticas.push(
-      `Evaluación de Levantamiento NIOSH (Planilla 2.A): Peso manipulado = ${nioshData.pesoCargaKg} kg, LPR calculado = ${nioshData.lprKg} kg, Índice de Levantamiento IL = ${nioshData.indiceLevantamiento} (${nioshData.nivelRiesgo}).`
+      `En la evaluación biomecánica de levantamiento manual de cargas (Planilla 2.A — Ecuación NIOSH con LC = ${nioshData.constanteCargaKg || 25} kg), para un peso real de ${nioshData.pesoCargaKg} kg a altura vertical inicial V = ${nioshData.distanciaVCm} cm y distancia horizontal H = ${nioshData.distanciaHCm} cm, se obtuvo un LPR = ${nioshData.lprKg} kg y un Índice de Levantamiento IL = ${nioshData.indiceLevantamiento} (${nioshData.nivelRiesgo}).`
     );
   }
 
   if (nivelRiesgoGlobal === 'Nivel 3 (No Aceptable)') {
-    conclusionesAutomaticas.push('🚨 INTERVENCIÓN PRIORITARIA: El puesto presenta condiciones de riesgo no aceptables que requieren rediseño ingenieril o asistencia mecánica inmediata.');
+    conclusionesAutomaticas.push('Se requiere intervención prioritaria mediante medidas de ingeniería, fraccionamiento de carga o asistencia mecánica, junto al seguimiento de la Planilla 3.');
   } else if (nivelRiesgoGlobal === 'Nivel 2 (Moderado)') {
-    conclusionesAutomaticas.push('⚠️ MEDIDAS PREVENTIVAS: Se requiere ejecutar el plan de acción de la Planilla 3 para corregir factores de riesgo moderados y mitigar TME.');
+    conclusionesAutomaticas.push('Se recomienda ejecutar las medidas preventivas y administrativas detalladas en la Planilla 3 y realizar las evaluaciones específicas complementarias indicadas en Planilla 1.');
   } else {
-    conclusionesAutomaticas.push('🟢 CONDICIÓN ACEPTABLE: Las tareas se desarrollan dentro de parámetros biomecánicos tolerables. Se recomienda mantener capacitaciones periódicas.');
+    conclusionesAutomaticas.push('Las condiciones relevadas se encuentran dentro de parámetros biomecánicos tolerables. Se recomienda mantener el seguimiento anual y la capacitación periódica del personal.');
   }
 
   return {

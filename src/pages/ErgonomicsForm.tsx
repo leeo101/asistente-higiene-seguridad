@@ -23,11 +23,12 @@ import {
   ModuleFormSection,
 } from '../components/module';
 import { getErrorMessage } from '../utils/errorUtils';
-import ErgonomicsPdfGenerator from '../components/ErgonomicsPdfGenerator';
+import ErgonomicsPdfGenerator, { buildErgonomicsPdfFileName } from '../components/ErgonomicsPdfGenerator';
 import SignatureCanvas from '../components/SignatureCanvas';
 import PdfSignatures from '../components/PdfSignatures';
 import {
   OFFICIAL_PLANILLA1_FACTORS,
+  isPlanilla1FactorActive,
   calculateNioshSrt886,
   evaluateFullErgonomicsProtocol
 } from '../utils/srtProtocols';
@@ -116,6 +117,7 @@ export default function ErgonomicsForm(): React.ReactElement | null {
       planilla1: initialPlanilla1,
       calculoLevantamiento: {
         pesoCargaKg: 10,
+        constanteCargaKg: 25 as 23 | 25,
         distanciaHCm: 35,
         distanciaVCm: 75,
         desplazamientoDCm: 50,
@@ -131,6 +133,18 @@ export default function ErgonomicsForm(): React.ReactElement | null {
       supervisorSignature: ''
     };
   });
+
+  // Autocompletar empresa, CUIT, dirección y ART cuando se selecciona empresa en la barra superior
+  useEffect(() => {
+    if (editData || !activeCompany) return;
+    setFormData((prev: any) => ({
+      ...prev,
+      empresa: prev.empresa || activeCompany.name || '',
+      cuit: prev.cuit || activeCompany.cuit || '',
+      direccion: prev.direccion || activeCompany.address || activeCompany.establishment || '',
+      art: prev.art || activeCompany.art || ''
+    }));
+  }, [activeCompany, editData]);
 
   // Cálculo en vivo de NIOSH
   const liveNiosh = calculateNioshSrt886(formData.calculoLevantamiento);
@@ -154,24 +168,49 @@ export default function ErgonomicsForm(): React.ReactElement | null {
     }
   };
 
-  const handleNext = () => setStep(step + 1);
-  const handleBack = () => setStep(step - 1);
+  const validateRequiredFields = (): string[] => {
+    const missing: string[] = [];
+    if (!String(formData.empresa || '').trim()) missing.push('Empresa / Razón Social');
+    if (!String(formData.cuit || '').trim()) missing.push('CUIT');
+    if (!String(formData.sector || '').trim()) missing.push('Sector');
+    if (!String(formData.puesto || '').trim()) missing.push('Puesto de Trabajo');
+    const totalWorkers = (Number(formData.trabajadoresVarones) || 0) + (Number(formData.trabajadoresMujeres) || 0);
+    if (totalWorkers <= 0) missing.push('Trabajadores Expuestos (al menos 1)');
+    return missing;
+  };
+
+  const handleNext = () => {
+    setStep((s) => s + 1);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  const handleBack = () => {
+    setStep((s) => s - 1);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const handlePrint = () => {
+    const missing = validateRequiredFields();
+    if (missing.length > 0) {
+      toast.error(`Completá los campos obligatorios antes de imprimir: ${missing.join(', ')}.`);
+      return;
+    }
     requirePro(() => {
-      printElementAsDocument('ergonomics-form-print', `Protocolo_Ergonomia_${formData.empresa || 'Empresa'}`);
+      printElementAsDocument('ergonomics-form-print', buildErgonomicsPdfFileName(formData).replace(/\.pdf$/i, ''));
     });
   };
 
   const handleDownloadFormPdf = async (elementId: string = 'ergonomics-form-print') => {
+    const missing = validateRequiredFields();
+    if (missing.length > 0) {
+      toast.error(`Completá los campos obligatorios antes de descargar: ${missing.join(', ')}.`);
+      return;
+    }
     requirePro(async () => {
       setDownloadingPdf(true);
       const toastId = toast.loading('Generando PDF Protocolo Res. SRT 886/15...');
       try {
         const blob = await generatePdfBlob(elementId, false);
-        const safePuesto = String(formData.puesto || formData.empresa || 'Ergonomia').replace(/[^a-zA-Z0-9_-]+/g, '_');
-        const fecha = formData.fechaEvaluacion || new Date().toISOString().slice(0, 10);
-        await deliverPdfBlob(blob, `Protocolo_Ergonomia_${safePuesto}_${fecha}.pdf`);
+        await deliverPdfBlob(blob, buildErgonomicsPdfFileName(formData));
         toast.success('PDF descargado correctamente', { id: toastId });
       } catch (err) {
         toast.error('Error al generar PDF: ' + getErrorMessage(err), { id: toastId });
@@ -205,18 +244,34 @@ export default function ErgonomicsForm(): React.ReactElement | null {
   };
 
   const handleSave = () => {
+    const missing = validateRequiredFields();
+    if (missing.length > 0) {
+      toast.error(`Completá los campos obligatorios: ${missing.join(', ')}.`);
+      return;
+    }
+
     const id = editData?.id || Date.now().toString();
     let history = safeGetLocalStorage<any[]>('ergonomics_history', []);
+
+    const finalMeasures =
+      Array.isArray(formData.medidasAccion) && formData.medidasAccion.length > 0
+        ? formData.medidasAccion
+        : liveEvaluation.medidasSugeridas;
 
     const finalReport = {
       ...formData,
       id,
+      il: liveNiosh.indiceLevantamiento,
+      liftingIndex: liveNiosh.indiceLevantamiento,
       nivelRiesgoGlobal: liveEvaluation.nivelRiesgoGlobal,
       riesgo: liveEvaluation.riesgoRetro,
+      medidasAccion: finalMeasures,
       calculoLevantamiento: {
         ...formData.calculoLevantamiento,
+        constanteCargaKg: liveNiosh.constanteCargaKg,
         lprKg: liveNiosh.lprKg,
         indiceLevantamiento: liveNiosh.indiceLevantamiento,
+        il: liveNiosh.indiceLevantamiento,
         multiplicadores: liveNiosh.multiplicadores,
         nivelRiesgo: liveNiosh.nivelRiesgo
       },
@@ -239,8 +294,12 @@ export default function ErgonomicsForm(): React.ReactElement | null {
 
   const handleGenerateConclusion = async () => {
     setIsGeneratingConclusion(true);
-    const loadingToast = toast.loading('Redactando dictamen técnico con IA...');
+    const loadingToast = toast.loading('Redactando dictamen técnico...');
     try {
+      const factoresIdentificados = OFFICIAL_PLANILLA1_FACTORS
+        .filter((f) => isPlanilla1FactorActive(formData.planilla1, f.id))
+        .map((f) => `${f.planillaDerivada}: ${f.nombre}`);
+
       const res = await apiFetch('/api/ai-report-conclusion', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -252,8 +311,20 @@ export default function ErgonomicsForm(): React.ReactElement | null {
             sector: formData.sector,
             puesto: formData.puesto,
             descripcionTarea: formData.descripcionTarea,
-            factoresRiesgo: formData.planilla1,
-            calculoLevantamiento: liveNiosh,
+            trabajadoresExpuestos: {
+              varones: Number(formData.trabajadoresVarones) || 0,
+              mujeres: Number(formData.trabajadoresMujeres) || 0
+            },
+            factoresIdentificados,
+            pesoReal: liveNiosh.pesoCargaKg,
+            constanteCargaLC: liveNiosh.constanteCargaKg || 25,
+            alturaV: liveNiosh.distanciaVCm,
+            distanciaH: liveNiosh.distanciaHCm,
+            desplazamientoD: liveNiosh.desplazamientoDCm,
+            frecuencia: liveNiosh.frecuenciaLiftsMin,
+            LPR: liveNiosh.lprKg,
+            IL: liveNiosh.indiceLevantamiento,
+            nivelRiesgoNIOSH: liveNiosh.nivelRiesgo,
             nivelRiesgoGlobal: liveEvaluation.nivelRiesgoGlobal,
             medidasAccion: formData.medidasAccion
           }
@@ -305,7 +376,7 @@ export default function ErgonomicsForm(): React.ReactElement | null {
         />
       </div>
 
-      <div className="pt-24 no-print"></div>
+      <div className="pt-28 no-print"></div>
 
       <ModuleFormToolbar
         title={editData ? 'Editar Protocolo de Ergonomía' : 'Nuevo Protocolo de Ergonomía'}
@@ -768,9 +839,26 @@ export default function ErgonomicsForm(): React.ReactElement | null {
                           calculoLevantamiento: { ...formData.calculoLevantamiento, duracionHoras: Number(e.target.value) }
                         })}
                       >
-                        <option value={1}>Corta duración (≤ 1 hora diaria)</option>
-                        <option value={2}>Moderada duración (1 a 2 horas diarias)</option>
-                        <option value={8}>Larga duración (&gt; 2 horas diarias)</option>
+                        <option value={1}>Corta (≤ 1 h/día)</option>
+                        <option value={2}>Moderada (1 a 2 h/día)</option>
+                        <option value={8}>Prolongada (2 a 8 h/día)</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="text-[0.7rem] font-[800] text-[var(--color-text-muted)] uppercase tracking-wider block mb-2">
+                        Constante de Carga NIOSH (LC)
+                      </label>
+                      <select
+                        className="module-form-input"
+                        value={formData.calculoLevantamiento.constanteCargaKg || 25}
+                        onChange={(e) => setFormData({
+                          ...formData,
+                          calculoLevantamiento: { ...formData.calculoLevantamiento, constanteCargaKg: Number(e.target.value) as 23 | 25 }
+                        })}
+                      >
+                        <option value={25}>25 kg (Res. MTESS 295/03 / ISO 11228-1)</option>
+                        <option value={23}>23 kg (Ecuación NIOSH 1991)</option>
                       </select>
                     </div>
                   </div>

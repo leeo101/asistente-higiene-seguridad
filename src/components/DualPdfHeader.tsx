@@ -194,12 +194,12 @@ export default function DualPdfHeader({
                 <div>Sector / CUIT: __________________</div>
               </div>
             </>
-          ) : (
+          ) : showClientLogo ? (
             <div className="flex items-center gap-1.5 text-slate-400">
               <Building2 size={20} />
               <span className="text-[7pt] font-semibold">Establecimiento</span>
             </div>
-          )}
+          ) : null}
 
           <div data-blank-hide="true" className="flex items-center gap-2 mt-1">
             {documentId && (

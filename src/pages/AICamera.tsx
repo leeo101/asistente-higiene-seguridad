@@ -5,6 +5,7 @@ import { ArrowLeft, Camera, RefreshCw, CheckCircle, TriangleAlert, ShieldCheck, 
 import { apiFetch } from '../services/apiClient';
 import { usePaywall } from '../hooks/usePaywall';
 import { useSync } from '../contexts/SyncContext';
+import { useCompany } from '../contexts/CompanyContext';
 import { auth } from '../firebase';
 import toast from 'react-hot-toast';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
@@ -21,6 +22,7 @@ export default function AICamera(): React.ReactElement | null {
   const location = useLocation();
   const initialImage = (location.state as any)?.initialImage;
   const { syncCollection } = useSync();
+  const { activeCompany } = useCompany();
   useDocumentTitle('Cámara Inteligente EPP');
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
@@ -299,12 +301,17 @@ export default function AICamera(): React.ReactElement | null {
 
     try {
       const currentReport = JSON.parse(localStorage.getItem('current_report') || '{}');
-      const company = currentReport.company || currentReport.empresa || 'Empresa Local';
-      const location = currentReport.location || currentReport.ubicacion || 'Planta Principal';
+      const rawCompany = currentReport.company || currentReport.empresa || activeCompany?.name || '';
+      const company =
+        rawCompany.trim().toLowerCase() === 'empresa local' ? (activeCompany?.name || '') : rawCompany.trim();
+      const rawLocation = currentReport.location || currentReport.ubicacion || activeCompany?.establishment || '';
+      const location =
+        rawLocation.trim().toLowerCase() === 'planta principal' ? (activeCompany?.establishment || '') : rawLocation.trim();
 
       const report = {
         id: Date.now(),
         image: capturedImage,
+        localImage: capturedImage,
         analysis: analysisResult,
         date: new Date().toISOString(),
         company,
@@ -325,11 +332,13 @@ export default function AICamera(): React.ReactElement | null {
         const savedReport = safeJsonParse<any>(localStorage.getItem(`ai_report_full_${report.id}`), {});
         if (savedReport.id) {
           savedReport.image = uploadedUrl;
+          savedReport.localImage = savedReport.localImage || capturedImage;
           localStorage.setItem(`ai_report_full_${report.id}`, JSON.stringify(savedReport));
         }
         const currentSession = safeJsonParse<any>(localStorage.getItem('current_ai_inspection'), {});
         if (currentSession.id === report.id) {
           currentSession.image = uploadedUrl;
+          currentSession.localImage = currentSession.localImage || capturedImage;
           localStorage.setItem('current_ai_inspection', JSON.stringify(currentSession));
         }
 

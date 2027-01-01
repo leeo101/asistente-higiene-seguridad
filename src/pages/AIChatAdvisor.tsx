@@ -1,4 +1,4 @@
-import { printOrDownloadJsPdf } from '../utils/pdfHelper';
+import { printElementAsDocument } from '../utils/pdfHelper';
 import React, { useState, useEffect, useRef } from 'react';
 import { safeJsonParse } from '../utils/storageHelper';
 import ConfirmModal from '../components/ConfirmModal';
@@ -9,20 +9,22 @@ import {
   Trash2, Calendar, FileText, Share2, Search, Layers, CheckSquare, ArrowRight, Eye,
   Cloud, Cpu, RefreshCw, MessageSquarePlus, ClipboardCheck, ShieldCheck, Building2
 } from 'lucide-react';
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import { apiFetch } from '../services/apiClient';
 import AdBanner from '../components/AdBanner';
 import { toast } from 'react-hot-toast';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { auth } from '../firebase';
 import { useSync } from '../contexts/SyncContext';
+import { useCompany } from '../contexts/CompanyContext';
 import { DataTable } from '../components/DataTable';
 import ModuleHeader from '../components/ModuleHeader';
 import TableActions from '../components/TableActions';
 import QRModal from '../components/QRModal';
 import ShareModal from '../components/ShareModal';
-import AiAdvisorPdfGenerator from '../components/AiAdvisorPdfGenerator';
+import AiAdvisorPdfGenerator, {
+  buildAdvisorPdfFileName,
+  type AdvisorExportMode
+} from '../components/AiAdvisorPdfGenerator';
 import { downloadCSV } from '../services/exportCsv';
 import { getErrorMessage } from '../utils/errorUtils';
 import { usePaywall } from '../hooks/usePaywall';
@@ -178,7 +180,17 @@ export default function AIChatAdvisor(): React.ReactElement | null {
   const [userCountry, setUserCountry] = useState(selectedFramework || 'argentina');
 
   const { syncCollection, syncPulse } = useSync();
+  const { activeCompany, companies } = useCompany();
+  const [selectedClientName, setSelectedClientName] = useState<string>(activeCompany?.name || '');
+  const [pdfExportMode, setPdfExportMode] = useState<AdvisorExportMode>('client');
+  const [pdfPrintTarget, setPdfPrintTarget] = useState<any>(null);
   const [history, setHistory] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (activeCompany?.name && !selectedClientName) {
+      setSelectedClientName(activeCompany.name);
+    }
+  }, [activeCompany?.name]);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [shareItem, setShareItem] = useState<any>(null);
@@ -386,271 +398,23 @@ export default function AIChatAdvisor(): React.ReactElement | null {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleDownloadPDF = (targetResult: any = result) => {
+  const handleDownloadPDF = async (targetResult: any = result) => {
     if (!targetResult) return;
     const isCurrent = targetResult === result;
     if (isCurrent) setLoading(true);
 
     try {
-      const doc = new jsPDF();
-      const pageWidth = doc.internal.pageSize.getWidth();
-      const pageHeight = doc.internal.pageSize.getHeight();
-
-      const colors = {
-        graphite: [15, 23, 42] as [number, number, number],
-        slate: [51, 65, 85] as [number, number, number],
-        amber: [245, 158, 11] as [number, number, number],
-        danger: [220, 38, 38] as [number, number, number],
-        success: [22, 163, 74] as [number, number, number],
-        text: [15, 23, 42] as [number, number, number],
-        muted: [100, 116, 139] as [number, number, number],
-        border: [226, 232, 240] as [number, number, number],
-        surface: [248, 250, 252] as [number, number, number]
+      const enrichedTarget = {
+        ...targetResult,
+        companyName: targetResult.companyName || selectedClientName || activeCompany?.name || ''
       };
-
-      const personalData = safeJsonParse<any>(localStorage.getItem('personalData'), {});
-      const profName = personalData.fullName || 'Profesional de HyS';
-      const profMat = personalData.matricula || personalData.license || '---';
-      const profTitle = personalData.profesion || personalData.profession || 'Higiene y Seguridad';
-      const companyName = personalData.empresa || personalData.company || '';
-      const userSignature = localStorage.getItem('userSignature');
-
-      // Industrial Técnico Header
-      doc.setFillColor(...colors.graphite);
-      doc.rect(0, 0, pageWidth, 34, 'F');
-      doc.setFillColor(...colors.amber);
-      doc.rect(0, 34, pageWidth, 1.5, 'F');
-
-      doc.setTextColor(248, 250, 252);
-      doc.setFontSize(17);
-      doc.setFont('helvetica', 'bold');
-      doc.text('INFORME TÉCNICO · ASESOR H&S', 15, 15);
-
-      doc.setFontSize(9);
-      doc.setFont('helvetica', 'normal');
-      doc.setTextColor(148, 163, 184);
-      const sourceLabel = targetResult.source === 'local-engine'
-        ? 'Motor Experto EHS Local (Offline)'
-        : 'Análisis Preventivo y Normativo · Asistente HYS';
-      doc.text(sourceLabel, 15, 22);
-      if (companyName) {
-        doc.setTextColor(226, 232, 240);
-        doc.text(`Establecimiento / Empresa: ${companyName}`, 15, 28);
-      }
-
-      doc.setFontSize(8.5);
-      doc.setTextColor(226, 232, 240);
-      const dateVal = targetResult.date ? new Date(targetResult.date) : new Date();
-      const countryVal = (targetResult.country || userCountry || 'argentina').toUpperCase();
-      doc.text(`FECHA: ${dateVal.toLocaleDateString()}`, pageWidth - 15, 13, { align: 'right' });
-      doc.text(`MARCO: ${countryVal}`, pageWidth - 15, 19, { align: 'right' });
-      if (targetResult.sector && targetResult.sector !== 'general') {
-        doc.text(`RUBRO: ${String(targetResult.sector).toUpperCase()}`, pageWidth - 15, 25, { align: 'right' });
-      }
-
-      let currentY = 43;
-      const taskLines = doc.splitTextToSize(targetResult.task || 'Consulta H&S', pageWidth - 40);
-      const boxHeight = Math.max(20, 14 + taskLines.length * 4.8);
-
-      doc.setFillColor(...colors.surface);
-      doc.roundedRect(15, currentY, pageWidth - 30, boxHeight, 2, 2, 'F');
-      doc.setDrawColor(...colors.border);
-      doc.setLineWidth(0.3);
-      doc.roundedRect(15, currentY, pageWidth - 30, boxHeight, 2, 2, 'S');
-
-      doc.setTextColor(...colors.muted);
-      doc.setFontSize(8);
-      doc.setFont('helvetica', 'bold');
-      doc.text('TAREA / CONSULTA ANALIZADA', 20, currentY + 6.5);
-
-      doc.setTextColor(...colors.text);
-      doc.setFontSize(10);
-      doc.setFont('helvetica', 'bold');
-      doc.text(taskLines, 20, currentY + 12.5);
-
-      currentY += boxHeight + 8;
-
-      const ensurePageSpace = (needed = 25) => {
-        if (currentY > pageHeight - needed - 12) {
-          doc.addPage();
-          currentY = 18;
-        }
-      };
-
-      const createSection = (
-        title: string,
-        items: string[],
-        accent: [number, number, number],
-        numbered = false
-      ) => {
-        ensurePageSpace(28);
-        doc.setFillColor(...colors.surface);
-        doc.rect(15, currentY, pageWidth - 30, 7.5, 'F');
-        doc.setDrawColor(...colors.border);
-        doc.setLineWidth(0.25);
-        doc.rect(15, currentY, pageWidth - 30, 7.5, 'S');
-        doc.setFillColor(accent[0], accent[1], accent[2]);
-        doc.rect(15, currentY, 2.5, 7.5, 'F');
-
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(9.5);
-        doc.setTextColor(...colors.graphite);
-        doc.text(title.toUpperCase(), 21, currentY + 5.2);
-        currentY += 10.5;
-
-        if (!items || items.length === 0) {
-          doc.setTextColor(...colors.muted);
-          doc.setFont('helvetica', 'italic');
-          doc.setFontSize(9);
-          doc.text('Sin registros en esta sección.', 20, currentY + 2);
-          currentY += 8;
-          return;
-        }
-
-        autoTable(doc, {
-          startY: currentY,
-          body: items.map((item, idx) => [
-            numbered
-              ? `${idx + 1}. ${String(item).replace(/^(Paso\s*\d+\s*[:.-]?\s*|\d+[.)-]\s*)/i, '')}`
-              : String(item)
-          ]),
-          columns: [{ header: '', dataKey: 'item' }],
-          theme: 'plain',
-          styles: {
-            fontSize: 9,
-            cellPadding: { top: 1.8, right: 3, bottom: 1.8, left: numbered ? 1 : 3 },
-            textColor: colors.slate,
-            lineColor: colors.border
-          },
-          columnStyles: { 0: { cellWidth: pageWidth - 35 } },
-          margin: { left: 19, bottom: 18 },
-          didDrawCell: (data) => {
-            if (!numbered) {
-              doc.setFillColor(accent[0], accent[1], accent[2]);
-              doc.circle(18.5, data.cell.y + data.cell.height / 2, 0.75, 'F');
-            }
-          },
-          didDrawPage: (data) => {
-            currentY = data.cursor ? data.cursor.y : currentY;
-          }
-        });
-        currentY += 6;
-      };
-
-      if (targetResult.chatResponse) {
-        const cleanNarrative = String(targetResult.chatResponse)
-          .replace(/[#*`]/g, '')
-          .split('\n')
-          .map((l) => l.trim())
-          .filter(Boolean);
-        if (cleanNarrative.length > 0) {
-          createSection('Guía Técnica del Asesor', cleanNarrative, colors.slate);
-        }
-      }
-
-      if (targetResult.planDeAccion?.length) {
-        createSection('Plan de Acción y Procedimientos', targetResult.planDeAccion, colors.amber, true);
-      }
-      createSection('Riesgos Detectados', targetResult.riesgos, colors.danger);
-      createSection('EPP Recomendado', targetResult.epp, colors.amber);
-      createSection('Medidas Preventivas', targetResult.recomendaciones, colors.success);
-
-      const countryLabel = countryVal.charAt(0) + countryVal.slice(1).toLowerCase();
-      createSection(`Marco Legal (${countryLabel})`, targetResult.normativa, colors.slate);
-
-      if (targetResult.modulosRecomendados?.length) {
-        const modItems = targetResult.modulosRecomendados.map((m: any) => `${m.nombre} (${m.ruta}): ${m.motivo}`);
-        createSection('Módulos Recomendados de la Plataforma', modItems, colors.slate);
-      }
-
-      if (targetResult.followUps?.length) {
-        const fuItems = targetResult.followUps.map(
-          (f: any) => `Pregunta: ${f.question} — ${String(f.answer || f.summary).replace(/[#*`]/g, '').trim()}`
-        );
-        createSection('Profundizaciones / Repreguntas', fuItems, colors.slate);
-      }
-
-      // Nota técnica de validación profesional + bloque de firma
-      currentY += 6;
-      ensurePageSpace(56);
-
-      doc.setFillColor(...colors.surface);
-      doc.setDrawColor(...colors.border);
-      doc.setLineWidth(0.25);
-      doc.roundedRect(15, currentY, pageWidth - 30, 12, 1.5, 1.5, 'FD');
-      doc.setFont('helvetica', 'italic');
-      doc.setFontSize(7.8);
-      doc.setTextColor(...colors.muted);
-      const disclaimer = doc.splitTextToSize(
-        'Nota técnica: Análisis orientativo generado por Asistente HYS. Su aplicación en obra o planta queda sujeta a verificación y validación en campo por el profesional matriculado interviniente.',
-        pageWidth - 38
-      );
-      doc.text(disclaimer, 19, currentY + 4.8);
-      currentY += 17;
-
-      const signBoxWidth = 80;
-      const signX = pageWidth - signBoxWidth - 15;
-      const signBoxHeight = 42;
-
-      doc.setDrawColor(...colors.border);
-      doc.setLineWidth(0.3);
-      doc.roundedRect(signX, currentY, signBoxWidth, signBoxHeight, 2, 2, 'S');
-
-      try {
-        if (userSignature) {
-          doc.addImage(userSignature, 'PNG', signX + 15, currentY + 2, 50, 18);
-        } else {
-          doc.setTextColor(...colors.muted);
-          doc.setFont('helvetica', 'italic');
-          doc.setFontSize(8.5);
-          doc.text('Firma Digital Pendiente', signX + signBoxWidth / 2, currentY + 13, { align: 'center' });
-        }
-      } catch (e) {
-        console.warn('Could not insert signature image', e);
-      }
-
-      doc.setDrawColor(...colors.muted);
-      doc.setLineWidth(0.35);
-      doc.line(signX + 10, currentY + 23, signX + signBoxWidth - 10, currentY + 23);
-
-      doc.setTextColor(...colors.text);
-      doc.setFontSize(9.5);
-      doc.setFont('helvetica', 'bold');
-      doc.text(profName, signX + signBoxWidth / 2, currentY + 28.5, { align: 'center' });
-
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(7.8);
-      doc.setTextColor(...colors.muted);
-      doc.text(profTitle, signX + signBoxWidth / 2, currentY + 33.5, { align: 'center' });
-      doc.text(`Mat.: ${profMat}`, signX + signBoxWidth / 2, currentY + 38.5, { align: 'center' });
-
-      // Paginación y pie técnico en todas las páginas
-      const totalPages = doc.getNumberOfPages();
-      for (let p = 1; p <= totalPages; p++) {
-        doc.setPage(p);
-        doc.setDrawColor(...colors.border);
-        doc.setLineWidth(0.25);
-        doc.line(15, pageHeight - 13, pageWidth - 15, pageHeight - 13);
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(7.5);
-        doc.setTextColor(...colors.muted);
-        doc.text('Asistente HYS · Informe Técnico de Seguridad e Higiene', 15, pageHeight - 8.5);
-        doc.text(`Página ${p} de ${totalPages}`, pageWidth - 15, pageHeight - 8.5, { align: 'right' });
-      }
-
-      const slug = (targetResult.task || 'consulta')
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-z0-9]+/g, '_')
-        .replace(/^_|_$/g, '')
-        .slice(0, 32);
-      const isoDate = dateVal.toISOString().split('T')[0];
-      void printOrDownloadJsPdf(doc, `Analisis_HYS_${slug}_${isoDate}.pdf`, true);
-      toast.success('PDF descargado correctamente');
+      setPdfPrintTarget(enrichedTarget);
+      await new Promise((r) => setTimeout(r, 150));
+      await printElementAsDocument('pdf-content-ai-export', buildAdvisorPdfFileName(enrichedTarget), false);
+      toast.success('Informe técnico listo para imprimir / guardar PDF');
     } catch (error) {
       console.error('[PDF ERROR]', error);
-      toast.error('Error al generar el PDF. Revisá que el navegador no esté bloqueando descargas.');
+      toast.error('Error al generar el PDF.');
     } finally {
       if (isCurrent) setLoading(false);
     }
@@ -750,6 +514,7 @@ export default function AIChatAdvisor(): React.ReactElement | null {
       const newRecord = {
         id: Date.now().toString(),
         date: new Date().toISOString(),
+        companyName: selectedClientName || activeCompany?.name || '',
         followUps: [],
         ...data
       };
@@ -1112,11 +877,17 @@ export default function AIChatAdvisor(): React.ReactElement | null {
                 : ''
             }
             elementIdToPrint="pdf-content-ai"
-            fileName={`Analisis_IA_${shareItem?.task?.replace(/\s+/g, '_') || 'Sin_Nombre'}.pdf`}
+            fileName={`${buildAdvisorPdfFileName(shareItem)}.pdf`}
           />
 
           <div className="absolute left-0 opacity-[0.01] top-[-12000px] pointer-events-none">
-            {shareItem && <AiAdvisorPdfGenerator data={shareItem} elementId="pdf-content-ai" />}
+            {shareItem && (
+              <AiAdvisorPdfGenerator
+                data={{ ...shareItem, companyName: shareItem.companyName || selectedClientName || activeCompany?.name || '' }}
+                elementId="pdf-content-ai"
+                exportMode={pdfExportMode}
+              />
+            )}
           </div>
         </>
       ) : (
@@ -1138,8 +909,8 @@ export default function AIChatAdvisor(): React.ReactElement | null {
               <strong className="text-[var(--color-text)]">qué hacer paso a paso, qué normativa aplica y te permite crear el documento en 1 clic</strong>.
             </p>
 
-            {/* Selectores de Rubro y Formato */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-4">
+            {/* Selectores de Rubro, Cliente/Obra y Formato */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 mb-4">
               <div>
                 <label className="flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1.5">
                   <Building2 size={12} /> Rubro Normativo
@@ -1148,11 +919,31 @@ export default function AIChatAdvisor(): React.ReactElement | null {
                   value={sector}
                   onChange={(e) => setSector(e.target.value as AdvisorSector)}
                   disabled={loading}
-                  className="w-full h-[38px] px-3 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-xs font-medium outline-none focus:border-[#F59E0B] transition-colors"
+                  style={{ height: '40px', paddingTop: '6px', paddingBottom: '6px', lineHeight: '1.4', marginBottom: 0 }}
+                  className="w-full h-10 px-3 py-2 leading-normal rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-xs font-medium outline-none focus:border-[#F59E0B] transition-colors"
                 >
                   {ADVISOR_SECTORS.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.label} — {s.norm}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1.5">
+                  <Building2 size={12} /> Cliente / Obra (Opcional)
+                </label>
+                <select
+                  value={selectedClientName}
+                  onChange={(e) => setSelectedClientName(e.target.value)}
+                  disabled={loading}
+                  style={{ height: '40px', paddingTop: '6px', paddingBottom: '6px', lineHeight: '1.4', marginBottom: 0 }}
+                  className="w-full h-10 px-3 py-2 leading-normal rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] text-xs font-medium outline-none focus:border-[#F59E0B] transition-colors"
+                >
+                  <option value="">Sin especificar (uso general)</option>
+                  {(companies || []).map((c: any) => (
+                    <option key={c.id || c.name} value={c.name}>
+                      {c.name}
                     </option>
                   ))}
                 </select>
@@ -1169,7 +960,7 @@ export default function AIChatAdvisor(): React.ReactElement | null {
                       disabled={loading}
                       onClick={() => setMode(m.id)}
                       style={{ boxShadow: 'none' }}
-                      className={`h-[38px] px-2 rounded-md text-xs font-semibold border transition-colors cursor-pointer truncate ${
+                      className={`h-10 px-2 rounded-md text-xs font-semibold border transition-colors cursor-pointer truncate ${
                         mode === m.id
                           ? 'bg-[#F59E0B] text-[#0B0D10] border-[#F59E0B]'
                           : 'bg-[var(--color-background)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:border-[#F59E0B] hover:text-[var(--color-text)]'
@@ -1301,7 +1092,33 @@ export default function AIChatAdvisor(): React.ReactElement | null {
                   </div>
                 </div>
 
-                <div className="flex gap-2 flex-wrap">
+                <div className="flex gap-2 flex-wrap items-center">
+                  <div className="inline-flex rounded-md border border-[var(--color-border)] bg-[var(--color-background)] p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setPdfExportMode('client')}
+                      style={{ boxShadow: 'none', margin: 0 }}
+                      className={`px-2.5 py-1.5 rounded text-[11px] font-bold cursor-pointer border-none transition-colors ${
+                        pdfExportMode === 'client'
+                          ? 'bg-[#0F172A] text-white'
+                          : 'bg-transparent text-[var(--color-text-muted)]'
+                      }`}
+                    >
+                      Informe Cliente
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPdfExportMode('internal')}
+                      style={{ boxShadow: 'none', margin: 0 }}
+                      className={`px-2.5 py-1.5 rounded text-[11px] font-bold cursor-pointer border-none transition-colors ${
+                        pdfExportMode === 'internal'
+                          ? 'bg-[#0F172A] text-white'
+                          : 'bg-transparent text-[var(--color-text-muted)]'
+                      }`}
+                    >
+                      Guía Interna
+                    </button>
+                  </div>
                   <button
                     type="button"
                     onClick={handleCopy}
@@ -1664,6 +1481,17 @@ export default function AIChatAdvisor(): React.ReactElement | null {
           )}
         </>
       )}
+
+      {/* Offscreen executive PDF container for both history & result view */}
+      <div className="ats-pdf-offscreen" aria-hidden="true">
+        {pdfPrintTarget && (
+          <AiAdvisorPdfGenerator
+            data={pdfPrintTarget}
+            elementId="pdf-content-ai-export"
+            exportMode={pdfExportMode}
+          />
+        )}
+      </div>
     </div>
   );
 }

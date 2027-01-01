@@ -68,11 +68,26 @@ export interface ConfinedSpaceRescueEquipment {
   firstAidKitReady: boolean;
 }
 
+export interface StratumGasEntry {
+  o2: number | string;
+  lel: number | string;
+  co: number | string;
+  h2s: number | string;
+  time?: string;
+}
+
+export interface StratifiedGasReadings {
+  techo: StratumGasEntry;
+  medio: StratumGasEntry;
+  piso: StratumGasEntry;
+}
+
 export interface ConfinedSpaceInstrumentData {
   brand: string;
   model: string;
   serialNumber: string;
   calibrationDate: string;
+  calibrationDueDate?: string;
   bumpTestVerified: boolean;
   gasPatternType?: string;
 }

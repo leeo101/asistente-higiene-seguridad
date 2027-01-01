@@ -9,7 +9,7 @@ import {
   Zap, AlertCircle, RefreshCw, ThumbsUp, Share2, ArrowLeft, Download } from
 'lucide-react';
 import ShareModal from '../components/ShareModal';
-import CAPAPdf from '../components/CAPAPdf';
+import CAPAPdf, { formatCapaShortCode } from '../components/CAPAPdf';
 import { printElementAsDocument } from '../utils/pdfHelper';
 import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
 import ModuleHeader from '../components/ModuleHeader';
@@ -127,8 +127,9 @@ export default function CAPAManager(): React.ReactElement | null {
 
   const handleDirectPrint = (capa: any) => {
     setPrintItem(capa);
+    const docCode = formatCapaShortCode(capa?.code || capa?.id);
     setTimeout(() => {
-      printElementAsDocument('capa-manager-direct-print');
+      printElementAsDocument('capa-manager-direct-print', docCode, false);
     }, 150);
   };
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
@@ -434,7 +435,7 @@ export default function CAPAManager(): React.ReactElement | null {
         text={shareItem ? `Acción CAPA\nHallazgo: ${shareItem.title}\nOrigen: ${shareItem.source || '-'}\nFecha: ${shareItem.originDate || '-'}` : ''}
         rawMessage={shareItem ? `Acción CAPA\nHallazgo: ${shareItem.title}\nOrigen: ${shareItem.source || '-'}\nFecha: ${shareItem.originDate || '-'}` : ''}
         elementIdToPrint="pdf-content"
-        fileName={`CAPA_${shareItem?.title?.replace(/\s+/g, '_') || 'Accion'}.pdf`}
+        fileName={`${formatCapaShortCode(shareItem?.code || shareItem?.id)}.pdf`}
       />
 
       <div className="ats-pdf-offscreen" id="pdf-content" aria-hidden="true">

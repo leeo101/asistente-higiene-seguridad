@@ -3,6 +3,12 @@ import {
   resolveScannedQRCode,
   mergeRealEquipmentIntoAssets,
   buildAssetCapaPayload,
+  buildAssetQrUrl,
+  calculateNextInspectionDate,
+  getAssetInspectionDueStatus,
+  formatAssetArgDate,
+  buildAssetPngFileName,
+  buildAssetBatchPdfFileName,
 } from '../assetQrHelpers';
 import type { Asset } from '../../pages/AssetQRScanner';
 
@@ -10,14 +16,41 @@ describe('assetQrHelpers — Escáner QR de Activos', () => {
   const sampleAssets: Asset[] = [
     {
       id: 'AST-1001',
+      company: 'Planta Sur',
       name: 'Extintor PQS 10kg',
       category: 'Extintor',
       location: 'Pasillo Principal',
       serialNumber: 'EQ-88392',
       lastInspection: '2026-12-01',
+      inspectionFrequency: 'Trimestral',
+      nextInspection: '2027-03-01',
       status: 'Operativo',
     },
   ];
+
+  it('builds a short production QR URL (never localhost) and resolves /q/<id>', () => {
+    const shortUrl = buildAssetQrUrl('AST-1001', 'http://localhost:5173');
+    expect(shortUrl).toBe('https://asistentehs.com/q/AST-1001');
+    expect(shortUrl).not.toContain('localhost');
+    expect(resolveScannedQRCode(shortUrl, sampleAssets).type).toBe('asset');
+  });
+
+  it('calculates next inspection date and classifies overdue / upcoming / ok', () => {
+    expect(calculateNextInspectionDate('2026-08-28', 'Trimestral')).toBe('2026-11-28');
+    expect(formatAssetArgDate('2026-08-28')).toBe('28/08/2026');
+
+    const now = new Date(2027, 0, 1);
+    expect(getAssetInspectionDueStatus('2026-12-15', now).status).toBe('vencida');
+    expect(getAssetInspectionDueStatus('2027-01-15', now).status).toBe('proxima');
+    expect(getAssetInspectionDueStatus('2027-06-01', now).status).toBe('al_dia');
+  });
+
+  it('formats descriptive PNG and batch A4 PDF filenames', () => {
+    expect(buildAssetPngFileName('AST-1001')).toBe('Etiqueta_QR_AST-1001.png');
+    expect(buildAssetBatchPdfFileName('San Juan S.R.L.', new Date(2027, 0, 1))).toBe(
+      'Plancha_QR_San_Juan_S_R_L_01-01-2027.pdf'
+    );
+  });
 
   it('resolves QR codes for assets, extinguishers and cross-origin /v/ routes', () => {
     expect(resolveScannedQRCode('AST-1001', sampleAssets).type).toBe('asset');
@@ -41,8 +74,8 @@ describe('assetQrHelpers — Escáner QR de Activos', () => {
     const { merged, addedCount } = mergeRealEquipmentIntoAssets({
       currentAssets: sampleAssets,
       extinguishers: [
-        { id: '1', numero: '01', tipo: 'ABC 10kg', ubicacion: 'Depósito', numeroSerie: 'EQ-88392', vencimientoRecarga: '2027-01-01' }, // duplicado por serie
-        { id: '2', numero: '02', tipo: 'CO2 5kg', ubicacion: 'Tablero', numeroSerie: 'CO2-555', vencimientoRecarga: '2025-01-01' }, // vencido -> Requiere Mantenimiento
+        { id: '1', numero: '01', tipo: 'ABC 10kg', ubicacion: 'Depósito', numeroSerie: 'EQ-88392', vencimientoRecarga: '2027-01-01' },
+        { id: '2', numero: '02', tipo: 'CO2 5kg', ubicacion: 'Tablero', numeroSerie: 'CO2-555', vencimientoRecarga: '2025-01-01' },
       ],
       forklifts: [
         { interno: 'AUTO-05', marca: 'Toyota', modelo: '8FG25', sector: 'Expedición', estado: 'Operativo' },

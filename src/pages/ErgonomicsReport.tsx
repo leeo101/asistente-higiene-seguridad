@@ -7,7 +7,7 @@ import { usePaywall } from '../hooks/usePaywall';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import { printElementAsDocument } from '../utils/pdfHelper';
 import { getSavedProfessionalData } from '../utils/jsPdfSignatureHelper';
-import ErgonomicsPdfGenerator from '../components/ErgonomicsPdfGenerator';
+import ErgonomicsPdfGenerator, { buildErgonomicsPdfFileName } from '../components/ErgonomicsPdfGenerator';
 
 export default function ErgonomicsReport(): React.ReactElement | null {
   const { requirePro } = usePaywall();
@@ -74,7 +74,7 @@ export default function ErgonomicsReport(): React.ReactElement | null {
 
   const handlePrint = () => {
     requirePro(() => {
-      printElementAsDocument('pdf-content', `Protocolo_Ergonomico_${data.empresa || 'Empresa'}`);
+      printElementAsDocument('pdf-content', buildErgonomicsPdfFileName(data).replace(/\.pdf$/i, ''));
     });
   };
 
@@ -90,7 +90,7 @@ export default function ErgonomicsReport(): React.ReactElement | null {
         text={shareMessage}
         rawMessage={shareMessage}
         elementIdToPrint="pdf-content"
-        fileName={`Protocolo_Ergonomia_Res_SRT_886_15_${(data.empresa || 'empresa').replace(/\s+/g, '_')}.pdf`}
+        fileName={buildErgonomicsPdfFileName(data)}
       />
 
       <div className="no-print">

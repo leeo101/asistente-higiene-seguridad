@@ -1,7 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { collectDossierData, DOSSIER_STORAGE_KEYS } from '../dossierZipGenerator';
+import {
+  collectDossierData,
+  evaluateDossierReadiness,
+  buildDossierZipFileName,
+  DOSSIER_STORAGE_KEYS
+} from '../dossierZipGenerator';
 
-describe('dossierZipGenerator — collectDossierData', () => {
+describe('dossierZipGenerator — collectDossierData & readiness', () => {
   it('maps real localStorage keys for EPP, Trainings, Extinguishers, RGRL, RAR and Measurements', () => {
     expect(DOSSIER_STORAGE_KEYS.ppe).toContain('ppe_items');
     expect(DOSSIER_STORAGE_KEYS.trainings).toContain('ehs_trainings_db');
@@ -33,6 +38,51 @@ describe('dossierZipGenerator — collectDossierData', () => {
     expect(snapshot.folderCounts.permisos).toBe(1);
     expect(snapshot.folderCounts.personal).toBe(3);
     expect(snapshot.totalRecords).toBe(8);
+  });
+
+  it('excludes sensitive medical & PSA records when includeMedicalSensitive is false', () => {
+    const fakeStore: Record<string, any[]> = {
+      ehs_medical_db: [{ id: 'm1', empresa: 'Planta Sur', workerName: 'Juan' }],
+      alcohol_drug_controls_db: [{ id: 'p1', empresa: 'Planta Sur', workerName: 'Juan' }],
+      ppe_items: [{ id: 'e1', company: 'Planta Sur', type: 'Casco' }],
+    };
+
+    const withoutMedical = collectDossierData('Planta Sur', (k) => fakeStore[k] || [], { includeMedicalSensitive: false });
+    expect(withoutMedical.medical.length).toBe(0);
+    expect(withoutMedical.psa.length).toBe(0);
+    expect(withoutMedical.folderCounts.personal).toBe(1);
+
+    const withMedical = collectDossierData('Planta Sur', (k) => fakeStore[k] || [], { includeMedicalSensitive: true });
+    expect(withMedical.medical.length).toBe(1);
+    expect(withMedical.psa.length).toBe(1);
+    expect(withMedical.folderCounts.personal).toBe(3);
+  });
+
+  it('flags expired extinguishers and measurements as observado instead of 100% vigente', () => {
+    const now = new Date(2027, 0, 1);
+    const fakeStore: Record<string, any[]> = {
+      rgrl_surveys_db: [{ id: 'r1', empresa: 'Planta Sur', fecha: '2026-10-01' }],
+      rar_surveys_db: [{ id: 'ra1', empresa: 'Planta Sur', fecha: '2026-10-01' }],
+      ppe_items: [{ id: 'p1', company: 'Planta Sur', purchaseDate: '2026-11-01', lifeMonths: 12 }],
+      ehs_trainings_db: [{ id: 't1', empresa: 'Planta Sur', date: '2026-09-01' }],
+      extinguishers_inventory: [
+        { id: 'e1', empresa: 'Planta Sur', vencimientoRecarga: '2026-06-01', vencimientoPH: '2028-01-01' }
+      ],
+      lighting_history: [{ id: 'l1', empresa: 'Planta Sur', fecha: '2025-01-01' }],
+    };
+
+    const snapshot = collectDossierData('Planta Sur', (k) => fakeStore[k] || []);
+    const readiness = evaluateDossierReadiness(snapshot, now);
+    expect(readiness.totalExpired).toBe(2);
+    expect(readiness.observadoCount).toBe(2);
+    expect(readiness.vigenteCount).toBe(4);
+    expect(readiness.pct).toBeLessThan(100);
+  });
+
+  it('sanitizes ZIP filename without double underscores and formats Argentine date', () => {
+    const name = buildDossierZipFileName('Establecimiento Industrial S.A.', new Date(2027, 0, 1));
+    expect(name).toBe('Dossier_HS_Establecimiento_Industrial_S_A_01-01-2027.zip');
+    expect(name).not.toContain('__');
   });
 
   it('returns zero counts cleanly when storage is empty', () => {

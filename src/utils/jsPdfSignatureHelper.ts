@@ -417,8 +417,8 @@ export function drawJsPdfSignatures(
     doc.setLineWidth(0.2);
     doc.line(x + 4, dividerY, x + boxWidth - 4, dividerY);
 
-    const titleY = dividerY + 3.8;
-    doc.setFontSize(5.5);
+    const titleY = dividerY + 3.2;
+    doc.setFontSize(5.2);
     doc.setFont('helvetica', 'bold');
     if (isPro) {
       doc.setTextColor(6, 95, 70);
@@ -426,20 +426,22 @@ export function drawJsPdfSignatures(
       doc.setTextColor(30, 41, 59);
     }
     const cleanTitle = (box.title || '').toUpperCase();
-    const truncatedTitle =
-      cleanTitle.length > 48 ? cleanTitle.substring(0, 46) + '...' : cleanTitle;
-    doc.text(truncatedTitle, x + boxWidth / 2, titleY, { align: 'center' });
+    const titleLines: string[] = doc.splitTextToSize(cleanTitle, boxWidth - 6).slice(0, 2);
+    titleLines.forEach((line, li) => {
+      doc.text(line, x + boxWidth / 2, titleY + li * 2.4, { align: 'center' });
+    });
 
-    const subY = titleY + 3.6;
-    doc.setFontSize(5.8);
+    const subY = titleY + titleLines.length * 2.4 + 1.4;
+    doc.setFontSize(5.6);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(15, 23, 42);
     const cleanSubtitle = (box.subtitle || '').toUpperCase();
-    const truncatedSubtitle =
-      cleanSubtitle.length > 36 ? cleanSubtitle.substring(0, 34) + '...' : cleanSubtitle;
-    doc.text(truncatedSubtitle, x + boxWidth / 2, subY, { align: 'center' });
+    const subLines: string[] = doc.splitTextToSize(cleanSubtitle, boxWidth - 6).slice(0, 2);
+    subLines.forEach((line, li) => {
+      doc.text(line, x + boxWidth / 2, subY + li * 2.3, { align: 'center' });
+    });
 
-    const badgeY = subY + 2.6;
+    const badgeY = subY + subLines.length * 2.3 + 0.8;
     if (isPro && box.license) {
       const badgeText = `MAT. N° ${box.license
         .replace(/mat(ricula)?[:.°nN\s]*/i, '')

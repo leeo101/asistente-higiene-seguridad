@@ -166,9 +166,9 @@ export default function FireLoad(): React.ReactElement | null {
         cuit: activeCompany?.cuit || comp.cuit || pers.cuit || '',
         razonSocial: activeCompany?.name || comp.name || comp.razonSocial || pers.company || '',
         direccion: activeCompany?.address || comp.address || pers.address || '',
-        localidad: comp.city || pers.city || 'Buenos Aires',
-        art: activeCompany?.art || comp.art || pers.art || 'Asociart ART',
-        establecimiento: activeCompany?.establishment || comp.branch || 'Planta Principal'
+        localidad: comp.city || pers.city || '',
+        art: activeCompany?.art || comp.art || pers.art || '',
+        establecimiento: activeCompany?.establishment || comp.branch || ''
       };
     } catch {
       return { cuit: '', razonSocial: '', direccion: '', localidad: '', art: '', establecimiento: '' };
@@ -420,8 +420,8 @@ export default function FireLoad(): React.ReactElement | null {
             cargaFuego: `${evalMetrics.cargaFuegoKgM2} kg/m²`,
             resistenciaRequerida: evalMetrics.resistenciaFuegoRequerida,
             extintores: `${evalMetrics.minExtintores} extintores (${evalMetrics.potencialExtintorNominal})`,
-            redHidrantes: evalMetrics.requiereRedHidrantes ? 'EXIGIDA (Condición E1)' : 'No exigida',
-            rociadores: evalMetrics.requiereRociadoresAutomaticos ? 'EXIGIDOS (Condición E2)' : 'No exigidos'
+            redHidrantes: evalMetrics.requiereRedHidrantes ? 'EXIGIDA (Condición E1 / E4)' : 'No exigida',
+            rociadores: evalMetrics.requiereRociadoresAutomaticos ? 'EXIGIDOS (Rociadores Automáticos Anexo VII / NFPA 13)' : 'No exigidos'
           }
         })
       });
@@ -437,9 +437,9 @@ export default function FireLoad(): React.ReactElement | null {
 El sector "${formData.sector || 'Principal'}" de la empresa "${formData.razonSocial || formData.empresa}" posee una superficie de ${formData.superficie} m² con ventilación ${formData.ventilacion === 'natural' ? 'natural (≥ 1/30 S)' : 'sin ventilación natural / confinada'}.
 La Carga de Fuego ponderada resultante es de ${evalMetrics.cargaFuegoKgM2} kg/m² de madera equivalente (Riesgo ${formData.riesgo}).
 Se establece una resistencia al fuego reglamentaria para muros y estructuras de ${evalMetrics.resistenciaFuegoRequerida} (${tablaAplicable} Anexo VII).
-Se exige dotar el sector con un mínimo de ${evalMetrics.minExtintores} extintores manuales de polvo químico seco ABC con potencial no menor a ${evalMetrics.potencialExtintorNominal} a distancias no mayores a ${evalMetrics.distanciaMaximaRecorridoMetros} m (Condición E4).
-${evalMetrics.requiereRedHidrantes ? 'Se requiere instalación fija de agua presurizada contra incendios / red de hidrantes (Condición E1).' : ''}
-${evalMetrics.requiereRociadoresAutomaticos ? 'Por densidad de carga térmica elevada se requiere sistema de rociadores automáticos (Condición E2).' : ''}`;
+Se exige dotar el sector con un mínimo de ${evalMetrics.minExtintores.toLocaleString('es-AR')} ${evalMetrics.minExtintores === 1 ? 'extintor manual' : 'extintores manuales'} con potencial no menor a ${evalMetrics.potencialExtintorNominal} a distancias no mayores a ${evalMetrics.distanciaMaximaRecorridoMetros} m (Dec. 351/79 Art. 176 Cap. 18 / IRAM 3517-2).
+${evalMetrics.requiereRedHidrantes ? 'Se requiere servicio de agua contra incendios / red de hidrantes presurizada (Condición E1 / E4 Anexo VII).' : ''}
+${evalMetrics.requiereRociadoresAutomaticos ? 'Por densidad de carga térmica elevada se requiere sistema de rociadores automáticos (Anexo VII / NFPA 13).' : ''}`;
 
       setFormData((prev: any) => ({ ...prev, conclusion: fallback }));
       toast.success('Memoria técnica generada localmente', { id: loadingToast });
@@ -1207,7 +1207,7 @@ ${evalMetrics.requiereRociadoresAutomaticos ? 'Por densidad de carga térmica el
                   {evalMetrics.requiereRociadoresAutomaticos && (
                     <div className="p-3 bg-purple-950/40 border border-purple-800/60 rounded-xl flex items-center gap-3 text-xs text-purple-300 font-medium">
                       <AlertTriangle size={20} className="text-purple-400 shrink-0" />
-                      <span><strong>Condición E2 Exigida:</strong> Por carga de fuego extrema ({evalMetrics.cargaFuegoKgM2} kg/m²), se exige protección por rociadores automáticos (Sprinklers).</span>
+                      <span><strong>Rociadores Automáticos Exigidos (Anexo VII / NFPA 13):</strong> Por carga de fuego extrema ({evalMetrics.cargaFuegoKgM2} kg/m²), se exige instalación fija de rociadores automáticos (Sprinklers).</span>
                     </div>
                   )}
 

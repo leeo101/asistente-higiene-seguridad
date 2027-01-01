@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Factory, Plus, Search, Calendar, FileText, Download,
-  Trash2, AlertTriangle, CheckCircle2, Wind, Droplets, ShieldAlert,
-  FileSpreadsheet, Eye, X, ShieldCheck, Activity, Edit3
+  Factory, Plus, Search, Calendar, FileText,
+  Trash2, AlertTriangle, Wind, Droplets,
+  FileSpreadsheet, Eye, X, Edit3
 } from 'lucide-react';
 import { useCompany } from '../contexts/CompanyContext';
 import { useSync } from '../contexts/SyncContext';
@@ -12,17 +12,17 @@ import TableActions, { TableActionItem } from '../components/TableActions';
 import AnimatedPage from '../components/AnimatedPage';
 import ConfirmModal from '../components/ConfirmModal';
 import EmptyStateIllustrated from '../components/EmptyStateIllustrated';
+import IndustrialEnvironmentPdfGenerator, {
+  buildIndustrialEnvPdfFileName,
+  formatEnvArgDate
+} from '../components/IndustrialEnvironmentPdfGenerator';
 import {
   EmissionSampleRecord,
-  LEGAL_LIMITS,
-  getLiquidLimitsForDestination,
   buildEnvironmentalCapaPayload,
 } from '../data/industrialEnvironmentData';
 import { safeGetLocalStorage } from '../utils/storageHelper';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import toast from 'react-hot-toast';
-import { printOrDownloadJsPdf } from '../utils/pdfHelper';
+import { printElementAsDocument } from '../utils/pdfHelper';
 
 export default function IndustrialEnvironmentManager(): React.ReactElement | null {
   const navigate = useNavigate();
@@ -33,6 +33,7 @@ export default function IndustrialEnvironmentManager(): React.ReactElement | nul
   const [filterType, setFilterType] = useState<string>('all');
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [viewRecord, setViewRecord] = useState<EmissionSampleRecord | null>(null);
+  const [printTarget, setPrintTarget] = useState<EmissionSampleRecord | null>(null);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -52,7 +53,7 @@ export default function IndustrialEnvironmentManager(): React.ReactElement | nul
     return records.filter((r) => !r.companyId || r.companyId === activeCompany.id);
   }, [records, activeCompany]);
 
-  // Métricas para las 4 KPI cards estilo Aptitudes Médicas (filtradas por empresa activa)
+  // Métricas para las 4 KPI cards
   const metrics = useMemo(() => {
     const total = companyRecords.length;
     const compliant = companyRecords.filter(r => r.complianceOverall === 'compliant').length;
@@ -97,7 +98,7 @@ export default function IndustrialEnvironmentManager(): React.ReactElement | nul
   };
 
   const handleCreateCapaFromRecord = (record: EmissionSampleRecord) => {
-    const payload = buildEnvironmentalCapaPayload(record, activeCompany?.name);
+    const payload = buildEnvironmentalCapaPayload(record, record.companyName || activeCompany?.name);
     if (!payload) {
       toast('Este monitoreo se encuentra dentro de los límites legales.');
       return;
@@ -110,7 +111,7 @@ export default function IndustrialEnvironmentManager(): React.ReactElement | nul
   };
 
   const exportToCsv = () => {
-    if (records.length === 0) {
+    if (companyRecords.length === 0) {
       toast.error('No hay registros de monitoreo ambiental para exportar.');
       return;
     }
@@ -122,14 +123,14 @@ export default function IndustrialEnvironmentManager(): React.ReactElement | nul
       'Punto de Muestreo',
       'Laboratorio',
       'Nro Protocolo',
-      'Auditor Responsable',
+      'Responsable H&S',
       'Estado General'
     ];
 
-    const rows = records.map(r => [
+    const rows = companyRecords.map(r => [
       `"${r.reportNumber || ''}"`,
-      `"${r.date || ''}"`,
-      `"${r.sampleType === 'gas_emission' ? 'Emision Gaseosa' : 'Efluente Liquido'}"`,
+      `"${formatEnvArgDate(r.date)}"`,
+      `"${r.sampleType === 'gas_emission' ? 'Emisión Gaseosa' : 'Efluente Líquido'}"`,
       `"${(r.pointName || '').replace(/"/g, '""')}"`,
       `"${(r.laboratoryName || '').replace(/"/g, '""')}"`,
       `"${r.sampleProtocolNumber || ''}"`,
@@ -149,123 +150,18 @@ export default function IndustrialEnvironmentManager(): React.ReactElement | nul
     toast.success('Padrón de monitoreos ambientales exportado en CSV.');
   };
 
-  const exportPDF = (record: EmissionSampleRecord, downloadOnly: boolean = false) => {
+  const exportPDF = async (record: EmissionSampleRecord) => {
     try {
-      const doc = new jsPDF();
-      doc.setFillColor(15, 23, 42);
-      doc.rect(0, 0, 210, 26, 'F');
-      doc.setFillColor(245, 158, 11);
-      doc.rect(0, 26, 210, 1.5, 'F');
-
-      doc.setTextColor(255, 255, 255);
-      doc.setFontSize(13);
-      doc.setFont('helvetica', 'bold');
-      doc.text('INFORME TÉCNICO DE MONITOREO AMBIENTAL INDUSTRIAL', 14, 12);
-      doc.setFontSize(8.5);
-      doc.setFont('helvetica', 'normal');
-      doc.text('Ley General del Ambiente 25.675 - Registro de Emisiones y Efluentes Líquidos', 14, 19);
-
-      doc.setTextColor(30, 41, 59);
-      doc.setFontSize(8.5);
-      doc.setFont('helvetica', 'bold');
-      doc.text(`Informe N°: ${record.reportNumber}`, 14, 34);
-      doc.text(`Fecha Muestreo: ${record.date}`, 145, 34);
-
-      autoTable(doc, {
-        startY: 38,
-        theme: 'grid',
-        head: [['Parámetros Generales del Monitoreo', 'Detalle']],
-        headStyles: { fillColor: [30, 41, 59], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 },
-        body: [
-          ['Empresa / Establecimiento', activeCompany ? `${activeCompany.name} (CUIT: ${activeCompany.cuit})` : 'Planta Industrial'],
-          ['Tipo de Monitoreo', record.sampleType === 'gas_emission' ? 'Emisiones Gaseosas en Chimenea' : 'Efluentes Líquidos Industriales'],
-          ['Punto de Muestreo', record.pointName],
-          ['Laboratorio Acreditado', `${record.laboratoryName} (Protocolo N° ${record.sampleProtocolNumber})`],
-          ['Responsable Técnico', record.responsibleAuditor],
-          ['Resultado Global', record.complianceOverall === 'compliant' ? 'CONFORME (DENTRO DE LÍMITES)' : 'EXCEDIDO (DESVÍO REGISTRADO)']
-        ],
-        styles: { fontSize: 7.5, cellPadding: 2 },
-        columnStyles: {
-          0: { fontStyle: 'bold', cellWidth: 70 },
-          1: { cellWidth: 112 }
-        }
-      });
-
-      let currentY = (doc as any).lastAutoTable.finalY + 6;
-
-      if (record.sampleType === 'gas_emission' && record.gasParameters) {
-        const p = record.gasParameters;
-        autoTable(doc, {
-          startY: currentY,
-          theme: 'striped',
-          head: [['Parámetro Gaseoso', 'Valor Medido', 'Límite Máximo', 'Estado']],
-          headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 },
-          body: [
-            ['Material Particulado', `${p.particulateMatterMgNm3} mg/Nm³`, `${LEGAL_LIMITS.gas.pmMax} mg/Nm³`, p.particulateMatterMgNm3 <= LEGAL_LIMITS.gas.pmMax ? 'CONFORME' : 'EXCEDIDO'],
-            ['Monóxido de Carbono (CO)', `${p.coPpm} ppm`, `${LEGAL_LIMITS.gas.coMax} ppm`, p.coPpm <= LEGAL_LIMITS.gas.coMax ? 'CONFORME' : 'EXCEDIDO'],
-            ['Óxidos de Nitrógeno (NOx)', `${p.noxMgNm3} mg/Nm³`, `${LEGAL_LIMITS.gas.noxMax} mg/Nm³`, p.noxMgNm3 <= LEGAL_LIMITS.gas.noxMax ? 'CONFORME' : 'EXCEDIDO'],
-            ['Dióxido de Azufre (SO2)', `${p.so2MgNm3} mg/Nm³`, `${LEGAL_LIMITS.gas.so2Max} mg/Nm³`, p.so2MgNm3 <= LEGAL_LIMITS.gas.so2Max ? 'CONFORME' : 'EXCEDIDO'],
-            ['Caudal de Emisión', `${p.gasFlowM3H} m³/h`, 'Referencia Operativa', 'NORMAL'],
-            ['Temperatura de Gases', `${p.gasTempC} °C`, 'Referencia Operativa', 'NORMAL']
-          ],
-          styles: { fontSize: 7.5, cellPadding: 2 }
-        });
-        currentY = (doc as any).lastAutoTable.finalY + 12;
-      } else if (record.liquidParameters) {
-        const l = record.liquidParameters;
-        const lim = getLiquidLimitsForDestination(record.dischargeDestination);
-        autoTable(doc, {
-          startY: currentY,
-          theme: 'striped',
-          head: [['Parámetro Físico-Químico', 'Valor Medido', 'Límite Admisible', 'Estado']],
-          headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 },
-          body: [
-            ['Destino de Vuelco', lim.label, lim.normRef, 'REFERENCIA'],
-            ['pH', `${l.ph}`, `${lim.phMin} - ${lim.phMax}`, l.ph >= lim.phMin && l.ph <= lim.phMax ? 'CONFORME' : 'EXCEDIDO'],
-            ['Temperatura', `${l.tempC} °C`, `≤ ${lim.tempMax} °C`, l.tempC <= lim.tempMax ? 'CONFORME' : 'EXCEDIDO'],
-            ['Demanda Bioquímica Oxígeno (DBO5)', `${l.dbo5MgL} mg/L`, `≤ ${lim.dbo5Max} mg/L`, l.dbo5MgL <= lim.dbo5Max ? 'CONFORME' : 'EXCEDIDO'],
-            ['Demanda Química Oxígeno (DQO)', `${l.dqoMgL} mg/L`, `≤ ${lim.dqoMax} mg/L`, l.dqoMgL <= lim.dqoMax ? 'CONFORME' : 'EXCEDIDO'],
-            ['Sólidos Sedimentables 2h', `${l.settleableSolidsMlL} ml/L`, `≤ ${lim.settleableMax} ml/L`, l.settleableSolidsMlL <= lim.settleableMax ? 'CONFORME' : 'EXCEDIDO'],
-            ['Aceites y Grasas', `${l.oilsAndGreaseMgL} mg/L`, `≤ ${lim.oilsMax} mg/L`, l.oilsAndGreaseMgL <= lim.oilsMax ? 'CONFORME' : 'EXCEDIDO'],
-            ['Caudal Diario de Vuelco', `${l.dailyFlowM3Day} m³/día`, 'Referencia operativa', 'NORMAL']
-          ],
-          styles: { fontSize: 7.5, cellPadding: 2 }
-        });
-        currentY = (doc as any).lastAutoTable.finalY + 12;
-      }
-
-      if (record.auditorSignature) {
-        try {
-          doc.addImage(record.auditorSignature, 'PNG', 125, Math.max(currentY - 14, 150), 55, 14);
-        } catch {}
-      }
-
-      doc.setFontSize(7.5);
-      doc.text('________________________________________', 25, currentY);
-      doc.setFont('helvetica', 'bold');
-      doc.text('Firma Responsable Ambiental / Laboratorio', 25, currentY + 4);
-      doc.setFont('helvetica', 'normal');
-      doc.text(record.laboratoryName, 25, currentY + 8);
-
-      doc.text('________________________________________', 125, currentY);
-      doc.setFont('helvetica', 'bold');
-      doc.text('Firma Responsable Higiene y Seguridad', 125, currentY + 4);
-      doc.setFont('helvetica', 'normal');
-      doc.text(record.responsibleAuditor || 'Servicio HyS', 125, currentY + 8);
-
-      // Pie de página legal
-      doc.setDrawColor(203, 213, 225);
-      doc.setLineWidth(0.4);
-      doc.line(14, 285, 196, 285);
-      doc.setFontSize(6.5);
-      doc.setTextColor(100, 116, 139);
-      doc.text('Documento oficial según Ley 25.675 y Res. Ambientales provinciales. Validez legal ante inspecciones de OPDS/ADA/DPA.', 14, 289);
-      doc.text('Pág. 1 de 1', 196, 289, { align: 'right' });
-
-      const fileName = `Monitoreo_Ambiental_${record.reportNumber}.pdf`;
-
-      void printOrDownloadJsPdf(doc, fileName, downloadOnly);
-      toast.success(downloadOnly ? 'Informe de monitoreo listo en PDF' : 'Abriendo informe de monitoreo...');
+      const enriched: EmissionSampleRecord = {
+        ...record,
+        companyName: record.companyName || activeCompany?.name || '',
+        companyCuit: record.companyCuit || activeCompany?.cuit || '',
+      };
+      setPrintTarget(enriched);
+      await new Promise((r) => setTimeout(r, 150));
+      const title = buildIndustrialEnvPdfFileName(enriched).replace(/\.pdf$/i, '');
+      await printElementAsDocument('pdf-industrial-env-mgr', title, false);
+      toast.success('Informe ambiental listo para imprimir / guardar PDF');
     } catch (e) {
       console.error(e);
       toast.error('Error al generar PDF');
@@ -300,14 +196,21 @@ export default function IndustrialEnvironmentManager(): React.ReactElement | nul
             { id: 'all', label: 'Total Monitoreos', value: metrics.total, sub: 'Muestras registradas', dot: '#64748b', color: undefined },
             { id: 'compliant', label: 'Conformes', value: metrics.compliant, sub: 'Dentro de límites legales', dot: '#16a34a', color: metrics.compliant > 0 ? '#16a34a' : undefined },
             { id: 'exceeded', label: 'Desvíos / Excedidos', value: metrics.exceeded, sub: 'Requiere adecuación', dot: '#dc2626', color: metrics.exceeded > 0 ? '#dc2626' : undefined },
-            { id: 'liquid_effluent', label: 'Efluentes Líquidos', value: metrics.liquid, sub: 'Descargas industriales', dot: '#f59e0b', color: undefined }
+            {
+              id: 'matrices',
+              label: 'Matrices Monitoreadas',
+              value: `${metrics.liquid} Efl. · ${metrics.gas} Emis.`,
+              sub: `${metrics.liquid} Efluentes · ${metrics.gas} Emisiones`,
+              dot: '#f59e0b',
+              color: undefined
+            }
           ].map((kpi) => {
             const active = filterType === kpi.id;
             return (
               <button
                 key={kpi.id}
                 type="button"
-                onClick={() => setFilterType(kpi.id)}
+                onClick={() => setFilterType(kpi.id === 'matrices' ? 'all' : kpi.id)}
                 style={{
                   boxShadow: 'none',
                   borderColor: active ? '#F59E0B' : 'var(--color-border)'
@@ -320,7 +223,7 @@ export default function IndustrialEnvironmentManager(): React.ReactElement | nul
                     {kpi.label}
                   </span>
                 </div>
-                <div className="text-2xl font-bold text-[var(--color-text)]" style={kpi.color ? { color: kpi.color } : undefined}>
+                <div className="text-xl sm:text-2xl font-bold text-[var(--color-text)] truncate" style={kpi.color ? { color: kpi.color } : undefined}>
                   {kpi.value}
                 </div>
                 <div className="text-xs text-[var(--color-text-muted)] mt-1 truncate">{kpi.sub}</div>
@@ -357,7 +260,7 @@ export default function IndustrialEnvironmentManager(): React.ReactElement | nul
             </button>
           </div>
 
-          {/* Filter Pills (Dark & Light safe) */}
+          {/* Filter Pills */}
           <div className="flex items-center gap-1.5 flex-wrap pb-1">
             {[
               { id: 'all', label: `Todos (${metrics.total})` },
@@ -412,7 +315,7 @@ export default function IndustrialEnvironmentManager(): React.ReactElement | nul
                       }]
                     : []),
                   { id: 'view', label: 'Ver detalles', icon: <Eye size={15} />, onClick: () => setViewRecord(r) },
-                  { id: 'pdf', label: 'Imprimir / PDF', icon: <FileText size={15} />, onClick: () => exportPDF(r, false) },
+                  { id: 'pdf', label: 'Imprimir / PDF', icon: <FileText size={15} />, onClick: () => exportPDF(r) },
                   { id: 'edit', label: 'Editar monitoreo', icon: <Edit3 size={15} />, onClick: () => navigate('/industrial-environment/new', { state: { editRecord: r } }) },
                   { id: 'delete', label: 'Eliminar', icon: <Trash2 size={15} />, onClick: () => setDeleteId(r.id), danger: true }
                 ];
@@ -456,11 +359,13 @@ export default function IndustrialEnvironmentManager(): React.ReactElement | nul
                         </div>
                         <div className="flex items-center gap-2">
                           <FileText size={13} className="shrink-0" />
-                          <span className="truncate">Lab: {r.laboratoryName} (Prot: {r.sampleProtocolNumber})</span>
+                          <span className="truncate">
+                            Lab: {r.laboratoryName}{r.sampleProtocolNumber ? ` (Prot: ${r.sampleProtocolNumber})` : ''}
+                          </span>
                         </div>
                         <div className="flex items-center gap-2">
                           <Calendar size={13} className="shrink-0" />
-                          <span className="truncate">{r.date} · {r.responsibleAuditor}</span>
+                          <span className="truncate">{formatEnvArgDate(r.date)} · {r.responsibleAuditor}</span>
                         </div>
                       </div>
                     </div>
@@ -492,7 +397,7 @@ export default function IndustrialEnvironmentManager(): React.ReactElement | nul
                       Monitoreo: {viewRecord.pointName}
                     </h3>
                     <span className="text-xs text-[var(--color-text-muted)] font-mono">
-                      {viewRecord.reportNumber} · Fecha: {viewRecord.date}
+                      {viewRecord.reportNumber} · Fecha: {formatEnvArgDate(viewRecord.date)}
                     </span>
                   </div>
                 </div>
@@ -511,9 +416,9 @@ export default function IndustrialEnvironmentManager(): React.ReactElement | nul
                   { label: 'Tipo Muestreo', val: viewRecord.sampleType === 'gas_emission' ? 'Emisión Gaseosa' : 'Efluente Líquido' },
                   { label: 'Estado Legal', val: viewRecord.complianceOverall === 'compliant' ? 'CONFORME' : 'EXCEDIDO', color: viewRecord.complianceOverall === 'compliant' ? '#16a34a' : '#dc2626' },
                   { label: 'Laboratorio', val: viewRecord.laboratoryName },
-                  { label: 'N° Protocolo', val: viewRecord.sampleProtocolNumber, mono: true },
-                  { label: 'Auditor HyS', val: viewRecord.responsibleAuditor },
-                  { label: 'Establecimiento', val: activeCompany?.name || 'Planta Industrial' }
+                  { label: 'N° Protocolo Lab.', val: viewRecord.sampleProtocolNumber || 'Sin especificar', mono: true },
+                  { label: 'Responsable H&S', val: viewRecord.responsibleAuditor },
+                  { label: 'Establecimiento', val: viewRecord.companyName || activeCompany?.name || 'Sin especificar' }
                 ].map((f) => (
                   <div key={f.label} className="p-3 rounded-md bg-[var(--color-background)] border border-[var(--color-border)]">
                     <span className="font-mono text-[10px] uppercase font-semibold text-[var(--color-text-muted)] block">{f.label}</span>
@@ -538,7 +443,7 @@ export default function IndustrialEnvironmentManager(): React.ReactElement | nul
                 </button>
                 <button
                   type="button"
-                  onClick={() => exportPDF(viewRecord, false)}
+                  onClick={() => exportPDF(viewRecord)}
                   style={{ boxShadow: 'none', padding: '0.5rem 1rem' }}
                   className="bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none rounded-md text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                 >
@@ -548,6 +453,16 @@ export default function IndustrialEnvironmentManager(): React.ReactElement | nul
             </div>
           </div>
         )}
+
+        {/* Plantilla oficial A4 offscreen para impresión/PDF desde el tablero */}
+        <div className="ats-pdf-offscreen" aria-hidden="true">
+          {printTarget && (
+            <IndustrialEnvironmentPdfGenerator
+              record={printTarget}
+              elementId="pdf-industrial-env-mgr"
+            />
+          )}
+        </div>
 
         <ConfirmModal
           isOpen={!!deleteId}

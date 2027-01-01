@@ -1199,6 +1199,12 @@ export function enrichAdvisorResponse(
 
   const modulosRecomendados = matchModulesForQuery(cleanQuery + ' ' + taskTitle, data.modulosRecomendados);
 
+  const isDocumentaryQuery = /programa de seguridad|aviso de obra|legajo t[eé]cnico|res\.?\s*srt\s*(51|35|319)|tr[aá]mite|presentaci[oó]n\s+ante\s+art|documentaci[oó]n\s+legal/i.test(
+    cleanQuery + ' ' + taskTitle
+  );
+  const isGenericAtsStep = (s: string) =>
+    /reunir a la cuadrilla|dividir\s+(la tarea\s+)?en\s+4\s+a\s+7\s+etapas|charla de 5 minutos/i.test(s);
+
   // Construir Plan de Acción combinando los pasos de los módulos detectados si no vino del servidor
   let planDeAccion: string[] =
     Array.isArray(data.planDeAccion) && data.planDeAccion.length > 0 ? [...data.planDeAccion] : [];
@@ -1207,6 +1213,7 @@ export function enrichAdvisorResponse(
     const mergedSteps: string[] = [];
     for (const mod of matchedCatalog.slice(0, 2)) {
       for (const step of mod.pasosGuia) {
+        if (isDocumentaryQuery && isGenericAtsStep(step)) continue;
         if (!mergedSteps.includes(step)) {
           mergedSteps.push(step);
         }
@@ -1216,11 +1223,14 @@ export function enrichAdvisorResponse(
       mergedSteps.length > 0
         ? mergedSteps.slice(0, 6)
         : [
-            `Relevar en el lugar de trabajo las condiciones operativas, del entorno e instalaciones para: "${taskTitle}".`,
-            'Identificar paso a paso cada etapa de la tarea, sus peligros asociados y las barreras preventivas necesarias.',
-            'Confeccionar el documento técnico correspondiente utilizando los módulos recomendados de la plataforma.',
-            'Verificar la provisión y uso de los Elementos de Protección Personal (EPP) certificados y recolectar las firmas digitales de los intervinientes.'
+            `Relevar las condiciones operativas, del entorno e instalaciones para: "${taskTitle}".`,
+            'Identificar cada etapa, sus peligros asociados y las medidas preventivas y documentales exigibles.',
+            'Confeccionar la documentación técnica correspondiente y verificar el cumplimiento normativo vigente.',
+            'Verificar la provisión y uso de los Elementos de Protección Personal (EPP) certificados y registrar las firmas intervinientes.'
           ];
+  } else if (isDocumentaryQuery) {
+    const filtered = planDeAccion.filter((s) => !isGenericAtsStep(String(s)));
+    if (filtered.length > 0) planDeAccion = filtered;
   }
 
   // Construir Riesgos específicos

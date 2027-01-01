@@ -3,6 +3,8 @@ import {
   formatExcavationDateAr,
   getShoringLabel,
   validateExcavationPermit,
+  isExcavationAuthorized,
+  buildExcavationPdfFileName,
   hasExcavationSafetyAlert,
   cloneExcavationPermitForNextDay,
   buildExcavationCapaPayload,
@@ -17,6 +19,7 @@ function makePermit(overrides: Partial<ExcavationPermitData> = {}): ExcavationPe
     date: '2026-03-15',
     location: 'Traza Gas Sector Norte',
     projectOrSite: 'Planta Industrial Sur',
+    companyName: 'Constructora Sur S.A.',
     depthMeters: 1.8,
     widthMeters: 1.0,
     lengthMeters: 12.0,
@@ -24,6 +27,7 @@ function makePermit(overrides: Partial<ExcavationPermitData> = {}): ExcavationPe
     slopeRatio: '1 : 1 (45°)',
     shoringType: 'trench_box',
     requiresShoring: true,
+    weatherCondition: 'seco',
     checklist: {
       soilClassificationVerified: true,
       utilitiesLocated: true,
@@ -43,26 +47,30 @@ function makePermit(overrides: Partial<ExcavationPermitData> = {}): ExcavationPe
   };
 }
 
-describe('excavationHelpers (Dec. 911/96 Cap. 10 & Res. SRT 550/11)', () => {
-  describe('formatExcavationDateAr & getShoringLabel', () => {
-    it('formatea YYYY-MM-DD a DD/MM/YYYY sin desfase UTC-3', () => {
+describe('excavationHelpers (Dec. 911/96 Cap. 8 · Res. SRT 550/11 · Res. SRT 503/14)', () => {
+  describe('formatExcavationDateAr, buildExcavationPdfFileName & getShoringLabel', () => {
+    it('formatea YYYY-MM-DD a DD/MM/YYYY sin desfase UTC-3 y arma nombre de PDF', () => {
       expect(formatExcavationDateAr('2026-03-15')).toBe('15/03/2026');
       expect(formatExcavationDateAr('2026-01-01')).toBe('01/01/2026');
+      expect(buildExcavationPdfFileName({ permitNumber: 'EXC-123456', date: '2026-03-15' })).toBe(
+        'Permiso_Excavacion_EXC-123456_15-03-2026'
+      );
     });
 
     it('traduce códigos de entibado a etiquetas legibles en español', () => {
       expect(getShoringLabel('trench_box')).toMatch(/Caja Metálica Blindada/);
       expect(getShoringLabel('sloped_only')).toMatch(/Talud Inclinado/);
       expect(getShoringLabel('none')).toMatch(/Sin Entibado/);
+      expect(getShoringLabel('')).toBe('Sin especificar');
     });
   });
 
-  describe('validateExcavationPermit', () => {
-    it('bloquea excavaciones > 1.20m sin entibado/talud (Art. 142) y sin sondeo de interferencias (Art. 140)', () => {
+  describe('validateExcavationPermit & isExcavationAuthorized', () => {
+    it('bloquea excavaciones > 1.20m sin entibado/talud, sin interferencias (Cap. 8 Art. 141) o sin controles críticos', () => {
       const noShoring = validateExcavationPermit({
         depthMeters: 1.8,
         shoringType: 'none',
-        checklist: { utilitiesLocated: true },
+        checklist: { utilitiesLocated: true, soilClassificationVerified: true, perimeterBarricades: true },
       });
       expect(noShoring.valid).toBe(false);
       expect(noShoring.errors[0]).toMatch(/1,20 m/);
@@ -70,16 +78,34 @@ describe('excavationHelpers (Dec. 911/96 Cap. 10 & Res. SRT 550/11)', () => {
       const noUtilities = validateExcavationPermit({
         depthMeters: 1.0,
         shoringType: 'none',
-        checklist: { utilitiesLocated: false },
+        checklist: { utilitiesLocated: false, soilClassificationVerified: true, perimeterBarricades: true },
       });
       expect(noUtilities.valid).toBe(false);
-      expect(noUtilities.errors[0]).toMatch(/Art\. 140/);
+      expect(noUtilities.errors[0]).toMatch(/Cap\. 8 Art\. 141/);
+
+      const missingRequiredFields = validateExcavationPermit({
+        companyName: '',
+        projectOrSite: '',
+        location: '',
+        soilType: '',
+        supervisorName: '',
+        depthMeters: 1.0,
+        checklist: { utilitiesLocated: true, soilClassificationVerified: true, perimeterBarricades: true },
+      });
+      expect(missingRequiredFields.valid).toBe(false);
+      expect(missingRequiredFields.errors.length).toBeGreaterThanOrEqual(5);
     });
 
-    it('aprueba excavación válida y emite advertencias si faltan controles no bloqueantes', () => {
+    it('aprueba excavación válida con controles críticos cumplidos y emite advertencias por lluvia o atmósfera', () => {
       const res = validateExcavationPermit({
+        companyName: 'Constructora Sur S.A.',
+        projectOrSite: 'Planta Industrial',
+        location: 'Sector Norte',
+        soilType: 'B',
+        supervisorName: 'Ing. Vega',
         depthMeters: 1.6,
         shoringType: 'trench_box',
+        weatherCondition: 'lluvia_24h',
         checklist: {
           utilitiesLocated: true,
           soilClassificationVerified: true,
@@ -88,7 +114,13 @@ describe('excavationHelpers (Dec. 911/96 Cap. 10 & Res. SRT 550/11)', () => {
         },
       });
       expect(res.valid).toBe(true);
-      expect(res.warnings[0]).toMatch(/Art\. 150/);
+      expect(res.warnings).toHaveLength(2);
+      expect(isExcavationAuthorized(makePermit())).toBe(true);
+      expect(
+        isExcavationAuthorized(
+          makePermit({ checklist: { ...makePermit().checklist, perimeterBarricades: false } })
+        )
+      ).toBe(false);
     });
   });
 

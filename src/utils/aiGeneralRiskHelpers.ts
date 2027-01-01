@@ -59,12 +59,13 @@ export function buildGeneralRiskCapaPayload(item: any, referenceDate: Date = new
     .join('; ');
 
   return {
-    id: `capa-risk-ai-${Date.now()}`,
-    title: `Riesgos IA (${level}) — ${item.location || item.company || 'Área inspeccionada'}`,
-    description: `Detección computacional de entorno (${item.findingsCount || detections.length} hallazgo/s, nivel ${level}): ${
+    id: `CAPA-${String(Date.now()).slice(-6)}`,
+    title: `Desvío en Inspección Ocular (${level}) — ${item.location || item.company || 'Área inspeccionada'}`,
+    description: `Relevamiento ocular de entorno (${item.findingsCount || detections.length} hallazgo/s, nivel ${level}): ${
       findingsSummary || item.analysis?.summary || 'Condiciones inseguras detectadas en relevamiento fotográfico.'
     }`,
-    origin: 'Riesgos IA — Análisis de Entorno (ISO 31000)',
+    origin: 'Inspección Ocular en Campo (ISO 31000 / Ley 19.587)',
+    source: 'inspection',
     sourceModule: 'ai_general_risks',
     sourceId: String(item.id || ''),
     companyName: item.company || '',
@@ -72,7 +73,8 @@ export function buildGeneralRiskCapaPayload(item: any, referenceDate: Date = new
     priority: isUrgent ? 'alta' : 'media',
     severity: level === 'CRÍTICO' ? 'critica' : isUrgent ? 'mayor' : 'menor',
     status: 'abierta',
-    responsible: 'Responsable de Sector / HyS',
+    responsible: '',
+    observations: 'Origen: Inspección ocular en campo.',
     createdAt: referenceDate.toISOString(),
     dueDate: dueIso,
   };

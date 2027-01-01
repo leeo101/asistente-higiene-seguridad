@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
   isThermalCalibrationExpired,
+  getThermalCalibrationAgeMonths,
+  formatThermalArgDate,
+  buildThermalPdfFileName,
   validateThermalProtocolInput,
   summarizeThermalHistory,
   cloneThermalRecordForRemeasure,
@@ -10,22 +13,46 @@ import {
 } from '../thermalHelpers';
 
 describe('thermalHelpers (Res. MTEySS 295/03 & Res. SRT 30/2023)', () => {
-  describe('isThermalCalibrationExpired', () => {
-    it('detecta calibración vencida (> 24 meses) y vigente (≤ 24 meses)', () => {
-      expect(isThermalCalibrationExpired('2023-01-01', '2026-01-01')).toBe(true);
-      expect(isThermalCalibrationExpired('2025-06-01', '2026-01-01')).toBe(false);
+  describe('isThermalCalibrationExpired & getThermalCalibrationAgeMonths', () => {
+    it('detecta calibración vencida (> 12 meses) y vigente (≤ 12 meses) respecto a fecha de relevamiento', () => {
+      expect(isThermalCalibrationExpired('2024-01-01', '2026-01-01')).toBe(true);
+      expect(isThermalCalibrationExpired('2025-06-15', '2026-05-07')).toBe(false);
+      expect(isThermalCalibrationExpired('2025-06-15', '2026-07-05')).toBe(true);
       expect(isThermalCalibrationExpired('', '2026-01-01')).toBe(false);
+      expect(getThermalCalibrationAgeMonths('2025-06-15', '2026-05-07')).toBeLessThan(12);
+    });
+  });
+
+  describe('formatThermalArgDate & buildThermalPdfFileName', () => {
+    it('formatea fechas a DD/MM/AAAA y genera nombre de archivo descriptivo', () => {
+      expect(formatThermalArgDate('2025-06-15')).toBe('15/06/2025');
+      expect(formatThermalArgDate('5/7/2026')).toBe('05/07/2026');
+      expect(
+        buildThermalPdfFileName({
+          razonSocial: 'San Juan S.R.L.',
+          trabajador: { puesto: 'Operador Horno' },
+          fecha: '2026-07-05',
+        })
+      ).toBe('Protocolo_Carga_Termica_San_Juan_S_R_L_Operador_Horno_05-07-2026');
     });
   });
 
   describe('validateThermalProtocolInput', () => {
-    it('exige puesto, Tbh, Tg y Tbs cuando hay carga solar', () => {
-      const noSolar = validateThermalProtocolInput({ puesto: '', tbh: '', tg: '' });
-      expect(noSolar.valid).toBe(false);
-      expect(noSolar.errors.length).toBeGreaterThanOrEqual(2);
+    it('exige razón social, puesto, instrumental, Tbh, Tg y Tbs cuando hay carga solar', () => {
+      const missingAll = validateThermalProtocolInput({
+        razonSocial: '',
+        puesto: '',
+        instModelo: '',
+        tbh: '',
+        tg: '',
+      });
+      expect(missingAll.valid).toBe(false);
+      expect(missingAll.errors.length).toBeGreaterThanOrEqual(4);
 
       const withSolarMissingTbs = validateThermalProtocolInput({
+        razonSocial: 'Metalúrgica Sur',
         puesto: 'Operador Exterior',
+        instModelo: 'QUESTemp 34',
         tbh: '25.0',
         tg: '34.0',
         cargaSolar: true,
@@ -35,15 +62,17 @@ describe('thermalHelpers (Res. MTEySS 295/03 & Res. SRT 30/2023)', () => {
       expect(withSolarMissingTbs.errors[0]).toMatch(/Bulbo Seco/);
     });
 
-    it('emite alertas metrológicas por deriva > 0.5°C y calibración vencida sin bloquear el guardado', () => {
+    it('emite alertas metrológicas por deriva > 0.5°C y calibración vencida (> 12 meses) sin bloquear el guardado', () => {
       const res = validateThermalProtocolInput({
+        razonSocial: 'Acero S.A.',
         puesto: 'Fundidor',
+        instModelo: 'QUESTemp 34',
         tbh: '26.2',
         tg: '36.5',
         cargaSolar: false,
         verifPre: 25.0,
         verifPost: 25.8,
-        fechaCalibracion: '2022-01-01',
+        fechaCalibracion: '2024-01-01',
         fecha: '2026-02-01',
       });
       expect(res.valid).toBe(true);

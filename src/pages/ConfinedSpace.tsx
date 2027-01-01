@@ -24,7 +24,8 @@ import {
   evaluateConfinedAtmosphereSafety,
   canAuthorizeConfinedPermit,
   cloneConfinedPermitForShift,
-  buildConfinedSpaceCapaPayload
+  buildConfinedSpaceCapaPayload,
+  buildPtsecPdfFileName
 } from '../utils/confinedSpaceHelpers';
 
 // Límites atmosféricos según Resolución S.R.T. N° 953/10 y Res. MTEySS 295/03 Anexo IV
@@ -119,7 +120,7 @@ export default function ConfinedSpace(): React.ReactElement | null {
   const handleDirectPrint = (item: any) => {
     requirePro(() => {
       setDirectPrintItem(item);
-      const docTitle = `PTSEC_Confinado_${String(item?.spaceName || 'Recinto').replace(/\s+/g, '_')}`;
+      const docTitle = buildPtsecPdfFileName(item).replace(/\.pdf$/i, '');
       setTimeout(() => {
         printElementAsDocument('confined-space-direct-print', docTitle, false);
       }, 150);
@@ -135,8 +136,7 @@ export default function ConfinedSpace(): React.ReactElement | null {
     requirePro(async () => {
       setIsDownloadingPdf(true);
       try {
-        const safeName = (item.spaceName || 'Recinto').replace(/[^a-zA-Z0-9_-]/g, '_');
-        const fileName = `PTSEC_${safeName}_${new Date().toISOString().split('T')[0]}.pdf`;
+        const fileName = buildPtsecPdfFileName(item);
         const blob = await generatePdfBlob('confined-space-table-preview');
         if (!blob) {
           toast.error('No se pudo generar el PDF. Probá con Imprimir / PDF.');

@@ -12,7 +12,8 @@ import { useCompany } from '../contexts/CompanyContext';
 import ModuleHeader from '../components/ModuleHeader';
 import { printElementAsDocument, generatePdfBlob, deliverPdfBlob } from '../utils/pdfHelper';
 import { safeGetLocalStorage } from '../utils/storageHelper';
-import ErgonomicsPdfGenerator from '../components/ErgonomicsPdfGenerator';
+import ErgonomicsPdfGenerator, { buildErgonomicsPdfFileName } from '../components/ErgonomicsPdfGenerator';
+import { calculateNioshSrt886 } from '../utils/srtProtocols';
 import {
   computeErgonomicsKpis,
   getErgonomicsRiskTier,
@@ -50,8 +51,9 @@ export default function Ergonomics(): React.ReactElement | null {
 
   const handleDirectPrint = (item: any) => {
     setDirectPrintItem(item);
+    const title = buildErgonomicsPdfFileName(item).replace(/\.pdf$/i, '');
     setTimeout(() => {
-      printElementAsDocument('ergonomics-direct-print', `Protocolo_Ergonomia_${item.empresa || 'Empresa'}`);
+      printElementAsDocument('ergonomics-direct-print', title);
     }, 150);
   };
 
@@ -60,9 +62,7 @@ export default function Ergonomics(): React.ReactElement | null {
     const toastId = toast.loading('Generando PDF Protocolo Res. SRT 886/15...');
     try {
       const blob = await generatePdfBlob(elementId, false);
-      const safePuesto = String(item?.puesto || item?.empresa || 'Ergonomia').replace(/[^a-zA-Z0-9_-]+/g, '_');
-      const fecha = item?.fechaEvaluacion || new Date().toISOString().slice(0, 10);
-      await deliverPdfBlob(blob, `Protocolo_Ergonomia_${safePuesto}_${fecha}.pdf`);
+      await deliverPdfBlob(blob, buildErgonomicsPdfFileName(item));
       toast.success('PDF descargado correctamente', { id: toastId });
     } catch (err) {
       console.error('[Ergonomics] Error descargando PDF:', err);
@@ -459,7 +459,32 @@ export default function Ergonomics(): React.ReactElement | null {
                       Índice IL
                     </span>
                     <span className="font-mono font-black" style={{ color: 'var(--color-text)' }}>
-                      {niosh.indiceLevantamiento ? `IL ${niosh.indiceLevantamiento}` : 'N/A'}
+                      {(() => {
+                        const rawIl =
+                          niosh.indiceLevantamiento ??
+                          niosh.il ??
+                          item.il ??
+                          item.liftingIndex;
+                        if (rawIl !== undefined && rawIl !== null && Number(rawIl) > 0) {
+                          return `IL ${Number(rawIl).toFixed(2)}`;
+                        }
+                        const peso = Number(niosh.pesoCargaKg ?? niosh.peso ?? 0);
+                        if (peso > 0) {
+                          const computed = calculateNioshSrt886({
+                            pesoCargaKg: peso,
+                            constanteCargaKg: niosh.constanteCargaKg === 23 ? 23 : 25,
+                            distanciaHCm: Number(niosh.distanciaHCm ?? 35),
+                            distanciaVCm: Number(niosh.distanciaVCm ?? niosh.distanciaV ?? 75),
+                            desplazamientoDCm: Number(niosh.desplazamientoDCm ?? 25),
+                            anguloTorsionDeg: Number(niosh.anguloTorsionDeg ?? niosh.torsion ?? 0),
+                            frecuenciaLiftsMin: Number(niosh.frecuenciaLiftsMin ?? niosh.frecuencia ?? 0.2),
+                            duracionHoras: Number(niosh.duracionHoras ?? niosh.duracion ?? 1),
+                            calidadAgarre: niosh.calidadAgarre || niosh.agarre || 'Bueno'
+                          });
+                          return `IL ${computed.indiceLevantamiento.toFixed(2)}`;
+                        }
+                        return 'N/A';
+                      })()}
                     </span>
                   </div>
                 </div>

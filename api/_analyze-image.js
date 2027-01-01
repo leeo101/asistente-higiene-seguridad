@@ -46,9 +46,15 @@ export default async function handler(req, res) {
         }
         const mimeType = image.includes(';') ? image.split(';')[0].split(':')[1] : 'image/jpeg';
 
-        const prompt = `Analiza detalladamente esta imagen de un trabajador o entorno laboral.
+        const prompt = `Analiza detalladamente esta imagen correspondiente a un entorno laboral/industrial en Argentina (obra, taller, planta o depósito).
+ASUME SIEMPRE QUE SE TRATA DE UN ENTORNO LABORAL: nunca cuestiones si es residencial o laboral ni sugieras "verificar si corresponde a un entorno laboral".
 Tu tarea es verificar el uso de Elementos de Protección Personal (EPP) y detectar riesgos observables.
 OBLIGATORIAMENTE todo el texto generado debe estar en ESPAÑOL. No uses palabras en inglés. Usa estrictamente términos en español: "Casco de seguridad", "Calzado de seguridad", "Guantes", "Protección ocular", etc.
+COHERENCIA OBLIGATORIA DE RIESGO:
+- Si falta alguno de los 4 EPP básicos (helmetUsed, shoesUsed, glovesUsed, clothingUsed), ppeComplete DEBE ser false.
+- Si cumplen menos de 2 de los 4 EPP básicos (<50%), riskLevel DEBE ser "Alto" o "Crítico" (NUNCA "Bajo").
+- Si cumplen 2 o 3 de los 4 EPP básicos (50% a 75%), riskLevel DEBE ser "Medio" o "Alto" (NUNCA "Bajo").
+- Solo usa riskLevel "Bajo" cuando ppeComplete sea true (4/4 EPP) y no existan riesgos adicionales.
 Evalúa personDetected, helmetUsed, shoesUsed, glovesUsed, clothingUsed, ppeComplete, riskLevel, foundRisks, immediateAction, applicableLegislation y detections con coordenadas box_2d [ymin, xmin, ymax, xmax] normalizadas de 0 a 1000.`;
 
         const responseSchema = {
@@ -103,7 +109,7 @@ Evalúa personDetected, helmetUsed, shoesUsed, glovesUsed, clothingUsed, ppeComp
                 const model = genAI.getGenerativeModel({
                     model: modelName,
                     safetySettings,
-                    systemInstruction: "Eres un experto prevencionista de riesgos laborales y auditor de EPP en Argentina. Analiza las imágenes para verificar el equipo de protección y detectar actos o condiciones inseguras. Identifica cajas delimitadoras [ymin, xmin, ymax, xmax] normalizadas de 0 a 1000. OBLIGATORIAMENTE todas las etiquetas, riesgos y recomendaciones deben estar en ESPAÑOL.",
+                    systemInstruction: "Eres un experto prevencionista de riesgos laborales y auditor de EPP en Argentina (Ley 19.587, Dec. 351/79 Cap. 19, Res. SRT 299/11). Asume SIEMPRE un entorno laboral o industrial; nunca preguntes si la escena es residencial. Verifica el equipo de protección y detecta actos o condiciones inseguras con cajas delimitadoras [ymin, xmin, ymax, xmax] normalizadas de 0 a 1000. Nunca asignes riskLevel 'Bajo' si falta algún EPP obligatorio. OBLIGATORIAMENTE todas las etiquetas, riesgos y recomendaciones deben estar en ESPAÑOL.",
                     generationConfig: {
                         responseMimeType: "application/json",
                         responseSchema: responseSchema

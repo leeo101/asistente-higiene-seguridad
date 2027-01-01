@@ -14,6 +14,32 @@ describe('industrialEnvironmentData — Efluentes y Emisiones Industriales', () 
     expect(river.dqoMax).toBe(250);
   });
 
+  it('returns pending status when no parameters are measured yet', () => {
+    const res = evaluateIndustrialEnvironmentSample({
+      sampleType: 'liquid_effluent',
+      dischargeDestination: 'cloaca',
+      liquidParameters: {},
+    });
+    expect(res.status).toBe('pending');
+    expect(res.hasMeasuredParams).toBe(false);
+    expect(res.isCompliant).toBe(false);
+  });
+
+  it('supports custom provincial normative reference and custom limits without mixing air/water laws', () => {
+    const res = evaluateIndustrialEnvironmentSample({
+      sampleType: 'liquid_effluent',
+      dischargeDestination: 'cloaca',
+      normativeJurisdiction: 'provincial_custom',
+      customNormativeRef: 'Dec. Prov. Mendoza 778/96',
+      customLiquidLimits: { dbo5Max: 100 },
+      liquidParameters: { dbo5MgL: 120 },
+    });
+    expect(res.status).toBe('exceeded_limits');
+    expect(res.resolvedNormRef).toContain('Dec. Prov. Mendoza 778/96');
+    expect(res.resolvedNormRef).not.toContain('20.284');
+    expect(res.exceededParams[0].name).toBe('DBO5');
+  });
+
   it('evaluates the same liquid sample as compliant in cloaca but exceeded in curso_agua_superficial', () => {
     const sample = {
       ph: 7.4,
@@ -43,7 +69,7 @@ describe('industrialEnvironmentData — Efluentes y Emisiones Industriales', () 
     expect(resRiver.exceededParams.map((p) => p.name)).toContain('DQO');
   });
 
-  it('detects gas emission exceedances accurately', () => {
+  it('detects gas emission exceedances accurately and references Ley 20.284', () => {
     const res = evaluateIndustrialEnvironmentSample({
       sampleType: 'gas_emission',
       gasParameters: {
@@ -58,6 +84,7 @@ describe('industrialEnvironmentData — Efluentes y Emisiones Industriales', () 
     expect(res.isCompliant).toBe(false);
     expect(res.exceededParams.length).toBe(1);
     expect(res.exceededParams[0].name).toContain('Material Particulado');
+    expect(res.resolvedNormRef).toContain('20.284');
   });
 
   it('builds a high-priority CAPA payload listing exceeded parameters and returns null when compliant', () => {

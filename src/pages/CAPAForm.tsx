@@ -6,7 +6,7 @@ import { useSync } from '../contexts/SyncContext';
 import { toast } from 'react-hot-toast';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import ShareModal from '../components/ShareModal';
-import CAPAPdf from '../components/CAPAPdf';
+import CAPAPdf, { formatCapaShortCode } from '../components/CAPAPdf';
 import { printElementAsDocument } from '../utils/pdfHelper';
 import { usePaywall } from '../hooks/usePaywall';
 import SignatureCanvas from '../components/SignatureCanvas';
@@ -602,7 +602,7 @@ export default function CAPAForm(): React.ReactElement | null {
               finalActions={[
                 { id: 'clear', label: 'Cancelar', icon: <ArrowLeft size={18} />, variant: 'danger', onClick: () => navigate('/capa') },
                 { id: 'preview', label: 'Previsualizar A4', icon: <Eye size={18} />, variant: 'secondary', onClick: () => setPreviewModalOpen(true) },
-                { id: 'print', label: 'Imprimir', icon: <Printer size={18} />, variant: 'warning', onClick: () => requirePro(() => printElementAsDocument('pdf-content', 'Acción Correctiva CAPA', false)) },
+                { id: 'print', label: 'Imprimir', icon: <Printer size={18} />, variant: 'warning', onClick: () => requirePro(() => printElementAsDocument('pdf-content', formatCapaShortCode(capa.id), false)) },
                 { id: 'share', label: 'Compartir', icon: <Share2 size={18} />, variant: 'info', onClick: () => requirePro(() => setShowShareModal(true)) },
                 { id: 'save', label: 'Guardar CAPA', icon: <Save size={18} />, variant: 'primary', onClick: (e) => { e?.preventDefault(); requirePro(handleSave); } }
               ]}
@@ -628,7 +628,7 @@ export default function CAPAForm(): React.ReactElement | null {
                         type="button"
                         onClick={() => {
                           setPreviewModalOpen(false);
-                          requirePro(() => printElementAsDocument('pdf-content', 'Acción Correctiva CAPA', false));
+                          requirePro(() => printElementAsDocument('pdf-content', formatCapaShortCode(capa.id), false));
                         }}
                         style={{ margin: 0, boxShadow: 'none' }}
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#0B0D10] bg-[#F59E0B] hover:bg-[#D97706] border-none rounded-md cursor-pointer transition-colors"
@@ -666,7 +666,7 @@ export default function CAPAForm(): React.ReactElement | null {
         title="Acción CAPA"
         rawMessage={`Acción CAPA: ${capa.title}`}
         text={`Acción CAPA: ${capa.title}`}
-        fileName={`CAPA_${capa.title || 'Sin_Nombre'}.pdf`} />
+        fileName={`${formatCapaShortCode(capa.id)}.pdf`} />
       
 
             <div className="ats-pdf-offscreen" id="pdf-content" aria-hidden="true">

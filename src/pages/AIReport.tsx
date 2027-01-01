@@ -21,7 +21,10 @@ import SignatureCanvas from '../components/SignatureCanvas';
 import { usePaywall } from '../hooks/usePaywall';
 import { useCompany } from '../contexts/CompanyContext';
 import { useSync } from '../contexts/SyncContext';
-import AiReportPdfGenerator from '../components/AiReportPdfGenerator';
+import AiReportPdfGenerator, {
+  buildEppPdfFileName,
+  computeCoherentPpeRiskLevel
+} from '../components/AiReportPdfGenerator';
 import { toast } from 'react-hot-toast';
 import { printElementAsDocument, generatePdfBlob, deliverPdfBlob } from '../utils/pdfHelper';
 import { safeGetLocalStorage } from '../utils/storageHelper';
@@ -40,7 +43,10 @@ export default function AIReport(): React.ReactElement | null {
   const [workerName, setWorkerName] = useState('');
   const [taskDescription, setTaskDescription] = useState('');
   const [notes, setNotes] = useState('');
+  const [generalAssessment, setGeneralAssessment] = useState('');
   const [immediateAction, setImmediateAction] = useState('');
+  const [foundRisks, setFoundRisks] = useState<string[]>([]);
+  const [newRiskInput, setNewRiskInput] = useState('');
   const [riskLevel, setRiskLevel] = useState('Medio');
   const [ppeOverrides, setPpeOverrides] = useState({
     helmetUsed: true,
@@ -77,13 +83,16 @@ export default function AIReport(): React.ReactElement | null {
       const hydrated = {
         ...(fullCached || {}),
         ...parsedData,
-        image: parsedData.image || fullCached?.image || ''
+        image: parsedData.image || fullCached?.image || '',
+        localImage: parsedData.localImage || fullCached?.localImage || ''
       };
       setData(hydrated);
       const rawComp = (hydrated.company || '').trim();
-      const isGenericComp = !rawComp || rawComp.toLowerCase() === 'empresa local';
+      const isGenericComp = !rawComp || rawComp.toLowerCase() === 'empresa local' || rawComp.toLowerCase() === 'establecimiento';
       setCompany(isGenericComp ? (activeCompany?.name || '') : rawComp);
-      setLocation(hydrated.location || activeCompany?.establishment || '');
+      const rawLoc = (hydrated.location || '').trim();
+      const isGenericLoc = !rawLoc || rawLoc.toLowerCase() === 'planta principal';
+      setLocation(isGenericLoc ? (activeCompany?.establishment || '') : rawLoc);
       const rawWorker = (hydrated.workerName || hydrated.operator || '').trim();
       const isGenericWorker =
         !rawWorker ||
@@ -99,19 +108,14 @@ export default function AIReport(): React.ReactElement | null {
             : 'Verificación en puesto de uso obligatorio de Elementos de Protección Personal')
       );
       setNotes(hydrated.notes || hydrated.observations || '');
+      setGeneralAssessment(hydrated.analysis?.generalAssessment || '');
       setImmediateAction(hydrated.analysis?.immediateAction || '');
-      setRiskLevel(hydrated.analysis?.riskLevel || (hydrated.analysis?.ppeComplete ? 'Bajo' : 'Alto'));
-      setOperatorSignature(hydrated.operatorSignature || '');
-      setSupervisorSignature(hydrated.supervisorSignature || hydrated.capatazSignature || '');
-      setSupervisorName(hydrated.supervisorName || '');
-      if (hydrated.showSignatures && typeof hydrated.showSignatures === 'object') {
-        setShowSignatures({
-          operator: hydrated.showSignatures.operator !== false,
-          supervisor: hydrated.showSignatures.supervisor !== false,
-          professional: hydrated.showSignatures.professional !== false
-        });
-      }
-      setPpeOverrides({
+      const initialFoundRisks: string[] = Array.isArray(hydrated.analysis?.foundRisks)
+        ? hydrated.analysis.foundRisks.map((r: any) => String(r || '').trim()).filter(Boolean)
+        : [];
+      setFoundRisks(initialFoundRisks);
+
+      const initialPpe = {
         helmetUsed: Boolean(hydrated.analysis?.helmetUsed),
         shoesUsed: Boolean(hydrated.analysis?.shoesUsed),
         glovesUsed: Boolean(hydrated.analysis?.glovesUsed),
@@ -124,7 +128,31 @@ export default function AIReport(): React.ReactElement | null {
           hydrated.analysis?.hearingUsed !== undefined
             ? Boolean(hydrated.analysis.hearingUsed)
             : Boolean(hydrated.analysis?.ppeComplete)
-      });
+      };
+      setPpeOverrides(initialPpe);
+
+      if (hydrated.type === 'general_risks') {
+        setRiskLevel(hydrated.analysis?.riskLevel || (initialFoundRisks.length > 0 ? 'Alto' : 'Bajo'));
+      } else {
+        const coreCount = [
+          initialPpe.helmetUsed,
+          initialPpe.shoesUsed,
+          initialPpe.glovesUsed,
+          initialPpe.clothingUsed
+        ].filter(Boolean).length;
+        const pct = Math.round((coreCount / 4) * 100);
+        setRiskLevel(computeCoherentPpeRiskLevel(pct, initialFoundRisks.length > 0, hydrated.analysis?.riskLevel));
+      }
+      setOperatorSignature(hydrated.operatorSignature || '');
+      setSupervisorSignature(hydrated.supervisorSignature || hydrated.capatazSignature || '');
+      setSupervisorName(hydrated.supervisorName || '');
+      if (hydrated.showSignatures && typeof hydrated.showSignatures === 'object') {
+        setShowSignatures({
+          operator: hydrated.showSignatures.operator !== false,
+          supervisor: hydrated.showSignatures.supervisor !== false,
+          professional: hydrated.showSignatures.professional !== false
+        });
+      }
     }
   }, [isPro, loading, activeCompany?.name, activeCompany?.establishment]);
 
@@ -160,7 +188,9 @@ export default function AIReport(): React.ReactElement | null {
     analysis: {
       ...(data.analysis || {}),
       riskLevel,
+      generalAssessment,
       immediateAction,
+      foundRisks,
       ...(isGeneralRisks
         ? {}
         : {
@@ -220,7 +250,8 @@ export default function AIReport(): React.ReactElement | null {
     handleSaveChanges();
     try {
       toast.loading('Preparando documento A4...', { id: 'pdf-print' });
-      await printElementAsDocument('pdf-content', `Informe Inspección Ocular – ${company || 'Seguridad'}`);
+      const pdfTitle = buildEppPdfFileName(mergedReportData).replace(/\.pdf$/i, '');
+      await printElementAsDocument('pdf-content', pdfTitle);
       toast.dismiss('pdf-print');
     } catch (err) {
       toast.dismiss('pdf-print');
@@ -244,9 +275,7 @@ export default function AIReport(): React.ReactElement | null {
     try {
       await new Promise((r) => setTimeout(r, 150));
       const blob = await generatePdfBlob('pdf-content', false);
-      const slug = (company || 'Inspeccion').replace(/\s+/g, '_').slice(0, 30);
-      const isoDate = new Date().toISOString().split('T')[0];
-      await deliverPdfBlob(blob, `Informe_Inspeccion_Ocular_${slug}_${isoDate}.pdf`);
+      await deliverPdfBlob(blob, buildEppPdfFileName(mergedReportData));
       toast.success('PDF descargado correctamente', { id: toastId });
     } catch (err) {
       console.error('[AIReport] Error generando PDF directo:', err);
@@ -295,17 +324,18 @@ export default function AIReport(): React.ReactElement | null {
     due.setDate(due.getDate() + (priority === 'critical' ? 3 : priority === 'high' ? 7 : 15));
 
     const nowIso = new Date().toISOString();
+    const shortId = `CAPA-${String(Date.now()).slice(-6)}`;
     const summaryText = isGeneralRisks
       ? detections.map((d: any) => `${d.label}: ${d.recommendation || 'Corregir desvío'}`).join('\n• ') ||
         immediateAction ||
-        'Regularizar condición insegura detectada por Cámara IA.'
+        'Regularizar condición insegura detectada en inspección ocular.'
       : missingPpe.length > 0
       ? `Falta de EPP obligatorio detectado en puesto: ${missingPpe.join(', ')}. ${immediateAction || ''}`
-      : immediateAction || 'Verificación preventiva de EPP registrada por Cámara IA.';
+      : immediateAction || 'Verificación preventiva de EPP registrada en inspección ocular.';
 
     const newCapa = {
-      id: `CAPA-IA-${Date.now()}`,
-      title: `[Cámara IA] ${isGeneralRisks ? 'Desvío en' : 'Incumplimiento EPP en'} ${location || company}`,
+      id: shortId,
+      title: `${isGeneralRisks ? 'Desvío en Inspección Ocular' : 'Incumplimiento de EPP'}${location || company ? ` — ${location || company}` : ''}`,
       description: summaryText,
       capaType: 'corrective',
       source: 'inspection',
@@ -314,20 +344,21 @@ export default function AIReport(): React.ReactElement | null {
       dueDate: due.toISOString().split('T')[0],
       responsible: workerName || '',
       team: [],
-      relatedProcess: `${company} — ${location}`,
+      relatedProcess: [company, location].filter(Boolean).join(' — '),
       problemStatement: data?.analysis?.generalAssessment || summaryText,
       rootCauseMethod: '5why',
       rootCauseAnalysis: '',
+      immediateAction: '',
       immediateActions: [],
       correctiveActions: [],
       controlType: isGeneralRisks ? 'engineering' : 'ppe',
-      effectivenessCriteria: 'Nueva captura con Cámara IA verificando condición conforme',
+      effectivenessCriteria: 'Nueva inspección ocular en campo verificando condición conforme',
       status: 'open',
       createdAt: nowIso,
       openedAt: nowIso,
       completedAt: '',
       closedAt: '',
-      observations: notes || 'Escalado en 1 clic desde Informe de Cámara IA.'
+      observations: notes || 'Origen: Inspección ocular en campo.'
     };
 
     const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
@@ -347,7 +378,7 @@ export default function AIReport(): React.ReactElement | null {
         text={`🤖 INFORME TÉCNICO DE INSPECCIÓN IA\n\n🏢 Empresa: ${company}\n📍 Sector: ${location}\n👤 Auditado: ${workerName}\n📅 Fecha: ${data ? new Date(data.date).toLocaleString('es-AR') : ''}\n⚠️ Nivel de Riesgo: ${riskLevel}\n\nGenerado con Asistente HYS`}
         rawMessage={`🤖 INFORME TÉCNICO DE INSPECCIÓN IA\n\n🏢 Empresa: ${company}\n📍 Sector: ${location}\n👤 Auditado: ${workerName}\n📅 Fecha: ${data ? new Date(data.date).toLocaleString('es-AR') : ''}\n⚠️ Nivel de Riesgo: ${riskLevel}\n\nGenerado con Asistente HYS`}
         elementIdToPrint="pdf-content"
-        fileName={`Informe_IA_${(company || 'Seguridad').replace(/\s+/g, '_')}.pdf`}
+        fileName={buildEppPdfFileName(mergedReportData)}
       />
 
       {/* BARRA SUPERIOR RESPONSIVA */}
@@ -580,6 +611,23 @@ export default function AIReport(): React.ReactElement | null {
           </div>
         </div>
 
+        <div className="mb-3">
+          <label
+            style={{ margin: '0 0 4px 0', fontSize: '0.72rem', fontWeight: 800 }}
+            className="text-slate-600 dark:text-slate-300 uppercase block"
+          >
+            Diagnóstico Técnico (editable para el PDF)
+          </label>
+          <textarea
+            rows={2}
+            value={generalAssessment}
+            onChange={(e) => setGeneralAssessment(e.target.value)}
+            placeholder="Dejá vacío para usar el diagnóstico automático según el cumplimiento de EPP, o redactá tu evaluación técnica..."
+            style={{ margin: 0, padding: '0.5rem 0.75rem', fontSize: '0.83rem' }}
+            className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-medium resize-y"
+          />
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
           <div>
             <label
@@ -616,6 +664,67 @@ export default function AIReport(): React.ReactElement | null {
           </div>
         </div>
 
+        {/* Edición de Hallazgos Adicionales */}
+        <div className="mb-4 pt-3 border-t border-slate-200 dark:border-slate-800">
+          <div className="text-xs font-extrabold text-slate-600 dark:text-slate-300 uppercase mb-2">
+            Hallazgos Adicionales en Escena (Editables / Eliminables):
+          </div>
+          {foundRisks.length > 0 && (
+            <div className="space-y-1.5 mb-2">
+              {foundRisks.map((riskText, idx) => (
+                <div key={idx} className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={riskText}
+                    onChange={(e) =>
+                      setFoundRisks((prev) => prev.map((r, i) => (i === idx ? e.target.value : r)))
+                    }
+                    style={{ margin: 0, padding: '0.35rem 0.65rem', height: '34px', fontSize: '0.8rem' }}
+                    className="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-medium"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setFoundRisks((prev) => prev.filter((_, i) => i !== idx))}
+                    style={{ margin: 0, padding: '0 10px', height: '34px', fontSize: '0.75rem', boxShadow: 'none' }}
+                    className="rounded-lg border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 font-bold cursor-pointer shrink-0"
+                  >
+                    Quitar
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              value={newRiskInput}
+              onChange={(e) => setNewRiskInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && newRiskInput.trim()) {
+                  e.preventDefault();
+                  setFoundRisks((prev) => [...prev, newRiskInput.trim()]);
+                  setNewRiskInput('');
+                }
+              }}
+              placeholder="Agregar nuevo hallazgo o recomendación específica..."
+              style={{ margin: 0, padding: '0.35rem 0.65rem', height: '34px', fontSize: '0.8rem' }}
+              className="flex-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-medium"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                if (!newRiskInput.trim()) return;
+                setFoundRisks((prev) => [...prev, newRiskInput.trim()]);
+                setNewRiskInput('');
+              }}
+              style={{ margin: 0, padding: '0 12px', height: '34px', fontSize: '0.75rem', boxShadow: 'none' }}
+              className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-bold cursor-pointer shrink-0"
+            >
+              + Agregar
+            </button>
+          </div>
+        </div>
+
         {/* En modo EPP: Botones rápidos para validar/corregir detección de cada EPP */}
         {!isGeneralRisks && (
           <div className="mb-4 pt-3 border-t border-slate-200 dark:border-slate-800">
@@ -638,10 +747,18 @@ export default function AIReport(): React.ReactElement | null {
                     key={item.key}
                     type="button"
                     onClick={() =>
-                      setPpeOverrides((prev) => ({
-                        ...prev,
-                        [item.key]: !(prev as any)[item.key]
-                      }))
+                      setPpeOverrides((prev) => {
+                        const next = { ...prev, [item.key]: !(prev as any)[item.key] };
+                        const coreCount = [
+                          next.helmetUsed,
+                          next.shoesUsed,
+                          next.glovesUsed,
+                          next.clothingUsed
+                        ].filter(Boolean).length;
+                        const pct = Math.round((coreCount / 4) * 100);
+                        setRiskLevel(computeCoherentPpeRiskLevel(pct, foundRisks.length > 0));
+                        return next;
+                      })
                     }
                     style={{
                       margin: 0,

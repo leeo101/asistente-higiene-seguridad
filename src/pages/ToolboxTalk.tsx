@@ -16,7 +16,7 @@ import { usePaywall } from '../hooks/usePaywall';
 import ShareModal from '../components/ShareModal';
 import Breadcrumbs from '../components/Breadcrumbs';
 import CompanyLogo from '../components/CompanyLogo';
-import ToolboxTalkPdfGenerator from '../components/ToolboxTalkPdfGenerator';
+import ToolboxTalkPdfGenerator, { buildToolboxPdfFileName } from '../components/ToolboxTalkPdfGenerator';
 import { printElementAsDocument, generatePdfBlob, deliverPdfBlob } from '../utils/pdfHelper';
 import { safeGetLocalStorage } from '../utils/storageHelper';
 import {
@@ -256,7 +256,7 @@ export default function ToolboxTalk(): React.ReactElement {
       await new Promise((r) => setTimeout(r, 350));
       const element = document.getElementById('pdf-direct-talk-print');
       if (!element) throw new Error('Elemento de impresión no encontrado');
-      await printElementAsDocument('pdf-direct-talk-print', `Charla - ${talkItem.tema || '5 Minutos'}`, false);
+      await printElementAsDocument('pdf-direct-talk-print', buildToolboxPdfFileName(talkItem), false);
       toast.dismiss(toastId);
     } catch (err) {
       console.error('[ToolboxTalk] Error al imprimir:', err);
@@ -279,9 +279,7 @@ export default function ToolboxTalk(): React.ReactElement {
           await new Promise((r) => setTimeout(r, 350));
         }
         const blob = await generatePdfBlob(targetId, false);
-        const safeTema = String(talkItem.tema || 'Charla').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 40);
-        const safeFecha = talkItem.fecha || new Date().toISOString().slice(0, 10);
-        await deliverPdfBlob(blob, `Charla_5min_${safeTema}_${safeFecha}.pdf`);
+        await deliverPdfBlob(blob, `${buildToolboxPdfFileName(talkItem)}.pdf`);
         toast.success('PDF descargado correctamente', { id: toastId });
       } catch (err) {
         console.error('[ToolboxTalk] Error descargando PDF:', err);
@@ -629,7 +627,7 @@ Ninguna tarea es tan urgente como para realizarla sin las condiciones de segurid
           text={shareItem ? `Charla de 5 Minutos\nFecha: ${shareItem.fecha}\nResponsable: ${shareItem.responsable}\nÁrea: ${shareItem.area}\nTema: ${shareItem.tema}\nAsistentes: ${shareItem.asistentes.filter((a) => a.nombre).length}` : ''}
           rawMessage={shareItem ? `Charla de 5 Minutos\nFecha: ${shareItem.fecha}\nResponsable: ${shareItem.responsable}\nÁrea: ${shareItem.area}\nTema: ${shareItem.tema}\nAsistentes: ${shareItem.asistentes.filter((a) => a.nombre).length}` : ''}
           elementIdToPrint="pdf-content"
-          fileName={`Charla_5min_${shareItem?.tema?.replace(/\s+/g, '_') || 'sin_tema'}.pdf`} 
+          fileName={`${buildToolboxPdfFileName(shareItem)}.pdf`} 
         />
         
         {deleteTarget && <DeleteConfirm onConfirm={confirmDelete} onCancel={() => setDeleteTarget(null)} />}

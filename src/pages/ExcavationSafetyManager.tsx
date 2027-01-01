@@ -23,7 +23,8 @@ import {
   cloneExcavationPermitForNextDay,
   buildExcavationCapaPayload,
   hasExcavationSafetyAlert,
-  formatExcavationCsv
+  formatExcavationCsv,
+  buildExcavationPdfFileName,
 } from '../utils/excavationHelpers';
 import toast from 'react-hot-toast';
 
@@ -170,7 +171,7 @@ export default function ExcavationSafetyManager(): React.ReactElement | null {
           toast.error('No se pudo generar el PDF. Probá con Imprimir A4.');
           return;
         }
-        await deliverPdfBlob(blob, `Permiso_Excavacion_${permit.permitNumber}.pdf`);
+        await deliverPdfBlob(blob, `${buildExcavationPdfFileName(permit)}.pdf`);
         toast.success('PDF descargado correctamente');
       } catch (e) {
         console.error(e);
@@ -189,7 +190,7 @@ export default function ExcavationSafetyManager(): React.ReactElement | null {
 
     setTimeout(async () => {
       try {
-        await printElementAsDocument('pdf-sheet-manager-excavation', `Permiso_Excavacion_${permit.permitNumber}`, false);
+        await printElementAsDocument('pdf-sheet-manager-excavation', buildExcavationPdfFileName(permit), false);
         toast.dismiss(toastId);
         toast.success('Documento enviado a impresión');
       } catch (e) {
@@ -211,7 +212,7 @@ export default function ExcavationSafetyManager(): React.ReactElement | null {
             { label: 'Excavaciones y Zanjas' }
           ]}
           title="Seguridad en Excavaciones y Zanjas"
-          subtitle="Habilitación geotécnica, taludes y entibados reglamentarios · Dec. 911/96 y Res. SRT 550/11"
+          subtitle="Habilitación geotécnica, taludes y entibados reglamentarios · Dec. 911/96 Cap. 8 · Res. SRT 550/11 · Res. SRT 503/14"
           action={
             <button
               type="button"

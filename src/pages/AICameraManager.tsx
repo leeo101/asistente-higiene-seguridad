@@ -14,7 +14,7 @@ import { safeGetLocalStorage } from '../utils/storageHelper';
 import QRModal from '../components/QRModal';
 import { downloadCSV } from '../services/exportCsv';
 import ShareModal from '../components/ShareModal';
-import AiReportPdfGenerator from '../components/AiReportPdfGenerator';
+import AiReportPdfGenerator, { buildEppPdfFileName } from '../components/AiReportPdfGenerator';
 import ModuleHeader from '../components/ModuleHeader';
 import TableActions from '../components/TableActions';
 import AnimatedPage from '../components/AnimatedPage';
@@ -193,7 +193,7 @@ export default function AICameraManager(): React.ReactElement | null {
           text={shareItem ? `Inspección de EPP con IA\nEmpresa: ${shareItem.company || 'Local'}\nResultado: ${shareItem.ppeComplete ? 'EPP OK' : 'Falta EPP'}` : ''}
           rawMessage={shareItem ? `Inspección de EPP con IA\nEmpresa: ${shareItem.company || 'Local'}\nResultado: ${shareItem.ppeComplete ? 'EPP OK' : 'Falta EPP'}` : ''}
           elementIdToPrint="pdf-content"
-          fileName={`Inspeccion_EPP_${shareItem?.company || 'Sin_Nombre'}.pdf`}
+          fileName={buildEppPdfFileName(shareItem)}
         />
 
         {typeof document !== 'undefined' && createPortal(
@@ -265,7 +265,7 @@ export default function AICameraManager(): React.ReactElement | null {
               <CheckCircle2 size={15} className="text-[var(--color-text-muted)]" />
             </div>
             <div className="text-2xl font-extrabold font-mono text-[#16A34A]">{metrics.eppOk}</div>
-            <span className="text-xs text-[var(--color-text-muted)]">Con casco verificado</span>
+            <span className="text-xs text-[var(--color-text-muted)]">EPP obligatorios verificados</span>
           </button>
 
           <button
@@ -312,22 +312,39 @@ export default function AICameraManager(): React.ReactElement | null {
               </h3>
             </div>
             <div className="flex items-end justify-between h-24 gap-3 px-1 pt-2">
-              {weeklyStats.map((s, i) => (
-                <div key={i} className="flex-1 flex flex-col items-center gap-1.5">
-                  <div className="relative w-full h-16 flex items-end">
-                    <div className="absolute w-full h-full bg-[var(--color-background)] border border-[var(--color-border)] rounded" />
-                    <div
-                      style={{
-                        height: `${Math.max(s.value, 8)}%`,
-                        backgroundColor: s.value >= 80 ? '#16A34A' : s.value >= 50 ? '#F59E0B' : '#DC2626'
-                      }}
-                      title={`${s.value}% cumplimiento (${s.count} inspecciones)`}
-                      className="w-full rounded z-10 transition-all duration-300"
-                    />
+              {weeklyStats.map((s, i) => {
+                const hasData = s.count > 0;
+                const barColor = !hasData
+                  ? '#cbd5e1'
+                  : s.value >= 80
+                  ? '#16A34A'
+                  : s.value >= 50
+                  ? '#F59E0B'
+                  : '#DC2626';
+                return (
+                  <div key={i} className="flex-1 flex flex-col items-center gap-1.5">
+                    <div className="relative w-full h-16 flex items-end">
+                      <div className="absolute w-full h-full bg-[var(--color-background)] border border-[var(--color-border)] rounded" />
+                      <div
+                        style={{
+                          height: hasData ? `${Math.max(s.value, 12)}%` : '10%',
+                          backgroundColor: barColor,
+                          opacity: hasData ? 1 : 0.45
+                        }}
+                        title={
+                          hasData
+                            ? `${s.value}% cumplimiento (${s.count} ${s.count === 1 ? 'inspección' : 'inspecciones'})`
+                            : 'Sin datos (0 inspecciones)'
+                        }
+                        className="w-full rounded z-10 transition-all duration-300"
+                      />
+                    </div>
+                    <span className="font-mono text-[10px] text-[var(--color-text-muted)] uppercase">
+                      {s.label}
+                    </span>
                   </div>
-                  <span className="font-mono text-[10px] text-[var(--color-text-muted)] uppercase">{s.label}</span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
@@ -440,17 +457,13 @@ export default function AICameraManager(): React.ReactElement | null {
                         <span>{new Date(item.date).toLocaleDateString('es-AR')}</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <Building2 size={13} className="shrink-0" />
-                        <span className="truncate">{item.location || 'Planta Principal'}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
                         {isOk ? (
                           <CheckCircle2 size={13} className="text-[#16A34A] shrink-0" />
                         ) : (
                           <TriangleAlert size={13} className="text-red-500 shrink-0" />
                         )}
                         <span className="text-[var(--color-text)]">
-                          {isOk ? 'Casco y protección conformes' : 'Desvío en protección personal'}
+                          {isOk ? 'EPP obligatorios conformes' : 'Desvío en protección personal'}
                         </span>
                       </div>
                     </div>

@@ -1,7 +1,13 @@
+export type ExcavationWeatherCondition = 'seco' | 'humedo' | 'lluvia_24h';
+
 export interface ExcavationPermitData {
   id: string;
   companyId?: string;
   companyName?: string;
+  cuit?: string;
+  art?: string;
+  avisoObraArt?: string;
+  weatherCondition?: ExcavationWeatherCondition;
   permitNumber: string;
   date: string;
   location: string;
@@ -9,9 +15,9 @@ export interface ExcavationPermitData {
   depthMeters: number;
   widthMeters: number;
   lengthMeters: number;
-  soilType: 'A' | 'B' | 'C';
+  soilType: 'A' | 'B' | 'C' | '';
   slopeRatio: string; // ej. 1:1, 1.5:1
-  shoringType: 'none' | 'timber_shoring' | 'trench_box' | 'sheet_piling' | 'hydraulic' | 'sloped_only';
+  shoringType: 'none' | 'timber_shoring' | 'trench_box' | 'sheet_piling' | 'hydraulic' | 'sloped_only' | '';
   requiresShoring: boolean; // true si depth > 1.20m y no hay talud adecuado
   
   checklist: {

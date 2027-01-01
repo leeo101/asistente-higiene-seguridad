@@ -13,6 +13,10 @@ export type ErgonomicsRiskFactorKey =
   | '4_bipedestacion'
   | '5_movimientos_repetitivos'
   | '6_posturas_forzadas'
+  | '7_vibraciones'
+  | '8_confort_termico'
+  | '9_estres_contacto'
+  // Claves legadas para retrocompatibilidad con estudios ya guardados
   | '7_vibraciones_mano_brazo'
   | '8_vibraciones_cuerpo_entero'
   | '9_confort_termico'
@@ -21,6 +25,7 @@ export type ErgonomicsRiskFactorKey =
 export interface Planilla1Item {
   id: ErgonomicsRiskFactorKey;
   numero: number;
+  letra?: string;
   nombre: string;
   planillaDerivada: string;
   presente: boolean;
@@ -31,6 +36,7 @@ export interface Planilla1Item {
 
 export interface Planilla2NioshData {
   pesoCargaKg: number;
+  constanteCargaKg?: 23 | 25;
   distanciaHCm: number; // Distancia horizontal (25 a 63 cm)
   distanciaVCm: number; // Altura vertical (0 a 175 cm)
   desplazamientoDCm: number; // Recorrido vertical (25 a 175 cm)

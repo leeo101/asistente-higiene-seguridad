@@ -42,10 +42,14 @@ import { ModuleFormLayout, ModuleFormDocument, ModuleFormSection, ModuleActionBa
 import { printElementAsDocument, generatePdfBlob, deliverPdfBlob } from '../utils/pdfHelper';
 import {
   evaluateFleetInspectionStatus,
+  validateFleetInspectionForEmission,
   summarizeFleetHistory,
   cloneFleetInspectionForShift,
   buildFleetCapaPayload,
-  formatFleetCsv
+  formatFleetCsv,
+  formatFleetArgDate,
+  generateSequentialFleetCode,
+  buildFleetPdfFileName,
 } from '../utils/fleetHelpers';
 
 const BASE_CHECKLIST_ITEMS = [
@@ -153,7 +157,7 @@ const FIELD_OPERATIONS_ITEMS = [
   {
     category: 'Operaciones en Campo y Seguridad (Yacimiento)',
     id: 'campo_10_reglas',
-    label: 'Conoce las 10 Reglas para Salvar Vidas (YPF / Vista)'
+    label: 'Conoce las 10 Reglas para Salvar Vidas (IOGP / Operadora)'
   },
   {
     category: 'Operaciones en Campo y Seguridad (Yacimiento)',
@@ -294,7 +298,8 @@ const CARGO_MODE_PRESETS: Record<
 export default function FleetForm(): React.ReactElement | null {
   const { requirePro } = usePaywall();
   const { syncCollection, syncPulse } = useSync();
-  const { activeCompany } = useCompany();
+  const { activeCompany, companies } = useCompany();
+  const hasActiveCompany = Boolean(activeCompany && activeCompany.id !== 'all');
   const navigate = useNavigate();
   const location = useLocation();
   const [showShareModal, setShowShareModal] = useState(false);
@@ -305,7 +310,8 @@ export default function FleetForm(): React.ReactElement | null {
 
   useDocumentTitle(isEdit ? 'Editar Inspección de Vehículo' : 'Control de Flota y Transporte de Cargas');
 
-  const initialChecklist = CHECKLIST_ITEMS.reduce((acc, item) => ({ ...acc, [item.id]: 'ok' }), {});
+  // Todos los puntos inician sin responder (Pendiente) — nunca pre-aprobados
+  const initialChecklist: Record<string, string> = {};
 
   const [isFormVisible, setIsFormVisible] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -393,8 +399,7 @@ export default function FleetForm(): React.ReactElement | null {
     requirePro(async () => {
       setIsDownloadingPdf(true);
       try {
-        const plateSlug = (item.plate || 'Vehiculo').replace(/[^a-zA-Z0-9_-]/g, '_');
-        const fileName = `Checklist_${item.sgcCode || 'HHPG-01-01'}_${plateSlug}.pdf`;
+        const fileName = `${buildFleetPdfFileName(item)}.pdf`;
         const blob = await generatePdfBlob('pdf-preview-fleet');
         if (!blob) {
           toast.error('No se pudo generar el PDF. Probá con Imprimir A4.');
@@ -421,7 +426,7 @@ export default function FleetForm(): React.ReactElement | null {
         id: it.id,
         category:
           it.category === 'sec_cones' || it.category === 'sec_firstaid' ? 'Elementos de Seguridad' : it.category,
-        label: it.label
+        label: String(it.label || '').replace(/\(YPF\s*\/\s*Vista\)/gi, '(IOGP / Operadora)')
       }));
     }
     // Conservar puntos personalizados (custom_*) que el usuario haya creado antes en v1
@@ -447,7 +452,8 @@ export default function FleetForm(): React.ReactElement | null {
     } catch {}
   }, [customChecklistItems]);
 
-  const activeItemsForMode = (cargoMode?: string) => {
+  const activeItemsForMode = (cargoMode?: string, vehicleType?: string) => {
+    const vt = String(vehicleType || '').toLowerCase();
     if (cargoMode === 'liquida') {
       return customChecklistItems.filter((i) => !i.category.startsWith('Cargas Sólidas'));
     }
@@ -462,6 +468,19 @@ export default function FleetForm(): React.ReactElement | null {
           !i.category.startsWith('Operaciones en Campo')
       );
     }
+    if (cargoMode === 'operaciones_campo') {
+      if (vt.includes('cisterna')) {
+        return customChecklistItems.filter((i) => !i.category.startsWith('Cargas Sólidas'));
+      }
+      if (vt.includes('hidrogr') || vt.includes('tubular') || vt.includes('generales')) {
+        return customChecklistItems.filter((i) => !i.category.startsWith('Cargas Líquidas'));
+      }
+      if (vt.includes('camioneta') || vt.includes('autom')) {
+        return customChecklistItems.filter(
+          (i) => !i.category.startsWith('Cargas Líquidas') && !i.category.startsWith('Cargas Sólidas')
+        );
+      }
+    }
     return customChecklistItems;
   };
 
@@ -470,20 +489,22 @@ export default function FleetForm(): React.ReactElement | null {
     return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   };
 
-  const [form, setForm] = useState<any>({
+  const buildEmptyFleetForm = () => ({
     sgcCode: 'HH-PO 01-17',
     sgcProcedure: 'Inspección de Operaciones en Campo',
     sgcRevision: '04',
     sgcValidityDate: new Date().toISOString().split('T')[0],
+    companyId: hasActiveCompany ? activeCompany?.id || '' : '',
+    companyName: hasActiveCompany ? activeCompany?.name || '' : '',
     vehicleId: '',
     vehicleType: 'Camión Cisterna (Cargas Líquidas)',
     cargoMode: 'operaciones_campo',
-    cargoSubstance: 'Petróleo Crudo (ONU 1267)',
+    cargoSubstance: '',
     cargoVolumeOrWeight: '',
     trailerPlate: '',
     originDestination: '',
     fieldLocation: '',
-    optCard: 'si',
+    optCard: '',
     brandModel: '',
     plate: '',
     mileage: '',
@@ -493,7 +514,7 @@ export default function FleetForm(): React.ReactElement | null {
     inspector: '',
     checklist: initialChecklist,
     observations: '',
-    status: 'Apto',
+    status: 'Pendiente',
     signatures: {
       driver: '',
       inspector: ''
@@ -503,6 +524,18 @@ export default function FleetForm(): React.ReactElement | null {
     supervisorSignature: '',
     showSignatures: { operator: true, professional: true, supervisor: true }
   });
+
+  const [form, setForm] = useState<any>(() => buildEmptyFleetForm());
+
+  useEffect(() => {
+    if (!isEdit && hasActiveCompany && activeCompany) {
+      setForm((prev: any) => ({
+        ...prev,
+        companyId: prev.companyId || activeCompany.id || '',
+        companyName: prev.companyName || activeCompany.name || '',
+      }));
+    }
+  }, [activeCompany, hasActiveCompany, isEdit]);
 
   const [professional, setProfessional] = useState<any>({
     name: '',
@@ -563,20 +596,25 @@ export default function FleetForm(): React.ReactElement | null {
   }, [location.state]);
 
   const activeItems = useMemo(
-    () => activeItemsForMode(form.cargoMode),
-    [customChecklistItems, form.cargoMode]
+    () => activeItemsForMode(form.cargoMode, form.vehicleType),
+    [customChecklistItems, form.cargoMode, form.vehicleType]
   );
 
-  // Recalcular estado Apto / No Apto sólo según los ítems activos del modo elegido
+  // Recalcular estado Apto / No Apto / Pendiente y evitar estados mutuamente excluyentes en Operaciones en Campo
   const updateChecklist = (id: string, value: string) => {
     setForm((prev: any) => {
       const newChecklist = { ...prev.checklist, [id]: value };
-      const itemsToCheck = activeItemsForMode(prev.cargoMode);
-      const hasFailures = itemsToCheck.some((it) => newChecklist[it.id] === 'fail');
+      if (id === 'campo_estacionada_senalizada' && value === 'ok' && newChecklist.campo_unidad_operando === 'ok') {
+        newChecklist.campo_unidad_operando = 'na';
+      } else if (id === 'campo_unidad_operando' && value === 'ok' && newChecklist.campo_estacionada_senalizada === 'ok') {
+        newChecklist.campo_estacionada_senalizada = 'na';
+      }
+      const itemsToCheck = activeItemsForMode(prev.cargoMode, prev.vehicleType);
+      const evalRes = evaluateFleetInspectionStatus(newChecklist, itemsToCheck);
       return {
         ...prev,
         checklist: newChecklist,
-        status: hasFailures ? 'No Apto' : 'Apto'
+        status: evalRes.status
       };
     });
   };
@@ -599,7 +637,7 @@ export default function FleetForm(): React.ReactElement | null {
 
   const handleCreateCapa = (item: any, e: React.MouseEvent) => {
     e.stopPropagation();
-    const itemsForCard = activeItemsForMode(item.cargoMode);
+    const itemsForCard = activeItemsForMode(item.cargoMode, item.vehicleType);
     const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
     const payload = buildFleetCapaPayload(item, itemsForCard, activeCompany?.name);
     const updated = [payload, ...existing];
@@ -611,22 +649,32 @@ export default function FleetForm(): React.ReactElement | null {
   const handleSave = () => {
     const cleanPlate = String(form.plate || '').trim().toUpperCase();
     const cleanDriver = String(form.driver || '').trim();
-    if (!cleanPlate || !cleanDriver) {
-      toast.error('Completá el Dominio/Patente y el Conductor Asignado');
+    const cleanCompany = String(form.companyName || (hasActiveCompany ? activeCompany?.name : '') || '').trim();
+
+    const validation = validateFleetInspectionForEmission(
+      { ...form, companyName: cleanCompany, plate: cleanPlate, driver: cleanDriver },
+      activeItems
+    );
+
+    if (!validation.valid) {
+      toast.error(validation.errors[0], { duration: 5000 });
       return;
     }
 
     const saved = safeGetLocalStorage<any[]>('fleet_inspections_db', []);
     let updated;
-    const evalStatus = evaluateFleetInspectionStatus(form.checklist, activeItems);
+    const evalStatus = validation.evalResult;
+    const inspectionCode = form.inspectionCode || generateSequentialFleetCode(saved);
 
     const formWithSignatures = {
       ...form,
+      inspectionCode,
       plate: cleanPlate,
       driver: cleanDriver,
       status: evalStatus.status,
-      companyId: form.companyId || activeCompany?.id,
-      companyName: form.companyName || activeCompany?.name || '',
+      companyId: form.companyId || (hasActiveCompany ? activeCompany?.id : ''),
+      companyName: cleanCompany,
+      company: cleanCompany,
       professionalSignature: form.professionalSignature || professional.signature,
       professionalName: form.professionalName || professional.name,
       professionalLicense: form.professionalLicense || professional.license,
@@ -643,11 +691,15 @@ export default function FleetForm(): React.ReactElement | null {
     } else {
       const newForm = {
         ...formWithSignatures,
-        id: `FLEET-${Date.now()}`,
+        id: inspectionCode,
         createdAt: new Date().toISOString()
       };
       updated = [newForm, ...saved];
-      toast.success('Inspección guardada');
+      toast.success(
+        evalStatus.status === 'No Apto'
+          ? `Inspección ${inspectionCode} guardada como NO APTA / BLOQUEADA`
+          : `Inspección ${inspectionCode} guardada como APTA`
+      );
     }
 
     localStorage.setItem('fleet_inspections_db', JSON.stringify(updated));
@@ -656,46 +708,21 @@ export default function FleetForm(): React.ReactElement | null {
 
     setIsFormVisible(false);
     setIsEdit(false);
-    setForm({
-      sgcCode: 'HH-PO 01-17',
-      sgcProcedure: 'Inspección de Operaciones en Campo',
-      sgcRevision: '04',
-      sgcValidityDate: new Date().toISOString().split('T')[0],
-      vehicleId: '',
-      vehicleType: 'Camión Cisterna (Cargas Líquidas)',
-      cargoMode: 'operaciones_campo',
-      cargoSubstance: 'Petróleo Crudo (ONU 1267)',
-      cargoVolumeOrWeight: '',
-      trailerPlate: '',
-      originDestination: '',
-      fieldLocation: '',
-      optCard: 'si',
-      brandModel: '',
-      plate: '',
-      mileage: '',
-      date: new Date().toISOString().split('T')[0],
-      time: getCurrentTimeHHMM(),
-      driver: '',
-      inspector: '',
-      checklist: initialChecklist,
-      observations: '',
-      status: 'Apto',
-      signatures: { driver: '', inspector: '' },
-      driverSignature: '',
-      professionalSignature: '',
-      supervisorSignature: '',
-      showSignatures: { operator: true, professional: true, supervisor: true }
-    });
+    setForm(buildEmptyFleetForm());
     window.scrollTo(0, 0);
   };
 
-  // Estadísticas del checklist activo
+  // Estadísticas del checklist activo (sin asumir 'ok' en ítems sin responder)
   const stats = useMemo(() => {
-    const total = activeItems.length;
-    const ok = activeItems.filter((it) => (form.checklist?.[it.id] || 'ok') === 'ok').length;
-    const fail = activeItems.filter((it) => form.checklist?.[it.id] === 'fail').length;
-    const na = activeItems.filter((it) => form.checklist?.[it.id] === 'na').length;
-    return { total, ok, fail, na };
+    const ev = evaluateFleetInspectionStatus(form.checklist, activeItems);
+    return {
+      total: activeItems.length,
+      ok: ev.okCount,
+      fail: ev.failCount,
+      na: ev.naCount,
+      pending: ev.pendingCount,
+      status: ev.status,
+    };
   }, [activeItems, form.checklist]);
 
   const groupedCategories = useMemo(
@@ -793,7 +820,9 @@ export default function FleetForm(): React.ReactElement | null {
                 <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
                   Cumplimiento Flota
                 </div>
-                <div className="font-mono text-2xl font-black text-[var(--color-text)] mt-1">{fleetSummary.compliancePct}%</div>
+                <div className="font-mono text-2xl font-black text-[var(--color-text)] mt-1">
+                  {fleetSummary.compliancePct !== null ? `${fleetSummary.compliancePct}%` : '—'}
+                </div>
               </div>
             </div>
 
@@ -901,7 +930,7 @@ export default function FleetForm(): React.ReactElement | null {
                             </h3>
                             <span className="text-[11px] font-mono text-[var(--color-text-muted)] flex items-center gap-1 mt-0.5">
                               <Calendar size={12} />{' '}
-                              {item.date ? new Date(item.date + 'T12:00:00').toLocaleDateString('es-AR') : '-'}
+                              {formatFleetArgDate(item.date, '—')}
                             </span>
                           </div>
                           <span
@@ -1042,7 +1071,7 @@ export default function FleetForm(): React.ReactElement | null {
                   </button>
                   <button
                     type="button"
-                    onClick={() => requirePro(() => printElementAsDocument('pdf-preview-fleet', `Checklist_${previewItem.plate || 'Flota'}`))}
+                    onClick={() => requirePro(() => printElementAsDocument('pdf-preview-fleet', buildFleetPdfFileName(previewItem), false))}
                     style={{ boxShadow: 'none', marginBottom: 0 }}
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#0B0D10] bg-[#F59E0B] hover:bg-[#D97706] border-none rounded-md transition-colors cursor-pointer"
                   >
@@ -1075,7 +1104,7 @@ export default function FleetForm(): React.ReactElement | null {
                         inspector: previewItem.supervisorSignature || previewItem.signatures?.inspector || ''
                       }
                     }}
-                    checklistItems={activeItemsForMode(previewItem.cargoMode)}
+                    checklistItems={activeItemsForMode(previewItem.cargoMode, previewItem.vehicleType)}
                   />
                 </div>
               </div>
@@ -1096,7 +1125,8 @@ export default function FleetForm(): React.ReactElement | null {
   }
 
   // ─── VISTA 2: FORMULARIO DE INSPECCIÓN VEHICULAR Y CONTROL DE CARGA ─────────
-  const isApto = form.status === 'Apto';
+  const isApto = stats.status === 'Apto';
+  const isPending = stats.status === 'Pendiente';
 
   return (
     <div className="min-h-screen bg-[var(--color-background)] text-[var(--color-text)] pb-16">
@@ -1159,8 +1189,8 @@ export default function FleetForm(): React.ReactElement | null {
                   </button>
                 </div>
                 {form.includeSgcCoding !== false && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-3 pt-3 border-t border-[var(--color-border)]">
-                    <div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 mt-3 pt-3 border-t border-[var(--color-border)]">
+                    <div className="lg:col-span-3">
                       <label className="block mb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
                         Código de Registro *
                       </label>
@@ -1168,11 +1198,11 @@ export default function FleetForm(): React.ReactElement | null {
                         type="text"
                         value={form.sgcCode ?? 'HHPG-01-01'}
                         onChange={(e) => setForm({ ...form, sgcCode: e.target.value.toUpperCase() })}
-                        placeholder="Ej: HHPG-01-01"
+                        placeholder="Ej: HH-PO 01-17"
                         className="w-full h-10 px-3 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono font-bold text-xs focus:border-[#F59E0B] outline-none"
                       />
                     </div>
-                    <div>
+                    <div className="lg:col-span-5">
                       <label className="block mb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
                         Procedimiento Asociado
                       </label>
@@ -1180,23 +1210,23 @@ export default function FleetForm(): React.ReactElement | null {
                         type="text"
                         value={form.sgcProcedure ?? 'Procedimiento de Gestión 01'}
                         onChange={(e) => setForm({ ...form, sgcProcedure: e.target.value })}
-                        placeholder="Ej: Procedimiento de Gestión 01"
+                        placeholder="Ej: Inspección de Operaciones en Campo"
                         className="w-full h-10 px-3 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-semibold text-xs focus:border-[#F59E0B] outline-none"
                       />
                     </div>
-                    <div>
+                    <div className="lg:col-span-1">
                       <label className="block mb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
-                        Revisión / Versión (Rev.)
+                        Rev.
                       </label>
                       <input
                         type="text"
                         value={form.sgcRevision ?? '00'}
                         onChange={(e) => setForm({ ...form, sgcRevision: e.target.value })}
-                        placeholder="Ej: 00 o 01"
-                        className="w-full h-10 px-3 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono font-bold text-xs focus:border-[#F59E0B] outline-none"
+                        placeholder="04"
+                        className="w-full h-10 px-2.5 rounded-md border border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-text)] font-mono font-bold text-xs text-center focus:border-[#F59E0B] outline-none"
                       />
                     </div>
-                    <div>
+                    <div className="lg:col-span-3">
                       <label className="block mb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--color-text-muted)]">
                         Fecha de Vigencia SGC
                       </label>
@@ -1237,8 +1267,7 @@ export default function FleetForm(): React.ReactElement | null {
                             sgcCode: preset.code,
                             sgcRevision: preset.revision ?? prev.sgcRevision,
                             sgcProcedure: preset.procedure ?? prev.sgcProcedure,
-                            vehicleType: preset.vehicleType,
-                            cargoSubstance: preset.substance
+                            vehicleType: preset.vehicleType
                           }));
                         }}
                         style={{ boxShadow: 'none', marginBottom: 0 }}
@@ -1254,7 +1283,40 @@ export default function FleetForm(): React.ReactElement | null {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                  <div>
+                    <label className="block mb-1.5 text-xs font-black uppercase text-slate-700 dark:text-slate-300">
+                      Empresa / Razón Social *
+                    </label>
+                    {companies && companies.length > 0 ? (
+                      <select
+                        value={form.companyId || ''}
+                        onChange={(e) => {
+                          const sel = companies.find((c: any) => c.id === e.target.value);
+                          setForm((prev: any) => ({
+                            ...prev,
+                            companyId: sel ? sel.id : '',
+                            companyName: sel ? sel.name : prev.companyName,
+                          }));
+                        }}
+                        className="w-full py-2.5 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold text-xs mb-1.5"
+                      >
+                        <option value="">-- Seleccionar empresa cliente --</option>
+                        {companies.map((c: any) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
+                    ) : null}
+                    <input
+                      type="text"
+                      value={form.companyName || ''}
+                      onChange={(e) => setForm({ ...form, companyName: e.target.value })}
+                      className="w-full py-2.5 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold text-sm"
+                      placeholder="Razón social de la empresa"
+                    />
+                  </div>
                   <div>
                     <label className="block mb-1.5 text-xs font-black uppercase text-slate-700 dark:text-slate-300">
                       Unidad / Dominio (Patente) *
@@ -1274,7 +1336,7 @@ export default function FleetForm(): React.ReactElement | null {
                     <select
                       value={form.vehicleType}
                       onChange={(e) => setForm({ ...form, vehicleType: e.target.value })}
-                      className="w-full py-2.5 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold text-sm"
+                      className="w-full py-2.5 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold text-xs"
                     >
                       <option value="Camión Cisterna (Cargas Líquidas)">
                         Camión Cisterna (Petróleo / Gasolina / Agua)
@@ -1301,7 +1363,6 @@ export default function FleetForm(): React.ReactElement | null {
                       placeholder="Ej: Scania P410 / Toyota Hilux"
                     />
                   </div>
-
                   <div>
                     <label className="block mb-1.5 text-xs font-black uppercase text-slate-700 dark:text-slate-300">
                       Conductor / Chofer Asignado *
@@ -1316,56 +1377,58 @@ export default function FleetForm(): React.ReactElement | null {
                   </div>
                   <div>
                     <label className="block mb-1.5 text-xs font-black uppercase text-slate-700 dark:text-slate-300">
-                      Inspector / Supervisor de Control
+                      Supervisor / Control Despacho
                     </label>
                     <input
                       type="text"
                       value={form.inspector || ''}
                       onChange={(e) => setForm({ ...form, inspector: e.target.value })}
-                      placeholder="Nombre del Supervisor / HyS"
+                      placeholder="Nombre del Supervisor / Control"
                       className="w-full py-2.5 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold text-sm"
                     />
                   </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    <div>
-                      <label className="block mb-1.5 text-xs font-black uppercase text-slate-700 dark:text-slate-300">
-                        Km / Hs
-                      </label>
-                      <input
-                        type="number"
-                        value={form.mileage}
-                        onChange={(e) => setForm({ ...form, mileage: e.target.value })}
-                        placeholder="120500"
-                        className="w-full py-2.5 px-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold text-sm"
-                      />
-                    </div>
-                    <div>
-                      <label className="block mb-1.5 text-xs font-black uppercase text-slate-700 dark:text-slate-300">
-                        Fecha
-                      </label>
-                      <input
-                        type="date"
-                        value={form.date}
-                        onChange={(e) => setForm({ ...form, date: e.target.value })}
-                        className="w-full py-2.5 px-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block mb-1.5 text-xs font-black uppercase text-slate-700 dark:text-slate-300">
-                        Hora
-                      </label>
-                      <input
-                        type="time"
-                        value={form.time || ''}
-                        onChange={(e) => setForm({ ...form, time: e.target.value })}
-                        className="w-full py-2.5 px-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-semibold text-xs"
-                      />
-                    </div>
+                </div>
+
+                {/* Fila dedicada de KM / Fecha / Hora (sin cortes horizontales) */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                  <div>
+                    <label className="block mb-1.5 text-xs font-black uppercase text-slate-700 dark:text-slate-300">
+                      Kilometraje / Horómetro (Km / Hs) *
+                    </label>
+                    <input
+                      type="number"
+                      value={form.mileage}
+                      onChange={(e) => setForm({ ...form, mileage: e.target.value })}
+                      placeholder="Ej: 120500"
+                      className="w-full py-2.5 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono font-semibold text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block mb-1.5 text-xs font-black uppercase text-slate-700 dark:text-slate-300">
+                      Fecha de Inspección *
+                    </label>
+                    <input
+                      type="date"
+                      value={form.date}
+                      onChange={(e) => setForm({ ...form, date: e.target.value })}
+                      className="w-full py-2.5 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono font-semibold text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block mb-1.5 text-xs font-black uppercase text-slate-700 dark:text-slate-300">
+                      Hora
+                    </label>
+                    <input
+                      type="time"
+                      value={form.time || ''}
+                      onChange={(e) => setForm({ ...form, time: e.target.value })}
+                      className="w-full py-2.5 px-3.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono font-semibold text-sm"
+                    />
                   </div>
                 </div>
 
-                {/* Bloque de Datos de Despacho de Carga y Campo */}
-                <div className="pt-3 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                {/* Bloque de Datos de Despacho de Carga y Campo (alineado inferiormente) */}
+                <div className="pt-3 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
                   <div>
                     <label className="block mb-1 text-[11px] font-black uppercase text-amber-800 dark:text-amber-400">
                       Yacimiento / Origen → Destino
@@ -1457,7 +1520,7 @@ export default function FleetForm(): React.ReactElement | null {
                           boxShadow: 'none'
                         }}
                         className={`font-black border cursor-pointer transition-colors ${
-                          (form.optCard || 'si') === opt.value
+                          form.optCard === opt.value
                             ? opt.value === 'si'
                               ? 'bg-emerald-600 text-white border-emerald-600'
                               : opt.value === 'no'
@@ -1475,13 +1538,13 @@ export default function FleetForm(): React.ReactElement | null {
 
               {/* ── 3. DICTAMEN EN VIVO Y RESUMEN DE PUNTOS ── */}
               <div
-                style={{ borderLeft: `4px solid ${isApto ? '#16A34A' : '#DC2626'}` }}
+                style={{ borderLeft: `4px solid ${isApto ? '#16A34A' : isPending ? '#F59E0B' : '#DC2626'}` }}
                 className="mb-5 p-3.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-3">
                   <div
                     className={`w-10 h-10 rounded-md flex items-center justify-center text-white shrink-0 ${
-                      isApto ? 'bg-[#16A34A]' : 'bg-[#DC2626]'
+                      isApto ? 'bg-[#16A34A]' : isPending ? 'bg-[#D97706]' : 'bg-[#DC2626]'
                     }`}
                   >
                     {isApto ? <ShieldCheck size={20} /> : <AlertTriangle size={20} />}
@@ -1490,25 +1553,27 @@ export default function FleetForm(): React.ReactElement | null {
                     <h3 className="m-0 text-sm font-black uppercase tracking-tight text-[var(--color-text)]">
                       {isApto
                         ? 'UNIDAD APTA PARA SALIDA Y OPERACIÓN'
-                        : `UNIDAD NO APTA — ${stats.fail} FALLA(S) DETECTADA(S)`}
+                        : isPending
+                        ? `PENDIENTE DE INSPECCIÓN — ${stats.pending} ${stats.pending === 1 ? 'PUNTO' : 'PUNTOS'} SIN VERIFICAR`
+                        : `NO APTA / BLOQUEADA — ${stats.fail} ${stats.fail === 1 ? 'FALLA DETECTADA' : 'FALLAS DETECTADAS'}`}
                     </h3>
                     <p className="m-0 font-mono text-[11px] font-semibold text-[var(--color-text-muted)]">
-                      Evaluados: {stats.total} · OK: {stats.ok} · Falla: {stats.fail} · N/A: {stats.na}
+                      Total: {stats.total} · Sí/OK: {stats.ok} · Falla: {stats.fail} · Pend.: {stats.pending} · N/A: {stats.na}
                     </p>
                   </div>
                 </div>
                 <div
                   className={`py-1.5 px-3.5 text-white font-mono font-black rounded-md text-xs tracking-wider self-start sm:self-center ${
-                    isApto ? 'bg-[#16A34A]' : 'bg-[#DC2626]'
+                    isApto ? 'bg-[#16A34A]' : isPending ? 'bg-[#D97706]' : 'bg-[#DC2626]'
                   }`}
                 >
-                  {form.status.toUpperCase()}
+                  {isApto ? 'APTA' : isPending ? 'PENDIENTE' : 'NO APTA'}
                 </div>
               </div>
 
               {/* ── 4. CHECKLIST PRE-OPERACIONAL AGRUPADO Y 100% EDITABLE ── */}
               <ModuleFormSection
-                title="3. Puntos del Checklist Pre-Operacional (Hacé clic en cualquier punto para editarlo)"
+                title="03 · Puntos del Checklist Pre-Operacional (Hacé clic en cualquier punto para editarlo)"
                 icon={<ClipboardList size={22} />}
               >
                 {/* Barra claramente etiquetada para agregar nuevos puntos o restaurar la plantilla */}
@@ -1629,18 +1694,18 @@ export default function FleetForm(): React.ReactElement | null {
 
                         <div className="divide-y divide-slate-200 dark:divide-slate-800">
                           {catItems.map((item, idx) => {
-                            const statusVal = form.checklist?.[item.id] || 'ok';
+                            const statusVal = form.checklist?.[item.id] || '';
                             return (
                               <div
                                 key={item.id}
                                 className="px-3.5 py-2.5 sm:px-4 flex flex-col md:flex-row md:items-center justify-between gap-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
                               >
-                                <div className="flex items-center gap-2.5 flex-1 min-w-0">
-                                  <span className="w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-mono font-black text-xs flex items-center justify-center shrink-0">
+                                <div className="flex items-start gap-2.5 flex-1 min-w-0">
+                                  <span className="w-6 h-6 mt-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-mono font-black text-xs flex items-center justify-center shrink-0">
                                     {idx + 1}
                                   </span>
-                                  <input
-                                    type="text"
+                                  <textarea
+                                    rows={item.label.length > 68 ? 2 : 1}
                                     value={item.label}
                                     onChange={(e) => {
                                       const val = e.target.value;
@@ -1651,7 +1716,7 @@ export default function FleetForm(): React.ReactElement | null {
                                     title="Hacé clic para editar esta pregunta del checklist"
                                     style={{
                                       margin: 0,
-                                      padding: '0.35rem 0.5rem',
+                                      padding: '0.25rem 0.5rem',
                                       border: '1px solid transparent',
                                       background: 'transparent',
                                       boxShadow: 'none',
@@ -1659,7 +1724,7 @@ export default function FleetForm(): React.ReactElement | null {
                                       width: '100%',
                                       minWidth: 0
                                     }}
-                                    className="hover:bg-slate-100/70 dark:hover:bg-slate-800/70 focus:bg-white dark:focus:bg-slate-900 focus:border-blue-500 outline-none text-sm font-semibold text-slate-900 dark:text-slate-100"
+                                    className="hover:bg-slate-100/70 dark:hover:bg-slate-800/70 focus:bg-white dark:focus:bg-slate-900 focus:border-blue-500 outline-none text-sm font-semibold text-slate-900 dark:text-slate-100 whitespace-normal leading-snug resize-none"
                                   />
                                 </div>
 
@@ -1787,36 +1852,36 @@ export default function FleetForm(): React.ReactElement | null {
                   <div className="flex gap-1.5 flex-wrap justify-center">
                     {[
                       { id: 'operator', label: 'Conductor / Chofer' },
-                      { id: 'professional', label: 'Profesional' },
-                      { id: 'supervisor', label: 'Inspector / Control' }
+                      { id: 'professional', label: 'Profesional HyS' },
+                      { id: 'supervisor', label: 'Supervisor / Control Despacho' }
                     ].map((sig) => {
                       const isChecked = showSignatures[sig.id as keyof typeof showSignatures];
                       return (
-                        <label
+                        <button
                           key={sig.id}
-                          className={`flex items-center gap-1.5 cursor-pointer select-none px-3 py-1.5 rounded-md font-bold text-xs border transition-colors ${
+                          type="button"
+                          onClick={() => setShowSignatures((s: any) => ({ ...s, [sig.id]: !isChecked }))}
+                          style={{ boxShadow: 'none', marginBottom: 0, minHeight: 'unset' }}
+                          className={`inline-flex items-center gap-2 cursor-pointer select-none px-3 py-1.5 rounded-md font-bold text-xs border transition-colors ${
                             isChecked
                               ? 'bg-[#F59E0B] text-[#0B0D10] border-[#D97706]'
                               : 'bg-[var(--color-background)] text-[var(--color-text-muted)] border-[var(--color-border)]'
                           }`}
                         >
-                          <input
-                            type="checkbox"
-                            checked={isChecked}
-                            onChange={(e) => setShowSignatures((s: any) => ({ ...s, [sig.id]: e.target.checked }))}
-                            className="hidden"
-                          />
-                          <CheckCircle2 size={14} />
-                          {sig.label}
-                        </label>
+                          <CheckCircle2 size={14} className="shrink-0" />
+                          <span>{sig.label}</span>
+                        </button>
                       );
                     })}
                   </div>
                 </div>
 
-                {/* Vista previa en hoja de las firmas */}
+                {/* Vista previa en hoja de las firmas (un solo QR y pie legal propio de Flota) */}
                 <div className="mb-6">
                   <PdfSignatures
+                    compact={true}
+                    hideFooter={true}
+                    hideQr={true}
                     data={{
                       ...form,
                       professionalSignature: professional.signature,
@@ -1827,8 +1892,8 @@ export default function FleetForm(): React.ReactElement | null {
                     box1={
                       showSignatures.operator
                         ? {
-                            title: 'CONDUCTOR ASIGNADO',
-                            subtitle: (form.driver || 'Firma del Conductor').toUpperCase(),
+                            title: 'CONDUCTOR / CHOFER ASIGNADO',
+                            subtitle: (form.driver || 'Firma y Aclaración').toUpperCase(),
                             signatureUrl: form.driverSignature || null,
                             isProfessional: false
                           }
@@ -1837,7 +1902,7 @@ export default function FleetForm(): React.ReactElement | null {
                     box2={
                       showSignatures.professional
                         ? {
-                            title: 'PROFESIONAL',
+                            title: 'PROFESIONAL HYS',
                             subtitle: (professional.name || 'Profesional').toUpperCase(),
                             signatureUrl: form.professionalSignature || professional.signature || null,
                             stampUrl: form.professionalStamp || professional.stamp || null,
@@ -1849,8 +1914,8 @@ export default function FleetForm(): React.ReactElement | null {
                     box3={
                       showSignatures.supervisor
                         ? {
-                            title: 'INSPECTOR / CONTROL',
-                            subtitle: (form.inspector || 'Firma del Inspector').toUpperCase(),
+                            title: 'SUPERVISOR / CONTROL DESPACHO',
+                            subtitle: (form.inspector || 'Firma y Aclaración').toUpperCase(),
                             signatureUrl: form.supervisorSignature || null,
                             isProfessional: false
                           }
@@ -1858,7 +1923,12 @@ export default function FleetForm(): React.ReactElement | null {
                     }
                   />
 
-                  <PdfBrandingFooter />
+                  <PdfBrandingFooter
+                    legalVariant="fleet"
+                    compact={true}
+                    signedBy={professional.name || undefined}
+                    timestamp={formatFleetArgDate(new Date())}
+                  />
                 </div>
 
                 {/* Paneles de dibujo de firma en pantalla */}
@@ -1892,7 +1962,7 @@ export default function FleetForm(): React.ReactElement | null {
                   {showSignatures.supervisor && (
                     <div className="rounded-2xl p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
                       <div className="text-xs font-black uppercase text-slate-700 dark:text-slate-300 mb-2">
-                        Firma del Inspector / Control
+                        Firma Supervisor / Control Despacho
                       </div>
                       <SignatureCanvas
                         onSave={(sig) => setForm((prev: any) => ({ ...prev, supervisorSignature: sig || '' }))}
@@ -1929,7 +1999,10 @@ export default function FleetForm(): React.ReactElement | null {
             label: 'IMPRIMIR PDF',
             icon: <Printer size={18} />,
             variant: 'warning',
-            onClick: () => requirePro(() => printElementAsDocument('pdf-share-fleet', `Checklist_${form.plate || 'Flota'}`))
+            onClick: () =>
+              requirePro(() =>
+                printElementAsDocument('pdf-share-fleet', buildFleetPdfFileName(form), false)
+              )
           },
           {
             id: 'save',
@@ -2022,7 +2095,7 @@ export default function FleetForm(): React.ReactElement | null {
         title="Inspección Vehicular"
         text={`Inspección Vehículo ${form.plate} (${form.sgcCode || 'HHPG-01-01'}) - Estado: ${form.status}`}
         rawMessage={`Inspección Vehículo ${form.plate} (${form.sgcCode || 'HHPG-01-01'}) - Estado: ${form.status}`}
-        fileName={`Checklist_${form.sgcCode || 'HHPG-01-01'}_${form.plate || 'Vehiculo'}.pdf`}
+        fileName={`${buildFleetPdfFileName(form)}.pdf`}
       />
 
       <div className="ats-pdf-offscreen" aria-hidden="true">

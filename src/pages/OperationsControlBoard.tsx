@@ -46,12 +46,12 @@ import {
   computeCisternStatus,
   getCisternPinExpiryDates,
   getDaysRemaining,
+  formatOpsArgDate,
+  getCurrentQuarterInspectionColor,
+  buildDriverAuthorizedEquipment,
   ExpiryStatus
 } from '../data/operationsControlData';
-import {
-  generateHydroDriverCredentialPdf,
-  generateOperationsControlReportPdf
-} from '../utils/operationsControlPdfGenerator';
+import OperationsPdfExportModal from '../components/OperationsPdfExportModal';
 
 type TabKey = 'summary' | 'tanks_hydros' | 'cisterns' | 'rigging' | 'drivers' | 'instruments';
 
@@ -63,18 +63,17 @@ const STORAGE_KEYS = {
   instruments: 'ops_calibration_eq_db'
 };
 
-function loadOrSeed<T>(key: string, fallback: T[]): T[] {
+function loadStoredArray<T>(key: string): T[] {
   try {
     const raw = localStorage.getItem(key);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed)) return parsed;
     }
-    localStorage.setItem(key, JSON.stringify(fallback));
   } catch {
     /* ignore */
   }
-  return fallback;
+  return [];
 }
 
 function StatusPill({ status, days }: { status: ExpiryStatus; days: number }) {
@@ -82,6 +81,14 @@ function StatusPill({ status, days }: { status: ExpiryStatus; days: number }) {
     return (
       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-mono text-[10px] font-bold uppercase bg-[var(--color-background)] text-[var(--color-text-muted)] border border-[var(--color-border)]">
         BAJA / F. SERVICIO
+      </span>
+    );
+  }
+  if (status === 'pendiente') {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-mono text-[10px] font-bold uppercase bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/35">
+        <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+        PENDIENTE / SIN CERT.
       </span>
     );
   }
@@ -121,8 +128,15 @@ export default function OperationsControlBoard(): React.ReactElement {
   const navigate = useNavigate();
   const { activeCompany } = useCompany();
   const { syncCollection } = useSync();
-  const companyName = activeCompany?.name || 'Transporte y Servicios Operativos';
-  const companyCuit = (activeCompany as any)?.cuit || '30-71548921-9';
+  const hasActiveCompany = Boolean(activeCompany && activeCompany.id !== 'all');
+  const activeCompanyId = hasActiveCompany ? activeCompany?.id : undefined;
+  const companyName = hasActiveCompany ? activeCompany?.name || '' : '';
+  const companyCuit = hasActiveCompany ? (activeCompany as any)?.cuit || '' : '';
+
+  const [pdfExportState, setPdfExportState] = useState<{
+    mode: 'carnet' | 'report' | null;
+    driver?: HydroDriverCredential | null;
+  }>({ mode: null, driver: null });
 
   const [activeTab, setActiveTab] = useState<TabKey>('summary');
   const [isMobile, setIsMobile] = useState<boolean>(() => typeof window !== 'undefined' && window.innerWidth < 768);
@@ -159,20 +173,58 @@ export default function OperationsControlBoard(): React.ReactElement {
   }, [sgcHeader]);
 
   const [tanksHydros, setTanksHydros] = useState<TankHydroCertification[]>(() =>
-    loadOrSeed(STORAGE_KEYS.tanksHydros, DEFAULT_TANK_HYDRO_CERTS)
+    loadStoredArray<TankHydroCertification>(STORAGE_KEYS.tanksHydros)
   );
   const [cisterns, setCisterns] = useState<CisternPinCertification[]>(() =>
-    loadOrSeed(STORAGE_KEYS.cisterns, DEFAULT_CISTERN_PIN_CERTS)
+    loadStoredArray<CisternPinCertification>(STORAGE_KEYS.cisterns)
   );
   const [riggingGear, setRiggingGear] = useState<RiggingGearItem[]>(() =>
-    loadOrSeed(STORAGE_KEYS.rigging, DEFAULT_RIGGING_GEAR)
+    loadStoredArray<RiggingGearItem>(STORAGE_KEYS.rigging)
   );
   const [drivers, setDrivers] = useState<HydroDriverCredential[]>(() =>
-    loadOrSeed(STORAGE_KEYS.drivers, DEFAULT_HYDRO_DRIVERS)
+    loadStoredArray<HydroDriverCredential>(STORAGE_KEYS.drivers)
   );
   const [instruments, setInstruments] = useState<CalibrationEquipmentItem[]>(() =>
-    loadOrSeed(STORAGE_KEYS.instruments, DEFAULT_CALIBRATION_EQUIPMENT)
+    loadStoredArray<CalibrationEquipmentItem>(STORAGE_KEYS.instruments)
   );
+
+  // Filtrado estricto por empresa seleccionada (y solo hidrogrúas en el rubro Hidrogrúas)
+  const matchesCompany = (itemCompanyId?: string) => {
+    if (!hasActiveCompany || !activeCompanyId) return true;
+    return !itemCompanyId || itemCompanyId === activeCompanyId;
+  };
+
+  const scopedHydros = useMemo(
+    () => tanksHydros.filter((t) => t.assetCategory === 'hidrogrua' && matchesCompany(t.companyId)),
+    [tanksHydros, hasActiveCompany, activeCompanyId]
+  );
+  const scopedCisterns = useMemo(
+    () => cisterns.filter((c) => matchesCompany(c.companyId)),
+    [cisterns, hasActiveCompany, activeCompanyId]
+  );
+  const scopedRigging = useMemo(
+    () => riggingGear.filter((r) => matchesCompany(r.companyId)),
+    [riggingGear, hasActiveCompany, activeCompanyId]
+  );
+  const scopedDrivers = useMemo(
+    () => drivers.filter((d) => matchesCompany(d.companyId)),
+    [drivers, hasActiveCompany, activeCompanyId]
+  );
+  const scopedInstruments = useMemo(
+    () => instruments.filter((i) => matchesCompany(i.companyId)),
+    [instruments, hasActiveCompany, activeCompanyId]
+  );
+
+  const handleLoadDemoData = () => {
+    const stamp = <T extends { companyId?: string }>(arr: T[]) =>
+      arr.map((it) => ({ ...it, companyId: activeCompanyId }));
+    setTanksHydros(stamp(DEFAULT_TANK_HYDRO_CERTS));
+    setCisterns(stamp(DEFAULT_CISTERN_PIN_CERTS));
+    setRiggingGear(stamp(DEFAULT_RIGGING_GEAR));
+    setDrivers(stamp(DEFAULT_HYDRO_DRIVERS));
+    setInstruments(stamp(DEFAULT_CALIBRATION_EQUIPMENT));
+    toast.success('Datos de ejemplo cargados para probar semáforos y reportes.');
+  };
 
   // Persistencia reactiva + sincronización Cloud Firestore para notificaciones push en segundo plano
   useEffect(() => {
@@ -258,17 +310,17 @@ export default function OperationsControlBoard(): React.ReactElement {
     id: '',
     tagCode: '',
     elementType: 'faja_sintetica_plana',
-    brandOrNorm: 'ASME B30.9 / B30.26 / IRAM',
+    brandOrNorm: '',
     serialNumber: '',
-    wllTons: 3,
-    lengthOrDiameter: '6 m x 75 mm',
-    safetyFactor: '6:1',
-    quarterColorCode: 'verde',
-    certifyingEntity: 'Bureau Veritas / IPH',
+    wllTons: 0,
+    lengthOrDiameter: '',
+    safetyFactor: '',
+    quarterColorCode: getCurrentQuarterInspectionColor(),
+    certifyingEntity: '',
     certificateNumber: '',
-    lastCertificationDate: new Date().toISOString().slice(0, 10),
-    expiryDate: new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10),
-    assignedUnit: 'Hidrogrúa HG-01',
+    lastCertificationDate: '',
+    expiryDate: '',
+    assignedUnit: '',
     condition: 'apto',
     notes: ''
   });
@@ -279,21 +331,23 @@ export default function OperationsControlBoard(): React.ReactElement {
     fullName: '',
     dni: '',
     cuil: '',
-    bloodType: '0 Rh+',
-    credentialNumber: `HAB-HG-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`,
-    hydroCertEntity: 'Bureau Veritas / Cámara de Izaje',
+    bloodType: '',
+    credentialNumber: '',
+    evaluationDate: '',
+    occupationSector: '',
+    hydroCertEntity: '',
     hydroCertNumber: '',
-    hydroExpiryDate: new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10),
+    hydroExpiryDate: '',
     lintiType: 'ambas',
-    lintiExpiryDate: new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10),
-    defensiveDrivingExpiry: new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10),
-    medicalFitExpiry: new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10),
-    h2sOrWellheadCourseExpiry: new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10),
-    authorizedEquipment: [
-      'Hidrogrúa Articulada sobre Camión',
-      'Transporte de Cargas Sólidas y Material Tubular',
-      'Transporte de Cargas Líquidas (Petróleo, Gasolina, Agua)'
-    ],
+    lintiExpiryDate: '',
+    defensiveDrivingExpiry: '',
+    medicalFitExpiry: '',
+    h2sOrWellheadCourseExpiry: '',
+    authorizedEquipment: [],
+    authorizedHydro: true,
+    maxCraneCapacityTnm: '',
+    authorizedSolidTubular: false,
+    authorizedLiquidHazmat: false,
     assignedVehiclePlate: '',
     emergencyContact: '',
     notes: ''
@@ -308,12 +362,12 @@ export default function OperationsControlBoard(): React.ReactElement {
     brandModel: '',
     serialNumber: '',
     measurementRange: '',
-    calibrationLab: 'INTI / Laboratorio ISO 17025',
+    calibrationLab: '',
     certificateNumber: '',
-    calibrationDate: new Date().toISOString().slice(0, 10),
-    expiryDate: new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10),
-    bumpTestOrCheckDate: new Date().toISOString().slice(0, 10),
-    assignedSectorOrUnit: 'Operaciones y Tanques',
+    calibrationDate: '',
+    expiryDate: '',
+    bumpTestOrCheckDate: '',
+    assignedSectorOrUnit: '',
     notes: ''
   });
 
@@ -332,7 +386,7 @@ export default function OperationsControlBoard(): React.ReactElement {
       status: ExpiryStatus;
     }> = [];
 
-    tanksHydros.forEach((t) => {
+    scopedHydros.forEach((t) => {
       const st = computeExpiryStatus(
         [t.expiryDate],
         30,
@@ -341,7 +395,7 @@ export default function OperationsControlBoard(): React.ReactElement {
       list.push({
         id: `th-${t.id}`,
         tab: 'tanks_hydros',
-        categoryLabel: t.assetCategory === 'hidrogrua' ? 'Hidrogrúa' : 'Cisterna',
+        categoryLabel: 'Hidrogrúa',
         title: `${t.mountedUnit || t.internalCode} · ${t.brand ? `${t.brand} ${t.model || ''}` : t.brandModel}`,
         subtitle: `Serie: ${t.serialNumber || '-'} · Cert: ${t.certificateNumber || '-'} · Cap: ${t.capacitySpec || '-'}`,
         expiryDate: st.earliestDate,
@@ -350,7 +404,7 @@ export default function OperationsControlBoard(): React.ReactElement {
       });
     });
 
-    cisterns.forEach((c) => {
+    scopedCisterns.forEach((c) => {
       const st = computeCisternStatus(c);
       list.push({
         id: `cis-${c.id}`,
@@ -364,23 +418,23 @@ export default function OperationsControlBoard(): React.ReactElement {
       });
     });
 
-    riggingGear.forEach((r) => {
+    scopedRigging.forEach((r) => {
       const st = computeExpiryStatus([r.expiryDate], 30, r.condition === 'baja_descarte');
       list.push({
         id: `rig-${r.id}`,
         tab: 'rigging',
         categoryLabel: 'Elemento de Izaje',
         title: `${r.tagCode} · ${RIGGING_TYPE_LABELS[r.elementType]} (${r.wllTons} Tn)`,
-        subtitle: `Asignado a: ${r.assignedUnit} · Serie: ${r.serialNumber}`,
+        subtitle: `Asignado a: ${r.assignedUnit || '-'} · Serie: ${r.serialNumber || '-'}`,
         expiryDate: st.earliestDate,
         days: st.minDays,
         status: st.status
       });
     });
 
-    drivers.forEach((d) => {
+    scopedDrivers.forEach((d) => {
       const st = computeExpiryStatus(
-        [d.hydroExpiryDate, d.lintiExpiryDate, d.defensiveDrivingExpiry, d.medicalFitExpiry],
+        [d.hydroExpiryDate, d.lintiExpiryDate, d.defensiveDrivingExpiry, d.medicalFitExpiry].filter(Boolean),
         30,
         !!d.suspended
       );
@@ -388,22 +442,22 @@ export default function OperationsControlBoard(): React.ReactElement {
         id: `drv-${d.id}`,
         tab: 'drivers',
         categoryLabel: 'Carnet Chofer Hidrogrúa',
-        title: `${d.fullName} (DNI ${d.dni})`,
-        subtitle: `Unidad: ${d.assignedVehiclePlate || '-'} · Credencial ${d.credentialNumber}`,
+        title: `${d.fullName}${d.dni ? ` (DNI ${d.dni})` : ''}`,
+        subtitle: `Unidad: ${d.assignedVehiclePlate || '-'} · Credencial ${d.credentialNumber || '-'}`,
         expiryDate: st.earliestDate,
         days: st.minDays,
         status: st.status
       });
     });
 
-    instruments.forEach((ins) => {
+    scopedInstruments.forEach((ins) => {
       const st = computeExpiryStatus([ins.expiryDate], 30, !!ins.outOfService);
       list.push({
         id: `ins-${ins.id}`,
         tab: 'instruments',
         categoryLabel: 'Equipo de Medición / Calibración',
         title: `${ins.internalCode} · ${ins.name || INSTRUMENT_TYPE_LABELS[ins.instrumentType]}`,
-        subtitle: `${ins.brandModel} (S/N ${ins.serialNumber}) · Lab: ${ins.calibrationLab}`,
+        subtitle: `${ins.brandModel} (S/N ${ins.serialNumber || '-'}) · Lab: ${ins.calibrationLab || '-'}`,
         expiryDate: st.earliestDate,
         days: st.minDays,
         status: st.status
@@ -411,7 +465,7 @@ export default function OperationsControlBoard(): React.ReactElement {
     });
 
     return list.sort((a, b) => a.days - b.days);
-  }, [tanksHydros, cisterns, riggingGear, drivers, instruments]);
+  }, [scopedHydros, scopedCisterns, scopedRigging, scopedDrivers, scopedInstruments]);
 
   const metrics = useMemo(() => {
     const total = allAlerts.length;
@@ -711,6 +765,8 @@ export default function OperationsControlBoard(): React.ReactElement {
     const combinedBrandModel = [tankForm.brand, tankForm.model].filter(Boolean).join(' ').trim() || tankForm.brandModel;
     const normalized: TankHydroCertification = {
       ...tankForm,
+      companyId: tankForm.companyId || activeCompanyId,
+      assetCategory: 'hidrogrua',
       internalCode: tankForm.internalCode.trim() || tankForm.mountedUnit?.split(' ')[0] || 'U-00',
       mountedUnit: tankForm.mountedUnit?.trim() || `${tankForm.internalCode} (${tankForm.plateOrSerial})`,
       brandModel: combinedBrandModel
@@ -735,11 +791,12 @@ export default function OperationsControlBoard(): React.ReactElement {
       toast.error('Completá el código de cisterna (TK)');
       return;
     }
-    if (cisternForm.id) {
-      setCisterns((prev) => prev.map((item) => (item.id === cisternForm.id ? cisternForm : item)));
+    const withComp = { ...cisternForm, companyId: cisternForm.companyId || activeCompanyId };
+    if (withComp.id) {
+      setCisterns((prev) => prev.map((item) => (item.id === withComp.id ? withComp : item)));
       toast.success('Cisterna actualizada');
     } else {
-      setCisterns((prev) => [{ ...cisternForm, id: `cis-${Date.now()}` }, ...prev]);
+      setCisterns((prev) => [{ ...withComp, id: `cis-${Date.now()}` }, ...prev]);
       toast.success('Cisterna registrada');
     }
     setCisternModalOpen(false);
@@ -751,11 +808,12 @@ export default function OperationsControlBoard(): React.ReactElement {
       toast.error('Completá el código / tag del elemento de izaje');
       return;
     }
-    if (riggingForm.id) {
-      setRiggingGear((prev) => prev.map((item) => (item.id === riggingForm.id ? riggingForm : item)));
+    const withComp = { ...riggingForm, companyId: riggingForm.companyId || activeCompanyId };
+    if (withComp.id) {
+      setRiggingGear((prev) => prev.map((item) => (item.id === withComp.id ? withComp : item)));
       toast.success('Elemento de izaje actualizado');
     } else {
-      setRiggingGear((prev) => [{ ...riggingForm, id: `rig-${Date.now()}` }, ...prev]);
+      setRiggingGear((prev) => [{ ...withComp, id: `rig-${Date.now()}` }, ...prev]);
       toast.success('Elemento de izaje agregado');
     }
     setRiggingModalOpen(false);
@@ -767,11 +825,19 @@ export default function OperationsControlBoard(): React.ReactElement {
       toast.error('Completá el nombre del operador');
       return;
     }
-    if (driverForm.id) {
-      setDrivers((prev) => prev.map((item) => (item.id === driverForm.id ? driverForm : item)));
+    const normalizedDriver: HydroDriverCredential = {
+      ...driverForm,
+      companyId: driverForm.companyId || activeCompanyId,
+      credentialNumber:
+        driverForm.credentialNumber?.trim() ||
+        `HAB-HG-${new Date().getFullYear()}-${String(drivers.length + 1).padStart(3, '0')}`,
+      authorizedEquipment: buildDriverAuthorizedEquipment(driverForm),
+    };
+    if (normalizedDriver.id) {
+      setDrivers((prev) => prev.map((item) => (item.id === normalizedDriver.id ? normalizedDriver : item)));
       toast.success('Operador actualizado');
     } else {
-      setDrivers((prev) => [{ ...driverForm, id: `hd-${Date.now()}` }, ...prev]);
+      setDrivers((prev) => [{ ...normalizedDriver, id: `hd-${Date.now()}` }, ...prev]);
       toast.success('Operador de hidrogrúa registrado');
     }
     setDriverModalOpen(false);
@@ -783,14 +849,16 @@ export default function OperationsControlBoard(): React.ReactElement {
       toast.error('Completá código y marca/modelo del equipo');
       return;
     }
-    if (instForm.id) {
-      setInstruments((prev) => prev.map((item) => (item.id === instForm.id ? instForm : item)));
+    const withComp: CalibrationEquipmentItem = {
+      ...instForm,
+      companyId: instForm.companyId || activeCompanyId,
+      name: instForm.name || INSTRUMENT_TYPE_LABELS[instForm.instrumentType],
+    };
+    if (withComp.id) {
+      setInstruments((prev) => prev.map((item) => (item.id === withComp.id ? withComp : item)));
       toast.success('Calibración actualizada');
     } else {
-      setInstruments((prev) => [
-        { ...instForm, id: `cal-${Date.now()}`, name: instForm.name || INSTRUMENT_TYPE_LABELS[instForm.instrumentType] },
-        ...prev
-      ]);
+      setInstruments((prev) => [{ ...withComp, id: `cal-${Date.now()}` }, ...prev]);
       toast.success('Equipo de medición registrado');
     }
     setInstModalOpen(false);
@@ -822,24 +890,26 @@ export default function OperationsControlBoard(): React.ReactElement {
             title="Hidrogrúas, Tanques, Izaje y Calibraciones"
             subtitle="Seguimiento unificado de vencimientos para transporte de cargas líquidas (petróleo, gasolina, agua), material tubular, operadores y calibraciones."
             action={
-              <button
-                type="button"
-                onClick={() =>
-                  generateOperationsControlReportPdf({
-                    companyName,
-                    sgcHeader,
-                    tanksAndHydros: tanksHydros,
-                    cisterns,
-                    riggingGear,
-                    drivers,
-                    instruments
-                  })
-                }
-                style={{ boxShadow: 'none', marginBottom: 0 }}
-                className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none rounded-md font-bold text-xs cursor-pointer transition-colors whitespace-nowrap"
-              >
-                <FileText size={15} /> Reporte PDF Integral
-              </button>
+              <div className="flex items-center gap-2 flex-wrap">
+                {metrics.total === 0 && (
+                  <button
+                    type="button"
+                    onClick={handleLoadDemoData}
+                    style={{ boxShadow: 'none', marginBottom: 0 }}
+                    className="inline-flex items-center gap-1.5 px-3 py-2.5 bg-[var(--color-surface)] hover:border-[#F59E0B] text-[var(--color-text)] border border-[var(--color-border)] rounded-md font-bold text-xs cursor-pointer transition-colors whitespace-nowrap"
+                  >
+                    Cargar datos de ejemplo
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setPdfExportState({ mode: 'report', driver: null })}
+                  style={{ boxShadow: 'none', marginBottom: 0 }}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#F59E0B] hover:bg-[#D97706] text-[#0B0D10] border-none rounded-md font-bold text-xs cursor-pointer transition-colors whitespace-nowrap"
+                >
+                  <FileText size={15} /> Reporte PDF Integral
+                </button>
+              </div>
             }
           />
 
@@ -978,27 +1048,27 @@ export default function OperationsControlBoard(): React.ReactElement {
               },
               {
                 key: 'tanks_hydros' as TabKey,
-                label: `Hidrogrúas (${tanksHydros.length})`,
+                label: `Hidrogrúas (${scopedHydros.length})`,
                 icon: <Truck size={14} />
               },
               {
                 key: 'cisterns' as TabKey,
-                label: `Cisternas y Pernos (${cisterns.length})`,
+                label: `Cisternas y Pernos (${scopedCisterns.length})`,
                 icon: <Container size={14} />
               },
               {
                 key: 'drivers' as TabKey,
-                label: `Operadores (${drivers.length})`,
+                label: `Operadores (${scopedDrivers.length})`,
                 icon: <UserCheck size={14} />
               },
               {
                 key: 'instruments' as TabKey,
-                label: `Calibraciones (${instruments.length})`,
+                label: `Calibraciones (${scopedInstruments.length})`,
                 icon: <Gauge size={14} />
               },
               {
                 key: 'rigging' as TabKey,
-                label: `Izaje (${riggingGear.length})`,
+                label: `Izaje (${scopedRigging.length})`,
                 icon: <Anchor size={14} />
               }
             ].map((t) => (
@@ -1077,7 +1147,7 @@ export default function OperationsControlBoard(): React.ReactElement {
                         </div>
                         <div className="flex items-center gap-3 self-end sm:self-center shrink-0">
                           <span className="font-mono text-xs text-[var(--color-text-muted)]">
-                            Vto: <strong className="text-[var(--color-text)]">{item.expiryDate}</strong>
+                            Vto: <strong className="text-[var(--color-text)]">{formatOpsArgDate(item.expiryDate)}</strong>
                           </span>
                           <StatusPill status={item.status} days={item.days} />
                         </div>
@@ -1139,7 +1209,7 @@ export default function OperationsControlBoard(): React.ReactElement {
               {/* Vista móvil Hidrogrúas */}
               {isMobile ? (
               <div className="space-y-3">
-                {tanksHydros
+                {scopedHydros
                   .filter(
                     (t) =>
                       !q ||
@@ -1195,7 +1265,7 @@ export default function OperationsControlBoard(): React.ReactElement {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                    {tanksHydros
+                    {scopedHydros
                       .filter(
                         (t) =>
                           !q ||
@@ -1324,7 +1394,7 @@ export default function OperationsControlBoard(): React.ReactElement {
               {/* Vista móvil Cisternas y Pernos */}
               {isMobile ? (
               <div className="space-y-3">
-                {cisterns
+                {scopedCisterns
                   .filter(
                     (c) =>
                       !q ||
@@ -1382,7 +1452,7 @@ export default function OperationsControlBoard(): React.ReactElement {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                    {cisterns
+                    {scopedCisterns
                       .filter(
                         (c) =>
                           !q ||
@@ -1516,19 +1586,19 @@ export default function OperationsControlBoard(): React.ReactElement {
                   onClick={() => {
                     setRiggingForm({
                       id: '',
-                      tagCode: `ESL-00${riggingGear.length + 1}`,
+                      tagCode: '',
                       elementType: 'faja_sintetica_plana',
-                      brandOrNorm: 'ASME B30.9 / IRAM 5378',
+                      brandOrNorm: '',
                       serialNumber: '',
-                      wllTons: 3,
-                      lengthOrDiameter: '6 m x 75 mm',
-                      safetyFactor: '6:1',
-                      quarterColorCode: 'verde',
-                      certifyingEntity: 'Bureau Veritas / IPH',
+                      wllTons: 0,
+                      lengthOrDiameter: '',
+                      safetyFactor: '',
+                      quarterColorCode: getCurrentQuarterInspectionColor(),
+                      certifyingEntity: '',
                       certificateNumber: '',
-                      lastCertificationDate: new Date().toISOString().slice(0, 10),
-                      expiryDate: new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10),
-                      assignedUnit: 'Hidrogrúa HG-01',
+                      lastCertificationDate: '',
+                      expiryDate: '',
+                      assignedUnit: '',
                       condition: 'apto',
                       notes: ''
                     });
@@ -1542,7 +1612,7 @@ export default function OperationsControlBoard(): React.ReactElement {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {riggingGear
+                {scopedRigging
                   .filter(
                     (r) =>
                       !q ||
@@ -1666,19 +1736,23 @@ export default function OperationsControlBoard(): React.ReactElement {
                       fullName: '',
                       dni: '',
                       cuil: '',
-                      bloodType: '0 Rh+',
-                      credentialNumber: `HAB-HG-${new Date().getFullYear()}-00${drivers.length + 1}`,
-                      evaluationDate: new Date().toISOString().slice(0, 10),
+                      bloodType: '',
+                      credentialNumber: `HAB-HG-${new Date().getFullYear()}-${String(drivers.length + 1).padStart(3, '0')}`,
+                      evaluationDate: '',
                       occupationSector: '',
                       hydroCertEntity: '',
                       hydroCertNumber: '',
-                      hydroExpiryDate: new Date(Date.now() + 730 * 86400000).toISOString().slice(0, 10),
+                      hydroExpiryDate: '',
                       lintiType: 'ambas',
-                      lintiExpiryDate: new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10),
-                      defensiveDrivingExpiry: new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10),
-                      medicalFitExpiry: new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10),
-                      h2sOrWellheadCourseExpiry: new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10),
-                      authorizedEquipment: ['Hidrogrúa Articulada sobre Camión'],
+                      lintiExpiryDate: '',
+                      defensiveDrivingExpiry: '',
+                      medicalFitExpiry: '',
+                      h2sOrWellheadCourseExpiry: '',
+                      authorizedEquipment: [],
+                      authorizedHydro: true,
+                      maxCraneCapacityTnm: '',
+                      authorizedSolidTubular: false,
+                      authorizedLiquidHazmat: false,
                       assignedVehiclePlate: '',
                       emergencyContact: '',
                       notes: ''
@@ -1695,7 +1769,7 @@ export default function OperationsControlBoard(): React.ReactElement {
               {/* Vista móvil Operadores de Hidrogrúas */}
               {isMobile ? (
               <div className="space-y-3">
-                {drivers
+                {scopedDrivers
                   .filter(
                     (d) =>
                       !q ||
@@ -1722,7 +1796,7 @@ export default function OperationsControlBoard(): React.ReactElement {
                           <div className="col-span-2"><span className="text-[10px] text-slate-500 block uppercase font-bold">N° Certificado</span><strong>{d.hydroCertNumber || '-'}</strong></div>
                         </div>
                         <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-                          <button type="button" onClick={() => generateHydroDriverCredentialPdf(d, companyName, companyCuit)} className="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-black cursor-pointer border-none inline-flex items-center gap-1"><CreditCard size={13} /> Carnet PDF</button>
+                          <button type="button" onClick={() => setPdfExportState({ mode: 'carnet', driver: d })} className="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-black cursor-pointer border-none inline-flex items-center gap-1"><CreditCard size={13} /> Carnet PDF</button>
                           <div className="flex gap-1.5">
                             <button type="button" onClick={() => { setDriverForm(d); setDriverModalOpen(true); }} className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"><Pencil size={14} /></button>
                             <button type="button" onClick={() => setConfirmDelete({ open: true, kind: 'drivers', id: d.id })} className="p-2 rounded-lg bg-red-100 dark:bg-red-500/15 border border-red-300 dark:border-red-500/30 text-red-700 dark:text-red-400 cursor-pointer"><Trash2 size={14} /></button>
@@ -1749,7 +1823,7 @@ export default function OperationsControlBoard(): React.ReactElement {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                    {drivers
+                    {scopedDrivers
                       .filter(
                         (d) =>
                           !q ||
@@ -1796,7 +1870,7 @@ export default function OperationsControlBoard(): React.ReactElement {
                               <div className="inline-flex items-center gap-1.5">
                                 <button
                                   type="button"
-                                  onClick={() => generateHydroDriverCredentialPdf(d, companyName, companyCuit)}
+                                  onClick={() => setPdfExportState({ mode: 'carnet', driver: d })}
                                   className="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[11px] border-none cursor-pointer inline-flex items-center gap-1"
                                   title="Descargar Carnet PDF"
                                 >
@@ -1850,19 +1924,19 @@ export default function OperationsControlBoard(): React.ReactElement {
                   onClick={() => {
                     setInstForm({
                       id: '',
-                      internalCode: `EQ-${26000 + instruments.length + 1}`,
+                      internalCode: '',
                       instrumentType: 'detector_monogas',
                       name: '',
                       brandModel: '',
                       serialNumber: '',
                       measurementRange: '',
-                      calibrationLab: 'Laboratorio Calibrador',
+                      calibrationLab: '',
                       certificateNumber: '',
-                      calibrationDate: new Date().toISOString().slice(0, 10),
-                      expiryDate: new Date(Date.now() + 180 * 86400000).toISOString().slice(0, 10),
-                      bumpTestOrCheckDate: new Date().toISOString().slice(0, 10),
+                      calibrationDate: '',
+                      expiryDate: '',
+                      bumpTestOrCheckDate: '',
                       assignedSectorOrUnit: '',
-                      notes: 'CALIBRADO'
+                      notes: ''
                     });
                     setInstModalOpen(true);
                   }}
@@ -1876,7 +1950,7 @@ export default function OperationsControlBoard(): React.ReactElement {
               {/* Vista móvil Equipos Calibrados */}
               {isMobile ? (
               <div className="space-y-3">
-                {instruments
+                {scopedInstruments
                   .filter(
                     (ins) =>
                       !q ||
@@ -1928,7 +2002,7 @@ export default function OperationsControlBoard(): React.ReactElement {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                    {instruments
+                    {scopedInstruments
                       .filter(
                         (ins) =>
                           !q ||
@@ -2210,14 +2284,14 @@ export default function OperationsControlBoard(): React.ReactElement {
                   className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white"
                 >
                   <option value="operativo">Operativo</option>
-                  <option value="a_programar">A programar (Alerta Roja)</option>
+                  <option value="a_programar">A programar (Pendiente)</option>
                   <option value="solo_agua">Solo agua</option>
                   <option value="fuera_de_servicio">Fuera de servicio</option>
                 </select>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
               <div>
                 <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">
                   Insp. Visual Interna (2 años)
@@ -2269,13 +2343,14 @@ export default function OperationsControlBoard(): React.ReactElement {
                 <span className="text-xs font-black uppercase text-slate-700 dark:text-slate-200">
                   Control de Perno y Plato (c/ 6 meses)
                 </span>
-                <label className="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer">
+                <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer whitespace-nowrap">
                   <input
                     type="checkbox"
                     checked={!!cisternForm.pinPlateNotApplicable}
                     onChange={(e) => setCisternForm({ ...cisternForm, pinPlateNotApplicable: e.target.checked })}
+                    className="w-4 h-4 rounded shrink-0"
                   />
-                  No Aplica (N/A)
+                  <span>No Aplica (N/A)</span>
                 </label>
               </div>
               {!cisternForm.pinPlateNotApplicable && (
@@ -2556,7 +2631,43 @@ export default function OperationsControlBoard(): React.ReactElement {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+              <div>
+                <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">
+                  CUIL
+                </label>
+                <input
+                  value={driverForm.cuil || ''}
+                  onChange={(e) => setDriverForm({ ...driverForm, cuil: e.target.value })}
+                  placeholder="20-30111222-3"
+                  className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white font-mono"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">
+                  Grupo Sanguíneo
+                </label>
+                <input
+                  value={driverForm.bloodType || ''}
+                  onChange={(e) => setDriverForm({ ...driverForm, bloodType: e.target.value })}
+                  placeholder="Ej: 0 Rh+ / A Rh-"
+                  className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">
+                  Contacto de Emergencia
+                </label>
+                <input
+                  value={driverForm.emergencyContact || ''}
+                  onChange={(e) => setDriverForm({ ...driverForm, emergencyContact: e.target.value })}
+                  placeholder="Nombre y Teléfono"
+                  className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
               <div>
                 <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">
                   Empresa que Capacita / Certifica
@@ -2564,7 +2675,7 @@ export default function OperationsControlBoard(): React.ReactElement {
                 <input
                   value={driverForm.hydroCertEntity}
                   onChange={(e) => setDriverForm({ ...driverForm, hydroCertEntity: e.target.value })}
-                  placeholder="Ej: Instituto de Izaje"
+                  placeholder="Ej: Instituto de Izaje / Bureau Veritas"
                   className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-white"
                 />
               </div>
@@ -2592,7 +2703,52 @@ export default function OperationsControlBoard(): React.ReactElement {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            {/* Alcance de Habilitación Editable */}
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2.5">
+              <span className="text-xs font-black uppercase text-slate-700 dark:text-slate-200 block">
+                Alcance de Habilitación (se imprime en el dorso del Carnet)
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center">
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={!!driverForm.authorizedHydro}
+                    onChange={(e) => setDriverForm({ ...driverForm, authorizedHydro: e.target.checked })}
+                    className="w-4 h-4 rounded shrink-0"
+                  />
+                  <span>Hidrogrúa Articulada</span>
+                </label>
+                {driverForm.authorizedHydro && (
+                  <input
+                    type="text"
+                    value={driverForm.maxCraneCapacityTnm || ''}
+                    onChange={(e) => setDriverForm({ ...driverForm, maxCraneCapacityTnm: e.target.value })}
+                    placeholder="Capacidad máx. (Ej: 25 o 45 Tn·m)"
+                    className="w-full p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white"
+                  />
+                )}
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={!!driverForm.authorizedSolidTubular}
+                    onChange={(e) => setDriverForm({ ...driverForm, authorizedSolidTubular: e.target.checked })}
+                    className="w-4 h-4 rounded shrink-0"
+                  />
+                  <span>Cargas Sólidas / Material Tubular</span>
+                </label>
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={!!driverForm.authorizedLiquidHazmat}
+                    onChange={(e) => setDriverForm({ ...driverForm, authorizedLiquidHazmat: e.target.checked })}
+                    className="w-4 h-4 rounded shrink-0"
+                  />
+                  <span>Cargas Líquidas / Peligrosas</span>
+                </label>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
               <div>
                 <label className="text-xs font-bold text-slate-600 dark:text-slate-300 block mb-1">
                   Fecha Evaluación
@@ -2852,6 +3008,20 @@ export default function OperationsControlBoard(): React.ReactElement {
           </form>
         </div>
       )}
+
+      <OperationsPdfExportModal
+        mode={pdfExportState.mode}
+        driver={pdfExportState.driver}
+        onClose={() => setPdfExportState({ mode: null, driver: null })}
+        companyName={companyName}
+        companyCuit={companyCuit}
+        sgcHeader={sgcHeader}
+        tanksAndHydros={scopedHydros}
+        cisterns={scopedCisterns}
+        riggingGear={scopedRigging}
+        drivers={scopedDrivers}
+        instruments={scopedInstruments}
+      />
 
       <ConfirmModal
         isOpen={confirmDelete.open}

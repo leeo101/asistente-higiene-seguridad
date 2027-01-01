@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Factory, ArrowLeft, Save, Wind, Droplets,
-  AlertTriangle, CheckCircle2, FileText, Info,
+  AlertTriangle, CheckCircle2, Info,
   Printer, Download, ShieldCheck
 } from 'lucide-react';
 import { useCompany } from '../contexts/CompanyContext';
@@ -10,31 +10,49 @@ import { useSync } from '../contexts/SyncContext';
 import ModuleHeader from '../components/ModuleHeader';
 import AnimatedPage from '../components/AnimatedPage';
 import SignatureCanvas from '../components/SignatureCanvas';
+import IndustrialEnvironmentPdfGenerator, {
+  buildIndustrialEnvPdfFileName
+} from '../components/IndustrialEnvironmentPdfGenerator';
 import {
   EmissionSampleRecord,
-  LEGAL_LIMITS,
   DISCHARGE_DESTINATION_LABELS,
+  NORMATIVE_JURISDICTION_OPTIONS,
   evaluateIndustrialEnvironmentSample,
   buildEnvironmentalCapaPayload,
   type DischargeDestination,
+  type NormativeJurisdiction,
 } from '../data/industrialEnvironmentData';
 import { safeGetLocalStorage } from '../utils/storageHelper';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import toast from 'react-hot-toast';
-import { printOrDownloadJsPdf } from '../utils/pdfHelper';
+import { printElementAsDocument, generatePdfBlob, deliverPdfBlob } from '../utils/pdfHelper';
+
+function toNumStr(v?: number): string {
+  return typeof v === 'number' && Number.isFinite(v) ? String(v) : '';
+}
+
+function parseOptNum(s: string): number | undefined {
+  const clean = s.trim().replace(',', '.');
+  if (!clean) return undefined;
+  const n = Number(clean);
+  return Number.isFinite(n) ? n : undefined;
+}
 
 export default function IndustrialEnvironmentForm(): React.ReactElement | null {
   const navigate = useNavigate();
   const location = useLocation();
-  const { activeCompany } = useCompany();
+  const { companies, activeCompany, setActiveCompanyId } = useCompany();
   const { syncCollection } = useSync();
 
   const editRecord = (location.state as any)?.editRecord as EmissionSampleRecord | undefined;
 
   const [reportNumber] = useState(editRecord?.reportNumber || `AMB-${Date.now().toString().slice(-6)}`);
+  const [selectedCompanyId, setSelectedCompanyId] = useState<string>(
+    editRecord?.companyId || activeCompany?.id || ''
+  );
   const [date, setDate] = useState(editRecord?.date || new Date().toISOString().split('T')[0]);
-  const [sampleType, setSampleType] = useState<'gas_emission' | 'liquid_effluent'>(editRecord?.sampleType || 'liquid_effluent');
+  const [sampleType, setSampleType] = useState<'gas_emission' | 'liquid_effluent'>(
+    editRecord?.sampleType || 'liquid_effluent'
+  );
   const [pointName, setPointName] = useState(editRecord?.pointName || '');
   const [laboratoryName, setLaboratoryName] = useState(editRecord?.laboratoryName || '');
   const [sampleProtocolNumber, setSampleProtocolNumber] = useState(editRecord?.sampleProtocolNumber || '');
@@ -42,25 +60,64 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
   const [notes, setNotes] = useState(editRecord?.notes || '');
   const [auditorSig, setAuditorSig] = useState<string | null>(editRecord?.auditorSignature || null);
 
-  // Parámetros Gases
-  const [particulateMatter, setParticulateMatter] = useState<number>(editRecord?.gasParameters?.particulateMatterMgNm3 ?? 45);
-  const [coPpm, setCoPpm] = useState<number>(editRecord?.gasParameters?.coPpm ?? 120);
-  const [noxMgNm3, setNoxMgNm3] = useState<number>(editRecord?.gasParameters?.noxMgNm3 ?? 180);
-  const [so2MgNm3, setSo2MgNm3] = useState<number>(editRecord?.gasParameters?.so2MgNm3 ?? 65);
-  const [gasFlowM3H, setGasFlowM3H] = useState<number>(editRecord?.gasParameters?.gasFlowM3H ?? 3500);
-  const [gasTempC, setGasTempC] = useState<number>(editRecord?.gasParameters?.gasTempC ?? 140);
+  // Jurisdicción / Marco normativo editable
+  const [normativeJurisdiction, setNormativeJurisdiction] = useState<NormativeJurisdiction>(
+    editRecord?.normativeJurisdiction || 'nacional_amba'
+  );
+  const [customNormativeRef, setCustomNormativeRef] = useState<string>(editRecord?.customNormativeRef || '');
 
-  // Parámetros Líquidos
-  const [ph, setPh] = useState<number>(editRecord?.liquidParameters?.ph ?? 7.2);
-  const [tempC, setTempC] = useState<number>(editRecord?.liquidParameters?.tempC ?? 24);
-  const [dbo5MgL, setDbo5MgL] = useState<number>(editRecord?.liquidParameters?.dbo5MgL ?? 85);
-  const [dqoMgL, setDqoMgL] = useState<number>(editRecord?.liquidParameters?.dqoMgL ?? 220);
-  const [oilsAndGreaseMgL, setOilsAndGreaseMgL] = useState<number>(editRecord?.liquidParameters?.oilsAndGreaseMgL ?? 18);
-  const [settleableSolidsMlL, setSettleableSolidsMlL] = useState<number>(editRecord?.liquidParameters?.settleableSolidsMlL ?? 0.4);
-  const [dailyFlowM3Day, setDailyFlowM3Day] = useState<number>(editRecord?.liquidParameters?.dailyFlowM3Day ?? 45);
-  const [dischargeDestination, setDischargeDestination] = useState<DischargeDestination>(editRecord?.dischargeDestination || 'cloaca');
+  // Límites editables opcionales (cuando normativa es personalizada)
+  const [customPhMin, setCustomPhMin] = useState<string>(toNumStr(editRecord?.customLiquidLimits?.phMin));
+  const [customPhMax, setCustomPhMax] = useState<string>(toNumStr(editRecord?.customLiquidLimits?.phMax));
+  const [customTempMax, setCustomTempMax] = useState<string>(toNumStr(editRecord?.customLiquidLimits?.tempMax));
+  const [customDbo5Max, setCustomDbo5Max] = useState<string>(toNumStr(editRecord?.customLiquidLimits?.dbo5Max));
+  const [customDqoMax, setCustomDqoMax] = useState<string>(toNumStr(editRecord?.customLiquidLimits?.dqoMax));
+  const [customOilsMax, setCustomOilsMax] = useState<string>(toNumStr(editRecord?.customLiquidLimits?.oilsMax));
+  const [customSettleableMax, setCustomSettleableMax] = useState<string>(toNumStr(editRecord?.customLiquidLimits?.settleableMax));
 
-  // Precargar profesional auditor y firma desde personalData si es un nuevo monitoreo
+  const [customPmMax, setCustomPmMax] = useState<string>(toNumStr(editRecord?.customGasLimits?.pmMax));
+  const [customCoMax, setCustomCoMax] = useState<string>(toNumStr(editRecord?.customGasLimits?.coMax));
+  const [customNoxMax, setCustomNoxMax] = useState<string>(toNumStr(editRecord?.customGasLimits?.noxMax));
+  const [customSo2Max, setCustomSo2Max] = useState<string>(toNumStr(editRecord?.customGasLimits?.so2Max));
+
+  // Parámetros Gases (inician VACÍOS en nuevos registros)
+  const [particulateMatter, setParticulateMatter] = useState<string>(toNumStr(editRecord?.gasParameters?.particulateMatterMgNm3));
+  const [coPpm, setCoPpm] = useState<string>(toNumStr(editRecord?.gasParameters?.coPpm));
+  const [noxMgNm3, setNoxMgNm3] = useState<string>(toNumStr(editRecord?.gasParameters?.noxMgNm3));
+  const [so2MgNm3, setSo2MgNm3] = useState<string>(toNumStr(editRecord?.gasParameters?.so2MgNm3));
+  const [gasFlowM3H, setGasFlowM3H] = useState<string>(toNumStr(editRecord?.gasParameters?.gasFlowM3H));
+  const [gasTempC, setGasTempC] = useState<string>(toNumStr(editRecord?.gasParameters?.gasTempC));
+
+  // Parámetros Líquidos (inician VACÍOS en nuevos registros)
+  const [ph, setPh] = useState<string>(toNumStr(editRecord?.liquidParameters?.ph));
+  const [tempC, setTempC] = useState<string>(toNumStr(editRecord?.liquidParameters?.tempC));
+  const [dbo5MgL, setDbo5MgL] = useState<string>(toNumStr(editRecord?.liquidParameters?.dbo5MgL));
+  const [dqoMgL, setDqoMgL] = useState<string>(toNumStr(editRecord?.liquidParameters?.dqoMgL));
+  const [oilsAndGreaseMgL, setOilsAndGreaseMgL] = useState<string>(toNumStr(editRecord?.liquidParameters?.oilsAndGreaseMgL));
+  const [settleableSolidsMlL, setSettleableSolidsMlL] = useState<string>(toNumStr(editRecord?.liquidParameters?.settleableSolidsMlL));
+  const [dailyFlowM3Day, setDailyFlowM3Day] = useState<string>(toNumStr(editRecord?.liquidParameters?.dailyFlowM3Day));
+  const [dischargeDestination, setDischargeDestination] = useState<DischargeDestination>(
+    editRecord?.dischargeDestination || 'cloaca'
+  );
+
+  useEffect(() => {
+    if (!selectedCompanyId && activeCompany?.id) {
+      setSelectedCompanyId(activeCompany.id);
+    }
+  }, [activeCompany?.id, selectedCompanyId]);
+
+  const resolvedCompany = useMemo(() => {
+    if (selectedCompanyId) {
+      const found = companies.find((c) => c.id === selectedCompanyId);
+      if (found) return found;
+    }
+    return activeCompany || null;
+  }, [selectedCompanyId, companies, activeCompany]);
+
+  const resolvedCompanyName = resolvedCompany?.name || editRecord?.companyName || '';
+  const resolvedCompanyCuit = resolvedCompany?.cuit || editRecord?.companyCuit || '';
+
+  // Precargar profesional responsable y firma desde personalData si es un nuevo monitoreo
   useEffect(() => {
     if (editRecord) return;
     try {
@@ -81,52 +138,155 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
     } catch {}
   }, [editRecord]);
 
-  // Evaluación dinámica según matriz y cuerpo receptor
+  const parsedGasParams = useMemo(
+    () => ({
+      particulateMatterMgNm3: parseOptNum(particulateMatter),
+      coPpm: parseOptNum(coPpm),
+      noxMgNm3: parseOptNum(noxMgNm3),
+      so2MgNm3: parseOptNum(so2MgNm3),
+      gasFlowM3H: parseOptNum(gasFlowM3H),
+      gasTempC: parseOptNum(gasTempC),
+    }),
+    [particulateMatter, coPpm, noxMgNm3, so2MgNm3, gasFlowM3H, gasTempC]
+  );
+
+  const parsedLiquidParams = useMemo(
+    () => ({
+      ph: parseOptNum(ph),
+      tempC: parseOptNum(tempC),
+      dbo5MgL: parseOptNum(dbo5MgL),
+      dqoMgL: parseOptNum(dqoMgL),
+      oilsAndGreaseMgL: parseOptNum(oilsAndGreaseMgL),
+      settleableSolidsMlL: parseOptNum(settleableSolidsMlL),
+      dailyFlowM3Day: parseOptNum(dailyFlowM3Day),
+    }),
+    [ph, tempC, dbo5MgL, dqoMgL, oilsAndGreaseMgL, settleableSolidsMlL, dailyFlowM3Day]
+  );
+
+  const customLiquidLimitsObj = useMemo(
+    () =>
+      normativeJurisdiction === 'provincial_custom'
+        ? {
+            phMin: parseOptNum(customPhMin),
+            phMax: parseOptNum(customPhMax),
+            tempMax: parseOptNum(customTempMax),
+            dbo5Max: parseOptNum(customDbo5Max),
+            dqoMax: parseOptNum(customDqoMax),
+            oilsMax: parseOptNum(customOilsMax),
+            settleableMax: parseOptNum(customSettleableMax),
+          }
+        : undefined,
+    [normativeJurisdiction, customPhMin, customPhMax, customTempMax, customDbo5Max, customDqoMax, customOilsMax, customSettleableMax]
+  );
+
+  const customGasLimitsObj = useMemo(
+    () =>
+      normativeJurisdiction === 'provincial_custom'
+        ? {
+            pmMax: parseOptNum(customPmMax),
+            coMax: parseOptNum(customCoMax),
+            noxMax: parseOptNum(customNoxMax),
+            so2Max: parseOptNum(customSo2Max),
+          }
+        : undefined,
+    [normativeJurisdiction, customPmMax, customCoMax, customNoxMax, customSo2Max]
+  );
+
+  // Evaluación dinámica según matriz, cuerpo receptor y jurisdicción
   const evaluation = useMemo(
     () =>
       evaluateIndustrialEnvironmentSample({
         sampleType,
         dischargeDestination,
-        gasParameters: {
-          particulateMatterMgNm3: particulateMatter,
-          coPpm,
-          noxMgNm3,
-          so2MgNm3,
-          gasFlowM3H,
-          gasTempC,
-        },
-        liquidParameters: {
-          ph,
-          tempC,
-          dbo5MgL,
-          dqoMgL,
-          oilsAndGreaseMgL,
-          settleableSolidsMlL,
-          dailyFlowM3Day,
-        },
+        normativeJurisdiction,
+        customNormativeRef,
+        customLiquidLimits: customLiquidLimitsObj,
+        customGasLimits: customGasLimitsObj,
+        gasParameters: parsedGasParams,
+        liquidParameters: parsedLiquidParams,
       }),
-    [sampleType, dischargeDestination, particulateMatter, coPpm, noxMgNm3, so2MgNm3, gasFlowM3H, gasTempC, ph, tempC, dbo5MgL, dqoMgL, oilsAndGreaseMgL, settleableSolidsMlL, dailyFlowM3Day]
+    [
+      sampleType,
+      dischargeDestination,
+      normativeJurisdiction,
+      customNormativeRef,
+      customLiquidLimitsObj,
+      customGasLimitsObj,
+      parsedGasParams,
+      parsedLiquidParams,
+    ]
   );
 
-  const isCompliant = evaluation.isCompliant;
+  const isPending = evaluation.status === 'pending';
+  const isCompliant = evaluation.status === 'compliant';
   const activeLiquidLimits = evaluation.liquidLimits;
+  const activeGasLimits = evaluation.gasLimits;
+
+  const currentRecord: EmissionSampleRecord = useMemo(
+    () => ({
+      id: editRecord?.id || `amb_${Date.now()}`,
+      companyId: resolvedCompany?.id || editRecord?.companyId,
+      companyName: resolvedCompanyName,
+      companyCuit: resolvedCompanyCuit,
+      reportNumber,
+      date,
+      sampleType,
+      pointName: pointName.trim(),
+      laboratoryName: laboratoryName.trim(),
+      sampleProtocolNumber: sampleProtocolNumber.trim(),
+      responsibleAuditor: responsibleAuditor.trim(),
+      normativeJurisdiction,
+      customNormativeRef: customNormativeRef.trim() || undefined,
+      customLiquidLimits: customLiquidLimitsObj,
+      customGasLimits: customGasLimitsObj,
+      gasParameters: sampleType === 'gas_emission' ? parsedGasParams : undefined,
+      liquidParameters: sampleType === 'liquid_effluent' ? parsedLiquidParams : undefined,
+      complianceOverall: isCompliant ? 'compliant' : 'exceeded_limits',
+      dischargeDestination: sampleType === 'liquid_effluent' ? dischargeDestination : undefined,
+      auditorSignature: auditorSig || undefined,
+      notes: notes.trim() || undefined,
+      createdAt: editRecord?.createdAt || new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    }),
+    [
+      editRecord,
+      resolvedCompany?.id,
+      resolvedCompanyName,
+      resolvedCompanyCuit,
+      reportNumber,
+      date,
+      sampleType,
+      pointName,
+      laboratoryName,
+      sampleProtocolNumber,
+      responsibleAuditor,
+      normativeJurisdiction,
+      customNormativeRef,
+      customLiquidLimitsObj,
+      customGasLimitsObj,
+      parsedGasParams,
+      parsedLiquidParams,
+      isCompliant,
+      dischargeDestination,
+      auditorSig,
+      notes,
+    ]
+  );
+
+  const validateRequiredFields = (): string[] => {
+    const missing: string[] = [];
+    if (!resolvedCompanyName.trim()) missing.push('Empresa');
+    if (!date.trim()) missing.push('Fecha de Muestreo');
+    if (!pointName.trim()) missing.push('Punto de Toma / Chimenea / Cámara');
+    if (!laboratoryName.trim()) missing.push('Laboratorio Analítico Habilitado');
+    if (!evaluation.hasMeasuredParams) missing.push('al menos un parámetro medido');
+    return missing;
+  };
 
   const handleCreateEnvironmentalCapa = () => {
-    const payload = buildEnvironmentalCapaPayload(
-      {
-        reportNumber,
-        date,
-        sampleType,
-        pointName: pointName || 'Punto de Toma',
-        responsibleAuditor,
-        dischargeDestination,
-        gasParameters: sampleType === 'gas_emission' ? { particulateMatterMgNm3: particulateMatter, coPpm, noxMgNm3, so2MgNm3, gasFlowM3H, gasTempC } : undefined,
-        liquidParameters: sampleType === 'liquid_effluent' ? { ph, tempC, dbo5MgL, dqoMgL, oilsAndGreaseMgL, settleableSolidsMlL, dailyFlowM3Day } : undefined,
-      },
-      activeCompany?.name
-    );
+    const payload = buildEnvironmentalCapaPayload(currentRecord, resolvedCompanyName);
     if (!payload) {
-      toast('Todos los parámetros cumplen los límites legales.');
+      toast('No hay parámetros excedidos para derivar a CAPA.');
       return;
     }
     const existing = safeGetLocalStorage<any[]>('ehs_capa_db', []);
@@ -136,207 +296,50 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
     toast.success('Acción CAPA ambiental creada y sincronizada ✅');
   };
 
-  const handlePrintPDF = (downloadOnly: boolean = false) => {
+  const handlePrintOrDownloadPdf = async (downloadOnly: boolean = false) => {
+    const missing = validateRequiredFields();
+    if (missing.length > 0) {
+      toast.error(`Completá los campos obligatorios antes de exportar: ${missing.join(', ')}.`);
+      return;
+    }
+
+    const fileName = buildIndustrialEnvPdfFileName(currentRecord);
+    const toastId = toast.loading(downloadOnly ? 'Generando PDF A4...' : 'Preparando impresión A4...');
     try {
-      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-      const pageWidth = doc.internal.pageSize.getWidth();
-      const pageHeight = doc.internal.pageSize.getHeight();
-
-      // Encabezado Superior Slate Ejecutivo
-      doc.setFillColor(15, 23, 42); // Slate 900
-      doc.rect(0, 0, pageWidth, 28, 'F');
-
-      doc.setTextColor(255, 255, 255);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(13);
-      doc.text('PROTOCOLO DE MONITOREO AMBIENTAL INDUSTRIAL', 14, 11);
-      doc.setFontSize(8);
-      doc.setFont('helvetica', 'normal');
-      doc.text('Conforme a Ley General del Ambiente 25.675, Ley 20.284 de Aire y Dec. Reglamentarios de Efluentes', 14, 18);
-      doc.setFontSize(7.5);
-      const companyHeader = activeCompany ? activeCompany.name + ' (CUIT: ' + activeCompany.cuit + ')' : 'Establecimiento Industrial';
-      doc.text('Empresa: ' + companyHeader + ' | Fecha de Monitoreo: ' + date, 14, 24);
-
-      // Metadatos
-      doc.setTextColor(15, 23, 42);
-      doc.setFontSize(8.5);
-      doc.setFont('helvetica', 'bold');
-      doc.text('N° Protocolo: ' + reportNumber, 14, 34);
-      doc.text('Laboratorio: ' + (laboratoryName || 'Interno / Homologado'), 90, 34);
-      doc.text('Punto de Muestreo: ' + (pointName || 'Planta Principal'), 145, 34);
-
-      // Tabla de Parámetros
-      const isGas = sampleType === 'gas_emission';
-      const tableRows = isGas ? [
-        ['Material Particulado (MP)', particulateMatter + ' mg/Nm³', LEGAL_LIMITS.gas.pmMax + ' mg/Nm³', particulateMatter <= LEGAL_LIMITS.gas.pmMax ? 'CONFORME' : 'EXCEDIDO'],
-        ['Monóxido de Carbono (CO)', coPpm + ' ppm', LEGAL_LIMITS.gas.coMax + ' ppm', coPpm <= LEGAL_LIMITS.gas.coMax ? 'CONFORME' : 'EXCEDIDO'],
-        ['Óxidos de Nitrógeno (NOx)', noxMgNm3 + ' mg/Nm³', LEGAL_LIMITS.gas.noxMax + ' mg/Nm³', noxMgNm3 <= LEGAL_LIMITS.gas.noxMax ? 'CONFORME' : 'EXCEDIDO'],
-        ['Dióxido de Azufre (SO2)', so2MgNm3 + ' mg/Nm³', LEGAL_LIMITS.gas.so2Max + ' mg/Nm³', so2MgNm3 <= LEGAL_LIMITS.gas.so2Max ? 'CONFORME' : 'EXCEDIDO'],
-        ['Caudal y Temperatura de Emisión', gasFlowM3H + ' m³/h', gasTempC + ' °C', 'PARÁMETRO OPERATIVO']
-      ] : [
-        ['Destino de Vuelco / Cuerpo Receptor', activeLiquidLimits.label, activeLiquidLimits.normRef, 'REFERENCIA'],
-        ['Potencial Hidrógeno (pH)', String(ph), activeLiquidLimits.phMin + ' - ' + activeLiquidLimits.phMax, (ph >= activeLiquidLimits.phMin && ph <= activeLiquidLimits.phMax) ? 'CONFORME' : 'EXCEDIDO'],
-        ['Temperatura del Efluente', tempC + ' °C', '≤ ' + activeLiquidLimits.tempMax + ' °C', tempC <= activeLiquidLimits.tempMax ? 'CONFORME' : 'EXCEDIDO'],
-        ['Demanda Bioquímica Oxígeno (DBO5)', dbo5MgL + ' mg/L', '≤ ' + activeLiquidLimits.dbo5Max + ' mg/L', dbo5MgL <= activeLiquidLimits.dbo5Max ? 'CONFORME' : 'EXCEDIDO'],
-        ['Demanda Química Oxígeno (DQO)', dqoMgL + ' mg/L', '≤ ' + activeLiquidLimits.dqoMax + ' mg/L', dqoMgL <= activeLiquidLimits.dqoMax ? 'CONFORME' : 'EXCEDIDO'],
-        ['Sustancias Solubles en Éter (Grasas/Aceites)', oilsAndGreaseMgL + ' mg/L', '≤ ' + activeLiquidLimits.oilsMax + ' mg/L', oilsAndGreaseMgL <= activeLiquidLimits.oilsMax ? 'CONFORME' : 'EXCEDIDO'],
-        ['Sólidos Sedimentables (2 horas)', settleableSolidsMlL + ' ml/L', '≤ ' + activeLiquidLimits.settleableMax + ' ml/L', settleableSolidsMlL <= activeLiquidLimits.settleableMax ? 'CONFORME' : 'EXCEDIDO'],
-        ['Caudal Diario de Vuelco', dailyFlowM3Day + ' m³/día', 'Referencia operativa', 'PARÁMETRO OPERATIVO']
-      ];
-
-      autoTable(doc, {
-        startY: 38,
-        theme: 'grid',
-        head: [['Parámetro Físico-Químico', 'Valor Obtenido en Ensayo', 'Límite Normativo Máximo', 'Dictamen']],
-        headStyles: { fillColor: isGas ? [13, 148, 136] : [2, 132, 199], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 },
-        body: tableRows,
-        bodyStyles: { fontSize: 7.5, cellPadding: 2 },
-        columnStyles: {
-          0: { fontStyle: 'bold', cellWidth: 70 },
-          1: { cellWidth: 42 },
-          2: { cellWidth: 40 },
-          3: { cellWidth: 30, fontStyle: 'bold' }
-        },
-        didParseCell: (data) => {
-          if (data.column.index === 3) {
-            if (data.cell.raw === 'CONFORME') {
-              data.cell.styles.textColor = [5, 150, 105];
-            } else if (data.cell.raw === 'EXCEDIDO') {
-              data.cell.styles.textColor = [220, 38, 38];
-            }
-          }
-        }
-      });
-
-      let currentY = (doc as any).lastAutoTable.finalY + 8;
-
-      // Resumen del Dictamen
-      doc.setFillColor(isCompliant ? 240 : 254, isCompliant ? 253 : 242, isCompliant ? 244 : 242);
-      doc.roundedRect(14, currentY, pageWidth - 28, 18, 2, 2, 'F');
-      doc.setTextColor(isCompliant ? 21 : 185, isCompliant ? 128 : 28, isCompliant ? 61 : 28);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(9);
-      doc.text(
-        isCompliant
-          ? 'DICTAMEN AMBIENTAL: CONFORME - DENTRO DE LOS LÍMITES REGLAMENTARIOS'
-          : 'DICTAMEN AMBIENTAL: NO CONFORME - SE DETECTAN EXCESOS EN LÍMITES NORMATIVOS',
-        20,
-        currentY + 7
-      );
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(7.5);
-      doc.setTextColor(71, 85, 105);
-      doc.text(
-        isCompliant
-          ? 'El efluente o emisión analizado cumple plenamente con los parámetros legales de vuelco o descarga a la atmósfera.'
-          : 'Requiere adecuación inmediata del sistema de tratamiento o plan de contingencia ambiental.',
-        20,
-        currentY + 13
-      );
-
-      currentY += 26;
-
-      // Firma Auditor
-      const sigBoxWidth = 70;
-      const sigHeight = 20;
-
-      if (auditorSig) {
-        try { doc.addImage(auditorSig, 'PNG', 14, currentY, sigBoxWidth, sigHeight); } catch {}
+      await new Promise((r) => setTimeout(r, 120));
+      if (downloadOnly) {
+        const blob = await generatePdfBlob('pdf-industrial-env-form', false);
+        await deliverPdfBlob(blob, fileName);
+        toast.success('Protocolo ambiental descargado en PDF', { id: toastId });
+      } else {
+        await printElementAsDocument('pdf-industrial-env-form', fileName.replace(/\.pdf$/i, ''), false);
+        toast.dismiss(toastId);
       }
-      doc.setDrawColor(15, 23, 42);
-      doc.setLineWidth(0.5);
-      doc.line(14, currentY + sigHeight + 1, 14 + sigBoxWidth, currentY + sigHeight + 1);
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8);
-      doc.setTextColor(15, 23, 42);
-      doc.text(responsibleAuditor || 'Profesional Ambiental / Responsable HyS', 14, currentY + sigHeight + 5);
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(7);
-      doc.text('Auditor Ambiental Matriculado', 14, currentY + sigHeight + 9);
-
-      // Pie de Página
-      const footerY = pageHeight - 8;
-      doc.setDrawColor(203, 213, 225);
-      doc.setLineWidth(0.4);
-      doc.line(14, footerY - 3, pageWidth - 14, footerY - 3);
-
-      doc.setFontSize(6.5);
-      doc.setTextColor(100, 116, 139);
-      doc.text(
-        'Documento oficial según Ley 25.675 y Ley 20.284. Conservar protocolo de laboratorio adjunto.',
-        14,
-        footerY
-      );
-      doc.text(
-        'Pág. 1 de 1 • Emitido: ' + new Date().toLocaleDateString('es-AR') + ' ' + new Date().toLocaleTimeString('es-AR'),
-        pageWidth - 14,
-        footerY,
-        { align: 'right' }
-      );
-
-      const fileName = 'Protocolo_Ambiental_' + reportNumber + '.pdf';
-
-      void printOrDownloadJsPdf(doc, fileName, downloadOnly);
-      toast.success(downloadOnly ? 'Protocolo ambiental listo en PDF' : 'Abriendo protocolo ambiental...');
     } catch (err) {
       console.error(err);
-      toast.error('Error al generar el documento PDF');
+      toast.error('Error al generar el documento PDF', { id: toastId });
     }
   };
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (!pointName.trim() || !laboratoryName.trim() || !responsibleAuditor.trim()) {
-      toast.error('Completa los campos requeridos (Punto de toma, Laboratorio y Profesional Auditor).');
+    const missing = validateRequiredFields();
+    if (missing.length > 0) {
+      toast.error(`Completá los campos obligatorios: ${missing.join(', ')}.`);
       return;
     }
-
-    const newRecord: EmissionSampleRecord = {
-      id: editRecord?.id || `amb_${Date.now()}`,
-      companyId: editRecord?.companyId || activeCompany?.id,
-      companyName: editRecord?.companyName || activeCompany?.name,
-      reportNumber,
-      date,
-      sampleType,
-      pointName,
-      laboratoryName,
-      sampleProtocolNumber,
-      responsibleAuditor,
-      gasParameters: sampleType === 'gas_emission' ? {
-        particulateMatterMgNm3: particulateMatter,
-        coPpm,
-        noxMgNm3,
-        so2MgNm3,
-        gasFlowM3H,
-        gasTempC
-      } : undefined,
-      liquidParameters: sampleType === 'liquid_effluent' ? {
-        ph,
-        tempC,
-        dbo5MgL,
-        dqoMgL,
-        oilsAndGreaseMgL,
-        settleableSolidsMlL,
-        dailyFlowM3Day
-      } : undefined,
-      complianceOverall: isCompliant ? 'compliant' : 'exceeded_limits',
-      dischargeDestination: sampleType === 'liquid_effluent' ? dischargeDestination : undefined,
-      auditorSignature: auditorSig || undefined,
-      notes: notes.trim() || undefined,
-      createdAt: editRecord?.createdAt || new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
 
     const raw = localStorage.getItem('industrial_environment_db');
     let list: EmissionSampleRecord[] = [];
     if (raw) {
-      try { list = JSON.parse(raw); } catch (err) {}
+      try {
+        list = JSON.parse(raw);
+      } catch {}
     }
     if (editRecord) {
-      list = list.map((r) => (r.id === editRecord.id ? newRecord : r));
+      list = list.map((r) => (r.id === editRecord.id ? currentRecord : r));
     } else {
-      list.unshift(newRecord);
+      list.unshift(currentRecord);
     }
     localStorage.setItem('industrial_environment_db', JSON.stringify(list));
     syncCollection('industrial_environment_db', list);
@@ -344,6 +347,25 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
     toast.success(editRecord ? 'Monitoreo ambiental actualizado con éxito' : 'Monitoreo ambiental registrado con éxito');
     navigate('/industrial-environment');
   };
+
+  const numericBorderColor = (valStr: string, isOk: boolean) => {
+    if (!valStr.trim()) return { color: '#0f172a', borderColor: '#cbd5e1' };
+    return isOk
+      ? { color: '#047857', borderColor: '#10b981' }
+      : { color: '#b91c1c', borderColor: '#ef4444' };
+  };
+
+  const phNum = parseOptNum(ph);
+  const tempNum = parseOptNum(tempC);
+  const dbo5Num = parseOptNum(dbo5MgL);
+  const dqoNum = parseOptNum(dqoMgL);
+  const oilsNum = parseOptNum(oilsAndGreaseMgL);
+  const settNum = parseOptNum(settleableSolidsMlL);
+
+  const pmNum = parseOptNum(particulateMatter);
+  const coNum = parseOptNum(coPpm);
+  const noxNum = parseOptNum(noxMgNm3);
+  const so2Num = parseOptNum(so2MgNm3);
 
   return (
     <AnimatedPage>
@@ -356,18 +378,21 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
           ]}
           onBack={() => navigate('/industrial-environment')}
           title={editRecord ? 'Editar Monitoreo Ambiental' : 'Registrar Monitoreo Ambiental'}
-          subtitle="Ley 25.675 · Ley 20.284 · Carga de resultados de laboratorio con cotejo normativo"
+          subtitle={
+            sampleType === 'gas_emission'
+              ? 'Ley N° 25.675 · Ley N° 20.284 · Carga de resultados de laboratorio de emisiones gaseosas'
+              : 'Ley N° 25.675 · Cotejo interno de parámetros de efluentes líquidos industriales'
+          }
         />
 
         <div className="w-full mt-2">
           {/* Barra Superior */}
           <div className="flex items-center justify-end mb-4 flex-wrap gap-2">
-
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => handlePrintPDF(false)}
-                title="Abrir cuadro de diálogo de impresión directa"
+                onClick={() => handlePrintOrDownloadPdf(false)}
+                title="Abrir cuadro de diálogo de impresión directa A4"
                 style={{
                   backgroundColor: '#0284c7',
                   color: '#ffffff',
@@ -381,7 +406,7 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
                   fontWeight: 800,
                   fontSize: '12px',
                   minHeight: 'unset',
-                  boxShadow: '0 2px 6px rgba(2, 132, 199, 0.3)'
+                  boxShadow: 'none'
                 }}
               >
                 <Printer size={15} />
@@ -390,8 +415,8 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
 
               <button
                 type="button"
-                onClick={() => handlePrintPDF(true)}
-                title="Descargar archivo PDF directamente al dispositivo"
+                onClick={() => handlePrintOrDownloadPdf(true)}
+                title="Descargar archivo PDF A4"
                 style={{
                   backgroundColor: '#059669',
                   color: '#ffffff',
@@ -405,7 +430,7 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
                   fontWeight: 800,
                   fontSize: '12px',
                   minHeight: 'unset',
-                  boxShadow: '0 2px 6px rgba(5, 150, 105, 0.3)'
+                  boxShadow: 'none'
                 }}
               >
                 <Download size={15} />
@@ -415,9 +440,7 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
           </div>
 
           <form onSubmit={handleSave} className="space-y-6">
-            {/* ========================================================
-                BLOQUE 1: Identificación del Monitoreo y Tipo
-               ======================================================== */}
+            {/* BLOQUE 1: Identificación del Monitoreo y Tipo */}
             <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 sm:p-7 border border-slate-200 dark:border-slate-700 shadow-sm space-y-5">
               <div className="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-slate-700">
                 <div className="w-10 h-10 rounded-xl bg-teal-500/10 text-teal-600 flex items-center justify-center flex-shrink-0">
@@ -428,7 +451,7 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
                     1. Identificación del Monitoreo y Tipo de Muestra
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400 m-0 font-medium">
-                    Datos del protocolo, laboratorio certificador y matriz ambiental
+                    Empresa, datos del protocolo de laboratorio habilitado y matriz ambiental
                   </p>
                 </div>
               </div>
@@ -436,14 +459,38 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                   <label style={{ color: '#334155' }} className="block text-xs font-bold mb-1.5 uppercase tracking-wider dark:text-slate-300">
-                    N° de Informe
+                    Empresa / Establecimiento *
+                  </label>
+                  <select
+                    value={selectedCompanyId}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSelectedCompanyId(val);
+                      if (val) setActiveCompanyId(val);
+                    }}
+                    style={{ backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#cbd5e1' }}
+                    className="w-full h-10 text-xs font-bold px-3 py-2 leading-normal border rounded-xl outline-none"
+                    required
+                  >
+                    <option value="">— Seleccionar empresa —</option>
+                    {companies.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}{c.cuit ? ` (${c.cuit})` : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ color: '#334155' }} className="block text-xs font-bold mb-1.5 uppercase tracking-wider dark:text-slate-300">
+                    N° Informe Interno
                   </label>
                   <input
                     type="text"
                     value={reportNumber}
                     readOnly
                     style={{ backgroundColor: '#f1f5f9', color: '#334155', borderColor: '#cbd5e1' }}
-                    className="w-full text-xs font-mono font-bold px-3 py-2.5 border rounded-xl outline-none"
+                    className="w-full h-10 text-xs font-mono font-bold px-3 py-2 border rounded-xl outline-none"
                   />
                 </div>
 
@@ -456,7 +503,7 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
                     value={date}
                     onChange={e => setDate(e.target.value)}
                     style={{ backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#cbd5e1' }}
-                    className="w-full text-xs font-semibold px-3 py-2.5 border rounded-xl focus:border-teal-500 outline-none"
+                    className="w-full h-10 text-xs font-semibold px-3 py-2 border rounded-xl focus:border-teal-500 outline-none"
                     required
                   />
                 </div>
@@ -467,12 +514,12 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
                   </label>
                   <select
                     value={sampleType}
-                    onChange={e => setSampleType(e.target.value as any)}
+                    onChange={e => setSampleType(e.target.value as 'gas_emission' | 'liquid_effluent')}
                     style={{ backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#cbd5e1' }}
-                    className="w-full text-xs font-bold px-3 py-2.5 border rounded-xl outline-none"
+                    className="w-full h-10 text-xs font-bold px-3 py-2 leading-normal border rounded-xl outline-none"
                   >
-                    <option value="gas_emission">💨 Emisiones Gaseosas (Chimeneas / Calderas)</option>
-                    <option value="liquid_effluent">💧 Efluentes Líquidos Industriales</option>
+                    <option value="liquid_effluent">Efluentes Líquidos Industriales</option>
+                    <option value="gas_emission">Emisiones Gaseosas (Chimeneas / Calderas)</option>
                   </select>
                 </div>
 
@@ -482,11 +529,11 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
                   </label>
                   <input
                     type="text"
-                    placeholder="Ej. Chimenea Caldera 1 o Cámara de Toma Final"
+                    placeholder="Ej. Cámara de Toma Final o Chimenea Caldera 1"
                     value={pointName}
                     onChange={e => setPointName(e.target.value)}
                     style={{ backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#cbd5e1' }}
-                    className="w-full text-xs font-semibold px-3 py-2.5 border rounded-xl outline-none"
+                    className="w-full h-10 text-xs font-semibold px-3 py-2 border rounded-xl outline-none"
                     required
                   />
                 </div>
@@ -497,34 +544,32 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
                   </label>
                   <input
                     type="text"
-                    placeholder="Ej. CIQUIMIA S.A. (Cert. ISO 17025)"
+                    placeholder="Ej. Laboratorio Acreditado ISO 17025"
                     value={laboratoryName}
                     onChange={e => setLaboratoryName(e.target.value)}
                     style={{ backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#cbd5e1' }}
-                    className="w-full text-xs font-semibold px-3 py-2.5 border rounded-xl outline-none"
+                    className="w-full h-10 text-xs font-semibold px-3 py-2 border rounded-xl outline-none"
                     required
                   />
                 </div>
 
-                <div>
+                <div className="md:col-span-3">
                   <label style={{ color: '#334155' }} className="block text-xs font-bold mb-1.5 uppercase tracking-wider dark:text-slate-300">
                     N° Protocolo de Laboratorio
                   </label>
                   <input
                     type="text"
-                    placeholder="Ej. PROT-2026-889"
+                    placeholder="Ej. PROT-2026-889 (referencia del ensayo emitido por el laboratorio)"
                     value={sampleProtocolNumber}
                     onChange={e => setSampleProtocolNumber(e.target.value)}
                     style={{ backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#cbd5e1' }}
-                    className="w-full text-xs font-semibold px-3 py-2.5 border rounded-xl outline-none"
+                    className="w-full h-10 text-xs font-semibold px-3 py-2 border rounded-xl outline-none"
                   />
                 </div>
               </div>
             </div>
 
-            {/* ========================================================
-                BLOQUE 2: Parámetros del Ensayo
-               ======================================================== */}
+            {/* BLOQUE 2: Parámetros del Ensayo y Jurisdicción */}
             <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 sm:p-7 border border-slate-200 dark:border-slate-700 shadow-sm space-y-5">
               <div className="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-slate-700">
                 <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-600 flex items-center justify-center flex-shrink-0">
@@ -532,12 +577,124 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
                 </div>
                 <div>
                   <h2 style={{ color: '#0f172a' }} className="text-base font-extrabold m-0 dark:text-white">
-                    2. Parámetros Físico-Químicos Medidos y Límites Legales
+                    2. Parámetros Físico-Químicos Medidos y Marco Normativo
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400 m-0 font-medium">
-                    {sampleType === 'gas_emission' ? 'Límites según Ley 20.284 y normas provinciales de aire' : activeLiquidLimits.normRef}
+                    {evaluation.resolvedNormRef}
                   </p>
                 </div>
+              </div>
+
+              {/* Selector de Jurisdicción / Marco Normativo Editable */}
+              <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40 space-y-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-black text-slate-700 dark:text-slate-200 uppercase tracking-wide mb-1">
+                      Jurisdicción / Marco Normativo de Referencia
+                    </label>
+                    <select
+                      value={normativeJurisdiction}
+                      onChange={(e) => setNormativeJurisdiction(e.target.value as NormativeJurisdiction)}
+                      style={{ backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#cbd5e1' }}
+                      className="w-full h-10 px-3 py-2 leading-normal rounded-xl border text-xs font-bold outline-none"
+                    >
+                      {(Object.keys(NORMATIVE_JURISDICTION_OPTIONS) as NormativeJurisdiction[]).map((key) => (
+                        <option key={key} value={key}>
+                          {NORMATIVE_JURISDICTION_OPTIONS[key].label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {sampleType === 'liquid_effluent' && (
+                    <div>
+                      <label className="block text-xs font-black text-blue-900 dark:text-blue-200 uppercase tracking-wide mb-1">
+                        Destino de Vuelco / Cuerpo Receptor *
+                      </label>
+                      <select
+                        value={dischargeDestination}
+                        onChange={(e) => setDischargeDestination(e.target.value as DischargeDestination)}
+                        style={{ backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#93c5fd' }}
+                        className="w-full h-10 px-3 py-2 leading-normal rounded-xl border text-xs font-bold outline-none"
+                      >
+                        {(Object.keys(DISCHARGE_DESTINATION_LABELS) as DischargeDestination[]).map((dest) => (
+                          <option key={dest} value={dest}>
+                            {DISCHARGE_DESTINATION_LABELS[dest]}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                </div>
+
+                {normativeJurisdiction === 'provincial_custom' && (
+                  <div className="pt-2 border-t border-slate-200 dark:border-slate-700 space-y-2.5">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase mb-1">
+                        Norma Provincial / Municipal Aplicable (editable)
+                      </label>
+                      <input
+                        type="text"
+                        value={customNormativeRef}
+                        onChange={(e) => setCustomNormativeRef(e.target.value)}
+                        placeholder={
+                          sampleType === 'gas_emission'
+                            ? 'Ej. Decreto Provincial / Ordenanza Municipal de Emisiones Gaseosas'
+                            : 'Ej. Res. DGI Mendoza 778/96 · Dec. Córdoba 847/16 · Ley Santa Fe 11.220'
+                        }
+                        style={{ backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#cbd5e1' }}
+                        className="w-full h-9 px-3 text-xs font-semibold rounded-lg border outline-none"
+                      />
+                    </div>
+                    {sampleType === 'liquid_effluent' ? (
+                      <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2">
+                        {[
+                          { label: 'pH Mín', val: customPhMin, set: setCustomPhMin, ph: String(activeLiquidLimits.phMin) },
+                          { label: 'pH Máx', val: customPhMax, set: setCustomPhMax, ph: String(activeLiquidLimits.phMax) },
+                          { label: 'Temp Máx', val: customTempMax, set: setCustomTempMax, ph: String(activeLiquidLimits.tempMax) },
+                          { label: 'DBO5 Máx', val: customDbo5Max, set: setCustomDbo5Max, ph: String(activeLiquidLimits.dbo5Max) },
+                          { label: 'DQO Máx', val: customDqoMax, set: setCustomDqoMax, ph: String(activeLiquidLimits.dqoMax) },
+                          { label: 'Grasas Máx', val: customOilsMax, set: setCustomOilsMax, ph: String(activeLiquidLimits.oilsMax) },
+                          { label: 'Sól. Sed. Máx', val: customSettleableMax, set: setCustomSettleableMax, ph: String(activeLiquidLimits.settleableMax) },
+                        ].map((f) => (
+                          <div key={f.label}>
+                            <label className="block text-[10px] font-mono font-bold text-slate-500 uppercase mb-0.5">{f.label}</label>
+                            <input
+                              type="number"
+                              step="0.1"
+                              value={f.val}
+                              onChange={(e) => f.set(e.target.value)}
+                              placeholder={f.ph}
+                              style={{ backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#cbd5e1' }}
+                              className="w-full h-8 px-2 text-xs font-mono rounded border outline-none"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        {[
+                          { label: 'MP Máx (mg/Nm³)', val: customPmMax, set: setCustomPmMax, ph: String(activeGasLimits.pmMax) },
+                          { label: 'CO Máx (ppm)', val: customCoMax, set: setCustomCoMax, ph: String(activeGasLimits.coMax) },
+                          { label: 'NOx Máx (mg/Nm³)', val: customNoxMax, set: setCustomNoxMax, ph: String(activeGasLimits.noxMax) },
+                          { label: 'SO2 Máx (mg/Nm³)', val: customSo2Max, set: setCustomSo2Max, ph: String(activeGasLimits.so2Max) },
+                        ].map((f) => (
+                          <div key={f.label}>
+                            <label className="block text-[10px] font-mono font-bold text-slate-500 uppercase mb-0.5">{f.label}</label>
+                            <input
+                              type="number"
+                              value={f.val}
+                              onChange={(e) => f.set(e.target.value)}
+                              placeholder={f.ph}
+                              style={{ backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#cbd5e1' }}
+                              className="w-full h-8 px-2 text-xs font-mono rounded border outline-none"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               {sampleType === 'gas_emission' ? (
@@ -546,70 +703,62 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
                     <label style={{ color: '#334155' }} className="block text-xs font-bold mb-1 dark:text-slate-200">
                       Material Particulado (MP)
                     </label>
-                    <span className="text-[10px] text-slate-500 block mb-1.5 font-mono">Máx: {LEGAL_LIMITS.gas.pmMax} mg/Nm³</span>
+                    <span className="text-[10px] text-slate-500 block mb-1.5 font-mono">Máx. {activeGasLimits.pmMax} mg/Nm³</span>
                     <input
                       type="number"
+                      step="any"
+                      placeholder="Ej. 45"
                       value={particulateMatter}
-                      onChange={e => setParticulateMatter(parseFloat(e.target.value) || 0)}
-                      style={{
-                        backgroundColor: '#ffffff',
-                        color: particulateMatter <= LEGAL_LIMITS.gas.pmMax ? '#047857' : '#b91c1c',
-                        borderColor: particulateMatter <= LEGAL_LIMITS.gas.pmMax ? '#10b981' : '#ef4444'
-                      }}
+                      onChange={e => setParticulateMatter(e.target.value)}
+                      style={{ backgroundColor: '#ffffff', ...numericBorderColor(particulateMatter, pmNum !== undefined && pmNum <= activeGasLimits.pmMax) }}
                       className="w-full text-base font-black px-2.5 py-1.5 rounded-lg border outline-none"
                     />
                   </div>
 
                   <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-700/40">
                     <label style={{ color: '#334155' }} className="block text-xs font-bold mb-1 dark:text-slate-200">
-                      Monóxido Carbono (CO)
+                      Monóxido de Carbono (CO)
                     </label>
-                    <span className="text-[10px] text-slate-500 block mb-1.5 font-mono">Máx: {LEGAL_LIMITS.gas.coMax} ppm</span>
+                    <span className="text-[10px] text-slate-500 block mb-1.5 font-mono">Máx. {activeGasLimits.coMax} ppm</span>
                     <input
                       type="number"
+                      step="any"
+                      placeholder="Ej. 120"
                       value={coPpm}
-                      onChange={e => setCoPpm(parseFloat(e.target.value) || 0)}
-                      style={{
-                        backgroundColor: '#ffffff',
-                        color: coPpm <= LEGAL_LIMITS.gas.coMax ? '#047857' : '#b91c1c',
-                        borderColor: coPpm <= LEGAL_LIMITS.gas.coMax ? '#10b981' : '#ef4444'
-                      }}
+                      onChange={e => setCoPpm(e.target.value)}
+                      style={{ backgroundColor: '#ffffff', ...numericBorderColor(coPpm, coNum !== undefined && coNum <= activeGasLimits.coMax) }}
                       className="w-full text-base font-black px-2.5 py-1.5 rounded-lg border outline-none"
                     />
                   </div>
 
                   <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-700/40">
                     <label style={{ color: '#334155' }} className="block text-xs font-bold mb-1 dark:text-slate-200">
-                      Óxidos Nitrógeno (NOx)
+                      Óxidos de Nitrógeno (NOx)
                     </label>
-                    <span className="text-[10px] text-slate-500 block mb-1.5 font-mono">Máx: {LEGAL_LIMITS.gas.noxMax} mg/Nm³</span>
+                    <span className="text-[10px] text-slate-500 block mb-1.5 font-mono">Máx. {activeGasLimits.noxMax} mg/Nm³</span>
                     <input
                       type="number"
+                      step="any"
+                      placeholder="Ej. 180"
                       value={noxMgNm3}
-                      onChange={e => setNoxMgNm3(parseFloat(e.target.value) || 0)}
-                      style={{
-                        backgroundColor: '#ffffff',
-                        color: noxMgNm3 <= LEGAL_LIMITS.gas.noxMax ? '#047857' : '#b91c1c',
-                        borderColor: noxMgNm3 <= LEGAL_LIMITS.gas.noxMax ? '#10b981' : '#ef4444'
-                      }}
+                      onChange={e => setNoxMgNm3(e.target.value)}
+                      style={{ backgroundColor: '#ffffff', ...numericBorderColor(noxMgNm3, noxNum !== undefined && noxNum <= activeGasLimits.noxMax) }}
                       className="w-full text-base font-black px-2.5 py-1.5 rounded-lg border outline-none"
                     />
                   </div>
 
                   <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-700/40">
                     <label style={{ color: '#334155' }} className="block text-xs font-bold mb-1 dark:text-slate-200">
-                      Dióxido Azufre (SO2)
+                      Dióxido de Azufre (SO2)
                     </label>
-                    <span className="text-[10px] text-slate-500 block mb-1.5 font-mono">Máx: {LEGAL_LIMITS.gas.so2Max} mg/Nm³</span>
+                    <span className="text-[10px] text-slate-500 block mb-1.5 font-mono">Máx. {activeGasLimits.so2Max} mg/Nm³</span>
                     <input
                       type="number"
+                      step="any"
+                      placeholder="Ej. 65"
                       value={so2MgNm3}
-                      onChange={e => setSo2MgNm3(parseFloat(e.target.value) || 0)}
-                      style={{
-                        backgroundColor: '#ffffff',
-                        color: so2MgNm3 <= LEGAL_LIMITS.gas.so2Max ? '#047857' : '#b91c1c',
-                        borderColor: so2MgNm3 <= LEGAL_LIMITS.gas.so2Max ? '#10b981' : '#ef4444'
-                      }}
+                      onChange={e => setSo2MgNm3(e.target.value)}
+                      style={{ backgroundColor: '#ffffff', ...numericBorderColor(so2MgNm3, so2Num !== undefined && so2Num <= activeGasLimits.so2Max) }}
                       className="w-full text-base font-black px-2.5 py-1.5 rounded-lg border outline-none"
                     />
                   </div>
@@ -621,8 +770,10 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
                     <span className="text-[10px] text-slate-500 block mb-1.5 font-mono">Referencia operativa</span>
                     <input
                       type="number"
+                      step="any"
+                      placeholder="Ej. 3500"
                       value={gasFlowM3H}
-                      onChange={e => setGasFlowM3H(parseFloat(e.target.value) || 0)}
+                      onChange={e => setGasFlowM3H(e.target.value)}
                       style={{ backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#cbd5e1' }}
                       className="w-full text-base font-black px-2.5 py-1.5 rounded-lg border outline-none"
                     />
@@ -635,166 +786,147 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
                     <span className="text-[10px] text-slate-500 block mb-1.5 font-mono">Referencia operativa</span>
                     <input
                       type="number"
+                      step="any"
+                      placeholder="Ej. 140"
                       value={gasTempC}
-                      onChange={e => setGasTempC(parseFloat(e.target.value) || 0)}
+                      onChange={e => setGasTempC(e.target.value)}
                       style={{ backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#cbd5e1' }}
                       className="w-full text-base font-black px-2.5 py-1.5 rounded-lg border outline-none"
                     />
                   </div>
                 </div>
               ) : (
-                <div className="space-y-4">
-                  {/* Selector de Destino de Vuelco (modifica límites normativos dinámicamente) */}
-                  <div className="p-3.5 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                      <label className="block text-xs font-black text-blue-900 dark:text-blue-200 uppercase tracking-wide">
-                        Destino de Vuelco / Cuerpo Receptor *
-                      </label>
-                      <span className="text-[11px] text-blue-700 dark:text-blue-300">
-                        Los límites admisibles de pH, DBO5, DQO, Temperatura y Grasas se ajustan automáticamente.
-                      </span>
-                    </div>
-                    <select
-                      value={dischargeDestination}
-                      onChange={(e) => setDischargeDestination(e.target.value as DischargeDestination)}
-                      style={{ backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#93c5fd' }}
-                      className="px-3 py-2 rounded-xl border text-xs font-black outline-none min-w-[230px]"
-                    >
-                      {(Object.keys(DISCHARGE_DESTINATION_LABELS) as DischargeDestination[]).map((dest) => (
-                        <option key={dest} value={dest}>
-                          {DISCHARGE_DESTINATION_LABELS[dest]}
-                        </option>
-                      ))}
-                    </select>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                  <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-700/40">
+                    <label style={{ color: '#334155' }} className="block text-xs font-bold mb-1 dark:text-slate-200">
+                      Potencial pH
+                    </label>
+                    <span className="text-[10px] text-slate-500 block mb-1.5 font-mono">
+                      Rango: {activeLiquidLimits.phMin} – {activeLiquidLimits.phMax}
+                    </span>
+                    <input
+                      type="number"
+                      step="0.1"
+                      placeholder="Ej. 7.2"
+                      value={ph}
+                      onChange={e => setPh(e.target.value)}
+                      style={{
+                        backgroundColor: '#ffffff',
+                        ...numericBorderColor(ph, phNum !== undefined && phNum >= activeLiquidLimits.phMin && phNum <= activeLiquidLimits.phMax)
+                      }}
+                      className="w-full text-base font-black px-2.5 py-1.5 rounded-lg border outline-none"
+                    />
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-                    <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-700/40">
-                      <label style={{ color: '#334155' }} className="block text-xs font-bold mb-1 dark:text-slate-200">
-                        Potencial pH
-                      </label>
-                      <span className="text-[10px] text-slate-500 block mb-1.5 font-mono">
-                        Rango: {activeLiquidLimits.phMin} – {activeLiquidLimits.phMax}
-                      </span>
-                      <input
-                        type="number"
-                        step="0.1"
-                        value={ph}
-                        onChange={e => setPh(parseFloat(e.target.value) || 0)}
-                        style={{
-                          backgroundColor: '#ffffff',
-                          color: (ph >= activeLiquidLimits.phMin && ph <= activeLiquidLimits.phMax) ? '#047857' : '#b91c1c',
-                          borderColor: (ph >= activeLiquidLimits.phMin && ph <= activeLiquidLimits.phMax) ? '#10b981' : '#ef4444'
-                        }}
-                        className="w-full text-base font-black px-2.5 py-1.5 rounded-lg border outline-none"
-                      />
-                    </div>
+                  <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-700/40">
+                    <label style={{ color: '#334155' }} className="block text-xs font-bold mb-1 dark:text-slate-200">
+                      Temperatura (°C)
+                    </label>
+                    <span className="text-[10px] text-slate-500 block mb-1.5 font-mono">Máx. {activeLiquidLimits.tempMax} °C</span>
+                    <input
+                      type="number"
+                      step="0.5"
+                      placeholder="Ej. 24"
+                      value={tempC}
+                      onChange={e => setTempC(e.target.value)}
+                      style={{
+                        backgroundColor: '#ffffff',
+                        ...numericBorderColor(tempC, tempNum !== undefined && tempNum <= activeLiquidLimits.tempMax)
+                      }}
+                      className="w-full text-base font-black px-2.5 py-1.5 rounded-lg border outline-none"
+                    />
+                  </div>
 
-                    <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-700/40">
-                      <label style={{ color: '#334155' }} className="block text-xs font-bold mb-1 dark:text-slate-200">
-                        Temperatura (°C)
-                      </label>
-                      <span className="text-[10px] text-slate-500 block mb-1.5 font-mono">Máx: {activeLiquidLimits.tempMax} °C</span>
-                      <input
-                        type="number"
-                        step="0.5"
-                        value={tempC}
-                        onChange={e => setTempC(parseFloat(e.target.value) || 0)}
-                        style={{
-                          backgroundColor: '#ffffff',
-                          color: tempC <= activeLiquidLimits.tempMax ? '#047857' : '#b91c1c',
-                          borderColor: tempC <= activeLiquidLimits.tempMax ? '#10b981' : '#ef4444'
-                        }}
-                        className="w-full text-base font-black px-2.5 py-1.5 rounded-lg border outline-none"
-                      />
-                    </div>
+                  <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-700/40">
+                    <label style={{ color: '#334155' }} className="block text-xs font-bold mb-1 dark:text-slate-200">
+                      DBO5 (mg/L)
+                    </label>
+                    <span className="text-[10px] text-slate-500 block mb-1.5 font-mono">Máx. {activeLiquidLimits.dbo5Max} mg/L</span>
+                    <input
+                      type="number"
+                      step="any"
+                      placeholder="Ej. 85"
+                      value={dbo5MgL}
+                      onChange={e => setDbo5MgL(e.target.value)}
+                      style={{
+                        backgroundColor: '#ffffff',
+                        ...numericBorderColor(dbo5MgL, dbo5Num !== undefined && dbo5Num <= activeLiquidLimits.dbo5Max)
+                      }}
+                      className="w-full text-base font-black px-2.5 py-1.5 rounded-lg border outline-none"
+                    />
+                  </div>
 
-                    <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-700/40">
-                      <label style={{ color: '#334155' }} className="block text-xs font-bold mb-1 dark:text-slate-200">
-                        DBO5 (mg/L)
-                      </label>
-                      <span className="text-[10px] text-slate-500 block mb-1.5 font-mono">Máx: {activeLiquidLimits.dbo5Max} mg/L</span>
-                      <input
-                        type="number"
-                        value={dbo5MgL}
-                        onChange={e => setDbo5MgL(parseFloat(e.target.value) || 0)}
-                        style={{
-                          backgroundColor: '#ffffff',
-                          color: dbo5MgL <= activeLiquidLimits.dbo5Max ? '#047857' : '#b91c1c',
-                          borderColor: dbo5MgL <= activeLiquidLimits.dbo5Max ? '#10b981' : '#ef4444'
-                        }}
-                        className="w-full text-base font-black px-2.5 py-1.5 rounded-lg border outline-none"
-                      />
-                    </div>
+                  <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-700/40">
+                    <label style={{ color: '#334155' }} className="block text-xs font-bold mb-1 dark:text-slate-200">
+                      DQO (mg/L)
+                    </label>
+                    <span className="text-[10px] text-slate-500 block mb-1.5 font-mono">Máx. {activeLiquidLimits.dqoMax} mg/L</span>
+                    <input
+                      type="number"
+                      step="any"
+                      placeholder="Ej. 220"
+                      value={dqoMgL}
+                      onChange={e => setDqoMgL(e.target.value)}
+                      style={{
+                        backgroundColor: '#ffffff',
+                        ...numericBorderColor(dqoMgL, dqoNum !== undefined && dqoNum <= activeLiquidLimits.dqoMax)
+                      }}
+                      className="w-full text-base font-black px-2.5 py-1.5 rounded-lg border outline-none"
+                    />
+                  </div>
 
-                    <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-700/40">
-                      <label style={{ color: '#334155' }} className="block text-xs font-bold mb-1 dark:text-slate-200">
-                        DQO (mg/L)
-                      </label>
-                      <span className="text-[10px] text-slate-500 block mb-1.5 font-mono">Máx: {activeLiquidLimits.dqoMax} mg/L</span>
-                      <input
-                        type="number"
-                        value={dqoMgL}
-                        onChange={e => setDqoMgL(parseFloat(e.target.value) || 0)}
-                        style={{
-                          backgroundColor: '#ffffff',
-                          color: dqoMgL <= activeLiquidLimits.dqoMax ? '#047857' : '#b91c1c',
-                          borderColor: dqoMgL <= activeLiquidLimits.dqoMax ? '#10b981' : '#ef4444'
-                        }}
-                        className="w-full text-base font-black px-2.5 py-1.5 rounded-lg border outline-none"
-                      />
-                    </div>
+                  <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-700/40">
+                    <label style={{ color: '#334155' }} className="block text-xs font-bold mb-1 dark:text-slate-200">
+                      Grasas y Aceites (mg/L)
+                    </label>
+                    <span className="text-[10px] text-slate-500 block mb-1.5 font-mono">Máx. {activeLiquidLimits.oilsMax} mg/L</span>
+                    <input
+                      type="number"
+                      step="any"
+                      placeholder="Ej. 18"
+                      value={oilsAndGreaseMgL}
+                      onChange={e => setOilsAndGreaseMgL(e.target.value)}
+                      style={{
+                        backgroundColor: '#ffffff',
+                        ...numericBorderColor(oilsAndGreaseMgL, oilsNum !== undefined && oilsNum <= activeLiquidLimits.oilsMax)
+                      }}
+                      className="w-full text-base font-black px-2.5 py-1.5 rounded-lg border outline-none"
+                    />
+                  </div>
 
-                    <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-700/40">
-                      <label style={{ color: '#334155' }} className="block text-xs font-bold mb-1 dark:text-slate-200">
-                        Grasas y Aceites (mg/L)
-                      </label>
-                      <span className="text-[10px] text-slate-500 block mb-1.5 font-mono">Máx: {activeLiquidLimits.oilsMax} mg/L</span>
-                      <input
-                        type="number"
-                        value={oilsAndGreaseMgL}
-                        onChange={e => setOilsAndGreaseMgL(parseFloat(e.target.value) || 0)}
-                        style={{
-                          backgroundColor: '#ffffff',
-                          color: oilsAndGreaseMgL <= activeLiquidLimits.oilsMax ? '#047857' : '#b91c1c',
-                          borderColor: oilsAndGreaseMgL <= activeLiquidLimits.oilsMax ? '#10b981' : '#ef4444'
-                        }}
-                        className="w-full text-base font-black px-2.5 py-1.5 rounded-lg border outline-none"
-                      />
-                    </div>
+                  <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-700/40">
+                    <label style={{ color: '#334155' }} className="block text-xs font-bold mb-1 dark:text-slate-200">
+                      Sólidos Sedim. 2h (ml/L)
+                    </label>
+                    <span className="text-[10px] text-slate-500 block mb-1.5 font-mono">Máx. {activeLiquidLimits.settleableMax} ml/L</span>
+                    <input
+                      type="number"
+                      step="0.1"
+                      placeholder="Ej. 0.4"
+                      value={settleableSolidsMlL}
+                      onChange={e => setSettleableSolidsMlL(e.target.value)}
+                      style={{
+                        backgroundColor: '#ffffff',
+                        ...numericBorderColor(settleableSolidsMlL, settNum !== undefined && settNum <= activeLiquidLimits.settleableMax)
+                      }}
+                      className="w-full text-base font-black px-2.5 py-1.5 rounded-lg border outline-none"
+                    />
+                  </div>
 
-                    <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-700/40">
-                      <label style={{ color: '#334155' }} className="block text-xs font-bold mb-1 dark:text-slate-200">
-                        Sólidos Sedim. 2h (ml/L)
-                      </label>
-                      <span className="text-[10px] text-slate-500 block mb-1.5 font-mono">Máx: {activeLiquidLimits.settleableMax} ml/L</span>
-                      <input
-                        type="number"
-                        step="0.1"
-                        value={settleableSolidsMlL}
-                        onChange={e => setSettleableSolidsMlL(parseFloat(e.target.value) || 0)}
-                        style={{
-                          backgroundColor: '#ffffff',
-                          color: settleableSolidsMlL <= activeLiquidLimits.settleableMax ? '#047857' : '#b91c1c',
-                          borderColor: settleableSolidsMlL <= activeLiquidLimits.settleableMax ? '#10b981' : '#ef4444'
-                        }}
-                        className="w-full text-base font-black px-2.5 py-1.5 rounded-lg border outline-none"
-                      />
-                    </div>
-
-                    <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-700/40 sm:col-span-2">
-                      <label style={{ color: '#334155' }} className="block text-xs font-bold mb-1 dark:text-slate-200">
-                        Caudal Diario de Vuelco (m³/día)
-                      </label>
-                      <span className="text-[10px] text-slate-500 block mb-1.5 font-mono">Declarado ante autoridad del agua (ADA / INA / DPA)</span>
-                      <input
-                        type="number"
-                        value={dailyFlowM3Day}
-                        onChange={e => setDailyFlowM3Day(parseFloat(e.target.value) || 0)}
-                        style={{ backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#cbd5e1' }}
-                        className="w-full text-base font-black px-2.5 py-1.5 rounded-lg border outline-none"
-                      />
-                    </div>
+                  <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-700/40 sm:col-span-2">
+                    <label style={{ color: '#334155' }} className="block text-xs font-bold mb-1 dark:text-slate-200">
+                      Caudal Diario de Vuelco (m³/día)
+                    </label>
+                    <span className="text-[10px] text-slate-500 block mb-1.5 font-mono">Referencia operativa declarada ante autoridad local</span>
+                    <input
+                      type="number"
+                      step="any"
+                      placeholder="Ej. 45"
+                      value={dailyFlowM3Day}
+                      onChange={e => setDailyFlowM3Day(e.target.value)}
+                      style={{ backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#cbd5e1' }}
+                      className="w-full text-base font-black px-2.5 py-1.5 rounded-lg border outline-none"
+                    />
                   </div>
                 </div>
               )}
@@ -802,8 +934,8 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
               {/* Tarjeta de Dictamen Inmediato de Cumplimiento */}
               <div
                 style={{
-                  backgroundColor: isCompliant ? '#f0fdf4' : '#fef2f2',
-                  border: isCompliant ? '2px solid #10b981' : '2px solid #ef4444',
+                  backgroundColor: isPending ? '#f8fafc' : isCompliant ? '#f0fdf4' : '#fef2f2',
+                  border: isPending ? '2px solid #cbd5e1' : isCompliant ? '2px solid #10b981' : '2px solid #ef4444',
                   borderRadius: '14px',
                   padding: '14px 18px',
                   display: 'flex',
@@ -814,25 +946,35 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
                 }}
               >
                 <div className="flex items-center gap-3">
-                  {isCompliant ? (
+                  {isPending ? (
+                    <Info style={{ color: '#64748b', flexShrink: 0 }} size={24} />
+                  ) : isCompliant ? (
                     <CheckCircle2 style={{ color: '#047857', flexShrink: 0 }} size={24} />
                   ) : (
                     <AlertTriangle style={{ color: '#b91c1c', flexShrink: 0 }} size={24} />
                   )}
                   <div>
-                    <strong style={{ color: isCompliant ? '#064e3b' : '#7f1d1d', fontSize: '13px', display: 'block' }}>
-                      {isCompliant ? 'Resultado Conforme: Dentro de Límites Legales' : `Resultado Excedido: ${evaluation.exceededParams.length} Parámetro(s) Fuera de Norma`}
+                    <strong style={{ color: isPending ? '#334155' : isCompliant ? '#064e3b' : '#7f1d1d', fontSize: '13px', display: 'block' }}>
+                      {isPending
+                        ? 'Pendiente de carga de resultados'
+                        : isCompliant
+                        ? 'Resultado Conforme: Dentro de Límites de Referencia'
+                        : `Resultado Excedido: ${evaluation.exceededParams.length} Parámetro(s) Fuera de Norma`}
                     </strong>
-                    <p style={{ color: isCompliant ? '#047857' : '#991b1b', fontSize: '11.5px', margin: '2px 0 0 0' }}>
-                      {isCompliant
-                        ? 'Todos los parámetros analizados se encuentran dentro del rango de descarga o emisión autorizado.'
-                        : evaluation.exceededParams.map((p) => `${p.name} (${p.value} vs ${p.limit})`).join(' • ')}
+                    <p style={{ color: isPending ? '#64748b' : isCompliant ? '#047857' : '#991b1b', fontSize: '11.5px', margin: '2px 0 0 0' }}>
+                      {isPending
+                        ? 'Ingresá al menos un resultado informado por el laboratorio para calcular el dictamen de cumplimiento.'
+                        : isCompliant
+                        ? sampleType === 'gas_emission'
+                          ? 'Todos los parámetros de emisión gaseosa cargados cumplen con los límites de referencia.'
+                          : `Todos los parámetros del efluente cargados cumplen con los límites para ${activeLiquidLimits.label}.`
+                        : evaluation.exceededParams.map((p) => `${p.name} (${p.value} vs ${p.limit})`).join(' · ')}
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap">
-                  {!isCompliant && (
+                  {!isPending && !isCompliant && (
                     <button
                       type="button"
                       onClick={handleCreateEnvironmentalCapa}
@@ -852,7 +994,7 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
                   )}
                   <span
                     style={{
-                      backgroundColor: isCompliant ? '#10b981' : '#dc2626',
+                      backgroundColor: isPending ? '#64748b' : isCompliant ? '#10b981' : '#dc2626',
                       color: '#ffffff',
                       fontWeight: 900,
                       fontSize: '11px',
@@ -861,15 +1003,13 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
                       textTransform: 'uppercase'
                     }}
                   >
-                    {isCompliant ? 'CONFORME' : 'EXCEDIDO'}
+                    {isPending ? 'PENDIENTE' : isCompliant ? 'CONFORME' : 'EXCEDIDO'}
                   </span>
                 </div>
               </div>
             </div>
 
-            {/* ========================================================
-                BLOQUE 3: Profesional Auditor y Firmas Digitales
-               ======================================================== */}
+            {/* BLOQUE 3: Profesional Responsable H&S y Firma de Registro (sin campo duplicado de destino ni doble etiqueta) */}
             <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 sm:p-7 border border-slate-200 dark:border-slate-700 shadow-sm space-y-5">
               <div className="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-slate-700">
                 <div className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center flex-shrink-0">
@@ -877,18 +1017,18 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
                 </div>
                 <div>
                   <h2 style={{ color: '#0f172a' }} className="text-base font-extrabold m-0 dark:text-white">
-                    3. Profesional Auditor y Firma de Certificación
+                    3. Profesional Responsable H&S y Firma de Registro
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400 m-0 font-medium">
-                    Datos del profesional interviniente y firma digital del reporte
+                    Control y seguimiento interno H&S sobre el ensayo emitido por el laboratorio habilitado
                   </p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4">
                 <div>
                   <label style={{ color: '#334155' }} className="block text-xs font-bold mb-1.5 uppercase tracking-wider dark:text-slate-300">
-                    Profesional Auditor / Responsable HyS *
+                    Profesional Responsable H&S *
                   </label>
                   <input
                     type="text"
@@ -896,31 +1036,14 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
                     value={responsibleAuditor}
                     onChange={e => setResponsibleAuditor(e.target.value)}
                     style={{ backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#cbd5e1' }}
-                    className="w-full text-xs font-semibold px-3 py-2.5 border rounded-xl outline-none"
+                    className="w-full h-10 text-xs font-semibold px-3 py-2 border rounded-xl outline-none"
                     required
                   />
                 </div>
 
                 <div>
                   <label style={{ color: '#334155' }} className="block text-xs font-bold mb-1.5 uppercase tracking-wider dark:text-slate-300">
-                    Destino Final de Descarga
-                  </label>
-                  <select
-                    value={dischargeDestination}
-                    onChange={e => setDischargeDestination(e.target.value as DischargeDestination)}
-                    style={{ backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#cbd5e1' }}
-                    className="w-full text-xs font-semibold px-3 py-2.5 border rounded-xl outline-none"
-                  >
-                    <option value="cloaca">Red Cloacal Colectora</option>
-                    <option value="pluvial">Conducto Pluvial</option>
-                    <option value="curso_agua_superficial">Curso de Agua Superficial / Río</option>
-                    <option value="suelo">Absorción por Suelo / Riego Forestal</option>
-                  </select>
-                </div>
-
-                <div className="md:col-span-2">
-                  <label style={{ color: '#334155' }} className="block text-xs font-bold mb-1.5 uppercase tracking-wider dark:text-slate-300">
-                    Observaciones Técnicas o Recomendaciones
+                    Observaciones Técnicas o Recomendaciones (opcional)
                   </label>
                   <textarea
                     rows={2}
@@ -933,14 +1056,11 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
                 </div>
               </div>
 
-              {/* Firma Digital */}
+              {/* Firma Digital (una única etiqueta limpia) */}
               <div className="pt-4 border-t border-slate-100 dark:border-slate-700">
-                <span style={{ color: '#0f172a' }} className="block text-xs font-extrabold uppercase tracking-wider mb-4">
-                  Firma Digital del Profesional Auditor:
-                </span>
                 <div className="max-w-md">
                   <SignatureCanvas
-                    title="Firma del Profesional Auditor Ambiental"
+                    label="Firma del Profesional Responsable H&S"
                     onSave={setAuditorSig}
                     initialImage={auditorSig || undefined}
                   />
@@ -948,9 +1068,7 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
               </div>
             </div>
 
-            {/* ========================================================
-                BARRA DE BOTONES FINAL
-               ======================================================== */}
+            {/* BARRA DE BOTONES FINAL */}
             <div className="flex items-center justify-between flex-wrap gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
               <button
                 type="button"
@@ -976,7 +1094,7 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
               <div className="flex items-center gap-2.5 flex-wrap">
                 <button
                   type="button"
-                  onClick={() => handlePrintPDF(false)}
+                  onClick={() => handlePrintOrDownloadPdf(false)}
                   style={{
                     backgroundColor: '#0284c7',
                     color: '#ffffff',
@@ -990,7 +1108,7 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
                     alignItems: 'center',
                     gap: '8px',
                     minHeight: 'unset',
-                    boxShadow: '0 4px 14px rgba(2, 132, 199, 0.35)'
+                    boxShadow: 'none'
                   }}
                 >
                   <Printer size={16} />
@@ -999,7 +1117,7 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
 
                 <button
                   type="button"
-                  onClick={() => handlePrintPDF(true)}
+                  onClick={() => handlePrintOrDownloadPdf(true)}
                   style={{
                     backgroundColor: '#0d9488',
                     color: '#ffffff',
@@ -1013,7 +1131,7 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
                     alignItems: 'center',
                     gap: '8px',
                     minHeight: 'unset',
-                    boxShadow: '0 4px 14px rgba(13, 148, 136, 0.35)'
+                    boxShadow: 'none'
                   }}
                 >
                   <Download size={16} />
@@ -1035,7 +1153,7 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
                     alignItems: 'center',
                     gap: '8px',
                     minHeight: 'unset',
-                    boxShadow: '0 4px 14px rgba(5, 150, 105, 0.4)'
+                    boxShadow: 'none'
                   }}
                 >
                   <Save size={16} />
@@ -1044,6 +1162,14 @@ export default function IndustrialEnvironmentForm(): React.ReactElement | null {
               </div>
             </div>
           </form>
+        </div>
+
+        {/* Plantilla oficial A4 offscreen para impresión/descarga PDF */}
+        <div className="ats-pdf-offscreen" aria-hidden="true">
+          <IndustrialEnvironmentPdfGenerator
+            record={currentRecord}
+            elementId="pdf-industrial-env-form"
+          />
         </div>
       </div>
     </AnimatedPage>

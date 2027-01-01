@@ -8,8 +8,63 @@ const GENERIC_COMPANY_PLACEHOLDERS = new Set([
   'empresa local',
   'establecimiento / empresa local',
   'establecimiento industrial',
-  'empresa / establecimiento'
+  'empresa / establecimiento',
+  'establecimiento'
 ]);
+
+const GENERIC_LOCATION_PLACEHOLDERS = new Set([
+  'planta principal',
+  'ubicación',
+  'ubicacion',
+  'sector / ubicación',
+  'sector / ubicacion'
+]);
+
+export function formatArgDateTime(dateInput?: string | number | Date | null): string {
+  const d = dateInput ? new Date(dateInput) : new Date();
+  if (Number.isNaN(d.getTime())) return '';
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yyyy = d.getFullYear();
+  const hh = String(d.getHours()).padStart(2, '0');
+  const min = String(d.getMinutes()).padStart(2, '0');
+  return `${dd}/${mm}/${yyyy} · ${hh}:${min} hs`;
+}
+
+export function computeCoherentPpeRiskLevel(
+  ppeCompliancePct: number,
+  hasFindings: boolean,
+  manualRisk?: string
+): 'Bajo' | 'Medio' | 'Alto' | 'Crítico' {
+  const raw = String(manualRisk || '').trim().toLowerCase();
+  if (ppeCompliancePct < 50) {
+    return raw.includes('crít') || raw.includes('crit') || ppeCompliancePct === 0 ? 'Crítico' : 'Alto';
+  }
+  if (ppeCompliancePct < 100) {
+    if (raw.includes('crít') || raw.includes('crit')) return 'Crítico';
+    if (raw.includes('alt')) return 'Alto';
+    return 'Medio';
+  }
+  if (hasFindings) {
+    if (raw.includes('crít') || raw.includes('crit')) return 'Crítico';
+    if (raw.includes('alt')) return 'Alto';
+    return 'Medio';
+  }
+  return 'Bajo';
+}
+
+export function buildEppPdfFileName(data?: any): string {
+  const isGeneral = data?.type === 'general_risks';
+  const shortId = String(data?.id || Date.now()).slice(-6);
+  const d = data?.date ? new Date(data.date) : new Date();
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yyyy = d.getFullYear();
+  const dateStr = `${dd}-${mm}-${yyyy}`;
+  return isGeneral
+    ? `Informe_Inspeccion_Ocular_${shortId}_${dateStr}.pdf`
+    : `Acta_Verificacion_EPP_${shortId}_${dateStr}.pdf`;
+}
 
 const GENERIC_WORKER_PLACEHOLDERS = new Set([
   'responsable del sector',
@@ -72,7 +127,8 @@ export default function AiReportPdfGenerator({
   const isGeneralRisks = data.type === 'general_risks';
   const cleanCompany = stripGenericPlaceholder(data.company, GENERIC_COMPANY_PLACEHOLDERS);
   const company = cleanCompany || '____________________________';
-  const location = (data.location || '').trim() || '____________________________';
+  const cleanLocation = stripGenericPlaceholder(data.location, GENERIC_LOCATION_PLACEHOLDERS);
+  const location = cleanLocation || '____________________________';
   const cleanWorkerName = stripGenericPlaceholder(
     data.workerName || data.operator,
     GENERIC_WORKER_PLACEHOLDERS
@@ -84,11 +140,13 @@ export default function AiReportPdfGenerator({
       ? 'Inspección ocular general de condiciones y medio ambiente de trabajo (CyMAT)'
       : 'Verificación en puesto de uso obligatorio de Elementos de Protección Personal');
 
-  // Hidratación de imagen real: prioriza prop -> cache local completo -> campos alternativos
+  // Hidratación de imagen real: prioriza Base64 local -> prop -> cache local completo -> campos alternativos
   const fullCachedReport = data.id
     ? safeGetLocalStorage<any>(`ai_report_full_${data.id}`, null)
     : null;
   const rawImageSrc: string =
+    data.localImage ||
+    fullCachedReport?.localImage ||
     data.image ||
     data.photo ||
     data.imageUrl ||
@@ -118,56 +176,44 @@ export default function AiReportPdfGenerator({
         reader.readAsDataURL(blob);
       })
       .catch(() => {
-        // Si CORS bloquea fetch, conservamos la URL directa en <img> sin crossOrigin
+        // Fallback via Image + canvas si CORS permite anonymous
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          if (cancelled) return;
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = img.naturalWidth || img.width;
+            canvas.height = img.naturalHeight || img.height;
+            const ctx = canvas.getContext('2d');
+            if (ctx) {
+              ctx.drawImage(img, 0, 0);
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+              if (dataUrl && dataUrl.startsWith('data:image')) {
+                setResolvedImageSrc(dataUrl);
+              }
+            }
+          } catch {
+            // Si CORS bloquea canvas, conservamos la URL directa en <img>
+          }
+        };
+        img.src = rawImageSrc;
       });
     return () => {
       cancelled = true;
     };
   }, [rawImageSrc]);
-  const formattedDate = data.date
-    ? new Date(data.date).toLocaleString('es-AR', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      })
-    : new Date().toLocaleString('es-AR');
-
-  const rawRisk = (
-    data.analysis?.riskLevel ||
-    (isGeneralRisks
-      ? (data.analysis?.detections?.length || 0) > 0
-        ? 'Alto'
-        : 'Bajo'
-      : data.analysis?.ppeComplete
-      ? 'Bajo'
-      : 'Alto')
-  ).toString();
-  const riskLower = rawRisk.toLowerCase();
-
-  const riskBadgeStyle =
-    riskLower === 'crítico' || riskLower === 'critico'
-      ? { bg: '#fef2f2', text: '#b91c1c', border: '#fecaca', solid: '#dc2626', label: 'CRÍTICO' }
-      : riskLower === 'alto'
-      ? { bg: '#fff7ed', text: '#c2410c', border: '#fed7aa', solid: '#ea580c', label: 'ALTO' }
-      : riskLower === 'medio'
-      ? { bg: '#fefce8', text: '#a16207', border: '#fde047', solid: '#ca8a04', label: 'MEDIO' }
-      : { bg: '#f0fdf4', text: '#15803d', border: '#bbf7d0', solid: '#16a34a', label: 'BAJO / CONTROLADO' };
+  const formattedDate = formatArgDateTime(data.date);
 
   const detections: any[] = Array.isArray(data.analysis?.detections) ? data.analysis.detections : [];
   const foundRisks: string[] = Array.isArray(data.analysis?.foundRisks) ? data.analysis.foundRisks : [];
-  const isLocalEngine =
-    Boolean(data.analysis?.isFallback) ||
-    Boolean(data.analysis?.localAnalysis) ||
-    data.analysis?.source === 'local';
 
   const ppeItems = [
     {
       code: 'EPP-01',
       label: 'Casco de Seguridad Industrial',
       norm: 'IRAM 3620 / ANSI Z89.1',
-      legal: 'Art. 191 Dec. 351/79 · Res. SRT 299/11',
+      legal: 'Dec. 351/79 Cap. 19 · Res. SRT 299/11',
       pass: Boolean(data.analysis?.helmetUsed),
       required: true,
       actionOk: 'Uso correcto verificado en escena.',
@@ -177,7 +223,7 @@ export default function AiReportPdfGenerator({
       code: 'EPP-02',
       label: 'Calzado de Seguridad con Puntera',
       norm: 'IRAM 3610 / ISO 20345',
-      legal: 'Art. 198 Dec. 351/79 · Res. SRT 299/11',
+      legal: 'Dec. 351/79 Cap. 19 · Res. SRT 299/11',
       pass: Boolean(data.analysis?.shoesUsed),
       required: true,
       actionOk: 'Calzado de protección detectado correctamente.',
@@ -187,7 +233,7 @@ export default function AiReportPdfGenerator({
       code: 'EPP-03',
       label: 'Guantes de Protección Laboral',
       norm: 'IRAM 3607 / EN 388',
-      legal: 'Art. 197 Dec. 351/79 · Res. SRT 299/11',
+      legal: 'Dec. 351/79 Cap. 19 · Res. SRT 299/11',
       pass: Boolean(data.analysis?.glovesUsed),
       required: true,
       actionOk: 'Protección de extremidades superiores verificada.',
@@ -197,7 +243,7 @@ export default function AiReportPdfGenerator({
       code: 'EPP-04',
       label: 'Ropa de Trabajo / Chaleco Alta Visibilidad',
       norm: 'IRAM 3859 / EN ISO 20471',
-      legal: 'Art. 190 Dec. 351/79 · Res. SRT 299/11',
+      legal: 'Dec. 351/79 Cap. 19 · Res. SRT 299/11',
       pass: Boolean(data.analysis?.clothingUsed),
       required: true,
       actionOk: 'Indumentaria laboral y/o reflectiva verificada.',
@@ -207,7 +253,7 @@ export default function AiReportPdfGenerator({
       code: 'EPP-05',
       label: 'Protección Ocular y/o Facial',
       norm: 'IRAM 3630 / ANSI Z87.1',
-      legal: 'Art. 193 Dec. 351/79 · Res. SIyC 18/25',
+      legal: 'Dec. 351/79 Cap. 19 · Res. SRT 299/11 · Res. SIyC 18/25',
       pass:
         data.analysis?.glassesUsed !== undefined
           ? Boolean(data.analysis.glassesUsed)
@@ -220,7 +266,7 @@ export default function AiReportPdfGenerator({
       code: 'EPP-06',
       label: 'Protección Auditiva / Respiratoria (según puesto)',
       norm: 'IRAM 4126 / IRAM 3648',
-      legal: 'Arts. 194-201 Dec. 351/79 · Res. SRT 299/11',
+      legal: 'Dec. 351/79 Cap. 19 · Res. SRT 299/11',
       pass:
         data.analysis?.hearingUsed !== undefined
           ? Boolean(data.analysis.hearingUsed)
@@ -241,7 +287,25 @@ export default function AiReportPdfGenerator({
 
   const isCompliant = isGeneralRisks
     ? detections.length === 0 && foundRisks.length === 0
-    : Boolean(data.analysis?.ppeComplete) || corePpePassed === corePpeChecked.length;
+    : corePpePassed === corePpeChecked.length;
+
+  const coherentRisk = isGeneralRisks
+    ? (
+        data.analysis?.riskLevel ||
+        (totalFindings > 0 ? 'Alto' : 'Bajo')
+      ).toString()
+    : computeCoherentPpeRiskLevel(ppeCompliancePct, foundRisks.length > 0, data.analysis?.riskLevel);
+
+  const riskLower = coherentRisk.toLowerCase();
+
+  const riskBadgeStyle =
+    riskLower.includes('crít') || riskLower.includes('crit')
+      ? { bg: '#fef2f2', text: '#b91c1c', border: '#fecaca', solid: '#dc2626', label: 'ALTO / CRÍTICO' }
+      : riskLower.includes('alt')
+      ? { bg: '#fff7ed', text: '#c2410c', border: '#fed7aa', solid: '#ea580c', label: 'ALTO / CRÍTICO' }
+      : riskLower.includes('med')
+      ? { bg: '#fefce8', text: '#a16207', border: '#fde047', solid: '#ca8a04', label: 'MEDIO / MODERADO' }
+      : { bg: '#f0fdf4', text: '#15803d', border: '#bbf7d0', solid: '#16a34a', label: 'BAJO / CONTROLADO' };
 
   const annotatedBoxes = detections
     .map((det: any, idx: number) => ({
@@ -347,8 +411,20 @@ export default function AiReportPdfGenerator({
         }
       `}</style>
       <style type="text/css" media="print">{`
-        @page { size: A4 portrait; margin: 5mm 7mm; }
-        body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        @page { size: A4 portrait; margin: 0; }
+        html, body {
+          margin: 0 !important;
+          padding: 0 !important;
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+        }
+        #pdf-content.pdf-container.print-area.ai-camera-pdf-root {
+          width: 100% !important;
+          max-width: 210mm !important;
+          margin: 0 auto !important;
+          padding: 8mm 10mm !important;
+          box-sizing: border-box !important;
+        }
         .ai-camera-pdf-root, .ai-camera-pdf-root * {
           -webkit-print-color-adjust: exact !important;
           print-color-adjust: exact !important;
@@ -387,7 +463,8 @@ export default function AiReportPdfGenerator({
             : 'LEY 19.587 · DEC. 351/79 CAP. 19 · RES. SRT 299/11 · RES. SIyC 18/25'
         }
         establishmentName={cleanCompany || undefined}
-        className="mb-1.5"
+        showClientLogo={Boolean(cleanCompany)}
+        className="mb-1"
       />
 
       {/* 2. DICTAMEN EJECUTIVO, KPI Y BARRA DE CUMPLIMIENTO */}
@@ -616,7 +693,7 @@ export default function AiReportPdfGenerator({
               borderRadius: '5px',
               overflow: 'hidden',
               border: '1px solid #cbd5e1',
-              minHeight: '130px'
+              minHeight: '105px'
             }}
           >
             <div style={{ position: 'relative', width: '100%', flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#f1f5f9' }}>
@@ -626,7 +703,7 @@ export default function AiReportPdfGenerator({
                     src={resolvedImageSrc}
                     alt="Evidencia fotográfica del relevamiento"
                     style={{
-                      maxHeight: '165px',
+                      maxHeight: '132px',
                       width: '100%',
                       objectFit: 'contain',
                       display: 'block'
@@ -684,7 +761,12 @@ export default function AiReportPdfGenerator({
                 borderTop: '1px solid #cbd5e1'
               }}
             >
-              EVIDENCIA FOTOGRÁFICA{annotatedBoxes.length > 0 ? ` · ${annotatedBoxes.length} ZONA(S) MARCADAS` : ''} · {formattedDate}
+              EVIDENCIA FOTOGRÁFICA
+              {resolvedImageSrc && annotatedBoxes.length > 0
+                ? ` · ${annotatedBoxes.length} ${annotatedBoxes.length === 1 ? 'ZONA MARCADA' : 'ZONAS MARCADAS'}`
+                : ''}
+              {' · '}
+              {formattedDate}
             </div>
           </div>
 
@@ -789,23 +871,23 @@ export default function AiReportPdfGenerator({
             <tbody>
               {ppeItems.map((item, idx) => (
                 <tr key={item.code} style={{ backgroundColor: idx % 2 === 0 ? '#ffffff' : '#f8fafc' }}>
-                  <td style={{ padding: '5px 7px', border: '1px solid #cbd5e1', fontWeight: 800, color: '#475569' }}>
+                  <td style={{ padding: '3px 5px', border: '1px solid #cbd5e1', fontWeight: 800, color: '#475569' }}>
                     {item.code}
                   </td>
-                  <td style={{ padding: '5px 7px', border: '1px solid #cbd5e1', fontWeight: 800, color: '#0f172a' }}>
+                  <td style={{ padding: '3px 5px', border: '1px solid #cbd5e1', fontWeight: 800, color: '#0f172a', lineHeight: 1.2 }}>
                     {item.label}
-                    <div style={{ fontSize: '0.57rem', fontWeight: 600, color: '#64748b' }}>{item.legal}</div>
+                    <div style={{ fontSize: '0.53rem', fontWeight: 600, color: '#64748b' }}>{item.legal}</div>
                   </td>
-                  <td style={{ padding: '5px 7px', border: '1px solid #cbd5e1', fontWeight: 700, color: '#334155' }}>
+                  <td style={{ padding: '3px 5px', border: '1px solid #cbd5e1', fontWeight: 700, color: '#334155' }}>
                     {item.norm}
                   </td>
-                  <td style={{ padding: '5px 7px', border: '1px solid #cbd5e1', textAlign: 'center' }}>
+                  <td style={{ padding: '3px 5px', border: '1px solid #cbd5e1', textAlign: 'center' }}>
                     <span
                       style={{
                         display: 'inline-block',
-                        padding: '2px 7px',
+                        padding: '1.5px 6px',
                         borderRadius: '999px',
-                        fontSize: '0.59rem',
+                        fontSize: '0.56rem',
                         fontWeight: 900,
                         backgroundColor: item.pass ? '#dcfce7' : item.required ? '#fee2e2' : '#fef3c7',
                         color: item.pass ? '#166534' : item.required ? '#991b1b' : '#92400e',
@@ -815,7 +897,7 @@ export default function AiReportPdfGenerator({
                       {item.pass ? 'CUMPLE' : item.required ? 'FALTA EPP' : 'VERIFICAR'}
                     </span>
                   </td>
-                  <td style={{ padding: '5px 7px', border: '1px solid #cbd5e1', color: '#1e293b', lineHeight: 1.35 }}>
+                  <td style={{ padding: '3px 5px', border: '1px solid #cbd5e1', color: '#1e293b', lineHeight: 1.25 }}>
                     {item.pass ? item.actionOk : item.actionFail}
                   </td>
                 </tr>
@@ -917,17 +999,17 @@ export default function AiReportPdfGenerator({
         {!isGeneralRisks && (foundRisks.length > 0 || detections.some((d: any) => d.recommendation)) && (
           <div
             style={{
-              padding: '7px 10px',
+              padding: '4.5px 8px',
               border: '1px solid #cbd5e1',
               borderTop: 'none',
               backgroundColor: '#fffbeb',
-              fontSize: '0.67rem'
+              fontSize: '0.6rem'
             }}
           >
-            <div style={{ fontWeight: 900, color: '#92400e', textTransform: 'uppercase', marginBottom: '3px' }}>
+            <div style={{ fontWeight: 900, color: '#92400e', textTransform: 'uppercase', marginBottom: '2px' }}>
               HALLAZGOS ADICIONALES Y RECOMENDACIONES ESPECÍFICAS EN ESCENA:
             </div>
-            <ul style={{ margin: 0, paddingLeft: '16px', color: '#78350f', lineHeight: 1.4 }}>
+            <ul style={{ margin: 0, paddingLeft: '14px', color: '#78350f', lineHeight: 1.28 }}>
               {foundRisks.map((r, idx) => (
                 <li key={`fr-${idx}`}>{r}</li>
               ))}

@@ -16,8 +16,13 @@ import ExcavationPdf from '../components/ExcavationPdf';
 import ShareModal from '../components/ShareModal';
 import { printElementAsDocument } from '../utils/pdfHelper';
 import { safeGetLocalStorage } from '../utils/storageHelper';
-import { ExcavationPermitData, SOIL_TYPES_INFO } from '../data/excavationData';
-import { validateExcavationPermit } from '../utils/excavationHelpers';
+import { ExcavationPermitData, ExcavationWeatherCondition, SOIL_TYPES_INFO } from '../data/excavationData';
+import {
+  validateExcavationPermit,
+  buildExcavationPdfFileName,
+  WEATHER_CONDITION_LABELS,
+  isExcavationAuthorized,
+} from '../utils/excavationHelpers';
 import toast from 'react-hot-toast';
 
 export default function ExcavationSafetyForm(): React.ReactElement | null {
@@ -31,18 +36,45 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
   const initialData = editData || cloneData;
   const isEditMode = Boolean(editData?.id);
 
-  // Estados del permiso
+  const hasActiveCompany = Boolean(activeCompany && activeCompany.id !== 'all');
+
+  // Estados del permiso (sin precargas ficticias de geometría ni entibado)
   const [permitNumber] = useState(
     editData?.permitNumber || cloneData?.permitNumber || `EXC-${Date.now().toString().slice(-6)}`
   );
   const [date, setDate] = useState(initialData?.date || new Date().toISOString().split('T')[0]);
+  const [companyName, setCompanyName] = useState(
+    initialData?.companyName || (hasActiveCompany ? activeCompany?.name || '' : '')
+  );
+  const [cuit, setCuit] = useState(
+    initialData?.cuit || (hasActiveCompany ? activeCompany?.cuit || '' : '')
+  );
+  const [art, setArt] = useState(
+    initialData?.art || (hasActiveCompany ? activeCompany?.art || '' : '')
+  );
+  const [avisoObraArt, setAvisoObraArt] = useState(initialData?.avisoObraArt || '');
+  const [weatherCondition, setWeatherCondition] = useState<ExcavationWeatherCondition>(
+    initialData?.weatherCondition || 'seco'
+  );
   const [location, setLocation] = useState(initialData?.location || '');
-  const [projectOrSite, setProjectOrSite] = useState(initialData?.projectOrSite || activeCompany?.name || '');
-  const [depthMeters, setDepthMeters] = useState<number>(initialData?.depthMeters ?? 1.5);
-  const [widthMeters, setWidthMeters] = useState<number>(initialData?.widthMeters ?? 1.0);
-  const [lengthMeters, setLengthMeters] = useState<number>(initialData?.lengthMeters ?? 10.0);
-  const [soilType, setSoilType] = useState<'A' | 'B' | 'C'>(initialData?.soilType || 'B');
-  const [shoringType, setShoringType] = useState<any>(initialData?.shoringType || 'trench_box');
+  const [projectOrSite, setProjectOrSite] = useState(initialData?.projectOrSite || '');
+  const [depthStr, setDepthStr] = useState<string>(
+    initialData?.depthMeters ? String(initialData.depthMeters) : ''
+  );
+  const [widthStr, setWidthStr] = useState<string>(
+    initialData?.widthMeters ? String(initialData.widthMeters) : ''
+  );
+  const [lengthStr, setLengthStr] = useState<string>(
+    initialData?.lengthMeters ? String(initialData.lengthMeters) : ''
+  );
+  const [soilType, setSoilType] = useState<'A' | 'B' | 'C' | ''>(initialData?.soilType || '');
+  const [shoringType, setShoringType] = useState<ExcavationPermitData['shoringType']>(
+    initialData?.shoringType || ''
+  );
+
+  const depthMeters = parseFloat(depthStr) || 0;
+  const widthMeters = parseFloat(widthStr) || 0;
+  const lengthMeters = parseFloat(lengthStr) || 0;
 
   // Puntos críticos de control en terreno (inician en false para verificación real - Dec. 911/96 y Res. SRT 550/11)
   const [checklist, setChecklist] = useState({
@@ -87,7 +119,16 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
   const [isPrinting, setIsPrinting] = useState(false);
 
   const isDeep = depthMeters > 1.20;
-  const soilInfo = SOIL_TYPES_INFO[soilType];
+  const soilInfo = soilType ? SOIL_TYPES_INFO[soilType] : null;
+
+  // Sincronizar empresa si cambia el selector global en un permiso nuevo
+  useEffect(() => {
+    if (!isEditMode && activeCompany && activeCompany.id !== 'all') {
+      setCompanyName((prev) => prev || activeCompany.name || '');
+      setCuit((prev) => prev || activeCompany.cuit || '');
+      setArt((prev) => prev || activeCompany.art || '');
+    }
+  }, [activeCompany, isEditMode]);
 
   // Carga automática del perfil profesional y sellos digitales
   useEffect(() => {
@@ -133,14 +174,14 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
   }, []);
 
   const checklistItems = [
-    { key: 'utilitiesLocated', label: 'Interferencias subterráneas sondeadas (Gas, Luz, Agua, Telecomunicaciones)', desc: 'Planos consultados y cateos manuales preventivos antes de ingresar retroexcavadora.', law: 'Dec. 911/96 Art. 140' },
-    { key: 'soilClassificationVerified', label: 'Clasificación de suelo y ángulo de reposo verificado en terreno', desc: 'Resistencia cohesiva comprobada. Pendiente de talud compatible con el tipo de suelo.', law: 'Res. SRT 550/11 Art. 3' },
-    { key: 'spoilDistance1m', label: 'Acopio de tierra extraída a más de 1.00 m del borde superior de la zanja', desc: 'Previene sobrecarga en la cresta del talud y caída de piedras o terrones al fondo.', law: 'Dec. 911/96 Art. 143' },
-    { key: 'safeAccessLadders7m', label: 'Escaleras reglamentarias de egreso rápido cada 7.50 m (sobresalen 1.00 m)', desc: 'Firmemente amarradas y sobresaliendo un metro por encima del nivel de la coronación.', law: 'Dec. 911/96 Art. 147' },
-    { key: 'machineryDistanceSafe', label: 'Distancia de seguridad para tránsito y radio de giro de maquinaria pesada', desc: 'Evita colapso por peso o vibración en cercanías del borde de excavación.', law: 'Res. SRT 550/11 Art. 5' },
-    { key: 'perimeterBarricades', label: 'Vallado perimetral rígido (1.00 m de altura), rodapié y señalización de advertencia', desc: 'Protección perimetral continua contra caídas de personas y vehículos al pozo.', law: 'Dec. 911/96 Art. 145' },
-    { key: 'waterControlInstalled', label: 'Control de agua, napas freáticas y drenajes o bombas de achique disponibles', law: 'Dec. 911/96 Art. 148', desc: 'Verificación de napas freáticas o escorrentías para evitar ablandamiento del fondo.' },
-    { key: 'atmosphereTested', label: 'Monitoreo de atmósfera peligrosa / gases pesados en zanjas profundas (> 1.20 m)', desc: 'Control de oxígeno (>19.5%) y gases tóxicos en cercanías de cañerías cloacales o de gas.', law: 'Dec. 911/96 Art. 150' }
+    { key: 'utilitiesLocated', label: 'Interferencias subterráneas sondeadas (Gas, Luz, Agua, Telecomunicaciones)', desc: 'Planos consultados y cateos manuales preventivos antes de ingresar retroexcavadora.', law: 'Dec. 911/96 Cap. 8 (Art. 141 y ss.)' },
+    { key: 'soilClassificationVerified', label: 'Clasificación de suelo y ángulo de reposo verificado en terreno', desc: 'Resistencia cohesiva comprobada. Pendiente de talud compatible con el tipo de suelo.', law: 'Res. SRT 550/11 (Anexos I y II)' },
+    { key: 'spoilDistance1m', label: 'Acopio de tierra extraída a más de 1.00 m del borde superior de la zanja', desc: 'Previene sobrecarga en la cresta del talud y caída de piedras o terrones al fondo.', law: 'Dec. 911/96 Cap. 8 Art. 143' },
+    { key: 'safeAccessLadders7m', label: 'Escaleras reglamentarias de egreso rápido cada 7.50 m (sobresalen 1.00 m)', desc: 'Firmemente amarradas y sobresaliendo un metro por encima del nivel de la coronación.', law: 'Dec. 911/96 Cap. 8 Art. 147' },
+    { key: 'machineryDistanceSafe', label: 'Distancia de seguridad para tránsito y radio de giro de maquinaria pesada', desc: 'Evita colapso por peso o vibración en cercanías del borde de excavación.', law: 'Res. SRT 550/11 (Anexos I y II)' },
+    { key: 'perimeterBarricades', label: 'Vallado perimetral rígido (1.00 m de altura), rodapié y señalización de advertencia', desc: 'Protección perimetral continua contra caídas de personas y vehículos al pozo.', law: 'Dec. 911/96 Cap. 8 Art. 145' },
+    { key: 'waterControlInstalled', label: 'Control de agua, napas freáticas y drenajes o bombas de achique disponibles', law: 'Dec. 911/96 Cap. 8 Art. 148', desc: 'Verificación de napas freáticas o escorrentías para evitar ablandamiento del fondo.' },
+    { key: 'atmosphereTested', label: 'Monitoreo de atmósfera peligrosa / gases pesados en zanjas profundas (> 1.20 m)', desc: 'Control de oxígeno (>19.5%) y gases tóxicos en cercanías de cañerías cloacales o de gas.', law: 'Dec. 911/96 Art. 150 · Res. SRT 503/14' }
   ];
 
   const totalChecks = checklistItems.length;
@@ -151,14 +192,18 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
     setChecklist(prev => ({ ...prev, [key]: !(prev as any)[key] }));
   };
 
-  // Payload listo para PDF y vista previa
+  // Payload listo para PDF y vista previa (sin fallbacks inventados)
   const pdfPayload = useMemo(() => ({
     id: permitNumber,
     permitNumber,
     date,
-    location,
-    projectOrSite: projectOrSite || activeCompany?.name || 'Obra en Construcción',
-    companyName: activeCompany?.name || projectOrSite || 'Empresa Principal',
+    companyName: companyName.trim(),
+    cuit: cuit.trim(),
+    art: art.trim(),
+    avisoObraArt: avisoObraArt.trim(),
+    weatherCondition,
+    location: location.trim(),
+    projectOrSite: projectOrSite.trim(),
     depthMeters,
     widthMeters,
     lengthMeters,
@@ -166,10 +211,10 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
     shoringType,
     requiresShoring: isDeep,
     checklist,
-    operatorName: operatorName || 'Operador de Excavación',
-    supervisorName: supervisorName || 'Supervisión de Obra',
-    competentPersonName: competentPersonName || professionalName || 'Especialista en Seguridad',
-    professionalName: professionalName || competentPersonName,
+    operatorName: operatorName.trim(),
+    supervisorName: supervisorName.trim(),
+    competentPersonName: competentPersonName.trim() || professionalName,
+    professionalName: professionalName || competentPersonName.trim(),
     professionalLicense: professionalLicense,
     professionalRole: professionalRole,
     professionalStamp: professionalStamp,
@@ -177,18 +222,37 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
     supervisorSignature: supervisorSig,
     operatorSignature: operatorSig,
     showSignatures,
-    notes,
+    notes: notes.trim(),
+    status: (isExcavationAuthorized({ depthMeters, shoringType, checklist, status: 'active' }) ? 'active' : 'suspended') as ExcavationPermitData['status'],
     createdAt: new Date().toISOString()
   }), [
-    permitNumber, date, location, projectOrSite, activeCompany, depthMeters,
-    widthMeters, lengthMeters, soilType, shoringType, isDeep, checklist,
-    operatorName, supervisorName, competentPersonName, professionalName,
-    professionalLicense, professionalRole, professionalStamp, competentSig,
-    professionalSignature, supervisorSig, operatorSig, showSignatures, notes
+    permitNumber, date, companyName, cuit, art, avisoObraArt, weatherCondition,
+    location, projectOrSite, depthMeters, widthMeters, lengthMeters, soilType,
+    shoringType, isDeep, checklist, operatorName, supervisorName, competentPersonName,
+    professionalName, professionalLicense, professionalRole, professionalStamp,
+    competentSig, professionalSignature, supervisorSig, operatorSig, showSignatures, notes
   ]);
+
+  const pdfDocTitle = buildExcavationPdfFileName(pdfPayload);
 
   // Impresión directa del documento A4 oficial (con neutralización de offscreen)
   const handleDirectPrint = async () => {
+    const validation = validateExcavationPermit({
+      companyName,
+      projectOrSite,
+      location,
+      soilType,
+      supervisorName,
+      depthMeters,
+      shoringType,
+      weatherCondition,
+      checklist,
+    });
+    if (!validation.valid) {
+      toast.error(`Permiso NO HABILITADO: ${validation.errors[0]}`, { duration: 5000 });
+      return;
+    }
+
     setIsPrinting(true);
     const toastId = toast.loading('Preparando impresión de permiso oficial...');
     try {
@@ -196,7 +260,7 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
       const targetId = document.getElementById('pdf-sheet-excavation') ? 'pdf-sheet-excavation' : 'pdf-content-excavation';
       const element = document.getElementById(targetId);
       if (!element) throw new Error('Elemento de impresión no encontrado');
-      await printElementAsDocument(targetId, `Permiso_Excavacion_${permitNumber}`, false);
+      await printElementAsDocument(targetId, pdfDocTitle, false);
       toast.dismiss(toastId);
     } catch (err) {
       console.error('[ExcavationForm] Error al imprimir:', err);
@@ -214,46 +278,51 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
     }
 
     const validation = validateExcavationPermit({
-      depthMeters: Number(depthMeters) || 0,
+      companyName,
+      projectOrSite,
+      location,
+      soilType,
+      supervisorName,
+      depthMeters,
       shoringType,
+      weatherCondition,
       checklist,
     });
     if (!validation.valid) {
-      toast.error(validation.errors[0]);
+      toast.error(validation.errors[0], { duration: 5000 });
       return;
     }
     if (validation.warnings.length > 0) {
       toast(validation.warnings[0], { icon: '⚠️', duration: 5000 });
     }
 
-    const finalLocation = location.trim() || 'Obra en Ejecución';
-    const finalCompetent = competentPersonName.trim() || professionalName || 'Profesional de Higiene y Seguridad';
-    const finalSupervisor = supervisorName.trim() || 'Supervisión de Obra';
-    const finalProject = projectOrSite.trim() || activeCompany?.name || 'Obra en Construcción';
-
     const newPermit: ExcavationPermitData = {
       id: isEditMode && editData ? editData.id : `exc_${Date.now()}`,
-      companyId: editData?.companyId || activeCompany?.id,
-      companyName: activeCompany?.name || editData?.companyName || finalProject,
+      companyId: editData?.companyId || (hasActiveCompany ? activeCompany?.id : undefined),
+      companyName: companyName.trim(),
+      cuit: cuit.trim() || undefined,
+      art: art.trim() || undefined,
+      avisoObraArt: avisoObraArt.trim() || undefined,
+      weatherCondition,
       permitNumber,
       date: date || new Date().toISOString().split('T')[0],
-      location: finalLocation,
-      projectOrSite: finalProject,
-      depthMeters: Number(depthMeters) || 1.20,
-      widthMeters: Number(widthMeters) || 0.80,
-      lengthMeters: Number(lengthMeters) || 5.0,
+      location: location.trim(),
+      projectOrSite: projectOrSite.trim(),
+      depthMeters,
+      widthMeters,
+      lengthMeters,
       soilType,
-      slopeRatio: soilInfo.maxSlope,
-      shoringType,
+      slopeRatio: soilInfo ? soilInfo.maxSlope : '',
+      shoringType: shoringType || (isDeep ? '' : 'none'),
       requiresShoring: isDeep,
       checklist,
-      operatorName: operatorName.trim() || 'Operador de Excavación',
-      supervisorName: finalSupervisor,
-      competentPersonName: finalCompetent,
+      operatorName: operatorName.trim(),
+      supervisorName: supervisorName.trim(),
+      competentPersonName: competentPersonName.trim() || professionalName || 'Profesional de Higiene y Seguridad',
       competentPersonSignature: competentSig || professionalSignature || undefined,
       supervisorSignature: supervisorSig || undefined,
       operatorSignature: operatorSig || undefined,
-      professionalName: professionalName || finalCompetent,
+      professionalName: professionalName || competentPersonName.trim(),
       professionalLicense: professionalLicense || undefined,
       professionalRole: professionalRole || undefined,
       professionalStamp: professionalStamp || undefined,
@@ -285,7 +354,7 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
             { label: isEditMode ? 'Editar Permiso' : 'Nuevo Permiso' }
           ]}
           title={isEditMode ? 'Editar Permiso de Excavaciones y Zanjas' : 'Permiso de Excavaciones y Zanjas'}
-          subtitle="Habilitación diaria de seguridad, cálculo geotécnico de talud y entibados · Dec. 911/96 Cap. 10 & Res. SRT 550/11"
+          subtitle="Habilitación diaria de seguridad, cálculo geotécnico de talud y entibados · Dec. 911/96 Cap. 8 · Res. SRT 550/11 · Res. SRT 503/14"
           action={
             <button
               type="button"
@@ -364,7 +433,49 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
 
                 <div>
                   <label className="block text-[10px] font-mono font-bold mb-1.5 uppercase tracking-wider text-[var(--color-text-muted)]">
-                    Obra / Proyecto
+                    Empresa / Razón Social *
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Razón social del contratista / comitente"
+                    value={companyName}
+                    onChange={e => setCompanyName(e.target.value)}
+                    style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                    className="w-full text-xs font-semibold px-3 py-2.5 rounded-md outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-mono font-bold mb-1.5 uppercase tracking-wider text-[var(--color-text-muted)]">
+                    CUIT Empresa
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="30-12345678-9"
+                    value={cuit}
+                    onChange={e => setCuit(e.target.value)}
+                    style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                    className="w-full text-xs font-mono px-3 py-2.5 rounded-md outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-mono font-bold mb-1.5 uppercase tracking-wider text-[var(--color-text-muted)]">
+                    A.R.T.
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Ej. Prevención ART / Galeno ART"
+                    value={art}
+                    onChange={e => setArt(e.target.value)}
+                    style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                    className="w-full text-xs font-medium px-3 py-2.5 rounded-md outline-none"
+                  />
+                </div>
+
+                <div className="md:col-span-2">
+                  <label className="block text-[10px] font-mono font-bold mb-1.5 uppercase tracking-wider text-[var(--color-text-muted)]">
+                    Obra / Proyecto *
                   </label>
                   <input
                     type="text"
@@ -373,6 +484,20 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
                     onChange={e => setProjectOrSite(e.target.value)}
                     style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
                     className="w-full text-xs font-medium px-3 py-2.5 rounded-md outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-mono font-bold mb-1.5 uppercase tracking-wider text-[var(--color-text-muted)]">
+                    N° Aviso de Obra / Prog. ART
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Ej. AO-2026-04512 (Res. 550/11)"
+                    value={avisoObraArt}
+                    onChange={e => setAvisoObraArt(e.target.value)}
+                    style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                    className="w-full text-xs font-mono px-3 py-2.5 rounded-md outline-none"
                   />
                 </div>
 
@@ -423,8 +548,9 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
                     type="number"
                     step="0.1"
                     min="0.2"
-                    value={depthMeters}
-                    onChange={e => setDepthMeters(parseFloat(e.target.value) || 0)}
+                    placeholder="Ej. 1.5"
+                    value={depthStr}
+                    onChange={e => setDepthStr(e.target.value)}
                     style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
                     className="w-full text-xs font-mono font-bold px-3 py-2.5 rounded-md outline-none"
                   />
@@ -438,8 +564,9 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
                     type="number"
                     step="0.1"
                     min="0.2"
-                    value={widthMeters}
-                    onChange={e => setWidthMeters(parseFloat(e.target.value) || 0)}
+                    placeholder="Ej. 1.0"
+                    value={widthStr}
+                    onChange={e => setWidthStr(e.target.value)}
                     style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
                     className="w-full text-xs font-mono font-bold px-3 py-2.5 rounded-md outline-none"
                   />
@@ -453,16 +580,33 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
                     type="number"
                     step="0.5"
                     min="1"
-                    value={lengthMeters}
-                    onChange={e => setLengthMeters(parseFloat(e.target.value) || 0)}
+                    placeholder="Ej. 10.0"
+                    value={lengthStr}
+                    onChange={e => setLengthStr(e.target.value)}
                     style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
                     className="w-full text-xs font-mono font-bold px-3 py-2.5 rounded-md outline-none"
                   />
                 </div>
 
                 <div className="md:col-span-3">
+                  <label className="block text-[10px] font-mono font-bold mb-1.5 uppercase tracking-wider text-[var(--color-text-muted)]">
+                    Condición Climática / Lluvias Últimas 24 hs
+                  </label>
+                  <select
+                    value={weatherCondition}
+                    onChange={e => setWeatherCondition(e.target.value as ExcavationWeatherCondition)}
+                    style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                    className="w-full text-xs font-semibold px-3 py-2.5 rounded-md outline-none cursor-pointer"
+                  >
+                    {Object.entries(WEATHER_CONDITION_LABELS).map(([k, lbl]) => (
+                      <option key={k} value={k}>{lbl}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="md:col-span-3">
                   <label className="block text-[10px] font-mono font-bold mb-2 uppercase tracking-wider text-[var(--color-text-muted)]">
-                    Tipo de Suelo (Clasificación Geotécnica OSHA / Dec. 911/96)
+                    Tipo de Suelo * (Clasificación Geotécnica OSHA / Dec. 911/96 Cap. 8)
                   </label>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
                     {(['A', 'B', 'C'] as const).map(t => {
@@ -525,7 +669,7 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
                   </strong>
                   <p className="text-[11px] mt-0.5 leading-snug m-0 text-[var(--color-text-muted)]">
                     {isDeep
-                      ? `Bajo el Decreto 911/96 Art. 142 y Res. SRT 550/11, toda excavación superior a 1.20 m exige entibamiento continuo, tablestacado, caja metálica blindada o un talud con pendiente máxima de ${soilInfo.maxSlope}.`
+                      ? `Bajo el Decreto 911/96 Cap. 8 Art. 142, Res. SRT 550/11 y Res. SRT 503/14, toda excavación superior a 1.20 m exige entibamiento continuo, tablestacado, caja metálica blindada o un talud con pendiente máxima de ${soilInfo ? soilInfo.maxSlope : 'según tipo de suelo'}.`
                       : 'Zanja superficial exenta de entibado obligatorio salvo que existan vibraciones de tránsito pesado o falta de cohesión en las paredes.'}
                   </p>
                 </div>
@@ -538,15 +682,16 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
                   </label>
                   <select
                     value={shoringType}
-                    onChange={e => setShoringType(e.target.value)}
+                    onChange={e => setShoringType(e.target.value as ExcavationPermitData['shoringType'])}
                     style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
                     className="w-full text-xs font-semibold px-3 py-2.5 rounded-md outline-none"
                   >
+                    <option value="">-- Seleccionar sistema de protección / entibado --</option>
                     <option value="trench_box">Caja de Zanja Metálica Blindada (Trench Box)</option>
                     <option value="timber_shoring">Entibado de Madera Continuo con Puntales</option>
                     <option value="sheet_piling">Tablestacado Metálico Hincado</option>
                     <option value="hydraulic">Entibado Hidráulico de Aluminio</option>
-                    <option value="sloped_only">Talud a 45° / 34° sin entibado</option>
+                    <option value="sloped_only">Talud Inclinado Reglamentario sin entibado</option>
                   </select>
                 </div>
               )}
@@ -573,7 +718,7 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
                       3. Verificaciones de Seguridad Críticas en Terreno
                     </h2>
                     <p className="text-xs text-[var(--color-text-muted)] m-0">
-                      Control operativo preventivo según Decreto 911/96 y Res. SRT 550/11
+                      Control operativo preventivo según Decreto 911/96 Cap. 8, Res. SRT 550/11 y Res. SRT 503/14
                     </p>
                   </div>
                 </div>
@@ -1054,7 +1199,7 @@ export default function ExcavationSafetyForm(): React.ReactElement | null {
         text={`Permiso Oficial de Excavaciones y Zanjas\nN°: ${permitNumber}\nUbicación: ${location}\nProfundidad: ${depthMeters} m\nFecha: ${date}`}
         rawMessage={`Permiso de Excavaciones y Zanjas ${permitNumber} - Ubicación: ${location} - Profundidad: ${depthMeters} m`}
         elementIdToPrint="pdf-sheet-excavation"
-        fileName={`Permiso_Excavacion_${permitNumber}.pdf`}
+        fileName={`${pdfDocTitle}.pdf`}
       />
     </AnimatedPage>
   );

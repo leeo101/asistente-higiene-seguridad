@@ -1,5 +1,8 @@
 export interface ThermalValidationInput {
+  razonSocial?: string;
   puesto?: string;
+  instMarca?: string;
+  instModelo?: string;
   tbh?: string | number;
   tg?: string | number;
   tbs?: string | number;
@@ -16,6 +19,7 @@ export interface ThermalValidationResult {
   warnings: string[];
   drift: number | null;
   calibrationExpired: boolean;
+  calibrationMonths: number | null;
 }
 
 function parseFinite(val: unknown): number | null {
@@ -24,21 +28,86 @@ function parseFinite(val: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+function parseIsoOrDateMs(val?: string | number | Date | null): number | null {
+  if (!val) return null;
+  if (val instanceof Date) {
+    const ms = val.getTime();
+    return Number.isNaN(ms) ? null : ms;
+  }
+  const str = String(val).trim();
+  if (!str) return null;
+  const isoOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str);
+  if (isoOnly) {
+    return Date.UTC(Number(isoOnly[1]), Number(isoOnly[2]) - 1, Number(isoOnly[3]), 12, 0, 0);
+  }
+  const argDate = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(str);
+  if (argDate) {
+    return Date.UTC(Number(argDate[3]), Number(argDate[2]) - 1, Number(argDate[1]), 12, 0, 0);
+  }
+  const ms = Date.parse(str);
+  return Number.isNaN(ms) ? null : ms;
+}
+
 /**
- * Determina si la calibración de laboratorio de un monitor TGBH excede 24 meses (Res. SRT 30/2023).
+ * Formatea una fecha a formato argentino estricto DD/MM/AAAA (dos dígitos).
+ */
+export function formatThermalArgDate(val?: string | number | Date | null, fallback = ''): string {
+  if (!val) return fallback;
+  const str = String(val).trim();
+  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(str);
+  if (iso) return `${iso[3]}/${iso[2]}/${iso[1]}`;
+  const arg = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(str);
+  if (arg) return `${arg[1].padStart(2, '0')}/${arg[2].padStart(2, '0')}/${arg[3]}`;
+  const d = new Date(val);
+  if (Number.isNaN(d.getTime())) return str || fallback;
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+}
+
+/**
+ * Genera el nombre de archivo descriptivo para el PDF de Carga Térmica.
+ */
+export function buildThermalPdfFileName(record: any): string {
+  const slug = (s: string) =>
+    String(s || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 32);
+
+  const empresa = slug(record?.razonSocial || record?.empresa || record?.companyName || '') || 'Empresa';
+  const puesto = slug(record?.trabajador?.puesto || record?.puesto || '') || 'Puesto';
+  const fechaArg = formatThermalArgDate(record?.fecha || new Date(), '').replace(/\//g, '-');
+  return `Protocolo_Carga_Termica_${empresa}_${puesto}_${fechaArg || new Date().toISOString().slice(0, 10)}`;
+}
+
+/**
+ * Calcula los meses transcurridos entre la fecha de calibración y la fecha de referencia (relevamiento u hoy).
+ */
+export function getThermalCalibrationAgeMonths(
+  calibrationDate?: string,
+  referenceDate?: string
+): number | null {
+  const calibMs = parseIsoOrDateMs(calibrationDate);
+  if (calibMs === null) return null;
+  const refMs = parseIsoOrDateMs(referenceDate) ?? Date.now();
+  const diffDays = (refMs - calibMs) / (1000 * 60 * 60 * 24);
+  return Number((diffDays / 30.4375).toFixed(1));
+}
+
+/**
+ * Determina si la calibración de laboratorio de un monitor TGBH supera los 12 meses de vigencia anual
+ * respecto a la fecha del relevamiento (o fecha actual si no se indica).
  */
 export function isThermalCalibrationExpired(
   calibrationDate?: string,
   referenceDate?: string
 ): boolean {
-  if (!calibrationDate) return false;
-  const calibMs = Date.parse(calibrationDate);
-  if (Number.isNaN(calibMs)) return false;
-  const refMs = referenceDate && !Number.isNaN(Date.parse(referenceDate))
-    ? Date.parse(referenceDate)
-    : Date.now();
+  const calibMs = parseIsoOrDateMs(calibrationDate);
+  if (calibMs === null) return false;
+  const refMs = parseIsoOrDateMs(referenceDate) ?? Date.now();
   const diffDays = (refMs - calibMs) / (1000 * 60 * 60 * 24);
-  return diffDays > 730;
+  return diffDays > 365;
 }
 
 /**
@@ -50,8 +119,19 @@ export function validateThermalProtocolInput(
   const errors: string[] = [];
   const warnings: string[] = [];
 
+  if (input.razonSocial !== undefined && !input.razonSocial.trim()) {
+    errors.push('Debe indicar la Razón Social de la empresa evaluada.');
+  }
+
   if (!input.puesto?.trim()) {
     errors.push('Debe indicar el nombre del puesto evaluado.');
+  }
+
+  if (input.instMarca !== undefined || input.instModelo !== undefined) {
+    const hasInstrument = Boolean(input.instMarca?.trim() || input.instModelo?.trim());
+    if (!hasInstrument) {
+      errors.push('Debe indicar la marca y/o modelo del instrumental de medición TGBH.');
+    }
   }
 
   const tbh = parseFinite(input.tbh);
@@ -76,9 +156,12 @@ export function validateThermalProtocolInput(
     }
   }
 
+  const calibrationMonths = getThermalCalibrationAgeMonths(input.fechaCalibracion, input.fecha);
   const calibrationExpired = isThermalCalibrationExpired(input.fechaCalibracion, input.fecha);
   if (calibrationExpired) {
-    warnings.push('La calibración de laboratorio del equipo supera los 24 meses de vigencia.');
+    warnings.push(
+      `La calibración de laboratorio del equipo supera los 12 meses de vigencia (${calibrationMonths ?? '>12'} meses a la fecha del relevamiento).`
+    );
   }
 
   return {
@@ -87,6 +170,7 @@ export function validateThermalProtocolInput(
     warnings,
     drift,
     calibrationExpired,
+    calibrationMonths,
   };
 }
 
@@ -170,18 +254,20 @@ export function cloneThermalRecordForRemeasure(record: any, todayIso?: string): 
     fecha,
     cantTrabajadores: record.trabajador?.cantTrabajadoresExpuestos || record.cantTrabajadores || 1,
 
-    instMarca: record.instrumento?.marca || record.instMarca || 'Quest Technologies / 3M',
-    instModelo: record.instrumento?.modelo || record.instModelo || 'QUESTemp° 34',
+    instMarca: record.instrumento?.marca || record.instMarca || '',
+    instModelo: record.instrumento?.modelo || record.instModelo || '',
     instSerie: record.instrumento?.numeroSerie || record.instSerie || '',
     fechaCalibracion: record.instrumento?.fechaCalibracionLaboratorio || record.fechaCalibracion || '',
-    verifPre: record.instrumento?.verificacionInSituPre ?? record.verifPre ?? 25.0,
-    verifPost: record.instrumento?.verificacionInSituPost ?? record.verifPost ?? 25.0,
+    verifPre: record.instrumento?.verificacionInSituPre ?? record.verifPre ?? '',
+    verifPost: record.instrumento?.verificacionInSituPost ?? record.verifPost ?? '',
 
     cargaSolar: record.ambiental?.cargaSolar ?? record.cargaSolar ?? false,
     tbh: String(record.ambiental?.tbh ?? record.tbh ?? ''),
     tg: String(record.ambiental?.tg ?? record.tg ?? ''),
     tbs: String(record.ambiental?.tbs ?? record.tbs ?? ''),
-    viento: String(record.ambiental?.velocidadViento ?? record.viento ?? '0.3'),
+    viento: record.ambiental?.velocidadViento !== undefined && record.ambiental?.velocidadViento !== null
+      ? String(record.ambiental.velocidadViento)
+      : String(record.viento ?? ''),
 
     aptaMedica: record.trabajador?.aptaMedica ?? record.aptaMedica ?? true,
     aclimatado: record.trabajador?.aclimatado ?? record.aclimatado ?? true,

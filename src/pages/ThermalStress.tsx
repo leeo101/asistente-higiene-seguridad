@@ -31,7 +31,9 @@ import {
   cloneThermalRecordForRemeasure,
   buildThermalCapaPayload,
   formatThermalCsv,
-  isThermalNonCompliant
+  isThermalNonCompliant,
+  formatThermalArgDate,
+  buildThermalPdfFileName,
 } from '../utils/thermalHelpers';
 import { 
   CLOTHING_CAV_OPTIONS, 
@@ -96,20 +98,19 @@ export default function ThermalStress(): React.ReactElement | null {
     toast.success('Evaluación eliminada correctamente.');
   };
 
-  // Carga de metadatos de empresa de localStorage
+  // Carga de metadatos de empresa (sin valores ficticios ni datos personales del profesional)
   const getInitialCompanyDefaults = () => {
     try {
       const savedCompany = localStorage.getItem('companyData');
-      const savedPersonal = localStorage.getItem('personalData');
       const comp = savedCompany ? JSON.parse(savedCompany) : {};
-      const pers = savedPersonal ? JSON.parse(savedPersonal) : {};
+      const hasActive = Boolean(activeCompany && activeCompany.id !== 'all');
       return {
-        cuit: activeCompany?.cuit || comp.cuit || pers.cuit || '',
-        razonSocial: activeCompany?.name || comp.name || comp.razonSocial || pers.company || '',
-        direccion: activeCompany?.address || comp.address || pers.address || '',
-        localidad: comp.city || pers.city || 'Buenos Aires',
-        art: activeCompany?.art || comp.art || pers.art || 'Asociart ART',
-        establecimiento: activeCompany?.establishment || comp.branch || 'Planta Principal'
+        cuit: (hasActive ? activeCompany?.cuit : '') || comp.cuit || '',
+        razonSocial: (hasActive ? activeCompany?.name : '') || comp.name || comp.razonSocial || '',
+        direccion: (hasActive ? activeCompany?.address : '') || comp.address || '',
+        localidad: comp.city || '',
+        art: (hasActive ? activeCompany?.art : '') || comp.art || '',
+        establecimiento: (hasActive ? activeCompany?.establishment : '') || comp.branch || ''
       };
     } catch {
       return { cuit: '', razonSocial: '', direccion: '', localidad: '', art: '', establecimiento: '' };
@@ -117,6 +118,13 @@ export default function ThermalStress(): React.ReactElement | null {
   };
 
   const initialDefaults = getInitialCompanyDefaults();
+
+  const combineInstrumentLabel = (marca?: string, modelo?: string) => {
+    const m1 = String(marca || '').trim();
+    const m2 = String(modelo || '').trim();
+    if (m1 && m2) return m2.toLowerCase().includes(m1.toLowerCase()) ? m2 : `${m1} - ${m2}`;
+    return m1 || m2 || '';
+  };
 
   const [formData, setFormData] = useState<any>(() => {
     if (currentEditItem) {
@@ -129,12 +137,18 @@ export default function ThermalStress(): React.ReactElement | null {
         art: currentEditItem.art || initialDefaults.art,
         establecimiento: currentEditItem.establecimiento || initialDefaults.establecimiento,
 
-        instMarca: currentEditItem.instrumento?.marca || currentEditItem.instMarca || 'Quest Technologies / 3M',
-        instModelo: currentEditItem.instrumento?.modelo || currentEditItem.instModelo || 'QUESTemp° 34',
-        instSerie: currentEditItem.instrumento?.numeroSerie || currentEditItem.instSerie || 'QT-34-8841',
-        fechaCalibracion: currentEditItem.instrumento?.fechaCalibracionLaboratorio || currentEditItem.fechaCalibracion || '2025-06-15',
-        verifPre: currentEditItem.instrumento?.verificacionInSituPre ?? currentEditItem.verifPre ?? 25.0,
-        verifPost: currentEditItem.instrumento?.verificacionInSituPost ?? currentEditItem.verifPost ?? 25.1,
+        instMarca: '',
+        instModelo: combineInstrumentLabel(
+          currentEditItem.instrumento?.marca ?? currentEditItem.instMarca,
+          currentEditItem.instrumento?.modelo ?? currentEditItem.instModelo
+        ),
+        instSerie: currentEditItem.instrumento?.numeroSerie || currentEditItem.instSerie || '',
+        fechaCalibracion: currentEditItem.instrumento?.fechaCalibracionLaboratorio || currentEditItem.fechaCalibracion || '',
+        verifPre: currentEditItem.instrumento?.verificacionInSituPre ?? currentEditItem.verifPre ?? '',
+        verifPost: currentEditItem.instrumento?.verificacionInSituPost ?? currentEditItem.verifPost ?? '',
+        viento: currentEditItem.ambiental?.velocidadViento !== undefined && currentEditItem.ambiental?.velocidadViento !== null
+          ? String(currentEditItem.ambiental.velocidadViento)
+          : String(currentEditItem.viento ?? ''),
 
         cantTrabajadores: currentEditItem.trabajador?.cantTrabajadoresExpuestos || currentEditItem.cantTrabajadores || 1,
         indumentariaId: currentEditItem.trabajador?.indumentariaId || currentEditItem.indumentariaId || 'standard',
@@ -165,20 +179,20 @@ export default function ThermalStress(): React.ReactElement | null {
       fecha: new Date().toISOString().split('T')[0],
       cantTrabajadores: 1,
 
-      // Instrumental
-      instMarca: 'Quest Technologies / 3M',
-      instModelo: 'QUESTemp° 34',
-      instSerie: 'QT-34-8841',
-      fechaCalibracion: '2025-06-15',
-      verifPre: 25.0,
-      verifPost: 25.1,
+      // Instrumental (sin equipos ficticios precargados)
+      instMarca: '',
+      instModelo: '',
+      instSerie: '',
+      fechaCalibracion: '',
+      verifPre: '',
+      verifPost: '',
 
       // Mediciones ambientales
       cargaSolar: false,
-      tbh: '24.5',
-      tg: '31.0',
-      tbs: '30.0',
-      viento: '0.3',
+      tbh: '',
+      tg: '',
+      tbs: '',
+      viento: '',
 
       // Condiciones del trabajador
       aptaMedica: true,
@@ -266,15 +280,30 @@ export default function ThermalStress(): React.ReactElement | null {
     });
   };
 
+  // Autocompletar datos de empresa si el usuario cambia la empresa activa en un protocolo nuevo
+  useEffect(() => {
+    if (!currentEditItem && activeCompany && activeCompany.id !== 'all') {
+      setFormData((prev: any) => ({
+        ...prev,
+        razonSocial: activeCompany.name || prev.razonSocial,
+        cuit: activeCompany.cuit || prev.cuit,
+        direccion: activeCompany.address || prev.direccion,
+        art: activeCompany.art || prev.art,
+        establecimiento: activeCompany.establishment || prev.establecimiento,
+      }));
+    }
+  }, [activeCompany, currentEditItem]);
+
   // Motor de cálculo unificado oficial Res. 295/03 y Res. SRT 30/2023
   const [evalResult, setEvalResult] = useState<ThermalEvaluationMetrics>(() => {
     return evaluateFullThermalStressProtocol({
+      fecha: formData.fecha,
       ambiental: {
         tbh: parseFloat(formData.tbh) || 0,
         tg: parseFloat(formData.tg) || 0,
         tbs: formData.cargaSolar ? (parseFloat(formData.tbs) || 0) : undefined,
         cargaSolar: formData.cargaSolar,
-        velocidadViento: parseFloat(formData.viento) || 0
+        velocidadViento: formData.viento !== '' && formData.viento !== undefined ? parseFloat(formData.viento) : undefined
       },
       trabajador: {
         puesto: formData.puesto,
@@ -298,12 +327,13 @@ export default function ThermalStress(): React.ReactElement | null {
 
   useEffect(() => {
     const res = evaluateFullThermalStressProtocol({
+      fecha: formData.fecha,
       ambiental: {
         tbh: parseFloat(formData.tbh) || 0,
         tg: parseFloat(formData.tg) || 0,
         tbs: formData.cargaSolar ? (parseFloat(formData.tbs) || 0) : undefined,
         cargaSolar: formData.cargaSolar,
-        velocidadViento: parseFloat(formData.viento) || 0
+        velocidadViento: formData.viento !== '' && formData.viento !== undefined ? parseFloat(formData.viento) : undefined
       },
       trabajador: {
         puesto: formData.puesto,
@@ -325,14 +355,17 @@ export default function ThermalStress(): React.ReactElement | null {
     });
     setEvalResult(res);
   }, [
-    formData.tbh, formData.tg, formData.tbs, formData.cargaSolar, formData.viento,
+    formData.fecha, formData.tbh, formData.tg, formData.tbs, formData.cargaSolar, formData.viento,
     formData.ritmo, formData.ciclo, formData.indumentariaId, formData.cav,
     formData.aclimatado, formData.aptaMedica, formData.fechaCalibracion
   ]);
 
   const doSave = () => {
     const validation = validateThermalProtocolInput({
+      razonSocial: formData.razonSocial,
       puesto: formData.puesto,
+      instMarca: formData.instMarca,
+      instModelo: formData.instModelo,
       tbh: formData.tbh,
       tg: formData.tg,
       tbs: formData.tbs,
@@ -358,6 +391,16 @@ export default function ThermalStress(): React.ReactElement | null {
       );
     }
 
+    const parsedPre = formData.verifPre !== '' && formData.verifPre !== null && formData.verifPre !== undefined
+      ? parseFloat(formData.verifPre)
+      : undefined;
+    const parsedPost = formData.verifPost !== '' && formData.verifPost !== null && formData.verifPost !== undefined
+      ? parseFloat(formData.verifPost)
+      : undefined;
+    const parsedViento = formData.viento !== '' && formData.viento !== null && formData.viento !== undefined
+      ? parseFloat(formData.viento)
+      : undefined;
+
     const report: ThermalAssessmentProtocol & Record<string, any> = {
       id: currentEditItem?.id || Date.now(),
       fecha: formData.fecha,
@@ -374,9 +417,12 @@ export default function ThermalStress(): React.ReactElement | null {
         modelo: formData.instModelo,
         numeroSerie: formData.instSerie,
         fechaCalibracionLaboratorio: formData.fechaCalibracion,
-        verificacionInSituPre: parseFloat(formData.verifPre) || undefined,
-        verificacionInSituPost: parseFloat(formData.verifPost) || undefined,
-        derivaCalibracionInSitu: Math.abs((parseFloat(formData.verifPost) || 0) - (parseFloat(formData.verifPre) || 0))
+        verificacionInSituPre: Number.isFinite(parsedPre as number) ? parsedPre : undefined,
+        verificacionInSituPost: Number.isFinite(parsedPost as number) ? parsedPost : undefined,
+        derivaCalibracionInSitu:
+          Number.isFinite(parsedPre as number) && Number.isFinite(parsedPost as number)
+            ? Number(Math.abs((parsedPost as number) - (parsedPre as number)).toFixed(2))
+            : undefined
       },
 
       ambiental: {
@@ -384,7 +430,7 @@ export default function ThermalStress(): React.ReactElement | null {
         tg: parseFloat(formData.tg) || 0,
         tbs: formData.cargaSolar ? (parseFloat(formData.tbs) || 0) : undefined,
         cargaSolar: formData.cargaSolar,
-        velocidadViento: parseFloat(formData.viento) || 0
+        velocidadViento: Number.isFinite(parsedViento as number) ? parsedViento : undefined
       },
 
       trabajador: {
@@ -459,51 +505,70 @@ export default function ThermalStress(): React.ReactElement | null {
     window.scrollTo(0, 0);
   };
 
-  const buildDraftReportForPreview = () => ({
-    id: currentEditItem?.id || Date.now(),
-    fecha: formData.fecha,
-    ...formData,
-    instrumento: {
-      marca: formData.instMarca,
-      modelo: formData.instModelo,
-      numeroSerie: formData.instSerie,
-      fechaCalibracionLaboratorio: formData.fechaCalibracion,
-      verificacionInSituPre: parseFloat(formData.verifPre) || undefined,
-      verificacionInSituPost: parseFloat(formData.verifPost) || undefined,
-    },
-    ambiental: {
-      tbh: parseFloat(formData.tbh) || 0,
-      tg: parseFloat(formData.tg) || 0,
-      tbs: formData.cargaSolar ? (parseFloat(formData.tbs) || 0) : undefined,
-      cargaSolar: formData.cargaSolar,
-      velocidadViento: parseFloat(formData.viento) || 0,
-    },
-    trabajador: {
-      puesto: formData.puesto,
-      sector: formData.sector,
-      tarea: formData.tarea,
-      ritmo: formData.ritmo,
-      ciclo: formData.ciclo,
-      indumentariaId: formData.indumentariaId,
-      cav: parseFloat(formData.cav) || 0,
-      aclimatado: formData.aclimatado,
-      aptaMedica: formData.aptaMedica,
-      cantTrabajadoresExpuestos: parseInt(formData.cantTrabajadores) || 1,
-    },
-    metricas: evalResult,
-    resultados: {
-      tgbh: evalResult.tgbhEfectivo,
-      vle: evalResult.vlePermisible,
-      vla: evalResult.vlaAccion,
-      limite: evalResult.vlePermisible,
-      admisible: !evalResult.limiteExcedido,
-      enVLA: evalResult.nivelAccionAlcanzado,
-    },
-    professionalName: professional.name,
-    professionalLicense: professional.license,
-    professionalSignature: formData.professionalSignature || professional.signature,
-    professionalStamp: formData.professionalStamp || professional.stamp,
-  });
+  const buildDraftReportForPreview = () => {
+    const parsedPre = formData.verifPre !== '' && formData.verifPre !== null && formData.verifPre !== undefined
+      ? parseFloat(formData.verifPre)
+      : undefined;
+    const parsedPost = formData.verifPost !== '' && formData.verifPost !== null && formData.verifPost !== undefined
+      ? parseFloat(formData.verifPost)
+      : undefined;
+    const parsedViento = formData.viento !== '' && formData.viento !== null && formData.viento !== undefined
+      ? parseFloat(formData.viento)
+      : undefined;
+    const coldData = formData.evaluarFrio && formData.tempAireSeco !== ''
+      ? evaluateColdStressWindChill(
+          parseFloat(formData.tempAireSeco) || 0,
+          parseFloat(formData.velocidadVientoKmH) || 0
+        )
+      : undefined;
+
+    return {
+      id: currentEditItem?.id || Date.now(),
+      fecha: formData.fecha,
+      ...formData,
+      frio: coldData,
+      instrumento: {
+        marca: formData.instMarca,
+        modelo: formData.instModelo,
+        numeroSerie: formData.instSerie,
+        fechaCalibracionLaboratorio: formData.fechaCalibracion,
+        verificacionInSituPre: Number.isFinite(parsedPre as number) ? parsedPre : undefined,
+        verificacionInSituPost: Number.isFinite(parsedPost as number) ? parsedPost : undefined,
+      },
+      ambiental: {
+        tbh: parseFloat(formData.tbh) || 0,
+        tg: parseFloat(formData.tg) || 0,
+        tbs: formData.cargaSolar ? (parseFloat(formData.tbs) || 0) : undefined,
+        cargaSolar: formData.cargaSolar,
+        velocidadViento: Number.isFinite(parsedViento as number) ? parsedViento : undefined,
+      },
+      trabajador: {
+        puesto: formData.puesto,
+        sector: formData.sector,
+        tarea: formData.tarea,
+        ritmo: formData.ritmo,
+        ciclo: formData.ciclo,
+        indumentariaId: formData.indumentariaId,
+        cav: parseFloat(formData.cav) || 0,
+        aclimatado: formData.aclimatado,
+        aptaMedica: formData.aptaMedica,
+        cantTrabajadoresExpuestos: parseInt(formData.cantTrabajadores) || 1,
+      },
+      metricas: evalResult,
+      resultados: {
+        tgbh: evalResult.tgbhEfectivo,
+        vle: evalResult.vlePermisible,
+        vla: evalResult.vlaAccion,
+        limite: evalResult.vlePermisible,
+        admisible: !evalResult.limiteExcedido,
+        enVLA: evalResult.nivelAccionAlcanzado,
+      },
+      professionalName: professional.name,
+      professionalLicense: professional.license,
+      professionalSignature: formData.professionalSignature || professional.signature,
+      professionalStamp: formData.professionalStamp || professional.stamp,
+    };
+  };
 
   const handlePreview = (itemToPreview?: any) => {
     setPreviewItem(itemToPreview || buildDraftReportForPreview());
@@ -516,7 +581,8 @@ export default function ThermalStress(): React.ReactElement | null {
       setTimeout(() => {
         printElementAsDocument(
           'thermal-print-pdf',
-          `Protocolo_Carga_Termica_${target?.empresa || 'Estudio'}`
+          buildThermalPdfFileName(target),
+          false
         );
       }, 150);
     });
@@ -527,8 +593,7 @@ export default function ThermalStress(): React.ReactElement | null {
     requirePro(async () => {
       setIsDownloadingPdf(true);
       try {
-        const puestoSlug = (item.trabajador?.puesto || item.puesto || 'Protocolo').replace(/[^a-zA-Z0-9_-]/g, '_');
-        const fileName = `Estres_Termico_${puestoSlug}_${item.fecha || new Date().toISOString().slice(0, 10)}.pdf`;
+        const fileName = `${buildThermalPdfFileName(item)}.pdf`;
         const blob = await generatePdfBlob('thermal-preview-pdf');
         if (!blob) {
           toast.error('No se pudo generar el PDF. Probá con Imprimir / PDF.');
@@ -597,30 +662,31 @@ export default function ThermalStress(): React.ReactElement | null {
   };
 
   const openNewProtocolForm = () => {
+    const freshDefaults = getInitialCompanyDefaults();
     setCurrentEditItem(null);
     setFormData({
-      cuit: initialDefaults.cuit,
-      razonSocial: initialDefaults.razonSocial,
-      direccion: initialDefaults.direccion,
-      localidad: initialDefaults.localidad,
-      art: initialDefaults.art,
-      establecimiento: initialDefaults.establecimiento,
+      cuit: freshDefaults.cuit,
+      razonSocial: freshDefaults.razonSocial,
+      direccion: freshDefaults.direccion,
+      localidad: freshDefaults.localidad,
+      art: freshDefaults.art,
+      establecimiento: freshDefaults.establecimiento,
       puesto: '',
       sector: '',
       tarea: '',
       fecha: new Date().toISOString().split('T')[0],
       cantTrabajadores: 1,
-      instMarca: 'Quest Technologies / 3M',
-      instModelo: 'QUESTemp° 34',
-      instSerie: 'QT-34-8841',
-      fechaCalibracion: '2025-06-15',
-      verifPre: 25.0,
-      verifPost: 25.1,
+      instMarca: '',
+      instModelo: '',
+      instSerie: '',
+      fechaCalibracion: '',
+      verifPre: '',
+      verifPost: '',
       cargaSolar: false,
-      tbh: '24.5',
-      tg: '31.0',
-      tbs: '30.0',
-      viento: '0.3',
+      tbh: '',
+      tg: '',
+      tbs: '',
+      viento: '',
       aptaMedica: true,
       aclimatado: true,
       ritmo: 'moderado',
@@ -646,7 +712,7 @@ export default function ThermalStress(): React.ReactElement | null {
       sortable: true,
       render: (item: any) => (
         <span className="font-mono text-xs font-semibold text-[var(--color-text-muted)] whitespace-nowrap">
-          {item.fecha ? new Date(item.fecha + 'T12:00:00Z').toLocaleDateString('es-AR') : 'S/F'}
+          {formatThermalArgDate(item.fecha, 'S/F')}
         </span>
       )
     },
@@ -798,17 +864,22 @@ export default function ThermalStress(): React.ReactElement | null {
                 localidad: item.localidad || '',
                 art: item.art || '',
                 establecimiento: item.establecimiento || '',
-                instMarca: item.instrumento?.marca || item.instMarca || 'Quest Technologies / 3M',
-                instModelo: item.instrumento?.modelo || item.instModelo || 'QUESTemp° 34',
-                instSerie: item.instrumento?.numeroSerie || item.instSerie || 'QT-34-8841',
-                fechaCalibracion: item.instrumento?.fechaCalibracionLaboratorio || item.fechaCalibracion || '2025-06-15',
-                verifPre: item.instrumento?.verificacionInSituPre ?? item.verifPre ?? 25.0,
-                verifPost: item.instrumento?.verificacionInSituPost ?? item.verifPost ?? 25.1,
+                instMarca: '',
+                instModelo: combineInstrumentLabel(
+                  item.instrumento?.marca ?? item.instMarca,
+                  item.instrumento?.modelo ?? item.instModelo
+                ),
+                instSerie: item.instrumento?.numeroSerie || item.instSerie || '',
+                fechaCalibracion: item.instrumento?.fechaCalibracionLaboratorio || item.fechaCalibracion || '',
+                verifPre: item.instrumento?.verificacionInSituPre ?? item.verifPre ?? '',
+                verifPost: item.instrumento?.verificacionInSituPost ?? item.verifPost ?? '',
                 tbh: item.ambiental?.tbh ?? item.tbh ?? '',
                 tg: item.ambiental?.tg ?? item.tg ?? '',
                 tbs: item.ambiental?.tbs ?? item.tbs ?? '',
                 cargaSolar: item.ambiental?.cargaSolar ?? item.cargaSolar ?? false,
-                viento: item.ambiental?.velocidadViento ?? item.viento ?? '',
+                viento: item.ambiental?.velocidadViento !== undefined && item.ambiental?.velocidadViento !== null
+                  ? String(item.ambiental.velocidadViento)
+                  : String(item.viento ?? ''),
                 puesto: item.trabajador?.puesto || item.puesto || '',
                 sector: item.trabajador?.sector || item.sector || '',
                 tarea: item.trabajador?.tarea || item.tarea || '',
@@ -1056,7 +1127,8 @@ export default function ThermalStress(): React.ReactElement | null {
                       requirePro(() =>
                         printElementAsDocument(
                           'thermal-preview-pdf',
-                          `Protocolo_Carga_Termica_${previewItem?.empresa || 'Estudio'}`
+                          buildThermalPdfFileName(previewItem),
+                          false
                         )
                       )
                     }
@@ -1112,7 +1184,7 @@ export default function ThermalStress(): React.ReactElement | null {
           text={shareItem ? `Protocolo Oficial Estrés Térmico (Res. MTEySS 295/03 & Res. SRT 30/2023)\nEmpresa: ${shareItem.razonSocial || shareItem.empresa || 'S/N'}\nPuesto: ${shareItem.trabajador?.puesto || shareItem.puesto}\nTGBH Efectivo: ${shareItem.metricas?.tgbhEfectivo ?? shareItem.resultados?.tgbh}°C | VLE: ${shareItem.metricas?.vlePermisible ?? shareItem.resultados?.vle}°C\nDictamen: ${shareItem.metricas?.dictamenGeneral || (shareItem.resultados?.admisible ? 'CONFORME' : 'SUPERA LMPE')}\n\nGenerado con Asistente de Higiene y Seguridad` : ''}
           rawMessage={shareItem ? `Protocolo Oficial Estrés Térmico (Res. MTEySS 295/03 & Res. SRT 30/2023)\nEmpresa: ${shareItem.razonSocial || shareItem.empresa || 'S/N'}\nPuesto: ${shareItem.trabajador?.puesto || shareItem.puesto}\nTGBH Efectivo: ${shareItem.metricas?.tgbhEfectivo ?? shareItem.resultados?.tgbh}°C | VLE: ${shareItem.metricas?.vlePermisible ?? shareItem.resultados?.vle}°C\nDictamen: ${shareItem.metricas?.dictamenGeneral || (shareItem.resultados?.admisible ? 'CONFORME' : 'SUPERA LMPE')}\n\nGenerado con Asistente de Higiene y Seguridad` : ''}
           elementIdToPrint="thermal-share-pdf"
-          fileName={`Protocolo_Termico_${shareItem?.trabajador?.puesto || shareItem?.puesto || 'report'}.pdf`}
+          fileName={`${buildThermalPdfFileName(shareItem)}.pdf`}
         />
 
         {/* Elemento Oculto para Renderizar ShareModal */}
@@ -1136,7 +1208,7 @@ export default function ThermalStress(): React.ReactElement | null {
                 { label: 'Estrés Térmico' }
               ]}
               title="Protocolos de Carga Térmica y Frío"
-              subtitle={`Res. MTEySS 295/03 Anexo II & Res. SRT 30/2023 · ${filteredHistory.length} relevamientos`}
+              subtitle={`Res. MTEySS 295/03 Anexo II & Res. SRT 30/2023 · ${filteredHistory.length} ${filteredHistory.length === 1 ? 'relevamiento' : 'relevamientos'}`}
               action={
                 <button
                   type="button"
@@ -1170,7 +1242,7 @@ export default function ThermalStress(): React.ReactElement | null {
                 { label: 'Total Relevamientos', value: kpiSummary.total, dot: '#64748B', color: 'var(--color-text)' },
                 { label: 'Conformes', value: kpiSummary.conformes, dot: '#16A34A', color: '#16A34A' },
                 { label: 'Zona de Acción (VLA)', value: kpiSummary.zonaAccion, dot: '#F59E0B', color: '#D97706' },
-                { label: 'Supera LMPE / Críticos', value: kpiSummary.superaLmpe + kpiSummary.criticos, dot: '#DC2626', color: '#DC2626' }
+                { label: 'Supera VLE / Críticos', value: kpiSummary.superaLmpe + kpiSummary.criticos, dot: '#DC2626', color: '#DC2626' }
               ].map((kpi) => (
                 <div
                   key={kpi.label}
@@ -1312,7 +1384,7 @@ export default function ThermalStress(): React.ReactElement | null {
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] font-mono font-bold uppercase text-[var(--color-text-muted)] mb-1">Razón Social</label>
+                      <label className="block text-[10px] font-mono font-bold uppercase text-[var(--color-text-muted)] mb-1">Razón Social *</label>
                       <input
                         type="text"
                         value={formData.razonSocial}
@@ -1320,6 +1392,28 @@ export default function ThermalStress(): React.ReactElement | null {
                         placeholder="Ej. Industrias Metalúrgicas S.A."
                         style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
                         className="w-full text-xs font-semibold p-2.5 rounded-md outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-mono font-bold uppercase text-[var(--color-text-muted)] mb-1">Dirección / Planta</label>
+                      <input
+                        type="text"
+                        value={formData.direccion}
+                        onChange={(e) => handleInput('direccion', e.target.value)}
+                        placeholder="Ej. Parque Industrial Ruta 9 Km 45"
+                        style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                        className="w-full text-xs p-2.5 rounded-md outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-mono font-bold uppercase text-[var(--color-text-muted)] mb-1">A.R.T.</label>
+                      <input
+                        type="text"
+                        value={formData.art}
+                        onChange={(e) => handleInput('art', e.target.value)}
+                        placeholder="Ej. Prevención ART / Galeno ART"
+                        style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                        className="w-full text-xs p-2.5 rounded-md outline-none"
                       />
                     </div>
                     <div>
@@ -1391,28 +1485,30 @@ export default function ThermalStress(): React.ReactElement | null {
                     <Wrench size={15} style={{ color: 'var(--color-text-muted)' }} />
                     2. Instrumental de Medición y Calibración
                   </h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label className="block text-[10px] font-mono font-bold uppercase text-[var(--color-text-muted)] mb-1">Marca y Modelo</label>
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                    <div className="sm:col-span-6">
+                      <label className="block text-[10px] font-mono font-bold uppercase text-[var(--color-text-muted)] mb-1">Marca y Modelo *</label>
                       <input
                         type="text"
-                        value={`${formData.instMarca} ${formData.instModelo}`}
+                        value={formData.instModelo}
                         onChange={(e) => handleInput('instModelo', e.target.value)}
+                        placeholder="Ej. Quest Technologies / 3M - QUESTemp° 34"
                         style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
                         className="w-full text-xs p-2.5 rounded-md outline-none"
                       />
                     </div>
-                    <div>
+                    <div className="sm:col-span-3">
                       <label className="block text-[10px] font-mono font-bold uppercase text-[var(--color-text-muted)] mb-1">N° de Serie</label>
                       <input
                         type="text"
                         value={formData.instSerie}
                         onChange={(e) => handleInput('instSerie', e.target.value)}
+                        placeholder="Ej. QT-34-8841"
                         style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
                         className="w-full text-xs font-mono p-2.5 rounded-md outline-none"
                       />
                     </div>
-                    <div>
+                    <div className="sm:col-span-3">
                       <label className="block text-[10px] font-mono font-bold uppercase text-[var(--color-text-muted)] mb-1">Calibración Lab.</label>
                       <input
                         type="date"
@@ -1423,16 +1519,46 @@ export default function ThermalStress(): React.ReactElement | null {
                       />
                     </div>
                   </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div>
+                      <label className="block text-[10px] font-mono font-bold uppercase text-[var(--color-text-muted)] mb-1">
+                        Verif. In-Situ Pre (°C · Opcional)
+                      </label>
+                      <input
+                        type="number"
+                        step="0.1"
+                        value={formData.verifPre}
+                        onChange={(e) => handleInput('verifPre', e.target.value)}
+                        placeholder="Ej. 25.0"
+                        style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                        className="w-full text-xs font-mono p-2 rounded-md outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-mono font-bold uppercase text-[var(--color-text-muted)] mb-1">
+                        Verif. In-Situ Post (°C · Opcional)
+                      </label>
+                      <input
+                        type="number"
+                        step="0.1"
+                        value={formData.verifPost}
+                        onChange={(e) => handleInput('verifPost', e.target.value)}
+                        placeholder="Ej. 25.1"
+                        style={{ marginBottom: 0, background: 'var(--color-background)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }}
+                        className="w-full text-xs font-mono p-2 rounded-md outline-none"
+                      />
+                    </div>
+                  </div>
                   {evalResult.calibracionLaboratorioVencida && (
                     <div
                       className="p-2.5 rounded-md flex items-center gap-2 text-xs font-semibold"
                       style={{
-                        background: 'rgba(245, 158, 11, 0.1)',
-                        border: '1px solid rgba(245, 158, 11, 0.35)',
-                        color: '#D97706'
+                        background: 'rgba(220, 38, 38, 0.08)',
+                        border: '1px solid rgba(220, 38, 38, 0.35)',
+                        color: '#DC2626'
                       }}
                     >
-                      <AlertCircle size={15} /> Certificado de calibración con más de 24 meses de antigüedad.
+                      <AlertCircle size={15} className="shrink-0" /> Certificado de calibración vencido (&gt; 12 meses respecto a la fecha del relevamiento). Se requiere recalibración anual trazable (INTI/SAC).
                     </div>
                   )}
                 </div>
@@ -1790,23 +1916,30 @@ export default function ThermalStress(): React.ReactElement | null {
                       style={
                         evalResult.trabajoCriticoSuspendido || evalResult.limiteExcedido
                           ? { background: 'rgba(220, 38, 38, 0.08)', border: '1px solid rgba(220, 38, 38, 0.35)', color: '#DC2626' }
-                          : evalResult.nivelAccionAlcanzado
+                          : evalResult.nivelAccionAlcanzado || evalResult.calibracionLaboratorioVencida
                           ? { background: 'rgba(245, 158, 11, 0.1)', border: '1px solid rgba(245, 158, 11, 0.4)', color: '#D97706' }
                           : { background: 'rgba(22, 163, 74, 0.08)', border: '1px solid rgba(22, 163, 74, 0.35)', color: '#16A34A' }
                       }
                     >
-                      {evalResult.dictamenGeneral === 'CONFORME' ? (
+                      {evalResult.dictamenGeneral === 'CONFORME' && !evalResult.calibracionLaboratorioVencida ? (
                         <CheckCircle2 size={24} className="shrink-0" />
                       ) : (
                         <ShieldAlert size={24} className="shrink-0" />
                       )}
                       <div>
                         <div className="text-xs font-mono font-bold uppercase tracking-tight">
-                          {evalResult.dictamenGeneral}
+                          {evalResult.dictamenGeneral === 'CONFORME' && evalResult.calibracionLaboratorioVencida
+                            ? 'CONFORME TÉRMICO — CALIBRACIÓN VENCIDA'
+                            : evalResult.dictamenGeneral}
                         </div>
                         <div className="text-[11px] font-medium text-[var(--color-text)] mt-0.5">
                           {evalResult.regimenRecomendado}
                         </div>
+                        {!formData.aptaMedica && (
+                          <div className="text-[10px] font-bold text-[#DC2626] mt-1">
+                            Obs. pendiente: falta Apto Médico Específico (Res. SRT 30/2023).
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -1882,7 +2015,7 @@ export default function ThermalStress(): React.ReactElement | null {
                     )}
                     {showSignatures.professional && (
                       <SignatureCanvas
-                        label="Firma del Profesional H&S"
+                        label="Firma del Profesional HyS"
                         initialImage={formData.professionalSignature || professional.signature}
                         onSave={(sig) => handleInput('professionalSignature', sig || '')}
                       />

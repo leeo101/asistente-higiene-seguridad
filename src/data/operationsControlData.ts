@@ -1,7 +1,35 @@
-export type ExpiryStatus = 'vigente' | 'por_vencer' | 'vencido' | 'baja';
+export type ExpiryStatus = 'vigente' | 'por_vencer' | 'vencido' | 'pendiente' | 'baja';
 
 const isoDaysFromNow = (days: number): string =>
   new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
+
+/**
+ * Formatea una fecha a formato argentino estricto DD/MM/AAAA (dos dígitos).
+ */
+export function formatOpsArgDate(val?: string | number | Date | null, fallback = '—'): string {
+  if (!val) return fallback;
+  const str = String(val).trim();
+  if (!str || str === '-') return fallback;
+  if (/a\s*programar/i.test(str)) return 'A programar';
+  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(str);
+  if (iso) return `${iso[3]}/${iso[2]}/${iso[1]}`;
+  const arg = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(str);
+  if (arg) return `${arg[1].padStart(2, '0')}/${arg[2].padStart(2, '0')}/${arg[3]}`;
+  const d = new Date(val);
+  if (Number.isNaN(d.getTime())) return str;
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+}
+
+/**
+ * Devuelve el color trimestral de inspección según el trimestre calendario en curso.
+ */
+export function getCurrentQuarterInspectionColor(refDate: Date = new Date()): RiggingGearItem['quarterColorCode'] {
+  const month = refDate.getMonth(); // 0-11
+  if (month < 3) return 'azul';
+  if (month < 6) return 'amarillo';
+  if (month < 9) return 'verde';
+  return 'rojo';
+}
 
 export function getDaysRemaining(dateStr?: string): number {
   if (!dateStr) return 9999;
@@ -36,6 +64,7 @@ export function computeExpiryStatus(dates: (string | undefined)[], warningDays =
       earliestDate = dt;
     }
   }
+  if (minDays === 9999) return { status: 'pendiente', minDays: 0, earliestDate: 'Sin fecha' };
   if (minDays < 0) return { status: 'vencido', minDays, earliestDate };
   if (minDays <= warningDays) return { status: 'por_vencer', minDays, earliestDate };
   return { status: 'vigente', minDays, earliestDate };
@@ -114,7 +143,7 @@ export function computeCisternStatus(c: CisternPinCertification): {
     return { status: 'baja', minDays: -9999, earliestDate: '-', earliestLabel: 'Fuera de servicio' };
   }
   if (c.operationalState === 'a_programar') {
-    return { status: 'vencido', minDays: -1, earliestDate: 'A programar', earliestLabel: 'Certificación a programar' };
+    return { status: 'pendiente', minDays: 0, earliestDate: 'A programar', earliestLabel: 'Certificación pendiente / a programar' };
   }
   const checks = getCisternPinExpiryDates(c);
   let minDays = 9999;
@@ -129,6 +158,7 @@ export function computeCisternStatus(c: CisternPinCertification): {
       earliestLabel = ch.label;
     }
   }
+  if (minDays === 9999) return { status: 'pendiente', minDays: 0, earliestDate: 'Sin fecha', earliestLabel: 'Sin fechas cargadas' };
   if (minDays < 0) return { status: 'vencido', minDays, earliestDate, earliestLabel };
   if (minDays <= 30) return { status: 'por_vencer', minDays, earliestDate, earliestLabel };
   return { status: 'vigente', minDays, earliestDate, earliestLabel };
@@ -182,10 +212,44 @@ export interface HydroDriverCredential {
   medicalFitExpiry: string; // Vto. Apto Médico
   h2sOrWellheadCourseExpiry?: string; // Vto. Curso H2S / Ingreso a Yacimiento
   authorizedEquipment: string[];
+  authorizedHydro?: boolean;
+  maxCraneCapacityTnm?: string;
+  authorizedSolidTubular?: boolean;
+  authorizedLiquidHazmat?: boolean;
   assignedVehiclePlate: string;
   emergencyContact: string;
   suspended?: boolean;
   notes?: string;
+}
+
+export function buildDriverAuthorizedEquipment(driver: Partial<HydroDriverCredential>): string[] {
+  const hasExplicitFlags =
+    driver.authorizedHydro !== undefined ||
+    driver.authorizedSolidTubular !== undefined ||
+    driver.authorizedLiquidHazmat !== undefined;
+
+  if (!hasExplicitFlags) {
+    return Array.isArray(driver.authorizedEquipment)
+      ? driver.authorizedEquipment.filter((s) => String(s || '').trim().length > 0)
+      : [];
+  }
+
+  const list: string[] = [];
+  if (driver.authorizedHydro) {
+    const cap = String(driver.maxCraneCapacityTnm || '').trim();
+    list.push(
+      cap
+        ? `Hidrogrúa Articulada sobre Camión (hasta ${cap} Tn·m)`
+        : 'Hidrogrúa Articulada sobre Camión'
+    );
+  }
+  if (driver.authorizedSolidTubular) {
+    list.push('Transporte de Cargas Sólidas y Material Tubular');
+  }
+  if (driver.authorizedLiquidHazmat) {
+    list.push('Transporte de Cargas Líquidas / Mercancías Peligrosas');
+  }
+  return list;
 }
 
 // ─── 4. CONTROL DE EQUIPOS CALIBRADOS ───────────────────────────────────────
@@ -232,7 +296,7 @@ export const RIGGING_TYPE_LABELS: Record<RiggingGearItem['elementType'], string>
 export const INSTRUMENT_TYPE_LABELS: Record<CalibrationEquipmentItem['instrumentType'], string> = {
   detector_monogas: 'Mono gas',
   detector_4gases: '4 gases',
-  detector_multigas: 'Detector Multigás (O2, LEL, CO, H2S)',
+  detector_multigas: 'Detector Multigás (O₂, LEL, CO, H₂S)',
   medidor_espesores_ultrasonido: 'Medidor de Espesores por Ultrasonido',
   manometro_patron: 'Manómetro Patrón (Pruebas Hidráulicas)',
   torquimetro: 'Torquímetro Calibrado',

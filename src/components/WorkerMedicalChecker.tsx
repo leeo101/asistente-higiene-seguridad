@@ -87,7 +87,7 @@ export const WorkerMedicalChecker: React.FC<WorkerMedicalCheckerProps> = ({
           <button
             type="button"
             onClick={() => navigate('/medical')}
-            className="text-xs text-emerald-400 hover:text-emerald-300 font-bold flex items-center gap-1 bg-emerald-950/40 px-2 py-0.5 rounded-md border border-emerald-800/40"
+            className="text-xs bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 font-bold flex items-center gap-1 px-2.5 py-1 rounded-md border border-emerald-200 dark:border-emerald-700 transition-colors cursor-pointer"
           >
             <HeartPulse size={12} /> Gestionar Aptitudes Médicas <ExternalLink size={10} />
           </button>

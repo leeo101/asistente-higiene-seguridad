@@ -1,18 +1,12 @@
 import React from 'react';
-import {
-  ShieldCheck,
-  ShieldAlert,
-  Wind,
-  AlertTriangle,
-  Activity,
-  Clock,
-  User,
-} from 'lucide-react';
 import DualPdfHeader from './DualPdfHeader';
 import PdfBrandingFooter from './PdfBrandingFooter';
 import PdfSignatures from './PdfSignatures';
-import ReportContentRenderer from './reports/ReportContentRenderer';
-import { evaluateAtmosphericConditions } from '../utils/srtProtocols';
+import {
+  evaluateStratifiedAtmosphere,
+  formatPtsecArgDate,
+  formatPtsecArgTime,
+} from '../utils/confinedSpaceHelpers';
 
 interface ConfinedSpacePdfProps {
   data: any;
@@ -46,25 +40,22 @@ const RESCUE_LABELS: { key: string; label: string }[] = [
   { key: 'directCommunicationTested', label: 'Comunicación radial probada' },
 ];
 
+const STRATA_ROWS = [
+  { key: 'techo', label: 'Superior / Techo', gasHint: 'Gases livianos (CH₄)' },
+  { key: 'medio', label: 'Medio / Centro', gasHint: 'Zona respiratoria (CO)' },
+  { key: 'piso', label: 'Inferior / Fondo', gasHint: 'Gases pesados (H₂S)' },
+] as const;
+
 export default function ConfinedSpacePdf({
   data,
   customId,
 }: ConfinedSpacePdfProps): React.ReactElement | null {
   if (!data) return null;
 
-  const gasReadings = data.gasMonitoring || {
-    o2: '',
-    lel: '',
-    co: '',
-    h2s: '',
-    time: '',
-    stratum: 'general',
-  };
-
   let actSignature = data.professionalSignature || null;
   let actStamp = data.professionalStamp || null;
-  let actName = data.professionalName || null;
-  let actLic = data.professionalLicense || data.license || null;
+  let actName = (data.professionalName || '').trim() || null;
+  let actLic = (data.professionalLicense || data.license || '').trim() || null;
 
   if (!actSignature || !actName || !actLic) {
     try {
@@ -82,54 +73,28 @@ export default function ConfinedSpacePdf({
       }
       if (lsPersonal) {
         const pd = JSON.parse(lsPersonal);
-        actName = actName || pd.fullName || pd.name || null;
-        actLic = actLic || pd.matricula || pd.license || null;
+        actName = actName || (pd.fullName || pd.name || '').trim() || null;
+        actLic = actLic || (pd.matricula || pd.license || '').trim() || null;
       }
     } catch {}
   }
 
-  const evalResult = evaluateAtmosphericConditions({
-    o2: parseFloat(gasReadings.o2) || 0,
-    lel: parseFloat(gasReadings.lel) || 0,
-    co: parseFloat(gasReadings.co) || 0,
-    h2s: parseFloat(gasReadings.h2s) || 0,
-    stratum: gasReadings.stratum || 'general',
-  });
+  const atmEval = evaluateStratifiedAtmosphere(data);
+  const isDanger = atmEval.status === 'danger';
+  const isPending = atmEval.status === 'pending';
+  const isSafe = atmEval.isSafeToEnter;
+  const hotWork = Boolean(data.hotWorkInside);
 
-  const hasAnyGas =
-    gasReadings.o2 !== '' ||
-    gasReadings.lel !== '' ||
-    gasReadings.co !== '' ||
-    gasReadings.h2s !== '';
-  const hasGasAlert = !evalResult.isSafeToEnter && hasAnyGas;
-
-  const getGasColor = (param: string, val: string) => {
-    const v = parseFloat(val);
-    if (isNaN(v) || val === '')
-      return { bg: 'bg-slate-50', color: 'text-slate-500', border: 'border-slate-200' };
-    if (param === 'o2')
-      return v >= 19.5 && v <= 23.5
-        ? { bg: 'bg-emerald-50', color: 'text-emerald-800', border: 'border-emerald-300' }
-        : { bg: 'bg-rose-50', color: 'text-rose-800', border: 'border-rose-300' };
-    if (param === 'lel')
-      return v <= 10
-        ? { bg: 'bg-emerald-50', color: 'text-emerald-800', border: 'border-emerald-300' }
-        : { bg: 'bg-rose-50', color: 'text-rose-800', border: 'border-rose-300' };
-    if (param === 'co')
-      return v <= 25
-        ? { bg: 'bg-emerald-50', color: 'text-emerald-800', border: 'border-emerald-300' }
-        : { bg: 'bg-rose-50', color: 'text-rose-800', border: 'border-rose-300' };
-    if (param === 'h2s')
-      return v <= 10
-        ? { bg: 'bg-emerald-50', color: 'text-emerald-800', border: 'border-emerald-300' }
-        : { bg: 'bg-rose-50', color: 'text-rose-800', border: 'border-rose-300' };
-    return { bg: 'bg-slate-50', color: 'text-slate-500', border: 'border-slate-200' };
+  const strataData = data.gasStrata || {
+    techo: data.gasMonitoring || { o2: '', lel: '', co: '', h2s: '', time: '' },
+    medio: { o2: '', lel: '', co: '', h2s: '', time: '' },
+    piso: { o2: '', lel: '', co: '', h2s: '', time: '' },
   };
 
   const ventilationText =
     typeof data.ventilation === 'object' && data.ventilation !== null
       ? Object.entries(data.ventilation)
-          .filter(([_, v]) => v)
+          .filter(([_, v]) => Boolean(v))
           .map(([k]) =>
             k === 'forced' || k === 'forced_positive'
               ? 'Forzada Positiva'
@@ -141,247 +106,323 @@ export default function ConfinedSpacePdf({
               ? 'Continua'
               : k
           )
-          .join(' · ') || 'No especificada'
-      : data.ventilation || 'No especificada';
+          .join(' · ') || 'Sin especificar'
+      : data.ventilation || 'Sin especificar';
 
-  const docId = data.id ? String(data.id).slice(-6).toUpperCase() : 'S/N';
-  const cuitPatronal = data.cuit || data.companyCuit || 'No especificado';
-  const razonSocial = data.companyName || data.razonSocial || 'Establecimiento Industrial';
-  const artNombre = data.art || data.artName || 'No especificada';
-  const domicilio = data.establishmentAddress || data.address || data.location || 'Planta Industrial';
+  const docCode =
+    data.permitCode ||
+    (data.id ? `EC-${new Date().getFullYear()}-${String(data.id).slice(-3)}` : `EC-${new Date().getFullYear()}-001`);
+  const razonSocial = (data.companyName || data.razonSocial || '').trim();
+  const cuitPatronal = (data.cuit || data.companyCuit || '').trim();
+  const artNombre = (data.art || data.artName || '').trim();
+  const sectorUbicacion = (data.location || data.sector || '').trim();
   const spaceTypeName = SPACE_TYPE_NAMES[data.spaceType] || data.spaceType || 'Recinto Confinado';
-  const formattedDate = data.createdAt
-    ? new Date(data.createdAt).toLocaleDateString('es-AR')
-    : new Date().toLocaleDateString('es-AR');
+  const formattedDate = formatPtsecArgDate(data.createdAt);
 
   const isolationObj = data.isolation || {};
   const rescueObj = data.rescue || {};
+  const instrument = data.instrument || {};
+  const instrumentLabel = [instrument.brand, instrument.model, instrument.serialNumber ? `S/N: ${instrument.serialNumber}` : '']
+    .map((s) => String(s || '').trim())
+    .filter(Boolean)
+    .join(' · ');
+
+  const rootId = customId || 'pdf-content';
   const avoidBreak: React.CSSProperties = { breakInside: 'avoid', pageBreakInside: 'avoid' };
 
+  const formatCellVal = (val: unknown, suffix = '') => {
+    if (val === '' || val === null || val === undefined) return '—';
+    return `${val}${suffix}`;
+  };
+
   return (
-    <div className="w-full flex justify-center py-4 bg-slate-100 print:bg-white print:py-0">
+    <div className="w-full flex justify-center py-2 bg-slate-100 print:bg-white print:py-0">
       <div
-        id={customId || 'pdf-content'}
-        className="pdf-container print-area w-full max-w-[210mm] min-h-[297mm] p-6 sm:p-8 bg-white text-slate-900 border border-slate-200 rounded-lg box-border mx-auto text-xs font-sans print:shadow-none print:p-0 print:max-w-none print:rounded-none print:border-none"
+        id={rootId}
+        className="pdf-container print-area confined-pdf-root w-full max-w-[210mm] p-[8mm_10mm] bg-white text-slate-900 border border-slate-200 rounded-lg box-border mx-auto text-[7.5pt] font-sans"
       >
         <style type="text/css" media="print">
           {`
-            @page { size: A4 portrait; margin: 8mm; }
-            body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-            .no-print { display: none !important; }
-            .print-area {
-              position: static !important;
-              box-shadow: none !important;
+            @page { size: A4 portrait; margin: 0; }
+            html, body {
               margin: 0 !important;
               padding: 0 !important;
+              -webkit-print-color-adjust: exact !important;
+              print-color-adjust: exact !important;
+            }
+            #${rootId}.pdf-container.print-area.confined-pdf-root {
+              position: static !important;
+              box-shadow: none !important;
+              margin: 0 auto !important;
+              padding: 8mm 10mm !important;
               width: 100% !important;
-              max-width: none !important;
+              max-width: 210mm !important;
               min-height: 0 !important;
               border: none !important;
               border-radius: 0 !important;
+              box-sizing: border-box !important;
             }
+            #${rootId}.confined-pdf-root * {
+              -webkit-print-color-adjust: exact !important;
+              print-color-adjust: exact !important;
+              box-sizing: border-box !important;
+            }
+            .no-print { display: none !important; }
           `}
         </style>
 
         {/* Barra superior técnica */}
         <div
-          className="w-full h-1.5 mb-3"
-          style={{ backgroundColor: hasGasAlert ? '#DC2626' : '#F59E0B' }}
+          className="w-full h-1 mb-1.5"
+          style={{ backgroundColor: isDanger ? '#DC2626' : isPending ? '#64748B' : '#F59E0B' }}
         />
 
-        {/* Encabezado Institucional Doble Membrete */}
+        {/* Encabezado Institucional */}
         <DualPdfHeader
           title="PERMISO DE TRABAJO EN ESPACIOS CONFINADOS (PTSEC)"
-          subtitle="Evaluación Atmosférica Estratificada · Aislamiento LOTO · Rescate Exterior"
+          subtitle="Res. S.R.T. N° 953/10 · IRAM 3625 · Res. MTESS N° 295/03 Anexo IV"
           normBadge={
-            hasGasAlert
-              ? 'Res. S.R.T. N° 953/10 — ALERTA ATMOSFÉRICA'
-              : 'Res. S.R.T. N° 953/10 & Res. 295/03 — HABILITADO'
+            isDanger
+              ? 'ALERTA ATMOSFÉRICA — PROHIBIDO INGRESO'
+              : isPending
+              ? 'PENDIENTE DE MEDICIÓN ATMOSFÉRICA'
+              : 'PTSEC HABILITADO — TURNO ÚNICO'
           }
-          normBadgeColor={hasGasAlert ? 'red' : 'emerald'}
-          normBadgeIcon={
-            hasGasAlert ? (
-              <ShieldAlert size={13} className="text-red-600" />
-            ) : (
-              <ShieldCheck size={13} className="text-emerald-600" />
-            )
-          }
-          documentId={`EC-${docId}`}
-          establishmentName={razonSocial}
-          establishmentCuit={cuitPatronal}
-          establishmentAddress={domicilio}
-          consultantName={actName}
-          consultantLicense={actLic}
+          normBadgeColor={isDanger ? 'red' : isPending ? 'amber' : 'emerald'}
+          documentId={docCode}
+          establishmentName={razonSocial || undefined}
+          establishmentCuit={cuitPatronal || undefined}
+          showClientLogo={Boolean(razonSocial)}
+          consultantName={actName || undefined}
+          consultantLicense={actLic || undefined}
           date={formattedDate}
+          className="mb-1.5"
         />
 
-        {/* Cuadro 1: Datos Patronales y Recinto Confinado */}
-        <div style={avoidBreak} className="border border-slate-300 rounded-lg overflow-hidden mb-3 bg-white">
-          <div className="bg-slate-900 text-white font-black text-[9.5px] px-3 py-1.5 uppercase tracking-wider flex justify-between items-center">
+        {/* 1. Datos Patronales y Recinto Confinado */}
+        <div style={avoidBreak} className="border border-slate-300 rounded overflow-hidden mb-1.5 bg-white">
+          <div className="bg-slate-900 text-white font-black text-[8px] px-2.5 py-1 uppercase tracking-wider flex justify-between items-center">
             <span>1. IDENTIFICACIÓN PATRONAL Y DEL RECINTO CONFINADO</span>
-            <span className="text-amber-400">VIGENCIA: JORNADA ÚNICA (MÁX. 8 HS)</span>
+            <span className="text-amber-400">VIGENCIA: TURNO ÚNICO (MÁX. 8 HS)</span>
           </div>
-          <div className="grid grid-cols-4 gap-x-3 gap-y-2 p-2.5 text-[10px] border-b border-slate-200 bg-slate-50/50">
+          <div className="grid grid-cols-4 gap-x-2 gap-y-1 px-2.5 py-1.5 text-[8.5px] border-b border-slate-200 bg-slate-50/50">
             <div>
-              <span className="text-slate-500 font-bold block text-[8.5px] uppercase">Razón Social</span>
-              <span className="font-extrabold text-slate-900">{razonSocial}</span>
+              <span className="text-slate-500 font-bold block text-[7px] uppercase">Razón Social</span>
+              <span className="font-extrabold text-slate-900">{razonSocial || '____________________'}</span>
             </div>
             <div>
-              <span className="text-slate-500 font-bold block text-[8.5px] uppercase">C.U.I.T.</span>
-              <span className="font-extrabold text-slate-900 font-mono">{cuitPatronal}</span>
+              <span className="text-slate-500 font-bold block text-[7px] uppercase">C.U.I.T.</span>
+              <span className="font-extrabold text-slate-900 font-mono">{cuitPatronal || '______________'}</span>
             </div>
             <div>
-              <span className="text-slate-500 font-bold block text-[8.5px] uppercase">A.R.T.</span>
-              <span className="font-extrabold text-slate-900">{artNombre}</span>
+              <span className="text-slate-500 font-bold block text-[7px] uppercase">A.R.T.</span>
+              <span className="font-extrabold text-slate-900">{artNombre || '______________'}</span>
             </div>
             <div>
-              <span className="text-slate-500 font-bold block text-[8.5px] uppercase">Fecha / Turno</span>
-              <span className="font-extrabold text-slate-900">{formattedDate}</span>
+              <span className="text-slate-500 font-bold block text-[7px] uppercase">Fecha / Turno</span>
+              <span className="font-extrabold text-slate-900 font-mono">{formattedDate}</span>
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-x-3 gap-y-2 p-2.5 text-[10px]">
+          <div className="grid grid-cols-4 gap-x-2 gap-y-1 px-2.5 py-1.5 text-[8.5px]">
             <div>
-              <span className="text-slate-500 font-bold block text-[8.5px] uppercase">Recinto Confinado</span>
-              <span className="font-black text-slate-900 text-[11px]">{data.spaceName || 'No especificado'}</span>
+              <span className="text-slate-500 font-bold block text-[7px] uppercase">Recinto Confinado</span>
+              <span className="font-black text-slate-900">{data.spaceName || '____________________'}</span>
             </div>
             <div>
-              <span className="text-slate-500 font-bold block text-[8.5px] uppercase">Tipo de Recinto</span>
+              <span className="text-slate-500 font-bold block text-[7px] uppercase">Tipo de Recinto</span>
               <span className="font-bold text-slate-800">{spaceTypeName}</span>
             </div>
             <div>
-              <span className="text-slate-500 font-bold block text-[8.5px] uppercase">Sector / Ubicación</span>
-              <span className="font-bold text-slate-800">{data.location || data.sector || domicilio}</span>
-            </div>
-            <div className="col-span-2">
-              <span className="text-slate-500 font-bold block text-[8.5px] uppercase">Tarea Planificada</span>
-              <span className="font-semibold text-slate-800">{data.description || data.workDescription || 'Mantenimiento / inspección interior'}</span>
+              <span className="text-slate-500 font-bold block text-[7px] uppercase">Sector / Ubicación</span>
+              <span className="font-bold text-slate-800">{sectorUbicacion || '____________________'}</span>
             </div>
             <div>
-              <span className="text-slate-500 font-bold block text-[8.5px] uppercase">Volumen / Turno</span>
+              <span className="text-slate-500 font-bold block text-[7px] uppercase">Volumen / Duración</span>
               <span className="font-bold text-slate-800">
                 {data.internalVolumeM3 ? `${data.internalVolumeM3} m³ · ` : ''}
                 {data.duration || 'Máx. 8 hs'}
               </span>
             </div>
+            <div className="col-span-4 border-t border-slate-100 pt-1">
+              <span className="text-slate-500 font-bold text-[7px] uppercase mr-1.5">Tarea Planificada:</span>
+              <span className="font-semibold text-slate-800">
+                {(data.description || data.workDescription || '').trim() || '______________________________________________________'}
+              </span>
+            </div>
           </div>
         </div>
 
-        {/* Cuadro 2: Monitoreo Atmosférico Oficial */}
-        <div style={avoidBreak} className="border-2 border-slate-900 rounded-lg overflow-hidden mb-3 bg-white">
-          <div className="bg-slate-900 text-white px-3 py-1.5 flex items-center justify-between font-black text-[9.5px] uppercase tracking-wider">
-            <div className="flex items-center gap-1.5">
-              <Activity size={13} className="text-amber-400" />
-              <span>2. EVALUACIÓN ATMOSFÉRICA ESTRATIFICADA (RES. SRT 953/10 &amp; RES. 295/03)</span>
-            </div>
+        {/* 2. Monitoreo Atmosférico Estratificado (3 Estratos Obligatorios) */}
+        <div style={avoidBreak} className="border-2 border-slate-900 rounded overflow-hidden mb-1.5 bg-white">
+          <div className="bg-slate-900 text-white px-2.5 py-1 flex items-center justify-between font-black text-[8px] uppercase tracking-wider">
+            <span>2. EVALUACIÓN ATMOSFÉRICA ESTRATIFICADA — 3 ESTRATOS (RES. SRT 953/10 · IRAM 3625)</span>
             <span
-              className={`px-2 py-0.5 rounded text-[8.5px] font-black ${
-                evalResult.isSafeToEnter ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'
+              className={`px-2 py-0.5 rounded text-[7.5px] font-black ${
+                isDanger
+                  ? 'bg-rose-600 text-white'
+                  : isPending
+                  ? 'bg-slate-600 text-white'
+                  : 'bg-emerald-600 text-white'
               }`}
             >
-              {evalResult.isSafeToEnter ? '✓ ATMÓSFERA SEGURA' : '✗ NO APTO INGRESO'}
+              {isDanger
+                ? 'PROHIBIDO INGRESO'
+                : isPending
+                ? 'PENDIENTE DE MEDICIÓN'
+                : 'ATMÓSFERA SEGURA'}
             </span>
           </div>
 
-          <div className="p-2 bg-slate-50 border-b border-slate-200 text-[9.5px] flex justify-between items-center gap-2">
+          <div className="px-2.5 py-1 bg-slate-50 border-b border-slate-200 text-[8px] flex flex-wrap justify-between items-center gap-2">
             <div>
-              <span className="font-bold text-slate-600">Instrumental:</span>{' '}
-              <span className="font-extrabold text-slate-900">
-                {data.instrument?.brand
-                  ? `${data.instrument.brand} ${data.instrument.model || ''} ${data.instrument.serialNumber ? `(S/N: ${data.instrument.serialNumber})` : ''}`
-                  : 'Detector Multigás Calibrado (O₂, LEL, CO, H₂S)'}
-              </span>
+              <span className="font-bold text-slate-600">Detector Multigás:</span>{' '}
+              <span className="font-extrabold text-slate-900">{instrumentLabel || '__________________________'}</span>
             </div>
-            <div>
-              <span className="font-bold text-slate-600">Estrato:</span>{' '}
-              <span className="font-extrabold uppercase text-amber-800">
-                {gasReadings.stratum || 'General'}
+            <div className="flex items-center gap-3 font-mono">
+              <span>
+                <strong>Calib.:</strong> {instrument.calibrationDate ? formatPtsecArgDate(instrument.calibrationDate) : '___/___/____'}
+                {instrument.calibrationDueDate ? ` (Vto. ${formatPtsecArgDate(instrument.calibrationDueDate)})` : ''}
+              </span>
+              <span
+                className={`px-1.5 py-0.5 rounded font-black text-[7px] ${
+                  instrument.bumpTestVerified ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                }`}
+              >
+                {instrument.bumpTestVerified ? 'BUMP TEST OK' : 'BUMP TEST PEND.'}
               </span>
             </div>
           </div>
 
-          <div className="grid grid-cols-5 gap-2 p-2.5 bg-white">
-            {[
-              { key: 'o2', label: 'OXÍGENO (O₂)', unit: '%', val: gasReadings.o2, limit: '19.5 – 23.5%' },
-              { key: 'lel', label: 'INFLAM. (LEL)', unit: '%', val: gasReadings.lel, limit: '≤ 10% LEL' },
-              { key: 'co', label: 'MONÓXIDO (CO)', unit: 'ppm', val: gasReadings.co, limit: '≤ 25 ppm' },
-              { key: 'h2s', label: 'SULFÍDRICO (H₂S)', unit: 'ppm', val: gasReadings.h2s, limit: '≤ 10 ppm' },
-              { key: 'time', label: 'HORA CONTROL', unit: 'hs', val: gasReadings.time || '-', limit: 'Continuo' },
-            ].map((gas) => {
-              const c =
-                gas.key !== 'time'
-                  ? getGasColor(gas.key, gas.val)
-                  : { bg: 'bg-slate-50', color: 'text-slate-900', border: 'border-slate-300' };
-              return (
-                <div key={gas.key} className={`p-2 rounded-lg border text-center ${c.bg} ${c.border}`}>
-                  <span className="text-[8px] font-black text-slate-600 uppercase block leading-tight">
-                    {gas.label}
-                  </span>
-                  <span className={`text-sm font-black block leading-none my-1 ${c.color}`}>
-                    {gas.val !== '' ? gas.val : '--'} {gas.val !== '' && gas.key !== 'time' ? gas.unit : ''}
-                  </span>
-                  <span className="text-[7.5px] font-bold text-slate-500 block">{gas.limit}</span>
-                </div>
-              );
-            })}
+          <table className="w-full border-collapse text-[8px]">
+            <thead>
+              <tr className="bg-slate-100 text-slate-700 border-b border-slate-300 font-black uppercase text-[7px]">
+                <th className="px-2 py-1 text-left border-r border-slate-300 w-[28%]">Estrato Medido</th>
+                <th className="px-1.5 py-1 text-center border-r border-slate-300">O₂ (19,5–23,5%)</th>
+                <th className="px-1.5 py-1 text-center border-r border-slate-300">
+                  LEL ({hotWork ? '0% Trab. Cal.' : '≤ 10%'})
+                </th>
+                <th className="px-1.5 py-1 text-center border-r border-slate-300">CO (≤ 25 ppm)</th>
+                <th className="px-1.5 py-1 text-center border-r border-slate-300">H₂S (≤ 10 ppm)</th>
+                <th className="px-1.5 py-1 text-center w-[13%]">Hora</th>
+              </tr>
+            </thead>
+            <tbody>
+              {STRATA_ROWS.map((st, idx) => {
+                const row = strataData[st.key] || {};
+                return (
+                  <tr key={st.key} className={`border-b border-slate-200 ${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50'}`}>
+                    <td className="px-2 py-1 border-r border-slate-200 font-bold text-slate-900">
+                      {st.label}{' '}
+                      <span className="font-normal text-[7px] text-slate-500">· {st.gasHint}</span>
+                    </td>
+                    <td className="px-1.5 py-1 text-center border-r border-slate-200 font-mono font-bold">
+                      {formatCellVal(row.o2, '%')}
+                    </td>
+                    <td className="px-1.5 py-1 text-center border-r border-slate-200 font-mono font-bold">
+                      {formatCellVal(row.lel, '%')}
+                    </td>
+                    <td className="px-1.5 py-1 text-center border-r border-slate-200 font-mono font-bold">
+                      {formatCellVal(row.co, ' ppm')}
+                    </td>
+                    <td className="px-1.5 py-1 text-center border-r border-slate-200 font-mono font-bold">
+                      {formatCellVal(row.h2s, ' ppm')}
+                    </td>
+                    <td className="px-1.5 py-1 text-center font-mono text-[7.5px]">
+                      {formatPtsecArgTime(row.time)}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+
+          <div className="px-2.5 py-0.5 bg-slate-50 border-t border-slate-200 text-[7px] text-slate-600 flex justify-between items-center">
+            <span>Criterio explosividad: LEL ≤ 10% (en trabajos en caliente dentro del recinto: <strong>0% LEL obligatorio</strong>).</span>
+            {hotWork && <span className="font-black text-rose-700 uppercase">Trabajo en Caliente: Límite 0% LEL</span>}
           </div>
 
-          {evalResult.warnings.length > 0 && (
-            <div className="p-2 bg-rose-50 border-t border-rose-200 text-rose-900 text-[9.5px] space-y-0.5">
-              {evalResult.warnings.map((w, idx) => (
-                <div key={idx} className="font-bold flex items-center gap-1.5">
-                  <AlertTriangle size={12} className="text-rose-700 shrink-0" />
-                  <span>{w}</span>
-                </div>
-              ))}
+          {atmEval.reasons.length > 0 && isDanger && (
+            <div className="px-2.5 py-1 bg-rose-50 border-t border-rose-200 text-rose-900 text-[7.5px] font-bold">
+              ALERTA: {atmEval.reasons.join(' · ')}
             </div>
           )}
         </div>
 
-        {/* Cuadro 3: Aislamiento LOTO, Ventilación y Rescate (DATOS REALES) */}
-        <div style={avoidBreak} className="border border-slate-300 rounded-lg overflow-hidden mb-3 bg-white">
-          <div className="bg-slate-900 text-white font-black text-[9.5px] px-3 py-1.5 uppercase tracking-wider flex justify-between items-center">
+        {/* 2B. Remonitoreo Periódico en Boca de Acceso */}
+        <div style={avoidBreak} className="border border-slate-300 rounded overflow-hidden mb-1.5 bg-white">
+          <div className="bg-slate-800 text-white font-black text-[7.5px] px-2.5 py-0.5 uppercase tracking-wider flex justify-between">
+            <span>CONTROL DE REMONITOREO PERIÓDICO EN BOCA DE ACCESO (COMPLETAR DURANTE EL TURNO)</span>
+            <span className="text-slate-300 font-normal">Cada 30–60 min o continuo</span>
+          </div>
+          <table className="w-full border-collapse text-[7.5px]">
+            <thead>
+              <tr className="bg-slate-100 text-slate-700 border-b border-slate-300 font-bold uppercase text-[6.8px]">
+                <th className="py-0.5 px-2 border-r border-slate-300 w-[16%]">Hora</th>
+                <th className="py-0.5 px-2 border-r border-slate-300 w-[16%]">O₂ (%)</th>
+                <th className="py-0.5 px-2 border-r border-slate-300 w-[16%]">LEL (%)</th>
+                <th className="py-0.5 px-2 border-r border-slate-300 w-[16%]">CO (ppm)</th>
+                <th className="py-0.5 px-2 border-r border-slate-300 w-[16%]">H₂S (ppm)</th>
+                <th className="py-0.5 px-2 w-[20%]">Iniciales Vigía</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[1, 2, 3].map((rowIdx) => (
+                <tr key={rowIdx} className="border-b border-slate-200 last:border-none">
+                  <td className="h-4 border-r border-slate-200" />
+                  <td className="h-4 border-r border-slate-200" />
+                  <td className="h-4 border-r border-slate-200" />
+                  <td className="h-4 border-r border-slate-200" />
+                  <td className="h-4 border-r border-slate-200" />
+                  <td className="h-4" />
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* 3. Aislamiento LOTO, Ventilación y Rescate */}
+        <div style={avoidBreak} className="border border-slate-300 rounded overflow-hidden mb-1.5 bg-white">
+          <div className="bg-slate-900 text-white font-black text-[8px] px-2.5 py-1 uppercase tracking-wider flex justify-between items-center">
             <span>3. AISLAMIENTO LOTO, VENTILACIÓN Y SISTEMA DE RESCATE EXTERIOR</span>
             <span className="text-amber-400">VENTILACIÓN: {ventilationText.toUpperCase()}</span>
           </div>
-          <div className="grid grid-cols-2 divide-x divide-slate-200 text-[9.5px]">
-            <div className="p-2.5 space-y-1">
-              <div className="font-black text-slate-800 uppercase text-[8.5px] mb-1 flex items-center gap-1">
-                <Wind size={12} className="text-blue-700" />
+          <div className="grid grid-cols-2 divide-x divide-slate-200 text-[8px]">
+            <div className="p-2 space-y-0.5">
+              <div className="font-black text-slate-800 uppercase text-[7.2px] mb-0.5">
                 Enclavamiento y Bloqueo de Energías (LOTO)
               </div>
               {ISOLATION_LABELS.map((item) => {
-                const ok = isolationObj[item.key] !== false;
+                const ok = Boolean(isolationObj[item.key]);
                 return (
-                  <div key={item.key} className="flex items-center justify-between gap-2 border-b border-slate-100 pb-0.5 last:border-none">
-                    <span className="text-slate-700 font-semibold">{item.label}</span>
+                  <div key={item.key} className="flex items-center justify-between gap-2 border-b border-slate-100 py-0.5 last:border-none">
+                    <span className="text-slate-700 font-semibold leading-tight">{item.label}</span>
                     <span
-                      className={`px-1.5 py-0.5 rounded font-black text-[8px] shrink-0 ${
-                        ok ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                      className={`px-1.5 py-0.5 rounded font-black text-[7px] shrink-0 whitespace-nowrap ${
+                        ok ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
                       }`}
                     >
-                      {ok ? '✓ OK' : '✗ PEND.'}
+                      {ok ? '✓ OK' : 'PEND.'}
                     </span>
                   </div>
                 );
               })}
             </div>
 
-            <div className="p-2.5 space-y-1">
-              <div className="font-black text-slate-800 uppercase text-[8.5px] mb-1 flex items-center gap-1">
-                <ShieldCheck size={12} className="text-emerald-700" />
+            <div className="p-2 space-y-0.5">
+              <div className="font-black text-slate-800 uppercase text-[7.2px] mb-0.5">
                 Rescate sin Ingreso y Comunicación
               </div>
               {RESCUE_LABELS.map((item) => {
-                const ok = rescueObj[item.key] !== false;
+                const ok = Boolean(rescueObj[item.key]);
                 return (
-                  <div key={item.key} className="flex items-center justify-between gap-2 border-b border-slate-100 pb-0.5 last:border-none">
-                    <span className="text-slate-700 font-semibold">{item.label}</span>
+                  <div key={item.key} className="flex items-center justify-between gap-2 border-b border-slate-100 py-0.5 last:border-none">
+                    <span className="text-slate-700 font-semibold leading-tight">{item.label}</span>
                     <span
-                      className={`px-1.5 py-0.5 rounded font-black text-[8px] shrink-0 ${
-                        ok ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                      className={`px-1.5 py-0.5 rounded font-black text-[7px] shrink-0 whitespace-nowrap ${
+                        ok ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
                       }`}
                     >
-                      {ok ? '✓ OK' : '✗ PEND.'}
+                      {ok ? '✓ OK' : 'PEND.'}
                     </span>
                   </div>
                 );
@@ -390,85 +431,79 @@ export default function ConfinedSpacePdf({
           </div>
         </div>
 
-        {/* Cuadro 4: Nómina del Personal y Roles Reglamentarios */}
-        <div style={avoidBreak} className="border border-slate-300 rounded-lg overflow-hidden mb-3 bg-white">
-          <div className="bg-slate-900 text-white font-black text-[9.5px] px-3 py-1.5 uppercase tracking-wider flex items-center gap-1.5">
-            <User size={12} className="text-amber-400" />
-            <span>4. PERSONAL ASIGNADO Y ROLES REGLAMENTARIOS (RES. S.R.T. 953/10)</span>
+        {/* 4. Nómina del Personal y Roles Reglamentarios */}
+        <div style={avoidBreak} className="border border-slate-300 rounded overflow-hidden mb-1.5 bg-white">
+          <div className="bg-slate-900 text-white font-black text-[8px] px-2.5 py-1 uppercase tracking-wider">
+            4. PERSONAL ASIGNADO Y ROLES REGLAMENTARIOS (RES. S.R.T. N° 953/10)
           </div>
-          <div className="grid grid-cols-3 divide-x divide-slate-200 bg-white text-[9.5px]">
-            <div className="p-2">
-              <span className="font-black text-[8px] text-slate-500 uppercase block mb-1">ENTRANTES AUTORIZADOS</span>
+          <div className="grid grid-cols-3 divide-x divide-slate-200 bg-white text-[8px]">
+            <div className="p-1.5">
+              <span className="font-black text-[7px] text-slate-500 uppercase block mb-0.5">ENTRANTES AUTORIZADOS</span>
               {data.team?.entrants?.length > 0 ? (
-                data.team.entrants.map((e: string, i: number) => (
-                  <div key={i} className="font-extrabold text-slate-900">
-                    • {e}
-                  </div>
-                ))
+                <div className="font-extrabold text-slate-900 leading-tight">
+                  {data.team.entrants.join(' · ')}
+                </div>
               ) : (
-                <div className="text-slate-400 font-semibold">—</div>
+                <div className="text-slate-400">______________________</div>
               )}
             </div>
-            <div className="p-2 bg-amber-50/40">
-              <span className="font-black text-[8px] text-amber-900 uppercase block mb-1">
+            <div className="p-1.5 bg-amber-50/40">
+              <span className="font-black text-[7px] text-amber-900 uppercase block mb-0.5">
                 VIGÍA EXTERIOR PERMANENTE (STANDBY) *
               </span>
-              <div className="font-black text-slate-900">{data.team?.attendant || data.attendantName || '—'}</div>
-              <span className="text-[7.5px] text-amber-800 font-bold block mt-0.5 leading-tight">
-                * Prohibición taxativa de abandonar la boca de acceso mientras haya personal dentro.
+              <div className="font-black text-slate-900">{data.team?.attendant || data.attendantName || '______________________'}</div>
+              <span className="text-[6.5px] text-amber-800 font-bold block mt-0.5 leading-tight">
+                * Prohibido abandonar la boca de acceso mientras haya personal dentro.
               </span>
             </div>
-            <div className="p-2">
-              <span className="font-black text-[8px] text-slate-500 uppercase block mb-1">SUPERVISOR DE ENTRADA</span>
-              <div className="font-extrabold text-slate-900">{data.team?.supervisor || data.supervisorName || '—'}</div>
-              <span className="font-black text-[8px] text-slate-500 uppercase block mt-1.5 mb-0.5">RESCATE EXTERNO</span>
-              <div className="font-bold text-slate-700">{data.team?.rescue || 'Brigada / Intervención Rápida'}</div>
+            <div className="p-1.5">
+              <span className="font-black text-[7px] text-slate-500 uppercase block mb-0.5">SUPERVISOR DE ENTRADA</span>
+              <div className="font-extrabold text-slate-900">{data.team?.supervisor || data.supervisorName || '______________________'}</div>
+              {data.team?.rescue && (
+                <div className="text-[7px] text-slate-700 mt-0.5">
+                  <strong>Rescate:</strong> {data.team.rescue}
+                </div>
+              )}
             </div>
           </div>
         </div>
 
-        {/* Cuadro 5: Observaciones y Dictamen Técnico */}
-        {data.observations && (
-          <div className="border border-slate-300 rounded-lg overflow-hidden print:overflow-visible mb-3 bg-white">
-            <div
-              style={{ breakAfter: 'avoid', pageBreakAfter: 'avoid' }}
-              className="bg-slate-900 text-white px-3 py-1.5 font-black text-[9.5px] uppercase tracking-wider"
-            >
-              5. DICTAMEN TÉCNICO, MEDIDAS PREVENTIVAS Y OBSERVACIONES
-            </div>
-            <div className="p-2.5 bg-slate-50 text-[9.5px] text-slate-800 leading-relaxed">
-              <ReportContentRenderer content={data.observations} />
-            </div>
-          </div>
-        )}
-
         {/* Cierre del Permiso y Egreso Total del Personal */}
-        <div style={avoidBreak} className="border border-slate-300 rounded-lg overflow-hidden mb-3 bg-slate-50/70">
-          <div className="bg-slate-900 text-white font-black text-[9px] px-3 py-1.5 uppercase tracking-wider flex items-center gap-1.5">
-            <Clock size={11} className="text-amber-400" />
-            <span>CIERRE DEL PERMISO Y VERIFICACIÓN DE EGRESO TOTAL DEL PERSONAL</span>
+        <div style={avoidBreak} className="border border-slate-300 rounded overflow-hidden mb-1.5 bg-slate-50/70">
+          <div className="bg-slate-800 text-white font-black text-[7.5px] px-2.5 py-0.5 uppercase tracking-wider">
+            5. CIERRE DEL PERMISO Y VERIFICACIÓN DE EGRESO TOTAL DEL PERSONAL
           </div>
-          <div className="grid grid-cols-3 gap-3 p-2 text-[9px] text-slate-700">
+          <div className="grid grid-cols-3 gap-2 px-2.5 py-1.5 text-[8px] text-slate-700 items-center">
             <div>
-              <span className="font-bold text-slate-500 block uppercase text-[8px]">Hora de Egreso / Cierre:</span>
+              <span className="font-bold text-slate-500 block uppercase text-[6.8px]">Hora de Egreso / Cierre:</span>
               <span className="font-mono font-bold text-slate-800">_____ : _____ hs</span>
             </div>
             <div>
-              <span className="font-bold text-slate-500 block uppercase text-[8px]">Personal y Equipos Retirados:</span>
-              <span className="font-bold text-slate-800">[ ] SÍ &nbsp;&nbsp; [ ] NO (Novedad)</span>
+              <span className="font-bold text-slate-500 block uppercase text-[6.8px]">Personal y Equipos Retirados:</span>
+              <span className="inline-flex items-center gap-3 font-bold text-slate-800 mt-0.5">
+                <span className="inline-flex items-center gap-1">
+                  <span style={{ display: 'inline-block', width: '9px', height: '9px', border: '1.2px solid #334155', borderRadius: '1.5px' }} />
+                  SÍ
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span style={{ display: 'inline-block', width: '9px', height: '9px', border: '1.2px solid #334155', borderRadius: '1.5px' }} />
+                  NO (Novedad)
+                </span>
+              </span>
             </div>
             <div>
-              <span className="font-bold text-slate-500 block uppercase text-[8px]">Firma Cierre Supervisor:</span>
+              <span className="font-bold text-slate-500 block uppercase text-[6.8px]">Firma Cierre Supervisor:</span>
               <span className="text-slate-400">__________________________</span>
             </div>
           </div>
         </div>
 
-        {/* Bloque de Firmas Tripartitas Reglamentarias (sin pie duplicado) */}
-        <div style={avoidBreak} className="mt-2">
+        {/* Firmas Tripartitas + Pie Legal Unificado (1 solo QR, sin página 2 huérfana) */}
+        <div style={avoidBreak}>
           <PdfSignatures
             compact={true}
             hideFooter={true}
+            hideQr={true}
             data={{
               ...data,
               professionalSignature: actSignature,
@@ -479,8 +514,8 @@ export default function ConfinedSpacePdf({
             box1={
               data.showSignatures?.operator !== false
                 ? {
-                    title: 'OPERADOR / VIGÍA EXTERIOR',
-                    subtitle: (data.team?.attendant || data.attendantName || 'Vigía Standby').toUpperCase(),
+                    title: 'VIGÍA EXTERIOR (STANDBY)',
+                    subtitle: (data.team?.attendant || data.attendantName || 'Firma y Aclaración').toUpperCase(),
                     signatureUrl: data.operatorSignature || data.attendantSignature || null,
                     isProfessional: false,
                   }
@@ -490,7 +525,7 @@ export default function ConfinedSpacePdf({
               data.showSignatures?.professional !== false
                 ? {
                     title: 'PROFESIONAL DE HIGIENE Y SEGURIDAD',
-                    subtitle: (actName || data.professionalName || 'Especialista HyS').toUpperCase(),
+                    subtitle: (actName || data.professionalName || 'Servicio HyS').toUpperCase(),
                     signatureUrl: actSignature || null,
                     stampUrl: data.professionalStamp || actStamp || null,
                     isProfessional: true,
@@ -501,28 +536,22 @@ export default function ConfinedSpacePdf({
             box3={
               data.showSignatures?.supervisor !== false
                 ? {
-                    title: 'SUPERVISOR / EMPLEADOR',
-                    subtitle: (data.team?.supervisor || data.supervisorName || 'Supervisor Autorizante').toUpperCase(),
+                    title: 'SUPERVISOR DE ENTRADA',
+                    subtitle: (data.team?.supervisor || data.supervisorName || 'Firma y Aclaración').toUpperCase(),
                     signatureUrl: data.supervisorSignature || data.signature || null,
                     isProfessional: false,
                   }
                 : null
             }
           />
-        </div>
 
-        {/* Marco Legal de Validez */}
-        <div
-          style={avoidBreak}
-          className="mt-2.5 bg-amber-50 border border-amber-300 rounded-lg p-2 flex items-start gap-2 text-[9px]"
-        >
-          <AlertTriangle size={14} className="text-amber-800 shrink-0 mt-0.5" />
-          <p className="m-0 text-amber-950 font-semibold leading-snug">
-            <strong>MARCO NORMATIVO RES. S.R.T. N° 953/10 &amp; RES. MTEySS N° 295/03 ANEXO IV:</strong> Este Permiso PTSEC tiene carácter de declaración jurada y validez exclusiva para el turno declarado (máx. 8 horas). Caduca automáticamente si se interrumpe la ventilación forzada, se activa una alarma de gas o el vigía abandona el acceso.
-          </p>
+          <PdfBrandingFooter
+            legalVariant="confined-space"
+            compact={true}
+            documentId={docCode}
+            timestamp={formattedDate}
+          />
         </div>
-
-        <PdfBrandingFooter />
       </div>
     </div>
   );

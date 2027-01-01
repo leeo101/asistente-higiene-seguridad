@@ -342,6 +342,52 @@ export interface FireConditionSummary {
 }
 
 /**
+ * Formatea el potencial extintor eliminando guiones vacíos como "1A/-" → "1A (Clase A)".
+ */
+export function formatExtinguisherPotential(raw?: string | null): string {
+  const s = String(raw || '').trim();
+  if (!s) return '1A (Clase A)';
+  const parts = s.split('/').map((p) => p.trim());
+  if (parts.length === 2) {
+    const [a, b] = parts;
+    const hasA = Boolean(a && a !== '-' && a !== '—' && a.toLowerCase() !== 'n/a');
+    const hasB = Boolean(b && b !== '-' && b !== '—' && b.toLowerCase() !== 'n/a');
+    if (hasA && hasB) return `${a} / ${b}`;
+    if (hasA) return `${a} (Clase A)`;
+    if (hasB) return `${b} (Clase B)`;
+  }
+  return s;
+}
+
+/**
+ * Recomienda el agente extintor acorde a la clase de fuego real (evita CO2 para fuegos exclusivamente Clase A).
+ */
+export function getRecommendedExtinguishingAgent(
+  riesgo: FireRiskLevel = 'R4',
+  materiales: FireMaterialItem[] = []
+): string {
+  const names = (Array.isArray(materiales) ? materiales : [])
+    .map((m) => normalizeText(m?.nombre))
+    .join(' ');
+  const hasClassB =
+    riesgo === 'R1' ||
+    riesgo === 'R2' ||
+    /aceite|lubricante|pintura|laca|alcohol|gasoil|diesel|nafta|solvente|inflamable|combustible|hidrocarburo|thinner|kerosene|grasa/.test(names);
+  const hasElectrical = /cable|electric|tablero|transformador|servidor|electron/.test(names);
+
+  if (hasClassB && hasElectrical) {
+    return 'Polvo Químico Seco (PQS) ABC / Espuma AFFF y CO₂ o HCFC para tableros eléctricos';
+  }
+  if (hasClassB) {
+    return 'Polvo Químico Seco (PQS) ABC o Espuma AFFF (Clase A y B)';
+  }
+  if (hasElectrical) {
+    return 'Polvo Químico Seco (PQS) ABC (y CO₂ o HCFC exclusivamente en riesgo eléctrico)';
+  }
+  return 'Polvo Químico Seco (PQS) ABC o Agua bajo presión (Clase A)';
+}
+
+/**
  * Resume las condiciones específicas de Situación (S), Construcción (C) y Extinción (E)
  * según Decreto 351/79 Anexo VII para presentar en la Memoria Técnica y el PDF.
  */
@@ -353,6 +399,9 @@ export function buildFireLoadConditionsSummary(
   const reqHidrantes = !!metrics.requiereRedHidrantes;
   const reqRociadores = !!metrics.requiereRociadoresAutomaticos;
   const highRisk = riesgo === 'R1' || riesgo === 'R2';
+  const minExt = metrics.minExtintores ?? 2;
+  const extLabel = `${minExt.toLocaleString('es-AR')} ${minExt === 1 ? 'extintor' : 'extintores'}`;
+  const cleanPot = formatExtinguisherPotential(metrics.potencialExtintorNominal);
 
   return [
     {
@@ -371,23 +420,23 @@ export function buildFireLoadConditionsSummary(
     },
     {
       categoria: 'Extinción',
-      codigo: 'E4 / IRAM 3517-2',
-      requisito: `Dotación mínima de ${metrics.minExtintores ?? 2} extintores (${metrics.potencialExtintorNominal || '2A-10B:C'}) a máx. ${metrics.distanciaMaximaRecorridoMetros ?? 20} m de recorrido.`,
+      codigo: 'Art. 176 Cap. 18 / IRAM 3517-2',
+      requisito: `Dotación mínima de ${extLabel} (${cleanPot}) a máx. ${metrics.distanciaMaximaRecorridoMetros ?? 20} m de recorrido.`,
       obligatoria: true,
     },
     {
       categoria: 'Extinción',
-      codigo: 'E1 (Hidrantes)',
+      codigo: 'E1 / E4 (Servicio de Agua)',
       requisito: reqHidrantes
-        ? 'EXIGIDA: Red fija de hidrantes presurizada con reserva exclusiva y motobomba.'
+        ? 'EXIGIDA: Servicio de agua contra incendios (red fija de hidrantes presurizada con reserva exclusiva y motobomba, Anexo VII).'
         : 'No exigida reglamentariamente para la superficie y riesgo evaluados.',
       obligatoria: reqHidrantes,
     },
     {
       categoria: 'Extinción',
-      codigo: 'E2 (Rociadores)',
+      codigo: 'Rociadores Automáticos (Anexo VII / NFPA 13)',
       requisito: reqRociadores
-        ? 'EXIGIDA: Sistema automático de rociadores (Sprinklers) bajo IRAM / NFPA 13.'
+        ? 'EXIGIDA: Instalación fija de rociadores automáticos de agua (Sprinklers) bajo normas IRAM / NFPA 13.'
         : 'No exigida reglamentariamente para la carga de fuego evaluada.',
       obligatoria: reqRociadores,
     },
